@@ -31,10 +31,12 @@ The first Rust build takes a few minutes. UI changes reload live; Rust changes r
 | --- | --- |
 | `app/core/src/files.rs` | Folder listing, read/write, file watcher, workspace state |
 | `app/core/src/git.rs` | Git status for the file tree |
+| `app/core/src/tasks.rs` | Finds `package.json` and `deno.json` files |
 | `app/core/src/terminal.rs` | Terminal sessions (`portable-pty`) |
 | `app/core/types/` | TypeScript service, see [plan/types.md](plan/types.md) |
 | `app/client/Workspace.tsx` | Toolbar, cards, status bar, card shortcuts |
 | `app/client/project.ts` | Where new cards open |
+| `app/client/tasks.ts` | Reads scripts and tasks, picks the package manager |
 | `app/client/tabs.ts` | Tab menu: close several tabs |
 | `app/client/cards/` | Project tree, editor, terminal |
 | `app/client/editor/` | CodeMirror setup, theme, keymap |
@@ -48,6 +50,7 @@ The first Rust build takes a few minutes. UI changes reload live; Rust changes r
 - Files save on Cmd+S, on focus loss and after a short pause. A file changed on disk is reloaded if unedited, and never overwritten without asking.
 - Terminals restart as new shells when a project reopens.
 - The file tree shows an icon per file type and git colors: blue modified, green added, red untracked, olive ignored. Ignored dependency and build folders are tinted orange.
+- The Tasks card lists `package.json` scripts and `deno.json` tasks of the project and its sub-projects. Clicking one opens a new terminal card that runs it with the installed tools (pinned versions are not applied yet).
 - Right-click a tab to close it, the others, all, or the tabs on one side.
 - Hovering code shows its type and JSDoc below. An import path shows the module's top comment.
 - Typing `${` inside `"..."` or `'...'` in TypeScript or JavaScript turns the quotes into backticks. Cmd+Z brings the quotes back.
@@ -62,6 +65,7 @@ The first Rust build takes a few minutes. UI changes reload live; Rust changes r
 | Option+Cmd+W | Close the other tabs of the card |
 | Cmd+Shift+W | Close all tabs of the card |
 | Cmd+1 | Show Project card |
+| Cmd+2 | Show Tasks card |
 | Option+F12 | New terminal |
 | Cmd+Shift+F12 | Maximize or restore card |
 | Cmd+D / Cmd+Backspace | Duplicate / delete line |

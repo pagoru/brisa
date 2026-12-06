@@ -1,6 +1,7 @@
 /** The open project, shared with every card, plus the card placement rules. */
 import { createContext, useContext } from "react";
 import type { DockviewApi, IDockviewPanel } from "dockview-react";
+import type { Task } from "./tasks";
 
 type Position = { line: number; column: number };
 
@@ -10,6 +11,8 @@ export type Project = {
   /** Folders expanded in the file tree, saved with the layout. */
   expanded: Set<string>;
   persist: () => void;
+  /** Opens a new terminal card that runs the task. */
+  runTask: (task: Task) => void;
   setCursor: (text: string) => void;
   /** Which types a file is checked with: deno, web or universal. */
   setEnvironment: (path: string, env: string) => void;
@@ -46,13 +49,25 @@ export function openEditor(api: DockviewApi, path: string, goto?: Position) {
   byComponent(api, "empty").forEach((p) => p.api.close());
 }
 
-export function newTerminal(api: DockviewApi) {
+/** Commands waiting for their terminal. Not saved with the layout, so reopening a project runs nothing. */
+const pending = new Map<string, string>();
+
+export function takeCommand(id: string) {
+  const command = pending.get(id);
+  pending.delete(id);
+  return command;
+}
+
+export function newTerminal(api: DockviewApi, task?: Task) {
   const terminal = byComponent(api, "terminal")[0];
   const editor = api.panels.find((p) => ["editor", "empty"].includes(p.view.contentComponent));
+  const id = `terminal-${crypto.randomUUID()}`;
+  if (task) pending.set(id, task.command);
   api.addPanel({
-    id: `terminal-${crypto.randomUUID()}`,
+    id,
     component: "terminal",
-    title: "Terminal",
+    title: task?.name ?? "Terminal",
+    params: { cwd: task?.cwd },
     position: terminal
       ? { referencePanel: terminal, direction: "within" }
       : editor && { referencePanel: editor, direction: "below" },
@@ -66,8 +81,23 @@ export function showFiles(api: DockviewApi) {
   api.addPanel({ id: "files", component: "files", title: "Project", position: { direction: "left" }, initialWidth: 260 });
 }
 
+export function showTasks(api: DockviewApi) {
+  const tasks = api.getPanel("tasks");
+  if (tasks) return tasks.api.setActive();
+  const files = api.getPanel("files");
+  api.addPanel({
+    id: "tasks",
+    component: "tasks",
+    title: "Tasks",
+    position: files ? { referencePanel: files, direction: "below" } : { direction: "left" },
+    initialHeight: 240,
+    initialWidth: 260,
+  });
+}
+
 export function defaultLayout(api: DockviewApi) {
   api.addPanel({ id: "empty", component: "empty", title: "Editor" });
   newTerminal(api);
   showFiles(api);
+  showTasks(api);
 }

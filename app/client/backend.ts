@@ -14,6 +14,9 @@ export const loadWorkspace = (root: string) => invoke<string | null>("load_works
 export const saveWorkspace = (root: string, json: string) => invoke<void>("save_workspace", { root, json });
 export const watch = (root: string) => invoke<void>("watch", { root });
 
+export type Manifest = { dir: string; name: string; content: string };
+export const findManifests = (root: string) => invoke<Manifest[]>("find_manifests", { root });
+
 export function startTypes(root: string, onLine: (line: string) => void) {
   const output = new Channel<string>();
   output.onmessage = onLine;
