@@ -21,6 +21,7 @@
     "npm:@xterm/xterm@6": "6.0.0",
     "npm:codemirror@6": "6.0.2",
     "npm:dockview-react@^8.11.0": "8.11.1_react@19.3.1_react-dom@19.3.1",
+    "npm:jsonc-parser@^3.3.1": "3.3.1",
     "npm:react-dom@19": "19.3.1_react@19.3.1",
     "npm:react@19": "19.3.1",
     "npm:typescript@5.9": "5.9.3",
@@ -717,6 +718,9 @@
       "os": ["darwin"],
       "scripts": true
     },
+    "jsonc-parser@3.3.1": {
+      "integrity": "sha512-HUgH65KyejrUFPvHFPbqOY0rsFip3Bo5wb4ngvdi1EpCYWUQDC5V+Y7mZws+DLkr4M//zQJoanu1SP+87Dv1oQ=="
+    },
     "lightningcss-android-arm64@1.33.0": {
       "integrity": "sha512-gEpRTalKdosp4Bb8qWtc2iOgE5SeIHlpS1up9bFq2wAyYhl1UdTObYiHe98zEM9SQvSoqQZ1IQD0JNpg3Ml5pg==",
       "os": ["android"],
@@ -912,6 +916,7 @@
         "npm:@xterm/xterm@6",
         "npm:codemirror@6",
         "npm:dockview-react@^8.11.0",
+        "npm:jsonc-parser@^3.3.1",
         "npm:react-dom@19",
         "npm:react@19",
         "npm:typescript@5.9",

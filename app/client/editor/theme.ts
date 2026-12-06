@@ -6,11 +6,15 @@ const ui = EditorView.theme(
   {
     "&": { height: "100%", color: "var(--editor-text)", backgroundColor: "var(--island)", fontSize: "var(--editor-font-size)" },
     "&.cm-focused": { outline: "none" },
-    ".cm-scroller": { fontFamily: "var(--font-code)", lineHeight: "1.5" },
+    ".cm-scroller": {
+      fontFamily: "var(--font-code)",
+      lineHeight: "var(--editor-line-height)",
+      fontVariantLigatures: "var(--editor-ligatures)",
+    },
     ".cm-content": { caretColor: "var(--caret)" },
     ".cm-cursor": { borderLeftColor: "var(--caret)", borderLeftWidth: "2px" },
     ".cm-gutters": { backgroundColor: "var(--island)", color: "var(--editor-gutter)", border: "none" },
-    ".cm-activeLine": { backgroundColor: "#ffffff08" },
+    ".cm-activeLine": { backgroundColor: "var(--active-line)" },
     ".cm-activeLineGutter": { backgroundColor: "var(--editor-line)" },
     "&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground": {
       backgroundColor: "var(--selection)",
@@ -28,7 +32,7 @@ const ui = EditorView.theme(
     },
     ".cm-type-info code, .cm-type-info pre": { fontFamily: "var(--font-code)", fontSize: "12px" },
     ".cm-type-info .signature": { display: "block", whiteSpace: "pre-wrap" },
-    ".cm-type-info .docs": { borderTop: "1px solid #ffffff1a", marginTop: "6px", fontFamily: "var(--font-ui)" },
+    ".cm-type-info .docs": { borderTop: "1px solid var(--hover)", marginTop: "6px", fontFamily: "var(--font-ui)" },
     ".cm-type-info p": { margin: "6px 0 0", whiteSpace: "pre-wrap" },
     ".cm-type-info pre": { margin: "6px 0 0", whiteSpace: "pre-wrap" },
     ".cm-type-info p.heading": { fontWeight: "bold" },
@@ -53,7 +57,6 @@ const ui = EditorView.theme(
     ".cm-type-info .tag p:first-of-type": { display: "inline", marginLeft: "6px" },
     ".cm-foldPlaceholder": { backgroundColor: "var(--raised)", border: "none", color: "var(--text-dim)" },
   },
-  { dark: true },
 );
 
 export const syntax = HighlightStyle.define([

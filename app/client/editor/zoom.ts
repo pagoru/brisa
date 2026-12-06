@@ -1,36 +1,47 @@
-/** Text size of the editors, for this user: ⌘ + scroll, pinch, ⌘+ / ⌘- and ⌘0. */
+/**
+ * Zoom of the editor text: ⌘ + scroll, pinch, ⌘+ / ⌘- and ⌘0. It is a step up or down from the
+ * `editor.fontSize` setting, so zooming never rewrites settings.json.
+ */
 import { ViewPlugin, type EditorView } from "@codemirror/view";
 import { useEffect, useState } from "react";
 
-const KEY = "brisa.editorFontSize";
-const DEFAULT = 13;
+const KEY = "brisa.editorZoom";
 const CHANGED = "brisa:zoom";
 
 const clamp = (size: number) => Math.min(32, Math.max(8, size));
-let size = clamp(Number(localStorage.getItem(KEY)) || DEFAULT);
+/** The size from the settings, and the pixels zoomed away from it. */
+let base = 13;
+let offset = Number(localStorage.getItem(KEY)) || 0;
+let size = clamp(base + offset);
 
 function apply() {
   document.documentElement.style.setProperty("--editor-font-size", `${Math.round(size)}px`);
+  window.dispatchEvent(new Event(CHANGED));
 }
-apply();
+
+export function setBaseFontSize(next: number) {
+  base = next;
+  size = clamp(base + offset);
+  apply();
+}
 
 function zoomTo(next: number) {
   const before = Math.round(size);
   // Fractions are kept, so slow trackpad movements add up.
   size = clamp(next);
   if (Math.round(size) === before) return;
-  localStorage.setItem(KEY, String(Math.round(size)));
+  offset = Math.round(size) - base;
+  localStorage.setItem(KEY, String(offset));
   apply();
-  window.dispatchEvent(new Event(CHANGED));
 }
 
 export const zoomIn = () => zoomTo(Math.round(size) + 1);
 export const zoomOut = () => zoomTo(Math.round(size) - 1);
-export const resetZoom = () => zoomTo(DEFAULT);
+export const resetZoom = () => zoomTo(base);
 
-/** Percent of the default size. */
+/** Percent of the size in the settings. */
 export function useZoom() {
-  const percent = () => Math.round((Math.round(size) / DEFAULT) * 100);
+  const percent = () => Math.round((Math.round(size) / base) * 100);
   const [value, setValue] = useState(percent);
   useEffect(() => {
     const update = () => setValue(percent());

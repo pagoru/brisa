@@ -5,5 +5,9 @@ import "./app.css";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
 import { initialProject } from "./backend";
+import { loadSettings } from "./settings/store";
 
-initialProject().then((folder) => createRoot(document.getElementById("root")!).render(<App folder={folder} />));
+// Settings first, so nothing flashes in the default look. A failure there never blocks the app.
+Promise.all([initialProject(), loadSettings().catch(console.error)]).then(([folder]) =>
+  createRoot(document.getElementById("root")!).render(<App folder={folder} />),
+);
