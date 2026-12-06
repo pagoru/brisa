@@ -6,6 +6,7 @@ import { loadWorkspace, saveWorkspace, watch } from "./backend";
 import { EditorCard } from "./cards/EditorCard";
 import { FilesCard } from "./cards/FilesCard";
 import { startTypeScript } from "./editor/typescript";
+import { useProjectGlow } from "./glow";
 import { TasksCard } from "./cards/TasksCard";
 import { TerminalCard } from "./cards/TerminalCard";
 import { closeTabs, tabMenu } from "./tabs";
@@ -80,6 +81,8 @@ export function Workspace({ root, recent, onSwitchProject, onOpenProject }: Prop
     event.api.onDidActivePanelChange(({ panel }) => isEditor(panel) && setFile(panel!.id));
     event.api.onDidRemovePanel((panel) => setFile((current) => (current === panel.id ? shown() : current)));
   }
+
+  useProjectGlow(baseName(root));
 
   useEffect(() => {
     getCurrentWindow().setTitle(`${baseName(root)} - Brisa`);

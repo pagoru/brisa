@@ -42,6 +42,45 @@ button.primary {
   display: flex;
   flex-direction: column;
   height: 100%;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+
+/*
+ * The project glow. One static drawing that only moves, so nothing is repainted; the steps
+ * limit it to about 10 updates a second.
+ */
+.app::before {
+  content: "";
+  position: absolute;
+  inset: -25%;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(34% 26% at 27% 18%, color-mix(in oklab, var(--project) 60%, transparent), transparent),
+    radial-gradient(26% 40% at 18% 70%, color-mix(in oklab, var(--project) 30%, transparent), transparent),
+    radial-gradient(30% 24% at 74% 24%, color-mix(in oklab, var(--project) 20%, transparent), transparent);
+  animation: drift 45s steps(450) infinite alternate;
+}
+
+@keyframes drift {
+  from {
+    transform: translate3d(-3%, -1%, 0) scale(1);
+  }
+  to {
+    transform: translate3d(7%, 3%, 0) scale(1.1);
+  }
+}
+
+.resting .app::before {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app::before {
+    animation: none;
+  }
 }
 
 /* Title bar */
@@ -89,7 +128,7 @@ button.primary {
   width: 20px;
   height: 20px;
   border-radius: var(--radius);
-  background: var(--accent);
+  background: var(--project);
   color: white;
   font-size: 10px;
   font-weight: 700;
@@ -232,8 +271,8 @@ button.primary {
 
 /* Cards */
 .dockview-theme-islands {
-  --dv-group-view-background-color: var(--island);
-  --dv-tabs-and-actions-container-background-color: var(--island);
+  --dv-group-view-background-color: transparent;
+  --dv-tabs-and-actions-container-background-color: transparent;
   --dv-activegroup-visiblepanel-tab-background-color: var(--raised);
   --dv-activegroup-hiddenpanel-tab-background-color: transparent;
   --dv-inactivegroup-visiblepanel-tab-background-color: var(--hover);
@@ -405,17 +444,27 @@ button.primary {
   color: var(--error);
 }
 
-/* The gaps between islands show the window color. */
+/* The gaps between islands show the window color and the glow. */
 .dockview-theme-islands,
 .dockview-theme-islands .dv-dockview,
 .dockview-theme-islands .dv-grid-view {
-  background: var(--window);
+  background: transparent;
 }
 
 .dockview-theme-islands .dv-groupview {
+  background: var(--glass);
+}
+
+/* Code is never tinted: editors, terminals and images paint a solid background. */
+.fill,
+.image {
   background: var(--island);
 }
 
 .terminal .xterm-viewport {
   background-color: var(--island) !important;
+}
+
+.dockview-theme-islands .dv-tabs-overflow-container {
+  background: var(--raised);
 }
