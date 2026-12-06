@@ -1,6 +1,6 @@
 # Background tests and local CI
 
-Decided (D13): tests run in the background on a schedule and their status shows in the IDE.
+Decided (D13): tests run in the background **on demand**, configurable per project, and their status shows in the IDE. There is no fixed interval.
 
 ## Two sources
 
@@ -17,11 +17,16 @@ Possible with [`act`](https://github.com/nektos/act), an open source tool that r
 
 So yes, they are "just Docker" for Linux jobs. Jobs that need macOS or Windows runners, or GitHub-only features, are skipped and marked as such.
 
-## Scheduling
+## When they run
 
-- Run every X minutes (setting), on save (debounced), and on demand.
-- Only when the machine is idle or plugged in (setting), so it does not slow down typing.
-- Skip a run if nothing changed since the last one.
+Nothing runs on its own unless the project config says so. Triggers are configurable:
+
+- **Manual:** a Run tests button or shortcut on the Tests card (default).
+- **On save:** optional, debounced.
+- **On git events:** optional, for example after commit or branch switch.
+- **Which suites:** choose per project what runs (all, or a subset).
+
+Runs happen in the background so typing stays smooth, and a run is skipped if nothing changed since the last one.
 
 ## Status UI
 
@@ -35,8 +40,8 @@ In `brisa.json`:
 
 ```jsonc
 "background": {
-  "intervalMinutes": 15,
   "tests": true,              // deno test / package.json test script
-  "workflows": ["ci.yml"]     // GitHub workflows to run with act
+  "workflows": ["ci.yml"],    // GitHub workflows to run with act
+  "triggers": ["manual"]      // "manual", "onSave", "onCommit"
 }
 ```
