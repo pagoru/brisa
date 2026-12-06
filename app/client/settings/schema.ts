@@ -3,7 +3,8 @@
  * all come from this list. Add a setting here, then read it with `setting("key")`.
  */
 
-type Base = { label: string; description: string };
+/** `group` puts a setting under a subheading inside its category. */
+type Base = { label: string; description: string; group?: string };
 type Toggle = Base & { type: "boolean"; default: boolean };
 type Numeric = Base & {
   type: "number";
@@ -27,12 +28,21 @@ const choice = <T extends string>(label: string, value: NoInfer<T>, options: Rec
   ({ type: "choice", label, default: value, options, description });
 const font = (label: string, description: string): Font => ({ type: "font", label, default: "", description });
 
+const inGroup = <T extends Definition>(group: string, it: T): T => ({ ...it, group });
+
 export const settings = {
   "appearance.theme": choice("Theme", "darcula", { darcula: "Islands Darcula", dark: "Islands Dark", light: "Islands Light" },
     "Colors of the whole window, the editor and the terminal."),
-  "appearance.projectGlow": toggle("Project glow", true, "The slow color behind the header and cards without code."),
   "appearance.cornerRadius": number("Corner radius", 8, [0, 14, 1], "Roundness of cards, tabs, buttons and menus.",
     { unit: "px", slider: true }),
+  "appearance.projectGlow": inGroup("Glow", toggle("Enabled", true,
+    "Project colors behind the header and cards without code.")),
+  "appearance.glowIntensity": inGroup("Glow", number("Intensity", 60, [10, 100, 5], "How strong the colors are.",
+    { unit: "%", slider: true })),
+  "appearance.glowMotion": inGroup("Glow", choice("Motion", "normal",
+    { off: "Off", slow: "Slow", normal: "Normal", fast: "Fast" },
+    "How fast the colors drift. Always off when the system asks for reduced motion.")),
+  "appearance.glowColors": inGroup("Glow", number("Colors", 4, [1, 4, 1], "How many colors each project gets.")),
 
   "editor.fontFamily": font("Font family", "Font of the code editor."),
   "editor.fontSize": number("Font size", 13, [8, 32, 1], "Text size in editors. Zooming (⌘+ and ⌘-) steps from this size and ⌘0 returns to it.", { unit: "px" }),

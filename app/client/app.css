@@ -56,38 +56,110 @@ button.primary {
 }
 
 /*
- * The project glow. One static drawing that only moves, so nothing is repainted; the steps
- * limit it to about 10 updates a second.
+ * The project glow: soft radial gradients (no blur filter) that only move, so nothing is
+ * repainted. The steps limit each blob to about 20 updates a second or fewer.
  */
-.app::before {
-  content: "";
+.glow {
   position: absolute;
-  inset: -25%;
+  inset: 0;
   z-index: -1;
+  overflow: hidden;
   pointer-events: none;
-  background:
-    radial-gradient(34% 26% at 27% 18%, color-mix(in oklab, var(--project) 60%, transparent), transparent),
-    radial-gradient(26% 40% at 18% 70%, color-mix(in oklab, var(--project) 30%, transparent), transparent),
-    radial-gradient(30% 24% at 74% 24%, color-mix(in oklab, var(--project) 20%, transparent), transparent);
-  animation: drift 45s steps(450) infinite alternate;
 }
 
-@keyframes drift {
-  from {
-    transform: translate3d(-3%, -1%, 0) scale(1);
-  }
-  to {
-    transform: translate3d(7%, 3%, 0) scale(1.1);
-  }
+.glow i {
+  position: absolute;
+  width: 60%;
+  height: 75%;
+  opacity: var(--glow-intensity, 0.6);
+  background: radial-gradient(
+    closest-side,
+    oklch(var(--glow-lightness) var(--glow-chroma) var(--hue)),
+    oklch(var(--glow-lightness) var(--glow-chroma) var(--hue) / 0.45) 50%,
+    transparent
+  );
+  animation: var(--glow-period, 28s) steps(var(--glow-steps, 140)) infinite;
 }
 
-.resting .app::before {
+/* Spread along the header and the left side, where the window is not code. */
+.glow i:nth-child(1) {
+  --hue: var(--glow-hue-1, 260);
+  left: -20%;
+  top: -35%;
+  animation-name: glow-1;
+}
+
+.glow i:nth-child(2) {
+  --hue: var(--glow-hue-2, 300);
+  left: 15%;
+  top: -45%;
+  animation-name: glow-2;
+  animation-duration: calc(var(--glow-period, 28s) * 1.3);
+}
+
+.glow i:nth-child(3) {
+  --hue: var(--glow-hue-3, 220);
+  left: -30%;
+  top: 40%;
+  animation-name: glow-3;
+  animation-duration: calc(var(--glow-period, 28s) * 1.15);
+}
+
+.glow i:nth-child(4) {
+  --hue: var(--glow-hue-4, 340);
+  left: 60%;
+  top: -30%;
+  animation-name: glow-4;
+  animation-duration: calc(var(--glow-period, 28s) * 1.45);
+}
+
+/* Closed loops, in percent of the blob itself. The steps are per leg. */
+@keyframes glow-1 {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  33% { transform: translate3d(55%, 12%, 0) scale(1.2); }
+  66% { transform: translate3d(20%, 45%, 0) scale(0.85); }
+}
+
+@keyframes glow-2 {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  33% { transform: translate3d(-45%, 20%, 0) scale(0.85); }
+  66% { transform: translate3d(50%, 8%, 0) scale(1.15); }
+}
+
+@keyframes glow-3 {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  33% { transform: translate3d(35%, -55%, 0) scale(0.9); }
+  66% { transform: translate3d(65%, 5%, 0) scale(1.2); }
+}
+
+@keyframes glow-4 {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  33% { transform: translate3d(-60%, 5%, 0) scale(1.2); }
+  66% { transform: translate3d(-5%, 65%, 0) scale(0.9); }
+}
+
+:root[data-glow-motion="slow"] {
+  --glow-period: 70s;
+  --glow-steps: 350;
+}
+
+:root[data-glow-motion="fast"] {
+  --glow-period: 12s;
+  --glow-steps: 80;
+}
+
+:root[data-glow-motion="off"] .glow i {
+  animation: none;
+}
+
+.resting .glow i,
+.project[inert] .glow i {
   animation-play-state: paused;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .app::before {
-    animation: none;
+  .glow i {
+    animation: none !important;
   }
 }
 
@@ -524,7 +596,7 @@ button.primary {
 }
 
 /* Settings that only show or hide (settings/apply.ts sets the attributes). */
-:root[data-glow="false"] .app::before {
+:root[data-glow="false"] .glow {
   display: none;
 }
 

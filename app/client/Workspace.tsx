@@ -7,7 +7,7 @@ import { EditorCard } from "./cards/EditorCard";
 import { FilesCard } from "./cards/FilesCard";
 import { startTypeScript, stopTypeScript } from "./editor/typescript";
 import { resetZoom, zoomIn, zoomOut } from "./editor/zoom";
-import { useProjectGlow } from "./glow";
+import { Glow, useProjectGlow } from "./glow";
 import { TasksCard } from "./cards/TasksCard";
 import { TerminalCard } from "./cards/TerminalCard";
 import { SettingsCard } from "./settings/SettingsCard";
@@ -107,7 +107,7 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
     event.api.onDidRemovePanel((panel) => setFile((current) => (current === panel.id ? shown() : current)));
   }
 
-  useProjectGlow(isShown ? baseName(root) : "");
+  useProjectGlow(isShown ? baseName(root) : "", useSettings().values["appearance.glowColors"]);
   // Settings follow the shown project, whose brisa.json may override them.
   useEffect(() => {
     if (isShown) setSettingsProject(root);
@@ -169,6 +169,7 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
   return (
     <ProjectContext.Provider value={project}>
       <div className="app">
+        <Glow />
         <TitleBar
           {...titleBar}
           root={root}
