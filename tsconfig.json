@@ -10,6 +10,6 @@
     "skipLibCheck": true,
     "types": ["vite/client"]
   },
-  "include": ["."],
-  "exclude": ["vite.config.ts"]
+  "include": ["app/client"],
+  "exclude": ["app/client/vite.config.ts"]
 }

@@ -4,6 +4,16 @@
 
 Rust 1.92 or newer, Deno 2, Xcode command line tools.
 
+## Install (macOS)
+
+```sh
+deno task install-app
+```
+
+Builds a release `Brisa.app` into `~/Applications` and puts a `brisa` command in `~/.local/bin`. Run it again to update. `brisa` opens the last project, `brisa .` or `brisa <folder>` opens a folder in a new window.
+
+Use the installed app to work on Brisa itself: the dev build restarts when you edit its own sources.
+
 ## Run
 
 ```sh

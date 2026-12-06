@@ -56,7 +56,6 @@ export class Project {
   scopes: Scope[] = [];
   /** Shared files that browser code imports and that are safe in both places. */
   universal = new Set<string>();
-  usesNode = false;
   private reasons = new Map<string, string | null>();
 
   constructor(readonly root: string, private overlay: (file: string) => string | undefined) {
@@ -185,9 +184,8 @@ export class Project {
     };
     for (const scope of this.scopes) {
       for (const file of scope.files) {
-        const imports = importsOf(this.source(file));
-        if (imports.some((i) => i.fileName.startsWith("node:"))) this.usesNode = true;
-        if (scope.kind === "web") for (const i of imports) share(this.localTarget(file, i.fileName));
+        if (scope.kind !== "web") continue;
+        for (const i of importsOf(this.source(file))) share(this.localTarget(file, i.fileName));
       }
     }
     for (let file; (file = queue.pop());) {

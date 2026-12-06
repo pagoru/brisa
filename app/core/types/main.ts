@@ -19,13 +19,12 @@ let current = signature();
 
 /** Everything outside the sources that decides how files are checked. */
 function signature() {
-  return JSON.stringify([
-    project.usesNode,
+  return JSON.stringify(
     project.scopes.map(({ files: _, packageDeps, ...scope }) => {
       const tsconfig = join(scope.dir, "tsconfig.json");
       return [scope, [...(packageDeps ?? [])], ts.sys.getModifiedTime!(tsconfig)?.getTime()];
     }),
-  ]);
+  );
 }
 
 function scan() {
@@ -62,11 +61,9 @@ function configFor(env: Env, scope: Scope | undefined): { options: ts.CompilerOp
   if (env !== "deno") return { options, roots: [] };
 
   denoTypes ??= remote.denoTypes();
-  const roots = [denoTypes];
-  if (project.usesNode) {
-    const found = remote.find("npm:@types/node");
-    if (found && "npm" in found) roots.push(join(found.npm, "index.d.ts"));
-  }
+  // Deno runs `node:` modules, so their types are always available.
+  const node = remote.find("npm:@types/node");
+  const roots = node && "npm" in node ? [denoTypes, join(node.npm, "index.d.ts")] : [denoTypes];
   return { options, roots };
 }
 

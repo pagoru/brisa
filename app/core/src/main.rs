@@ -11,6 +11,7 @@ fn main() {
         .manage(terminal::Terminals::default())
         .manage(types::Service::default())
         .invoke_handler(tauri::generate_handler![
+            files::initial_project,
             files::read_dir,
             files::read_file,
             files::read_bytes,

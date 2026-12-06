@@ -2,7 +2,7 @@ import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
 export default defineConfig({
-  root: import.meta.dirname,
+  root: decodeURIComponent(new URL(".", import.meta.url).pathname),
   plugins: [react()],
   clearScreen: false,
   server: { port: 1420, strictPort: true, watch: { ignored: ["**/app/core/**"] } },

@@ -11,7 +11,7 @@ Decided (D23): the idea of [pagoru/ws_plugin](https://github.com/pagoru/ws_plugi
 | Deno + `package.json` | both in one folder | `.tsx`/`.jsx` and files without Deno APIs: `web`. The rest: `deno` |
 | Shared | Deno files that browser code imports and that need no Deno | `universal` |
 
-- `deno`: Deno globals (`deno types`), DOM, the import map, and real files for `jsr:`, `npm:` and `https:` modules.
+- `deno`: Deno globals (`deno types`), Node types, DOM, the import map, and real files for `jsr:`, `npm:` and `https:` modules.
 - `web`: the folder's own `tsconfig.json` and `node_modules`.
 - `universal`: DOM and ES only.
 

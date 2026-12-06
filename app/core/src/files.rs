@@ -66,6 +66,14 @@ pub async fn save_workspace(root: String, json: String) -> Result<()> {
     fs::write(dir.join("workspace.json"), json).map_err(err)
 }
 
+/// The folder given on the command line, as in `brisa .`.
+#[tauri::command]
+pub fn initial_project() -> Option<String> {
+    let path = std::env::args().nth(1)?;
+    let path = fs::canonicalize(path).ok().filter(|p| p.is_dir())?;
+    Some(path.to_string_lossy().into_owned())
+}
+
 #[derive(Default)]
 pub struct Watcher(Mutex<Option<RecommendedWatcher>>);
 
