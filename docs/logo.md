@@ -14,7 +14,7 @@ One continuous line: a breeze that blows in as a wave and curls back.
 | `app/core/icons/` | App icons: white mark on a blue tile |
 | `app/client/public/favicon.svg` | Favicon, with a slightly heavier line |
 
-In the app the mark is `logo` in `app/client/icons.tsx`, shown in the header and on the start screen.
+In the app the mark is `logo` in `app/client/icons.tsx`, shown in the header and on the start screen. Its CSS must give the `<svg>` a size: WebKit otherwise draws it 0 by 0.
 
 ## Rules
 

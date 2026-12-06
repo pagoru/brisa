@@ -16,23 +16,32 @@ const SCHEMES = [
   [0, 120, -60, 60], // thirds
 ];
 
+/** The `appearance.glowSpread` setting, when it overrides the project's own scheme. */
+const SPREADS = {
+  close: [0, 25, -25, 50],
+  wide: [0, 90, 180, 270],
+};
+
+export type Spread = "auto" | keyof typeof SPREADS;
+
 /** Four hues; the first is the project's color, also used by its badge. */
-export function projectPalette(name: string) {
+export function projectPalette(name: string, spread: Spread = "auto") {
   const value = hash(name);
   const base = value % 360;
-  return SCHEMES[(value >>> 16) % SCHEMES.length].map((step) => (base + step + 360) % 360);
+  const steps = spread === "auto" ? SCHEMES[(value >>> 16) % SCHEMES.length] : SPREADS[spread];
+  return steps.map((step) => (base + step + 360) % 360);
 }
 
 /** Sets the project's colors, and rests the animation while another app is in front. */
-export function useProjectGlow(name: string, colors: number) {
+export function useProjectGlow(name: string, colors: number, spread: Spread) {
   useEffect(() => {
     if (!name) return;
     const page = document.documentElement;
-    const palette = projectPalette(name);
+    const palette = projectPalette(name, spread);
     page.style.setProperty("--project-hue", String(palette[0]));
     // With fewer colors than blobs, the colors repeat.
     palette.forEach((_, i) => page.style.setProperty(`--glow-hue-${i + 1}`, String(palette[i % colors])));
-  }, [name, colors]);
+  }, [name, colors, spread]);
 
   useEffect(() => {
     if (!name) return;

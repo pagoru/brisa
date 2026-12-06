@@ -109,12 +109,13 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
     event.api.onDidRemovePanel((panel) => setFile((current) => (current === panel.id ? shown() : current)));
   }
 
-  useProjectGlow(isShown ? baseName(root) : "", useSettings().values["appearance.glowColors"]);
+  const { values } = useSettings();
+  useProjectGlow(isShown ? baseName(root) : "", values["appearance.glowColors"], values["appearance.glowSpread"]);
   // Settings follow the shown project, whose brisa.json may override them.
   useEffect(() => {
     if (isShown) setSettingsProject(root);
   }, [root, isShown]);
-  const colorScheme = useSettings().values["appearance.theme"] === "light" ? "light" : "dark";
+  const colorScheme = values["appearance.theme"] === "light" ? "light" : "dark";
 
   useEffect(() => {
     watch(root).catch((e) => setError(String(e)));

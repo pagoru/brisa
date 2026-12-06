@@ -6,7 +6,7 @@ It replaces the system title bar. Empty space drags the window, and double-click
 
 | Part | What it does |
 | --- | --- |
-| Logo | The Brisa mark, see [logo.md](logo.md). It drags the window like empty space |
+| Logo | The Brisa mark, left of the project, see [logo.md](logo.md). It drags the window like empty space |
 | Project | Badge and name. Lists recent projects and Open Folder |
 | Branch | Local and remote branches, filtered by typing. Picking one runs `git switch`; if git refuses, its message is shown and nothing changes. Also opens the [Git card](git.md) |
 | File path | Icon, name and full path of the editor in front, with cursor position and types (deno, web or universal). Errors show here; click to dismiss |
@@ -28,7 +28,7 @@ There is no status bar: cards reach the bottom of the window.
 
 A hash of the project's folder name picks its colors: one main color, which also fills the project badge, and up to three that go with it. Soft blobs of these colors drift behind the header, the gaps and cards without code. Editors, terminals and images stay solid.
 
-The [Settings card](settings.md), under Appearance > Glow, turns it off and sets its intensity, speed and number of colors. It pauses while another app is in front, and stays still when the system asks for reduced motion.
+The [Settings card](settings.md), under Appearance > Glow, turns it off and sets its intensity, speed, number of colors and hue spread (per project, close or wide). It pauses while another app is in front, and stays still when the system asks for reduced motion.
 
 To stay cheap, the blobs are plain gradients that only move (no blur filter, no repaint), at 20 steps a second or fewer.
 
