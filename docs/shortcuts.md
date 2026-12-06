@@ -2,6 +2,7 @@
 
 | Keys | Action |
 | --- | --- |
+| Cmd+, | Settings |
 | Cmd+O | Open folder |
 | Cmd+Shift+O | Go to file |
 | Shift+F10 | Run the selected task |

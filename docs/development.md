@@ -47,6 +47,7 @@ The first Rust build takes a few minutes. UI changes reload live; Rust changes r
 | `app/client/editor/` | CodeMirror setup, theme, keymap, zoom, hover |
 | `app/client/icons.tsx` | File and folder icons |
 | `app/client/tokens.css` | All theme colors and the corner radius |
+| `app/client/settings/`, `app/core/src/settings.rs` | Settings card, schema, `settings.json` |
 
 ## Behavior
 
@@ -54,7 +55,7 @@ The first Rust build takes a few minutes. UI changes reload live; Rust changes r
 - The header and the project glow are described in [window.md](window.md).
 - `.idea` folders are always hidden, in the tree and in Go to file.
 - Layout, open files, cursor positions and expanded folders are saved in `<project>/.brisa/workspace.json`. The folder ignores itself in git.
-- Files save on Cmd+S, on focus loss and after a short pause. A file changed on disk is reloaded if unedited, and never overwritten without asking.
+- Files save on Cmd+S, on focus loss and after a short pause (see `files.autoSave` in [settings.md](settings.md)). A file changed on disk is reloaded if unedited, and never overwritten without asking.
 - Terminals restart as new shells when a project reopens.
 - The file tree shows an icon per file type and git colors: blue modified, green added, red untracked, olive ignored. Ignored dependency and build folders are tinted orange.
 - The Tasks card lists `package.json` scripts and `deno.json` tasks of the project and its sub-projects. Clicking one opens a new terminal card that runs it with the installed tools (pinned versions are not applied yet).

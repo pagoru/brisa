@@ -1,0 +1,103 @@
+/**
+ * Every setting, in one place. The Settings card, validation, the JSON Schema and the defaults
+ * all come from this list. Add a setting here, then read it with `setting("key")`.
+ */
+
+type Base = { label: string; description: string };
+type Toggle = Base & { type: "boolean"; default: boolean };
+type Numeric = Base & {
+  type: "number";
+  default: number;
+  min: number;
+  max: number;
+  step: number;
+  unit?: string;
+  slider?: boolean;
+};
+type Choice<T extends string = string> = Base & { type: "choice"; default: T; options: Record<T, string> };
+/** A font family name. Empty means Brisa's default. */
+type Font = Base & { type: "font"; default: string };
+export type Definition = Toggle | Numeric | Choice | Font;
+
+const toggle = (label: string, value: boolean, description: string): Toggle =>
+  ({ type: "boolean", label, default: value, description });
+const number = (label: string, value: number, range: [number, number, number], description: string, extra: Partial<Numeric> = {}): Numeric =>
+  ({ type: "number", label, default: value, min: range[0], max: range[1], step: range[2], description, ...extra });
+const choice = <T extends string>(label: string, value: NoInfer<T>, options: Record<T, string>, description: string): Choice<T> =>
+  ({ type: "choice", label, default: value, options, description });
+const font = (label: string, description: string): Font => ({ type: "font", label, default: "", description });
+
+export const settings = {
+  "appearance.theme": choice("Theme", "darcula", { darcula: "Islands Darcula", dark: "Islands Dark", light: "Islands Light" },
+    "Colors of the whole window, the editor and the terminal."),
+  "appearance.projectGlow": toggle("Project glow", true, "The slow color behind the header and cards without code."),
+  "appearance.cornerRadius": number("Corner radius", 8, [0, 14, 1], "Roundness of cards, tabs, buttons and menus.",
+    { unit: "px", slider: true }),
+
+  "editor.fontFamily": font("Font family", "Font of the code editor."),
+  "editor.fontSize": number("Font size", 13, [8, 32, 1], "Text size in editors. Zooming (⌘+ and ⌘-) steps from this size and ⌘0 returns to it.", { unit: "px" }),
+  "editor.lineHeight": number("Line height", 1.5, [1, 2.5, 0.05], "Space between lines, as a multiple of the font size.",
+    { slider: true }),
+  "editor.fontLigatures": toggle("Font ligatures", true, "Join characters like => when the font supports it."),
+  "editor.tabSize": number("Tab size", 2, [1, 8, 1], "Spaces per indent level, and the width of a tab character."),
+  "editor.insertSpaces": toggle("Indent with spaces", true, "Tab inserts spaces. Off inserts a tab character."),
+  "editor.detectIndentation": toggle("Detect indentation", true,
+    "Keep the indentation a file already uses, over the two settings above."),
+  "editor.wordWrap": toggle("Word wrap", false, "Wrap long lines instead of scrolling sideways."),
+  "editor.lineNumbers": toggle("Line numbers", true, "Show line numbers beside the code."),
+  "editor.highlightActiveLine": toggle("Highlight current line", true, "Tint the line with the cursor."),
+  "editor.autoBackticks": toggle("Automatic backticks", true,
+    "Typing ${ inside quotes in TypeScript or JavaScript turns them into backticks."),
+
+  "files.autoSave": choice("Auto save", "afterDelay",
+    { afterDelay: "After a pause", onFocusChange: "On focus change", off: "Off" },
+    "When edits are written to disk. ⌘S always saves. With Off, unsaved edits are kept for the next time the file opens."),
+  "files.autoSaveDelay": number("Auto save delay", 1500, [200, 10000, 100],
+    "How long to wait after typing, with Auto save set to After a pause.", { unit: "ms" }),
+
+  "terminal.fontFamily": font("Font family", "Font of terminals."),
+  "terminal.fontSize": number("Font size", 12, [8, 32, 1], "Text size in terminals.", { unit: "px" }),
+  "terminal.lineHeight": number("Line height", 1, [1, 2, 0.05], "Space between terminal rows.", { slider: true }),
+  "terminal.cursorStyle": choice("Cursor style", "block", { block: "Block", bar: "Bar", underline: "Underline" },
+    "Shape of the terminal cursor."),
+  "terminal.cursorBlink": toggle("Blinking cursor", false, "Blink the terminal cursor."),
+  "terminal.scrollback": number("Scrollback", 10000, [100, 100000, 1000], "Lines kept above the visible terminal.",
+    { unit: "lines" }),
+
+  "git.fileColors": toggle("File colors", true, "Color changed, new and ignored files in the Project card."),
+};
+
+export type Key = keyof typeof settings;
+export type Values = { [K in Key]: (typeof settings)[K]["default"] extends boolean ? boolean
+  : (typeof settings)[K]["default"] extends number ? number
+  : (typeof settings)[K] extends Choice<infer T> ? T
+  : string };
+
+export const keys = Object.keys(settings) as Key[];
+export const definition = (key: Key): Definition => settings[key];
+export const defaults = Object.fromEntries(keys.map((key) => [key, settings[key].default])) as Values;
+
+export const categories = [
+  { id: "appearance", label: "Appearance" },
+  { id: "editor", label: "Editor" },
+  { id: "files", label: "Files" },
+  { id: "terminal", label: "Terminal" },
+  { id: "git", label: "Git" },
+] as const;
+
+export function jsonSchema() {
+  const property = (key: Key) => {
+    const it = definition(key);
+    const base = { description: it.description, default: it.default };
+    if (it.type === "number") return { ...base, type: "number", minimum: it.min, maximum: it.max };
+    if (it.type === "choice") return { ...base, enum: Object.keys(it.options) };
+    return { ...base, type: it.type === "boolean" ? "boolean" : "string" };
+  };
+  return {
+    $schema: "http://json-schema.org/draft-07/schema#",
+    title: "Brisa settings",
+    type: "object",
+    properties: { $schema: { type: "string" }, ...Object.fromEntries(keys.map((key) => [key, property(key)])) },
+    additionalProperties: false,
+  };
+}
