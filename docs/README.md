@@ -7,6 +7,7 @@ Start here. Every doc in the project lives under `/docs` and is linked from an i
 | [info.md](info.md) | Project overview |
 | [development.md](development.md) | Run the app, code layout, behavior, known gaps |
 | [window.md](window.md) | Title bar, project glow, corners |
+| [logo.md](logo.md) | The logo, its files and app icons |
 | [shortcuts.md](shortcuts.md) | Keyboard shortcuts |
 | [temp-projects.md](temp-projects.md) | Throwaway projects: New Temp Project, Save as Project |
 | [docs-guidelines.md](docs-guidelines.md) | Rules for writing and organizing docs |

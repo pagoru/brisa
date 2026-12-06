@@ -2,6 +2,7 @@ import { listen } from "@tauri-apps/api/event";
 import { message, open } from "@tauri-apps/plugin-dialog";
 import { useCallback, useEffect, useState } from "react";
 import { tempCreate, tempDiscard } from "./backend";
+import { logo } from "./icons";
 import { isTemp } from "./temp";
 import { Workspace } from "./Workspace";
 
@@ -99,6 +100,7 @@ export function App({ folder }: { folder: string | null }) {
   if (!projects.open.length) {
     return (
       <div className="center" data-tauri-drag-region="deep">
+        {logo}
         <h1>Brisa</h1>
         <button className="primary" onClick={openProject}>
           Open Folder (⌘O)

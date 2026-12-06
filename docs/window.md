@@ -6,6 +6,7 @@ It replaces the system title bar. Empty space drags the window, and double-click
 
 | Part | What it does |
 | --- | --- |
+| Logo | The Brisa mark, see [logo.md](logo.md). It drags the window like empty space |
 | Project | Badge and name. Lists recent projects and Open Folder |
 | Branch | Local and remote branches, filtered by typing. Picking one runs `git switch`; if git refuses, its message is shown and nothing changes |
 | File path | Icon, name and full path of the editor in front, with cursor position and types (deno, web or universal). Errors show here; click to dismiss |

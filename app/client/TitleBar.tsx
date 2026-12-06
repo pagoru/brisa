@@ -6,7 +6,7 @@ import { useEffect, useState, type RefObject } from "react";
 import { gitBranches, gitSwitch, listFiles, readDir, type Branches } from "./backend";
 import { Dropdown, type Item } from "./Dropdown";
 import { resetZoom, useZoom } from "./editor/zoom";
-import { fileIcon, folderIcon, icons } from "./icons";
+import { fileIcon, folderIcon, icons, logo } from "./icons";
 import { baseName, defaultLayout, newTerminal, openEditor, shortPath, showFiles, showTasks } from "./project";
 import { searchFiles } from "./search";
 import { useTasks, type Task } from "./tasks";
@@ -101,6 +101,7 @@ export function TitleBar({ root, shown, recent, dock, file, info, error, ...prop
 
   return (
     <header className={mac && !fullscreen ? "titlebar lights" : "titlebar"} data-tauri-drag-region="deep">
+      {logo}
       <nav className="project-tabs">
         {props.openProjects.map((path) => (
           <div
