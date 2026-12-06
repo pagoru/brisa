@@ -3,8 +3,31 @@
 mod files;
 mod git;
 mod tasks;
+mod temp;
 mod terminal;
 mod types;
+
+use tauri::Emitter;
+
+/// Adds New Temp Project to the File menu. Other systems have no menu bar.
+#[cfg(target_os = "macos")]
+fn menu(app: &tauri::AppHandle) -> tauri::Result<()> {
+    use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
+    let menu = Menu::default(app)?;
+    let new_temp = MenuItem::with_id(app, NEW_TEMP, "New Temp Project", true, Some("Cmd+Shift+N"))?;
+    let items = menu.items()?;
+    let file = items
+        .iter()
+        .filter_map(|item| item.as_submenu())
+        .find(|submenu| submenu.text().is_ok_and(|text| text == "File"));
+    if let Some(file) = file {
+        file.prepend_items(&[&new_temp, &PredefinedMenuItem::separator(app)?])?;
+    }
+    app.set_menu(menu)?;
+    Ok(())
+}
+
+const NEW_TEMP: &str = "new-temp-project";
 
 fn main() {
     tauri::Builder::default()
@@ -12,6 +35,18 @@ fn main() {
         .manage(files::Watcher::default())
         .manage(terminal::Terminals::default())
         .manage(types::Service::default())
+        .manage(temp::Temp::default())
+        .setup(|app| {
+            temp::sweep(app.handle());
+            #[cfg(target_os = "macos")]
+            menu(app.handle())?;
+            Ok(())
+        })
+        .on_menu_event(|app, event| {
+            if event.id() == NEW_TEMP {
+                let _ = app.emit(NEW_TEMP, ());
+            }
+        })
         .invoke_handler(tauri::generate_handler![
             files::initial_project,
             files::read_dir,
@@ -32,7 +67,15 @@ fn main() {
             terminal::pty_kill,
             types::types_start,
             types::types_send,
+            temp::temp_create,
+            temp::temp_discard,
+            temp::temp_save,
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running Brisa");
+        .build(tauri::generate_context!())
+        .expect("error while running Brisa")
+        .run(|app, event| {
+            if let tauri::RunEvent::Exit = event {
+                temp::clear(app);
+            }
+        });
 }

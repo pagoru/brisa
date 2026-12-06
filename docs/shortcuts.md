@@ -3,6 +3,7 @@
 | Keys | Action |
 | --- | --- |
 | Cmd+O | Open folder |
+| Cmd+Shift+N | New temporary project |
 | Cmd+Shift+O | Go to file |
 | Shift+F10 | Run the selected task |
 | Cmd+S | Save |

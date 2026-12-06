@@ -33,6 +33,7 @@ The first Rust build takes a few minutes. UI changes reload live; Rust changes r
 | `app/core/src/git.rs` | Git status and branches |
 | `app/core/src/tasks.rs` | Finds `package.json` and `deno.json` files |
 | `app/core/src/terminal.rs` | Terminal sessions (`portable-pty`) |
+| `app/core/src/temp.rs`, `app/client/temp.ts` | Temporary projects, see [temp-projects.md](temp-projects.md) |
 | `app/core/types/` | TypeScript service, see [plan/types.md](plan/types.md) |
 | `app/client/Workspace.tsx` | Cards and card shortcuts |
 | `app/client/TitleBar.tsx`, `Dropdown.tsx` | Window header and its menus |

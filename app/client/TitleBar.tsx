@@ -9,6 +9,7 @@ import { fileIcon, folderIcon, icons } from "./icons";
 import { baseName, defaultLayout, newTerminal, openEditor, shortPath, showFiles, showTasks } from "./project";
 import { searchFiles } from "./search";
 import { useTasks, type Task } from "./tasks";
+import { isTemp } from "./temp";
 
 const mac = navigator.userAgent.includes("Mac");
 
@@ -17,6 +18,9 @@ type Props = {
   recent: string[];
   onSwitchProject: (root: string) => void;
   onOpenProject: () => void;
+  onNewTemp: () => void;
+  /** Set for a temporary project. */
+  onSaveAs?: () => void;
   dock: RefObject<DockviewApi | null>;
   /** Path of the editor in front, or empty. */
   file: string;
@@ -95,10 +99,12 @@ export function TitleBar({ root, recent, dock, file, info, error, ...props }: Pr
         title={shortPath(root)}
         items={[
           { label: "Open Folder…", hint: "⌘O", icon: folderIcon(false), run: props.onOpenProject },
+          { label: "New Temp Project", hint: "⇧⌘N", icon: icons.plus, run: props.onNewTemp },
+          ...(props.onSaveAs ? [{ label: "Save as Project…", icon: folderIcon(true), run: props.onSaveAs }] : []),
           ...(recent.length ? ["separator" as const, { heading: "Recent Projects" }] : []),
           ...recent.map((path) => ({
             label: baseName(path),
-            hint: shortPath(path),
+            hint: isTemp(path) ? "temporary" : shortPath(path),
             run: () => props.onSwitchProject(path),
           })),
         ]}
@@ -107,6 +113,13 @@ export function TitleBar({ root, recent, dock, file, info, error, ...props }: Pr
         <strong className="label">{baseName(root)}</strong>
         {icons.down}
       </Dropdown>
+
+      {props.onSaveAs && (
+        <>
+          <span className="temp-mark" title="Deleted when you quit, unless you save it">Temporary</span>
+          <button onClick={props.onSaveAs}>Save as Project…</button>
+        </>
+      )}
 
       {branches.found && (
         <Dropdown

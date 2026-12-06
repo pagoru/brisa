@@ -10,6 +10,7 @@ import { useProjectGlow } from "./glow";
 import { TasksCard } from "./cards/TasksCard";
 import { TerminalCard } from "./cards/TerminalCard";
 import { closeTabs, tabMenu } from "./tabs";
+import { isTemp, saveAsProject } from "./temp";
 import { TitleBar } from "./TitleBar";
 import { baseName, defaultLayout, newTerminal, openEditor, ProjectContext, showFiles, showTasks, type Project } from "./project";
 
@@ -28,9 +29,13 @@ type Props = {
   recent: string[];
   onSwitchProject: (root: string) => void;
   onOpenProject: () => void;
+  onNewTemp: () => void;
+  /** A temporary project was moved to a real folder. */
+  onSaved: (from: string, to: string) => void;
 };
 
-export function Workspace({ root, recent, onSwitchProject, onOpenProject }: Props) {
+export function Workspace({ root, recent, onSwitchProject, onOpenProject, onNewTemp, onSaved }: Props) {
+  const temp = isTemp(root);
   const api = useRef<DockviewApi>(null);
   const timer = useRef<number>(undefined);
   const [cursors, setCursors] = useState<Record<string, string>>({});
@@ -40,11 +45,19 @@ export function Workspace({ root, recent, onSwitchProject, onOpenProject }: Prop
   const [error, setError] = useState("");
   const expanded = useRef(new Set<string>());
 
+  const layout = () =>
+    JSON.stringify({ version: 1, layout: api.current!.toJSON(), expanded: [...expanded.current] });
+
+  const saveAs = () => {
+    if (!api.current) return;
+    clearTimeout(timer.current);
+    saveAsProject(root, layout).then((to) => to && onSaved(root, to), (e) => setError(String(e)));
+  };
+
   const project = useMemo<Project>(() => {
     const save = () => {
       if (!api.current) return;
-      const state = { version: 1, layout: api.current.toJSON(), expanded: [...expanded.current] };
-      saveWorkspace(root, JSON.stringify(state)).catch((e) => setError(String(e)));
+      saveWorkspace(root, layout()).catch((e) => setError(String(e)));
     };
     return {
       root,
@@ -69,6 +82,7 @@ export function Workspace({ root, recent, onSwitchProject, onOpenProject }: Prop
     } catch {
       event.api.clear();
       defaultLayout(event.api);
+      if (temp) openEditor(event.api, `${root}/main.ts`);
     }
     api.current = event.api;
     const isEditor = (panel?: IDockviewPanel) => panel?.view.contentComponent === "editor";
@@ -85,7 +99,7 @@ export function Workspace({ root, recent, onSwitchProject, onOpenProject }: Prop
   useProjectGlow(baseName(root));
 
   useEffect(() => {
-    getCurrentWindow().setTitle(`${baseName(root)} - Brisa`);
+    getCurrentWindow().setTitle(`${baseName(root)}${temp ? " (temporary)" : ""} - Brisa`);
     watch(root).catch((e) => setError(String(e)));
     startTypeScript(root).catch((e) => setError(String(e)));
     // Coalesce bursts (installs, builds) into one UI refresh.
@@ -132,6 +146,8 @@ export function Workspace({ root, recent, onSwitchProject, onOpenProject }: Prop
           recent={recent}
           onSwitchProject={onSwitchProject}
           onOpenProject={onOpenProject}
+          onNewTemp={onNewTemp}
+          onSaveAs={temp ? saveAs : undefined}
           dock={api}
           file={file}
           info={[cursors[file], environments[file] && `${environments[file]} types`].filter(Boolean).join("  ")}

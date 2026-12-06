@@ -111,6 +111,15 @@ function TextEditor({ api, params }: IDockviewPanelProps<Params>) {
         retitle();
       };
       const onBlur = () => save();
+      // Save now and report back, before the project folder moves.
+      const onFlush = (e: Event) => {
+        save(true);
+        const written = queue.then(() => {
+          if (dirty()) throw new Error(`${baseName(path)} is not saved`);
+        });
+        (e as CustomEvent<Promise<void>[]>).detail.push(written);
+      };
+      window.addEventListener("brisa:flush", onFlush);
       window.addEventListener("brisa:fs", reload);
       window.addEventListener("blur", onBlur);
       const active = api.onDidActiveChange((e) => e.isActive && editor.focus());
@@ -122,6 +131,7 @@ function TextEditor({ api, params }: IDockviewPanelProps<Params>) {
       cleanup = () => {
         window.removeEventListener("brisa:fs", reload);
         window.removeEventListener("blur", onBlur);
+        window.removeEventListener("brisa:flush", onFlush);
         active.dispose();
         jump.dispose();
         closeTypes(path);
