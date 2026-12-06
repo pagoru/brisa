@@ -1,0 +1,101 @@
+//! The user's `settings.json`, shared by every project and window. The UI parses and validates it.
+use notify::{RecommendedWatcher, RecursiveMode, Watcher as _};
+use std::{ffi::OsStr, fs, path::PathBuf, sync::Mutex};
+use tauri::{AppHandle, Emitter, State};
+
+type Result<T> = std::result::Result<T, String>;
+
+fn err(e: impl std::fmt::Display) -> String {
+    e.to_string()
+}
+
+const FILE: &str = "settings.json";
+
+/// `~/.config/brisa` on macOS and Linux (or `$XDG_CONFIG_HOME/brisa`), `%APPDATA%\brisa` on Windows.
+fn folder() -> Result<PathBuf> {
+    let var = |name| {
+        std::env::var_os(name)
+            .map(PathBuf::from)
+            .filter(|p| p.is_absolute())
+    };
+    let base = if cfg!(windows) {
+        var("APPDATA")
+    } else {
+        var("XDG_CONFIG_HOME").or_else(|| var("HOME").map(|home| home.join(".config")))
+    };
+    Ok(base.ok_or("No home folder")?.join("brisa"))
+}
+
+/// The real file, so that a symlink into a dotfiles repository stays a symlink.
+fn target() -> Result<PathBuf> {
+    let path = folder()?.join(FILE);
+    Ok(fs::canonicalize(&path).unwrap_or(path))
+}
+
+#[derive(serde::Serialize)]
+pub struct Settings {
+    path: String,
+    /// `None` while the file does not exist.
+    text: Option<String>,
+}
+
+#[tauri::command]
+pub async fn settings_read() -> Result<Settings> {
+    let path = folder()?.join(FILE);
+    let text = match fs::read_to_string(&path) {
+        Ok(text) => Some(text),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
+        Err(e) => return Err(format!("{}: {e}", path.display())),
+    };
+    Ok(Settings {
+        path: path.to_string_lossy().into_owned(),
+        text,
+    })
+}
+
+/// Writes through a temporary file, so no reader ever sees half a file.
+#[tauri::command]
+pub async fn settings_write(text: String) -> Result<()> {
+    fs::create_dir_all(folder()?).map_err(err)?;
+    let target = target()?;
+    let temporary = target.with_extension(format!("json.{}.tmp", std::process::id()));
+    fs::write(&temporary, text).map_err(err)?;
+    fs::rename(&temporary, &target).map_err(err)
+}
+
+/// The JSON Schema next to the settings, for completion in other editors.
+#[tauri::command]
+pub async fn settings_write_schema(text: String) -> Result<()> {
+    let folder = folder()?;
+    fs::create_dir_all(&folder).map_err(err)?;
+    fs::write(folder.join("settings.schema.json"), text).map_err(err)
+}
+
+#[derive(Default)]
+pub struct Watcher(Mutex<Option<RecommendedWatcher>>);
+
+/// Emits `settings-changed` when the file is edited, created or deleted.
+#[tauri::command]
+pub fn settings_watch(app: AppHandle, state: State<Watcher>) -> Result<()> {
+    let folder = folder()?;
+    fs::create_dir_all(&folder).map_err(err)?;
+    let target = target()?;
+    let name = target.file_name().unwrap_or(OsStr::new(FILE)).to_owned();
+    let mut watcher = notify::recommended_watcher(move |event: notify::Result<notify::Event>| {
+        let Ok(event) = event else { return };
+        let ours = |p: &PathBuf| p.file_name().is_some_and(|f| f == FILE || f == name);
+        if !event.kind.is_access() && event.paths.iter().any(ours) {
+            let _ = app.emit("settings-changed", ());
+        }
+    })
+    .map_err(err)?;
+    watcher
+        .watch(&folder, RecursiveMode::NonRecursive)
+        .map_err(err)?;
+    // A linked file changes in its own folder.
+    if let Some(real) = target.parent().filter(|p| *p != folder) {
+        let _ = watcher.watch(real, RecursiveMode::NonRecursive);
+    }
+    *state.0.lock().unwrap() = Some(watcher);
+    Ok(())
+}

@@ -1,0 +1,25 @@
+/** Puts the settings that are pure CSS on the document. Editors and terminals follow `onSettings`. */
+import { setBaseFontSize } from "../editor/zoom";
+import type { Values } from "./schema";
+
+/** A chosen font goes first; the default stack covers a missing one. */
+export const fontStack = (family: string) =>
+  family ? `"${family.replace(/["\\]/g, "")}", var(--font-code-default)` : "var(--font-code-default)";
+
+export function applyAppearance(values: Values) {
+  const root = document.documentElement;
+  const data = (name: string, value: string) => (root.dataset[name] = value);
+  const css = (name: string, value: string) => root.style.setProperty(name, value);
+
+  data("theme", values["appearance.theme"]);
+  data("glow", String(values["appearance.projectGlow"]));
+  data("lineNumbers", String(values["editor.lineNumbers"]));
+  data("activeLine", String(values["editor.highlightActiveLine"]));
+  data("gitColors", String(values["git.fileColors"]));
+
+  css("--radius", `${values["appearance.cornerRadius"]}px`);
+  css("--font-code", fontStack(values["editor.fontFamily"]));
+  setBaseFontSize(values["editor.fontSize"]);
+  css("--editor-line-height", String(values["editor.lineHeight"]));
+  css("--editor-ligatures", values["editor.fontLigatures"] ? "normal" : "none");
+}

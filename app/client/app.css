@@ -340,7 +340,7 @@ button.primary {
   --dv-activegroup-hiddenpanel-tab-background-color: transparent;
   --dv-inactivegroup-visiblepanel-tab-background-color: var(--hover);
   --dv-inactivegroup-hiddenpanel-tab-background-color: transparent;
-  --dv-activegroup-visiblepanel-tab-color: #dfe1e5;
+  --dv-activegroup-visiblepanel-tab-color: var(--text-strong);
   --dv-activegroup-hiddenpanel-tab-color: var(--text-dim);
   --dv-inactivegroup-visiblepanel-tab-color: var(--text);
   --dv-inactivegroup-hiddenpanel-tab-color: var(--text-dim);
@@ -530,4 +530,25 @@ button.primary {
 
 .dockview-theme-islands .dv-tabs-overflow-container {
   background: var(--raised);
+}
+
+/* Settings that only show or hide (settings/apply.ts sets the attributes). */
+:root[data-glow="false"] .app::before {
+  display: none;
+}
+
+:root[data-line-numbers="false"] .cm-lineNumbers {
+  display: none !important;
+}
+
+:root[data-active-line="false"] :is(.cm-activeLine, .cm-activeLineGutter) {
+  background-color: transparent !important;
+}
+
+:root[data-git-colors="false"] .row .name {
+  color: inherit;
+}
+
+:root[data-git-colors="false"] .row.excluded:not(.selected) {
+  background: none;
 }
