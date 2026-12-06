@@ -4,6 +4,7 @@ mod files;
 mod git;
 mod settings;
 mod sync;
+mod sync_github;
 mod tasks;
 mod temp;
 mod terminal;
@@ -70,6 +71,10 @@ fn main() {
             settings::settings_watch,
             sync::sync_fetch,
             sync::sync_apply,
+            sync::sync_config_read,
+            sync::sync_config_write,
+            sync_github::sync_visibility,
+            sync_github::sync_create_repository,
             git::git_status,
             git::git_branches,
             git::git_switch,

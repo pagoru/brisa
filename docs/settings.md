@@ -14,6 +14,8 @@ Preferences of the person using Brisa, for every project. Open the Settings card
 }
 ```
 
+To share these between computers, see [sync/](sync/README.md).
+
 ## Precedence
 
 Later wins:

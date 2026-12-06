@@ -410,5 +410,24 @@ pub async fn sync_apply(
     step(move |repo| repo.apply(expected.as_deref(), &merged, head.as_deref())).await
 }
 
+const CONFIG: &str = "sync.json";
+
+/// `sync.json`: whether sync is on and the repository, for this computer.
+#[tauri::command]
+pub async fn sync_config_read() -> Result<Option<String>> {
+    match fs::read_to_string(crate::settings::folder()?.join(CONFIG)) {
+        Ok(text) => Ok(Some(text)),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        Err(e) => Err(format!("{CONFIG}: {e}")),
+    }
+}
+
+#[tauri::command]
+pub async fn sync_config_write(text: String) -> Result<()> {
+    let folder = crate::settings::folder()?;
+    fs::create_dir_all(&folder).map_err(err)?;
+    fs::write(folder.join(CONFIG), text).map_err(err)
+}
+
 #[cfg(test)]
 mod tests;

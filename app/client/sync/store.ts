@@ -1,0 +1,146 @@
+/**
+ * Runs settings sync: pulls on startup and on focus, pushes after changes, and keeps the status
+ * and conflict notes shown in Settings > Sync. See docs/sync/.
+ */
+import { listen } from "@tauri-apps/api/event";
+import { useSyncExternalStore } from "react";
+import { readSettings, syncApply, syncConfigRead, syncConfigWrite, syncFetch } from "../backend";
+import type { Problem } from "../settings/parse";
+import { merge, type Conflict } from "./merge";
+
+export type Status =
+  | { kind: "idle" }
+  | { kind: "syncing" }
+  | { kind: "ok"; at: number }
+  | { kind: "offline"; message: string }
+  /** `keepMine` offers to overwrite the repository with this computer's settings. */
+  | { kind: "attention"; message: string; problems?: Problem[]; keepMine?: boolean };
+
+export type Sync = { enabled: boolean; repository: string; status: Status; conflicts: Conflict[] };
+
+const CONFLICTS = "brisa.sync.conflicts";
+const PUSH_AFTER = 10_000;
+const PULL_EVERY = 5 * 60_000;
+const OFFLINE = /resolve host|Network is unreachable|Network is down|timed out|did not answer|Failed to connect/i;
+
+function stored(): Conflict[] {
+  try {
+    return JSON.parse(localStorage.getItem(CONFLICTS) ?? "[]");
+  } catch {
+    return [];
+  }
+}
+
+let state: Sync = { enabled: false, repository: "", status: { kind: "idle" }, conflicts: stored() };
+const listeners = new Set<() => void>();
+
+function set(next: Partial<Sync>) {
+  state = { ...state, ...next };
+  listeners.forEach((listener) => listener());
+}
+
+const snapshot = () => state;
+export const useSync = () =>
+  useSyncExternalStore((listener) => (listeners.add(listener), () => void listeners.delete(listener)), snapshot);
+
+function setConflicts(conflicts: Conflict[]) {
+  localStorage.setItem(CONFLICTS, JSON.stringify(conflicts));
+  set({ conflicts });
+}
+
+export const dismiss = (key: string) => setConflicts(state.conflicts.filter((c) => c.key !== key));
+
+/** settings.json as it was after the last successful sync. */
+let synced: string | null | undefined;
+let lastRun = 0;
+let running: Promise<void> | undefined;
+let again = false;
+let timer = 0;
+
+async function cycle(keepMine: boolean): Promise<Status> {
+  // Retries when either side changes while merging.
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const found = await syncFetch(state.repository);
+    let text: string | null;
+    if (keepMine) {
+      text = found.local ?? "{}\n";
+    } else {
+      const result = merge(found);
+      if (result.kind === "broken") {
+        return { kind: "attention", message: "settings.json is not valid JSON. Sync waits until it is fixed." };
+      }
+      if (result.kind === "invalid") {
+        const message = "The settings in the repository have problems, so nothing was applied.";
+        return { kind: "attention", message, problems: result.problems, keepMine: true };
+      }
+      // Noted before applying, so that a failed push does not lose them.
+      if (result.conflicts.length > 0) {
+        const keys = new Set(result.conflicts.map((c) => c.key));
+        setConflicts([...state.conflicts.filter((c) => !keys.has(c.key)), ...result.conflicts]);
+      }
+      text = result.text;
+    }
+    if (text === null || (await syncApply(found.local, text, found.head))) {
+      synced = text;
+      return { kind: "ok", at: Date.now() };
+    }
+  }
+  return { kind: "attention", message: "The settings kept changing. Try again." };
+}
+
+/** Pulls, merges and pushes. Calls made while one runs are answered by one more run. */
+export function syncNow(keepMine = false): Promise<void> {
+  if (!state.enabled) return Promise.resolve();
+  if (running) {
+    again = true;
+    return running;
+  }
+  clearTimeout(timer);
+  lastRun = Date.now();
+  set({ status: { kind: "syncing" } });
+  running = cycle(keepMine)
+    .catch((e): Status => {
+      const message = String(e);
+      return { kind: OFFLINE.test(message) ? "offline" : "attention", message };
+    })
+    .then((status) => {
+      running = undefined;
+      set({ status: state.enabled ? status : { kind: "idle" } });
+      if (again) {
+        again = false;
+        return syncNow();
+      }
+    });
+  return running;
+}
+
+/** Turns sync on or off for a repository. Files stay where they are either way. */
+export async function configure(enabled: boolean, repository: string) {
+  await syncConfigWrite(JSON.stringify({ enabled, repository }, null, 2) + "\n");
+  if (repository !== state.repository) setConflicts([]);
+  synced = undefined;
+  set({ enabled, repository, status: { kind: "idle" } });
+  await syncNow();
+}
+
+async function changed() {
+  if (!state.enabled) return;
+  const { user } = await readSettings();
+  if (user.text === synced) return;
+  clearTimeout(timer);
+  timer = window.setTimeout(() => void syncNow(), PUSH_AFTER);
+}
+
+/** Runs once at startup, in the background. */
+export async function loadSync() {
+  const source = await syncConfigRead();
+  const config = source ? JSON.parse(source) : {};
+  set({ enabled: config.enabled === true, repository: String(config.repository ?? "") });
+  await listen("settings-changed", () => void changed().catch(console.error));
+  window.addEventListener("focus", () => {
+    if (Date.now() - lastRun > PULL_EVERY) void syncNow();
+  });
+  // Another window may have added or dismissed notes.
+  window.addEventListener("storage", (e) => e.key === CONFLICTS && set({ conflicts: stored() }));
+  await syncNow();
+}
