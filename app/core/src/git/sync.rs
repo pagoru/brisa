@@ -1,0 +1,120 @@
+//! Talking to remotes, and the stash.
+
+use super::{
+    history::{Outcome, start},
+    run::{self, blocking, git, name, read},
+};
+
+fn args(list: &[&str]) -> Vec<String> {
+    list.iter().map(|s| s.to_string()).collect()
+}
+
+/// Fetches every remote and forgets branches deleted there. Local branches stay.
+#[tauri::command]
+pub async fn git_fetch(root: String) -> Result<(), String> {
+    run::write(root, args(&["fetch", "--all", "--prune"])).await
+}
+
+#[tauri::command]
+pub async fn git_pull(root: String, rebase: bool) -> Result<Outcome, String> {
+    let how = if rebase { "--rebase" } else { "--no-rebase" };
+    let all = ["pull", "--prune", "--autostash", "--no-edit", how];
+    blocking(move || start(&root, &all, &[])).await
+}
+
+#[derive(serde::Serialize, Debug)]
+pub struct Push {
+    remote: String,
+    branch: String,
+    /// The remote branch does not exist yet.
+    pub new: bool,
+    /// Subjects of the commits it would get, newest first.
+    pub commits: Vec<String>,
+    /// Commits only the remote branch has: pushing needs force, and removes them.
+    pub behind: u32,
+}
+
+/// What pushing the current branch would do. It goes to the branch of the same name, on the
+/// remote it tracks, else `origin`, else the only one.
+pub fn push_plan(root: &str) -> Result<Push, String> {
+    let branch = git(root, &["symbolic-ref", "--short", "-q", "HEAD"])
+        .ok_or("No branch is checked out, so there is nothing to push")?;
+    let branch = branch.trim_end().to_owned();
+    let remotes = read(root, &["remote"])?;
+    let remotes: Vec<&str> = remotes.lines().collect();
+    let tracked = git(
+        root,
+        &["config", "--get", &format!("branch.{branch}.remote")],
+    );
+    let remote = tracked
+        .as_deref()
+        .map(str::trim_end)
+        .filter(|r| remotes.contains(r))
+        .or_else(|| remotes.contains(&"origin").then_some("origin"))
+        .or_else(|| remotes.first().copied())
+        .ok_or("This repository has no remote")?
+        .to_owned();
+    let there = format!("refs/remotes/{remote}/{branch}");
+    let new = git(root, &["show-ref", "--verify", "-q", &there]).is_none();
+    let mut log = vec!["log", "--format=%s", "--max-count=200", "HEAD"];
+    let not = format!("--remotes={remote}");
+    let range = format!("^{there}");
+    if new {
+        log.extend(["--not", &not]);
+    } else {
+        log.push(&range);
+    }
+    log.push("--");
+    let commits = read(root, &log)?.lines().map(Into::into).collect();
+    let behind = if new {
+        0
+    } else {
+        let count = read(
+            root,
+            &["rev-list", "--count", &format!("HEAD..{there}"), "--"],
+        )?;
+        count.trim().parse().unwrap_or(0)
+    };
+    Ok(Push {
+        remote,
+        branch,
+        new,
+        commits,
+        behind,
+    })
+}
+
+#[tauri::command]
+pub async fn git_push_plan(root: String) -> Result<Push, String> {
+    blocking(move || push_plan(&root)).await
+}
+
+/// `force` overwrites the remote branch, but only if it still is what was last fetched and
+/// that is something this branch has seen.
+#[tauri::command]
+pub async fn git_push(
+    root: String,
+    remote: String,
+    branch: String,
+    force: bool,
+) -> Result<(), String> {
+    let (remote, branch) = (name(remote)?, name(branch)?);
+    let refspec = format!("refs/heads/{branch}:refs/heads/{branch}");
+    let mut all = args(&["push", "--set-upstream"]);
+    if force {
+        all.extend(args(&["--force-with-lease", "--force-if-includes"]));
+    }
+    all.extend([remote, refspec]);
+    run::write(root, all).await
+}
+
+/// Sets every uncommitted change aside, or brings the latest ones back.
+#[tauri::command]
+pub async fn git_stash(root: String, pop: bool) -> Result<(), String> {
+    let all: &[&str] = if pop {
+        &["stash", "pop"]
+    } else {
+        &["stash", "push", "--include-untracked"]
+    };
+    run::write(root, args(all)).await
+}

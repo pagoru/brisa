@@ -46,6 +46,26 @@ pub fn bytes(root: &str, args: &[&str], accept: i32) -> Result<Vec<u8>, String> 
     Err(String::from_utf8_lossy(&output.stderr).trim().to_owned())
 }
 
+/// A command that changes the repository, with everything it said.
+pub fn full(root: &str, args: &[&str], envs: &[(&str, &str)]) -> Result<String, String> {
+    let output = command(root)
+        .args(args)
+        .envs(envs.iter().copied())
+        .output()
+        .map_err(|e| e.to_string())?;
+    let said = format!(
+        "{}\n{}",
+        String::from_utf8_lossy(&output.stderr).trim(),
+        String::from_utf8_lossy(&output.stdout).trim()
+    );
+    let said = said.trim().to_owned();
+    if output.status.success() {
+        Ok(said)
+    } else {
+        Err(said)
+    }
+}
+
 /// A command that changes the repository, with `input` on its standard input.
 pub fn change(root: &str, args: &[&str], input: Option<&str>) -> Result<String, String> {
     change_in(root, args, input.map(str::as_bytes), None)

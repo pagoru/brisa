@@ -23,10 +23,13 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  margin-left: auto;
   min-width: 0;
   overflow: hidden;
   color: var(--text-dim);
+}
+
+.git-gap {
+  flex: 1;
 }
 
 .git-view {
@@ -462,4 +465,126 @@
   display: flex;
   justify-content: flex-end;
   gap: 8px;
+}
+
+.dialog.wide {
+  width: min(760px, 92vw);
+  max-height: 76vh;
+  margin-top: -10vh;
+  overflow: hidden;
+  outline: none;
+}
+
+.dialog .hint {
+  white-space: pre-wrap;
+}
+
+.dialog .choice {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.choice b {
+  display: block;
+}
+
+.dialog input[type="radio"] {
+  accent-color: var(--accent);
+  margin: 2px 0 0;
+}
+
+.rebase-rows {
+  flex: 1;
+  min-height: 80px;
+  overflow: auto;
+}
+
+.rebase-row {
+  border-radius: var(--radius);
+  padding: 2px 4px;
+}
+
+.rebase-row.dragged {
+  background: var(--selection);
+}
+
+.rebase-row .line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.rebase-row .grip {
+  cursor: grab;
+  color: var(--text-dim);
+}
+
+.rebase-row select {
+  background: var(--island);
+  border: 1px solid var(--hover);
+  border-radius: var(--radius);
+  color: inherit;
+  font: inherit;
+}
+
+.rebase-row .subject {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rebase-row.drop .subject {
+  text-decoration: line-through;
+  color: var(--text-dim);
+}
+
+.rebase-row.squash .subject,
+.rebase-row.fixup .subject {
+  padding-left: 16px;
+}
+
+.rebase-row textarea {
+  width: 100%;
+  height: 64px;
+  margin: 4px 0;
+  background: var(--island);
+  border: 1px solid var(--hover);
+  border-radius: var(--radius);
+  color: inherit;
+  font: inherit;
+  padding: 5px 8px;
+  resize: vertical;
+}
+
+.rebase-result {
+  max-height: 35%;
+  overflow: auto;
+  flex: none;
+  padding: 8px 10px;
+  background: var(--island);
+  border-radius: var(--radius);
+}
+
+.git-stopped {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 6px;
+  padding: 6px 10px;
+  border: 1px solid var(--icon-orange);
+  border-radius: var(--radius);
+}
+
+.git-stopped > span {
+  flex-basis: 100%;
+}
+
+.git-commit-side .row button {
+  padding: 0 6px;
+  height: 18px;
+  font-size: 11px;
+  background: var(--raised);
 }

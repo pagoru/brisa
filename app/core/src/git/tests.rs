@@ -1,19 +1,20 @@
 //! Against real repositories in the temporary folder.
 
-use super::{branches, changes, diff, log, run};
+use super::{branches, changes, diff, history, log, run, sync};
 use std::{
     fs,
     path::PathBuf,
     sync::atomic::{AtomicU32, Ordering},
 };
 
+// The folder name has a space and a quote, which the commands git runs must survive.
 struct Repo(PathBuf);
 
 impl Repo {
     fn new() -> Repo {
         static NEXT: AtomicU32 = AtomicU32::new(0);
         let id = NEXT.fetch_add(1, Ordering::Relaxed);
-        let dir = std::env::temp_dir().join(format!("brisa-git-{}-{id}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("brisa git's {}-{id}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).unwrap();
         let repo = Repo(dir);
@@ -255,4 +256,136 @@ fn describes_a_commit() {
     let found = diff::details(repo.root(), "HEAD".into()).unwrap();
     assert_eq!(found.files.len(), 1);
     assert_eq!(found.files[0].kind, "added");
+}
+
+fn step(hash: &str, action: &str, message: Option<&str>) -> history::Step {
+    history::Step {
+        hash: hash.into(),
+        action: action.into(),
+        message: message.map(Into::into),
+    }
+}
+
+/// Commits `a` to `e`, each adding its own file.
+fn five(repo: &Repo) -> Vec<String> {
+    for name in ["a", "b", "c", "d", "e"] {
+        repo.write(name, name);
+        repo.commit_all(name);
+    }
+    let list = repo.git(&["rev-list", "--reverse", "HEAD"]);
+    list.lines().map(Into::into).collect()
+}
+
+fn subjects(repo: &Repo) -> String {
+    repo.git(&["log", "--reverse", "--format=%s"])
+}
+
+#[test]
+fn rebases_interactively_and_keeps_uncommitted_work() {
+    let repo = Repo::new();
+    let commits = five(&repo);
+    repo.write("a", "uncommitted");
+    let plan = history::plan(repo.root(), None, Some(commits[1].clone())).unwrap();
+    assert_eq!(plan.base.as_deref(), Some(commits[0].as_str()));
+    assert_eq!(plan.commits.len(), 4);
+
+    let steps = [
+        step(&commits[2], "reword", Some("C, reworded")),
+        step(&commits[1], "pick", Some("b and e")),
+        step(&commits[4], "squash", None),
+        step(&commits[3], "drop", None),
+    ];
+    let outcome = history::rebase(repo.root(), plan.base, &plan.head, &steps).unwrap();
+
+    assert!(!outcome.stopped, "{outcome:?}");
+    assert_eq!(subjects(&repo), "a\nC, reworded\nb and e\n");
+    assert_eq!(repo.git(&["ls-files"]), "a\nb\nc\ne\n");
+    assert_eq!(repo.status(), [("a".into(), "modified")]);
+}
+
+#[test]
+fn refuses_a_stale_or_impossible_rebase() {
+    let repo = Repo::new();
+    let commits = five(&repo);
+    let plan = history::plan(repo.root(), None, Some(commits[3].clone())).unwrap();
+    let squash = [
+        step(&commits[3], "squash", None),
+        step(&commits[4], "pick", None),
+    ];
+    assert!(history::rebase(repo.root(), plan.base.clone(), &plan.head, &squash).is_err());
+    repo.write("f", "f");
+    repo.commit_all("f");
+    let picks = [
+        step(&commits[3], "pick", None),
+        step(&commits[4], "pick", None),
+    ];
+    assert!(history::rebase(repo.root(), plan.base, &plan.head, &picks).is_err());
+    assert_eq!(subjects(&repo), "a\nb\nc\nd\ne\nf\n");
+}
+
+#[test]
+fn stops_on_conflicts_then_continues_or_aborts() {
+    let repo = Repo::new();
+    repo.write("a", "base\n");
+    repo.commit_all("base");
+    repo.git(&["switch", "-q", "-c", "topic"]);
+    repo.write("a", "topic\n");
+    repo.commit_all("topic");
+    repo.git(&["switch", "-q", "main"]);
+    repo.write("a", "main\n");
+    repo.commit_all("main");
+    repo.git(&["switch", "-q", "topic"]);
+
+    let plan = history::plan(repo.root(), Some("main".into()), None).unwrap();
+    let steps = [step(&plan.commits[0].hash, "pick", None)];
+    let run_it = || history::rebase(repo.root(), plan.base.clone(), &plan.head, &steps).unwrap();
+    assert!(run_it().stopped);
+    assert_eq!(repo.status(), [("a".into(), "conflict")]);
+    history::step(repo.root(), "abort").unwrap();
+    assert_eq!(subjects(&repo), "base\ntopic\n");
+
+    assert!(run_it().stopped);
+    assert!(history::resolve_file(repo.root(), "a", "edited").is_err());
+    history::resolve_file(repo.root(), "a", "theirs").unwrap();
+    assert!(!history::step(repo.root(), "continue").unwrap().stopped);
+    assert_eq!(subjects(&repo), "base\nmain\ntopic\n");
+}
+
+#[test]
+fn picks_reverts_and_resets_without_losing_work() {
+    let repo = Repo::new();
+    let commits = five(&repo);
+    history::apply(repo.root(), true, vec![commits[4].clone()]).unwrap();
+    assert_eq!(repo.git(&["ls-files"]), "a\nb\nc\nd\n");
+
+    repo.write("a", "uncommitted");
+    repo.write("new", "untracked");
+    assert!(history::reset(repo.root(), &commits[0], "hard").unwrap());
+    assert_eq!(subjects(&repo), "a\n");
+    history::apply(repo.root(), false, vec![commits[2].clone()]).unwrap();
+    assert_eq!(subjects(&repo), "a\nc\n");
+    repo.git(&["stash", "pop"]);
+    assert_eq!(
+        repo.status(),
+        [("a".into(), "modified"), ("new".into(), "untracked")]
+    );
+}
+
+#[test]
+fn plans_a_push() {
+    let remote = Repo::new();
+    remote.git(&["config", "receive.denyCurrentBranch", "ignore"]);
+    remote.git(&["symbolic-ref", "HEAD", "refs/heads/unused"]);
+    let repo = Repo::new();
+    repo.write("a", "a");
+    repo.commit_all("a");
+    repo.git(&["remote", "add", "origin", remote.root()]);
+
+    let plan = sync::push_plan(repo.root()).unwrap();
+    assert!(plan.new);
+    assert_eq!(plan.commits, ["a"]);
+    repo.git(&["push", "-q", "origin", "main"]);
+    repo.git(&["commit", "-q", "--amend", "-m", "a2"]);
+    let plan = sync::push_plan(repo.root()).unwrap();
+    assert_eq!((plan.new, plan.behind), (false, 1));
 }

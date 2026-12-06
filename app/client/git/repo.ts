@@ -1,6 +1,7 @@
 /** Loading repository data, and running the operations that change it. */
 import { message } from "@tauri-apps/plugin-dialog";
 import { useEffect, useRef, useState } from "react";
+import type { Outcome } from "./api";
 
 /**
  * Reads again on file changes (git's own folder included), when the window comes back and after
@@ -55,4 +56,19 @@ export async function attempt(root: string, title: string, operation: () => Prom
   } finally {
     changed(root);
   }
+}
+
+/** Like `attempt`, for what may stop on conflicts. The card then shows Continue and Abort. */
+export async function operate(root: string, title: string, operation: () => Promise<Outcome>) {
+  let outcome: Outcome | undefined;
+  const ran = await attempt(root, title, async () => (outcome = await operation()));
+  if (outcome?.stopped) {
+    await message(`${outcome.note ?? ""}\n\nSort it out in Changes, then press Continue or Abort.`.trim(), {
+      title: `${title}: git stopped`,
+      kind: "warning",
+    });
+  } else if (outcome?.note) {
+    await message(outcome.note, { title: "Your uncommitted changes need attention", kind: "warning" });
+  }
+  return ran && !outcome?.stopped;
 }

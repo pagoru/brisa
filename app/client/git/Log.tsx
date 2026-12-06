@@ -2,9 +2,12 @@ import { useMemo, useState } from "react";
 import * as git from "./api";
 import { Branches } from "./Branches";
 import { branchMenu, newBranch } from "./branchActions";
+import { commitMenu } from "./commitActions";
 import { Details } from "./Details";
 import { layoutGraph, type GraphRow, type Line } from "./graph";
 import { ContextMenu, NameDialog, type MenuAt, type MenuItem, type Question } from "./popups";
+import { RebaseDialog, type RebaseTarget } from "./RebaseDialog";
+import { ResetDialog } from "./ResetDialog";
 import { useGitData } from "./repo";
 
 const PAGE = 500;
@@ -16,7 +19,11 @@ export function Log({ root, active, current }: { root: string; active: boolean; 
   const [from, setFrom] = useState<string | null>(null);
   const [limit, setLimit] = useState(PAGE);
   const [query, setQuery] = useState("");
+  /** The last one clicked, whose details show, and everything picked with ⌘ or ⇧. */
   const [selected, setSelected] = useState("");
+  const [picked, setPicked] = useState(() => new Set<string>());
+  const [rebasing, setRebasing] = useState<RebaseTarget>();
+  const [resetting, setResetting] = useState("");
   const [menu, setMenu] = useState<MenuAt>();
   const [question, setQuestion] = useState<Question>();
 
@@ -35,10 +42,29 @@ export function Log({ root, active, current }: { root: string; active: boolean; 
     e.preventDefault();
     setMenu({ x: e.clientX, y: e.clientY, items });
   };
-  const commitMenu = (c: git.Commit): MenuItem[] => [
-    { label: "New Branch from Here…", run: () => setQuestion(newBranch(root, c.hash, c.hash.slice(0, 8))) },
-    { label: "Copy Hash", run: () => void navigator.clipboard.writeText(c.hash) },
-  ];
+  const select = (hash: string) => {
+    setSelected(hash);
+    setPicked(new Set([hash]));
+  };
+  const click = (e: React.MouseEvent, hash: string) => {
+    if (e.shiftKey && selected) {
+      const list = query ? commits.filter(matches) : commits;
+      const [from, to] = [selected, hash].map((h) => list.findIndex((c) => c.hash === h)).sort((a, b) => a - b);
+      setPicked(new Set(list.slice(from, to + 1).map((c) => c.hash)));
+    } else if (e.metaKey) {
+      const next = new Set(picked);
+      if (!next.delete(hash)) next.add(hash);
+      setPicked(next);
+      setSelected(hash);
+    } else select(hash);
+  };
+  const menuFor = (e: React.MouseEvent, hash: string) => {
+    // A right-click outside the selection moves it.
+    const hashes = picked.has(hash) ? picked : new Set([hash]);
+    if (!picked.has(hash)) select(hash);
+    const chosen = commits.filter((c) => hashes.has(c.hash));
+    openMenu(e, commitMenu(root, current, chosen, { prompt: setQuestion, rebase: setRebasing, reset: setResetting }));
+  };
 
   const keys = (e: React.KeyboardEvent) => {
     const step = e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0;
@@ -48,7 +74,7 @@ export function Log({ root, active, current }: { root: string; active: boolean; 
     const at = list.findIndex((c) => c.hash === selected);
     const next = list[Math.max(0, Math.min(list.length - 1, at + step))];
     if (!next) return;
-    setSelected(next.hash);
+    select(next.hash);
     e.currentTarget.querySelector(`[data-hash="${next.hash}"]`)?.scrollIntoView({ block: "nearest" });
   };
 
@@ -62,7 +88,7 @@ export function Log({ root, active, current }: { root: string; active: boolean; 
           setFrom(full);
           setLimit(PAGE);
         }}
-        onMenu={(e, branch) => openMenu(e, branchMenu(root, branch, current, setQuestion))}
+        onMenu={(e, branch) => openMenu(e, branchMenu(root, branch, current, setQuestion, setRebasing))}
         onNew={() => setQuestion(newBranch(root, "HEAD", current || "HEAD"))}
       />
       <div className="git-history">
@@ -81,13 +107,10 @@ export function Log({ root, active, current }: { root: string; active: boolean; 
               <div
                 key={c.hash}
                 data-hash={c.hash}
-                className={c.hash === selected ? "git-commit selected" : "git-commit"}
+                className={picked.has(c.hash) ? "git-commit selected" : "git-commit"}
                 title={`${c.hash.slice(0, 8)}  ${c.author} <${c.email}>\n${c.subject}`}
-                onClick={() => setSelected(c.hash)}
-                onContextMenu={(e) => {
-                  setSelected(c.hash);
-                  openMenu(e, commitMenu(c));
-                }}
+                onClick={(e) => click(e, c.hash)}
+                onContextMenu={(e) => menuFor(e, c.hash)}
               >
                 {!query && <Graph row={graph[i]} />}
                 <span className="subject">
@@ -108,6 +131,8 @@ export function Log({ root, active, current }: { root: string; active: boolean; 
       </div>
       {menu && <ContextMenu at={menu} onClose={() => setMenu(undefined)} />}
       {question && <NameDialog question={question} onClose={() => setQuestion(undefined)} />}
+      {rebasing && <RebaseDialog root={root} target={rebasing} onClose={() => setRebasing(undefined)} />}
+      {resetting && <ResetDialog root={root} hash={resetting} branch={current} onClose={() => setResetting("")} />}
     </div>
   );
 }

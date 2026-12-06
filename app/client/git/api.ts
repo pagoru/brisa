@@ -14,6 +14,8 @@ export type Overview = {
   ahead: number;
   behind: number;
   operation: "merge" | "rebase" | "cherry-pick" | "revert" | null;
+  /** How far a stopped rebase got, such as `2 of 5`. */
+  progress: string | null;
   changes: Change[];
 };
 export type Ref = {
@@ -69,3 +71,29 @@ export const deleteBranch = (root: string, branch: string, force: boolean) =>
   invoke<void>("git_delete_branch", { root, branch, force });
 export const deleteRemoteBranch = (root: string, remote: string, branch: string) =>
   invoke<void>("git_delete_remote_branch", { root, remote, branch });
+
+export type Outcome = { stopped: boolean; note: string | null };
+export type Planned = { hash: string; author: string; message: string; pushed: boolean };
+export type Plan = { base: string | null; head: string; commits: Planned[]; merges: number };
+export type Action = "pick" | "reword" | "squash" | "fixup" | "drop";
+export type Step = { hash: string; action: Action; message: string | null };
+export type Push = { remote: string; branch: string; new: boolean; commits: string[]; behind: number };
+
+export const checkoutCommit = (root: string, hash: string) => invoke<void>("git_checkout_commit", { root, hash });
+export const reset = (root: string, hash: string, mode: string) => invoke<boolean>("git_reset", { root, hash, mode });
+export const apply = (root: string, revert: boolean, hashes: string[]) =>
+  invoke<Outcome>("git_apply", { root, revert, hashes });
+export const merge = (root: string, from: string) => invoke<Outcome>("git_merge", { root, from });
+export const rebasePlan = (root: string, onto: string | null, from: string | null) =>
+  invoke<Plan>("git_rebase_plan", { root, onto, from });
+export const rebase = (root: string, base: string | null, head: string, steps: Step[]) =>
+  invoke<Outcome>("git_rebase", { root, base, head, steps });
+export const step = (root: string, how: "continue" | "skip" | "abort") => invoke<Outcome>("git_step", { root, how });
+export const resolve = (root: string, path: string, side: "ours" | "theirs" | "edited") =>
+  invoke<void>("git_resolve", { root, path, side });
+export const fetch = (root: string) => invoke<void>("git_fetch", { root });
+export const pull = (root: string, rebase: boolean) => invoke<Outcome>("git_pull", { root, rebase });
+export const pushPlan = (root: string) => invoke<Push>("git_push_plan", { root });
+export const push = (root: string, remote: string, branch: string, force: boolean) =>
+  invoke<void>("git_push", { root, remote, branch, force });
+export const stash = (root: string, pop: boolean) => invoke<void>("git_stash", { root, pop });

@@ -3,7 +3,9 @@ import { useEffect, useRef, useState } from "react";
 import * as git from "./api";
 import { DiffView, type Selection } from "./DiffView";
 import { FileRow } from "./FileRow";
+import { Conflict, Stopped } from "./Conflicts";
 import { attempt, useGitData } from "./repo";
+import { push } from "./sync";
 
 type Props = {
   root: string;
@@ -102,7 +104,7 @@ export function Changes({ root, repo, onOpen, focus, active }: Props) {
     if (last) setMessage((current) => current || last.message);
   };
 
-  const commit = async () => {
+  const commit = async (andPush = false) => {
     if (!ready) return;
     if (amend && (await git.lastCommit(root).catch(() => undefined))?.pushed) {
       const sure = await ask(
@@ -119,6 +121,7 @@ export function Changes({ root, repo, onOpen, focus, active }: Props) {
       setFlipped(new Set());
       setPartial(new Map());
     });
+    if (done && andPush) await push(root);
     setBusy(false);
     if (done) box.current?.focus();
   };
@@ -132,13 +135,7 @@ export function Changes({ root, repo, onOpen, focus, active }: Props) {
   return (
     <div className="git-changes">
       <div className="git-commit-side">
-        {repo.operation && (
-          <div className="git-note">
-            A {repo.operation} is in progress. {conflicts
-              ? "Fix the conflicted files, then run git add on them in a terminal."
-              : "Committing includes everything it staged."}
-          </div>
-        )}
+        <Stopped root={root} repo={repo} />
         <div className="tree">
           {groups.map((group) => (
             <section key={group.title}>
@@ -158,6 +155,9 @@ export function Changes({ root, repo, onOpen, focus, active }: Props) {
                   selected={change.path === file?.path}
                   onSelect={() => setSelected(change.path)}
                   onOpen={() => onOpen(`${repo.top}/${change.path}`)}
+                  actions={change.kind === "conflict"
+                    ? <Conflict root={root} repo={repo} path={change.path} />
+                    : undefined}
                 >
                   <Check
                     on={checked(change)}
@@ -187,8 +187,11 @@ export function Changes({ root, repo, onOpen, focus, active }: Props) {
               Amend
             </label>
             <span className="hint">{count} {count === 1 ? "file" : "files"} selected</span>
-            <button className="primary" disabled={!ready} title="⌘Enter" onClick={commit}>
-              {busy ? "Committing…" : amend ? "Amend Commit" : "Commit"}
+            <button className="primary" disabled={!ready} title="⌘Enter" onClick={() => commit()}>
+              {busy ? "Committing…" : amend ? "Amend" : "Commit"}
+            </button>
+            <button disabled={!ready || !!repo.operation || !repo.branch} onClick={() => commit(true)}>
+              and Push…
             </button>
           </div>
         </div>

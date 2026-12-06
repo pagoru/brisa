@@ -10,14 +10,15 @@ Open it with ⌘9, ⌘K (to commit), the **+** button or the branch menu in the 
 - **Amend** replaces the last commit and fills in its message. With no file checked it only changes the message. Amending a commit that is on a remote asks first.
 - The message is kept until you commit, even if you close the app.
 - Double-click a file to open it.
-- During a merge, rebase, cherry-pick or revert, committing includes everything git staged. Conflicts block it: fix them and run `git add` in a terminal.
+- **and Push…** commits, then pushes.
+- During a merge, rebase, cherry-pick or revert, committing includes everything git staged.
 
 ## Log
 
 - All branches, remote branches and tags as a graph. Search by message, author or hash (the graph hides while searching).
 - Click a branch on the left to see only its history. Click it again for everything.
 - Click a commit to see its message, author, changed files and their diffs. A merge is compared with its first parent.
-- Right-click a commit to start a branch there or copy its hash.
+- ⌘-click or ⇧-click picks several commits. Right-click for [history actions](git-history.md).
 
 ## Branches
 
@@ -27,16 +28,21 @@ Open it with ⌘9, ⌘K (to commit), the **+** button or the branch menu in the 
 | New branch | **+** above the list, or right-click a branch or commit |
 | Rename | Right-click a local branch |
 | Delete | Right-click. Local or on its remote |
+| Merge, rebase | Right-click, see [git-history.md](git-history.md) |
 
 `↑` and `↓` count commits ahead of and behind the upstream. `gone` means the remote branch was deleted.
 
 ## Safety
 
-- Nothing here discards uncommitted work. When git refuses a switch because it would overwrite changes, its message is shown and nothing changes.
+- Nothing here discards uncommitted work without asking. When git refuses a switch because it would overwrite changes, its message is shown and nothing changes.
 - Deleting a branch always asks. The question says how many commits no other branch or tag has.
 - Deleting on a remote says that it affects everyone.
 - A branch checked out in another worktree cannot be switched to or deleted.
 
+## More
+
+[git-history.md](git-history.md): fetch, pull, push, rebase, reset, cherry-pick, revert, conflicts.
+
 ## Not yet
 
-Fetch/pull/push, rebase, cherry-pick, revert, reset, merge, stash and conflict tools.
+Blame, gutter change markers, a three-way merge view, filtering the log by author or path, a list of stashes.
