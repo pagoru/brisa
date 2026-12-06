@@ -1,0 +1,52 @@
+/* Islands Darcula. Every color in the app comes from this file. */
+:root {
+  --window: #1e1f22;
+  --island: #2b2b2b;
+  --raised: #393b40;
+  --border: #393b40;
+  --hover: #ffffff0d;
+  --text: #bcbec4;
+  --text-dim: #7a7e85;
+  --accent: #3574f0;
+  --selection: #214283;
+  --error: #f75464;
+  --radius: 10px;
+  --gap: 6px;
+
+  --editor-text: #a9b7c6;
+  --editor-line: #323232;
+  --editor-gutter: #606366;
+  --caret: #bbbbbb;
+  --match: #32593d;
+
+  --syn-keyword: #cc7832;
+  --syn-string: #6a8759;
+  --syn-number: #6897bb;
+  --syn-comment: #808080;
+  --syn-doc: #629755;
+  --syn-function: #ffc66d;
+  --syn-property: #9876aa;
+  --syn-meta: #bbb529;
+  --syn-tag: #e8bf6a;
+  --syn-link: #287bde;
+
+  --ansi-black: #000000;
+  --ansi-red: #f0524f;
+  --ansi-green: #5c962c;
+  --ansi-yellow: #a68a0d;
+  --ansi-blue: #3993d4;
+  --ansi-magenta: #a771bf;
+  --ansi-cyan: #00a3a3;
+  --ansi-white: #808080;
+  --ansi-bright-black: #595959;
+  --ansi-bright-red: #ff4050;
+  --ansi-bright-green: #4fc414;
+  --ansi-bright-yellow: #e5bf00;
+  --ansi-bright-blue: #1fb0ff;
+  --ansi-bright-magenta: #ed7eed;
+  --ansi-bright-cyan: #00e5e5;
+  --ansi-bright-white: #ffffff;
+
+  --font-ui: -apple-system, BlinkMacSystemFont, "Inter", sans-serif;
+  --font-code: Monaco, "DejaVu Sans Mono", "JetBrains Mono", monospace;
+}

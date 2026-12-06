@@ -1,0 +1,45 @@
+import { HighlightStyle, syntaxHighlighting } from "@codemirror/language";
+import { EditorView } from "@codemirror/view";
+import { tags as t } from "@lezer/highlight";
+
+const ui = EditorView.theme(
+  {
+    "&": { height: "100%", color: "var(--editor-text)", backgroundColor: "var(--island)", fontSize: "13px" },
+    "&.cm-focused": { outline: "none" },
+    ".cm-scroller": { fontFamily: "var(--font-code)", lineHeight: "1.5" },
+    ".cm-content": { caretColor: "var(--caret)" },
+    ".cm-cursor": { borderLeftColor: "var(--caret)", borderLeftWidth: "2px" },
+    ".cm-gutters": { backgroundColor: "var(--island)", color: "var(--editor-gutter)", border: "none" },
+    ".cm-activeLine": { backgroundColor: "#ffffff08" },
+    ".cm-activeLineGutter": { backgroundColor: "var(--editor-line)" },
+    "&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground": {
+      backgroundColor: "var(--selection)",
+    },
+    ".cm-selectionMatch, .cm-searchMatch": { backgroundColor: "var(--match)" },
+    ".cm-panels": { backgroundColor: "var(--raised)", color: "var(--text)", border: "none" },
+    ".cm-tooltip": { backgroundColor: "var(--raised)", border: "1px solid var(--border)", borderRadius: "6px" },
+    ".cm-foldPlaceholder": { backgroundColor: "var(--raised)", border: "none", color: "var(--text-dim)" },
+  },
+  { dark: true },
+);
+
+const syntax = HighlightStyle.define([
+  { tag: [t.keyword, t.bool, t.null, t.self, t.atom], color: "var(--syn-keyword)" },
+  { tag: [t.string, t.special(t.string), t.attributeValue], color: "var(--syn-string)" },
+  { tag: [t.regexp, t.escape], color: "var(--syn-doc)" },
+  { tag: t.number, color: "var(--syn-number)" },
+  { tag: t.comment, color: "var(--syn-comment)" },
+  { tag: t.docComment, color: "var(--syn-doc)", fontStyle: "italic" },
+  { tag: [t.function(t.definition(t.variableName)), t.definition(t.function(t.variableName))], color: "var(--syn-function)" },
+  { tag: t.function(t.propertyName), color: "var(--syn-function)" },
+  { tag: [t.propertyName, t.definition(t.propertyName)], color: "var(--syn-property)" },
+  { tag: [t.meta, t.annotation], color: "var(--syn-meta)" },
+  { tag: [t.tagName, t.angleBracket], color: "var(--syn-tag)" },
+  { tag: t.attributeName, color: "var(--editor-text)" },
+  { tag: t.heading, color: "var(--syn-keyword)", fontWeight: "bold" },
+  { tag: t.strong, fontWeight: "bold" },
+  { tag: t.emphasis, fontStyle: "italic" },
+  { tag: [t.link, t.url], color: "var(--syn-link)", textDecoration: "underline" },
+]);
+
+export const darcula = [ui, syntaxHighlighting(syntax)];
