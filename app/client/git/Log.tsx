@@ -1,0 +1,143 @@
+import { useMemo, useState } from "react";
+import * as git from "./api";
+import { Branches } from "./Branches";
+import { branchMenu, newBranch } from "./branchActions";
+import { layoutGraph, type GraphRow, type Line } from "./graph";
+import { ContextMenu, NameDialog, type MenuAt, type MenuItem, type Question } from "./popups";
+import { useGitData } from "./repo";
+
+const PAGE = 500;
+const COLORS = ["blue", "green", "orange", "purple", "yellow", "react"];
+const LANE = 12;
+const ROW = 24;
+
+export function Log({ root, active, current }: { root: string; active: boolean; current: string }) {
+  const [from, setFrom] = useState<string | null>(null);
+  const [limit, setLimit] = useState(PAGE);
+  const [query, setQuery] = useState("");
+  const [selected, setSelected] = useState("");
+  const [menu, setMenu] = useState<MenuAt>();
+  const [question, setQuestion] = useState<Question>();
+
+  const refs = useGitData(root, active, () => git.refs(root));
+  // A branch that was deleted or renamed stops filtering.
+  const shown = refs.data?.some((r) => r.full === from) ? from : null;
+  const log = useGitData(root, active, () => git.log(root, limit, shown), [limit, shown]);
+
+  const commits = log.data ?? [];
+  const graph = useMemo(() => layoutGraph(log.data ?? []), [log.data]);
+  const needle = query.toLowerCase();
+  const matches = (c: git.Commit) =>
+    c.subject.toLowerCase().includes(needle) || c.author.toLowerCase().includes(needle) || c.hash.startsWith(needle);
+
+  const openMenu = (e: React.MouseEvent, items: MenuItem[]) => {
+    e.preventDefault();
+    setMenu({ x: e.clientX, y: e.clientY, items });
+  };
+  const commitMenu = (c: git.Commit): MenuItem[] => [
+    { label: "New Branch from Here…", run: () => setQuestion(newBranch(root, c.hash, c.hash.slice(0, 8))) },
+    { label: "Copy Hash", run: () => void navigator.clipboard.writeText(c.hash) },
+  ];
+
+  const keys = (e: React.KeyboardEvent) => {
+    const step = e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0;
+    if (!step) return;
+    e.preventDefault();
+    const list = query ? commits.filter(matches) : commits;
+    const at = list.findIndex((c) => c.hash === selected);
+    const next = list[Math.max(0, Math.min(list.length - 1, at + step))];
+    if (!next) return;
+    setSelected(next.hash);
+    e.currentTarget.querySelector(`[data-hash="${next.hash}"]`)?.scrollIntoView({ block: "nearest" });
+  };
+
+  return (
+    <div className="git-log">
+      <Branches
+        root={root}
+        refs={refs.data ?? []}
+        shown={shown}
+        onShow={(full) => {
+          setFrom(full);
+          setLimit(PAGE);
+        }}
+        onMenu={(e, branch) => openMenu(e, branchMenu(root, branch, current, setQuestion))}
+        onNew={() => setQuestion(newBranch(root, "HEAD", current || "HEAD"))}
+      />
+      <div className="git-history">
+        <div className="git-bar">
+          <input
+            placeholder="Search by message, author or hash"
+            value={query}
+            spellCheck={false}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+        </div>
+        {(log.error || refs.error) && <div className="git-note error">{log.error || refs.error}</div>}
+        <div className="git-commits" tabIndex={0} onKeyDown={keys}>
+          {commits.map((c, i) =>
+            query && !matches(c) ? null : (
+              <div
+                key={c.hash}
+                data-hash={c.hash}
+                className={c.hash === selected ? "git-commit selected" : "git-commit"}
+                title={`${c.hash.slice(0, 8)}  ${c.author} <${c.email}>\n${c.subject}`}
+                onClick={() => setSelected(c.hash)}
+                onContextMenu={(e) => {
+                  setSelected(c.hash);
+                  openMenu(e, commitMenu(c));
+                }}
+              >
+                {!query && <Graph row={graph[i]} />}
+                <span className="subject">
+                  {c.refs.map((ref) => <RefLabel key={ref} name={ref} />)}
+                  {c.subject}
+                </span>
+                <span className="author">{c.author}</span>
+                <span className="date">{date(c.time)}</span>
+              </div>
+            )
+          )}
+          {commits.length === limit && (
+            <button onClick={() => setLimit(limit + PAGE)}>Load more commits</button>
+          )}
+          {log.data?.length === 0 && <div className="center">No commits yet</div>}
+        </div>
+      </div>
+      {menu && <ContextMenu at={menu} onClose={() => setMenu(undefined)} />}
+      {question && <NameDialog question={question} onClose={() => setQuestion(undefined)} />}
+    </div>
+  );
+}
+
+function Graph({ row }: { row: GraphRow }) {
+  const x = (lane: number) => LANE / 2 + lane * LANE;
+  const color = (lane: number) => `var(--icon-${COLORS[lane % COLORS.length]})`;
+  const path = (line: Line, y: number, key: string) => (
+    <path key={key} stroke={color(line.color)} d={`M${x(line.from)} ${y}L${x(line.to)} ${y + ROW / 2}`} />
+  );
+  return (
+    <svg className="graph" width={Math.min(row.width, 12) * LANE} height={ROW} aria-hidden>
+      {row.top.map((line, i) => path(line, 0, `t${i}`))}
+      {row.bottom.map((line, i) => path(line, ROW / 2, `b${i}`))}
+      <circle cx={x(row.column)} cy={ROW / 2} r="3.5" fill={color(row.column)} />
+    </svg>
+  );
+}
+
+function RefLabel({ name }: { name: string }) {
+  if (name === "HEAD") return <span className="ref head">HEAD</span>;
+  const tag = name.startsWith("tag: ");
+  const remote = name.startsWith("refs/remotes/");
+  if (remote && name.endsWith("/HEAD")) return null;
+  const short = name.replace(/^tag: /, "").replace(/^refs\/(heads|remotes|tags)\//, "");
+  return <span className={tag ? "ref tag" : remote ? "ref remote" : "ref"}>{short}</span>;
+}
+
+/** The time today, else the date. */
+function date(seconds: number) {
+  const when = new Date(seconds * 1000);
+  return when.toDateString() === new Date().toDateString()
+    ? when.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })
+    : when.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
+}
