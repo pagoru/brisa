@@ -18,7 +18,7 @@ If the remote branch has commits yours lacks, Push offers a force push. Git stil
 Right-click in the log:
 
 - **Cherry-Pick**, **Revert**: one or several commits; the question lists them in order.
-- **Check Out Commit**: leaves you on no branch.
+- **Checkout**: leaves you on no branch.
 - **Reset to Here**: soft, mixed, keep or hard, each explained, with how many commits leave the branch. Hard first puts uncommitted changes, new files included, in a stash.
 - **Rebase Interactively from Here**.
 

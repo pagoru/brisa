@@ -5,7 +5,7 @@ Open it with ⌘9, ⌘K (to commit), the **+** button or the branch menu in the 
 ## Changes
 
 - Changed files have checkboxes. Tracked changes start checked, new (untracked) files unchecked.
-- Click a file to see its diff, side by side or unified. In a modified file, each block of lines has its own checkbox, so you can commit only part of it. If a block you checked is edited before you commit, it drops out of the selection.
+- Click a file to preview its diff on the right (below on a very narrow card), side by side or unified. In a modified file, each block of lines has its own checkbox, so you can commit only part of it. If a block you checked is edited before you commit, it drops out of the selection.
 - **Commit** takes the checked files as they are on disk. Everything else stays as it was, including what you staged by hand.
 - **Amend** replaces the last commit and fills in its message. With no file checked it only changes the message. Amending a commit that is on a remote asks first.
 - The message is kept until you commit, even if you close the app.
@@ -24,7 +24,7 @@ Open it with ⌘9, ⌘K (to commit), the **+** button or the branch menu in the 
 
 | Action | How |
 | --- | --- |
-| Check out | Double-click, or right-click. A remote branch gets a local branch that tracks it |
+| Checkout | Double-click, or right-click. A remote branch gets a local branch that tracks it. A branch that is behind is fast-forwarded, as of the last Fetch; one with its own new commits is left as it is and you are told |
 | New branch | **+** above the list, or right-click a branch or commit |
 | Rename | Right-click a local branch |
 | Delete | Right-click. Local or on its remote |

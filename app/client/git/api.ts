@@ -63,7 +63,9 @@ export const commitDiff = (root: string, hash: string, path: string, old: string
 export const lastCommit = (root: string) => invoke<{ message: string; pushed: boolean }>("git_last_commit", { root });
 export const createBranch = (root: string, branch: string, start: string, checkout: boolean) =>
   invoke<void>("git_create_branch", { root, branch, start, checkout });
-export const track = (root: string, remote: string, branch: string) => invoke<void>("git_track", { root, remote, branch });
+/** Switches and fast-forwards. Resolves to why the branch could not be updated, if so. */
+export const checkout = (root: string, remote: string | null, branch: string) =>
+  invoke<string | null>("git_checkout", { root, remote, branch });
 export const renameBranch = (root: string, branch: string, to: string) =>
   invoke<void>("git_rename_branch", { root, branch, to });
 export const uniqueCommits = (root: string, branch: string) => invoke<number>("git_unique_commits", { root, branch });

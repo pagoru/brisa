@@ -97,17 +97,71 @@ pub async fn git_create_branch(
     write(root, all).await
 }
 
-/// Creates the local branch that tracks `<remote>/<branch>` and switches to it, or only
-/// switches when a local branch of that name exists.
-#[tauri::command]
-pub async fn git_track(root: String, remote: String, branch: String) -> Result<(), String> {
-    let (remote, branch) = (name(remote)?, name(branch)?);
+/// Switches to `branch` and brings it up to date: with `remote`, up to `<remote>/<branch>`,
+/// else up to its upstream. Only ever fast-forwards. The note says why it could not.
+pub fn checkout(root: &str, remote: Option<&str>, branch: &str) -> Result<Option<String>, String> {
     let local = format!("refs/heads/{branch}");
-    if git(&root, &["show-ref", "--verify", "-q", &local]).is_some() {
-        return write(root, args(&["switch", &branch])).await;
+    if let Some(remote) = remote {
+        if git(root, &["show-ref", "--verify", "-q", &local]).is_none() {
+            let start = format!("{remote}/{branch}");
+            return change(root, &["switch", "--track", &start], None).map(|_| None);
+        }
     }
-    let start = format!("{remote}/{branch}");
-    write(root, args(&["switch", "--track", &start])).await
+    change(root, &["switch", branch], None)?;
+
+    let spec = format!("{branch}@{{upstream}}");
+    let upstream = git(root, &["rev-parse", "--symbolic-full-name", &spec])
+        .map(|full| full.trim_end().to_owned())
+        .filter(|full| !full.is_empty());
+    let target = match remote {
+        Some(remote) => format!("refs/remotes/{remote}/{branch}"),
+        None => match &upstream {
+            // A deleted upstream leaves nothing to follow.
+            Some(full) if git(root, &["show-ref", "--verify", "-q", full]).is_some() => {
+                full.clone()
+            }
+            _ => return Ok(None),
+        },
+    };
+    let shown = target
+        .trim_start_matches("refs/remotes/")
+        .trim_start_matches("refs/heads/");
+    let range = format!("HEAD...{target}");
+    let counts = read(root, &["rev-list", "--left-right", "--count", &range, "--"])?;
+    let mut counts = counts
+        .split_whitespace()
+        .map(|n| n.parse::<u32>().unwrap_or(0));
+    let (ahead, behind) = (counts.next().unwrap_or(0), counts.next().unwrap_or(0));
+    if behind == 0 {
+        return Ok(None);
+    }
+    if upstream.as_deref().is_some_and(|full| full != target) {
+        return Ok(Some(format!(
+            "Switched to {branch}. It tracks another branch, so it was not moved to {shown}."
+        )));
+    }
+    if ahead > 0 {
+        return Ok(Some(format!(
+            "Switched to {branch}. It and {shown} both have new commits ({ahead} and {behind}), so it was not updated. Use Pull to combine them."
+        )));
+    }
+    Ok(
+        change(root, &["merge", "--ff-only", "--quiet", &target], None)
+            .err()
+            .map(|why| {
+                format!("Switched to {branch}, but it could not be updated to {shown}.\n\n{why}")
+            }),
+    )
+}
+
+#[tauri::command]
+pub async fn git_checkout(
+    root: String,
+    remote: Option<String>,
+    branch: String,
+) -> Result<Option<String>, String> {
+    let (remote, branch) = (remote.map(name).transpose()?, name(branch)?);
+    blocking(move || checkout(&root, remote.as_deref(), &branch)).await
 }
 
 #[tauri::command]

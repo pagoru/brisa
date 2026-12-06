@@ -389,3 +389,61 @@ fn plans_a_push() {
     let plan = sync::push_plan(repo.root()).unwrap();
     assert_eq!((plan.new, plan.behind), (false, 1));
 }
+
+#[test]
+fn checkout_fast_forwards_a_branch_that_is_behind() {
+    let origin = Repo::new();
+    origin.write("a.txt", "1");
+    origin.commit_all("first");
+    origin.git(&["branch", "side"]);
+    let repo = Repo::new();
+    repo.git(&["remote", "add", "origin", origin.root()]);
+    repo.git(&["fetch", "-q", "origin"]);
+    let head = || repo.git(&["rev-parse", "HEAD"]);
+    let tip = |name: &str| repo.git(&["rev-parse", name]);
+    let advance = |message: &str| {
+        origin.git(&["switch", "-q", "side"]);
+        origin.write("a.txt", message);
+        origin.commit_all(message);
+        repo.git(&["fetch", "-q", "origin"]);
+    };
+
+    // A new local branch tracks the remote one.
+    assert_eq!(
+        branches::checkout(repo.root(), Some("origin"), "side"),
+        Ok(None)
+    );
+    assert_eq!(head(), tip("origin/side"));
+
+    // Behind: checking out the remote branch, even while on the local one, catches up.
+    advance("2");
+    assert_eq!(
+        branches::checkout(repo.root(), Some("origin"), "side"),
+        Ok(None)
+    );
+    assert_eq!(head(), tip("origin/side"));
+
+    // So does checking out the local branch.
+    repo.git(&["switch", "-q", "-c", "other"]);
+    advance("3");
+    assert_eq!(branches::checkout(repo.root(), None, "side"), Ok(None));
+    assert_eq!(head(), tip("origin/side"));
+
+    // Uncommitted work in the way is kept, and the note says why nothing moved.
+    advance("4");
+    repo.write("a.txt", "mine");
+    let note = branches::checkout(repo.root(), None, "side")
+        .unwrap()
+        .unwrap();
+    assert!(note.contains("could not be updated"), "{note}");
+    assert_eq!(fs::read_to_string(repo.0.join("a.txt")).unwrap(), "mine");
+
+    // Diverged branches are left alone.
+    repo.commit_all("local");
+    let before = head();
+    let note = branches::checkout(repo.root(), None, "side")
+        .unwrap()
+        .unwrap();
+    assert!(note.contains("Use Pull"), "{note}");
+    assert_eq!(head(), before);
+}
