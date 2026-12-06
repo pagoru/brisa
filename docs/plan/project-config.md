@@ -27,6 +27,8 @@ Each project pins its runtime versions so that nothing started from the IDE uses
 
 Only `toolchain` is required. Other sections can be added later (run configurations, LSP settings).
 
+A `settings` section is already read: it overrides the user [settings](../settings.md) for the project.
+
 ## How pinning works
 
 1. The IDE downloads each pinned version automatically, once, into its own cache (for example `~/.cache/brisa/toolchains/deno/2.5.4/`). Official release archives from deno.com and nodejs.org, checksums verified.

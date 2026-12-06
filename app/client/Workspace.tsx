@@ -10,16 +10,19 @@ import { resetZoom, zoomIn, zoomOut } from "./editor/zoom";
 import { useProjectGlow } from "./glow";
 import { TasksCard } from "./cards/TasksCard";
 import { TerminalCard } from "./cards/TerminalCard";
+import { SettingsCard } from "./settings/SettingsCard";
+import { setSettingsProject, useSettings } from "./settings/store";
 import { closeTabs, tabMenu } from "./tabs";
 import { isTemp, saveAsProject } from "./temp";
 import { TitleBar } from "./TitleBar";
-import { baseName, defaultLayout, newTerminal, openEditor, ProjectContext, showFiles, showTasks, type Project } from "./project";
+import { baseName, defaultLayout, newTerminal, openEditor, ProjectContext, showFiles, showSettings, showTasks, type Project } from "./project";
 
 const components = {
   files: FilesCard,
   tasks: TasksCard,
   editor: EditorCard,
   terminal: TerminalCard,
+  settings: SettingsCard,
   empty: () => <div className="center">Pick a file in the Project card</div>,
 };
 
@@ -104,6 +107,11 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
   }
 
   useProjectGlow(isShown ? baseName(root) : "");
+  // Settings follow the shown project, whose brisa.json may override them.
+  useEffect(() => {
+    if (isShown) setSettingsProject(root);
+  }, [root, isShown]);
+  const colorScheme = useSettings().values["appearance.theme"] === "light" ? "light" : "dark";
 
   useEffect(() => {
     watch(root).catch((e) => setError(String(e)));
@@ -130,6 +138,7 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
       else if (e.metaKey && (e.key === "+" || e.key === "=")) zoomIn();
       else if (e.metaKey && e.key === "-") zoomOut();
       else if (e.metaKey && e.key === "0") resetZoom();
+      else if (e.metaKey && e.key === ",") showSettings(dock);
       else if (e.metaKey && e.code === "Digit1") showFiles(dock);
       else if (e.metaKey && e.code === "Digit2") showTasks(dock);
       else if (e.altKey && e.code === "F12") newTerminal(dock);
@@ -172,7 +181,7 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
         />
         <main className="cards">
           <DockviewReact
-            theme={theme}
+            theme={{ ...theme, colorScheme }}
             components={components}
             onReady={onReady}
             getTabContextMenuItems={tabMenu}

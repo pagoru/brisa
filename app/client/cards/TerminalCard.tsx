@@ -4,6 +4,8 @@ import type { IDockviewPanelProps } from "dockview-react";
 import { useEffect, useRef } from "react";
 import { killPty, resizePty, spawnPty, writePty } from "../backend";
 import { takeCommand, useProject } from "../project";
+import { fontStack } from "../settings/apply";
+import { onSettings, setting } from "../settings/store";
 
 function theme(): ITheme {
   const css = getComputedStyle(document.documentElement);
@@ -20,6 +22,21 @@ function theme(): ITheme {
   };
 }
 
+/** xterm draws on its own, so it needs the font names and not a CSS variable. */
+function preferences() {
+  const css = getComputedStyle(document.documentElement);
+  const fallback = css.getPropertyValue("--font-code-default").trim();
+  return {
+    fontFamily: fontStack(setting("terminal.fontFamily")).replace("var(--font-code-default)", fallback),
+    fontSize: setting("terminal.fontSize"),
+    lineHeight: setting("terminal.lineHeight"),
+    cursorStyle: setting("terminal.cursorStyle"),
+    cursorBlink: setting("terminal.cursorBlink"),
+    scrollback: setting("terminal.scrollback"),
+    theme: theme(),
+  };
+}
+
 export function TerminalCard({ api, params }: IDockviewPanelProps<{ cwd?: string }>) {
   const { root } = useProject();
   const host = useRef<HTMLDivElement>(null);
@@ -27,11 +44,8 @@ export function TerminalCard({ api, params }: IDockviewPanelProps<{ cwd?: string
   useEffect(() => {
     const id = crypto.randomUUID();
     const term = new Terminal({
-      fontFamily: "Monaco, monospace",
-      fontSize: 12,
-      theme: theme(),
+      ...preferences(),
       macOptionIsMeta: false,
-      scrollback: 10_000,
     });
     const fit = new FitAddon();
     term.loadAddon(fit);
@@ -55,10 +69,15 @@ export function TerminalCard({ api, params }: IDockviewPanelProps<{ cwd?: string
     // Hidden tabs have no size; fitting them would shrink the shell to nothing.
     const resize = new ResizeObserver(() => host.current?.offsetHeight && fit.fit());
     resize.observe(host.current!);
+    const unfollow = onSettings(() => {
+      Object.assign(term.options, preferences());
+      if (host.current?.offsetHeight) fit.fit();
+    });
     const active = api.onDidActiveChange((e) => e.isActive && term.focus());
     if (api.isActive) term.focus();
 
     return () => {
+      unfollow();
       active.dispose();
       resize.disconnect();
       term.dispose();
