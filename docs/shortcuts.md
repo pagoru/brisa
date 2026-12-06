@@ -15,6 +15,9 @@
 | Cmd+Shift+W | Close all tabs of the card |
 | Cmd+1 | Show Project card |
 | Cmd+2 | Show Tasks card |
+| Cmd+9 | Show Git card |
+| Cmd+K | Commit: Git card with the cursor in the message |
+| Cmd+Enter | Commit, from the message |
 | Option+F12 | New terminal |
 | Cmd+Shift+F12 | Maximize or restore card |
 | Cmd+D / Cmd+Backspace | Duplicate / delete line |

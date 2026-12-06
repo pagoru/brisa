@@ -1,6 +1,6 @@
 /** Every setting with its control, by category, with search. Changes apply as you make them. */
 import { message } from "@tauri-apps/plugin-dialog";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { baseName, useProject } from "../project";
 import { SyncPanel } from "../sync/SyncPanel";
 import { Control } from "./controls";
@@ -10,9 +10,19 @@ import { setLocal, settingsFile, update, useSettings, type State } from "./store
 import "./settings.css";
 
 const matches = (key: Key, words: string[]) => {
-  const { label, description } = definition(key);
-  const text = `${key} ${label} ${description}`.toLowerCase();
+  const { label, description, group } = definition(key);
+  const text = `${key} ${group ?? ""} ${label} ${description}`.toLowerCase();
   return words.every((word) => text.includes(word));
+};
+
+/** Keys by their subheading, in schema order; "" is for the ones without. */
+const subgroups = (names: Key[]) => {
+  const groups = new Map<string, Key[]>();
+  for (const key of names) {
+    const title = definition(key).group ?? "";
+    groups.set(title, [...(groups.get(title) ?? []), key]);
+  }
+  return [...groups];
 };
 
 /** The Sync page is not a list of settings; these words find it in search. */
@@ -85,9 +95,14 @@ export function SettingsCard() {
               <h2>{label}</h2>
               {!searching && id === "editor" && <EditorPreview values={state.values} />}
               {!searching && id === "terminal" && <TerminalPreview values={state.values} />}
-              <div className="group">
-                {found(id).map((key) => <Row key={key} name={key} state={state} />)}
-              </div>
+              {subgroups(found(id)).map(([title, names]) => (
+                <Fragment key={title}>
+                  {title && <h3>{title}</h3>}
+                  <div className="group">
+                    {names.map((key) => <Row key={key} name={key} state={state} />)}
+                  </div>
+                </Fragment>
+              ))}
             </section>
           ))}
           {sync && (

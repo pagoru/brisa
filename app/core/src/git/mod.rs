@@ -1,20 +1,15 @@
-//! Git: file states for the tree, and the branches for the title bar.
+//! Git, by running the `git` command line: hooks, credentials and config behave as in a
+//! terminal. This file has what the tree and title bar need; the Git card uses the modules.
 
-use std::{collections::HashMap, process::Command};
+pub mod branches;
+pub mod changes;
+pub mod log;
+mod run;
+#[cfg(test)]
+mod tests;
 
-fn git(root: &str, args: &[&str]) -> Option<String> {
-    // No optional locks: refreshing the index would wake the file watcher, which asks again.
-    let output = Command::new("git")
-        .arg("--no-optional-locks")
-        .args(["-C", root])
-        .args(args)
-        .output()
-        .ok()?;
-    output
-        .status
-        .success()
-        .then(|| String::from_utf8_lossy(&output.stdout).into_owned())
-}
+use run::{git, write};
+use std::collections::HashMap;
 
 /// Absolute path to `modified`, `added`, `untracked` or `ignored`. Empty outside a git repository.
 #[tauri::command]
@@ -101,17 +96,8 @@ pub async fn git_branches(root: String) -> Option<Branches> {
 /// Fails, and changes nothing, when git refuses (for example over uncommitted changes).
 #[tauri::command]
 pub async fn git_switch(root: String, branch: String) -> Result<(), String> {
-    if branch.starts_with('-') {
-        return Err("Invalid branch name".into());
-    }
-    let output = Command::new("git")
-        .args(["-C", &root, "switch", &branch])
-        .output()
-        .map_err(|e| e.to_string())?;
-    if output.status.success() {
-        return Ok(());
-    }
-    Err(String::from_utf8_lossy(&output.stderr).trim().to_owned())
+    let branch = run::name(branch)?;
+    write(root, ["switch", &branch].map(String::from).to_vec()).await
 }
 
 /// Tracked and untracked files that are not ignored, relative to `root`.
