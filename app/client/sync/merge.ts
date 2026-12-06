@@ -1,0 +1,86 @@
+/** Merges settings.json setting by setting. No UI and no disk here. See docs/sync/merging.md. */
+import { parse as parseJson } from "jsonc-parser";
+import { edit, parse, type Problem } from "../settings/parse";
+import type { Key } from "../settings/schema";
+
+/** One commit's change to settings.json; `time` is in seconds. */
+export type Change = { time: number; before: string | null; after: string | null };
+
+/** What `sync_fetch` in app/core found. */
+export type Fetched = {
+  local: string | null;
+  base: string | null;
+  theirs: string | null;
+  head: string | null;
+  first: boolean;
+  ourChanges: Change[];
+  theirChanges: Change[];
+};
+
+/** Both sides changed a setting. `undefined` is a setting left at its default. */
+export type Conflict = { key: string; kept: unknown; other: unknown; winner: "here" | "repository" };
+
+export type Merged =
+  /** `text` is `null` when neither side has a file. */
+  | { kind: "merged"; text: string | null; conflicts: Conflict[] }
+  /** The repository's file is not applied. */
+  | { kind: "invalid"; problems: Problem[] }
+  /** This computer's file is not valid JSON; sync waits. */
+  | { kind: "broken" };
+
+type Values = Record<string, unknown>;
+
+const valuesOf = (text: string | null): Values => (text && parseJson(text, [], { allowTrailingComma: true })) || {};
+
+const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+
+/** Problems that keep an incoming file from being applied. Unknown names are fine. */
+export function incomingProblems(text: string) {
+  const { problems, broken } = parse(text);
+  return broken ? problems : problems.filter((problem) => !problem.unknown);
+}
+
+const changedAt = (key: string, changes: Change[]) =>
+  Math.max(0, ...changes.filter((c) => !same(valuesOf(c.before)[key], valuesOf(c.after)[key])).map((c) => c.time));
+
+export function merge({ local, base, theirs, first, ourChanges, theirChanges }: Fetched): Merged {
+  if (local !== null && parse(local).broken) return { kind: "broken" };
+  if (theirs === null) return { kind: "merged", text: local, conflicts: [] };
+  const problems = incomingProblems(theirs);
+  if (problems.length > 0) return { kind: "invalid", problems };
+
+  // Nothing of ours to keep: take the file as it is, comments included.
+  if (!local?.trim() || (!first && local === base)) return { kind: "merged", text: theirs, conflicts: [] };
+
+  const here = valuesOf(local);
+  const there = valuesOf(theirs);
+  const before = first ? {} : valuesOf(base);
+  const conflicts: Conflict[] = [];
+  let text = local;
+
+  for (const key of new Set([...Object.keys(here), ...Object.keys(there), ...Object.keys(before)])) {
+    const ours = here[key];
+    const other = there[key];
+    if (same(ours, other)) continue;
+    let takeTheirs: boolean;
+    if (first) {
+      takeTheirs = other !== undefined;
+      if (ours !== undefined && other !== undefined) {
+        conflicts.push({ key, kept: other, other: ours, winner: "repository" });
+      }
+    } else if (same(ours, before[key])) {
+      takeTheirs = true;
+    } else if (same(other, before[key])) {
+      takeTheirs = false;
+    } else {
+      takeTheirs = changedAt(key, theirChanges) >= changedAt(key, ourChanges);
+      conflicts.push(
+        takeTheirs
+          ? { key, kept: other, other: ours, winner: "repository" }
+          : { key, kept: ours, other, winner: "here" },
+      );
+    }
+    if (takeTheirs) text = edit(text, key as Key, other);
+  }
+  return { kind: "merged", text, conflicts };
+}

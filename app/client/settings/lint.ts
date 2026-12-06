@@ -1,10 +1,10 @@
-/** Marks mistakes in settings.json, and in the `settings` of brisa.json, while editing them. */
+/** Marks mistakes in settings.json, settings.local.json and in the `settings` of brisa.json, while editing them. */
 import { linter } from "@codemirror/lint";
 import { parse } from "./parse";
 import { getSettings } from "./store";
 
 export function settingsLint(path: string) {
-  const own = path === getSettings().path;
+  const own = path === getSettings().path || path === getSettings().localPath;
   if (!own && !path.endsWith("/brisa.json")) return [];
   return linter(
     (view) => {

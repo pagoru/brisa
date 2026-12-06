@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite --config app/client/vite.config.ts",
     "build": "tsc && vite build --config app/client/vite.config.ts",
+    "test": "deno test --sloppy-imports app/client",
     "tauri": "tauri",
     "install-app": "sh app/install-mac.sh"
   },
