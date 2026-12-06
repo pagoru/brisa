@@ -1,5 +1,7 @@
 /* Islands Darcula. Every color in the app comes from this file. */
-:root {
+/* The data-theme selectors also color the theme previews in the Settings card. */
+:root,
+[data-theme="darcula"] {
   --window: #1e1f22;
   --island: #2b2b2b;
   /* Cards without code let the project glow through. */
@@ -69,5 +71,85 @@
   --ansi-bright-white: #ffffff;
 
   --font-ui: -apple-system, BlinkMacSystemFont, "Inter", sans-serif;
-  --font-code: Monaco, "DejaVu Sans Mono", "JetBrains Mono", monospace;
+  /* settings/apply.ts puts the chosen font ahead of the default. */
+  --font-code-default: Monaco, "DejaVu Sans Mono", "JetBrains Mono", monospace;
+  --font-code: var(--font-code-default);
+
+  --editor-font-size: 13px;
+  --editor-line-height: 1.5;
+  --editor-ligatures: normal;
+  --active-line: #ffffff08;
+  --text-strong: #dfe1e5;
+}
+
+/* Islands Dark: JetBrains' darker UI. Only what differs from Darcula. */
+[data-theme="dark"] {
+  --window: #131416;
+  --island: #1e1f22;
+  --glass: #1e1f22c7;
+  --raised: #2b2d30;
+  --border: #2b2d30;
+  --editor-text: #bcbec4;
+  --editor-line: #26282e;
+  --editor-gutter: #4b5059;
+
+  --syn-keyword: #cf8e6d;
+  --syn-string: #6aab73;
+  --syn-number: #2aacb8;
+  --syn-comment: #7a7e85;
+  --syn-doc: #5f826b;
+  --syn-function: #56a8f5;
+  --syn-property: #c77dbb;
+  --syn-meta: #b3ae60;
+  --syn-tag: #d5b778;
+  --syn-type: #6fafbd;
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+  --window: #dfe1e5;
+  --island: #ffffff;
+  --glass: #ffffffcc;
+  --project: oklch(0.62 0.14 var(--project-hue, 260));
+  --raised: #ebecf0;
+  --border: #d3d5db;
+  --hover: #0000000f;
+  --text: #27282e;
+  --text-strong: #000000;
+  --text-dim: #6c707e;
+  --selection: #a6d2ff;
+  --error: #db3b4b;
+  --editor-text: #080808;
+  --editor-line: #f0f3f9;
+  --editor-gutter: #a8adbd;
+  --active-line: #0000000a;
+  --caret: #000000;
+  --match: #c4e8c4;
+
+  --syn-keyword: #0033b3;
+  --syn-string: #067d17;
+  --syn-number: #1750eb;
+  --syn-comment: #8c8c8c;
+  --syn-doc: #3d7a47;
+  --syn-function: #00627a;
+  --syn-property: #871094;
+  --syn-meta: #9e880d;
+  --syn-tag: #0033b3;
+  --syn-type: #00627a;
+  --syn-link: #006dcc;
+
+  --vcs-modified: #0050c8;
+  --vcs-added: #067d17;
+  --vcs-untracked: #b5382b;
+  --vcs-ignored: #7a7a1f;
+
+  --icon-gray: #6c707e;
+  --icon-folder: #6c707e;
+
+  --ansi-white: #6c707e;
+  --ansi-bright-white: #3c3f41;
+  --ansi-yellow: #8a6d00;
+  --ansi-bright-yellow: #a07f00;
+  --ansi-bright-green: #3a9d0f;
+  --ansi-bright-cyan: #008a8a;
 }

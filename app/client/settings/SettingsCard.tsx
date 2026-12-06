@@ -1,0 +1,146 @@
+/** Every setting with its control, by category, with search. Changes apply as you make them. */
+import { message } from "@tauri-apps/plugin-dialog";
+import { useState } from "react";
+import { baseName, useProject } from "../project";
+import { Control } from "./controls";
+import { EditorPreview, TerminalPreview } from "./Preview";
+import { categories, definition, keys, type Key } from "./schema";
+import { settingsFile, update, useSettings, type State } from "./store";
+import "./settings.css";
+
+const matches = (key: Key, words: string[]) => {
+  const { label, description } = definition(key);
+  const text = `${key} ${label} ${description}`.toLowerCase();
+  return words.every((word) => text.includes(word));
+};
+
+export function SettingsCard() {
+  const state = useSettings();
+  const { openFile } = useProject();
+  const [category, setCategory] = useState<string>(categories[0].id);
+  const [query, setQuery] = useState("");
+
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  const searching = words.length > 0;
+  const found = (id: string) => keys.filter((key) => key.startsWith(`${id}.`) && (!searching || matches(key, words)));
+  const shown = categories.filter(({ id }) => (searching ? found(id).length > 0 : id === category));
+
+  const openJson = () => void settingsFile().then(openFile, (e) => message(String(e), { kind: "error" }));
+
+  return (
+    <div className="settings">
+      <nav>
+        <input
+          type="search"
+          placeholder="Search settings"
+          value={query}
+          spellCheck={false}
+          autoCapitalize="off"
+          autoCorrect="off"
+          onChange={(e) => setQuery(e.target.value)}
+          onKeyDown={(e) => e.key === "Escape" && setQuery("")}
+        />
+        <div className="categories">
+          {categories.map(({ id, label }) => (
+            <button
+              key={id}
+              className={!searching && id === category ? "current" : ""}
+              disabled={searching && found(id).length === 0}
+              onClick={() => {
+                setQuery("");
+                setCategory(id);
+              }}
+            >
+              {label}
+              {searching && <span className="count">{found(id).length || ""}</span>}
+            </button>
+          ))}
+        </div>
+        <button className="json" title={state.path} onClick={openJson}>
+          Open settings.json
+        </button>
+      </nav>
+
+      <div className="page">
+        <div className="column">
+          <Problems state={state} openJson={openJson} />
+          {shown.length === 0 && <div className="none">No settings match “{query}”</div>}
+          {shown.map(({ id, label }) => (
+            <section key={id}>
+              <h2>{label}</h2>
+              {!searching && id === "editor" && <EditorPreview values={state.values} />}
+              {!searching && id === "terminal" && <TerminalPreview values={state.values} />}
+              <div className="group">
+                {found(id).map((key) => <Row key={key} name={key} state={state} />)}
+              </div>
+            </section>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Row({ name, state }: { name: Key; state: State }) {
+  const it = definition(name);
+  const overridden = name in state.project;
+  const modified = name in state.user;
+  const value = state.values[name];
+  const wide = it.label === "Theme";
+  return (
+    <div className={["option", modified && "modified", wide && "wide"].filter(Boolean).join(" ")}>
+      <div className="about">
+        <div className="title">
+          {it.label}
+          {modified && (
+            <button
+              className="reset"
+              title={`Reset to default (${String(it.default) || "Monaco"})`}
+              disabled={state.broken}
+              onClick={() => update(name, undefined)}
+            >
+              ↺ Reset
+            </button>
+          )}
+        </div>
+        <p>{it.description}</p>
+        <code>{name}</code>
+        {overridden && <p className="override">Set by this project’s brisa.json, which wins here.</p>}
+      </div>
+      <Control
+        // A reset or a hand edit starts the control afresh.
+        key={modified ? "set" : "default"}
+        definition={it}
+        value={value}
+        disabled={overridden || state.broken}
+        onChange={(next) => update(name, next as never)}
+      />
+    </div>
+  );
+}
+
+function Problems({ state, openJson }: { state: State; openJson: () => void }) {
+  const { openFile, root } = useProject();
+  const files = [
+    { name: "settings.json", problems: state.problems, open: openJson },
+    { name: `${baseName(root)}/brisa.json`, problems: state.projectProblems, open: () => openFile(`${root}/brisa.json`) },
+  ].filter((file) => file.problems.length > 0);
+  if (files.length === 0 && !state.error) return null;
+  return (
+    <div className="problems" role="alert">
+      {state.error && <p>{state.error}</p>}
+      {files.map(({ name, problems, open }) => (
+        <div key={name}>
+          <strong>Problems in {name}</strong>
+          {problems.map((p) => (
+            <p key={`${p.from}:${p.message}`}>
+              Line {p.line}: {p.message}
+            </p>
+          ))}
+          <button onClick={open}>Open the file</button>
+        </div>
+      ))}
+      {state.broken && <p>The controls are off until settings.json is valid again, so your file is not overwritten.</p>}
+    </div>
+  );
+}

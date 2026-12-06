@@ -7,8 +7,9 @@ import { gitBranches, gitSwitch, listFiles, readDir, type Branches } from "./bac
 import { Dropdown, type Item } from "./Dropdown";
 import { resetZoom, useZoom } from "./editor/zoom";
 import { fileIcon, folderIcon, icons } from "./icons";
-import { baseName, defaultLayout, newTerminal, openEditor, shortPath, showFiles, showTasks } from "./project";
+import { baseName, defaultLayout, newTerminal, openEditor, shortPath, showFiles, showSettings, showTasks } from "./project";
 import { searchFiles } from "./search";
+import { settingsFile, useSettings } from "./settings/store";
 import { useTasks, type Task } from "./tasks";
 import { isTemp } from "./temp";
 
@@ -57,6 +58,9 @@ export function TitleBar({ root, shown, recent, dock, file, info, error, ...prop
     if (open !== "settings") return;
     readDir(root).then((entries) => setHasConfig(entries.some((e) => e.name === "brisa.json")), () => {});
   }, [open, root]);
+
+  const { problems, projectProblems, error: settingsError } = useSettings();
+  const mistakes = problems.length + projectProblems.length + (settingsError ? 1 : 0);
 
   const run = () => {
     if (tasks.selected && dock.current) newTerminal(dock.current, tasks.selected);
@@ -238,14 +242,22 @@ export function TitleBar({ root, shown, recent, dock, file, info, error, ...prop
       </Dropdown>
       <Dropdown
         {...toggle("settings")}
-        title="Settings"
+        title={mistakes ? "Settings (there are problems in the settings files)" : "Settings (⌘,)"}
         align="right"
         items={[
+          { label: "Settings", hint: "⌘,", run: () => dock.current && showSettings(dock.current) },
+          {
+            label: "Open settings.json",
+            hint: mistakes ? `${mistakes} ${mistakes === 1 ? "problem" : "problems"}` : undefined,
+            run: () => void settingsFile().then(openFile, (e) => message(String(e), { kind: "error" })),
+          },
+          "separator" as const,
           ...(hasConfig ? [{ label: "Edit brisa.json", run: () => openFile(`${root}/brisa.json`) }] : []),
           { label: "Reset Card Layout…", run: resetLayout },
         ]}
       >
         {icons.settings}
+        {mistakes > 0 && <span className="dot" />}
       </Dropdown>
 
       {!mac && <WindowControls />}
