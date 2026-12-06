@@ -6,7 +6,7 @@ import { useEffect, useState, type RefObject } from "react";
 import { gitBranches, gitSwitch, listFiles, readDir, updateReady, type Branches } from "./backend";
 import { Dropdown, type Item } from "./Dropdown";
 import { resetZoom, useZoom } from "./editor/zoom";
-import { fileIcon, folderIcon, icons } from "./icons";
+import { fileIcon, folderIcon, icons, logo } from "./icons";
 import { baseName, defaultLayout, newTerminal, openEditor, shortPath, showFiles, showSettings, showTasks } from "./project";
 import { forget, togglePin, type Recent } from "./recent";
 import { searchFiles } from "./search";
@@ -141,6 +141,7 @@ export function TitleBar({ root, shown, recent, dock, file, info, error, ...prop
 
   return (
     <header className={mac && !fullscreen ? "titlebar lights" : "titlebar"} data-tauri-drag-region="deep">
+      {logo}
       <Dropdown {...toggle("project")} title={isTemp(root) ? "Temporary project" : shortPath(root)} items={projectItems}>
         <span className="badge">{initials(baseName(root))}</span>
         <strong className="label">{baseName(root)}</strong>

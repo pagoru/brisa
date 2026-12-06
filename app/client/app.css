@@ -121,6 +121,18 @@ button.primary {
   z-index: 0;
 }
 
+.logo {
+  display: flex;
+  flex: none;
+  width: 20px;
+  margin: 0 4px;
+}
+
+.center .logo {
+  width: 72px;
+  color: var(--text);
+}
+
 /* Room for the macOS traffic lights, which are gone in full screen. */
 .titlebar.lights {
   padding-left: 80px;

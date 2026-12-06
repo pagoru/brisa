@@ -1,4 +1,5 @@
 /** Shown with no project open: the history, and a way to open another folder. */
+import { logo } from "./icons";
 import { baseName, shortPath } from "./project";
 import { forget, togglePin, useRecent } from "./recent";
 
@@ -8,6 +9,7 @@ export function Welcome({ onShow, onOpen, onNewTemp }: Props) {
   const recent = useRecent();
   return (
     <div className="center" data-tauri-drag-region="deep">
+      {logo}
       <h1>Brisa</h1>
       <button className="primary" onClick={onOpen}>
         Open Folder (⌘O)
