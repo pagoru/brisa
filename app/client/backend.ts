@@ -18,6 +18,12 @@ export const loadWorkspace = (root: string) => invoke<string | null>("load_works
 export const saveWorkspace = (root: string, json: string) => invoke<void>("save_workspace", { root, json });
 export const watch = (root: string) => invoke<void>("watch", { root });
 
+export type SettingsFile = { path: string; text: string | null };
+export const readSettings = () => invoke<SettingsFile>("settings_read");
+export const writeSettings = (text: string) => invoke<void>("settings_write", { text });
+export const writeSettingsSchema = (text: string) => invoke<void>("settings_write_schema", { text });
+export const watchSettings = () => invoke<void>("settings_watch");
+
 export type Manifest = { dir: string; name: string; content: string };
 export const findManifests = (root: string) => invoke<Manifest[]>("find_manifests", { root });
 

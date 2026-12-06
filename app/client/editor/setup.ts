@@ -9,6 +9,8 @@ import { webstormKeymap } from "./keymap";
 import { isTypeScript, typeScript, type Location } from "./typescript";
 import { darcula } from "./theme";
 import { zoomGestures } from "./zoom";
+import { settingsLint } from "../settings/lint";
+import { onSettings, setting } from "../settings/store";
 
 type Options = {
   path: string;
@@ -24,9 +26,24 @@ type Options = {
 
 export function createEditor(parent: HTMLElement, options: Options) {
   const language = new Compartment();
-  // Keep the file's own line endings and indentation.
+  // Keep the file's own line endings.
   const crlf = options.content.includes("\r\n");
-  const indent = /^(\t| {2,8})\S/m.exec(options.content)?.[1] ?? "  ";
+  const found = /^(\t| {2,8})\S/m.exec(options.content)?.[1];
+
+  const preferences = new Compartment();
+  const preferred = () => {
+    const size = setting("editor.tabSize");
+    const own = setting("editor.detectIndentation") ? found : undefined;
+    return [
+      indentUnit.of(own ?? (setting("editor.insertSpaces") ? " ".repeat(size) : "\t")),
+      EditorState.tabSize.of(size),
+      setting("editor.wordWrap") ? EditorView.lineWrapping : [],
+      EditorView.darkTheme.of(setting("appearance.theme") !== "light"),
+    ];
+  };
+  // Its own compartment: it has to stay ahead of basicSetup.
+  const quotes = new Compartment();
+  const preferredQuotes = () => (isTypeScript(options.path) && setting("editor.autoBackticks") ? backticks : []);
 
   const view = new EditorView({
     parent,
@@ -36,13 +53,14 @@ export function createEditor(parent: HTMLElement, options: Options) {
       extensions: [
         keymap.of([{ key: "Mod-s", run: () => (options.onSave(), true) }, ...webstormKeymap, indentWithTab]),
         // Before basicSetup, so it sees `{` ahead of the bracket closer.
-        isTypeScript(options.path) ? backticks : [],
+        quotes.of(preferredQuotes()),
         basicSetup,
         darcula,
         zoomGestures,
         isTypeScript(options.path) ? typeScript(options) : [],
         language.of([]),
-        indentUnit.of(indent),
+        preferences.of(preferred()),
+        settingsLint(options.path),
         crlf ? EditorState.lineSeparator.of("\r\n") : [],
         EditorView.updateListener.of((update) => {
           if (update.docChanged && !update.transactions.some((t) => t.annotation(Transaction.remote))) {
@@ -59,12 +77,17 @@ export function createEditor(parent: HTMLElement, options: Options) {
     }),
   });
   view.dispatch({ effects: EditorView.scrollIntoView(view.state.selection.main.head, { y: "center" }) });
+  const unfollow = onSettings(() => {
+    view.dispatch({ effects: [preferences.reconfigure(preferred()), quotes.reconfigure(preferredQuotes())] });
+    // Font and line height changes move every line.
+    view.requestMeasure();
+  });
 
   // Grammars load on demand, so they cost nothing at startup.
   const name = options.path.split("/").pop()!;
-  const found =
+  const grammar =
     LanguageDescription.matchFilename(languages, name.replace(/\.jsonc$/, ".json").replace(/\.svg$/, ".xml"));
-  found?.load().then((support) => view.dispatch({ effects: language.reconfigure(support) }));
+  grammar?.load().then((support) => view.dispatch({ effects: language.reconfigure(support) }));
 
   return {
     text: () => view.state.sliceDoc(),
@@ -76,6 +99,10 @@ export function createEditor(parent: HTMLElement, options: Options) {
       view.dispatch({ selection: { anchor }, effects: EditorView.scrollIntoView(anchor, { y: "center" }) });
       view.focus();
     },
+    /** Replace the text as the user's own edit, so it can be undone and counts as unsaved. */
+    edit: (content: string) => {
+      view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: view.state.toText(content) } });
+    },
     /** Content changed on disk: swap it in without marking the file as edited. */
     replace: (content: string) => {
       const doc = view.state.toText(content);
@@ -85,6 +112,9 @@ export function createEditor(parent: HTMLElement, options: Options) {
         annotations: Transaction.remote.of(true),
       });
     },
-    destroy: () => view.destroy(),
+    destroy: () => {
+      unfollow();
+      view.destroy();
+    },
   };
 }

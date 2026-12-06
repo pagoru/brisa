@@ -5,6 +5,7 @@ import { readBytes, readFile, writeFile } from "../backend";
 import { createEditor } from "../editor/setup";
 import { closeTypes } from "../editor/typescript";
 import { baseName, useProject } from "../project";
+import { onSettings, setting } from "../settings/store";
 
 type Params = { path: string; cursor?: number; goto?: { line: number; column: number } };
 
@@ -51,12 +52,26 @@ function TextEditor({ api, params }: IDockviewPanelProps<Params>) {
     readFile(path).then((content) => {
       if (disposed) return;
       let saved = content;
+      // With auto save off, unsaved text outlives the tab and the app.
+      const draftKey = `brisa.draft:${path}`;
+      const draft = JSON.parse(localStorage.getItem(draftKey) ?? "null") as { base: string; text: string } | null;
+      // If the file changed meanwhile, saving the draft asks before overwriting it.
+      if (draft) saved = draft.base;
       let conflict = false;
       let timer: number | undefined;
       let queue = Promise.resolve();
 
       const dirty = () => editor.text() !== saved;
       const retitle = () => api.setTitle(dirty() ? `${baseName(path)} •` : baseName(path));
+      const keepDraft = () => {
+        try {
+          if (dirty() && setting("files.autoSave") === "off") {
+            localStorage.setItem(draftKey, JSON.stringify({ base: saved, text: editor.text() }));
+          } else if (!dirty()) localStorage.removeItem(draftKey);
+        } catch {
+          setError("This file is too large to keep unsaved. Save it with ⌘S.");
+        }
+      };
 
       const write = async (explicit: boolean) => {
         clearTimeout(timer);
@@ -77,10 +92,17 @@ function TextEditor({ api, params }: IDockviewPanelProps<Params>) {
         conflict = false;
         setError("");
         retitle();
+        keepDraft();
       };
       // One save at a time, so two triggers cannot race.
       const save = (explicit = false) => {
+        if (!explicit && setting("files.autoSave") === "off") return;
         queue = queue.then(() => write(explicit)).catch((e) => setError(String(e)));
+      };
+
+      const schedule = () => {
+        clearTimeout(timer);
+        if (setting("files.autoSave") === "afterDelay") timer = window.setTimeout(save, setting("files.autoSaveDelay"));
       };
 
       const editor = createEditor(host.current!, {
@@ -90,8 +112,8 @@ function TextEditor({ api, params }: IDockviewPanelProps<Params>) {
         onSave: () => save(true),
         onChange: () => {
           retitle();
-          clearTimeout(timer);
-          timer = window.setTimeout(save, 1500);
+          keepDraft();
+          schedule();
         },
         onBlur: () => save(),
         onNavigate: ({ path: target, line, column }) => openFile(target, { line, column }),
@@ -110,6 +132,11 @@ function TextEditor({ api, params }: IDockviewPanelProps<Params>) {
         editor.replace(disk);
         retitle();
       };
+      if (draft) editor.edit(draft.text);
+      const unfollow = onSettings(() => {
+        if (dirty()) schedule();
+        keepDraft();
+      });
       const onBlur = () => save();
       window.addEventListener("brisa:fs", reload);
       window.addEventListener("blur", onBlur);
@@ -122,6 +149,7 @@ function TextEditor({ api, params }: IDockviewPanelProps<Params>) {
       cleanup = () => {
         window.removeEventListener("brisa:fs", reload);
         window.removeEventListener("blur", onBlur);
+        unfollow();
         active.dispose();
         jump.dispose();
         closeTypes(path);

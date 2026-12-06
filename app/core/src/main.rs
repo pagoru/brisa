@@ -2,6 +2,7 @@
 
 mod files;
 mod git;
+mod settings;
 mod tasks;
 mod terminal;
 mod types;
@@ -10,6 +11,7 @@ fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .manage(files::Watcher::default())
+        .manage(settings::Watcher::default())
         .manage(terminal::Terminals::default())
         .manage(types::Service::default())
         .invoke_handler(tauri::generate_handler![
@@ -22,6 +24,10 @@ fn main() {
             files::save_workspace,
             files::watch,
             files::list_files,
+            settings::settings_read,
+            settings::settings_write,
+            settings::settings_write_schema,
+            settings::settings_watch,
             git::git_status,
             git::git_branches,
             git::git_switch,

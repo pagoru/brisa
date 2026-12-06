@@ -1,0 +1,63 @@
+# Settings
+
+Preferences of the person using Brisa, for every project. Open the Settings card with Cmd+, or the title bar's settings button. Changes apply at once and each option can be reset.
+
+## The file
+
+`~/.config/brisa/settings.json` on macOS and Linux (`$XDG_CONFIG_HOME/brisa` if set), `%APPDATA%\brisa\settings.json` on Windows. JSON with comments. The card writes to it and keeps your comments; edits made by hand apply when saved. It may be a symlink. `settings.schema.json` beside it gives other editors completion.
+
+```jsonc
+{
+  "$schema": "./settings.schema.json",
+  "appearance.theme": "dark",
+  "editor.fontSize": 14
+}
+```
+
+## Precedence
+
+Later wins:
+
+1. Defaults.
+2. The user's `settings.json`.
+3. The `settings` object in the project's [`brisa.json`](plan/project-config.md), with the same keys. The card shows these as set by the project.
+
+`brisa.json` stays the project's own, committed file; `settings.json` is never part of a project. Zoom is a separate step on top of `editor.fontSize`.
+
+## Mistakes
+
+An unknown name or a wrong value is ignored and reported with its line, in the card, as marks in the editor and as a red dot on the settings button. While the file is not valid JSON, the last good settings stay in use and the card does not write.
+
+## Keys
+
+| Key | Values (default first) |
+| --- | --- |
+| `appearance.theme` | `darcula`, `dark`, `light` |
+| `appearance.projectGlow` | `true` |
+| `appearance.cornerRadius` | `8` (0 to 14) |
+| `editor.fontFamily` | `""` (Monaco) |
+| `editor.fontSize` | `13` (8 to 32) |
+| `editor.lineHeight` | `1.5` (1 to 2.5) |
+| `editor.fontLigatures` | `true` |
+| `editor.tabSize` | `2` (1 to 8) |
+| `editor.insertSpaces` | `true` |
+| `editor.detectIndentation` | `true` |
+| `editor.wordWrap` | `false` |
+| `editor.lineNumbers` | `true` |
+| `editor.highlightActiveLine` | `true` |
+| `editor.autoBackticks` | `true` |
+| `files.autoSave` | `afterDelay` (and on focus loss), `onFocusChange`, `off` |
+| `files.autoSaveDelay` | `1500` ms (200 to 10000) |
+| `terminal.fontFamily` | `""` (Monaco) |
+| `terminal.fontSize` | `12` (8 to 32) |
+| `terminal.lineHeight` | `1` (1 to 2) |
+| `terminal.cursorStyle` | `block`, `bar`, `underline` |
+| `terminal.cursorBlink` | `false` |
+| `terminal.scrollback` | `10000` (100 to 100000) |
+| `git.fileColors` | `true` |
+
+With `off`, unsaved text is kept by the app and returns when the file reopens.
+
+## Adding a setting
+
+Add it to `app/client/settings/schema.ts`; the card, validation and JSON Schema follow. Read it with `setting("key")` and react with `onSettings`.

@@ -31,7 +31,7 @@ const byComponent = (api: DockviewApi, name: string) => api.panels.filter((p) =>
 /** Where a new editor goes: with the other editors, else above the terminal, else beside the tree. */
 function editorPosition(api: DockviewApi) {
   const active = api.activePanel;
-  const isEditor = (p?: IDockviewPanel) => ["editor", "empty"].includes(p?.view.contentComponent ?? "");
+  const isEditor = (p?: IDockviewPanel) => ["editor", "empty", "settings"].includes(p?.view.contentComponent ?? "");
   const editor = isEditor(active) ? active : api.panels.find(isEditor);
   if (editor) return { referencePanel: editor, direction: "within" as const };
   const terminal = byComponent(api, "terminal")[0];
@@ -96,6 +96,13 @@ export function showTasks(api: DockviewApi) {
     initialHeight: 240,
     initialWidth: 260,
   });
+}
+
+export function showSettings(api: DockviewApi) {
+  const open = api.getPanel("settings");
+  if (open) return open.api.setActive();
+  api.addPanel({ id: "settings", component: "settings", title: "Settings", position: editorPosition(api) });
+  byComponent(api, "empty").forEach((p) => p.api.close());
 }
 
 export function defaultLayout(api: DockviewApi) {
