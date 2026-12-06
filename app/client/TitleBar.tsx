@@ -3,11 +3,12 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { ask, message } from "@tauri-apps/plugin-dialog";
 import type { DockviewApi } from "dockview-react";
 import { useEffect, useState, type RefObject } from "react";
-import { gitBranches, gitSwitch, listFiles, readDir, updateReady, type Branches } from "./backend";
+import { gitBranches, listFiles, readDir, updateReady, type Branches } from "./backend";
 import { Dropdown, type Item } from "./Dropdown";
 import { resetZoom, useZoom } from "./editor/zoom";
 import { fileIcon, folderIcon, icons, logo } from "./icons";
 import { baseName, defaultLayout, newTerminal, openEditor, shortPath, showFiles, showGit, showSettings, showTasks } from "./project";
+import { checkout } from "./git/branchActions";
 import { forget, togglePin, type Recent } from "./recent";
 import { searchFiles } from "./search";
 import { settingsFile, useSettings } from "./settings/store";
@@ -84,11 +85,8 @@ export function TitleBar({ root, shown, recent, dock, file, info, error, ...prop
     return () => window.removeEventListener("keydown", onKey, true);
   });
 
-  const switchBranch = (branch: string) => () => {
-    gitSwitch(root, branch)
-      .catch((e) => message(String(e), { title: `Could not switch to ${branch}`, kind: "error" }))
-      .finally(branches.reload);
-  };
+  // A name that only exists on a remote becomes a local branch that tracks it.
+  const switchBranch = (name: string) => () => void checkout(root, { remote: null, name });
   const branchItems = (heading: string, names: string[]): Item[] =>
     names.length === 0 ? [] : [
       { heading },
@@ -336,7 +334,7 @@ function useBranches(root: string, listing: boolean) {
       window.removeEventListener("focus", reload);
     };
   }, [root, listing]);
-  return { found, reload };
+  return { found };
 }
 
 /** The task the run button starts, remembered per project. */

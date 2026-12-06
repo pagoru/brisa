@@ -13,7 +13,7 @@ type Props = {
   onNew: () => void;
 };
 
-/** Click shows a branch's history, double-click checks it out, right-click has the rest. */
+/** Click shows a branch's history, double-click is Checkout, right-click has the rest. */
 export function Branches({ root, refs, shown, onShow, onMenu, onNew }: Props) {
   const [query, setQuery] = useState("");
   const found = refs.filter((r) => `${r.remote ?? ""}/${r.name}`.toLowerCase().includes(query.toLowerCase()));

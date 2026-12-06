@@ -1,21 +1,23 @@
 /** What can be done with a branch. Anything destructive asks first. */
-import { ask } from "@tauri-apps/plugin-dialog";
-import { gitSwitch } from "../backend";
+import { ask, message } from "@tauri-apps/plugin-dialog";
 import * as git from "./api";
 import type { MenuItem, Question } from "./popups";
 import type { RebaseTarget } from "./RebaseDialog";
 import { attempt, operate } from "./repo";
 
-export function checkout(root: string, branch: git.Ref) {
-  return attempt(root, `Could not switch to ${branch.name}`, () =>
-    branch.remote ? git.track(root, branch.remote, branch.name) : gitSwitch(root, branch.name));
+export async function checkout(root: string, branch: Pick<git.Ref, "remote" | "name">) {
+  let note: string | null = null;
+  await attempt(root, `Could not switch to ${branch.name}`, async () => {
+    note = await git.checkout(root, branch.remote, branch.name);
+  });
+  if (note) await message(note, { title: "Checkout", kind: "warning" });
 }
 
 /** `start` is a full ref or a commit hash; `from` is how it reads. */
 export function newBranch(root: string, start: string, from: string): Question {
   return {
     title: `New branch from ${from}`,
-    option: "Check out",
+    option: "Checkout",
     ok: "Create",
     run: (name, checkout) =>
       void attempt(root, `Could not create ${name}`, () => git.createBranch(root, name, start, checkout)),
@@ -58,7 +60,7 @@ export function branchMenu(
   const shown = branch.remote ? `${branch.remote}/${branch.name}` : branch.name;
   const elsewhere = branch.worktree !== null;
   return [
-    { label: "Check Out", disabled: branch.current || elsewhere, run: () => void checkout(root, branch) },
+    { label: "Checkout", disabled: branch.current || elsewhere, run: () => void checkout(root, branch) },
     { label: `New Branch from ${shown}…`, run: () => prompt(newBranch(root, branch.full, shown)) },
     "separator",
     {

@@ -405,12 +405,21 @@
 }
 
 @container (max-width: 640px) {
-  .git-changes,
   .git-details {
     flex-direction: column;
   }
-  .git-commit-side,
   .git-details .git-files {
+    width: auto;
+    flex: 1;
+  }
+}
+
+/* The diff preview stays on the right until the card is too narrow for both. */
+@container (max-width: 400px) {
+  .git-changes {
+    flex-direction: column;
+  }
+  .git-commit-side {
     width: auto;
     flex: 1;
   }

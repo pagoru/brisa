@@ -11,7 +11,7 @@ pub mod sync;
 #[cfg(test)]
 mod tests;
 
-use run::{git, write};
+use run::git;
 use std::collections::HashMap;
 
 /// Absolute path to `modified`, `added`, `untracked` or `ignored`. Empty outside a git repository.
@@ -94,13 +94,6 @@ pub async fn git_branches(root: String) -> Option<Branches> {
         local,
         remote,
     })
-}
-
-/// Fails, and changes nothing, when git refuses (for example over uncommitted changes).
-#[tauri::command]
-pub async fn git_switch(root: String, branch: String) -> Result<(), String> {
-    let branch = run::name(branch)?;
-    write(root, ["switch", &branch].map(String::from).to_vec()).await
 }
 
 /// Tracked and untracked files that are not ignored, relative to `root`.

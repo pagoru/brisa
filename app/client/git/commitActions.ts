@@ -14,8 +14,8 @@ type Open = {
 
 async function checkoutCommit(root: string, hash: string) {
   const sure = await ask(
-    `Check out ${hash.slice(0, 8)}? You will be on no branch: start one before committing, or the commits are easy to lose.`,
-    { title: "Check out commit", okLabel: "Check Out" },
+    `Checkout ${hash.slice(0, 8)}? You will be on no branch: start one before committing, or the commits are easy to lose.`,
+    { title: "Checkout", okLabel: "Checkout" },
   );
   if (sure) await attempt(root, "Checkout failed", () => git.checkoutCommit(root, hash));
 }
@@ -43,7 +43,7 @@ export function commitMenu(root: string, branch: string, selected: git.Commit[],
     { label: `Cherry-Pick${suffix}…`, run: () => void apply(root, false, selected) },
     { label: `Revert${suffix}…`, run: () => void apply(root, true, selected) },
     "separator",
-    { label: "Check Out Commit…", disabled: many, run: () => void checkoutCommit(root, first.hash) },
+    { label: "Checkout…", disabled: many, run: () => void checkoutCommit(root, first.hash) },
     {
       label: "New Branch from Here…",
       disabled: many,
