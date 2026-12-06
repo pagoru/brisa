@@ -7,6 +7,7 @@ import { EditorCard } from "./cards/EditorCard";
 import { FilesCard } from "./cards/FilesCard";
 import { startTypeScript, stopTypeScript } from "./editor/typescript";
 import { resetZoom, zoomIn, zoomOut } from "./editor/zoom";
+import { GitCard } from "./git/GitCard";
 import { useProjectGlow } from "./glow";
 import { TasksCard } from "./cards/TasksCard";
 import { TerminalCard } from "./cards/TerminalCard";
@@ -16,13 +17,14 @@ import { closeTabs, tabMenu } from "./tabs";
 import { isTemp, saveAsProject } from "./temp";
 import { TitleBar } from "./TitleBar";
 import type { Recent } from "./recent";
-import { baseName, defaultLayout, newTerminal, openEditor, ProjectContext, showFiles, showSettings, showTasks, type Project } from "./project";
+import { baseName, defaultLayout, newTerminal, openEditor, ProjectContext, showFiles, showGit, showSettings, showTasks, type Project } from "./project";
 
 const components = {
   files: FilesCard,
   tasks: TasksCard,
   editor: EditorCard,
   terminal: TerminalCard,
+  git: GitCard,
   settings: SettingsCard,
   empty: () => <div className="center">Pick a file in the Project card</div>,
 };
@@ -142,6 +144,8 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
       else if (e.metaKey && e.key === ",") showSettings(dock);
       else if (e.metaKey && e.code === "Digit1") showFiles(dock);
       else if (e.metaKey && e.code === "Digit2") showTasks(dock);
+      else if (e.metaKey && e.code === "Digit9") showGit(dock);
+      else if (e.metaKey && !e.shiftKey && !e.altKey && e.code === "KeyK") showGit(dock, "changes", true);
       else if (e.altKey && e.code === "F12") newTerminal(dock);
       else if (e.metaKey && e.shiftKey && e.code === "F12") {
         if (dock.hasMaximizedGroup()) dock.exitMaximizedGroup();
