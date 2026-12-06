@@ -145,6 +145,9 @@ export function update<K extends Key>(key: K, value: Values[K] | undefined) {
   write(layerOf(key), key, value);
 }
 
+/** Sets a value in settings.json, the file that syncs. */
+export const setShared = (key: Key, value: unknown) => write("user", key, value);
+
 /** Keeps a separate value for this computer, or drops it to follow settings.json again. */
 export function setLocal(key: Key, on: boolean) {
   write("local", key, on ? (state.user[key] ?? defaults[key]) : undefined);

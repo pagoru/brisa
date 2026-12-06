@@ -1,0 +1,67 @@
+.settings .sync .group + .group,
+.settings .sync .problems {
+  margin-bottom: 12px;
+}
+
+.settings .sync h3 {
+  color: var(--text-strong);
+  font-size: 13px;
+  margin: 18px 0 8px;
+}
+
+.settings .sync .repository {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.settings .sync .repository input {
+  flex: 1;
+  min-width: 220px;
+}
+
+.settings .sync .action {
+  flex: none;
+  background: var(--raised);
+  padding: 5px 12px;
+}
+
+.settings .sync .choices {
+  display: flex;
+  flex: none;
+  gap: 6px;
+}
+
+.settings .sync .note {
+  margin: 0;
+  color: var(--syn-meta);
+}
+
+.settings .sync .status {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.settings .sync .status p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.settings .sync .light {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--text-dim);
+}
+
+.settings .sync .light.ok {
+  background: var(--syn-string);
+}
+
+.settings .sync .light.syncing {
+  background: var(--accent);
+}
+
+.settings .sync .light.attention {
+  background: var(--error);
+}
