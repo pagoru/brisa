@@ -468,8 +468,9 @@
     display: none;
   }
 
+  /* The scrolling area starts below them, so no text passes underneath. */
   .settings .page {
-    padding-top: 88px;
+    margin-top: 88px;
   }
 
   .settings .option {
