@@ -24,6 +24,7 @@ fn main() {
             files::save_workspace,
             files::watch,
             files::list_files,
+            files::unwatch,
             settings::settings_read,
             settings::settings_write,
             settings::settings_write_schema,
@@ -38,6 +39,7 @@ fn main() {
             terminal::pty_kill,
             types::types_start,
             types::types_send,
+            types::types_stop,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Brisa");

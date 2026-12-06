@@ -5,6 +5,7 @@ Grouped by priority. **P0** is needed for the first usable version, **P1** soon 
 ## Editor
 
 - P0: open a folder as a project, file tree, tabs, split panes.
+- P0: several projects in one window, one tab each.
 - P0: syntax highlighting for the web stack (TS, JS, JSX/TSX, JSON/JSONC, YAML, HTML, CSS/SCSS, Markdown, SVG).
 - P0: images (PNG, JPG, GIF, WebP, SVG) open as a rendered preview.
 - P0: Prettier format on save; WebStorm keymap.

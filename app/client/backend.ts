@@ -17,6 +17,7 @@ export const writeFile = (path: string, content: string) => invoke<void>("write_
 export const loadWorkspace = (root: string) => invoke<string | null>("load_workspace", { root });
 export const saveWorkspace = (root: string, json: string) => invoke<void>("save_workspace", { root, json });
 export const watch = (root: string) => invoke<void>("watch", { root });
+export const unwatch = (root: string) => invoke<void>("unwatch", { root });
 
 export type SettingsFile = { path: string; text: string | null };
 export const readSettings = () => invoke<SettingsFile>("settings_read");
@@ -32,7 +33,8 @@ export function startTypes(root: string, onLine: (line: string) => void) {
   output.onmessage = onLine;
   return invoke<void>("types_start", { root, output });
 }
-export const sendTypes = (line: string) => invoke<void>("types_send", { line });
+export const sendTypes = (root: string, line: string) => invoke<void>("types_send", { root, line });
+export const stopTypes = (root: string) => invoke<void>("types_stop", { root });
 
 export function spawnPty(id: string, cwd: string, cols: number, rows: number, onData: (data: Uint8Array) => void) {
   const output = new Channel<ArrayBuffer>();

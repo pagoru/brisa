@@ -2,10 +2,10 @@ import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { DockviewReact, type DockviewApi, type DockviewReadyEvent, type DockviewTheme, type IDockviewPanel } from "dockview-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { loadWorkspace, saveWorkspace, watch } from "./backend";
+import { loadWorkspace, saveWorkspace, unwatch, watch } from "./backend";
 import { EditorCard } from "./cards/EditorCard";
 import { FilesCard } from "./cards/FilesCard";
-import { startTypeScript } from "./editor/typescript";
+import { startTypeScript, stopTypeScript } from "./editor/typescript";
 import { resetZoom, zoomIn, zoomOut } from "./editor/zoom";
 import { useProjectGlow } from "./glow";
 import { TasksCard } from "./cards/TasksCard";
@@ -29,12 +29,18 @@ const theme: DockviewTheme = { name: "islands", className: "dockview-theme-islan
 
 type Props = {
   root: string;
+  shown: boolean;
+  openProjects: string[];
   recent: string[];
   onSwitchProject: (root: string) => void;
+  onCloseProject: (root: string) => void;
   onOpenProject: () => void;
 };
 
-export function Workspace({ root, recent, onSwitchProject, onOpenProject }: Props) {
+/** One project: its title bar, cards and services. Hidden projects keep running. */
+export function Workspace({ root, shown: isShown, ...titleBar }: Props) {
+  const visible = useRef(isShown);
+  visible.current = isShown;
   const api = useRef<DockviewApi>(null);
   const timer = useRef<number>(undefined);
   const [cursors, setCursors] = useState<Record<string, string>>({});
@@ -86,27 +92,30 @@ export function Workspace({ root, recent, onSwitchProject, onOpenProject }: Prop
     event.api.onDidRemovePanel((panel) => setFile((current) => (current === panel.id ? shown() : current)));
   }
 
-  useProjectGlow(baseName(root));
-  useEffect(() => setSettingsProject(root), [root]);
+  useProjectGlow(isShown ? baseName(root) : "");
+  // Settings follow the shown project, whose brisa.json may override them.
+  useEffect(() => {
+    if (isShown) setSettingsProject(root);
+  }, [root, isShown]);
   const colorScheme = useSettings().values["appearance.theme"] === "light" ? "light" : "dark";
 
   useEffect(() => {
-    getCurrentWindow().setTitle(`${baseName(root)} - Brisa`);
     watch(root).catch((e) => setError(String(e)));
     startTypeScript(root).catch((e) => setError(String(e)));
     // Coalesce bursts (installs, builds) into one UI refresh.
     let pending: number | undefined;
-    const unlisten = listen("fs-changed", () => {
+    const unlisten = listen<string>("fs-changed", ({ payload }) => {
+      if (payload !== root) return;
       pending ??= window.setTimeout(() => {
         pending = undefined;
-        window.dispatchEvent(new Event("brisa:fs"));
+        window.dispatchEvent(new CustomEvent("brisa:fs", { detail: root }));
       }, 250);
     });
 
     // WebStorm shortcuts that act on cards. Editor shortcuts live in editor/keymap.ts.
     const onKey = (e: KeyboardEvent) => {
       const dock = api.current;
-      if (!dock) return;
+      if (!dock || !visible.current) return;
       const panel = dock.activePanel;
       if (e.metaKey && e.code === "KeyW") {
         if (panel) closeTabs(panel, e.altKey ? "others" : e.shiftKey ? "all" : "this");
@@ -132,17 +141,23 @@ export function Workspace({ root, recent, onSwitchProject, onOpenProject }: Prop
       unlisten.then((off) => off());
       clearTimeout(pending);
       clearTimeout(timer.current);
+      unwatch(root);
+      // After the editors, which tell the service they closed.
+      setTimeout(() => stopTypeScript(root));
     };
   }, [root]);
+
+  useEffect(() => {
+    if (isShown) getCurrentWindow().setTitle(`${baseName(root)} - Brisa`);
+  }, [root, isShown]);
 
   return (
     <ProjectContext.Provider value={project}>
       <div className="app">
         <TitleBar
+          {...titleBar}
           root={root}
-          recent={recent}
-          onSwitchProject={onSwitchProject}
-          onOpenProject={onOpenProject}
+          shown={isShown}
           dock={api}
           file={file}
           info={[cursors[file], environments[file] && `${environments[file]} types`].filter(Boolean).join("  ")}

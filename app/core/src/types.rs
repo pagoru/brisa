@@ -1,6 +1,7 @@
-//! Runs the TypeScript service (app/core/types) and passes JSON lines between it and the UI.
+//! Runs one TypeScript service (app/core/types) per open project and passes JSON lines to the UI.
 
 use std::{
+    collections::HashMap,
     io::{BufRead, BufReader, Write},
     path::PathBuf,
     process::{Child, Command, Stdio},
@@ -9,7 +10,14 @@ use std::{
 use tauri::{AppHandle, Manager, State, ipc::Channel, path::BaseDirectory};
 
 #[derive(Default)]
-pub struct Service(Mutex<Option<Child>>);
+pub struct Service(Mutex<HashMap<String, Child>>);
+
+fn stop(child: Option<Child>) {
+    if let Some(mut child) = child {
+        let _ = child.kill();
+        let _ = child.wait();
+    }
+}
 
 type Result<T> = std::result::Result<T, String>;
 
@@ -63,17 +71,19 @@ pub fn types_start(
             }
         }
     });
-    if let Some(mut old) = state.0.lock().unwrap().replace(child) {
-        let _ = old.kill();
-        let _ = old.wait();
-    }
+    stop(state.0.lock().unwrap().insert(root, child));
     Ok(())
 }
 
 #[tauri::command]
-pub fn types_send(line: String, state: State<Service>) -> Result<()> {
-    let mut child = state.0.lock().unwrap();
-    let stdin = child.as_mut().and_then(|c| c.stdin.as_mut());
+pub fn types_send(root: String, line: String, state: State<Service>) -> Result<()> {
+    let mut services = state.0.lock().unwrap();
+    let stdin = services.get_mut(&root).and_then(|c| c.stdin.as_mut());
     let stdin = stdin.ok_or("The TypeScript service is not running")?;
     writeln!(stdin, "{line}").map_err(err)
+}
+
+#[tauri::command]
+pub fn types_stop(root: String, state: State<Service>) {
+    stop(state.0.lock().unwrap().remove(&root));
 }

@@ -3,7 +3,7 @@ import { autocompletion, type CompletionContext } from "@codemirror/autocomplete
 import { linter, type Diagnostic } from "@codemirror/lint";
 import { StateEffect } from "@codemirror/state";
 import { EditorView, hoverTooltip, keymap, ViewPlugin } from "@codemirror/view";
-import { sendTypes, startTypes } from "../backend";
+import { sendTypes, startTypes, stopTypes } from "../backend";
 import { renderInfo, type Info } from "./hover";
 
 export type Location = { path: string; line: number; column: number };
@@ -13,48 +13,57 @@ export const isTypeScript = (path: string) => /\.([mc]?[tj]s|[tj]sx)$/.test(path
 type Reply = { id: number; result?: any; error?: string };
 const waiting = new Map<number, (reply: Reply) => void>();
 let nextId = 0;
-let started: Promise<void> = Promise.resolve();
+/** One service per open project, by root. */
+const services = new Map<string, Promise<void>>();
 
-/** Config or source files changed on disk: rescan the scopes once, then every editor checks again. */
-let timer: number | undefined;
-window.addEventListener("brisa:fs", () => {
-  clearTimeout(timer);
-  timer = window.setTimeout(() => {
-    call("refresh").then(() => window.dispatchEvent(new Event("brisa:types")), () => {});
-  }, 1000);
+/** Config or source files changed on disk: rescan that project's scopes once, then editors check again. */
+const timers = new Map<string, number>();
+window.addEventListener("brisa:fs", (event) => {
+  const root = (event as CustomEvent<string>).detail;
+  clearTimeout(timers.get(root));
+  const refresh = () => call(root, "refresh").then(() => window.dispatchEvent(new Event("brisa:types")), () => {});
+  timers.set(root, window.setTimeout(refresh, 1000));
 });
 
 const recheck = StateEffect.define<null>();
 
 export function startTypeScript(root: string) {
-  waiting.clear();
-  started = startTypes(root, (line) => {
+  const started = startTypes(root, (line) => {
     const reply: Reply = JSON.parse(line);
     waiting.get(reply.id)?.(reply);
     waiting.delete(reply.id);
   });
+  services.set(root, started);
   return started;
 }
 
-async function call<T>(method: string, params: Record<string, unknown> = {}): Promise<T> {
+export function stopTypeScript(root: string) {
+  clearTimeout(timers.get(root));
+  services.delete(root);
+  return stopTypes(root);
+}
+
+async function call<T>(root: string, method: string, params: Record<string, unknown> = {}): Promise<T> {
+  const started = services.get(root);
+  if (!started) throw new Error("The TypeScript service is not running");
   await started;
   const id = ++nextId;
   const reply = new Promise<Reply>((done) => waiting.set(id, done));
-  await sendTypes(JSON.stringify({ id, method, path: "", ...params }));
+  await sendTypes(root, JSON.stringify({ id, method, path: "", ...params }));
   const { result, error } = await reply;
   if (error) throw new Error(error);
   return result;
 }
 
-export const closeTypes = (path: string) => {
-  if (isTypeScript(path)) call("close", { path }).catch(() => {});
+export const closeTypes = (root: string, path: string) => {
+  if (isTypeScript(path)) call(root, "close", { path }).catch(() => {});
 };
 
-type Options = { path: string; onNavigate: (to: Location) => void; onEnvironment: (env: string) => void };
+type Options = { root: string; path: string; onNavigate: (to: Location) => void; onEnvironment: (env: string) => void };
 
-export function typeScript({ path, onNavigate, onEnvironment }: Options) {
+export function typeScript({ root, path, onNavigate, onEnvironment }: Options) {
   const ask = <T>(view: EditorView, method: string, offset?: number) =>
-    call<T>(method, { path, content: view.state.doc.toString(), offset });
+    call<T>(root, method, { path, content: view.state.doc.toString(), offset });
 
   const diagnostics = linter(
     async (view) => {
@@ -86,7 +95,7 @@ export function typeScript({ path, onNavigate, onEnvironment }: Options) {
     const afterDot = context.matchBefore(/\.[\w$]*/);
     if (!context.explicit && !afterDot && word.from === word.to) return null;
     const content = context.state.doc.toString();
-    const entries = await call<{ label: string; kind: string }[] | null>("complete", { path, content, offset: context.pos });
+    const entries = await call<{ label: string; kind: string }[] | null>(root, "complete", { path, content, offset: context.pos });
     if (!entries) return null;
     return {
       from: word.from,

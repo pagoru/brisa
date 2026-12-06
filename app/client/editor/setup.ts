@@ -13,6 +13,7 @@ import { settingsLint } from "../settings/lint";
 import { onSettings, setting } from "../settings/store";
 
 type Options = {
+  root: string;
   path: string;
   content: string;
   cursor?: number;
