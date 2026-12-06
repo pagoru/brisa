@@ -45,7 +45,7 @@ The first Rust build takes a few minutes. UI changes reload live; Rust changes r
 | `app/client/tasks.ts` | Reads scripts and tasks, picks the package manager |
 | `app/client/tabs.ts` | Tab menu: close several tabs |
 | `app/client/cards/` | Project tree, editor, terminal |
-| `app/client/editor/` | CodeMirror setup, theme, keymap |
+| `app/client/editor/` | CodeMirror setup, theme, keymap, zoom, hover |
 | `app/client/icons.tsx` | File and folder icons |
 | `app/client/tokens.css` | All theme colors and the corner radius |
 
@@ -60,7 +60,7 @@ The first Rust build takes a few minutes. UI changes reload live; Rust changes r
 - The file tree shows an icon per file type and git colors: blue modified, green added, red untracked, olive ignored. Ignored dependency and build folders are tinted orange.
 - The Tasks card lists `package.json` scripts and `deno.json` tasks of the project and its sub-projects. Clicking one opens a new terminal card that runs it with the installed tools (pinned versions are not applied yet).
 - Right-click a tab to close it, the others, all, or the tabs on one side.
-- Hovering code shows its type and JSDoc below. An import path shows the module's top comment.
+- Hovering code shows its type and JSDoc below, in editor colors. An import path shows the module's top comment.
 - Typing `${` inside `"..."` or `'...'` in TypeScript or JavaScript turns the quotes into backticks. Cmd+Z brings the quotes back.
 
 ## Known gaps

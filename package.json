@@ -12,6 +12,7 @@
   "dependencies": {
     "@codemirror/autocomplete": "^6",
     "@codemirror/commands": "^6",
+    "@codemirror/lang-javascript": "^6",
     "@codemirror/language": "^6",
     "@codemirror/language-data": "^6.5",
     "@codemirror/lint": "^6",

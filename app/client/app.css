@@ -19,6 +19,14 @@ body {
   cursor: default;
 }
 
+/* The app shows the arrow; places that take or select text show the I-beam. */
+input,
+textarea,
+.cm-content,
+.cm-type-info {
+  cursor: text;
+}
+
 button {
   background: none;
   border: 0;
@@ -145,25 +153,27 @@ button.primary {
 .location {
   display: flex;
   flex: 1;
-  justify-content: center;
-  align-items: baseline;
+  align-items: center;
+  gap: 6px;
   min-width: 40px;
-  padding: 0 12px;
+  padding: 0 16px;
   color: var(--text-dim);
   overflow: hidden;
-}
-
-.location .folders {
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .location .file {
   color: var(--text);
 }
 
+/* The full path gives way first. */
+.location .path {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .location .info {
-  margin-left: 14px;
+  margin-left: 8px;
   font-size: 11px;
   white-space: pre;
 }
@@ -171,6 +181,11 @@ button.primary {
 .location .error {
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.titlebar button.zoom {
+  background: var(--hover);
+  font-size: 12px;
 }
 
 .titlebar .run .icon {

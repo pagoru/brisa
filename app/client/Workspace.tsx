@@ -6,6 +6,7 @@ import { loadWorkspace, saveWorkspace, watch } from "./backend";
 import { EditorCard } from "./cards/EditorCard";
 import { FilesCard } from "./cards/FilesCard";
 import { startTypeScript } from "./editor/typescript";
+import { resetZoom, zoomIn, zoomOut } from "./editor/zoom";
 import { useProjectGlow } from "./glow";
 import { TasksCard } from "./cards/TasksCard";
 import { TerminalCard } from "./cards/TerminalCard";
@@ -119,6 +120,10 @@ export function Workspace({ root, recent, onSwitchProject, onOpenProject, onNewT
       if (e.metaKey && e.code === "KeyW") {
         if (panel) closeTabs(panel, e.altKey ? "others" : e.shiftKey ? "all" : "this");
       }
+      // By character, so other keyboard layouts work too.
+      else if (e.metaKey && (e.key === "+" || e.key === "=")) zoomIn();
+      else if (e.metaKey && e.key === "-") zoomOut();
+      else if (e.metaKey && e.key === "0") resetZoom();
       else if (e.metaKey && e.code === "Digit1") showFiles(dock);
       else if (e.metaKey && e.code === "Digit2") showTasks(dock);
       else if (e.altKey && e.code === "F12") newTerminal(dock);

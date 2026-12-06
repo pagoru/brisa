@@ -5,6 +5,7 @@ import type { DockviewApi } from "dockview-react";
 import { useEffect, useState, type RefObject } from "react";
 import { gitBranches, gitSwitch, listFiles, readDir, type Branches } from "./backend";
 import { Dropdown, type Item } from "./Dropdown";
+import { resetZoom, useZoom } from "./editor/zoom";
 import { fileIcon, folderIcon, icons } from "./icons";
 import { baseName, defaultLayout, newTerminal, openEditor, shortPath, showFiles, showTasks } from "./project";
 import { searchFiles } from "./search";
@@ -39,6 +40,7 @@ export function TitleBar({ root, recent, dock, file, info, error, ...props }: Pr
     onToggle: (show: boolean) => setOpen((current) => (show ? name : current === name ? undefined : current)),
   });
   const fullscreen = useFullscreen();
+  const zoom = useZoom();
   const branches = useBranches(root, open === "branch");
   const tasks = useTaskChoice(root);
   const files = useFileList(root, open === "search");
@@ -89,9 +91,6 @@ export function TitleBar({ root, recent, dock, file, info, error, ...props }: Pr
     defaultLayout(dock.current);
   };
 
-  const relative = file.startsWith(`${root}/`) ? file.slice(root.length + 1) : shortPath(file);
-  const slash = relative.lastIndexOf("/") + 1;
-
   return (
     <header className={mac && !fullscreen ? "titlebar lights" : "titlebar"} data-tauri-drag-region="deep">
       <Dropdown
@@ -139,12 +138,19 @@ export function TitleBar({ root, recent, dock, file, info, error, ...props }: Pr
           ? <span className="error" onClick={props.onDismissError}>{error}</span>
           : file && (
             <>
-              <span className="folders">{relative.slice(0, slash)}</span>
-              <span className="file">{relative.slice(slash)}</span>
+              {fileIcon(baseName(file))}
+              <span className="file">{baseName(file)}</span>
+              <span className="path">[{file}]</span>
               <span className="info">{info}</span>
             </>
           )}
       </div>
+
+      {zoom !== 100 && (
+        <button className="zoom" title="Reset the editor text size (⌘0)" onClick={resetZoom}>
+          {zoom}% {icons.close}
+        </button>
+      )}
 
       <Dropdown
         {...toggle("task")}
@@ -223,9 +229,10 @@ function WindowControls() {
   );
 }
 
+/** The first letter of up to two words, as JetBrains does. */
 const initials = (name: string) => {
   const words = name.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
-  return (words.length > 1 ? words[0][0] + words[1][0] : name.slice(0, 2)).toUpperCase();
+  return words.slice(0, 2).map((word) => word[0]).join("").toUpperCase();
 };
 
 function useFullscreen() {

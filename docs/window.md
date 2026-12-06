@@ -8,7 +8,8 @@ It replaces the system title bar. Empty space drags the window, and double-click
 | --- | --- |
 | Project | Badge and name. Lists recent projects and Open Folder |
 | Branch | Local and remote branches, filtered by typing. Picking one runs `git switch`; if git refuses, its message is shown and nothing changes |
-| File path | The editor in front, relative to the project, with cursor position and types (deno, web or universal). Errors show here; click to dismiss |
+| File path | Icon, name and full path of the editor in front, with cursor position and types (deno, web or universal). Errors show here; click to dismiss |
+| Zoom | Shows when the editor text is not at its normal size; click to reset |
 | Task and run | Picks a `package.json` script or `deno.json` task, remembered per project, and runs it in a new terminal |
 | + | Adds a Project, Tasks or Terminal card |
 | Search | Go to file. It matches file names and paths, not file contents |
@@ -17,6 +18,10 @@ It replaces the system title bar. Empty space drags the window, and double-click
 macOS keeps its own close, minimize and zoom buttons over the header. Linux and Windows draw theirs at the right (untested).
 
 There is no status bar: cards reach the bottom of the window.
+
+## Editor zoom
+
+⌘ + scroll or a trackpad pinch over an editor, or ⌘+ and ⌘-, change the editor text size (8 to 32 px, normal is 13). ⌘0 resets it. The size is remembered for all projects. The rest of the window does not zoom.
 
 ## Project glow
 

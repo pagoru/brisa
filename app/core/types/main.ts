@@ -167,6 +167,18 @@ function moduleDocs(file: string) {
 const shortPath = (file: string) =>
   file.replace(/^.*\/\.brisa\/types\/remote\//, "").replace(/^.*\/node_modules\//, "").replace(`${root}/`, "");
 
+/** TypeScript's own coloring of a signature, cut down to the text that is shown. */
+function colored(parts: ts.SymbolDisplayPart[], code: string): [string, string][] | undefined {
+  const start = ts.displayPartsToString(parts).indexOf(code);
+  if (start < 0) return;
+  let at = -start;
+  return parts.flatMap(({ text, kind }): [string, string][] => {
+    const shown = text.slice(Math.max(0, -at), Math.max(0, code.length - at));
+    at += text.length;
+    return shown ? [[shown, kind]] : [];
+  });
+}
+
 function hover(service: ts.LanguageService, path: string, offset: number) {
   const info = service.getQuickInfoAtPosition(path, offset);
   if (!info) return null;
@@ -185,6 +197,7 @@ function hover(service: ts.LanguageService, path: string, offset: number) {
     from: info.textSpan.start,
     to: info.textSpan.start + info.textSpan.length,
     code,
+    parts: colored(info.displayParts ?? [], code),
     docs,
     tags: info.tags?.map((tag) => ({ name: tag.name, text: ts.displayPartsToString(tag.text) })),
   };
