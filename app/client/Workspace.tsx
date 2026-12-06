@@ -7,6 +7,7 @@ import { EditorCard } from "./cards/EditorCard";
 import { FilesCard } from "./cards/FilesCard";
 import { startTypeScript } from "./editor/typescript";
 import { TerminalCard } from "./cards/TerminalCard";
+import { closeTabs, tabMenu } from "./tabs";
 import { baseName, defaultLayout, newTerminal, openEditor, ProjectContext, showFiles, type Project } from "./project";
 
 const components = {
@@ -83,7 +84,9 @@ export function Workspace({ root, onOpenProject }: { root: string; onOpenProject
       const dock = api.current;
       if (!dock) return;
       const panel = dock.activePanel;
-      if (e.metaKey && !e.shiftKey && e.code === "KeyW") panel?.api.close();
+      if (e.metaKey && e.code === "KeyW") {
+        if (panel) closeTabs(panel, e.altKey ? "others" : e.shiftKey ? "all" : "this");
+      }
       else if (e.metaKey && e.code === "Digit1") showFiles(dock);
       else if (e.altKey && e.code === "F12") newTerminal(dock);
       else if (e.metaKey && e.shiftKey && e.code === "F12") {
@@ -117,6 +120,7 @@ export function Workspace({ root, onOpenProject }: { root: string; onOpenProject
             theme={theme}
             components={components}
             onReady={onReady}
+            getTabContextMenuItems={tabMenu}
             watermarkComponent={() => <div className="center">Use + Project or + Terminal to add a card</div>}
             defaultRenderer="always"
             disableFloatingGroups

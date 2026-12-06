@@ -129,6 +129,39 @@ button.primary {
   border-radius: 6px;
 }
 
+/* Tab menu: above the cards' content, which dockview renders in its own layers. */
+.dockview-theme-islands .dv-popover-anchor {
+  z-index: 1000;
+}
+
+.dockview-theme-islands .dv-context-menu {
+  background: var(--raised);
+  border: 1px solid var(--hover);
+  border-radius: 8px;
+  box-shadow: 0 8px 24px #0006;
+  color: var(--text);
+  padding: 4px;
+  white-space: pre;
+}
+
+.dockview-theme-islands .dv-context-menu-item {
+  border-radius: 5px;
+  padding: 4px 10px;
+}
+
+.dockview-theme-islands .dv-context-menu-item:not(.dv-context-menu-item--disabled):hover {
+  background: var(--selection);
+}
+
+.dockview-theme-islands .dv-context-menu-item--disabled {
+  opacity: 0.4;
+}
+
+.dockview-theme-islands .dv-context-menu-separator {
+  border-top: 1px solid var(--hover);
+  margin: 4px 0;
+}
+
 /* File tree */
 .tree {
   height: 100%;

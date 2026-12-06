@@ -153,6 +153,43 @@ function crossRuntime(file: string) {
   });
 }
 
+/** The comment at the top of a file that documents the whole module. */
+function moduleDocs(file: string) {
+  const text = overlays.get(file)?.text ?? ts.sys.readFile(file) ?? "";
+  const first = ts.getLeadingCommentRanges(text, 0)?.find((c) => text.startsWith("/**", c.pos));
+  if (!first) return "";
+  const comment = text.slice(first.pos + 3, first.end - 2);
+  // Without a tag, only a comment followed by a blank line belongs to the file and not to the next declaration.
+  if (!/@(module|fileoverview)\b/.test(comment) && !/^\r?\n\r?\n/.test(text.slice(first.end))) return "";
+  return comment.replace(/^[ \t]*\*[ \t]?/gm, "").replace(/@(module|fileoverview)\b/g, "").trim();
+}
+
+const shortPath = (file: string) =>
+  file.replace(/^.*\/\.brisa\/types\/remote\//, "").replace(/^.*\/node_modules\//, "").replace(`${root}/`, "");
+
+function hover(service: ts.LanguageService, path: string, offset: number) {
+  const info = service.getQuickInfoAtPosition(path, offset);
+  if (!info) return null;
+  let code = ts.displayPartsToString(info.displayParts).replace(/^\(alias\) /, "").replace(/\nimport [^\n]*$/, "");
+  let docs = ts.displayPartsToString(info.documentation);
+
+  // An import path or a namespace import stands for a whole file: show that file's own docs.
+  const namespace = /^import (\w+)$/.exec(code)?.[1];
+  const from = namespace && new RegExp(`\\*\\s+as\\s+${namespace}\\s+from\\s+["']`).exec(overlays.get(path)?.text ?? "");
+  const target = service.getDefinitionAtPosition(path, from ? from.index + from[0].length : offset)?.[0];
+  if (target && (from || code.startsWith('module "'))) {
+    code = `module ${shortPath(target.fileName)}`;
+    docs ||= moduleDocs(target.fileName);
+  }
+  return {
+    from: info.textSpan.start,
+    to: info.textSpan.start + info.textSpan.length,
+    code,
+    docs,
+    tags: info.tags?.map((tag) => ({ name: tag.name, text: ts.displayPartsToString(tag.text) })),
+  };
+}
+
 type Request = { id: number; method: string; path: string; content?: string; offset?: number };
 
 function handle({ method, path, content, offset = 0 }: Request): unknown {
@@ -190,15 +227,7 @@ function handle({ method, path, content, offset = 0 }: Request): unknown {
       ],
     };
   }
-  if (method === "hover") {
-    const info = service.getQuickInfoAtPosition(path, offset);
-    return info && {
-      from: info.textSpan.start,
-      to: info.textSpan.start + info.textSpan.length,
-      code: ts.displayPartsToString(info.displayParts),
-      docs: ts.displayPartsToString(info.documentation),
-    };
-  }
+  if (method === "hover") return hover(service, path, offset);
   if (method === "complete") {
     const list = service.getCompletionsAtPosition(path, offset, {});
     const typed = /[\w$]*$/.exec((overlays.get(path)?.text ?? "").slice(0, offset))![0].toLowerCase();
