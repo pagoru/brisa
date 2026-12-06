@@ -8,18 +8,18 @@ function hash(name: string) {
   return value >>> 0;
 }
 
-/** Hue steps from the project's own color that look good together. */
+/** Hue steps from the project's own color: all far enough apart to read as separate colors. */
 const SCHEMES = [
-  [0, 45, -45, 90], // neighbors
-  [0, -50, 60, -100], // wide neighbors
-  [0, 150, 40, 190], // two opposite pairs
-  [0, 120, -60, 60], // thirds
+  [0, 90, 180, 270], // quarters
+  [0, -90, 90, 180], // quarters, the other way round
+  [0, 140, -80, 70], // split opposites
+  [0, 120, 240, 60], // thirds
 ];
 
 /** The `appearance.glowSpread` setting, when it overrides the project's own scheme. */
 const SPREADS = {
   close: [0, 25, -25, 50],
-  wide: [0, 90, 180, 270],
+  wide: [0, 120, 240, 180],
 };
 
 export type Spread = "auto" | keyof typeof SPREADS;
