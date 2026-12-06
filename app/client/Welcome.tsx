@@ -1,0 +1,34 @@
+/** Shown with no project open: the history, and a way to open another folder. */
+import { baseName, shortPath } from "./project";
+import { forget, togglePin, useRecent } from "./recent";
+
+type Props = { onShow: (root: string) => void; onOpen: () => void; onNewTemp: () => void };
+
+export function Welcome({ onShow, onOpen, onNewTemp }: Props) {
+  const recent = useRecent();
+  return (
+    <div className="center" data-tauri-drag-region="deep">
+      <h1>Brisa</h1>
+      <button className="primary" onClick={onOpen}>
+        Open Folder (⌘O)
+      </button>
+      <button onClick={onNewTemp}>New Temp Project (⇧⌘N)</button>
+      {recent.length > 0 && (
+        <div className="history" data-tauri-drag-region="false">
+          {recent.map(({ path, pinned, missing }) => (
+            <div key={path} className={missing ? "row missing" : "row"} onClick={() => !missing && onShow(path)}>
+              <strong>{baseName(path)}</strong>
+              <span className="hint">{missing ? `${shortPath(path)} (missing)` : shortPath(path)}</span>
+              <button title={pinned ? "Unpin" : "Pin"} onClick={(e) => (e.stopPropagation(), togglePin(path))}>
+                {pinned ? "★" : "☆"}
+              </button>
+              <button title="Remove from history" onClick={(e) => (e.stopPropagation(), forget(path))}>
+                ×
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

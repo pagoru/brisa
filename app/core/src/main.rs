@@ -49,6 +49,7 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![
             files::initial_project,
+            files::missing_folders,
             files::read_dir,
             files::read_file,
             files::read_bytes,
