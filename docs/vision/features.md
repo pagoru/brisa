@@ -5,7 +5,9 @@ Grouped by priority. **P0** is needed for the first usable version, **P1** soon 
 ## Editor
 
 - P0: open a folder as a project, file tree, tabs, split panes.
-- P0: syntax highlighting (TS, TSX, JS, JSON/JSONC, CSS, HTML, Markdown).
+- P0: syntax highlighting for the web stack (TS, JS, JSX/TSX, JSON/JSONC, YAML, HTML, CSS/SCSS, Markdown, SVG).
+- P0: images (PNG, JPG, GIF, WebP, SVG) open as a rendered preview.
+- P0: Prettier format on save; WebStorm keymap.
 - P0: language intelligence through LSP: Deno LSP (`deno lsp`) for Deno projects, TypeScript language server for Node and web projects. Completion, hover, diagnostics, rename, format.
 - P0: Ctrl/Cmd+click on imports and symbols, go to definition and references, including into `node_modules`, Deno deps (JSR, npm, remote) and built-in lib types.
 - P0: find in file, find in project, go to file, go to symbol.
@@ -33,7 +35,8 @@ Grouped by priority. **P0** is needed for the first usable version, **P1** soon 
 
 - P0: embedded web view panel that opens a URL (for example `http://localhost:5173`).
 - P0: auto-detect dev server URLs printed by a running task and offer to open them.
-- P1: reload on save, device size presets, open DevTools for the preview.
+- P0: device size presets and DevTools for the preview.
+- P1: reload on save.
 
 ## Themes
 
@@ -42,6 +45,11 @@ Grouped by priority. **P0** is needed for the first usable version, **P1** soon 
 ## Version control
 
 - P0/P1: JetBrains-style git, see [../plan/git.md](../plan/git.md).
+
+## Tests and docs
+
+- P1: background tests and local GitHub workflows, see [../plan/background-tests.md](../plan/background-tests.md).
+- P1: docs card with a read-only Claude chat, see [../plan/docs-assistant.md](../plan/docs-assistant.md).
 
 ## Later or dropped
 

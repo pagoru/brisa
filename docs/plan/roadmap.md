@@ -10,7 +10,7 @@ Draft phases. Dates come after the remaining open questions are answered.
 
 ## Phase 1: usable shell
 
-- Window with Darcula Islands layout, Monaco font.
+- Window with Darcula Islands look, free card layout, Monaco font.
 - File tree, editor tabs, syntax highlighting.
 - Project config file and toolchain manager (pinned Deno/Node).
 - Integrated terminal using the pinned toolchain.
@@ -26,6 +26,8 @@ Draft phases. Dates come after the remaining open questions are answered.
 ## Phase 3: daily driver
 
 - Git phase 2.
+- Background tests and local GitHub workflows.
+- Docs card with Claude chat.
 - Keymap file, run configurations.
 - Packaging and auto-update for Linux, macOS and Windows.
 

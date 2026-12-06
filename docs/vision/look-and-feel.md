@@ -4,15 +4,13 @@
 
 Match WebStorm's new UI with the **Darcula** theme and the **Islands** layout: tool windows and the editor drawn as rounded "islands" floating on a darker background, with small gaps between them.
 
-## Layout
+## Layout: free cards
 
-- Thin main toolbar at the top: project name, branch, run configuration picker, run/stop buttons.
-- Left island: project file tree (and other tool windows on toggle).
-- Center island: editor with tabs.
-- Bottom island: terminal, run output, problems.
-- Right island (optional): web preview.
-- Narrow tool window strips on the left and right edges with icon buttons.
-- Status bar at the bottom: line/column, encoding, LSP status, git branch.
+More flexible than WebStorm: no fixed side or bottom docks. See [cards.md](cards.md).
+
+- Thin toolbar at the top: project name, branch, task picker, run/stop.
+- Everything else (file tree, editors, terminals, run output, preview, git, docs, test status) is a **card**: a rounded island the user creates, moves, resizes, and groups freely.
+- Status bar at the bottom: line/column, LSP status, pinned versions, git branch, test status.
 
 ## Visual rules
 

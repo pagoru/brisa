@@ -12,7 +12,8 @@ Each project pins its runtime versions so that nothing started from the IDE uses
   "toolchain": {
     "deno": "2.5.4",         // exact or semver range ("2.5", "^2.5.0")
     "node": "22.11.0",
-    "packageManager": "pnpm@9.12.0" // npm, pnpm, yarn or bun, with version
+    "packageManager": "pnpm@9.12.0", // npm, pnpm or yarn, with version
+    "typescript": "5.9.3"    // used by the TS language server
   },
   "env": {                   // extra env vars for terminals and tasks
     "NODE_ENV": "development"
@@ -28,7 +29,7 @@ Only `toolchain` is required. Other sections can be added later (run configurati
 
 ## How pinning works
 
-1. The IDE downloads each pinned version once into its own cache (for example `~/.cache/brisa/toolchains/deno/2.5.4/`). Official release archives from deno.com and nodejs.org, checksums verified.
+1. The IDE downloads each pinned version automatically, once, into its own cache (for example `~/.cache/brisa/toolchains/deno/2.5.4/`). Official release archives from deno.com and nodejs.org, checksums verified.
 2. When the IDE starts **anything** for that project (terminal, task, script, LSP, formatter, git hooks), it builds the environment:
    - prepends the pinned `deno` and `node` bin folders to `PATH`,
    - sets `DENO_DIR` / npm cache paths only if configured,

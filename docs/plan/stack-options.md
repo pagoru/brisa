@@ -19,9 +19,11 @@
 | Area | Pick (proposed) |
 | --- | --- |
 | Shell | Tauri 2 |
-| UI framework | Small and fast: SolidJS or Svelte, or plain TS with web components. See Q-UI in [open-questions.md](open-questions.md). |
+| UI framework | React (D15) |
 | Editor | CodeMirror 6 ([editor-engine.md](editor-engine.md)) |
 | Terminal UI | xterm.js |
+| Card layout | `dockview` or similar, see [../vision/cards.md](../vision/cards.md) |
+| Local CI | `act` + Docker |
 | PTY | `portable-pty` (Rust) |
 | LSP | Rust process manager, JSON-RPC bridged to the UI |
 | Git | `git` CLI first, `gix` for fast status |
