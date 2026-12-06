@@ -8,6 +8,7 @@ Start here. Every doc in the project lives under `/docs` and is linked from an i
 | [development.md](development.md) | Run the app, code layout, behavior, known gaps |
 | [window.md](window.md) | Title bar, project glow, corners |
 | [shortcuts.md](shortcuts.md) | Keyboard shortcuts |
+| [temp-projects.md](temp-projects.md) | Throwaway projects: New Temp Project, Save as Project |
 | [settings.md](settings.md) | User settings, `settings.json`, precedence |
 | [docs-guidelines.md](docs-guidelines.md) | Rules for writing and organizing docs |
 | [vision/](vision/README.md) | Goals, features, look and feel, platforms |

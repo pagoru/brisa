@@ -16,6 +16,9 @@ export const readBytes = (path: string) => invoke<ArrayBuffer>("read_bytes", { p
 export const writeFile = (path: string, content: string) => invoke<void>("write_file", { path, content });
 export const loadWorkspace = (root: string) => invoke<string | null>("load_workspace", { root });
 export const saveWorkspace = (root: string, json: string) => invoke<void>("save_workspace", { root, json });
+export const tempCreate = () => invoke<string>("temp_create");
+export const tempDiscard = (root: string) => invoke<void>("temp_discard", { root });
+export const tempSave = (root: string, dest: string) => invoke<void>("temp_save", { root, dest });
 export const watch = (root: string) => invoke<void>("watch", { root });
 export const unwatch = (root: string) => invoke<void>("unwatch", { root });
 

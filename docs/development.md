@@ -10,7 +10,7 @@ Rust 1.92 or newer, Deno 2, Xcode command line tools.
 deno task install-app
 ```
 
-Builds a release `Brisa.app` into `~/Applications` and puts a `brisa` command in `~/.local/bin`. `brisa` opens the last project, `brisa .` or `brisa <folder>` opens a folder in a new window.
+Builds a release `Brisa.app` into `~/Applications` and puts a `brisa` command in `~/.local/bin`. `brisa` opens the last project, `brisa .` or `brisa <folder>` opens a folder in a new window, `brisa --temp` a [temporary project](temp-projects.md).
 
 Every `brisa` call checks `master` (giving up after 3 seconds when offline). If it moved, the command builds it in its own clone under `~/.cache/brisa`, reinstalls, then opens the new version. Your checkouts are not touched. `brisa --no-update` skips the check. If a build fails, the installed version opens, that version is not retried, and the log is in `~/.cache/brisa/update.log`.
 
@@ -35,6 +35,7 @@ The first Rust build takes a few minutes. UI changes reload live; Rust changes r
 | `app/core/src/git.rs` | Git status and branches |
 | `app/core/src/tasks.rs` | Finds `package.json` and `deno.json` files |
 | `app/core/src/terminal.rs` | Terminal sessions (`portable-pty`) |
+| `app/core/src/temp.rs`, `app/client/temp.ts` | Temporary projects, see [temp-projects.md](temp-projects.md) |
 | `app/core/types/` | TypeScript service, see [plan/types.md](plan/types.md) |
 | `app/client/Workspace.tsx` | Cards and card shortcuts |
 | `app/client/TitleBar.tsx`, `Dropdown.tsx` | Window header and its menus |
@@ -51,7 +52,7 @@ The first Rust build takes a few minutes. UI changes reload live; Rust changes r
 
 ## Behavior
 
-- Each open project is a tab in the toolbar. Hidden tabs keep their terminals running. Tabs reopen on launch.
+- Each open project is a tab in the toolbar. Hidden tabs keep their terminals running. Tabs reopen on launch, except [temporary projects](temp-projects.md).
 - The header and the project glow are described in [window.md](window.md).
 - `.idea` folders are always hidden, in the tree and in Go to file.
 - Layout, open files, cursor positions and expanded folders are saved in `<project>/.brisa/workspace.json`. The folder ignores itself in git.

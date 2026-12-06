@@ -140,6 +140,11 @@ button.primary {
   color: var(--text);
 }
 
+.project-tab.temp {
+  border: 1px dashed var(--text-dim);
+  font-style: italic;
+}
+
 .titlebar .project-tab button.close {
   padding: 0 4px;
   opacity: 0;
@@ -161,6 +166,14 @@ button.primary {
   gap: 6px;
   height: 28px;
   padding: 0 8px;
+}
+
+.temp-mark {
+  padding: 2px 8px;
+  border: 1px dashed currentColor;
+  border-radius: var(--radius);
+  font-size: 11px;
+  opacity: 0.7;
 }
 
 .titlebar button:disabled {

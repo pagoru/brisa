@@ -13,6 +13,7 @@ import { TerminalCard } from "./cards/TerminalCard";
 import { SettingsCard } from "./settings/SettingsCard";
 import { setSettingsProject, useSettings } from "./settings/store";
 import { closeTabs, tabMenu } from "./tabs";
+import { isTemp, saveAsProject } from "./temp";
 import { TitleBar } from "./TitleBar";
 import { baseName, defaultLayout, newTerminal, openEditor, ProjectContext, showFiles, showSettings, showTasks, type Project } from "./project";
 
@@ -35,10 +36,14 @@ type Props = {
   onSwitchProject: (root: string) => void;
   onCloseProject: (root: string) => void;
   onOpenProject: () => void;
+  onNewTemp: () => void;
+  /** A temporary project was moved to a real folder. */
+  onSaved: (from: string, to: string) => void;
 };
 
 /** One project: its title bar, cards and services. Hidden projects keep running. */
-export function Workspace({ root, shown: isShown, ...titleBar }: Props) {
+export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props) {
+  const temp = isTemp(root);
   const visible = useRef(isShown);
   visible.current = isShown;
   const api = useRef<DockviewApi>(null);
@@ -50,11 +55,19 @@ export function Workspace({ root, shown: isShown, ...titleBar }: Props) {
   const [error, setError] = useState("");
   const expanded = useRef(new Set<string>());
 
+  const layout = () =>
+    JSON.stringify({ version: 1, layout: api.current!.toJSON(), expanded: [...expanded.current] });
+
+  const saveAs = () => {
+    if (!api.current) return;
+    clearTimeout(timer.current);
+    saveAsProject(root, layout).then((to) => to && onSaved(root, to), (e) => setError(String(e)));
+  };
+
   const project = useMemo<Project>(() => {
     const save = () => {
       if (!api.current) return;
-      const state = { version: 1, layout: api.current.toJSON(), expanded: [...expanded.current] };
-      saveWorkspace(root, JSON.stringify(state)).catch((e) => setError(String(e)));
+      saveWorkspace(root, layout()).catch((e) => setError(String(e)));
     };
     return {
       root,
@@ -79,6 +92,7 @@ export function Workspace({ root, shown: isShown, ...titleBar }: Props) {
     } catch {
       event.api.clear();
       defaultLayout(event.api);
+      if (temp) openEditor(event.api, `${root}/main.ts`);
     }
     api.current = event.api;
     const isEditor = (panel?: IDockviewPanel) => panel?.view.contentComponent === "editor";
@@ -148,7 +162,7 @@ export function Workspace({ root, shown: isShown, ...titleBar }: Props) {
   }, [root]);
 
   useEffect(() => {
-    if (isShown) getCurrentWindow().setTitle(`${baseName(root)} - Brisa`);
+    if (isShown) getCurrentWindow().setTitle(`${baseName(root)}${temp ? " (temporary)" : ""} - Brisa`);
   }, [root, isShown]);
 
   return (
@@ -158,6 +172,7 @@ export function Workspace({ root, shown: isShown, ...titleBar }: Props) {
           {...titleBar}
           root={root}
           shown={isShown}
+          onSaveAs={temp ? saveAs : undefined}
           dock={api}
           file={file}
           info={[cursors[file], environments[file] && `${environments[file]} types`].filter(Boolean).join("  ")}

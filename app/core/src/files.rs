@@ -99,6 +99,10 @@ pub async fn load_workspace(root: String) -> Option<String> {
 
 #[tauri::command]
 pub async fn save_workspace(root: String, json: String) -> Result<()> {
+    // A late save must not bring back a temporary project that was moved or deleted.
+    if !Path::new(&root).is_dir() {
+        return Ok(());
+    }
     let dir = Path::new(&root).join(".brisa");
     fs::create_dir_all(&dir).map_err(err)?;
     if !dir.join(".gitignore").exists() {
@@ -107,10 +111,13 @@ pub async fn save_workspace(root: String, json: String) -> Result<()> {
     fs::write(dir.join("workspace.json"), json).map_err(err)
 }
 
-/// The folder given on the command line, as in `brisa .`.
+/// The folder given on the command line, as in `brisa .`, or a new one for `brisa --temp`.
 #[tauri::command]
-pub fn initial_project() -> Option<String> {
+pub fn initial_project(app: AppHandle) -> Option<String> {
     let path = std::env::args().nth(1)?;
+    if path == "--temp" {
+        return crate::temp::launched(&app);
+    }
     let path = fs::canonicalize(path).ok().filter(|p| p.is_dir())?;
     Some(path.to_string_lossy().into_owned())
 }

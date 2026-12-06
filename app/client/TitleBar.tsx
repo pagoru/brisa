@@ -11,6 +11,7 @@ import { baseName, defaultLayout, newTerminal, openEditor, shortPath, showFiles,
 import { searchFiles } from "./search";
 import { settingsFile, useSettings } from "./settings/store";
 import { useTasks, type Task } from "./tasks";
+import { isTemp } from "./temp";
 
 const mac = navigator.userAgent.includes("Mac");
 
@@ -23,6 +24,9 @@ type Props = {
   onSwitchProject: (root: string) => void;
   onCloseProject: (root: string) => void;
   onOpenProject: () => void;
+  onNewTemp: () => void;
+  /** Set for a temporary project. */
+  onSaveAs?: () => void;
   dock: RefObject<DockviewApi | null>;
   /** Path of the editor in front, or empty. */
   file: string;
@@ -103,13 +107,18 @@ export function TitleBar({ root, shown, recent, dock, file, info, error, ...prop
     <header className={mac && !fullscreen ? "titlebar lights" : "titlebar"} data-tauri-drag-region="deep">
       <nav className="project-tabs">
         {props.openProjects.map((path) => (
-          <div key={path} className={path === root ? "project-tab selected" : "project-tab"}>
+          <div
+            key={path}
+            className={["project-tab", path === root && "selected", isTemp(path) && "temp"].filter(Boolean).join(" ")}
+          >
             {path === root ? (
               <Dropdown
                 {...toggle("project")}
-                title={shortPath(root)}
+                title={isTemp(root) ? "Temporary project" : shortPath(root)}
                 items={[
                   { label: "Open Folder…", hint: "⌘O", icon: folderIcon(false), run: props.onOpenProject },
+                  { label: "New Temp Project", hint: "⇧⌘N", icon: icons.plus, run: props.onNewTemp },
+                  ...(props.onSaveAs ? [{ label: "Save as Project…", icon: folderIcon(true), run: props.onSaveAs }] : []),
                   ...(recent.length ? ["separator" as const, { heading: "Recent Projects" }] : []),
                   ...recent.map((path) => ({
                     label: baseName(path),
@@ -123,11 +132,18 @@ export function TitleBar({ root, shown, recent, dock, file, info, error, ...prop
                 {icons.down}
               </Dropdown>
             ) : (
-              <button title={shortPath(path)} onClick={() => props.onSwitchProject(path)}>
+              <button
+                title={isTemp(path) ? "Temporary project" : shortPath(path)}
+                onClick={() => props.onSwitchProject(path)}
+              >
                 <span className="label">{baseName(path)}</span>
               </button>
             )}
-            <button className="close" title="Close project" onClick={() => props.onCloseProject(path)}>
+            <button
+              className="close"
+              title={isTemp(path) ? "Close and delete this temporary project" : "Close project"}
+              onClick={() => props.onCloseProject(path)}
+            >
               {icons.close}
             </button>
           </div>
@@ -136,6 +152,13 @@ export function TitleBar({ root, shown, recent, dock, file, info, error, ...prop
           {icons.plus}
         </button>
       </nav>
+
+      {props.onSaveAs && (
+        <>
+          <span className="temp-mark" title="Deleted when you close it or quit, unless you save it">Temporary</span>
+          <button onClick={props.onSaveAs}>Save as Project…</button>
+        </>
+      )}
 
       {branches.found && (
         <Dropdown

@@ -5,6 +5,7 @@ import { readBytes, readFile, writeFile } from "../backend";
 import { createEditor } from "../editor/setup";
 import { closeTypes } from "../editor/typescript";
 import { baseName, useProject } from "../project";
+import type { Flush } from "../temp";
 import { onSettings, setting } from "../settings/store";
 
 type Params = { path: string; cursor?: number; goto?: { line: number; column: number } };
@@ -139,6 +140,17 @@ function TextEditor({ api, params }: IDockviewPanelProps<Params>) {
         keepDraft();
       });
       const onBlur = () => save();
+      // Save now and report back, before the project folder moves.
+      const onFlush = (e: Event) => {
+        const { root: flushed, writes } = (e as CustomEvent<Flush>).detail;
+        if (flushed !== root) return;
+        save(true);
+        const written = queue.then(() => {
+          if (dirty()) throw new Error(`${baseName(path)} is not saved`);
+        });
+        writes.push(written);
+      };
+      window.addEventListener("brisa:flush", onFlush);
       window.addEventListener("brisa:fs", reload);
       window.addEventListener("blur", onBlur);
       const active = api.onDidActiveChange((e) => e.isActive && editor.focus());
@@ -150,6 +162,7 @@ function TextEditor({ api, params }: IDockviewPanelProps<Params>) {
       cleanup = () => {
         window.removeEventListener("brisa:fs", reload);
         window.removeEventListener("blur", onBlur);
+        window.removeEventListener("brisa:flush", onFlush);
         unfollow();
         active.dispose();
         jump.dispose();

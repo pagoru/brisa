@@ -1,10 +1,14 @@
-import { open } from "@tauri-apps/plugin-dialog";
+import { listen } from "@tauri-apps/api/event";
+import { message, open } from "@tauri-apps/plugin-dialog";
 import { useCallback, useEffect, useState } from "react";
+import { tempCreate, tempDiscard } from "./backend";
+import { isTemp } from "./temp";
 import { Workspace } from "./Workspace";
 
 const OPEN = "brisa.projects";
 const LAST = "brisa.lastProject";
 const RECENT = "brisa.recentProjects";
+const mac = navigator.userAgent.includes("Mac");
 
 type Projects = { open: string[]; shown: string };
 
@@ -23,10 +27,12 @@ export function App({ folder }: { folder: string | null }) {
   // A project starts the first time it is shown, then keeps running behind its tab.
   const [started, setStarted] = useState(() => new Set([projects.shown]));
 
+  // Temporary projects are never written to storage: they do not outlive the window.
   useEffect(() => {
-    localStorage.setItem(OPEN, JSON.stringify(projects.open));
-    localStorage.setItem(LAST, projects.shown);
-    const { shown } = projects;
+    const { open, shown } = projects;
+    localStorage.setItem(OPEN, JSON.stringify(open.filter((p) => !isTemp(p))));
+    if (isTemp(shown)) return;
+    localStorage.setItem(LAST, shown);
     if (!shown) return;
     const recent = [shown, ...recentProjects().filter((p) => p !== shown)].slice(0, 12);
     localStorage.setItem(RECENT, JSON.stringify(recent));
@@ -39,12 +45,15 @@ export function App({ folder }: { folder: string | null }) {
     setProjects(({ open }) => ({ open: open.includes(root) ? open : [...open, root], shown: root }));
   }, []);
 
+  /** Closing a temporary project deletes it. */
   const close = (root: string) => {
     const index = projects.open.indexOf(root);
     const rest = projects.open.filter((p) => p !== root);
     const shown = projects.shown === root ? (rest[Math.min(index, rest.length - 1)] ?? "") : projects.shown;
     setStarted((all) => new Set([...all, shown].filter((p) => p !== root)));
     setProjects({ open: rest, shown });
+    // Once its editors and terminals are gone. What fails here is deleted on quit.
+    if (isTemp(root)) setTimeout(() => tempDiscard(root).catch(console.error), 500);
   };
 
   const openProject = useCallback(async () => {
@@ -52,11 +61,31 @@ export function App({ folder }: { folder: string | null }) {
     if (picked) show(picked);
   }, [show]);
 
+  const newTemp = useCallback(() => {
+    tempCreate().then(show, (e) => message(String(e), { title: "Could not create a temporary project", kind: "error" }));
+  }, [show]);
+
+  /** The saved folder takes the temporary project's tab. */
+  const onSaved = useCallback((from: string, to: string) => {
+    setStarted((all) => new Set([...all, to].filter((p) => p !== from)));
+    setProjects(({ open }) => ({
+      open: open.filter((p) => p !== to).map((p) => (p === from ? to : p)),
+      shown: to,
+    }));
+  }, []);
+
+  useEffect(() => {
+    const unlisten = listen("new-temp-project", newTemp);
+    return () => void unlisten.then((off) => off());
+  }, [newTemp]);
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const step = e.code === "BracketRight" ? 1 : e.code === "BracketLeft" ? -1 : 0;
       const { length } = projects.open;
       if (e.metaKey && !e.shiftKey && e.code === "KeyO") openProject();
+      // On macOS the File menu item owns the shortcut.
+      else if (!mac && e.metaKey && e.shiftKey && e.code === "KeyN") newTemp();
       else if (e.metaKey && e.altKey && step && length) {
         show(projects.open[(projects.open.indexOf(projects.shown) + step + length) % length]);
       } else return;
@@ -65,7 +94,7 @@ export function App({ folder }: { folder: string | null }) {
     };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
-  }, [openProject, show, projects]);
+  }, [openProject, newTemp, show, projects]);
 
   if (!projects.open.length) {
     return (
@@ -74,6 +103,7 @@ export function App({ folder }: { folder: string | null }) {
         <button className="primary" onClick={openProject}>
           Open Folder (⌘O)
         </button>
+        <button onClick={newTemp}>New Temp Project (⇧⌘N)</button>
       </div>
     );
   }
@@ -93,6 +123,8 @@ export function App({ folder }: { folder: string | null }) {
               onSwitchProject={show}
               onCloseProject={close}
               onOpenProject={openProject}
+              onNewTemp={newTemp}
+              onSaved={onSaved}
             />
           </div>
         ))}

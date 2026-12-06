@@ -4,6 +4,7 @@
 | --- | --- |
 | Cmd+, | Settings |
 | Cmd+O | Open folder in a new tab |
+| Cmd+Shift+N | New temporary project in a new tab |
 | Cmd+Option+[ / ] | Previous / next project |
 | Cmd+Shift+O | Go to file |
 | Shift+F10 | Run the selected task |
