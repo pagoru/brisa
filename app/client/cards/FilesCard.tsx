@@ -1,11 +1,16 @@
 import { useEffect, useState } from "react";
-import { readDir, type Entry } from "../backend";
-import { useProject } from "../project";
+import { gitStatus, readDir, type Entry, type GitStatus } from "../backend";
+import { chevron, fileIcon, folderIcon } from "../icons";
+import { baseName, useProject } from "../project";
+
+/** Folders that hold installed or generated files, shown apart when git ignores them. */
+const GENERATED = ["node_modules", "dist", "build", "out", "target", "coverage", "vendor", ".next", ".cache"];
 
 export function FilesCard() {
   const { root } = useProject();
   const [selected, setSelected] = useState("");
   const [version, setVersion] = useState(0);
+  const [status, setStatus] = useState<GitStatus>({});
 
   useEffect(() => {
     const refresh = () => setVersion((v) => v + 1);
@@ -13,14 +18,40 @@ export function FilesCard() {
     return () => window.removeEventListener("brisa:fs", refresh);
   }, []);
 
+  useEffect(() => {
+    gitStatus(root).then((found) => setStatus(found ?? {}), () => setStatus({}));
+  }, [root, version]);
+
   return (
     <div className="tree">
-      <Folder path={root} depth={0} version={version} selected={selected} onSelect={setSelected} />
+      <div className="row">
+        {folderIcon(false)}
+        <strong>{baseName(root)}</strong>
+        <span className="hint">{root.replace(/^\/(Users|home)\/[^/]+/, "~")}</span>
+      </div>
+      <Folder
+        path={root}
+        depth={1}
+        version={version}
+        status={status}
+        ignored={false}
+        selected={selected}
+        onSelect={setSelected}
+      />
     </div>
   );
 }
 
-type Props = { path: string; depth: number; version: number; selected: string; onSelect: (path: string) => void };
+type Props = {
+  path: string;
+  depth: number;
+  version: number;
+  status: GitStatus;
+  /** Inside an ignored folder. */
+  ignored: boolean;
+  selected: string;
+  onSelect: (path: string) => void;
+};
 
 function Folder(props: Props) {
   const [entries, setEntries] = useState<Entry[]>([]);
@@ -35,6 +66,9 @@ function Folder(props: Props) {
 function Node({ entry, ...props }: Props & { entry: Entry }) {
   const { expanded, persist, openFile } = useProject();
   const [open, setOpen] = useState(() => expanded.has(entry.path));
+  const ignored = props.ignored || props.status[entry.path] === "ignored";
+  const excluded = entry.dir && GENERATED.includes(entry.name) && (ignored || entry.name === "node_modules");
+  const status = ignored || excluded ? "ignored" : props.status[entry.path];
 
   const click = () => {
     props.onSelect(entry.path);
@@ -45,17 +79,16 @@ function Node({ entry, ...props }: Props & { entry: Entry }) {
     persist();
   };
 
+  const classes = ["row", status, excluded && "excluded", props.selected === entry.path && "selected"];
+
   return (
     <>
-      <div
-        className={props.selected === entry.path ? "row selected" : "row"}
-        style={{ paddingLeft: 4 + props.depth * 14 }}
-        onClick={click}
-      >
-        <span className="chevron">{entry.dir ? (open ? "▾" : "▸") : ""}</span>
-        {entry.name}
+      <div className={classes.filter(Boolean).join(" ")} style={{ paddingLeft: 4 + props.depth * 14 }} onClick={click}>
+        <span className="chevron">{entry.dir && chevron(open)}</span>
+        {entry.dir ? folderIcon(excluded) : fileIcon(entry.name)}
+        <span className="name">{entry.name}</span>
       </div>
-      {entry.dir && open && <Folder {...props} path={entry.path} depth={props.depth + 1} />}
+      {entry.dir && open && <Folder {...props} ignored={ignored} path={entry.path} depth={props.depth + 1} />}
     </>
   );
 }

@@ -30,6 +30,21 @@
   --syn-tag: #e8bf6a;
   --syn-link: #287bde;
 
+  --vcs-modified: #6897bb;
+  --vcs-added: #629755;
+  --vcs-untracked: #d1675a;
+  --vcs-ignored: #848504;
+  --excluded: #c4781a1f;
+
+  --icon-gray: #a9acb3;
+  --icon-folder: #a9acb3;
+  --icon-blue: #4b82e8;
+  --icon-react: #4b9ef0;
+  --icon-yellow: #b89b1c;
+  --icon-green: #5fa463;
+  --icon-purple: #a877e0;
+  --icon-orange: #c9703f;
+
   --ansi-black: #000000;
   --ansi-red: #f0524f;
   --ansi-green: #5c962c;

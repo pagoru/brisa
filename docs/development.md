@@ -30,6 +30,7 @@ The first Rust build takes a few minutes. UI changes reload live; Rust changes r
 | Path | Contents |
 | --- | --- |
 | `app/core/src/files.rs` | Folder listing, read/write, file watcher, workspace state |
+| `app/core/src/git.rs` | Git status for the file tree |
 | `app/core/src/terminal.rs` | Terminal sessions (`portable-pty`) |
 | `app/core/types/` | TypeScript service, see [plan/types.md](plan/types.md) |
 | `app/client/Workspace.tsx` | Toolbar, cards, status bar, card shortcuts |
@@ -37,6 +38,7 @@ The first Rust build takes a few minutes. UI changes reload live; Rust changes r
 | `app/client/tabs.ts` | Tab menu: close several tabs |
 | `app/client/cards/` | Project tree, editor, terminal |
 | `app/client/editor/` | CodeMirror setup, theme, keymap |
+| `app/client/icons.tsx` | File and folder icons |
 | `app/client/tokens.css` | All theme colors |
 
 ## Behavior
@@ -45,6 +47,7 @@ The first Rust build takes a few minutes. UI changes reload live; Rust changes r
 - Layout, open files, cursor positions and expanded folders are saved in `<project>/.brisa/workspace.json`. The folder ignores itself in git.
 - Files save on Cmd+S, on focus loss and after a short pause. A file changed on disk is reloaded if unedited, and never overwritten without asking.
 - Terminals restart as new shells when a project reopens.
+- The file tree shows an icon per file type and git colors: blue modified, green added, red untracked, olive ignored. Ignored dependency and build folders are tinted orange.
 - Right-click a tab to close it, the others, all, or the tabs on one side.
 - Hovering code shows its type and JSDoc below. An import path shows the module's top comment.
 - Typing `${` inside `"..."` or `'...'` in TypeScript or JavaScript turns the quotes into backticks. Cmd+Z brings the quotes back.
