@@ -1,0 +1,316 @@
+.git {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  container-type: inline-size;
+}
+
+.git-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px;
+  flex: none;
+  white-space: nowrap;
+}
+
+.git-top button.on {
+  background: var(--raised);
+  color: var(--text-strong);
+}
+
+.git-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-dim);
+}
+
+.git-view {
+  flex: 1;
+  min-height: 0;
+}
+
+.git-view[hidden] {
+  display: none;
+}
+
+.git input:not([type="checkbox"]),
+.git textarea,
+.dialog input:not([type="checkbox"]) {
+  background: var(--island);
+  border: 1px solid var(--hover);
+  border-radius: var(--radius);
+  color: inherit;
+  font: inherit;
+  outline: none;
+  padding: 5px 8px;
+}
+
+.git input:focus,
+.git textarea:focus,
+.dialog input:focus {
+  border-color: var(--accent);
+}
+
+.git input[type="checkbox"],
+.dialog input[type="checkbox"] {
+  accent-color: var(--accent);
+  margin: 0 4px 0 0;
+}
+
+.git button:disabled,
+.dialog button:disabled,
+.menu.context button:disabled {
+  opacity: 0.4;
+  background: none;
+}
+
+.git button.primary:disabled,
+.dialog button.primary:disabled {
+  background: var(--accent);
+}
+
+.git-note {
+  padding: 4px 12px;
+  color: var(--text-dim);
+  white-space: pre-wrap;
+}
+
+/* Changes */
+.git-changes {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.git-changes .tree {
+  flex: 1;
+  min-height: 0;
+}
+
+.git-changes .row {
+  padding-left: 8px;
+  gap: 6px;
+}
+
+.git-changes .row:not(.hint) {
+  padding-left: 22px;
+}
+
+.row.deleted .name {
+  color: var(--text-dim);
+  text-decoration: line-through;
+}
+
+.row.conflict .name {
+  color: var(--error);
+}
+
+.git-message {
+  display: flex;
+  flex-direction: column;
+  padding: 0 6px;
+  flex: none;
+}
+
+.git-message textarea {
+  height: 84px;
+  resize: vertical;
+  min-height: 48px;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.git-message .git-bar {
+  padding: 6px 0;
+}
+
+.git-message .primary {
+  margin-left: auto;
+}
+
+/* Log */
+.git-log {
+  display: flex;
+  height: 100%;
+}
+
+.git-branches {
+  display: flex;
+  flex-direction: column;
+  width: 220px;
+  flex: none;
+  border-right: 1px solid var(--hover);
+}
+
+.git-branches input {
+  flex: 1;
+  min-width: 0;
+}
+
+.git-branches .tree {
+  flex: 1;
+  min-height: 0;
+}
+
+.git-branches .row {
+  padding-left: 6px;
+  gap: 6px;
+}
+
+.git-branches .row.current {
+  color: var(--text-strong);
+  font-weight: 600;
+}
+
+.git-history {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.git-history .git-bar input {
+  flex: 1;
+}
+
+.git-commits {
+  flex: 1;
+  overflow: auto;
+  padding: 0 4px 4px;
+  outline: none;
+}
+
+.git-commit {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: var(--radius);
+  white-space: nowrap;
+}
+
+.git-commit:hover {
+  background: var(--hover);
+}
+
+.git-commit.selected {
+  background: var(--selection);
+}
+
+.git-commit .graph {
+  flex: none;
+  fill: none;
+  stroke-width: 1.5;
+}
+
+.git-commit .subject {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.git-commit .author,
+.git-commit .date {
+  color: var(--text-dim);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.git-commit .author {
+  width: 120px;
+  flex: none;
+}
+
+.git-commit .date {
+  width: 90px;
+  flex: none;
+  text-align: right;
+}
+
+.ref {
+  margin-right: 6px;
+  padding: 0 6px;
+  border: 1px solid var(--icon-green);
+  border-radius: var(--radius);
+  font-size: 11px;
+}
+
+.ref.remote {
+  border-color: var(--icon-purple);
+}
+
+.ref.tag {
+  border-color: var(--icon-yellow);
+}
+
+.ref.head {
+  border-color: var(--accent);
+}
+
+/* Narrow cards keep the history. */
+@container (max-width: 640px) {
+  .git-branches {
+    width: 160px;
+  }
+  .git-commit .author {
+    display: none;
+  }
+}
+
+@container (max-width: 420px) {
+  .git-branches,
+  .git-commit .date {
+    display: none;
+  }
+}
+
+/* Popups, drawn on the body */
+.menu.context {
+  position: fixed;
+  min-width: 200px;
+  outline: none;
+}
+
+.menu.context button.item {
+  text-align: left;
+}
+
+.menu.context button.item:not(:disabled):hover {
+  background: var(--selection);
+}
+
+.scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 18vh;
+  background: #0006;
+}
+
+.dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(420px, 90vw);
+  padding: 16px;
+  background: var(--raised);
+  border: 1px solid var(--hover);
+  border-radius: var(--radius);
+  box-shadow: 0 8px 24px #0006;
+}
+
+.dialog .buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
