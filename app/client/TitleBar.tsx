@@ -16,8 +16,12 @@ const mac = navigator.userAgent.includes("Mac");
 
 type Props = {
   root: string;
+  /** False while another project's tab is in front. */
+  shown: boolean;
+  openProjects: string[];
   recent: string[];
   onSwitchProject: (root: string) => void;
+  onCloseProject: (root: string) => void;
   onOpenProject: () => void;
   onNewTemp: () => void;
   /** Set for a temporary project. */
@@ -33,8 +37,11 @@ type Props = {
 
 type Name = "project" | "branch" | "task" | "add" | "search" | "settings";
 
-export function TitleBar({ root, recent, dock, file, info, error, ...props }: Props) {
+export function TitleBar({ root, shown, recent, dock, file, info, error, ...props }: Props) {
   const [open, setOpen] = useState<Name>();
+  useEffect(() => {
+    if (!shown) setOpen(undefined);
+  }, [shown]);
   const toggle = (name: Name) => ({
     open: open === name,
     onToggle: (show: boolean) => setOpen((current) => (show ? name : current === name ? undefined : current)),
@@ -58,6 +65,7 @@ export function TitleBar({ root, recent, dock, file, info, error, ...props }: Pr
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (!shown) return;
       if (e.metaKey && e.shiftKey && e.code === "KeyO") setOpen("search");
       else if (e.shiftKey && e.code === "F10") run();
       else return;
@@ -93,29 +101,57 @@ export function TitleBar({ root, recent, dock, file, info, error, ...props }: Pr
 
   return (
     <header className={mac && !fullscreen ? "titlebar lights" : "titlebar"} data-tauri-drag-region="deep">
-      <Dropdown
-        {...toggle("project")}
-        title={shortPath(root)}
-        items={[
-          { label: "Open Folder…", hint: "⌘O", icon: folderIcon(false), run: props.onOpenProject },
-          { label: "New Temp Project", hint: "⇧⌘N", icon: icons.plus, run: props.onNewTemp },
-          ...(props.onSaveAs ? [{ label: "Save as Project…", icon: folderIcon(true), run: props.onSaveAs }] : []),
-          ...(recent.length ? ["separator" as const, { heading: "Recent Projects" }] : []),
-          ...recent.map((path) => ({
-            label: baseName(path),
-            hint: isTemp(path) ? "temporary" : shortPath(path),
-            run: () => props.onSwitchProject(path),
-          })),
-        ]}
-      >
-        <span className="badge">{initials(baseName(root))}</span>
-        <strong className="label">{baseName(root)}</strong>
-        {icons.down}
-      </Dropdown>
+      <nav className="project-tabs">
+        {props.openProjects.map((path) => (
+          <div
+            key={path}
+            className={["project-tab", path === root && "selected", isTemp(path) && "temp"].filter(Boolean).join(" ")}
+          >
+            {path === root ? (
+              <Dropdown
+                {...toggle("project")}
+                title={isTemp(root) ? "Temporary project" : shortPath(root)}
+                items={[
+                  { label: "Open Folder…", hint: "⌘O", icon: folderIcon(false), run: props.onOpenProject },
+                  { label: "New Temp Project", hint: "⇧⌘N", icon: icons.plus, run: props.onNewTemp },
+                  ...(props.onSaveAs ? [{ label: "Save as Project…", icon: folderIcon(true), run: props.onSaveAs }] : []),
+                  ...(recent.length ? ["separator" as const, { heading: "Recent Projects" }] : []),
+                  ...recent.map((path) => ({
+                    label: baseName(path),
+                    hint: shortPath(path),
+                    run: () => props.onSwitchProject(path),
+                  })),
+                ]}
+              >
+                <span className="badge">{initials(baseName(root))}</span>
+                <strong className="label">{baseName(root)}</strong>
+                {icons.down}
+              </Dropdown>
+            ) : (
+              <button
+                title={isTemp(path) ? "Temporary project" : shortPath(path)}
+                onClick={() => props.onSwitchProject(path)}
+              >
+                <span className="label">{baseName(path)}</span>
+              </button>
+            )}
+            <button
+              className="close"
+              title={isTemp(path) ? "Close and delete this temporary project" : "Close project"}
+              onClick={() => props.onCloseProject(path)}
+            >
+              {icons.close}
+            </button>
+          </div>
+        ))}
+        <button title="Open Folder (⌘O)" onClick={props.onOpenProject}>
+          {icons.plus}
+        </button>
+      </nav>
 
       {props.onSaveAs && (
         <>
-          <span className="temp-mark" title="Deleted when you quit, unless you save it">Temporary</span>
+          <span className="temp-mark" title="Deleted when you close it or quit, unless you save it">Temporary</span>
           <button onClick={props.onSaveAs}>Save as Project…</button>
         </>
       )}

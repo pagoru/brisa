@@ -51,7 +51,7 @@ The first Rust build takes a few minutes. UI changes reload live; Rust changes r
 
 ## Behavior
 
-- The last project reopens on launch.
+- Each open project is a tab in the toolbar. Hidden tabs keep their terminals running. Tabs reopen on launch, except [temporary projects](temp-projects.md).
 - The header and the project glow are described in [window.md](window.md).
 - `.idea` folders are always hidden, in the tree and in Go to file.
 - Layout, open files, cursor positions and expanded folders are saved in `<project>/.brisa/workspace.json`. The folder ignores itself in git.

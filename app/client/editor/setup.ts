@@ -11,6 +11,7 @@ import { darcula } from "./theme";
 import { zoomGestures } from "./zoom";
 
 type Options = {
+  root: string;
   path: string;
   content: string;
   cursor?: number;

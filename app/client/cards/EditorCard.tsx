@@ -5,6 +5,7 @@ import { readBytes, readFile, writeFile } from "../backend";
 import { createEditor } from "../editor/setup";
 import { closeTypes } from "../editor/typescript";
 import { baseName, useProject } from "../project";
+import type { Flush } from "../temp";
 
 type Params = { path: string; cursor?: number; goto?: { line: number; column: number } };
 
@@ -39,7 +40,7 @@ function ImageView({ path, type }: { path: string; type: string }) {
  * A file changed on disk is reloaded if untouched here, and never overwritten without asking.
  */
 function TextEditor({ api, params }: IDockviewPanelProps<Params>) {
-  const { setCursor, setEnvironment, persist, openFile } = useProject();
+  const { root, setCursor, setEnvironment, persist, openFile } = useProject();
   const host = useRef<HTMLDivElement>(null);
   const [error, setError] = useState("");
 
@@ -84,6 +85,7 @@ function TextEditor({ api, params }: IDockviewPanelProps<Params>) {
       };
 
       const editor = createEditor(host.current!, {
+        root,
         path,
         content,
         cursor: params.cursor,
@@ -113,11 +115,13 @@ function TextEditor({ api, params }: IDockviewPanelProps<Params>) {
       const onBlur = () => save();
       // Save now and report back, before the project folder moves.
       const onFlush = (e: Event) => {
+        const { root: flushed, writes } = (e as CustomEvent<Flush>).detail;
+        if (flushed !== root) return;
         save(true);
         const written = queue.then(() => {
           if (dirty()) throw new Error(`${baseName(path)} is not saved`);
         });
-        (e as CustomEvent<Promise<void>[]>).detail.push(written);
+        writes.push(written);
       };
       window.addEventListener("brisa:flush", onFlush);
       window.addEventListener("brisa:fs", reload);
@@ -134,7 +138,7 @@ function TextEditor({ api, params }: IDockviewPanelProps<Params>) {
         window.removeEventListener("brisa:flush", onFlush);
         active.dispose();
         jump.dispose();
-        closeTypes(path);
+        closeTypes(root, path);
         save();
         editor.destroy();
       };

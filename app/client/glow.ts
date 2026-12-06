@@ -11,6 +11,7 @@ export function projectHue(name: string) {
 /** Sets the project's color, and rests the animation while another app is in front. */
 export function useProjectGlow(name: string) {
   useEffect(() => {
+    if (!name) return;
     const page = document.documentElement;
     page.style.setProperty("--project-hue", String(projectHue(name)));
     const rest = () => page.classList.add("resting");
