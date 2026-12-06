@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod files;
+mod git;
 mod terminal;
 mod types;
 
@@ -19,6 +20,7 @@ fn main() {
             files::load_workspace,
             files::save_workspace,
             files::watch,
+            git::git_status,
             terminal::pty_spawn,
             terminal::pty_write,
             terminal::pty_resize,

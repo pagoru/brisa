@@ -189,10 +189,40 @@ button.primary {
 }
 
 .chevron {
-  width: 12px;
+  display: flex;
+  width: 14px;
   flex: none;
+}
+
+.icon {
+  width: 15px;
+  height: 15px;
+  flex: none;
+}
+
+.hint {
   color: var(--text-dim);
-  text-align: center;
+}
+
+/* Git state, as in WebStorm. */
+.row.modified .name {
+  color: var(--vcs-modified);
+}
+
+.row.added .name {
+  color: var(--vcs-added);
+}
+
+.row.untracked .name {
+  color: var(--vcs-untracked);
+}
+
+.row.ignored .name {
+  color: var(--vcs-ignored);
+}
+
+.row.excluded:not(.selected) {
+  background: var(--excluded);
 }
 
 /* Editor, terminal, image */

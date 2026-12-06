@@ -5,6 +5,8 @@ export type Entry = { name: string; path: string; dir: boolean };
 
 export const initialProject = () => invoke<string | null>("initial_project");
 export const readDir = (path: string) => invoke<Entry[]>("read_dir", { path });
+export type GitStatus = Record<string, "modified" | "added" | "untracked" | "ignored">;
+export const gitStatus = (root: string) => invoke<GitStatus>("git_status", { root });
 export const readFile = (path: string) => invoke<string>("read_file", { path });
 export const readBytes = (path: string) => invoke<ArrayBuffer>("read_bytes", { path });
 export const writeFile = (path: string, content: string) => invoke<void>("write_file", { path, content });
