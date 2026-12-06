@@ -11,6 +11,13 @@ export const loadWorkspace = (root: string) => invoke<string | null>("load_works
 export const saveWorkspace = (root: string, json: string) => invoke<void>("save_workspace", { root, json });
 export const watch = (root: string) => invoke<void>("watch", { root });
 
+export function startTypes(root: string, onLine: (line: string) => void) {
+  const output = new Channel<string>();
+  output.onmessage = onLine;
+  return invoke<void>("types_start", { root, output });
+}
+export const sendTypes = (line: string) => invoke<void>("types_send", { line });
+
 export function spawnPty(id: string, cwd: string, cols: number, rows: number, onData: (data: Uint8Array) => void) {
   const output = new Channel<ArrayBuffer>();
   output.onmessage = (data) => onData(new Uint8Array(data));

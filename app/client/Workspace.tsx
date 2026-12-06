@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { loadWorkspace, saveWorkspace, watch } from "./backend";
 import { EditorCard } from "./cards/EditorCard";
 import { FilesCard } from "./cards/FilesCard";
+import { startTypeScript } from "./editor/typescript";
 import { TerminalCard } from "./cards/TerminalCard";
 import { baseName, defaultLayout, newTerminal, openEditor, ProjectContext, showFiles, type Project } from "./project";
 
@@ -21,6 +22,8 @@ export function Workspace({ root, onOpenProject }: { root: string; onOpenProject
   const api = useRef<DockviewApi>(null);
   const timer = useRef<number>(undefined);
   const [cursor, setCursor] = useState("");
+  const [environments, setEnvironments] = useState<Record<string, string>>({});
+  const [active, setActive] = useState("");
   const [error, setError] = useState("");
   const expanded = useRef(new Set<string>());
 
@@ -33,12 +36,13 @@ export function Workspace({ root, onOpenProject }: { root: string; onOpenProject
     return {
       root,
       expanded: expanded.current,
-      openFile: (path) => api.current && openEditor(api.current, path),
+      openFile: (path, goto) => api.current && openEditor(api.current, path, goto),
       persist: () => {
         clearTimeout(timer.current);
         timer.current = window.setTimeout(save, 400);
       },
       setCursor,
+      setEnvironment: (path, env) => setEnvironments((all) => ({ ...all, [path]: env })),
     };
   }, [root]);
 
@@ -53,8 +57,10 @@ export function Workspace({ root, onOpenProject }: { root: string; onOpenProject
       defaultLayout(event.api);
     }
     api.current = event.api;
+    setActive(event.api.activePanel?.id ?? "");
     event.api.onDidLayoutChange(project.persist);
     event.api.onDidActivePanelChange(({ panel }) => {
+      setActive(panel?.id ?? "");
       if (panel?.view.contentComponent !== "editor") setCursor("");
     });
   }
@@ -62,6 +68,7 @@ export function Workspace({ root, onOpenProject }: { root: string; onOpenProject
   useEffect(() => {
     getCurrentWindow().setTitle(`${baseName(root)} - Brisa`);
     watch(root).catch((e) => setError(String(e)));
+    startTypeScript(root).catch((e) => setError(String(e)));
     // Coalesce bursts (installs, builds) into one UI refresh.
     let pending: number | undefined;
     const unlisten = listen("fs-changed", () => {
@@ -117,7 +124,7 @@ export function Workspace({ root, onOpenProject }: { root: string; onOpenProject
         </main>
         <footer className="statusbar">
           <span className={error ? "error" : ""}>{error || root}</span>
-          <span>{cursor}</span>
+          <span>{[environments[active] && `${environments[active]} types`, cursor].filter(Boolean).join("   ")}</span>
         </footer>
       </div>
     </ProjectContext.Provider>

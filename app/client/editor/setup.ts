@@ -5,6 +5,7 @@ import { EditorView, keymap } from "@codemirror/view";
 import { indentWithTab } from "@codemirror/commands";
 import { basicSetup } from "codemirror";
 import { webstormKeymap } from "./keymap";
+import { isTypeScript, typeScript, type Location } from "./typescript";
 import { darcula } from "./theme";
 
 type Options = {
@@ -15,6 +16,8 @@ type Options = {
   onChange: () => void;
   onBlur: () => void;
   onCursor: (line: number, column: number, offset: number) => void;
+  onNavigate: (location: Location) => void;
+  onEnvironment: (env: string) => void;
 };
 
 export function createEditor(parent: HTMLElement, options: Options) {
@@ -32,6 +35,7 @@ export function createEditor(parent: HTMLElement, options: Options) {
         keymap.of([{ key: "Mod-s", run: () => (options.onSave(), true) }, ...webstormKeymap, indentWithTab]),
         basicSetup,
         darcula,
+        isTypeScript(options.path) ? typeScript(options) : [],
         language.of([]),
         indentUnit.of(indent),
         crlf ? EditorState.lineSeparator.of("\r\n") : [],
@@ -60,6 +64,13 @@ export function createEditor(parent: HTMLElement, options: Options) {
   return {
     text: () => view.state.sliceDoc(),
     focus: () => view.focus(),
+    /** Move the caret to a 1-based line and 0-based column. */
+    goTo: (line: number, column: number) => {
+      const at = view.state.doc.line(Math.min(line, view.state.doc.lines));
+      const anchor = Math.min(at.from + column, at.to);
+      view.dispatch({ selection: { anchor }, effects: EditorView.scrollIntoView(anchor, { y: "center" }) });
+      view.focus();
+    },
     /** Content changed on disk: swap it in without marking the file as edited. */
     replace: (content: string) => {
       const doc = view.state.toText(content);

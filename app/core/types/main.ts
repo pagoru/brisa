@@ -1,0 +1,238 @@
+/**
+ * Brisa's TypeScript service: one process per project, JSON lines over stdin/stdout.
+ * Every file is checked with the environment its scope gives it. Nothing in the project is rewritten.
+ */
+import ts from "npm:typescript@5.9.3";
+import { dirname, join, resolve } from "node:path";
+import { statSync } from "node:fs";
+import { type Env, existing, importsOf, isExternal, isRelative, packageName, Project, type Scope } from "./scopes.ts";
+import { Remote } from "./remote.ts";
+
+const root = Deno.args[0];
+const overlays = new Map<string, { text: string; version: number }>();
+const remote = new Remote(join(root, ".brisa/types"));
+const registry = ts.createDocumentRegistry();
+const services = new Map<string, { service: ts.LanguageService; open: Set<string> }>();
+let denoTypes: string | undefined;
+let project = scan();
+let current = signature();
+
+/** Everything outside the sources that decides how files are checked. */
+function signature() {
+  return JSON.stringify([
+    project.usesNode,
+    project.scopes.map(({ files: _, packageDeps, ...scope }) => {
+      const tsconfig = join(scope.dir, "tsconfig.json");
+      return [scope, [...(packageDeps ?? [])], ts.sys.getModifiedTime!(tsconfig)?.getTime()];
+    }),
+  ]);
+}
+
+function scan() {
+  return new Project(root, (file) => overlays.get(file)?.text);
+}
+
+function configFor(env: Env, scope: Scope | undefined): { options: ts.CompilerOptions; roots: string[] } {
+  const base: ts.CompilerOptions = {
+    target: ts.ScriptTarget.ESNext,
+    module: ts.ModuleKind.ESNext,
+    moduleResolution: ts.ModuleResolutionKind.Bundler,
+    allowImportingTsExtensions: true,
+    allowJs: true,
+    noEmit: true,
+    skipLibCheck: true,
+    strict: true,
+    isolatedModules: true,
+    jsx: ts.JsxEmit.ReactJSX,
+    lib: ["lib.esnext.d.ts", "lib.dom.d.ts", "lib.dom.iterable.d.ts", "lib.dom.asynciterable.d.ts"],
+    types: [],
+  };
+  const tsconfig = scope && join(scope.dir, "tsconfig.json");
+  if (env === "web" && tsconfig && ts.sys.fileExists(tsconfig)) {
+    const json = ts.readConfigFile(tsconfig, ts.sys.readFile).config ?? {};
+    const parsed = ts.parseJsonConfigFileContent(json, ts.sys, scope.dir, undefined, tsconfig);
+    return { options: parsed.options, roots: parsed.fileNames.filter((f) => f.endsWith(".d.ts")) };
+  }
+
+  const user = ts.convertCompilerOptionsFromJson(
+    { ...scope?.compilerOptions, lib: undefined, types: undefined },
+    scope?.dir ?? root,
+  ).options;
+  const options = { ...base, ...user };
+  if (env !== "deno") return { options, roots: [] };
+
+  denoTypes ??= remote.denoTypes();
+  const roots = [denoTypes];
+  if (project.usesNode) {
+    const found = remote.find("npm:@types/node");
+    if (found && "npm" in found) roots.push(join(found.npm, "index.d.ts"));
+  }
+  return { options, roots };
+}
+
+/** Module resolution: import maps and remote modules for Deno code, node_modules for the rest. */
+function resolveImport(spec: string, from: string, options: ts.CompilerOptions): ts.ResolvedModuleFull | undefined {
+  const standard = (name: string) => ts.resolveModuleName(name, from, options, ts.sys).resolvedModule;
+  if (isRelative(spec)) return standard(spec);
+
+  const scope = project.scopeOf(from);
+  const mapped = (scope?.kind === "deno" && project.mapImport(scope, spec)) || spec;
+  if (mapped.startsWith("/")) {
+    const file = existing(mapped);
+    return file ? standard(file) : undefined;
+  }
+  if (isExternal(mapped)) {
+    const found = remote.find(mapped);
+    if (!found) return;
+    if ("file" in found) {
+      return { resolvedFileName: found.file, extension: (/(\.d)?\.[mc]?[tj]sx?$/.exec(found.file)?.[0] ?? ".ts") as ts.Extension };
+    }
+    return standard(join(found.npm, found.sub));
+  }
+  const normal = standard(spec);
+  if (normal || spec.startsWith("node:")) return normal;
+
+  // Dependencies of cached npm packages, and packages that shared code takes from the apps using it.
+  const cached = remote.npm.get(packageName(spec));
+  if (cached) return standard(join(cached, spec.slice(packageName(spec).length)));
+  for (const web of project.scopes.filter((s) => s.packageDeps?.has(packageName(spec)))) {
+    const found = ts.resolveModuleName(spec, join(web.dir, "_.ts"), options, ts.sys).resolvedModule;
+    if (found) return found;
+  }
+}
+
+function serviceFor(file: string) {
+  const env = project.envOf(file);
+  const scope = project.scopeOf(file);
+  const key = `${env}:${scope?.dir ?? ""}`;
+  let entry = services.get(key);
+  if (!entry) {
+    const { options, roots } = configFor(env, scope);
+    const open = new Set<string>();
+    const host: ts.LanguageServiceHost = {
+      getCompilationSettings: () => options,
+      getScriptFileNames: () => [...roots, ...open],
+      getScriptVersion: (f) => {
+        const overlay = overlays.get(f);
+        if (overlay) return `o${overlay.version}`;
+        try {
+          return String(statSync(f).mtimeMs);
+        } catch {
+          return "0";
+        }
+      },
+      getScriptSnapshot: (f) => {
+        const text = overlays.get(f)?.text ?? ts.sys.readFile(f);
+        return text === undefined ? undefined : ts.ScriptSnapshot.fromString(text);
+      },
+      getCurrentDirectory: () => scope?.dir ?? root,
+      getDefaultLibFileName: ts.getDefaultLibFilePath,
+      fileExists: (f) => overlays.has(f) || ts.sys.fileExists(f),
+      readFile: ts.sys.readFile,
+      readDirectory: ts.sys.readDirectory,
+      directoryExists: ts.sys.directoryExists,
+      getDirectories: ts.sys.getDirectories,
+      resolveModuleNameLiterals: (literals, from) =>
+        literals.map((literal) => ({ resolvedModule: resolveImport(literal.text, from, options) })),
+    };
+    entry = { service: ts.createLanguageService(host, registry), open };
+    services.set(key, entry);
+  }
+  entry.open.add(file);
+  return entry.service;
+}
+
+/** Imports that type check but would break at runtime. */
+function crossRuntime(file: string) {
+  if (project.envOf(file) === "deno") return [];
+  const source = overlays.get(file)?.text ?? "";
+  return importsOf(source).flatMap(({ fileName: spec, pos }) => {
+    if (!isRelative(spec)) return [];
+    const target = existing(resolve(dirname(file), spec));
+    const reason = target && project.scopeOf(target)?.kind === "deno" && project.denoReason(target);
+    return reason
+      ? [{ from: pos, to: pos + spec.length + 2, error: true, message: `Browser code imports a Deno-only module: it ${reason}` }]
+      : [];
+  });
+}
+
+type Request = { id: number; method: string; path: string; content?: string; offset?: number };
+
+function handle({ method, path, content, offset = 0 }: Request): unknown {
+  if (method === "refresh") {
+    project = scan();
+    // Language services follow file changes themselves; rebuild them only when the setup changed.
+    const next = signature();
+    if (next !== current) services.clear();
+    current = next;
+    return null;
+  }
+  if (content !== undefined) {
+    const old = overlays.get(path);
+    if (old?.text !== content) overlays.set(path, { text: content, version: (old?.version ?? 0) + 1 });
+  }
+  if (method === "close") {
+    overlays.delete(path);
+    for (const s of services.values()) s.open.delete(path);
+    return null;
+  }
+
+  const service = serviceFor(path);
+  if (method === "diagnostics") {
+    const found = [...service.getSyntacticDiagnostics(path), ...service.getSemanticDiagnostics(path)];
+    return {
+      env: project.envOf(path),
+      diagnostics: [
+        ...found.map((d) => ({
+          from: d.start ?? 0,
+          to: (d.start ?? 0) + (d.length ?? 0),
+          error: d.category === ts.DiagnosticCategory.Error,
+          message: ts.flattenDiagnosticMessageText(d.messageText, "\n"),
+        })),
+        ...crossRuntime(path),
+      ],
+    };
+  }
+  if (method === "hover") {
+    const info = service.getQuickInfoAtPosition(path, offset);
+    return info && {
+      from: info.textSpan.start,
+      to: info.textSpan.start + info.textSpan.length,
+      code: ts.displayPartsToString(info.displayParts),
+      docs: ts.displayPartsToString(info.documentation),
+    };
+  }
+  if (method === "complete") {
+    const list = service.getCompletionsAtPosition(path, offset, {});
+    const typed = /[\w$]*$/.exec((overlays.get(path)?.text ?? "").slice(0, offset))![0].toLowerCase();
+    return list?.entries
+      .filter((e) => e.name.toLowerCase().startsWith(typed))
+      .sort((a, b) => a.sortText.localeCompare(b.sortText))
+      .slice(0, 200)
+      .map((e) => ({ label: e.name, kind: e.kind }));
+  }
+  if (method === "definition") {
+    const target = service.getDefinitionAtPosition(path, offset)?.[0];
+    const source = target && service.getProgram()?.getSourceFile(target.fileName);
+    if (!target || !source) return null;
+    const { line, character } = source.getLineAndCharacterOfPosition(target.textSpan.start);
+    return { path: target.fileName, line: line + 1, column: character };
+  }
+  throw new Error(`Unknown method ${method}`);
+}
+
+const reply = (message: unknown) => Deno.stdout.writeSync(new TextEncoder().encode(JSON.stringify(message) + "\n"));
+
+let buffer = "";
+for await (const chunk of Deno.stdin.readable.pipeThrough(new TextDecoderStream())) {
+  buffer += chunk;
+  for (let end; (end = buffer.indexOf("\n")) >= 0;) {
+    const request: Request = JSON.parse(buffer.slice(0, end));
+    buffer = buffer.slice(end + 1);
+    try {
+      reply({ id: request.id, result: handle(request) ?? null });
+    } catch (error) {
+      reply({ id: request.id, error: String(error) });
+    }
+  }
+}

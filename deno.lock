@@ -1,9 +1,11 @@
 {
   "version": "5",
   "specifiers": {
+    "npm:@codemirror/autocomplete@6": "6.20.4",
     "npm:@codemirror/commands@6": "6.11.2",
     "npm:@codemirror/language-data@^6.5.0": "6.5.2",
     "npm:@codemirror/language@6": "6.13.1",
+    "npm:@codemirror/lint@6": "6.9.8",
     "npm:@codemirror/search@6": "6.7.3",
     "npm:@codemirror/state@6": "6.7.6",
     "npm:@codemirror/view@6": "6.44.2",
@@ -889,9 +891,11 @@
   "workspace": {
     "packageJson": {
       "dependencies": [
+        "npm:@codemirror/autocomplete@6",
         "npm:@codemirror/commands@6",
         "npm:@codemirror/language-data@^6.5.0",
         "npm:@codemirror/language@6",
+        "npm:@codemirror/lint@6",
         "npm:@codemirror/search@6",
         "npm:@codemirror/state@6",
         "npm:@codemirror/view@6",

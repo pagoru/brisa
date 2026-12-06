@@ -26,3 +26,4 @@ Answered questions, newest last. Each links to the doc with details.
 | D20 | Git | Commit, diff, branches, push, pull, as simple as WebStorm. |
 | D21 | Platforms | macOS first, Linux close second, Windows later. Distribution: GitHub releases, Homebrew later. No telemetry for now. |
 | D22 | Repo layout | `app/client` holds the React UI, `app/core` the Rust (Tauri) backend. |
+| D23 | Types | The Mixed Deno Types idea is the default: one TypeScript service with per-scope environments, instead of `deno lsp` (replaces that part of D2/D3). See [types.md](types.md). |

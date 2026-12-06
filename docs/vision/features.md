@@ -8,7 +8,7 @@ Grouped by priority. **P0** is needed for the first usable version, **P1** soon 
 - P0: syntax highlighting for the web stack (TS, JS, JSX/TSX, JSON/JSONC, YAML, HTML, CSS/SCSS, Markdown, SVG).
 - P0: images (PNG, JPG, GIF, WebP, SVG) open as a rendered preview.
 - P0: Prettier format on save; WebStorm keymap.
-- P0: language intelligence through LSP: Deno LSP (`deno lsp`) for Deno projects, TypeScript language server for Node and web projects. Completion, hover, diagnostics, rename, format.
+- P0: language intelligence from one TypeScript service for Deno, Node and browser code ([../plan/types.md](../plan/types.md)). Completion, hover, diagnostics, rename, format.
 - P0: Ctrl/Cmd+click on imports and symbols, go to definition and references, including into `node_modules`, Deno deps (JSR, npm, remote) and built-in lib types.
 - P0: find in file, find in project, go to file, go to symbol.
 - P1: multi-cursor, code folding, bracket matching, minimap off by default.
