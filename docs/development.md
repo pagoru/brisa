@@ -30,22 +30,27 @@ The first Rust build takes a few minutes. UI changes reload live; Rust changes r
 | Path | Contents |
 | --- | --- |
 | `app/core/src/files.rs` | Folder listing, read/write, file watcher, workspace state |
-| `app/core/src/git.rs` | Git status for the file tree |
+| `app/core/src/git.rs` | Git status and branches |
 | `app/core/src/tasks.rs` | Finds `package.json` and `deno.json` files |
 | `app/core/src/terminal.rs` | Terminal sessions (`portable-pty`) |
 | `app/core/types/` | TypeScript service, see [plan/types.md](plan/types.md) |
-| `app/client/Workspace.tsx` | Toolbar, cards, status bar, card shortcuts |
+| `app/client/Workspace.tsx` | Cards and card shortcuts |
+| `app/client/TitleBar.tsx`, `Dropdown.tsx` | Window header and its menus |
+| `app/client/search.ts` | Ranking for Go to file |
+| `app/client/glow.ts` | Project color |
 | `app/client/project.ts` | Where new cards open |
 | `app/client/tasks.ts` | Reads scripts and tasks, picks the package manager |
 | `app/client/tabs.ts` | Tab menu: close several tabs |
 | `app/client/cards/` | Project tree, editor, terminal |
 | `app/client/editor/` | CodeMirror setup, theme, keymap |
 | `app/client/icons.tsx` | File and folder icons |
-| `app/client/tokens.css` | All theme colors |
+| `app/client/tokens.css` | All theme colors and the corner radius |
 
 ## Behavior
 
 - The last project reopens on launch.
+- The header and the project glow are described in [window.md](window.md).
+- `.idea` folders are always hidden, in the tree and in Go to file.
 - Layout, open files, cursor positions and expanded folders are saved in `<project>/.brisa/workspace.json`. The folder ignores itself in git.
 - Files save on Cmd+S, on focus loss and after a short pause. A file changed on disk is reloaded if unedited, and never overwritten without asking.
 - Terminals restart as new shells when a project reopens.
@@ -54,26 +59,6 @@ The first Rust build takes a few minutes. UI changes reload live; Rust changes r
 - Right-click a tab to close it, the others, all, or the tabs on one side.
 - Hovering code shows its type and JSDoc below. An import path shows the module's top comment.
 - Typing `${` inside `"..."` or `'...'` in TypeScript or JavaScript turns the quotes into backticks. Cmd+Z brings the quotes back.
-
-## Shortcuts (macOS)
-
-| Keys | Action |
-| --- | --- |
-| Cmd+O | Open folder |
-| Cmd+S | Save |
-| Cmd+W | Close tab |
-| Option+Cmd+W | Close the other tabs of the card |
-| Cmd+Shift+W | Close all tabs of the card |
-| Cmd+1 | Show Project card |
-| Cmd+2 | Show Tasks card |
-| Option+F12 | New terminal |
-| Cmd+Shift+F12 | Maximize or restore card |
-| Cmd+D / Cmd+Backspace | Duplicate / delete line |
-| Option+Shift+Up/Down | Move line |
-| Ctrl+G | Select next occurrence |
-| Cmd+L | Go to line |
-| Cmd+B or Cmd+click | Go to definition |
-| Cmd+F / Cmd+R | Find and replace panel |
 
 ## Known gaps
 

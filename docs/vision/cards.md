@@ -5,7 +5,7 @@ Decided (D12): panels are cards, not WebStorm's fixed side and bottom tool windo
 ## Behavior
 
 - A **card** is any panel: file tree, editor group, terminal, run output, preview, git, docs, tests, search results.
-- Cards always **fill the whole window** between the toolbar and the status bar: no floating cards and no pop-out windows.
+- Cards always **fill the whole window** below the title bar: no floating cards and no pop-out windows.
 - **Create** a card from the command palette, a toolbar "+" button, or a shortcut.
 - **Move** by dragging its header to another place in the grid; the other cards reflow to keep the window full.
 - **Resize** by dragging the gap between cards; neighbors adjust.
