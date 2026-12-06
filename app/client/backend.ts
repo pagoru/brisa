@@ -1,4 +1,4 @@
-/** Typed wrappers for the Rust commands in src-tauri. */
+/** Typed wrappers for the Rust commands in app/core. */
 import { Channel, invoke } from "@tauri-apps/api/core";
 
 export type Entry = { name: string; path: string; dir: boolean };

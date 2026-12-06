@@ -4,8 +4,8 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "dev": "vite --config app/client/vite.config.ts",
+    "build": "tsc -p app/client && vite build --config app/client/vite.config.ts",
     "tauri": "tauri"
   },
   "dependencies": {

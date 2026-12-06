@@ -1,6 +1,6 @@
 node_modules/
 dist/
-src-tauri/target/
-src-tauri/gen/
+app/core/target/
+app/core/gen/
 .brisa/
 .DS_Store

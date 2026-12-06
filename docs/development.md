@@ -19,13 +19,13 @@ The first Rust build takes a few minutes. UI changes reload live; Rust changes r
 
 | Path | Contents |
 | --- | --- |
-| `src-tauri/src/files.rs` | Folder listing, read/write, file watcher, workspace state |
-| `src-tauri/src/terminal.rs` | Terminal sessions (`portable-pty`) |
-| `src/Workspace.tsx` | Toolbar, cards, status bar, card shortcuts |
-| `src/project.ts` | Where new cards open |
-| `src/cards/` | Project tree, editor, terminal |
-| `src/editor/` | CodeMirror setup, theme, keymap |
-| `src/tokens.css` | All theme colors |
+| `app/core/src/files.rs` | Folder listing, read/write, file watcher, workspace state |
+| `app/core/src/terminal.rs` | Terminal sessions (`portable-pty`) |
+| `app/client/Workspace.tsx` | Toolbar, cards, status bar, card shortcuts |
+| `app/client/project.ts` | Where new cards open |
+| `app/client/cards/` | Project tree, editor, terminal |
+| `app/client/editor/` | CodeMirror setup, theme, keymap |
+| `app/client/tokens.css` | All theme colors |
 
 ## Behavior
 
