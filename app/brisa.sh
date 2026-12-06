@@ -1,16 +1,28 @@
 #!/bin/sh
 # brisa [--no-update] [folder | --temp]
-# Opens Brisa at once, and installs a newer one from master in the background for next time.
+# Opens a new Brisa window at once, and installs a newer version in the background for next time.
 state="$HOME/.cache/brisa"
 app="$HOME/Applications/Brisa.app"
 self="$HOME/.local/bin/brisa"
 check=yes
 folder=
 
+# Whether settings.json sets "$1" to the JSON value "$2". Commented lines do not count.
+setting_is() {
+  grep -v '^[[:space:]]*//' "${XDG_CONFIG_HOME:-$HOME/.config}/brisa/settings.json" 2>/dev/null |
+    grep -q "\"$1\"[[:space:]]*:[[:space:]]*$2"
+}
+
 # Builds from its own clone, so no working copy of yours is ever touched.
 update() {
+  setting_is update.auto false && return
   origin=$(cat "$state/origin" 2>/dev/null) || return
-  latest=$(GIT_TERMINAL_PROMPT=0 git ls-remote "$origin" refs/heads/master 2>/dev/null | cut -f1)
+  # Canary is the tip of master, stable the highest version tag.
+  pattern=refs/heads/master
+  setting_is update.channel '"stable"' && pattern='refs/tags/v*'
+  found=$(GIT_TERMINAL_PROMPT=0 git ls-remote --refs --sort=-v:refname "$origin" "$pattern" 2>/dev/null | head -n 1)
+  latest=$(echo "$found" | cut -f1)
+  ref=$(echo "$found" | cut -f2)
   [ -n "$latest" ] && [ "$latest" != "$(cat "$state/master" 2>/dev/null)" ] || return
   # A version that did not build is not retried on every launch.
   [ "$latest" != "$(cat "$state/failed" 2>/dev/null)" ] || return
@@ -21,17 +33,17 @@ update() {
   trap 'exit 130' INT TERM
 
   exec >"$state/update.log" 2>&1
-  echo "$(date): updating to $latest"
+  echo "$(date): updating to $ref ($latest)"
   cp "$self" "$state/launcher"
   if (
     [ -d "$state/source/.git" ] || git clone -q "$origin" "$state/source"
     cd "$state/source" &&
-      git fetch -q origin master &&
+      git fetch -q origin "$ref" &&
       git checkout -qf --detach FETCH_HEAD &&
       sh app/install-mac.sh
   ); then
     # Keep this launcher if the version just built has an older one.
-    grep -q 'update-now' "$self" || cp "$state/launcher" "$self"
+    grep -q 'update.channel' "$self" || cp "$state/launcher" "$self"
     echo "$latest" >"$state/master"
     echo "$(date): updated"
   else
@@ -53,7 +65,8 @@ if [ $check = yes ] && [ -d "$state" ]; then
   nohup nice -n 10 sh "$self" --update-now >/dev/null 2>&1 </dev/null &
 fi
 
+# -n: a new window every time, also while Brisa is running.
 if [ -n "$folder" ]; then
   exec open -n "$app" --args "$folder"
 fi
-exec open "$app"
+exec open -n "$app"

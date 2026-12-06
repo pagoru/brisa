@@ -31,7 +31,7 @@ const byComponent = (api: DockviewApi, name: string) => api.panels.filter((p) =>
 /** Where a new editor goes: with the other editors, else above the terminal, else beside the tree. */
 function editorPosition(api: DockviewApi) {
   const active = api.activePanel;
-  const isEditor = (p?: IDockviewPanel) => ["editor", "empty", "settings"].includes(p?.view.contentComponent ?? "");
+  const isEditor = (p?: IDockviewPanel) => ["editor", "empty", "settings", "git"].includes(p?.view.contentComponent ?? "");
   const editor = isEditor(active) ? active : api.panels.find(isEditor);
   if (editor) return { referencePanel: editor, direction: "within" as const };
   const terminal = byComponent(api, "terminal")[0];
@@ -102,6 +102,18 @@ export function showSettings(api: DockviewApi) {
   const open = api.getPanel("settings");
   if (open) return open.api.setActive();
   api.addPanel({ id: "settings", component: "settings", title: "Settings", position: editorPosition(api) });
+  byComponent(api, "empty").forEach((p) => p.api.close());
+}
+
+/** `view` picks the card's page; `focus` also puts the cursor in the commit message. */
+export function showGit(api: DockviewApi, view?: "changes" | "log", focus?: boolean) {
+  const params = { ...(view && { view }), ...(focus && { focus: Date.now() }) };
+  const open = api.getPanel("git");
+  if (open) {
+    open.api.updateParameters(params);
+    return open.api.setActive();
+  }
+  api.addPanel({ id: "git", component: "git", title: "Git", params, position: editorPosition(api) });
   byComponent(api, "empty").forEach((p) => p.api.close());
 }
 
