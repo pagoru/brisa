@@ -8,7 +8,6 @@ use std::{
     io::Read,
     path::{Path, PathBuf},
     process::{Command, Stdio},
-    sync::Mutex,
     thread,
     time::{Duration, Instant, UNIX_EPOCH},
 };
@@ -18,9 +17,6 @@ type Result<T> = std::result::Result<T, String>;
 const FILE: &str = "settings.json";
 const OURS: &str = "refs/heads/sync";
 const TIMEOUT: Duration = Duration::from_secs(60);
-
-/// One sync step at a time: two would move the same refs.
-static BUSY: Mutex<()> = Mutex::new(());
 
 fn err(e: impl std::fmt::Display) -> String {
     e.to_string()
@@ -62,10 +58,10 @@ fn check_address(address: &str) -> Result<()> {
             return invalid();
         }
         let host = rest.split('/').next().unwrap_or_default();
-        if let Some((user, _)) = host.rsplit_once('@') {
-            if scheme == "https" || user.contains(':') {
-                return Err("Leave passwords and tokens out of the address".into());
-            }
+        if let Some((user, _)) = host.rsplit_once('@')
+            && (scheme == "https" || user.contains(':'))
+        {
+            return Err("Leave passwords and tokens out of the address".into());
         }
         return Ok(());
     }
@@ -389,7 +385,11 @@ async fn step<T: Send + 'static>(
 ) -> Result<T> {
     let repo = Repo::new(crate::settings::folder()?);
     tauri::async_runtime::spawn_blocking(move || {
-        let _busy = BUSY.lock().unwrap_or_else(|e| e.into_inner());
+        // One step at a time, also across windows: two would move the same refs.
+        let folder = repo.config.join("sync");
+        fs::create_dir_all(&folder).map_err(err)?;
+        let lock = fs::File::create(folder.join("lock")).map_err(err)?;
+        lock.lock().map_err(err)?;
         work(repo)
     })
     .await
