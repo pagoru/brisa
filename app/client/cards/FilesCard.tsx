@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { gitStatus, readDir, type Entry, type GitStatus } from "../backend";
 import { chevron, fileIcon, folderIcon } from "../icons";
-import { baseName, useProject } from "../project";
+import { baseName, shortPath, useProject } from "../project";
 
 /** Folders that hold installed or generated files, shown apart when git ignores them. */
 const GENERATED = ["node_modules", "dist", "build", "out", "target", "coverage", "vendor", ".next", ".cache"];
@@ -27,7 +27,7 @@ export function FilesCard() {
       <div className="row">
         {folderIcon(false)}
         <strong>{baseName(root)}</strong>
-        <span className="hint">{root.replace(/^\/(Users|home)\/[^/]+/, "~")}</span>
+        <span className="hint">{shortPath(root)}</span>
       </div>
       <Folder
         path={root}

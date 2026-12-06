@@ -68,3 +68,22 @@ export const folderIcon = (excluded: boolean) =>
   svg(excluded ? "orange" : "folder", <path {...line} d="M1.8 3.5h4l1.5 1.8h6.9v7.5H1.8z" strokeLinejoin="round" />);
 
 export const chevron = (open: boolean) => svg("gray", <path {...line} d={open ? "M4 6l4 4 4-4" : "M6 4l4 4-4 4"} />);
+
+/** Title bar icons, drawn in the current text color. */
+const glyph = (d: string) => (
+  <svg className="icon" viewBox="0 0 16 16" aria-hidden>
+    <path {...line} strokeLinejoin="round" d={d} />
+  </svg>
+);
+
+export const icons = {
+  branch: glyph("M5 5.3v5.4M5 2.7a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 0 0 0-2.6ZM5 10.7a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 0 0 0-2.6ZM11 4.2a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 0 0 0-2.6ZM11 6.8c0 2.6-6 1.4-6 3.9"),
+  down: glyph("M5 6.5l3 3 3-3"),
+  run: glyph("M5 3.5v9l7-4.5z"),
+  plus: glyph("M8 3v10M3 8h10"),
+  search: glyph("M7 2.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9ZM10.3 10.3l3.2 3.2"),
+  settings: glyph("M2 4.5h6.5M11.5 4.5H14M2 11.5h2.5M7.5 11.5H14M10 3a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3ZM6 10a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3Z"),
+  minimize: glyph("M3.5 8h9"),
+  maximize: glyph("M4 4h8v8H4z"),
+  close: glyph("M4 4l8 8M12 4l-8 8"),
+};

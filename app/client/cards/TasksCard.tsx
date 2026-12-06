@@ -1,18 +1,9 @@
-import { useEffect, useState } from "react";
-import { findManifests } from "../backend";
 import { baseName, useProject } from "../project";
-import { findTasks, type Group } from "../tasks";
+import { useTasks } from "../tasks";
 
 export function TasksCard() {
   const { root, runTask } = useProject();
-  const [groups, setGroups] = useState<Group[]>();
-
-  useEffect(() => {
-    const load = () => findManifests(root).then((found) => setGroups(findTasks(root, found ?? [])), () => setGroups([]));
-    load();
-    window.addEventListener("brisa:fs", load);
-    return () => window.removeEventListener("brisa:fs", load);
-  }, [root]);
+  const groups = useTasks(root);
 
   if (groups?.length === 0) return <div className="center">No package.json scripts or deno.json tasks</div>;
 
