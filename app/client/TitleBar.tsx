@@ -85,9 +85,6 @@ export function TitleBar({ root, recent, dock, file, info, error, ...props }: Pr
     defaultLayout(dock.current);
   };
 
-  const relative = file.startsWith(`${root}/`) ? file.slice(root.length + 1) : shortPath(file);
-  const slash = relative.lastIndexOf("/") + 1;
-
   return (
     <header className={mac && !fullscreen ? "titlebar lights" : "titlebar"} data-tauri-drag-region="deep">
       <Dropdown
@@ -126,8 +123,9 @@ export function TitleBar({ root, recent, dock, file, info, error, ...props }: Pr
           ? <span className="error" onClick={props.onDismissError}>{error}</span>
           : file && (
             <>
-              <span className="folders">{relative.slice(0, slash)}</span>
-              <span className="file">{relative.slice(slash)}</span>
+              {fileIcon(baseName(file))}
+              <span className="file">{baseName(file)}</span>
+              <span className="path">[{file}]</span>
               <span className="info">{info}</span>
             </>
           )}
@@ -210,9 +208,10 @@ function WindowControls() {
   );
 }
 
+/** The first letter of up to two words, as JetBrains does. */
 const initials = (name: string) => {
   const words = name.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
-  return (words.length > 1 ? words[0][0] + words[1][0] : name.slice(0, 2)).toUpperCase();
+  return words.slice(0, 2).map((word) => word[0]).join("").toUpperCase();
 };
 
 function useFullscreen() {

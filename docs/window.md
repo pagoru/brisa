@@ -8,7 +8,7 @@ It replaces the system title bar. Empty space drags the window, and double-click
 | --- | --- |
 | Project | Badge and name. Lists recent projects and Open Folder |
 | Branch | Local and remote branches, filtered by typing. Picking one runs `git switch`; if git refuses, its message is shown and nothing changes |
-| File path | The editor in front, relative to the project, with cursor position and types (deno, web or universal). Errors show here; click to dismiss |
+| File path | Icon, name and full path of the editor in front, with cursor position and types (deno, web or universal). Errors show here; click to dismiss |
 | Task and run | Picks a `package.json` script or `deno.json` task, remembered per project, and runs it in a new terminal |
 | + | Adds a Project, Tasks or Terminal card |
 | Search | Go to file. It matches file names and paths, not file contents |
