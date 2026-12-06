@@ -8,6 +8,7 @@ Draft phases.
 - Card layout saved per project.
 - Open a folder, file tree, CodeMirror editor with highlighting, save.
 - Terminal card.
+- Mixed Deno types: errors, hover, completion, go to definition ([types.md](types.md)).
 
 ## Phase 1: usable shell
 
@@ -20,7 +21,7 @@ Draft phases.
 ## Phase 2: Deno and web workflow
 
 - `deno.json` tasks and `package.json` scripts panel, run/stop.
-- Deno LSP and TS language server, click-through into deps and lib types.
+- Rename, find usages and code actions in the TypeScript service.
 - Web preview panel with dev server URL detection.
 - Find in project, go to file/symbol.
 - Git phase 1 ([git.md](git.md)).

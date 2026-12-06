@@ -2,13 +2,17 @@
 import { createContext, useContext } from "react";
 import type { DockviewApi, IDockviewPanel } from "dockview-react";
 
+type Position = { line: number; column: number };
+
 export type Project = {
   root: string;
-  openFile: (path: string) => void;
+  openFile: (path: string, goto?: Position) => void;
   /** Folders expanded in the file tree, saved with the layout. */
   expanded: Set<string>;
   persist: () => void;
   setCursor: (text: string) => void;
+  /** Which types a file is checked with: deno, web or universal. */
+  setEnvironment: (path: string, env: string) => void;
 };
 
 export const ProjectContext = createContext<Project>(null!);
@@ -30,11 +34,15 @@ function editorPosition(api: DockviewApi) {
   if (files) return { referencePanel: files, direction: "right" as const };
 }
 
-export function openEditor(api: DockviewApi, path: string) {
+export function openEditor(api: DockviewApi, path: string, goto?: Position) {
   const existing = api.getPanel(path);
-  if (existing) return existing.api.setActive();
+  if (existing) {
+    existing.api.setActive();
+    if (goto) existing.api.updateParameters({ goto });
+    return;
+  }
   const position = editorPosition(api);
-  api.addPanel({ id: path, component: "editor", title: baseName(path), params: { path }, position });
+  api.addPanel({ id: path, component: "editor", title: baseName(path), params: { path, goto }, position });
   byComponent(api, "empty").forEach((p) => p.api.close());
 }
 

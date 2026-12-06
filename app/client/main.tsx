@@ -4,5 +4,6 @@ import "./tokens.css";
 import "./app.css";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
+import { initialProject } from "./backend";
 
-createRoot(document.getElementById("root")!).render(<App />);
+initialProject().then((folder) => createRoot(document.getElementById("root")!).render(<App folder={folder} />));

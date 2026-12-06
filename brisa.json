@@ -1,0 +1,6 @@
+{
+  "toolchain": {
+    "deno": "2.9.6",
+    "typescript": "5.9.3"
+  }
+}

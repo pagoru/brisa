@@ -2,13 +2,16 @@
 
 mod files;
 mod terminal;
+mod types;
 
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .manage(files::Watcher::default())
         .manage(terminal::Terminals::default())
+        .manage(types::Service::default())
         .invoke_handler(tauri::generate_handler![
+            files::initial_project,
             files::read_dir,
             files::read_file,
             files::read_bytes,
@@ -20,6 +23,8 @@ fn main() {
             terminal::pty_write,
             terminal::pty_resize,
             terminal::pty_kill,
+            types::types_start,
+            types::types_send,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Brisa");

@@ -11,6 +11,8 @@ The UI is web-based (Tauri), so the editor is a web component. Three options:
 | Mobile (iPhone later) | Works well on touch | Poor on mobile | Depends |
 | Customization | Very high (extensions API) | Medium | Full |
 
+Chosen: CodeMirror 6. Types now come from our TypeScript service, not an LSP ([types.md](types.md)).
+
 ## Recommendation: CodeMirror 6
 
 - **Deno needs a real LSP anyway.** Monaco's built-in TS worker does not understand Deno (`jsr:`, `npm:` specifiers, Deno globals). Once we run `deno lsp` and the TS language server, Monaco's main advantage disappears.

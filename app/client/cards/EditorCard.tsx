@@ -3,9 +3,10 @@ import type { IDockviewPanelProps } from "dockview-react";
 import { useEffect, useRef, useState } from "react";
 import { readBytes, readFile, writeFile } from "../backend";
 import { createEditor } from "../editor/setup";
+import { closeTypes } from "../editor/typescript";
 import { baseName, useProject } from "../project";
 
-type Params = { path: string; cursor?: number };
+type Params = { path: string; cursor?: number; goto?: { line: number; column: number } };
 
 const IMAGES: Record<string, string> = {
   png: "image/png",
@@ -38,7 +39,7 @@ function ImageView({ path, type }: { path: string; type: string }) {
  * A file changed on disk is reloaded if untouched here, and never overwritten without asking.
  */
 function TextEditor({ api, params }: IDockviewPanelProps<Params>) {
-  const { setCursor, persist } = useProject();
+  const { setCursor, setEnvironment, persist, openFile } = useProject();
   const host = useRef<HTMLDivElement>(null);
   const [error, setError] = useState("");
 
@@ -93,6 +94,8 @@ function TextEditor({ api, params }: IDockviewPanelProps<Params>) {
           timer = window.setTimeout(save, 1500);
         },
         onBlur: () => save(),
+        onNavigate: ({ path: target, line, column }) => openFile(target, { line, column }),
+        onEnvironment: (env) => setEnvironment(path, env),
         onCursor: (line, column, offset) => {
           setCursor(`${line}:${column}`);
           api.updateParameters({ path, cursor: offset });
@@ -112,11 +115,16 @@ function TextEditor({ api, params }: IDockviewPanelProps<Params>) {
       window.addEventListener("blur", onBlur);
       const active = api.onDidActiveChange((e) => e.isActive && editor.focus());
       if (api.isActive) editor.focus();
+      // Go to definition: a position to jump to, on open or on an already open file.
+      if (params.goto) editor.goTo(params.goto.line, params.goto.column);
+      const jump = api.onDidParametersChange((p: Partial<Params>) => p.goto && editor.goTo(p.goto.line, p.goto.column));
 
       cleanup = () => {
         window.removeEventListener("brisa:fs", reload);
         window.removeEventListener("blur", onBlur);
         active.dispose();
+        jump.dispose();
+        closeTypes(path);
         save();
         editor.destroy();
       };

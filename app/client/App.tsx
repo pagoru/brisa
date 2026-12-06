@@ -4,8 +4,13 @@ import { Workspace } from "./Workspace";
 
 const LAST = "brisa.lastProject";
 
-export function App() {
-  const [root, setRoot] = useState(() => localStorage.getItem(LAST));
+/** `folder` comes from the command line and wins over the last project. */
+export function App({ folder: initial }: { folder: string | null }) {
+  const [root, setRoot] = useState(() => initial ?? localStorage.getItem(LAST));
+
+  useEffect(() => {
+    if (initial) localStorage.setItem(LAST, initial);
+  }, [initial]);
 
   const openProject = useCallback(async () => {
     const folder = await open({ directory: true, title: "Open Project" });

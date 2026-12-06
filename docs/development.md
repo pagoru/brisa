@@ -4,6 +4,16 @@
 
 Rust 1.92 or newer, Deno 2, Xcode command line tools.
 
+## Install (macOS)
+
+```sh
+deno task install-app
+```
+
+Builds a release `Brisa.app` into `~/Applications` and puts a `brisa` command in `~/.local/bin`. Run it again to update. `brisa` opens the last project, `brisa .` or `brisa <folder>` opens a folder in a new window.
+
+Use the installed app to work on Brisa itself: the dev build restarts when you edit its own sources.
+
 ## Run
 
 ```sh
@@ -21,6 +31,7 @@ The first Rust build takes a few minutes. UI changes reload live; Rust changes r
 | --- | --- |
 | `app/core/src/files.rs` | Folder listing, read/write, file watcher, workspace state |
 | `app/core/src/terminal.rs` | Terminal sessions (`portable-pty`) |
+| `app/core/types/` | TypeScript service, see [plan/types.md](plan/types.md) |
 | `app/client/Workspace.tsx` | Toolbar, cards, status bar, card shortcuts |
 | `app/client/project.ts` | Where new cards open |
 | `app/client/cards/` | Project tree, editor, terminal |
@@ -48,11 +59,12 @@ The first Rust build takes a few minutes. UI changes reload live; Rust changes r
 | Option+Shift+Up/Down | Move line |
 | Ctrl+G | Select next occurrence |
 | Cmd+L | Go to line |
+| Cmd+B or Cmd+click | Go to definition |
 | Cmd+F / Cmd+R | Find and replace panel |
 
 ## Known gaps
 
 - No creating, renaming or deleting files from the tree (use the terminal).
-- No pinned toolchain, language server, git UI or preview yet. See [plan/roadmap.md](plan/roadmap.md).
+- No pinned toolchain, git UI or preview yet. See [plan/roadmap.md](plan/roadmap.md).
 - Quitting within a second or two of typing can lose those last keystrokes.
 - Linux and Windows are untested.

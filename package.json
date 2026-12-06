@@ -5,13 +5,16 @@
   "type": "module",
   "scripts": {
     "dev": "vite --config app/client/vite.config.ts",
-    "build": "tsc -p app/client && vite build --config app/client/vite.config.ts",
-    "tauri": "tauri"
+    "build": "tsc && vite build --config app/client/vite.config.ts",
+    "tauri": "tauri",
+    "install-app": "sh app/install-mac.sh"
   },
   "dependencies": {
+    "@codemirror/autocomplete": "^6",
     "@codemirror/commands": "^6",
     "@codemirror/language": "^6",
     "@codemirror/language-data": "^6.5",
+    "@codemirror/lint": "^6",
     "@codemirror/search": "^6",
     "@codemirror/state": "^6",
     "@codemirror/view": "^6",

@@ -1,0 +1,4 @@
+{
+  // Marks this folder as Deno code, so Brisa types it with Deno and not with the web app.
+  "compilerOptions": {}
+}
