@@ -1,6 +1,9 @@
 //! The working tree: what changed, and committing a selection of it.
 
-use super::run::{blocking, change, git, read};
+use super::{
+    diff,
+    run::{blocking, change_in, git, read},
+};
 use std::path::Path;
 
 #[derive(serde::Serialize, Debug, PartialEq)]
@@ -16,7 +19,7 @@ pub struct Change {
 #[derive(serde::Serialize, Default)]
 pub struct Overview {
     /// The repository's top folder.
-    top: String,
+    pub top: String,
     /// Empty when HEAD is detached.
     pub branch: String,
     /// Empty before the first commit.
@@ -129,9 +132,23 @@ pub async fn git_overview(root: String) -> Option<Overview> {
     overview(&root)
 }
 
-/// Commits the files named, as they are on disk, and leaves everything else alone. During a
-/// merge (or another unfinished operation) git commits the whole index as well.
-pub fn commit(root: &str, paths: &[String], message: &str, amend: bool) -> Result<(), String> {
+/// Some hunks of one file.
+#[derive(serde::Deserialize)]
+pub struct Part {
+    pub path: String,
+    pub hunks: Vec<String>,
+}
+
+/// Commits the files named, as they are on disk, plus the chosen hunks of the `parts`, and
+/// leaves everything else alone. During a merge (or another unfinished operation) git commits
+/// the whole index as well.
+pub fn commit(
+    root: &str,
+    paths: &[String],
+    parts: &[Part],
+    message: &str,
+    amend: bool,
+) -> Result<(), String> {
     if message.trim().is_empty() {
         return Err("Write a commit message".into());
     }
@@ -141,13 +158,6 @@ pub fn commit(root: &str, paths: &[String], message: &str, amend: bool) -> Resul
     }
     // Paths are relative to the top folder, and taken literally (no wildcards).
     let top = found.top.as_str();
-    let run = |args: &[&str], paths: &[&str], input: Option<&str>| {
-        let mut all = vec!["--literal-pathspecs"];
-        all.extend(args);
-        all.push("--");
-        all.extend(paths);
-        change(top, &all, input)
-    };
     let mut wanted: Vec<&str> = Vec::new();
     let mut add: Vec<&str> = Vec::new();
     for change in found.changes.iter().filter(|c| paths.contains(&c.path)) {
@@ -161,13 +171,15 @@ pub fn commit(root: &str, paths: &[String], message: &str, amend: bool) -> Resul
     if wanted.len() < paths.len() {
         return Err("The changes moved on. Check the selection and commit again.".into());
     }
-    if !add.is_empty() {
-        run(&["add"], &add, None)?;
-    }
-
     let mut args = vec!["commit", "--file=-"];
     if amend {
         args.push("--amend");
+    }
+    if !parts.is_empty() {
+        return commit_parts(&found, &wanted, parts, &args, message);
+    }
+    if !add.is_empty() {
+        run(top, &["add"], &add, None, None)?;
     }
     if found.operation.is_none() {
         if wanted.is_empty() && !amend {
@@ -177,17 +189,116 @@ pub fn commit(root: &str, paths: &[String], message: &str, amend: bool) -> Resul
     } else {
         wanted.clear();
     }
-    run(&args, &wanted, Some(message)).map(|_| ())
+    run(top, &args, &wanted, Some(message.as_bytes()), None)
+}
+
+/// A git command followed by `--` and paths, which are never read as wildcards.
+fn run(
+    top: &str,
+    args: &[&str],
+    paths: &[&str],
+    input: Option<&[u8]>,
+    index: Option<&Path>,
+) -> Result<(), String> {
+    let mut all = vec!["--literal-pathspecs"];
+    all.extend(args);
+    all.push("--");
+    all.extend(paths);
+    change_in(top, &all, input, index).map(|_| ())
+}
+
+/// A commit built in a scratch index: the last commit, plus the whole files, plus the chosen
+/// hunks. The working tree is never touched.
+fn commit_parts(
+    found: &Overview,
+    whole: &[&str],
+    parts: &[Part],
+    args: &[&str],
+    message: &str,
+) -> Result<(), String> {
+    let top = found.top.as_str();
+    if found.operation.is_some() || found.head.is_empty() {
+        return Err("Commit whole files here".into());
+    }
+
+    // Build every patch before changing anything.
+    let mut patches = Vec::new();
+    for part in parts {
+        let moved = || {
+            format!(
+                "{} changed since you chose its parts. Click it to review.",
+                part.path
+            )
+        };
+        let change = found
+            .changes
+            .iter()
+            .find(|c| c.path == part.path && c.kind == "modified")
+            .ok_or_else(moved)?;
+        let bytes = diff::working(top, change)?;
+        let split = diff::split(&bytes);
+        let mut patch = split.header.to_vec();
+        let mut count = 0;
+        for (key, hunk) in &split.hunks {
+            if part.hunks.contains(key) {
+                patch.extend_from_slice(hunk);
+                count += 1;
+            }
+        }
+        if count == 0 || count != part.hunks.len() {
+            return Err(moved());
+        }
+        patches.push(patch);
+    }
+
+    let git_dir = read(top, &["rev-parse", "--git-dir"])?;
+    let index = Path::new(top)
+        .join(git_dir.trim_end())
+        .join("brisa-commit-index");
+    let result = (|| {
+        change_in(top, &["read-tree", "HEAD"], None, Some(&index))?;
+        if !whole.is_empty() {
+            // `--all` records deletions; a path that is nowhere any more is skipped.
+            let present: Vec<&str> = whole
+                .iter()
+                .copied()
+                .filter(|p| {
+                    Path::new(top).join(p).symlink_metadata().is_ok()
+                        || git(top, &["cat-file", "-e", &format!("HEAD:{p}")]).is_some()
+                })
+                .collect();
+            run(
+                top,
+                &["add", "--all", "--force"],
+                &present,
+                None,
+                Some(&index),
+            )?;
+        }
+        for patch in &patches {
+            let apply = ["apply", "--cached", "--whitespace=nowarn", "-"];
+            change_in(top, &apply, Some(patch), Some(&index))?;
+        }
+        change_in(top, args, Some(message.as_bytes()), Some(&index))
+    })();
+    let _ = std::fs::remove_file(&index);
+    result?;
+
+    // Point the real index at what was just committed; the files on disk keep the rest.
+    let mut paths = whole.to_vec();
+    paths.extend(parts.iter().map(|p| p.path.as_str()));
+    run(top, &["reset", "--quiet", "HEAD"], &paths, None, None)
 }
 
 #[tauri::command]
 pub async fn git_commit(
     root: String,
     paths: Vec<String>,
+    parts: Vec<Part>,
     message: String,
     amend: bool,
 ) -> Result<(), String> {
-    blocking(move || commit(&root, &paths, &message, amend)).await
+    blocking(move || commit(&root, &paths, &parts, &message, amend)).await
 }
 
 #[derive(serde::Serialize)]

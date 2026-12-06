@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import * as git from "./api";
 import { Branches } from "./Branches";
 import { branchMenu, newBranch } from "./branchActions";
+import { Details } from "./Details";
 import { layoutGraph, type GraphRow, type Line } from "./graph";
 import { ContextMenu, NameDialog, type MenuAt, type MenuItem, type Question } from "./popups";
 import { useGitData } from "./repo";
@@ -103,6 +104,7 @@ export function Log({ root, active, current }: { root: string; active: boolean; 
           )}
           {log.data?.length === 0 && <div className="center">No commits yet</div>}
         </div>
+        {commits.some((c) => c.hash === selected) && <Details root={root} hash={selected} active={active} />}
       </div>
       {menu && <ContextMenu at={menu} onClose={() => setMenu(undefined)} />}
       {question && <NameDialog question={question} onClose={() => setQuestion(undefined)} />}

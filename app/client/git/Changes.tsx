@@ -1,9 +1,9 @@
 import { ask } from "@tauri-apps/plugin-dialog";
 import { useEffect, useRef, useState } from "react";
-import { fileIcon } from "../icons";
-import { baseName } from "../project";
 import * as git from "./api";
-import { attempt } from "./repo";
+import { DiffView, type Selection } from "./DiffView";
+import { FileRow } from "./FileRow";
+import { attempt, useGitData } from "./repo";
 
 type Props = {
   root: string;
@@ -11,15 +11,19 @@ type Props = {
   onOpen: (path: string) => void;
   /** Changes when the message box should take the focus. */
   focus?: number;
+  /** False while hidden: no diffs are read. */
+  active: boolean;
 };
 
-/** Changed files with checkboxes, and a message: only what is checked gets committed. */
-export function Changes({ root, repo, onOpen, focus }: Props) {
+/** Changed files and their lines with checkboxes: only what is checked gets committed. */
+export function Changes({ root, repo, onOpen, focus, active }: Props) {
   // The message survives closing the card or the app.
   const key = `brisa.commit:${root}`;
   const [message, setMessage] = useState(() => localStorage.getItem(key) ?? "");
   /** Files whose checkbox differs from the default: tracked files in, new files out. */
   const [flipped, setFlipped] = useState(() => new Set<string>());
+  /** Modified files of which only some hunks are checked. */
+  const [partial, setPartial] = useState(() => new Map<string, Set<string>>());
   const [amend, setAmend] = useState(false);
   const [busy, setBusy] = useState(false);
   const [selected, setSelected] = useState("");
@@ -31,10 +35,21 @@ export function Changes({ root, repo, onOpen, focus }: Props) {
   }, [focus]);
 
   const merging = repo.operation !== null;
-  const checked = (c: git.Change) => (c.kind !== "untracked") !== flipped.has(c.path);
+  const some = (c: git.Change) => c.kind === "modified" && partial.has(c.path);
+  const checked = (c: git.Change) => !some(c) && (c.kind !== "untracked") !== flipped.has(c.path);
   const chosen = repo.changes.filter(checked);
+  const parts = repo.changes.filter(some).map((c) => ({ path: c.path, hunks: [...partial.get(c.path)!] }));
+  const count = chosen.length + parts.length;
   const conflicts = repo.changes.some((c) => c.kind === "conflict");
-  const set = (files: git.Change[], on: boolean) =>
+  const setParts = (path: string, hunks?: Set<string>) =>
+    setPartial((before) => {
+      const next = new Map(before);
+      if (hunks) next.set(path, hunks);
+      else next.delete(path);
+      return next;
+    });
+  const set = (files: git.Change[], on: boolean) => {
+    files.forEach((c) => partial.has(c.path) && setParts(c.path));
     setFlipped((before) => {
       const next = new Set(before);
       for (const c of files) {
@@ -43,8 +58,42 @@ export function Changes({ root, repo, onOpen, focus }: Props) {
       }
       return next;
     });
+  };
 
-  const ready = !busy && !conflicts && message.trim() !== "" && (chosen.length > 0 || amend || merging);
+  const file = repo.changes.find((c) => c.path === selected) ?? repo.changes[0];
+  const loaded = useGitData(
+    root,
+    active && !!file,
+    async () => ({ path: file!.path, diff: await git.workingDiff(root, file!.path) }),
+    [file?.path, file?.kind],
+  );
+  const diff = file && loaded.data?.path === file.path ? loaded.data.diff : undefined;
+
+  // Hunks that were edited since they were checked are dropped from the selection.
+  useEffect(() => {
+    const kept = file && partial.get(file.path);
+    if (!kept || !diff) return;
+    const still = diff.hunks.filter((h) => kept.has(h.key)).map((h) => h.key);
+    if (still.length === kept.size) return;
+    if (still.length) setParts(file.path, new Set(still));
+    else set([file], false);
+  }, [diff]);
+
+  const selection: Selection | undefined = file?.kind === "modified" && !merging && repo.head && diff
+    ? {
+      has: (key) => (partial.get(file.path)?.has(key) ?? checked(file)),
+      set: (key, on) => {
+        const all = diff.hunks.map((h) => h.key);
+        const next = new Set(partial.get(file.path) ?? (checked(file) ? all : []));
+        if (on) next.add(key);
+        else next.delete(key);
+        if (next.size === 0 || next.size === all.length) set([file], next.size > 0);
+        else setParts(file.path, next);
+      },
+    }
+    : undefined;
+
+  const ready = !busy && !conflicts && message.trim() !== "" && (count > 0 || amend || merging);
 
   const toggleAmend = async (on: boolean) => {
     setAmend(on);
@@ -64,10 +113,11 @@ export function Changes({ root, repo, onOpen, focus }: Props) {
     }
     setBusy(true);
     const done = await attempt(root, "Commit failed", async () => {
-      await git.commit(root, chosen.map((c) => c.path), message, amend);
+      await git.commit(root, chosen.map((c) => c.path), parts, message, amend);
       setMessage("");
       setAmend(false);
       setFlipped(new Set());
+      setPartial(new Map());
     });
     setBusy(false);
     if (done) box.current?.focus();
@@ -81,72 +131,69 @@ export function Changes({ root, repo, onOpen, focus }: Props) {
 
   return (
     <div className="git-changes">
-      {repo.operation && (
-        <div className="git-note">
-          A {repo.operation} is in progress. {conflicts
-            ? "Fix the conflicted files, then run git add on them in a terminal."
-            : "Committing includes everything it staged."}
-        </div>
-      )}
-      <div className="tree">
-        {groups.map((group) => (
-          <section key={group.title}>
-            <label className="row hint">
-              <Check
-                on={group.files.every(checked)}
-                some={group.files.some(checked)}
-                disabled={group.title === "Conflicts"}
-                onChange={(on) => set(group.files, on)}
-              />
-              {group.title} ({group.files.length})
-            </label>
-            {group.files.map((change) => (
-              <div
-                key={change.path}
-                className={[
-                  "row",
-                  change.kind === "renamed" ? "modified" : change.kind,
-                  change.path === selected && "selected",
-                ].filter(Boolean).join(" ")}
-                title={change.old ? `${change.old} → ${change.path}` : change.path}
-                onClick={() => setSelected(change.path)}
-                onDoubleClick={() => change.kind !== "deleted" && onOpen(`${repo.top}/${change.path}`)}
-              >
+      <div className="git-commit-side">
+        {repo.operation && (
+          <div className="git-note">
+            A {repo.operation} is in progress. {conflicts
+              ? "Fix the conflicted files, then run git add on them in a terminal."
+              : "Committing includes everything it staged."}
+          </div>
+        )}
+        <div className="tree">
+          {groups.map((group) => (
+            <section key={group.title}>
+              <label className="row hint">
                 <Check
-                  on={checked(change)}
-                  disabled={change.kind === "conflict"}
-                  onChange={(on) => set([change], on)}
+                  on={group.files.every(checked)}
+                  some={group.files.some((c) => checked(c) || some(c))}
+                  disabled={group.title === "Conflicts"}
+                  onChange={(on) => set(group.files, on)}
                 />
-                {fileIcon(baseName(change.path))}
-                <span className="name">{baseName(change.path)}</span>
-                <span className="hint">{change.path.slice(0, -baseName(change.path).length - 1)}</span>
-              </div>
-            ))}
-          </section>
-        ))}
-        {repo.changes.length === 0 && <div className="center">Nothing to commit</div>}
-      </div>
-      <div className="git-message">
-        <textarea
-          ref={box}
-          value={message}
-          placeholder="Commit message"
-          onChange={(e) => setMessage(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && e.metaKey) commit();
-          }}
-        />
-        <div className="git-bar">
-          <label title="Replace the last commit">
-            <input type="checkbox" checked={amend} disabled={!repo.head} onChange={(e) => toggleAmend(e.target.checked)} />
-            Amend
-          </label>
-          <span className="hint">{chosen.length} {chosen.length === 1 ? "file" : "files"} selected</span>
-          <button className="primary" disabled={!ready} title="⌘Enter" onClick={commit}>
-            {busy ? "Committing…" : amend ? "Amend Commit" : "Commit"}
-          </button>
+                {group.title} ({group.files.length})
+              </label>
+              {group.files.map((change) => (
+                <FileRow
+                  key={change.path}
+                  change={change}
+                  selected={change.path === file?.path}
+                  onSelect={() => setSelected(change.path)}
+                  onOpen={() => onOpen(`${repo.top}/${change.path}`)}
+                >
+                  <Check
+                    on={checked(change)}
+                    some={some(change)}
+                    disabled={change.kind === "conflict"}
+                    onChange={(on) => set([change], on)}
+                  />
+                </FileRow>
+              ))}
+            </section>
+          ))}
+          {repo.changes.length === 0 && <div className="center">Nothing to commit</div>}
+        </div>
+        <div className="git-message">
+          <textarea
+            ref={box}
+            value={message}
+            placeholder="Commit message"
+            onChange={(e) => setMessage(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && e.metaKey) commit();
+            }}
+          />
+          <div className="git-bar">
+            <label title="Replace the last commit">
+              <input type="checkbox" checked={amend} disabled={!repo.head} onChange={(e) => toggleAmend(e.target.checked)} />
+              Amend
+            </label>
+            <span className="hint">{count} {count === 1 ? "file" : "files"} selected</span>
+            <button className="primary" disabled={!ready} title="⌘Enter" onClick={commit}>
+              {busy ? "Committing…" : amend ? "Amend Commit" : "Commit"}
+            </button>
+          </div>
         </div>
       </div>
+      {file && <DiffView title={file.path} diff={diff} selection={selection} />}
     </div>
   );
 }

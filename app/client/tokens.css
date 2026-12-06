@@ -45,6 +45,8 @@
   --vcs-untracked: #d1675a;
   --vcs-ignored: #848504;
   --excluded: #c4781a1f;
+  --diff-added: #62975533;
+  --diff-removed: #d1675a2e;
 
   --icon-gray: #a9acb3;
   --icon-folder: #a9acb3;

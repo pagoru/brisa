@@ -39,8 +39,25 @@ export const overview = (root: string) => invoke<Overview | null>("git_overview"
 export const refs = (root: string) => invoke<Ref[]>("git_refs", { root });
 export const log = (root: string, limit: number, from: string | null) =>
   invoke<Commit[]>("git_log", { root, limit, from });
-export const commit = (root: string, paths: string[], message: string, amend: boolean) =>
-  invoke<void>("git_commit", { root, paths, message, amend });
+export type Part = { path: string; hunks: string[] };
+export type Hunk = { key: string; old_start: number; new_start: number; lines: string[] };
+export type Diff = { binary: boolean; truncated: boolean; hunks: Hunk[] };
+export type Details = {
+  hash: string;
+  parents: string[];
+  author: string;
+  email: string;
+  time: number;
+  committer: string;
+  message: string;
+  files: Change[];
+};
+export const commit = (root: string, paths: string[], parts: Part[], message: string, amend: boolean) =>
+  invoke<void>("git_commit", { root, paths, parts, message, amend });
+export const workingDiff = (root: string, path: string) => invoke<Diff>("git_working_diff", { root, path });
+export const commitDetails = (root: string, hash: string) => invoke<Details>("git_commit_details", { root, hash });
+export const commitDiff = (root: string, hash: string, path: string, old: string | null) =>
+  invoke<Diff>("git_commit_diff", { root, hash, path, old });
 export const lastCommit = (root: string) => invoke<{ message: string; pushed: boolean }>("git_last_commit", { root });
 export const createBranch = (root: string, branch: string, start: string, checkout: boolean) =>
   invoke<void>("git_create_branch", { root, branch, start, checkout });
