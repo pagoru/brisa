@@ -1,18 +1,32 @@
 /** Every setting with its control, by category, with search. Changes apply as you make them. */
 import { message } from "@tauri-apps/plugin-dialog";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { baseName, useProject } from "../project";
+import { SyncPanel } from "../sync/SyncPanel";
 import { Control } from "./controls";
 import { EditorPreview, TerminalPreview } from "./Preview";
 import { categories, definition, keys, type Key } from "./schema";
-import { settingsFile, update, useSettings, type State } from "./store";
+import { setLocal, settingsFile, update, useSettings, type State } from "./store";
 import "./settings.css";
 
 const matches = (key: Key, words: string[]) => {
-  const { label, description } = definition(key);
-  const text = `${key} ${label} ${description}`.toLowerCase();
+  const { label, description, group } = definition(key);
+  const text = `${key} ${group ?? ""} ${label} ${description}`.toLowerCase();
   return words.every((word) => text.includes(word));
 };
+
+/** Keys by their subheading, in schema order; "" is for the ones without. */
+const subgroups = (names: Key[]) => {
+  const groups = new Map<string, Key[]>();
+  for (const key of names) {
+    const title = definition(key).group ?? "";
+    groups.set(title, [...(groups.get(title) ?? []), key]);
+  }
+  return [...groups];
+};
+
+/** The Sync page is not a list of settings; these words find it in search. */
+const SYNC = "sync settings repository github git computers conflict";
 
 export function SettingsCard() {
   const state = useSettings();
@@ -24,6 +38,7 @@ export function SettingsCard() {
   const searching = words.length > 0;
   const found = (id: string) => keys.filter((key) => key.startsWith(`${id}.`) && (!searching || matches(key, words)));
   const shown = categories.filter(({ id }) => (searching ? found(id).length > 0 : id === category));
+  const sync = searching ? words.every((word) => SYNC.includes(word)) : category === "sync";
 
   const openJson = () => void settingsFile().then(openFile, (e) => message(String(e), { kind: "error" }));
 
@@ -55,6 +70,16 @@ export function SettingsCard() {
               {searching && <span className="count">{found(id).length || ""}</span>}
             </button>
           ))}
+          <button
+            className={!searching && category === "sync" ? "current" : ""}
+            disabled={searching && !sync}
+            onClick={() => {
+              setQuery("");
+              setCategory("sync");
+            }}
+          >
+            Sync
+          </button>
         </div>
         <button className="json" title={state.path} onClick={openJson}>
           Open settings.json
@@ -64,17 +89,28 @@ export function SettingsCard() {
       <div className="page">
         <div className="column">
           <Problems state={state} openJson={openJson} />
-          {shown.length === 0 && <div className="none">No settings match “{query}”</div>}
+          {shown.length === 0 && !sync && <div className="none">No settings match “{query}”</div>}
           {shown.map(({ id, label }) => (
             <section key={id}>
               <h2>{label}</h2>
               {!searching && id === "editor" && <EditorPreview values={state.values} />}
               {!searching && id === "terminal" && <TerminalPreview values={state.values} />}
-              <div className="group">
-                {found(id).map((key) => <Row key={key} name={key} state={state} />)}
-              </div>
+              {subgroups(found(id)).map(([title, names]) => (
+                <Fragment key={title}>
+                  {title && <h3>{title}</h3>}
+                  <div className="group">
+                    {names.map((key) => <Row key={key} name={key} state={state} />)}
+                  </div>
+                </Fragment>
+              ))}
             </section>
           ))}
+          {sync && (
+            <section>
+              <h2>Sync</h2>
+              <SyncPanel />
+            </section>
+          )}
         </div>
       </div>
     </div>
@@ -84,7 +120,9 @@ export function SettingsCard() {
 function Row({ name, state }: { name: Key; state: State }) {
   const it = definition(name);
   const overridden = name in state.project;
-  const modified = name in state.user;
+  const local = name in state.local;
+  const modified = local || name in state.user;
+  const broken = local ? state.localBroken : state.broken;
   const value = state.values[name];
   const wide = it.label === "Theme";
   return (
@@ -95,13 +133,26 @@ function Row({ name, state }: { name: Key; state: State }) {
           {modified && (
             <button
               className="reset"
-              title={`Reset to default (${String(it.default) || "Monaco"})`}
-              disabled={state.broken}
+              title={local ? "Reset this computer’s value" : `Reset to default (${String(it.default) || "Monaco"})`}
+              disabled={broken}
               onClick={() => update(name, undefined)}
             >
               ↺ Reset
             </button>
           )}
+          <button
+            className="here"
+            aria-pressed={local}
+            title={
+              local
+                ? "Saved in settings.local.json. Click to follow settings.json again."
+                : "Keep a separate value on this computer, in settings.local.json"
+            }
+            disabled={state.localBroken}
+            onClick={() => setLocal(name, !local)}
+          >
+            {local ? "✓ " : ""}Only this computer
+          </button>
         </div>
         <p>{it.description}</p>
         <code>{name}</code>
@@ -109,10 +160,10 @@ function Row({ name, state }: { name: Key; state: State }) {
       </div>
       <Control
         // A reset or a hand edit starts the control afresh.
-        key={modified ? "set" : "default"}
+        key={local ? "local" : modified ? "set" : "default"}
         definition={it}
         value={value}
-        disabled={overridden || state.broken}
+        disabled={overridden || broken}
         onChange={(next) => update(name, next as never)}
       />
     </div>
@@ -123,6 +174,11 @@ function Problems({ state, openJson }: { state: State; openJson: () => void }) {
   const { openFile, root } = useProject();
   const files = [
     { name: "settings.json", problems: state.problems, open: openJson },
+    {
+      name: "settings.local.json",
+      problems: state.localProblems,
+      open: () => void settingsFile("local").then(openFile, (e) => message(String(e), { kind: "error" })),
+    },
     { name: `${baseName(root)}/brisa.json`, problems: state.projectProblems, open: () => openFile(`${root}/brisa.json`) },
   ].filter((file) => file.problems.length > 0);
   if (files.length === 0 && !state.error) return null;
@@ -140,7 +196,9 @@ function Problems({ state, openJson }: { state: State; openJson: () => void }) {
           <button onClick={open}>Open the file</button>
         </div>
       ))}
-      {state.broken && <p>The controls are off until settings.json is valid again, so your file is not overwritten.</p>}
+      {(state.broken || state.localBroken) && (
+        <p>Controls that write to a file that is not valid JSON are off, so it is not overwritten.</p>
+      )}
     </div>
   );
 }

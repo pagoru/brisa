@@ -11,5 +11,5 @@
     "types": ["vite/client"]
   },
   "include": ["app/client"],
-  "exclude": ["app/client/vite.config.ts"]
+  "exclude": ["app/client/vite.config.ts", "app/client/**/*.test.ts"]
 }

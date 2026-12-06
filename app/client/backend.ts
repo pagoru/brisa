@@ -1,5 +1,6 @@
 /** Typed wrappers for the Rust commands in app/core. */
 import { Channel, invoke } from "@tauri-apps/api/core";
+import type { Fetched } from "./sync/merge";
 
 export type Entry = { name: string; path: string; dir: boolean };
 
@@ -25,10 +26,19 @@ export const watch = (root: string) => invoke<void>("watch", { root });
 export const unwatch = (root: string) => invoke<void>("unwatch", { root });
 
 export type SettingsFile = { path: string; text: string | null };
-export const readSettings = () => invoke<SettingsFile>("settings_read");
-export const writeSettings = (text: string) => invoke<void>("settings_write", { text });
+export const readSettings = () => invoke<{ user: SettingsFile; local: SettingsFile }>("settings_read");
+export const writeSettings = (text: string, local: boolean) => invoke<void>("settings_write", { text, local });
 export const writeSettingsSchema = (text: string) => invoke<void>("settings_write_schema", { text });
 export const watchSettings = () => invoke<void>("settings_watch");
+
+export const syncConfigRead = () => invoke<string | null>("sync_config_read");
+export const syncConfigWrite = (text: string) => invoke<void>("sync_config_write", { text });
+export const syncFetch = (address: string) => invoke<Fetched>("sync_fetch", { address });
+export const syncApply = (expected: string | null, merged: string, head: string | null) =>
+  invoke<boolean>("sync_apply", { expected, merged, head });
+export const syncVisibility = (address: string) => invoke<string | null>("sync_visibility", { address });
+export const syncCreateRepository = () =>
+  invoke<{ address: string; visibility: string }>("sync_create_repository");
 
 export type Manifest = { dir: string; name: string; content: string };
 export const findManifests = (root: string) => invoke<Manifest[]>("find_manifests", { root });

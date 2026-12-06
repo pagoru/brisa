@@ -14,15 +14,18 @@ Preferences of the person using Brisa, for every project. Open the Settings card
 }
 ```
 
+To share these between computers, see [sync/](sync/README.md).
+
 ## Precedence
 
 Later wins:
 
 1. Defaults.
 2. The user's `settings.json`.
-3. The `settings` object in the project's [`brisa.json`](plan/project-config.md), with the same keys. The card shows these as set by the project.
+3. `settings.local.json` beside it: this computer only, same keys. "Only this computer" on an option in the card adds or removes it there.
+4. The `settings` object in the project's [`brisa.json`](plan/project-config.md), with the same keys. The card shows these as set by the project.
 
-`brisa.json` stays the project's own, committed file; `settings.json` is never part of a project. Zoom is a separate step on top of `editor.fontSize`.
+`brisa.json` stays the project's own, committed file; the two user files are never part of a project. Zoom is a separate step on top of `editor.fontSize`.
 
 ## Mistakes
 
@@ -33,8 +36,11 @@ An unknown name or a wrong value is ignored and reported with its line, in the c
 | Key | Values (default first) |
 | --- | --- |
 | `appearance.theme` | `darcula`, `dark`, `light` |
-| `appearance.projectGlow` | `true` |
 | `appearance.cornerRadius` | `8` (0 to 14) |
+| `appearance.projectGlow` | `true` |
+| `appearance.glowIntensity` | `60` % (10 to 100) |
+| `appearance.glowMotion` | `normal`, `off`, `slow`, `fast` |
+| `appearance.glowColors` | `4` (1 to 4) |
 | `editor.fontFamily` | `""` (Monaco) |
 | `editor.fontSize` | `13` (8 to 32) |
 | `editor.lineHeight` | `1.5` (1 to 2.5) |
@@ -55,6 +61,8 @@ An unknown name or a wrong value is ignored and reported with its line, in the c
 | `terminal.cursorBlink` | `false` |
 | `terminal.scrollback` | `10000` (100 to 100000) |
 | `git.fileColors` | `true` |
+| `update.auto` | `true` |
+| `update.channel` | `"canary"` |
 
 With `off`, unsaved text is kept by the app and returns when the file reopens.
 

@@ -14,6 +14,7 @@ Start here. Every doc in the project lives under `/docs` and is linked from an i
 | [shortcuts.md](shortcuts.md) | Keyboard shortcuts |
 | [temp-projects.md](temp-projects.md) | Throwaway projects: New Temp Project, Save as Project |
 | [settings.md](settings.md) | User settings, `settings.json`, precedence |
+| [sync/](sync/README.md) | Settings sync between computers |
 | [docs-guidelines.md](docs-guidelines.md) | Rules for writing and organizing docs |
 | [vision/](vision/README.md) | Goals, features, look and feel, platforms |
 | [plan/](plan/README.md) | Decisions, open questions, stack, editor, project config, git, roadmap, names |

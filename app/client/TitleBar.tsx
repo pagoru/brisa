@@ -11,6 +11,7 @@ import { baseName, defaultLayout, newTerminal, openEditor, shortPath, showFiles,
 import { forget, togglePin, type Recent } from "./recent";
 import { searchFiles } from "./search";
 import { settingsFile, useSettings } from "./settings/store";
+import { useSync } from "./sync/store";
 import { useTasks, type Task } from "./tasks";
 import { isTemp } from "./temp";
 
@@ -61,8 +62,9 @@ export function TitleBar({ root, shown, recent, dock, file, info, error, ...prop
     readDir(root).then((entries) => setHasConfig(entries.some((e) => e.name === "brisa.json")), () => {});
   }, [open, root]);
 
-  const { problems, projectProblems, error: settingsError } = useSettings();
-  const mistakes = problems.length + projectProblems.length + (settingsError ? 1 : 0);
+  const { problems, localProblems, projectProblems, error: settingsError } = useSettings();
+  const mistakes = problems.length + localProblems.length + projectProblems.length + (settingsError ? 1 : 0);
+  const syncFailed = useSync().status.kind === "attention";
 
   const run = () => {
     if (tasks.selected && dock.current) newTerminal(dock.current, tasks.selected);
@@ -250,7 +252,13 @@ export function TitleBar({ root, shown, recent, dock, file, info, error, ...prop
       </Dropdown>
       <Dropdown
         {...toggle("settings")}
-        title={mistakes ? "Settings (there are problems in the settings files)" : "Settings (⌘,)"}
+        title={
+          mistakes
+            ? "Settings (there are problems in the settings files)"
+            : syncFailed
+              ? "Settings (sync needs attention)"
+              : "Settings (⌘,)"
+        }
         align="right"
         items={[
           { label: "Settings", hint: "⌘,", run: () => dock.current && showSettings(dock.current) },
@@ -265,7 +273,7 @@ export function TitleBar({ root, shown, recent, dock, file, info, error, ...prop
         ]}
       >
         {icons.settings}
-        {mistakes > 0 && <span className="dot" />}
+        {(mistakes > 0 || syncFailed) && <span className="dot" />}
       </Dropdown>
 
       {!mac && <WindowControls />}

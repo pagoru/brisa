@@ -1,4 +1,5 @@
-//! The user's `settings.json`, shared by every project and window. The UI parses and validates it.
+//! The user's `settings.json` and this computer's `settings.local.json`, shared by every project and
+//! window. The UI parses and validates them.
 use notify::{RecommendedWatcher, RecursiveMode, Watcher as _};
 use std::{ffi::OsStr, fs, path::PathBuf, sync::Mutex};
 use tauri::{AppHandle, Emitter, State};
@@ -10,9 +11,10 @@ fn err(e: impl std::fmt::Display) -> String {
 }
 
 const FILE: &str = "settings.json";
+const LOCAL: &str = "settings.local.json";
 
 /// `~/.config/brisa` on macOS and Linux (or `$XDG_CONFIG_HOME/brisa`), `%APPDATA%\brisa` on Windows.
-fn folder() -> Result<PathBuf> {
+pub fn folder() -> Result<PathBuf> {
     let var = |name| {
         std::env::var_os(name)
             .map(PathBuf::from)
@@ -27,37 +29,50 @@ fn folder() -> Result<PathBuf> {
 }
 
 /// The real file, so that a symlink into a dotfiles repository stays a symlink.
-fn target() -> Result<PathBuf> {
-    let path = folder()?.join(FILE);
+fn target(file: &str) -> Result<PathBuf> {
+    let path = folder()?.join(file);
     Ok(fs::canonicalize(&path).unwrap_or(path))
 }
 
 #[derive(serde::Serialize)]
-pub struct Settings {
+pub struct File {
     path: String,
     /// `None` while the file does not exist.
     text: Option<String>,
 }
 
-#[tauri::command]
-pub async fn settings_read() -> Result<Settings> {
-    let path = folder()?.join(FILE);
+#[derive(serde::Serialize)]
+pub struct Settings {
+    user: File,
+    local: File,
+}
+
+fn read(name: &str) -> Result<File> {
+    let path = folder()?.join(name);
     let text = match fs::read_to_string(&path) {
         Ok(text) => Some(text),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
         Err(e) => return Err(format!("{}: {e}", path.display())),
     };
-    Ok(Settings {
+    Ok(File {
         path: path.to_string_lossy().into_owned(),
         text,
     })
 }
 
+#[tauri::command]
+pub async fn settings_read() -> Result<Settings> {
+    Ok(Settings {
+        user: read(FILE)?,
+        local: read(LOCAL)?,
+    })
+}
+
 /// Writes through a temporary file, so no reader ever sees half a file.
 #[tauri::command]
-pub async fn settings_write(text: String) -> Result<()> {
+pub async fn settings_write(text: String, local: bool) -> Result<()> {
     fs::create_dir_all(folder()?).map_err(err)?;
-    let target = target()?;
+    let target = target(if local { LOCAL } else { FILE })?;
     let temporary = target.with_extension(format!("json.{}.tmp", std::process::id()));
     fs::write(&temporary, text).map_err(err)?;
     fs::rename(&temporary, &target).map_err(err)
@@ -74,16 +89,20 @@ pub async fn settings_write_schema(text: String) -> Result<()> {
 #[derive(Default)]
 pub struct Watcher(Mutex<Option<RecommendedWatcher>>);
 
-/// Emits `settings-changed` when the file is edited, created or deleted.
+/// Emits `settings-changed` when either file is edited, created or deleted.
 #[tauri::command]
 pub fn settings_watch(app: AppHandle, state: State<Watcher>) -> Result<()> {
     let folder = folder()?;
     fs::create_dir_all(&folder).map_err(err)?;
-    let target = target()?;
-    let name = target.file_name().unwrap_or(OsStr::new(FILE)).to_owned();
+    let targets = [target(FILE)?, target(LOCAL)?];
+    let mut names: Vec<_> = targets
+        .iter()
+        .filter_map(|t| t.file_name().map(OsStr::to_owned))
+        .collect();
+    names.extend([FILE.into(), LOCAL.into()]);
     let mut watcher = notify::recommended_watcher(move |event: notify::Result<notify::Event>| {
         let Ok(event) = event else { return };
-        let ours = |p: &PathBuf| p.file_name().is_some_and(|f| f == FILE || f == name);
+        let ours = |p: &PathBuf| p.file_name().is_some_and(|f| names.iter().any(|n| n == f));
         if !event.kind.is_access() && event.paths.iter().any(ours) {
             let _ = app.emit("settings-changed", ());
         }
@@ -93,8 +112,10 @@ pub fn settings_watch(app: AppHandle, state: State<Watcher>) -> Result<()> {
         .watch(&folder, RecursiveMode::NonRecursive)
         .map_err(err)?;
     // A linked file changes in its own folder.
-    if let Some(real) = target.parent().filter(|p| *p != folder) {
-        let _ = watcher.watch(real, RecursiveMode::NonRecursive);
+    for real in targets.iter().filter_map(|t| t.parent()) {
+        if real != folder {
+            let _ = watcher.watch(real, RecursiveMode::NonRecursive);
+        }
     }
     *state.0.lock().unwrap() = Some(watcher);
     Ok(())
