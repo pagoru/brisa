@@ -15,9 +15,9 @@ Answered questions, newest last. Each links to the doc with details.
 | D9 | Font | Monaco as the editor font (see note in [../vision/look-and-feel.md](../vision/look-and-feel.md)). |
 | D10 | Name | **Brisa** (Spanish for sea breeze), working name for now. See [names.md](names.md). |
 | D11 | License | Private repo, MIT license (`LICENSE` at the root). |
-| D12 | Layout | Free cards instead of fixed side/bottom panels. See [../vision/cards.md](../vision/cards.md). |
+| D12 | Layout | Cards that always fill the window (no floating, no pop-out), restored per project on reopen. See [../vision/cards.md](../vision/cards.md). |
 | D13 | Tests | Run tests and GitHub workflows (via `act` + Docker) in the background, show status. See [background-tests.md](background-tests.md). |
-| D14 | Docs | Docs card to read/edit docs from this or other repos, with a Claude chat that does not write code. See [docs-assistant.md](docs-assistant.md). |
+| D14 | Docs | Docs card to read/edit docs from this or other repos. No Claude/AI integration. No Vim mode. See [docs-assistant.md](docs-assistant.md). |
 | D15 | Frontend | **React** for the UI. CodeMirror 6 confirmed. |
 | D16 | Project config | `brisa.json` at the root, committed. Pins Deno, Node, package manager and TypeScript. Missing runtimes download automatically. No Bun. |
 | D17 | Editor details | WebStorm keymap. Prettier for formatting (format on save). Tasks in their own run panel/card. |

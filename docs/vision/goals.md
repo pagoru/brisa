@@ -18,6 +18,7 @@ WebStorm is powerful but heavy: slow startup, high memory use, and many features
 - iPhone app (planned later, see [platforms.md](platforms.md)).
 - Extensions or plugins of any kind.
 - Debugger (maybe later, optional).
+- AI integration and Vim mode.
 - Themes other than Darcula Islands.
 - Languages outside the web stack (Java, Python, etc.) as first-class targets.
 - Built-in database tools, HTTP client, or UML-style tooling.

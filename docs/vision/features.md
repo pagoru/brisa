@@ -49,7 +49,7 @@ Grouped by priority. **P0** is needed for the first usable version, **P1** soon 
 ## Tests and docs
 
 - P1: background tests and local GitHub workflows, see [../plan/background-tests.md](../plan/background-tests.md).
-- P1: docs card with a read-only Claude chat, see [../plan/docs-assistant.md](../plan/docs-assistant.md).
+- P1: docs card to read and edit docs from this or other repos, see [../plan/docs-assistant.md](../plan/docs-assistant.md).
 
 ## Later or dropped
 
