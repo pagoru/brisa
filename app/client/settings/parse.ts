@@ -2,7 +2,14 @@
 import { applyEdits, modify, parseTree, printParseErrorCode, type Node, type ParseError } from "jsonc-parser";
 import { definition, keys, type Key, type Values } from "./schema";
 
-export type Problem = { from: number; to: number; line: number; message: string };
+export type Problem = {
+  from: number;
+  to: number;
+  line: number;
+  message: string;
+  /** Only a name this version does not know. */
+  unknown?: boolean;
+};
 export type Parsed = {
   /** Only the settings that are present and valid. */
   values: Partial<Values>;
@@ -83,6 +90,7 @@ export function parse(text: string, section?: string): Parsed {
       if (!node || name.value === "$schema") continue;
       if (!isKey(name.value)) {
         report(name.offset, name.length, `Unknown setting "${name.value}".${suggestion(name.value)}`);
+        problems[problems.length - 1].unknown = true;
         continue;
       }
       const value = valueOf(node);

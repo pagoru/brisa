@@ -35,7 +35,7 @@ Brisa runs the system `git`, so the existing credential helper, `gh auth setup-g
   settings.json         synced
   settings.local.json   this computer
   sync.json             { "enabled": true, "repository": "..." }
-  sync/repo/            Brisa's own clone
+  sync/repo.git/        Brisa's own bare clone
 ```
 
 The clone is separate, so `settings.json` stays where it is (also when it is a symlink into your dotfiles). Turning sync off keeps every file.

@@ -1,6 +1,6 @@
 # Settings sync
 
-Keeps the user's global settings the same on several computers, through a Git repository the user owns. Only `settings.local.json` is built so far.
+Keeps the user's global settings the same on several computers, through a Git repository the user owns. `settings.local.json` and the engine are built; nothing runs it yet.
 
 | Doc | What it covers |
 | --- | --- |

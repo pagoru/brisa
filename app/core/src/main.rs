@@ -3,6 +3,7 @@
 mod files;
 mod git;
 mod settings;
+mod sync;
 mod tasks;
 mod temp;
 mod terminal;
@@ -67,6 +68,8 @@ fn main() {
             settings::settings_write,
             settings::settings_write_schema,
             settings::settings_watch,
+            sync::sync_fetch,
+            sync::sync_apply,
             git::git_status,
             git::git_branches,
             git::git_switch,
