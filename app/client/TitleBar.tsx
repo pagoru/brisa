@@ -1,0 +1,268 @@
+/** The window's header, in place of the system title bar. Everything not clickable drags the window. */
+import { getCurrentWindow } from "@tauri-apps/api/window";
+import { ask, message } from "@tauri-apps/plugin-dialog";
+import type { DockviewApi } from "dockview-react";
+import { useEffect, useState, type RefObject } from "react";
+import { gitBranches, gitSwitch, listFiles, readDir, type Branches } from "./backend";
+import { Dropdown, type Item } from "./Dropdown";
+import { fileIcon, folderIcon, icons } from "./icons";
+import { baseName, defaultLayout, newTerminal, openEditor, shortPath, showFiles, showTasks } from "./project";
+import { searchFiles } from "./search";
+import { useTasks, type Task } from "./tasks";
+
+const mac = navigator.userAgent.includes("Mac");
+
+type Props = {
+  root: string;
+  recent: string[];
+  onSwitchProject: (root: string) => void;
+  onOpenProject: () => void;
+  dock: RefObject<DockviewApi | null>;
+  /** Path of the editor in front, or empty. */
+  file: string;
+  /** Cursor position and types of that file. */
+  info: string;
+  error: string;
+  onDismissError: () => void;
+};
+
+type Name = "project" | "branch" | "task" | "add" | "search" | "settings";
+
+export function TitleBar({ root, recent, dock, file, info, error, ...props }: Props) {
+  const [open, setOpen] = useState<Name>();
+  const toggle = (name: Name) => ({
+    open: open === name,
+    onToggle: (show: boolean) => setOpen((current) => (show ? name : current === name ? undefined : current)),
+  });
+  const fullscreen = useFullscreen();
+  const branches = useBranches(root, open === "branch");
+  const tasks = useTaskChoice(root);
+  const files = useFileList(root, open === "search");
+  const [hasConfig, setHasConfig] = useState(false);
+
+  useEffect(() => {
+    if (open !== "settings") return;
+    readDir(root).then((entries) => setHasConfig(entries.some((e) => e.name === "brisa.json")), () => {});
+  }, [open, root]);
+
+  const run = () => {
+    if (tasks.selected && dock.current) newTerminal(dock.current, tasks.selected);
+  };
+  const openFile = (path: string) => dock.current && openEditor(dock.current, path);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.metaKey && e.shiftKey && e.code === "KeyO") setOpen("search");
+      else if (e.shiftKey && e.code === "F10") run();
+      else return;
+      e.preventDefault();
+      e.stopPropagation();
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  });
+
+  const switchBranch = (branch: string) => () => {
+    gitSwitch(root, branch)
+      .catch((e) => message(String(e), { title: `Could not switch to ${branch}`, kind: "error" }))
+      .finally(branches.reload);
+  };
+  const branchItems = (heading: string, names: string[]): Item[] =>
+    names.length === 0 ? [] : [
+      { heading },
+      ...names.map((name) => ({
+        label: name,
+        hint: name === branches.found?.current ? "current" : undefined,
+        icon: icons.branch,
+        run: switchBranch(name),
+      })),
+    ];
+
+  const resetLayout = async () => {
+    const sure = await ask("Reset the cards? Open files close and running terminals stop.", { kind: "warning" });
+    if (!sure || !dock.current) return;
+    dock.current.clear();
+    defaultLayout(dock.current);
+  };
+
+  const relative = file.startsWith(`${root}/`) ? file.slice(root.length + 1) : shortPath(file);
+  const slash = relative.lastIndexOf("/") + 1;
+
+  return (
+    <header className={mac && !fullscreen ? "titlebar lights" : "titlebar"} data-tauri-drag-region="deep">
+      <Dropdown
+        {...toggle("project")}
+        title={shortPath(root)}
+        items={[
+          { label: "Open Folder…", hint: "⌘O", icon: folderIcon(false), run: props.onOpenProject },
+          ...(recent.length ? ["separator" as const, { heading: "Recent Projects" }] : []),
+          ...recent.map((path) => ({
+            label: baseName(path),
+            hint: shortPath(path),
+            run: () => props.onSwitchProject(path),
+          })),
+        ]}
+      >
+        <span className="badge">{initials(baseName(root))}</span>
+        <strong className="label">{baseName(root)}</strong>
+        {icons.down}
+      </Dropdown>
+
+      {branches.found && (
+        <Dropdown
+          {...toggle("branch")}
+          title="Git branch"
+          search="Switch to branch"
+          items={[...branchItems("Local", branches.found.local), ...branchItems("Remote", branches.found.remote)]}
+        >
+          {icons.branch}
+          <span className="label">{branches.found.current || "detached HEAD"}</span>
+          {icons.down}
+        </Dropdown>
+      )}
+
+      <div className="location" title={error || file}>
+        {error
+          ? <span className="error" onClick={props.onDismissError}>{error}</span>
+          : file && (
+            <>
+              <span className="folders">{relative.slice(0, slash)}</span>
+              <span className="file">{relative.slice(slash)}</span>
+              <span className="info">{info}</span>
+            </>
+          )}
+      </div>
+
+      <Dropdown
+        {...toggle("task")}
+        title={tasks.selected?.command ?? "No package.json scripts or deno.json tasks"}
+        align="right"
+        search="Select task"
+        disabled={!tasks.selected}
+        items={tasks.groups.flatMap(({ dir, tasks: found }): Item[] => [
+          { heading: dir === root ? baseName(root) : dir.slice(root.length + 1) },
+          ...found.map((task) => ({ label: task.name, hint: task.detail, run: () => tasks.select(task) })),
+        ])}
+      >
+        <span className="label">{tasks.selected?.name ?? "No tasks"}</span>
+        {icons.down}
+      </Dropdown>
+      <button className="run" title="Run task (⇧F10)" disabled={!tasks.selected} onClick={run}>
+        {icons.run}
+      </button>
+
+      <Dropdown
+        {...toggle("add")}
+        title="Add card"
+        align="right"
+        items={[
+          { label: "Project", hint: "⌘1", run: () => dock.current && showFiles(dock.current) },
+          { label: "Tasks", hint: "⌘2", run: () => dock.current && showTasks(dock.current) },
+          { label: "Terminal", hint: "⌥F12", run: () => dock.current && newTerminal(dock.current) },
+        ]}
+      >
+        {icons.plus}
+      </Dropdown>
+      <Dropdown
+        {...toggle("search")}
+        title="Go to file (⇧⌘O)"
+        align="right"
+        wide
+        search="Go to file"
+        empty={files ? "No matches" : "Loading…"}
+        items={[]}
+        filter={(query) =>
+          searchFiles(files ?? [], query).map((path) => ({
+            label: baseName(path),
+            hint: path.slice(0, -baseName(path).length - 1),
+            icon: fileIcon(baseName(path)),
+            run: () => openFile(`${root}/${path}`),
+          }))}
+      >
+        {icons.search}
+      </Dropdown>
+      <Dropdown
+        {...toggle("settings")}
+        title="Settings"
+        align="right"
+        items={[
+          ...(hasConfig ? [{ label: "Edit brisa.json", run: () => openFile(`${root}/brisa.json`) }] : []),
+          { label: "Reset Card Layout…", run: resetLayout },
+        ]}
+      >
+        {icons.settings}
+      </Dropdown>
+
+      {!mac && <WindowControls />}
+    </header>
+  );
+}
+
+/** macOS keeps its own traffic lights; other systems get these. */
+function WindowControls() {
+  const appWindow = getCurrentWindow();
+  return (
+    <>
+      <button title="Minimize" onClick={() => appWindow.minimize()}>{icons.minimize}</button>
+      <button title="Maximize" onClick={() => appWindow.toggleMaximize()}>{icons.maximize}</button>
+      <button title="Close" onClick={() => appWindow.close()}>{icons.close}</button>
+    </>
+  );
+}
+
+const initials = (name: string) => {
+  const words = name.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  return (words.length > 1 ? words[0][0] + words[1][0] : name.slice(0, 2)).toUpperCase();
+};
+
+function useFullscreen() {
+  const [fullscreen, setFullscreen] = useState(false);
+  useEffect(() => {
+    const appWindow = getCurrentWindow();
+    const check = () => appWindow.isFullscreen().then(setFullscreen);
+    check();
+    const unlisten = appWindow.onResized(check);
+    return () => void unlisten.then((off) => off());
+  }, []);
+  return fullscreen;
+}
+
+/** Reloads on file changes, when the window comes back and when the list opens. */
+function useBranches(root: string, listing: boolean) {
+  const [found, setFound] = useState<Branches | null>(null);
+  const reload = () => void gitBranches(root).then(setFound, () => setFound(null));
+  useEffect(() => {
+    reload();
+    window.addEventListener("brisa:fs", reload);
+    window.addEventListener("focus", reload);
+    return () => {
+      window.removeEventListener("brisa:fs", reload);
+      window.removeEventListener("focus", reload);
+    };
+  }, [root, listing]);
+  return { found, reload };
+}
+
+/** The task the run button starts, remembered per project. */
+function useTaskChoice(root: string) {
+  const groups = useTasks(root) ?? [];
+  const key = `brisa.task:${root}`;
+  const [chosen, setChosen] = useState(() => localStorage.getItem(key));
+  const id = (task: Task) => `${task.cwd}\n${task.name}`;
+  const all = groups.flatMap((g) => g.tasks);
+  const selected = all.find((t) => id(t) === chosen) ?? all.find((t) => t.name === "dev" || t.name === "start") ?? all[0];
+  const select = (task: Task) => {
+    localStorage.setItem(key, id(task));
+    setChosen(id(task));
+  };
+  return { groups, selected, select };
+}
+
+/** Read again each time the search opens. */
+function useFileList(root: string, searching: boolean) {
+  const [files, setFiles] = useState<string[]>();
+  useEffect(() => {
+    if (searching) listFiles(root).then(setFiles, () => setFiles([]));
+  }, [root, searching]);
+  return files;
+}

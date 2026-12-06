@@ -1,6 +1,6 @@
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { DockviewReact, type DockviewApi, type DockviewReadyEvent, type DockviewTheme } from "dockview-react";
+import { DockviewReact, type DockviewApi, type DockviewReadyEvent, type DockviewTheme, type IDockviewPanel } from "dockview-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { loadWorkspace, saveWorkspace, watch } from "./backend";
 import { EditorCard } from "./cards/EditorCard";
@@ -9,6 +9,7 @@ import { startTypeScript } from "./editor/typescript";
 import { TasksCard } from "./cards/TasksCard";
 import { TerminalCard } from "./cards/TerminalCard";
 import { closeTabs, tabMenu } from "./tabs";
+import { TitleBar } from "./TitleBar";
 import { baseName, defaultLayout, newTerminal, openEditor, ProjectContext, showFiles, showTasks, type Project } from "./project";
 
 const components = {
@@ -21,12 +22,20 @@ const components = {
 
 const theme: DockviewTheme = { name: "islands", className: "dockview-theme-islands", colorScheme: "dark", gap: 6 };
 
-export function Workspace({ root, onOpenProject }: { root: string; onOpenProject: () => void }) {
+type Props = {
+  root: string;
+  recent: string[];
+  onSwitchProject: (root: string) => void;
+  onOpenProject: () => void;
+};
+
+export function Workspace({ root, recent, onSwitchProject, onOpenProject }: Props) {
   const api = useRef<DockviewApi>(null);
   const timer = useRef<number>(undefined);
-  const [cursor, setCursor] = useState("");
+  const [cursors, setCursors] = useState<Record<string, string>>({});
   const [environments, setEnvironments] = useState<Record<string, string>>({});
-  const [active, setActive] = useState("");
+  /** The editor shown in the title bar: the last one that had focus. */
+  const [file, setFile] = useState("");
   const [error, setError] = useState("");
   const expanded = useRef(new Set<string>());
 
@@ -45,7 +54,7 @@ export function Workspace({ root, onOpenProject }: { root: string; onOpenProject
         timer.current = window.setTimeout(save, 400);
       },
       runTask: (task) => api.current && newTerminal(api.current, task),
-      setCursor,
+      setCursor: (path, text) => setCursors((all) => ({ ...all, [path]: text })),
       setEnvironment: (path, env) => setEnvironments((all) => ({ ...all, [path]: env })),
     };
   }, [root]);
@@ -61,12 +70,15 @@ export function Workspace({ root, onOpenProject }: { root: string; onOpenProject
       defaultLayout(event.api);
     }
     api.current = event.api;
-    setActive(event.api.activePanel?.id ?? "");
+    const isEditor = (panel?: IDockviewPanel) => panel?.view.contentComponent === "editor";
+    const shown = () => {
+      const panels = [event.api.activePanel, ...event.api.groups.map((g) => g.activePanel)];
+      return panels.find(isEditor)?.id ?? "";
+    };
+    setFile(shown());
     event.api.onDidLayoutChange(project.persist);
-    event.api.onDidActivePanelChange(({ panel }) => {
-      setActive(panel?.id ?? "");
-      if (panel?.view.contentComponent !== "editor") setCursor("");
-    });
+    event.api.onDidActivePanelChange(({ panel }) => isEditor(panel) && setFile(panel!.id));
+    event.api.onDidRemovePanel((panel) => setFile((current) => (current === panel.id ? shown() : current)));
   }
 
   useEffect(() => {
@@ -112,29 +124,28 @@ export function Workspace({ root, onOpenProject }: { root: string; onOpenProject
   return (
     <ProjectContext.Provider value={project}>
       <div className="app">
-        <header className="toolbar">
-          <strong>{baseName(root)}</strong>
-          <button onClick={onOpenProject} title="⌘O">Open Folder</button>
-          <span className="spacer" />
-          <button onClick={() => api.current && showFiles(api.current)} title="⌘1">+ Project</button>
-          <button onClick={() => api.current && showTasks(api.current)} title="⌘2">+ Tasks</button>
-          <button onClick={() => api.current && newTerminal(api.current)} title="⌥F12">+ Terminal</button>
-        </header>
+        <TitleBar
+          root={root}
+          recent={recent}
+          onSwitchProject={onSwitchProject}
+          onOpenProject={onOpenProject}
+          dock={api}
+          file={file}
+          info={[cursors[file], environments[file] && `${environments[file]} types`].filter(Boolean).join("  ")}
+          error={error}
+          onDismissError={() => setError("")}
+        />
         <main className="cards">
           <DockviewReact
             theme={theme}
             components={components}
             onReady={onReady}
             getTabContextMenuItems={tabMenu}
-            watermarkComponent={() => <div className="center">Use + Project or + Terminal to add a card</div>}
+            watermarkComponent={() => <div className="center">Use + in the title bar to add a card</div>}
             defaultRenderer="always"
             disableFloatingGroups
           />
         </main>
-        <footer className="statusbar">
-          <span className={error ? "error" : ""}>{error || root}</span>
-          <span>{[environments[active] && `${environments[active]} types`, cursor].filter(Boolean).join("   ")}</span>
-        </footer>
       </div>
     </ProjectContext.Provider>
   );

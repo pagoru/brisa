@@ -10,7 +10,8 @@
   --accent: #3574f0;
   --selection: #214283;
   --error: #f75464;
-  --radius: 10px;
+  /* The only corner radius: cards, tabs, buttons, menus and rows. */
+  --radius: 8px;
   --gap: 6px;
 
   --editor-text: #a9b7c6;

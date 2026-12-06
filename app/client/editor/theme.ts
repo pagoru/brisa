@@ -17,7 +17,7 @@ const ui = EditorView.theme(
     },
     ".cm-selectionMatch, .cm-searchMatch": { backgroundColor: "var(--match)" },
     ".cm-panels": { backgroundColor: "var(--raised)", color: "var(--text)", border: "none" },
-    ".cm-tooltip": { backgroundColor: "var(--raised)", border: "1px solid var(--border)", borderRadius: "6px" },
+    ".cm-tooltip": { backgroundColor: "var(--raised)", border: "1px solid var(--border)", borderRadius: "var(--radius)" },
     ".cm-type-info": {
       maxWidth: "640px",
       maxHeight: "360px",

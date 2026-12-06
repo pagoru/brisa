@@ -17,7 +17,10 @@
         "height": 900,
         "theme": "Dark",
         "backgroundColor": "#1e1f22",
-        "dragDropEnabled": false
+        "dragDropEnabled": false,
+        "titleBarStyle": "Overlay",
+        "hiddenTitle": true,
+        "trafficLightPosition": { "x": 14, "y": 22 }
       }
     ],
     "security": {

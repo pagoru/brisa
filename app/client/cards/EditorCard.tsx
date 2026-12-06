@@ -97,7 +97,7 @@ function TextEditor({ api, params }: IDockviewPanelProps<Params>) {
         onNavigate: ({ path: target, line, column }) => openFile(target, { line, column }),
         onEnvironment: (env) => setEnvironment(path, env),
         onCursor: (line, column, offset) => {
-          setCursor(`${line}:${column}`);
+          setCursor(path, `${line}:${column}`);
           api.updateParameters({ path, cursor: offset });
           persist();
         },

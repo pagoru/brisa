@@ -50,6 +50,39 @@ pub async fn write_file(path: String, content: String) -> Result<()> {
     fs::write(path, content).map_err(err)
 }
 
+const LIST_LIMIT: usize = 20_000;
+
+/// Every file of the project, relative to it, for the file search.
+#[tauri::command]
+pub async fn list_files(root: String) -> Vec<String> {
+    if let Some(mut found) = crate::git::list(&root) {
+        found.truncate(LIST_LIMIT);
+        return found;
+    }
+    // Outside git: walk the folder, skipping what is never edited by hand.
+    let mut found = Vec::new();
+    let mut folders = vec![std::path::PathBuf::from(&root)];
+    while let Some(folder) = folders.pop() {
+        for entry in fs::read_dir(folder).into_iter().flatten().flatten() {
+            if found.len() == LIST_LIMIT {
+                return found;
+            }
+            let name = entry.file_name();
+            let skip = [".git", ".brisa", ".DS_Store", "node_modules", "target"];
+            if skip.iter().any(|s| name == *s) {
+                continue;
+            }
+            // `file_type` does not follow links, so a link cycle cannot trap the walk.
+            if entry.file_type().is_ok_and(|t| t.is_dir()) {
+                folders.push(entry.path());
+            } else if let Ok(path) = entry.path().strip_prefix(&root) {
+                found.push(path.to_string_lossy().into_owned());
+            }
+        }
+    }
+    found
+}
+
 /// Layout and open files live in `<project>/.brisa/workspace.json`, which ignores itself.
 #[tauri::command]
 pub async fn load_workspace(root: String) -> Option<String> {

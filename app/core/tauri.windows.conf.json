@@ -1,0 +1,16 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "app": {
+    "windows": [
+      {
+        "title": "Brisa",
+        "width": 1400,
+        "height": 900,
+        "theme": "Dark",
+        "backgroundColor": "#1e1f22",
+        "dragDropEnabled": false,
+        "decorations": false
+      }
+    ]
+  }
+}
