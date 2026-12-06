@@ -6,6 +6,7 @@ mod tasks;
 mod temp;
 mod terminal;
 mod types;
+mod update;
 
 use tauri::Emitter;
 
@@ -35,6 +36,7 @@ fn main() {
         .manage(files::Watcher::default())
         .manage(terminal::Terminals::default())
         .manage(types::Service::default())
+        .manage(update::Started::now())
         .manage(temp::Temp::default())
         .setup(|app| {
             temp::sweep(app.handle());
@@ -70,6 +72,7 @@ fn main() {
             types::types_start,
             types::types_send,
             types::types_stop,
+            update::update_ready,
             temp::temp_create,
             temp::temp_discard,
             temp::temp_save,

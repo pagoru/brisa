@@ -11,8 +11,11 @@ export CARGO_TARGET_DIR="$state/target"
 deno install
 deno task tauri build --bundles app
 
+# Copy first, then swap, so the app is only missing for an instant.
+rm -rf "$HOME/Applications/Brisa.app.new"
+cp -R "$CARGO_TARGET_DIR/release/bundle/macos/Brisa.app" "$HOME/Applications/Brisa.app.new"
 rm -rf "$HOME/Applications/Brisa.app"
-cp -R "$CARGO_TARGET_DIR/release/bundle/macos/Brisa.app" "$HOME/Applications/"
+mv "$HOME/Applications/Brisa.app.new" "$HOME/Applications/Brisa.app"
 
 # Replace the launcher in one step: it may be the script that is running this.
 cp app/brisa.sh "$HOME/.local/bin/brisa.new"

@@ -3,7 +3,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { ask, message } from "@tauri-apps/plugin-dialog";
 import type { DockviewApi } from "dockview-react";
 import { useEffect, useState, type RefObject } from "react";
-import { gitBranches, gitSwitch, listFiles, readDir, type Branches } from "./backend";
+import { gitBranches, gitSwitch, listFiles, readDir, updateReady, type Branches } from "./backend";
 import { Dropdown, type Item } from "./Dropdown";
 import { resetZoom, useZoom } from "./editor/zoom";
 import { fileIcon, folderIcon, icons } from "./icons";
@@ -49,6 +49,7 @@ export function TitleBar({ root, shown, recent, dock, file, info, error, ...prop
   });
   const fullscreen = useFullscreen();
   const zoom = useZoom();
+  const updated = useUpdateReady();
   const branches = useBranches(root, open === "branch");
   const tasks = useTaskChoice(root);
   const files = useFileList(root, open === "search");
@@ -175,6 +176,12 @@ export function TitleBar({ root, shown, recent, dock, file, info, error, ...prop
           )}
       </div>
 
+      {updated && (
+        <span className="temp-mark" title="A newer Brisa was installed. Quit and open it again to use it.">
+          Updated, restart to apply
+        </span>
+      )}
+
       {zoom !== 100 && (
         <button className="zoom" title="Reset the editor text size (⌘0)" onClick={resetZoom}>
           {zoom}% {icons.close}
@@ -263,6 +270,18 @@ const initials = (name: string) => {
   const words = name.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
   return words.slice(0, 2).map((word) => word[0]).join("").toUpperCase();
 };
+
+/** The background update of `brisa` replaced the installed app while this one was running. */
+function useUpdateReady() {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    const check = () => void updateReady().then(setReady, () => {});
+    check();
+    window.addEventListener("focus", check);
+    return () => window.removeEventListener("focus", check);
+  }, []);
+  return ready;
+}
 
 function useFullscreen() {
   const [fullscreen, setFullscreen] = useState(false);
