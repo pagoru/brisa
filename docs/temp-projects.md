@@ -12,10 +12,10 @@ It starts with `main.ts` open and a `start` task, so Shift+F10 runs it with Deno
 
 ## What "temporary" means
 
-- It opens in its own project tab, with a dashed outline and italic name. The title bar marks it **Temporary**. Nothing asks you to save.
+- The header marks it **Temporary**, and the project menu lists it under Temporary. Nothing asks you to save.
 - It is a real folder (Deno needs real paths) under the app cache, in `brisa-temp/`.
 - It is not added to recent projects and does not reopen.
-- It is **deleted when you close its tab or quit**. Folders left by a crash are deleted on the next start.
+- It is **deleted when you close it or quit**. Folders left by a crash are deleted on the next start.
 
 ## Keep it
 

@@ -111,6 +111,15 @@ pub async fn save_workspace(root: String, json: String) -> Result<()> {
     fs::write(dir.join("workspace.json"), json).map_err(err)
 }
 
+/// The project history entries whose folder is gone.
+#[tauri::command]
+pub async fn missing_folders(paths: Vec<String>) -> Vec<String> {
+    paths
+        .into_iter()
+        .filter(|p| !Path::new(p).is_dir())
+        .collect()
+}
+
 /// The folder given on the command line, as in `brisa .`, or a new one for `brisa --temp`.
 #[tauri::command]
 pub fn initial_project(app: AppHandle) -> Option<String> {

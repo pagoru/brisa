@@ -3,6 +3,8 @@ import { Channel, invoke } from "@tauri-apps/api/core";
 
 export type Entry = { name: string; path: string; dir: boolean };
 
+export const missingFolders = (paths: string[]) => invoke<string[]>("missing_folders", { paths });
+export const updateReady = () => invoke<boolean>("update_ready");
 export const initialProject = () => invoke<string | null>("initial_project");
 export const readDir = (path: string) => invoke<Entry[]>("read_dir", { path });
 export type GitStatus = Record<string, "modified" | "added" | "untracked" | "ignored">;

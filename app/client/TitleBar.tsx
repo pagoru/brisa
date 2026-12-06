@@ -3,11 +3,12 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { ask, message } from "@tauri-apps/plugin-dialog";
 import type { DockviewApi } from "dockview-react";
 import { useEffect, useState, type RefObject } from "react";
-import { gitBranches, gitSwitch, listFiles, readDir, type Branches } from "./backend";
+import { gitBranches, gitSwitch, listFiles, readDir, updateReady, type Branches } from "./backend";
 import { Dropdown, type Item } from "./Dropdown";
 import { resetZoom, useZoom } from "./editor/zoom";
 import { fileIcon, folderIcon, icons } from "./icons";
 import { baseName, defaultLayout, newTerminal, openEditor, shortPath, showFiles, showSettings, showTasks } from "./project";
+import { forget, togglePin, type Recent } from "./recent";
 import { searchFiles } from "./search";
 import { settingsFile, useSettings } from "./settings/store";
 import { useTasks, type Task } from "./tasks";
@@ -17,10 +18,10 @@ const mac = navigator.userAgent.includes("Mac");
 
 type Props = {
   root: string;
-  /** False while another project's tab is in front. */
+  /** False while another project is in front. */
   shown: boolean;
   openProjects: string[];
-  recent: string[];
+  recent: Recent[];
   onSwitchProject: (root: string) => void;
   onCloseProject: (root: string) => void;
   onOpenProject: () => void;
@@ -49,6 +50,7 @@ export function TitleBar({ root, shown, recent, dock, file, info, error, ...prop
   });
   const fullscreen = useFullscreen();
   const zoom = useZoom();
+  const updated = useUpdateReady();
   const branches = useBranches(root, open === "branch");
   const tasks = useTaskChoice(root);
   const files = useFileList(root, open === "search");
@@ -96,6 +98,40 @@ export function TitleBar({ root, shown, recent, dock, file, info, error, ...prop
       })),
     ];
 
+  const openItem = (path: string): Item => ({
+    label: baseName(path),
+    hint: [isTemp(path) ? "temporary" : shortPath(path), path === root && "current"].filter(Boolean).join(", "),
+    actions: [
+      {
+        title: isTemp(path) ? "Close and delete this temporary project" : "Close project",
+        label: "×",
+        run: () => props.onCloseProject(path),
+      },
+    ],
+    run: () => props.onSwitchProject(path),
+  });
+  const section = (heading: string, items: Item[]): Item[] =>
+    items.length ? ["separator", { heading }, ...items] : [];
+  const projectItems: Item[] = [
+    { label: "Open Folder…", hint: "⌘O", icon: folderIcon(false), run: props.onOpenProject },
+    { label: "New Temp Project", hint: "⇧⌘N", icon: icons.plus, run: props.onNewTemp },
+    ...(props.onSaveAs ? [{ label: "Save as Project…", icon: folderIcon(true), run: props.onSaveAs }] : []),
+    ...section("Open", props.openProjects.filter((p) => !isTemp(p)).map(openItem)),
+    ...section("Temporary", props.openProjects.filter(isTemp).map(openItem)),
+    ...section(
+      "Recent",
+      recent.map(({ path, pinned, missing }) => ({
+        label: baseName(path),
+        hint: missing ? "missing" : shortPath(path),
+        actions: [
+          { title: pinned ? "Unpin" : "Pin", label: pinned ? "★" : "☆", run: () => togglePin(path) },
+          { title: "Remove from history", label: "×", run: () => forget(path) },
+        ],
+        run: () => !missing && props.onSwitchProject(path),
+      })),
+    ),
+  ];
+
   const resetLayout = async () => {
     const sure = await ask("Reset the cards? Open files close and running terminals stop.", { kind: "warning" });
     if (!sure || !dock.current) return;
@@ -105,53 +141,11 @@ export function TitleBar({ root, shown, recent, dock, file, info, error, ...prop
 
   return (
     <header className={mac && !fullscreen ? "titlebar lights" : "titlebar"} data-tauri-drag-region="deep">
-      <nav className="project-tabs">
-        {props.openProjects.map((path) => (
-          <div
-            key={path}
-            className={["project-tab", path === root && "selected", isTemp(path) && "temp"].filter(Boolean).join(" ")}
-          >
-            {path === root ? (
-              <Dropdown
-                {...toggle("project")}
-                title={isTemp(root) ? "Temporary project" : shortPath(root)}
-                items={[
-                  { label: "Open Folder…", hint: "⌘O", icon: folderIcon(false), run: props.onOpenProject },
-                  { label: "New Temp Project", hint: "⇧⌘N", icon: icons.plus, run: props.onNewTemp },
-                  ...(props.onSaveAs ? [{ label: "Save as Project…", icon: folderIcon(true), run: props.onSaveAs }] : []),
-                  ...(recent.length ? ["separator" as const, { heading: "Recent Projects" }] : []),
-                  ...recent.map((path) => ({
-                    label: baseName(path),
-                    hint: shortPath(path),
-                    run: () => props.onSwitchProject(path),
-                  })),
-                ]}
-              >
-                <span className="badge">{initials(baseName(root))}</span>
-                <strong className="label">{baseName(root)}</strong>
-                {icons.down}
-              </Dropdown>
-            ) : (
-              <button
-                title={isTemp(path) ? "Temporary project" : shortPath(path)}
-                onClick={() => props.onSwitchProject(path)}
-              >
-                <span className="label">{baseName(path)}</span>
-              </button>
-            )}
-            <button
-              className="close"
-              title={isTemp(path) ? "Close and delete this temporary project" : "Close project"}
-              onClick={() => props.onCloseProject(path)}
-            >
-              {icons.close}
-            </button>
-          </div>
-        ))}
-        <button title="Open Folder (⌘O)" onClick={props.onOpenProject}>
-          {icons.plus}
-        </button>
-      </nav>
+      <Dropdown {...toggle("project")} title={isTemp(root) ? "Temporary project" : shortPath(root)} items={projectItems}>
+        <span className="badge">{initials(baseName(root))}</span>
+        <strong className="label">{baseName(root)}</strong>
+        {icons.down}
+      </Dropdown>
 
       {props.onSaveAs && (
         <>
@@ -185,6 +179,12 @@ export function TitleBar({ root, shown, recent, dock, file, info, error, ...prop
             </>
           )}
       </div>
+
+      {updated && (
+        <span className="temp-mark" title="A newer Brisa was installed. Quit and open it again to use it.">
+          Updated, restart to apply
+        </span>
+      )}
 
       {zoom !== 100 && (
         <button className="zoom" title="Reset the editor text size (⌘0)" onClick={resetZoom}>
@@ -282,6 +282,18 @@ const initials = (name: string) => {
   const words = name.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
   return words.slice(0, 2).map((word) => word[0]).join("").toUpperCase();
 };
+
+/** The background update of `brisa` replaced the installed app while this one was running. */
+function useUpdateReady() {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    const check = () => void updateReady().then(setReady, () => {});
+    check();
+    window.addEventListener("focus", check);
+    return () => window.removeEventListener("focus", check);
+  }, []);
+  return ready;
+}
 
 function useFullscreen() {
   const [fullscreen, setFullscreen] = useState(false);
