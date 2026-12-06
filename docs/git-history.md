@@ -1,0 +1,42 @@
+# Git: history, remotes and conflicts
+
+Part of the [Git card](git.md).
+
+## Remotes
+
+| Button | What it does |
+| --- | --- |
+| Fetch | Fetches every remote and prunes branches deleted there. Local branches stay |
+| Pull | With rebase or with merge. Uncommitted changes are set aside and put back |
+| Push | Lists the commits first. Goes to the branch of the same name and tracks it |
+| ⋯ | Stash all changes, or bring back the latest stash |
+
+If the remote branch has commits yours lacks, Push offers a force push. Git still refuses (`--force-with-lease --force-if-includes`) when those commits were never in your branch.
+
+## Commits
+
+Right-click in the log:
+
+- **Cherry-Pick**, **Revert**: one or several commits; the question lists them in order.
+- **Check Out Commit**: leaves you on no branch.
+- **Reset to Here**: soft, mixed, keep or hard, each explained, with how many commits leave the branch. Hard first puts uncommitted changes, new files included, in a stash.
+- **Rebase Interactively from Here**.
+
+## Rebase
+
+Right-click a branch for **Rebase onto**, or a commit to rewrite from there. Both open the same list, oldest first:
+
+- Per commit: pick, reword, squash (joins messages), fixup (keeps the earlier message) or drop.
+- Drag rows or use the arrows to reorder.
+- The preview shows the resulting commits, what is dropped, and warns about pushed commits (force push needed) and merges (flattened).
+- Nothing runs until you press **Rebase**. If the branch moved meanwhile, it refuses.
+- Uncommitted changes are set aside and put back. The old position stays in `git reflog`.
+
+## Conflicts
+
+When a merge, rebase, cherry-pick, revert or pull stops, Changes shows a bar with **Continue**, **Skip** and **Abort**. Each conflicted file has:
+
+- A button for each side. In a rebase they read **Keep Base** and **Take Commit**; elsewhere **Keep Current** and **Take Incoming**.
+- **Resolved**, after editing it by hand (double-click to open). It refuses while conflict markers remain.
+
+Abort, Skip and taking a side ask first, since they discard edits.

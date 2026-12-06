@@ -10,10 +10,12 @@ type Props = {
   onOpen?: () => void;
   /** Goes before the icon. */
   children?: ReactNode;
+  /** Goes after the name, in place of the folder. */
+  actions?: ReactNode;
 };
 
 /** A changed file, colored by what happened to it. */
-export function FileRow({ change, selected, onSelect, onOpen, children }: Props) {
+export function FileRow({ change, selected, onSelect, onOpen, children, actions }: Props) {
   const name = baseName(change.path);
   const kind = change.kind === "renamed" ? "modified" : change.kind;
   return (
@@ -26,7 +28,7 @@ export function FileRow({ change, selected, onSelect, onOpen, children }: Props)
       {children}
       {fileIcon(name)}
       <span className="name">{name}</span>
-      <span className="hint">{change.path.slice(0, -name.length - 1)}</span>
+      {actions ?? <span className="hint">{change.path.slice(0, -name.length - 1)}</span>}
     </div>
   );
 }

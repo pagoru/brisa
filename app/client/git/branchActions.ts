@@ -3,7 +3,8 @@ import { ask } from "@tauri-apps/plugin-dialog";
 import { gitSwitch } from "../backend";
 import * as git from "./api";
 import type { MenuItem, Question } from "./popups";
-import { attempt } from "./repo";
+import type { RebaseTarget } from "./RebaseDialog";
+import { attempt, operate } from "./repo";
 
 export function checkout(root: string, branch: git.Ref) {
   return attempt(root, `Could not switch to ${branch.name}`, () =>
@@ -42,12 +43,34 @@ async function remove(root: string, branch: git.Ref) {
   });
 }
 
-export function branchMenu(root: string, branch: git.Ref, current: string, prompt: (q: Question) => void): MenuItem[] {
+async function merge(root: string, branch: git.Ref, shown: string, current: string) {
+  const sure = await ask(`Merge ${shown} into ${current || "HEAD"}?`, { title: "Merge", okLabel: "Merge" });
+  if (sure) await operate(root, "Merge", () => git.merge(root, branch.full));
+}
+
+export function branchMenu(
+  root: string,
+  branch: git.Ref,
+  current: string,
+  prompt: (q: Question) => void,
+  rebase: (target: RebaseTarget) => void,
+): MenuItem[] {
   const shown = branch.remote ? `${branch.remote}/${branch.name}` : branch.name;
   const elsewhere = branch.worktree !== null;
   return [
     { label: "Check Out", disabled: branch.current || elsewhere, run: () => void checkout(root, branch) },
     { label: `New Branch from ${shown}…`, run: () => prompt(newBranch(root, branch.full, shown)) },
+    "separator",
+    {
+      label: `Merge into ${current || "HEAD"}…`,
+      disabled: branch.current,
+      run: () => void merge(root, branch, shown, current),
+    },
+    {
+      label: `Rebase ${current || "HEAD"} onto ${shown}…`,
+      disabled: branch.current,
+      run: () => rebase({ onto: branch.full, title: `Rebase ${current || "HEAD"} onto ${shown}` }),
+    },
     "separator",
     ...(branch.remote ? [] : [{
       label: "Rename…",

@@ -6,6 +6,7 @@ import * as git from "./api";
 import { Changes } from "./Changes";
 import { Log } from "./Log";
 import { useGitData } from "./repo";
+import { Toolbar } from "./Toolbar";
 import "./git.css";
 
 type Params = { view?: "changes" | "log"; focus?: number };
@@ -21,6 +22,11 @@ export function GitCard({ api, params }: IDockviewPanelProps<Params>) {
 
   const { data: repo, error } = useGitData(root, visible, () => git.overview(root));
 
+  // What stopped is dealt with in Changes.
+  useEffect(() => {
+    if (repo?.operation) api.updateParameters({ view: "changes" });
+  }, [repo?.operation]);
+
   if (repo === null) return <div className="center">This project is not a git repository</div>;
   if (!repo) return <div className="center error">{error}</div>;
 
@@ -33,6 +39,8 @@ export function GitCard({ api, params }: IDockviewPanelProps<Params>) {
       <div className="git-bar git-top">
         {tab("changes", repo.changes.length ? `Changes ${repo.changes.length}` : "Changes")}
         {tab("log", "Log")}
+        <span className="git-gap" />
+        <Toolbar root={root} />
         <span className="git-head" title={repo.upstream ? `tracks ${repo.upstream}` : "No upstream branch"}>
           {icons.branch}
           {repo.branch || `detached at ${repo.head.slice(0, 8)}`}

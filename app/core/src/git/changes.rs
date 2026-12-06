@@ -29,6 +29,8 @@ pub struct Overview {
     behind: u32,
     /// An unfinished `merge`, `rebase`, `cherry-pick` or `revert`.
     pub operation: Option<&'static str>,
+    /// How far a stopped rebase got, such as `2 of 5`.
+    progress: Option<String>,
     pub changes: Vec<Change>,
 }
 
@@ -104,11 +106,25 @@ pub fn parse(output: &str, overview: &mut Overview) {
     }
 }
 
+fn progress(root: &str) -> Option<String> {
+    let git_dir = git(root, &["rev-parse", "--git-dir"])?;
+    let dir = Path::new(root)
+        .join(git_dir.trim_end())
+        .join("rebase-merge");
+    let number = |file: &str| std::fs::read_to_string(dir.join(file)).ok();
+    Some(format!(
+        "{} of {}",
+        number("msgnum")?.trim(),
+        number("end")?.trim()
+    ))
+}
+
 pub fn overview(root: &str) -> Option<Overview> {
     let top = git(root, &["rev-parse", "--show-toplevel"])?;
     let mut overview = Overview {
         top: top.trim_end().into(),
         operation: operation(root),
+        progress: progress(root),
         ..Default::default()
     };
     let args = [
