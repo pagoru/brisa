@@ -1,5 +1,5 @@
 #!/bin/sh
-# brisa [--no-update] [folder]
+# brisa [--no-update] [folder | --temp]
 # Installs a newer Brisa from master when there is one, then opens it.
 state="$HOME/.cache/brisa"
 app="$HOME/Applications/Brisa.app"
@@ -10,6 +10,7 @@ folder=
 for arg in "$@"; do
   case "$arg" in
     --no-update) check=no ;;
+    --temp) folder=--temp ;;
     *) folder=$(cd "$arg" && pwd) || exit 1 ;;
   esac
 done
