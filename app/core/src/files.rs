@@ -26,7 +26,7 @@ pub async fn read_dir(path: String) -> Result<Vec<Entry>> {
             path: e.path().to_string_lossy().into_owned(),
             dir: e.path().is_dir(),
         })
-        .filter(|e| !matches!(e.name.as_str(), ".git" | ".brisa" | ".DS_Store"))
+        .filter(|e| !matches!(e.name.as_str(), ".git" | ".idea" | ".brisa" | ".DS_Store"))
         .collect();
     entries.sort_by_key(|e| (!e.dir, e.name.to_lowercase()));
     Ok(entries)
@@ -56,6 +56,7 @@ const LIST_LIMIT: usize = 20_000;
 #[tauri::command]
 pub async fn list_files(root: String) -> Vec<String> {
     if let Some(mut found) = crate::git::list(&root) {
+        found.retain(|path| !path.split('/').any(|part| part == ".idea"));
         found.truncate(LIST_LIMIT);
         return found;
     }
@@ -68,7 +69,14 @@ pub async fn list_files(root: String) -> Vec<String> {
                 return found;
             }
             let name = entry.file_name();
-            let skip = [".git", ".brisa", ".DS_Store", "node_modules", "target"];
+            let skip = [
+                ".git",
+                ".idea",
+                ".brisa",
+                ".DS_Store",
+                "node_modules",
+                "target",
+            ];
             if skip.iter().any(|s| name == *s) {
                 continue;
             }
