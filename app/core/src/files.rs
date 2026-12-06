@@ -1,5 +1,5 @@
 use notify::{RecommendedWatcher, RecursiveMode, Watcher as _};
-use std::{fs, path::Path, sync::Mutex};
+use std::{collections::HashMap, fs, path::Path, sync::Mutex};
 use tauri::{AppHandle, Emitter, State, ipc::Response};
 
 type Result<T> = std::result::Result<T, String>;
@@ -116,11 +116,12 @@ pub fn initial_project() -> Option<String> {
 }
 
 #[derive(Default)]
-pub struct Watcher(Mutex<Option<RecommendedWatcher>>);
+pub struct Watcher(Mutex<HashMap<String, RecommendedWatcher>>);
 
-/// Emits `fs-changed` for any change in the project. The UI debounces.
+/// Emits `fs-changed` with the project root for any change in it. The UI debounces.
 #[tauri::command]
 pub fn watch(root: String, app: AppHandle, state: State<Watcher>) -> Result<()> {
+    let changed = root.clone();
     let mut watcher = notify::recommended_watcher(move |event: notify::Result<notify::Event>| {
         let Ok(event) = event else { return };
         if event.kind.is_access()
@@ -131,12 +132,17 @@ pub fn watch(root: String, app: AppHandle, state: State<Watcher>) -> Result<()> 
         {
             return;
         }
-        let _ = app.emit("fs-changed", ());
+        let _ = app.emit("fs-changed", &changed);
     })
     .map_err(err)?;
     watcher
         .watch(Path::new(&root), RecursiveMode::Recursive)
         .map_err(err)?;
-    *state.0.lock().unwrap() = Some(watcher);
+    state.0.lock().unwrap().insert(root, watcher);
     Ok(())
+}
+
+#[tauri::command]
+pub fn unwatch(root: String, state: State<Watcher>) {
+    state.0.lock().unwrap().remove(&root);
 }

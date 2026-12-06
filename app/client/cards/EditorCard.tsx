@@ -39,7 +39,7 @@ function ImageView({ path, type }: { path: string; type: string }) {
  * A file changed on disk is reloaded if untouched here, and never overwritten without asking.
  */
 function TextEditor({ api, params }: IDockviewPanelProps<Params>) {
-  const { setCursor, setEnvironment, persist, openFile } = useProject();
+  const { root, setCursor, setEnvironment, persist, openFile } = useProject();
   const host = useRef<HTMLDivElement>(null);
   const [error, setError] = useState("");
 
@@ -84,6 +84,7 @@ function TextEditor({ api, params }: IDockviewPanelProps<Params>) {
       };
 
       const editor = createEditor(host.current!, {
+        root,
         path,
         content,
         cursor: params.cursor,
@@ -124,7 +125,7 @@ function TextEditor({ api, params }: IDockviewPanelProps<Params>) {
         window.removeEventListener("blur", onBlur);
         active.dispose();
         jump.dispose();
-        closeTypes(path);
+        closeTypes(root, path);
         save();
         editor.destroy();
       };

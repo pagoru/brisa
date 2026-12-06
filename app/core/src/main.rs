@@ -22,6 +22,7 @@ fn main() {
             files::save_workspace,
             files::watch,
             files::list_files,
+            files::unwatch,
             git::git_status,
             git::git_branches,
             git::git_switch,
@@ -32,6 +33,7 @@ fn main() {
             terminal::pty_kill,
             types::types_start,
             types::types_send,
+            types::types_stop,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Brisa");

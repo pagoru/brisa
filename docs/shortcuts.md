@@ -2,7 +2,8 @@
 
 | Keys | Action |
 | --- | --- |
-| Cmd+O | Open folder |
+| Cmd+O | Open folder in a new tab |
+| Cmd+Option+[ / ] | Previous / next project |
 | Cmd+Shift+O | Go to file |
 | Shift+F10 | Run the selected task |
 | Cmd+S | Save |

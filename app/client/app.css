@@ -102,6 +102,54 @@ button.primary {
   white-space: nowrap;
 }
 
+/* Project tabs. Every open project is stacked in place, the shown one on top. */
+.projects {
+  position: relative;
+  height: 100%;
+}
+
+.project {
+  position: absolute;
+  inset: 0;
+  isolation: isolate;
+  background: var(--window);
+  z-index: 1;
+}
+
+.project[inert] {
+  visibility: hidden;
+  z-index: 0;
+}
+
+.project-tabs {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+
+.project-tab {
+  display: flex;
+  align-items: center;
+  border-radius: var(--radius);
+  color: var(--text-dim);
+}
+
+.project-tab.selected {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.titlebar .project-tab button.close {
+  padding: 0 4px;
+  opacity: 0;
+}
+
+.titlebar .project-tab:hover button.close,
+.titlebar .project-tab.selected button.close {
+  opacity: 0.6;
+}
+
 /* Room for the macOS traffic lights, which are gone in full screen. */
 .titlebar.lights {
   padding-left: 80px;
