@@ -1,0 +1,100 @@
+/** A right-click menu and a one-field dialog, drawn over the whole window. */
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+
+export type MenuItem = { label: string; run: () => void; disabled?: boolean } | "separator";
+export type MenuAt = { x: number; y: number; items: MenuItem[] };
+
+export function ContextMenu({ at, onClose }: { at: MenuAt; onClose: () => void }) {
+  const menu = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const element = menu.current!;
+    // Keep it inside the window.
+    element.style.left = `${Math.min(at.x, window.innerWidth - element.offsetWidth - 8)}px`;
+    element.style.top = `${Math.min(at.y, window.innerHeight - element.offsetHeight - 8)}px`;
+    element.focus();
+    const outside = (e: Event) => !element.contains(e.target as Node) && onClose();
+    window.addEventListener("mousedown", outside, true);
+    window.addEventListener("blur", onClose);
+    return () => {
+      window.removeEventListener("mousedown", outside, true);
+      window.removeEventListener("blur", onClose);
+    };
+  }, [at]);
+
+  return createPortal(
+    <div ref={menu} className="menu context" tabIndex={-1} onKeyDown={(e) => e.key === "Escape" && onClose()}>
+      {at.items.map((item, i) =>
+        item === "separator"
+          ? <div key={i} className="separator" />
+          : (
+            <button
+              key={i}
+              className="item"
+              disabled={item.disabled}
+              onClick={() => {
+                onClose();
+                item.run();
+              }}
+            >
+              {item.label}
+            </button>
+          )
+      )}
+    </div>,
+    document.body,
+  );
+}
+
+export type Question = {
+  title: string;
+  initial?: string;
+  /** A checkbox under the field, checked at first. */
+  option?: string;
+  ok: string;
+  run: (value: string, option: boolean) => void;
+};
+
+/** Asks for a branch name. Spaces become dashes. */
+export function NameDialog({ question, onClose }: { question: Question; onClose: () => void }) {
+  const [value, setValue] = useState(question.initial ?? "");
+  const [option, setOption] = useState(true);
+
+  return createPortal(
+    <div className="scrim" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <form
+        className="dialog"
+        onKeyDown={(e) => e.key === "Escape" && onClose()}
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!value) return;
+          onClose();
+          question.run(value, option);
+        }}
+      >
+        <strong>{question.title}</strong>
+        <input
+          autoFocus
+          value={value}
+          placeholder="Branch name"
+          spellCheck={false}
+          autoCapitalize="off"
+          autoCorrect="off"
+          onChange={(e) => setValue(e.target.value.replace(/\s/g, "-"))}
+        />
+        {question.option && (
+          <label>
+            <input type="checkbox" checked={option} onChange={(e) => setOption(e.target.checked)} />
+            {question.option}
+          </label>
+        )}
+        <div className="buttons">
+          <button type="button" onClick={onClose}>Cancel</button>
+          <button className="primary" disabled={!value}>{question.ok}</button>
+        </div>
+      </form>
+    </div>,
+    document.body,
+  );
+}

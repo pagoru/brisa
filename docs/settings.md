@@ -58,6 +58,8 @@ An unknown name or a wrong value is ignored and reported with its line, in the c
 | `terminal.cursorBlink` | `false` |
 | `terminal.scrollback` | `10000` (100 to 100000) |
 | `git.fileColors` | `true` |
+| `update.auto` | `true` |
+| `update.channel` | `"canary"` |
 
 With `off`, unsaved text is kept by the app and returns when the file reopens.
 

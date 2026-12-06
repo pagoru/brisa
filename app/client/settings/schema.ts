@@ -75,6 +75,12 @@ export const settings = {
     { unit: "lines" }),
 
   "git.fileColors": toggle("File colors", true, "Color changed, new and ignored files in the Project card."),
+
+  // Read by the `brisa` command (app/brisa.sh), not by the window.
+  "update.auto": toggle("Automatic updates", true,
+    "The brisa command installs newer versions in the background. They are used the next time Brisa starts."),
+  "update.channel": choice("Channel", "canary", { canary: "Canary (latest master)", stable: "Stable (latest release)" },
+    "Which versions to install. Stable follows release tags like v1.0.0."),
 };
 
 export type Key = keyof typeof settings;
@@ -93,6 +99,7 @@ export const categories = [
   { id: "files", label: "Files" },
   { id: "terminal", label: "Terminal" },
   { id: "git", label: "Git" },
+  { id: "update", label: "Updates" },
 ] as const;
 
 export function jsonSchema() {
