@@ -4,6 +4,7 @@ import { linter, type Diagnostic } from "@codemirror/lint";
 import { StateEffect } from "@codemirror/state";
 import { EditorView, hoverTooltip, keymap, ViewPlugin } from "@codemirror/view";
 import { sendTypes, startTypes } from "../backend";
+import { renderInfo, type Info } from "./hover";
 
 export type Location = { path: string; line: number; column: number };
 
@@ -94,19 +95,9 @@ export function typeScript({ path, onNavigate, onEnvironment }: Options) {
   };
 
   const hover = hoverTooltip(async (view, offset) => {
-    const info = await ask<{ from: number; to: number; code: string; docs: string } | null>(view, "hover", offset);
+    const info = await ask<Info | null>(view, "hover", offset);
     if (!info) return null;
-    return {
-      pos: info.from,
-      end: info.to,
-      create: () => {
-        const dom = document.createElement("div");
-        dom.className = "cm-type-info";
-        dom.appendChild(document.createElement("code")).textContent = info.code;
-        if (info.docs) dom.appendChild(document.createElement("p")).textContent = info.docs;
-        return { dom };
-      },
-    };
+    return { pos: info.from, end: info.to, above: false, create: () => ({ dom: renderInfo(info) }) };
   });
 
   const definition = (view: EditorView, offset: number) => {

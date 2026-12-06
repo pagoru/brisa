@@ -34,6 +34,7 @@ The first Rust build takes a few minutes. UI changes reload live; Rust changes r
 | `app/core/types/` | TypeScript service, see [plan/types.md](plan/types.md) |
 | `app/client/Workspace.tsx` | Toolbar, cards, status bar, card shortcuts |
 | `app/client/project.ts` | Where new cards open |
+| `app/client/tabs.ts` | Tab menu: close several tabs |
 | `app/client/cards/` | Project tree, editor, terminal |
 | `app/client/editor/` | CodeMirror setup, theme, keymap |
 | `app/client/tokens.css` | All theme colors |
@@ -44,6 +45,9 @@ The first Rust build takes a few minutes. UI changes reload live; Rust changes r
 - Layout, open files, cursor positions and expanded folders are saved in `<project>/.brisa/workspace.json`. The folder ignores itself in git.
 - Files save on Cmd+S, on focus loss and after a short pause. A file changed on disk is reloaded if unedited, and never overwritten without asking.
 - Terminals restart as new shells when a project reopens.
+- Right-click a tab to close it, the others, all, or the tabs on one side.
+- Hovering code shows its type and JSDoc below. An import path shows the module's top comment.
+- Typing `${` inside `"..."` or `'...'` in TypeScript or JavaScript turns the quotes into backticks. Cmd+Z brings the quotes back.
 
 ## Shortcuts (macOS)
 
@@ -52,6 +56,8 @@ The first Rust build takes a few minutes. UI changes reload live; Rust changes r
 | Cmd+O | Open folder |
 | Cmd+S | Save |
 | Cmd+W | Close tab |
+| Option+Cmd+W | Close the other tabs of the card |
+| Cmd+Shift+W | Close all tabs of the card |
 | Cmd+1 | Show Project card |
 | Option+F12 | New terminal |
 | Cmd+Shift+F12 | Maximize or restore card |

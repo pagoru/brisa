@@ -4,6 +4,7 @@ import { Compartment, EditorState, Transaction } from "@codemirror/state";
 import { EditorView, keymap } from "@codemirror/view";
 import { indentWithTab } from "@codemirror/commands";
 import { basicSetup } from "codemirror";
+import { backticks } from "./backticks";
 import { webstormKeymap } from "./keymap";
 import { isTypeScript, typeScript, type Location } from "./typescript";
 import { darcula } from "./theme";
@@ -33,6 +34,8 @@ export function createEditor(parent: HTMLElement, options: Options) {
       selection: { anchor: Math.min(options.cursor ?? 0, options.content.replace(/\r\n/g, "\n").length) },
       extensions: [
         keymap.of([{ key: "Mod-s", run: () => (options.onSave(), true) }, ...webstormKeymap, indentWithTab]),
+        // Before basicSetup, so it sees `{` ahead of the bracket closer.
+        isTypeScript(options.path) ? backticks : [],
         basicSetup,
         darcula,
         isTypeScript(options.path) ? typeScript(options) : [],
