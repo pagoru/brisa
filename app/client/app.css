@@ -72,18 +72,16 @@ button.primary {
   width: 60%;
   height: 75%;
   opacity: var(--glow-intensity, 0.75);
-  background: radial-gradient(
-    closest-side,
-    oklch(var(--glow-lightness) var(--glow-chroma) var(--hue)),
-    oklch(var(--glow-lightness) var(--glow-chroma) var(--hue) / 0.45) 50%,
-    transparent
-  );
+  --tone: calc(var(--glow-lightness) + var(--lift, 0)) calc(var(--glow-chroma) * var(--saturation, 1)) var(--hue);
+  background: radial-gradient(closest-side, oklch(var(--tone)), oklch(var(--tone) / 0.45) 50%, transparent);
   animation: var(--glow-period, 20s) steps(var(--glow-steps, 100)) infinite;
 }
 
 /* Spread along the header and the left side, where the window is not code. */
 .glow i:nth-child(1) {
   --hue: var(--glow-hue-1, 260);
+  --lift: var(--glow-lift-1);
+  --saturation: var(--glow-saturation-1);
   left: -20%;
   top: -35%;
   animation-name: glow-1;
@@ -91,6 +89,8 @@ button.primary {
 
 .glow i:nth-child(2) {
   --hue: var(--glow-hue-2, 300);
+  --lift: var(--glow-lift-2);
+  --saturation: var(--glow-saturation-2);
   left: 15%;
   top: -45%;
   animation-name: glow-2;
@@ -99,6 +99,8 @@ button.primary {
 
 .glow i:nth-child(3) {
   --hue: var(--glow-hue-3, 220);
+  --lift: var(--glow-lift-3);
+  --saturation: var(--glow-saturation-3);
   left: -30%;
   top: 40%;
   animation-name: glow-3;
@@ -107,6 +109,8 @@ button.primary {
 
 .glow i:nth-child(4) {
   --hue: var(--glow-hue-4, 340);
+  --lift: var(--glow-lift-4);
+  --saturation: var(--glow-saturation-4);
   left: 60%;
   top: -30%;
   animation-name: glow-4;
@@ -212,11 +216,12 @@ button.primary {
 
 /* Room for the macOS traffic lights, which are gone in full screen. */
 .titlebar.lights {
-  padding-left: 78px;
+  padding-left: 82px;
 }
 
+/* The logo has the same space on both sides: after the traffic lights and before the badge. */
 .titlebar .logo + div button {
-  padding-left: 6px;
+  padding-left: 4px;
 }
 
 .titlebar button {

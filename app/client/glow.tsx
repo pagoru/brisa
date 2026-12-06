@@ -1,4 +1,4 @@
-/** The color glow behind the window, a palette per project. The drawing is in app.css. */
+/** The color glow behind the window, tones of one color per project. The drawing is in app.css. */
 import { useEffect } from "react";
 
 /** The same name always gives the same number (FNV-1a). */
@@ -8,28 +8,26 @@ function hash(name: string) {
   return value >>> 0;
 }
 
-/** Hue steps from the project's own color: all far enough apart to read as separate colors. */
-const SCHEMES = [
-  [0, 90, 180, 270], // quarters
-  [0, -90, 90, 180], // quarters, the other way round
-  [0, 140, -80, 70], // split opposites
-  [0, 120, 240, 60], // thirds
+/**
+ * Tones of one color: each blob leans a little away from the project's hue, and is a bit
+ * lighter, darker or softer. `turn` is a share of the `appearance.glowSpread` range.
+ */
+const TONES = [
+  { turn: 0, lift: 0, saturation: 1 },
+  { turn: 1, lift: 0.12, saturation: 0.85 },
+  { turn: -1, lift: -0.1, saturation: 1.1 },
+  { turn: 0.5, lift: 0.07, saturation: 0.65 },
 ];
 
-/** The `appearance.glowSpread` setting, when it overrides the project's own scheme. */
-const SPREADS = {
-  close: [0, 25, -25, 50],
-  wide: [0, 120, 240, 180],
-};
+/** How far, in degrees, the hues may lean from the project's own. */
+const SPREADS = { narrow: 30, medium: 60, wide: 120 };
 
-export type Spread = "auto" | keyof typeof SPREADS;
+export type Spread = keyof typeof SPREADS;
 
-/** Four hues; the first is the project's color, also used by its badge. */
-export function projectPalette(name: string, spread: Spread = "auto") {
-  const value = hash(name);
-  const base = value % 360;
-  const steps = spread === "auto" ? SCHEMES[(value >>> 16) % SCHEMES.length] : SPREADS[spread];
-  return steps.map((step) => (base + step + 360) % 360);
+/** Four tones around the project's hue, the first of which also colors its badge. */
+export function projectPalette(name: string, spread: Spread = "narrow") {
+  const base = hash(name) % 360;
+  return TONES.map(({ turn, ...tone }) => ({ ...tone, hue: (base + turn * SPREADS[spread] + 360) % 360 }));
 }
 
 /** Sets the project's colors, and rests the animation while another app is in front. */
@@ -38,9 +36,14 @@ export function useProjectGlow(name: string, colors: number, spread: Spread) {
     if (!name) return;
     const page = document.documentElement;
     const palette = projectPalette(name, spread);
-    page.style.setProperty("--project-hue", String(palette[0]));
+    page.style.setProperty("--project-hue", String(palette[0].hue));
     // With fewer colors than blobs, the colors repeat.
-    palette.forEach((_, i) => page.style.setProperty(`--glow-hue-${i + 1}`, String(palette[i % colors])));
+    palette.forEach((_, i) => {
+      const { hue, lift, saturation } = palette[i % colors];
+      page.style.setProperty(`--glow-hue-${i + 1}`, String(hue));
+      page.style.setProperty(`--glow-lift-${i + 1}`, String(lift));
+      page.style.setProperty(`--glow-saturation-${i + 1}`, String(saturation));
+    });
   }, [name, colors, spread]);
 
   useEffect(() => {

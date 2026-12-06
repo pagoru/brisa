@@ -43,9 +43,9 @@ export const settings = {
     { off: "Off", slow: "Slow", normal: "Normal", fast: "Fast" },
     "How fast the colors drift. Always off when the system asks for reduced motion.")),
   "appearance.glowColors": inGroup("Glow", number("Colors", 4, [1, 4, 1], "How many colors each project gets.")),
-  "appearance.glowSpread": inGroup("Glow", choice("Hue spread", "auto",
-    { auto: "Per project", close: "Close", wide: "Wide" },
-    "How far apart the colors are. Per project lets each project's name decide.")),
+  "appearance.glowSpread": inGroup("Glow", choice("Hue spread", "narrow",
+    { narrow: "Narrow", medium: "Medium", wide: "Wide" },
+    "How far the colors lean from the project's own color.")),
 
   "editor.fontFamily": font("Font family", "Font of the code editor."),
   "editor.fontSize": number("Font size", 13, [8, 32, 1], "Text size in editors. Zooming (⌘+ and ⌘-) steps from this size and ⌘0 returns to it.", { unit: "px" }),
