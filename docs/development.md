@@ -22,7 +22,7 @@ The first Rust build takes a few minutes. UI changes reload live; Rust changes r
 | Path | Contents |
 | --- | --- |
 | `app/core/src/files.rs` | Folder listing, read/write, file watcher, workspace state |
-| `app/core/src/git.rs` | Git status and branches |
+| `app/core/src/git/`, `app/client/git/` | Git: tree colors, title bar branches and the [Git card](git.md) |
 | `app/core/src/tasks.rs` | Finds `package.json` and `deno.json` files |
 | `app/core/src/terminal.rs` | Terminal sessions (`portable-pty`) |
 | `app/core/src/temp.rs`, `app/client/temp.ts` | Temporary projects, see [temp-projects.md](temp-projects.md) |
@@ -30,7 +30,7 @@ The first Rust build takes a few minutes. UI changes reload live; Rust changes r
 | `app/client/Workspace.tsx` | Cards and card shortcuts |
 | `app/client/TitleBar.tsx`, `Dropdown.tsx` | Window header and its menus |
 | `app/client/search.ts` | Ranking for Go to file |
-| `app/client/glow.ts` | Project color |
+| `app/client/glow.tsx` | Project colors and glow |
 | `app/client/project.ts` | Where new cards open |
 | `app/client/tasks.ts` | Reads scripts and tasks, picks the package manager |
 | `app/client/tabs.ts` | Tab menu: close several tabs |
@@ -57,6 +57,6 @@ The first Rust build takes a few minutes. UI changes reload live; Rust changes r
 ## Known gaps
 
 - No creating, renaming or deleting files from the tree (use the terminal).
-- No pinned toolchain, git UI or preview yet. See [plan/roadmap.md](plan/roadmap.md).
+- No pinned toolchain or preview yet. For what the Git card lacks, see [git.md](git.md). See [plan/roadmap.md](plan/roadmap.md).
 - Quitting within a second or two of typing can lose those last keystrokes.
 - Linux and Windows are untested.

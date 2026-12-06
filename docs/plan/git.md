@@ -21,7 +21,16 @@ Required (D6). Goal: the everyday JetBrains git flow, simple and fast.
 
 ## Implementation notes
 
-- Run the `git` CLI for writes (commit, push, rebase) so behavior and hooks match the terminal.
-- Use `gix` or `git status --porcelain=v2` for fast status refresh, triggered by file watching.
-- Git hooks run with the pinned toolchain ([project-config.md](project-config.md)).
+**Run the `git` command line for everything** (chosen over `gix` and `git2`):
+
+- Hooks, credential helpers, SSH, signing, `.gitattributes` and user config behave exactly as in the terminal. Libraries cover these only partly.
+- Rebase, interactive rebase, cherry-pick and stash exist as commands; `git2` does little of this and `gix` less.
+- Little code and no new dependencies. Machine formats (`--porcelain=v2`, `-z`, custom `--format`) are stable to parse.
+- Fast enough: a status or a page of the log is one short process. Move reads to `gix` only if a large repository proves otherwise.
+
+Also:
+
+- Reads use `--no-optional-locks`, so refreshing does not wake the file watcher.
+- Writes never wait for a prompt or an editor.
+- Git hooks run with the pinned toolchain ([project-config.md](project-config.md)), once that exists.
 - Credentials come from the user's existing git config and credential helper; the IDE stores none.
