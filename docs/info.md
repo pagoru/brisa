@@ -2,7 +2,7 @@
 
 A lightweight, fast desktop IDE meant to replace JetBrains WebStorm for daily web development, with first-class Deno support.
 
-**Status:** planning. No code yet. Code starts only after the open questions are answered.
+**Status:** early build. The first shell runs on macOS: see [development.md](development.md).
 
 **Working name:** Brisa (Spanish for sea breeze), for now. See [plan/names.md](plan/names.md).
 

@@ -27,4 +27,4 @@ A new project opens with file tree on the left, editor in the center, terminal a
 
 - Layout is a tree of splits (no floating list), stored as JSON.
 - In React, cards are components keyed by id; the layout engine owns position and size only.
-- Libraries to evaluate before writing our own: `dockview`, `flexlayout-react`, `react-mosaic`.
+- Library: `dockview-react`, with floating groups disabled. Each open file and terminal is one card tab.

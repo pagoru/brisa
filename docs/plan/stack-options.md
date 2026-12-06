@@ -22,7 +22,7 @@
 | UI framework | React (D15) |
 | Editor | CodeMirror 6 ([editor-engine.md](editor-engine.md)) |
 | Terminal UI | xterm.js |
-| Card layout | `dockview` or similar, see [../vision/cards.md](../vision/cards.md) |
+| Card layout | `dockview-react`, see [../vision/cards.md](../vision/cards.md) |
 | Local CI | `act` + Docker |
 | PTY | `portable-pty` (Rust) |
 | LSP | Rust process manager, JSON-RPC bridged to the UI |

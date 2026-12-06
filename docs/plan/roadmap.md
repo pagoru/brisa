@@ -1,19 +1,21 @@
 # Roadmap
 
-Draft phases. Dates come after the remaining open questions are answered.
+Draft phases.
 
-## Phase 0: decisions (now)
+## Phase 0: first shell (built)
 
-- Answer what is left in [open-questions.md](open-questions.md).
-- Pick the name.
-- Spike (a day or two): Tauri window + CodeMirror + xterm.js + second web view on Linux, macOS and Windows.
+- Tauri 2 window with React, Islands Darcula and the Monaco font.
+- Card layout saved per project.
+- Open a folder, file tree, CodeMirror editor with highlighting, save.
+- Terminal card.
 
 ## Phase 1: usable shell
 
-- Window with Darcula Islands look, card layout restored per project, Monaco font.
-- File tree, editor tabs, syntax highlighting.
 - Project config file and toolchain manager (pinned Deno/Node).
-- Integrated terminal using the pinned toolchain.
+- Terminal using the pinned toolchain.
+- Create, rename and delete files; go to file; command palette.
+- Prettier format on save.
+- Spike: second web view for the preview.
 
 ## Phase 2: Deno and web workflow
 
