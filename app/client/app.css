@@ -175,6 +175,11 @@ button.primary {
   text-overflow: ellipsis;
 }
 
+.titlebar button.zoom {
+  background: var(--hover);
+  font-size: 12px;
+}
+
 .titlebar .run .icon {
   color: var(--icon-green);
 }

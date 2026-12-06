@@ -8,6 +8,7 @@ import { backticks } from "./backticks";
 import { webstormKeymap } from "./keymap";
 import { isTypeScript, typeScript, type Location } from "./typescript";
 import { darcula } from "./theme";
+import { zoomGestures } from "./zoom";
 
 type Options = {
   path: string;
@@ -38,6 +39,7 @@ export function createEditor(parent: HTMLElement, options: Options) {
         isTypeScript(options.path) ? backticks : [],
         basicSetup,
         darcula,
+        zoomGestures,
         isTypeScript(options.path) ? typeScript(options) : [],
         language.of([]),
         indentUnit.of(indent),

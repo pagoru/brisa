@@ -6,6 +6,7 @@
 | Cmd+Shift+O | Go to file |
 | Shift+F10 | Run the selected task |
 | Cmd+S | Save |
+| Cmd+ / Cmd- / Cmd+0 | Editor text bigger / smaller / normal |
 | Cmd+W | Close tab |
 | Option+Cmd+W | Close the other tabs of the card |
 | Cmd+Shift+W | Close all tabs of the card |

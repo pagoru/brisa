@@ -3,6 +3,7 @@
   "specifiers": {
     "npm:@codemirror/autocomplete@6": "6.20.4",
     "npm:@codemirror/commands@6": "6.11.2",
+    "npm:@codemirror/lang-javascript@6": "6.2.5",
     "npm:@codemirror/language-data@^6.5.0": "6.5.2",
     "npm:@codemirror/language@6": "6.13.1",
     "npm:@codemirror/lint@6": "6.9.8",
@@ -893,6 +894,7 @@
       "dependencies": [
         "npm:@codemirror/autocomplete@6",
         "npm:@codemirror/commands@6",
+        "npm:@codemirror/lang-javascript@6",
         "npm:@codemirror/language-data@^6.5.0",
         "npm:@codemirror/language@6",
         "npm:@codemirror/lint@6",

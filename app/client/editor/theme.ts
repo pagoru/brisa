@@ -4,7 +4,7 @@ import { tags as t } from "@lezer/highlight";
 
 const ui = EditorView.theme(
   {
-    "&": { height: "100%", color: "var(--editor-text)", backgroundColor: "var(--island)", fontSize: "13px" },
+    "&": { height: "100%", color: "var(--editor-text)", backgroundColor: "var(--island)", fontSize: "var(--editor-font-size)" },
     "&.cm-focused": { outline: "none" },
     ".cm-scroller": { fontFamily: "var(--font-code)", lineHeight: "1.5" },
     ".cm-content": { caretColor: "var(--caret)" },
@@ -33,14 +33,30 @@ const ui = EditorView.theme(
     ".cm-type-info pre": { margin: "6px 0 0", whiteSpace: "pre-wrap" },
     ".cm-type-info p.heading": { fontWeight: "bold" },
     ".cm-type-info .tag": { marginTop: "6px" },
-    ".cm-type-info .tag b": { color: "var(--text-dim)" },
+    ".cm-type-info .tag b": { color: "var(--syn-doc)" },
+    ".cm-type-info .hl-keyword": { color: "var(--syn-keyword)" },
+    ".cm-type-info .hl-string": { color: "var(--syn-string)" },
+    ".cm-type-info .hl-number": { color: "var(--syn-number)" },
+    ".cm-type-info .hl-function": { color: "var(--syn-function)" },
+    ".cm-type-info .hl-property": { color: "var(--syn-property)" },
+    ".cm-type-info .hl-parameter": { color: "var(--syn-tag)" },
+    ".cm-type-info .hl-type": { color: "var(--syn-type)" },
+    ".cm-type-info .hl-label": { color: "var(--text-dim)" },
+    ".cm-type-info .hl-link": { color: "var(--syn-link)", textDecoration: "underline" },
+    ".cm-type-info .heading": { color: "var(--syn-keyword)" },
+    ".cm-type-info code.inline": {
+      backgroundColor: "var(--island)",
+      borderRadius: "var(--radius)",
+      color: "var(--syn-number)",
+      padding: "0 4px",
+    },
     ".cm-type-info .tag p:first-of-type": { display: "inline", marginLeft: "6px" },
     ".cm-foldPlaceholder": { backgroundColor: "var(--raised)", border: "none", color: "var(--text-dim)" },
   },
   { dark: true },
 );
 
-const syntax = HighlightStyle.define([
+export const syntax = HighlightStyle.define([
   { tag: [t.keyword, t.bool, t.null, t.self, t.atom], color: "var(--syn-keyword)" },
   { tag: [t.string, t.special(t.string), t.attributeValue], color: "var(--syn-string)" },
   { tag: [t.regexp, t.escape], color: "var(--syn-doc)" },

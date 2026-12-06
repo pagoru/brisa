@@ -5,6 +5,7 @@ import type { DockviewApi } from "dockview-react";
 import { useEffect, useState, type RefObject } from "react";
 import { gitBranches, gitSwitch, listFiles, readDir, type Branches } from "./backend";
 import { Dropdown, type Item } from "./Dropdown";
+import { resetZoom, useZoom } from "./editor/zoom";
 import { fileIcon, folderIcon, icons } from "./icons";
 import { baseName, defaultLayout, newTerminal, openEditor, shortPath, showFiles, showTasks } from "./project";
 import { searchFiles } from "./search";
@@ -35,6 +36,7 @@ export function TitleBar({ root, recent, dock, file, info, error, ...props }: Pr
     onToggle: (show: boolean) => setOpen((current) => (show ? name : current === name ? undefined : current)),
   });
   const fullscreen = useFullscreen();
+  const zoom = useZoom();
   const branches = useBranches(root, open === "branch");
   const tasks = useTaskChoice(root);
   const files = useFileList(root, open === "search");
@@ -130,6 +132,12 @@ export function TitleBar({ root, recent, dock, file, info, error, ...props }: Pr
             </>
           )}
       </div>
+
+      {zoom !== 100 && (
+        <button className="zoom" title="Reset the editor text size (⌘0)" onClick={resetZoom}>
+          {zoom}% {icons.close}
+        </button>
+      )}
 
       <Dropdown
         {...toggle("task")}
