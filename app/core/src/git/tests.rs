@@ -1,6 +1,6 @@
 //! Against real repositories in the temporary folder.
 
-use super::{branches, changes, log, run};
+use super::{branches, changes, diff, log, run};
 use std::{
     fs,
     path::PathBuf,
@@ -83,7 +83,7 @@ fn commits_only_the_selected_files() {
     repo.git(&["add", "a.txt"]);
 
     let selected = paths(&["b c.txt", "*.txt", "gone.txt", "renamed.txt"]);
-    changes::commit(repo.root(), &selected, "second", false).unwrap();
+    changes::commit(repo.root(), &selected, &[], "second", false).unwrap();
 
     assert_eq!(
         repo.status(),
@@ -112,8 +112,8 @@ fn amends_the_message_without_taking_changes() {
     repo.write("a.txt", "a2");
     repo.git(&["add", "a.txt"]);
 
-    assert!(changes::commit(repo.root(), &[], "nothing selected", false).is_err());
-    changes::commit(repo.root(), &[], "first", true).unwrap();
+    assert!(changes::commit(repo.root(), &[], &[], "nothing selected", false).is_err());
+    changes::commit(repo.root(), &[], &[], "first", true).unwrap();
 
     assert_eq!(repo.git(&["log", "--format=%s"]), "first\n");
     assert_eq!(repo.git(&["show", "HEAD:a.txt"]), "a");
@@ -131,7 +131,7 @@ fn a_failing_hook_keeps_the_work() {
     fs::set_permissions(hook, fs::Permissions::from_mode(0o755)).unwrap();
     repo.write("a.txt", "a2");
 
-    let error = changes::commit(repo.root(), &paths(&["a.txt"]), "second", false).unwrap_err();
+    let error = changes::commit(repo.root(), &paths(&["a.txt"]), &[], "second", false).unwrap_err();
 
     assert!(error.contains("no way"), "{error}");
     assert_eq!(repo.status(), [("a.txt".into(), "modified")]);
@@ -189,10 +189,70 @@ fn reports_a_merge_with_conflicts() {
     let found = changes::overview(repo.root()).unwrap();
     assert_eq!(found.operation, Some("merge"));
     assert_eq!(repo.status(), [("a.txt".into(), "conflict")]);
-    assert!(changes::commit(repo.root(), &paths(&["a.txt"]), "m", false).is_err());
+    assert!(changes::commit(repo.root(), &paths(&["a.txt"]), &[], "m", false).is_err());
 
     repo.write("a.txt", "both\n");
     repo.git(&["add", "a.txt"]);
-    changes::commit(repo.root(), &paths(&["a.txt"]), "merged", false).unwrap();
+    changes::commit(repo.root(), &paths(&["a.txt"]), &[], "merged", false).unwrap();
     assert!(changes::overview(repo.root()).unwrap().operation.is_none());
+}
+
+#[test]
+fn commits_only_the_chosen_hunks() {
+    let repo = Repo::new();
+    let lines = |first: &str, last: &str| {
+        let middle: String = (0..20).map(|n| format!("line {n}\n")).collect();
+        format!("{first}\n{middle}{last}\n")
+    };
+    repo.write("a.txt", &lines("one", "two"));
+    repo.write("whole.txt", "w\n");
+    repo.write("other.txt", "o\n");
+    repo.commit_all("first");
+    repo.write("a.txt", &lines("ONE", "TWO"));
+    repo.write("whole.txt", "W\n");
+    repo.write("other.txt", "O\n");
+    repo.git(&["add", "other.txt"]);
+
+    let found = changes::overview(repo.root()).unwrap();
+    let change = found.changes.iter().find(|c| c.path == "a.txt").unwrap();
+    let bytes = diff::working(repo.root(), change).unwrap();
+    let hunks = diff::split(&bytes).hunks;
+    assert_eq!(hunks.len(), 2);
+    let part = changes::Part {
+        path: "a.txt".into(),
+        hunks: vec![hunks[1].0.clone()],
+    };
+    changes::commit(repo.root(), &paths(&["whole.txt"]), &[part], "part", false).unwrap();
+
+    assert_eq!(repo.git(&["show", "HEAD:a.txt"]), lines("one", "TWO"));
+    assert_eq!(repo.git(&["show", "HEAD:whole.txt"]), "W\n");
+    assert_eq!(repo.git(&["show", "HEAD:other.txt"]), "o\n");
+    // The rest is still on disk and uncommitted; what was staged elsewhere still is.
+    assert_eq!(
+        fs::read_to_string(repo.0.join("a.txt")).unwrap(),
+        lines("ONE", "TWO")
+    );
+    assert_eq!(
+        repo.git(&["diff", "--cached", "--name-only"]),
+        "other.txt\n"
+    );
+    assert_eq!(repo.git(&["diff", "--name-only"]), "a.txt\n");
+
+    // A hunk that no longer exists commits nothing.
+    let stale = changes::Part {
+        path: "a.txt".into(),
+        hunks: vec![hunks[1].0.clone()],
+    };
+    assert!(changes::commit(repo.root(), &[], &[stale], "no", false).is_err());
+    assert_eq!(repo.git(&["log", "--format=%s"]), "part\nfirst\n");
+}
+
+#[test]
+fn describes_a_commit() {
+    let repo = Repo::new();
+    repo.write("a.txt", "a\n");
+    repo.commit_all("first\n\nwith a body");
+    let found = diff::details(repo.root(), "HEAD".into()).unwrap();
+    assert_eq!(found.files.len(), 1);
+    assert_eq!(found.files[0].kind, "added");
 }

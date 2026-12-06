@@ -2,6 +2,7 @@
 
 use std::{
     io::Write as _,
+    path::Path,
     process::{Command, Stdio},
 };
 
@@ -32,10 +33,36 @@ pub fn read(root: &str, args: &[&str]) -> Result<String, String> {
     )
 }
 
+/// The raw output of a read-only command that may also exit with `accept`.
+pub fn bytes(root: &str, args: &[&str], accept: i32) -> Result<Vec<u8>, String> {
+    let output = command(root)
+        .arg("--no-optional-locks")
+        .args(args)
+        .output()
+        .map_err(|e| e.to_string())?;
+    if output.status.success() || output.status.code() == Some(accept) {
+        return Ok(output.stdout);
+    }
+    Err(String::from_utf8_lossy(&output.stderr).trim().to_owned())
+}
+
 /// A command that changes the repository, with `input` on its standard input.
 pub fn change(root: &str, args: &[&str], input: Option<&str>) -> Result<String, String> {
+    change_in(root, args, input.map(str::as_bytes), None)
+}
+
+/// Like [`change`], on another index file when one is given.
+pub fn change_in(
+    root: &str,
+    args: &[&str],
+    input: Option<&[u8]>,
+    index: Option<&Path>,
+) -> Result<String, String> {
     let mut command = command(root);
     command.args(args);
+    if let Some(index) = index {
+        command.env("GIT_INDEX_FILE", index);
+    }
     if input.is_some() {
         command.stdin(Stdio::piped());
     }
@@ -46,7 +73,7 @@ pub fn change(root: &str, args: &[&str], input: Option<&str>) -> Result<String, 
         .map_err(|e| e.to_string())?;
     if let (Some(input), Some(mut stdin)) = (input, child.stdin.take()) {
         // A command that fails early closes the pipe; its own message says why.
-        let _ = stdin.write_all(input.as_bytes());
+        let _ = stdin.write_all(input);
     }
     finish(child.wait_with_output().map_err(|e| e.to_string())?)
 }

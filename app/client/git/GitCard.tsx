@@ -42,7 +42,13 @@ export function GitCard({ api, params }: IDockviewPanelProps<Params>) {
       </div>
       {/* Both stay mounted, so selections and the message are still there. */}
       <div className="git-view" hidden={view !== "changes"}>
-        <Changes root={root} repo={repo} onOpen={openFile} focus={params.focus} />
+        <Changes
+          root={root}
+          repo={repo}
+          onOpen={openFile}
+          focus={params.focus}
+          active={visible && view === "changes"}
+        />
       </div>
       <div className="git-view" hidden={view !== "log"}>
         <Log root={root} active={visible && view === "log"} current={repo.branch} />

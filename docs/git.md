@@ -5,6 +5,7 @@ Open it with ⌘9, ⌘K (to commit), the **+** button or the branch menu in the 
 ## Changes
 
 - Changed files have checkboxes. Tracked changes start checked, new (untracked) files unchecked.
+- Click a file to see its diff, side by side or unified. In a modified file, each block of lines has its own checkbox, so you can commit only part of it. If a block you checked is edited before you commit, it drops out of the selection.
 - **Commit** takes the checked files as they are on disk. Everything else stays as it was, including what you staged by hand.
 - **Amend** replaces the last commit and fills in its message. With no file checked it only changes the message. Amending a commit that is on a remote asks first.
 - The message is kept until you commit, even if you close the app.
@@ -15,6 +16,7 @@ Open it with ⌘9, ⌘K (to commit), the **+** button or the branch menu in the 
 
 - All branches, remote branches and tags as a graph. Search by message, author or hash (the graph hides while searching).
 - Click a branch on the left to see only its history. Click it again for everything.
+- Click a commit to see its message, author, changed files and their diffs. A merge is compared with its first parent.
 - Right-click a commit to start a branch there or copy its hash.
 
 ## Branches
@@ -37,4 +39,4 @@ Open it with ⌘9, ⌘K (to commit), the **+** button or the branch menu in the 
 
 ## Not yet
 
-Diffs and commit details, choosing parts of a file, fetch/pull/push, rebase, cherry-pick, revert, reset, merge, stash and conflict tools.
+Fetch/pull/push, rebase, cherry-pick, revert, reset, merge, stash and conflict tools.

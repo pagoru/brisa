@@ -3,6 +3,7 @@
 
 pub mod branches;
 pub mod changes;
+pub mod diff;
 pub mod log;
 mod run;
 #[cfg(test)]
