@@ -1,0 +1,60 @@
+/** The color glow behind the window, a palette per project. The drawing is in app.css. */
+import { useEffect } from "react";
+
+/** The same name always gives the same number (FNV-1a). */
+function hash(name: string) {
+  let value = 0x811c9dc5;
+  for (let i = 0; i < name.length; i++) value = Math.imul(value ^ name.charCodeAt(i), 0x01000193);
+  return value >>> 0;
+}
+
+/** Hue steps from the project's own color that look good together. */
+const SCHEMES = [
+  [0, 45, -45, 90], // neighbors
+  [0, -50, 60, -100], // wide neighbors
+  [0, 150, 40, 190], // two opposite pairs
+  [0, 120, -60, 60], // thirds
+];
+
+/** Four hues; the first is the project's color, also used by its badge. */
+export function projectPalette(name: string) {
+  const value = hash(name);
+  const base = value % 360;
+  return SCHEMES[(value >>> 16) % SCHEMES.length].map((step) => (base + step + 360) % 360);
+}
+
+/** Sets the project's colors, and rests the animation while another app is in front. */
+export function useProjectGlow(name: string, colors: number) {
+  useEffect(() => {
+    if (!name) return;
+    const page = document.documentElement;
+    const palette = projectPalette(name);
+    page.style.setProperty("--project-hue", String(palette[0]));
+    // With fewer colors than blobs, the colors repeat.
+    palette.forEach((_, i) => page.style.setProperty(`--glow-hue-${i + 1}`, String(palette[i % colors])));
+  }, [name, colors]);
+
+  useEffect(() => {
+    if (!name) return;
+    const page = document.documentElement;
+    const rest = () => page.classList.add("resting");
+    const wake = () => page.classList.remove("resting");
+    window.addEventListener("blur", rest);
+    window.addEventListener("focus", wake);
+    return () => {
+      window.removeEventListener("blur", rest);
+      window.removeEventListener("focus", wake);
+      wake();
+    };
+  }, [name]);
+}
+
+/** One soft blob per color. They only move, so nothing is repainted. */
+export const Glow = () => (
+  <div className="glow" aria-hidden="true">
+    <i />
+    <i />
+    <i />
+    <i />
+  </div>
+);

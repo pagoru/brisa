@@ -30,7 +30,7 @@ The first Rust build takes a few minutes. UI changes reload live; Rust changes r
 | `app/client/Workspace.tsx` | Cards and card shortcuts |
 | `app/client/TitleBar.tsx`, `Dropdown.tsx` | Window header and its menus |
 | `app/client/search.ts` | Ranking for Go to file |
-| `app/client/glow.ts` | Project color |
+| `app/client/glow.tsx` | Project colors and glow |
 | `app/client/project.ts` | Where new cards open |
 | `app/client/tasks.ts` | Reads scripts and tasks, picks the package manager |
 | `app/client/tabs.ts` | Tab menu: close several tabs |

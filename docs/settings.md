@@ -33,8 +33,11 @@ An unknown name or a wrong value is ignored and reported with its line, in the c
 | Key | Values (default first) |
 | --- | --- |
 | `appearance.theme` | `darcula`, `dark`, `light` |
-| `appearance.projectGlow` | `true` |
 | `appearance.cornerRadius` | `8` (0 to 14) |
+| `appearance.projectGlow` | `true` |
+| `appearance.glowIntensity` | `60` % (10 to 100) |
+| `appearance.glowMotion` | `normal`, `off`, `slow`, `fast` |
+| `appearance.glowColors` | `4` (1 to 4) |
 | `editor.fontFamily` | `""` (Monaco) |
 | `editor.fontSize` | `13` (8 to 32) |
 | `editor.lineHeight` | `1.5` (1 to 2.5) |
