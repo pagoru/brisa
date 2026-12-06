@@ -5,7 +5,7 @@ import { baseName, useProject } from "../project";
 import { Control } from "./controls";
 import { EditorPreview, TerminalPreview } from "./Preview";
 import { categories, definition, keys, type Key } from "./schema";
-import { settingsFile, update, useSettings, type State } from "./store";
+import { setLocal, settingsFile, update, useSettings, type State } from "./store";
 import "./settings.css";
 
 const matches = (key: Key, words: string[]) => {
@@ -84,7 +84,9 @@ export function SettingsCard() {
 function Row({ name, state }: { name: Key; state: State }) {
   const it = definition(name);
   const overridden = name in state.project;
-  const modified = name in state.user;
+  const local = name in state.local;
+  const modified = local || name in state.user;
+  const broken = local ? state.localBroken : state.broken;
   const value = state.values[name];
   const wide = it.label === "Theme";
   return (
@@ -95,13 +97,26 @@ function Row({ name, state }: { name: Key; state: State }) {
           {modified && (
             <button
               className="reset"
-              title={`Reset to default (${String(it.default) || "Monaco"})`}
-              disabled={state.broken}
+              title={local ? "Reset this computer’s value" : `Reset to default (${String(it.default) || "Monaco"})`}
+              disabled={broken}
               onClick={() => update(name, undefined)}
             >
               ↺ Reset
             </button>
           )}
+          <button
+            className="here"
+            aria-pressed={local}
+            title={
+              local
+                ? "Saved in settings.local.json. Click to follow settings.json again."
+                : "Keep a separate value on this computer, in settings.local.json"
+            }
+            disabled={state.localBroken}
+            onClick={() => setLocal(name, !local)}
+          >
+            {local ? "✓ " : ""}Only this computer
+          </button>
         </div>
         <p>{it.description}</p>
         <code>{name}</code>
@@ -109,10 +124,10 @@ function Row({ name, state }: { name: Key; state: State }) {
       </div>
       <Control
         // A reset or a hand edit starts the control afresh.
-        key={modified ? "set" : "default"}
+        key={local ? "local" : modified ? "set" : "default"}
         definition={it}
         value={value}
-        disabled={overridden || state.broken}
+        disabled={overridden || broken}
         onChange={(next) => update(name, next as never)}
       />
     </div>
@@ -123,6 +138,11 @@ function Problems({ state, openJson }: { state: State; openJson: () => void }) {
   const { openFile, root } = useProject();
   const files = [
     { name: "settings.json", problems: state.problems, open: openJson },
+    {
+      name: "settings.local.json",
+      problems: state.localProblems,
+      open: () => void settingsFile("local").then(openFile, (e) => message(String(e), { kind: "error" })),
+    },
     { name: `${baseName(root)}/brisa.json`, problems: state.projectProblems, open: () => openFile(`${root}/brisa.json`) },
   ].filter((file) => file.problems.length > 0);
   if (files.length === 0 && !state.error) return null;
@@ -140,7 +160,9 @@ function Problems({ state, openJson }: { state: State; openJson: () => void }) {
           <button onClick={open}>Open the file</button>
         </div>
       ))}
-      {state.broken && <p>The controls are off until settings.json is valid again, so your file is not overwritten.</p>}
+      {(state.broken || state.localBroken) && (
+        <p>Controls that write to a file that is not valid JSON are off, so it is not overwritten.</p>
+      )}
     </div>
   );
 }

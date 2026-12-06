@@ -1,6 +1,7 @@
 /**
- * The settings in use: defaults, then the user's settings.json, then `settings` in the project's
- * brisa.json. Changes from the Settings card or from either file apply at once.
+ * The settings in use: defaults, then the user's settings.json, then this computer's
+ * settings.local.json, then `settings` in the project's brisa.json. Changes from the Settings card
+ * or from any of the files apply at once.
  */
 import { listen } from "@tauri-apps/api/event";
 import { useSyncExternalStore } from "react";
@@ -9,44 +10,62 @@ import { applyAppearance } from "./apply";
 import { edit, parse, type Problem } from "./parse";
 import { defaults, jsonSchema, type Key, type Values } from "./schema";
 
+/** `user` is settings.json; `local` is settings.local.json, which stays on this computer. */
+export type Layer = "user" | "local";
+
 export type State = {
   values: Values;
   user: Partial<Values>;
+  local: Partial<Values>;
   project: Partial<Values>;
   /** Path of settings.json. */
   path: string;
+  localPath: string;
   problems: Problem[];
+  localProblems: Problem[];
   projectProblems: Problem[];
   /** settings.json is not valid JSON; the card does not write to it until it is fixed. */
   broken: boolean;
-  /** Reading or writing the file failed. */
+  localBroken: boolean;
+  /** Reading or writing a file failed. */
   error: string;
 };
 
-const TEMPLATE = `{
+const TEMPLATES: Record<Layer, string> = {
+  user: `{
   // Brisa settings. Saved changes apply at once. See Settings (⌘,) for every option.
   "$schema": "./settings.schema.json"
 }
-`;
+`,
+  local: `{
+  // Settings for this computer only. They win over settings.json.
+  "$schema": "./settings.schema.json"
+}
+`,
+};
 
 let state: State = {
   values: defaults,
   user: {},
+  local: {},
   project: {},
   path: "",
+  localPath: "",
   problems: [],
+  localProblems: [],
   projectProblems: [],
   broken: false,
+  localBroken: false,
   error: "",
 };
-/** The file as last read or written; `null` while it does not exist. */
-let text: string | null = null;
+/** Each file as last read or written; `null` while it does not exist. */
+const texts: Record<Layer, string | null> = { user: null, local: null };
 let projectRoot = "";
 const listeners = new Set<() => void>();
 
 function set(next: Partial<State>) {
   state = { ...state, ...next };
-  const values = { ...defaults, ...state.user, ...state.project };
+  const values = { ...defaults, ...state.user, ...state.local, ...state.project };
   const changed = (Object.keys(values) as Key[]).some((key) => values[key] !== state.values[key]);
   if (changed) state = { ...state, values };
   listeners.forEach((listener) => listener());
@@ -68,11 +87,15 @@ export function onSettings(listener: () => void) {
 export const useSettings = () =>
   useSyncExternalStore((listener) => (listeners.add(listener), () => void listeners.delete(listener)), getSettings);
 
-function read(source: string) {
-  const parsed = parse(source);
+function read(layer: Layer, source: string) {
+  const { values, problems, broken } = parse(source);
   // While a file is being typed it is often broken: keep what was in use until it parses again.
-  const keep = parsed.broken && Object.keys(state.user).length > 0;
-  set({ user: keep ? state.user : parsed.values, problems: parsed.problems, broken: parsed.broken, error: "" });
+  const used = broken && Object.keys(state[layer]).length > 0 ? state[layer] : values;
+  set(
+    layer === "user"
+      ? { user: used, problems, broken, error: "" }
+      : { local: used, localProblems: problems, localBroken: broken, error: "" },
+  );
 }
 
 let writing = 0;
@@ -84,42 +107,58 @@ async function reload() {
   try {
     const found = await readSettings();
     if (writing) return;
-    state = { ...state, path: found.path };
-    if (found.text === text && !state.error) return set({});
-    text = found.text;
-    read(text ?? "");
+    state = { ...state, path: found.user.path, localPath: found.local.path };
+    const retry = state.error !== "";
+    for (const layer of ["user", "local"] as const) {
+      if (found[layer].text === texts[layer] && !retry) continue;
+      texts[layer] = found[layer].text;
+      read(layer, texts[layer] ?? "");
+    }
+    set({});
   } catch (e) {
     set({ error: String(e) });
   }
 }
 
-/** Sets one user setting, or removes it (back to the default) with `undefined`. */
-export function update<K extends Key>(key: K, value: Values[K] | undefined) {
-  if (state.broken) return;
-  const created = text === null;
-  text = edit(text ?? TEMPLATE, key, value);
-  read(text);
-  const content = text;
+function write(layer: Layer, key: Key, value: unknown) {
+  if (layer === "user" ? state.broken : state.localBroken) return;
+  const created = texts[layer] === null;
+  const content = edit(texts[layer] ?? TEMPLATES[layer], key, value);
+  texts[layer] = content;
+  read(layer, content);
   writing++;
   queue = queue
     .then(async () => {
       if (created) await writeSettingsSchema(JSON.stringify(jsonSchema(), null, 2));
       // Only the newest content matters, for instance while a slider moves.
-      if (content === text) await writeSettings(content);
+      if (content === texts[layer]) await writeSettings(content, layer === "local");
     })
     .catch((e) => set({ error: String(e) }))
     .finally(() => void writing--);
 }
 
-/** Creates the file and its schema if needed, and returns the path to open. */
-export async function settingsFile() {
+/** The file the Settings card writes a setting to. */
+export const layerOf = (key: Key): Layer => (key in state.local ? "local" : "user");
+
+/** Sets one setting, or removes it from its file with `undefined`. */
+export function update<K extends Key>(key: K, value: Values[K] | undefined) {
+  write(layerOf(key), key, value);
+}
+
+/** Keeps a separate value for this computer, or drops it to follow settings.json again. */
+export function setLocal(key: Key, on: boolean) {
+  write("local", key, on ? (state.user[key] ?? defaults[key]) : undefined);
+}
+
+/** Creates a settings file and the schema if needed, and returns the path to open. */
+export async function settingsFile(layer: Layer = "user") {
   await queue;
   await writeSettingsSchema(JSON.stringify(jsonSchema(), null, 2));
-  if (text === null) {
-    text = TEMPLATE;
-    await writeSettings(text);
+  if (texts[layer] === null) {
+    texts[layer] = TEMPLATES[layer];
+    await writeSettings(TEMPLATES[layer], layer === "local");
   }
-  return state.path;
+  return layer === "user" ? state.path : state.localPath;
 }
 
 async function reloadProject() {

@@ -16,7 +16,7 @@ Never synced:
 
 `settings.local.json` sits beside `settings.json`, with the same keys, for fonts, sizes and (later) paths that differ per machine. Precedence, later wins: defaults, `settings.json`, `settings.local.json`, the project's `brisa.json`.
 
-In the Settings card each option has an "Only this computer" switch that moves it between the two files. A future setting that holds a path or runs a program must be marked local-only in the schema.
+In the Settings card, "Only this computer" on an option gives this machine its own value; turning it off goes back to the one in `settings.json`. A future setting that holds a path or runs a program must be marked local-only in the schema.
 
 ## The repository
 
