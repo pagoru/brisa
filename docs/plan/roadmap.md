@@ -1,35 +1,35 @@
 # Roadmap
 
-Draft phases. Dates come after the open questions are answered.
+Draft phases. Dates come after the remaining open questions are answered.
 
 ## Phase 0: decisions (now)
 
-- Answer [open-questions.md](open-questions.md) and [open-questions-2.md](open-questions-2.md).
-- Pick the name and the stack.
-- Small spike (a day or two) to validate the stack: window + editor + web view on all three OSes.
+- Answer what is left in [open-questions.md](open-questions.md).
+- Pick the name.
+- Spike (a day or two): Tauri window + CodeMirror + xterm.js + second web view on Linux, macOS and Windows.
 
 ## Phase 1: usable shell
 
-- Window with Darcula Islands layout.
+- Window with Darcula Islands layout, Monaco font.
 - File tree, editor tabs, syntax highlighting.
-- Integrated terminal.
-- Open and save files, basic settings.
+- Project config file and toolchain manager (pinned Deno/Node).
+- Integrated terminal using the pinned toolchain.
 
 ## Phase 2: Deno and web workflow
 
 - `deno.json` tasks and `package.json` scripts panel, run/stop.
-- Deno LSP and TS language server.
+- Deno LSP and TS language server, click-through into deps and lib types.
 - Web preview panel with dev server URL detection.
 - Find in project, go to file/symbol.
+- Git phase 1 ([git.md](git.md)).
 
 ## Phase 3: daily driver
 
-- Git basics.
-- Themes from files, keymap file.
-- Run configurations.
+- Git phase 2.
+- Keymap file, run configurations.
 - Packaging and auto-update for Linux, macOS and Windows.
 
-## Phase 4: later
+## Later (optional)
 
 - Debugger.
 - Extensions.

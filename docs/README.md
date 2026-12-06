@@ -7,7 +7,7 @@ Start here. Every doc in the project lives under `/docs` and is linked from an i
 | [info.md](info.md) | Project overview |
 | [docs-guidelines.md](docs-guidelines.md) | Rules for writing and organizing docs |
 | [vision/](vision/README.md) | Goals, features, look and feel, platforms |
-| [plan/](plan/README.md) | Stack options, architecture sketch, roadmap, names, open questions |
+| [plan/](plan/README.md) | Decisions, open questions, stack, editor, project config, git, roadmap, names |
 
 ## Adding a folder
 

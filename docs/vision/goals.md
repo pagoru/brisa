@@ -16,7 +16,9 @@ WebStorm is powerful but heavy: slow startup, high memory use, and many features
 ## Non-goals (for now)
 
 - iPhone app (planned later, see [platforms.md](platforms.md)).
-- Plugin marketplace compatible with JetBrains or VS Code.
+- Extensions or plugins of any kind.
+- Debugger (maybe later, optional).
+- Themes other than Darcula Islands.
 - Languages outside the web stack (Java, Python, etc.) as first-class targets.
 - Built-in database tools, HTTP client, or UML-style tooling.
 - Re-implementing type checking or refactoring engines: use language servers instead.

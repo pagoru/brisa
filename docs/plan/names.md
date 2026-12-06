@@ -1,18 +1,28 @@
 # Name candidates
 
-Short, easy to type as a command, not tied to JetBrains or WebStorm. Availability (domain, crates.io, GitHub, trademarks) is not checked yet.
+Not chosen yet (D10). Direction: **marine words in Spanish**, short and easy to type as a command. "Brisa" is the current favorite. Availability (domain, crates.io, GitHub, trademarks) is not checked yet.
 
-| Name | Idea |
-| --- | --- |
-| **Isla** | Spanish for "island", nod to the Islands layout |
-| **Atoll** | A ring of islands; light and calm |
-| **Dune** | Pairs with Deno sound-wise; short |
-| **Tide** | Light, fast, flowing |
-| **Ferrum** | Latin for iron, nod to Rust |
-| **Lumen** | Light (as in lightweight) |
-| **Kite** | Light and quick (was used by a defunct AI tool) |
-| **Webloom** | Web + loom (weaving code) |
-| **Skiff** | A small fast boat, opposite of a heavy ship |
-| **Brisa** | Spanish for "breeze" |
+## Spanish marine shortlist
 
-Pick one, mix ideas, or propose another. See Q2 in [open-questions.md](open-questions.md).
+| Name | Meaning | Note |
+| --- | --- | --- |
+| **Brisa** | Sea breeze | Favorite. Light and fast; `brisa.json` |
+| **Marea** | Tide | Flow; `marea.json` |
+| **Faro** | Lighthouse | Guides you; 4 letters |
+| **Estela** | A ship's wake (also "trail") | Trails of commands and history |
+| **Rumbo** | Heading, course | Direction, navigation |
+| **Cala** | Small cove | Calm, short; 4 letters |
+| **Proa** | Bow of a ship | Always going forward |
+| **Bruma** | Sea mist | Light, soft |
+| **Ola** | Wave | 3 letters, very short command |
+| **Isla** | Island | Nod to the Islands layout |
+| **Atolón** | Atoll | Ring of islands; accent is awkward in a command |
+| **Quilla** | Keel | Stability under the hull |
+
+Words with accents (Timón, Brújula, Atolón) are harder to type as a command and file name, so they are lower on the list.
+
+## Earlier ideas (non-Spanish)
+
+Atoll, Islet, Cay, Dune, Tide, Ferrum, Lumen, Skiff, Dino, Pin.
+
+The project config file takes the name (for example `brisa.json`).

@@ -1,31 +1,36 @@
-# Stack options
+# Stack
 
-Goal: fast, light, low boilerplate, Linux/macOS/Windows, and a web view for previews. Rust is the leading candidate.
+**Decided: Rust + Tauri 2** (see [decisions.md](decisions.md), D1).
 
-## Options
+## Why Tauri
 
-| Option | UI | Speed / memory | Boilerplate | Web preview | Notes |
-| --- | --- | --- | --- | --- | --- |
-| **A. Rust + GPUI** | GPU-rendered native (Zed's framework) | Best | Low, one language | Needs a separate native web view (`wry`) in a child window | Built for code editors; proven by Zed. Being split out of the Zed repo, API still moving, docs thin. |
-| **B. Rust + Tauri 2** | HTML/CSS/TS in the OS web view, Rust backend | Good (small binary, ~web app memory) | Medium, two languages | Native, trivial | Easiest Islands styling with CSS. Editor in web (CodeMirror 6 or Monaco). Web view engines differ per OS (WebKit, WebView2, WebKitGTK). |
-| **C. Rust + Iced / Slint / egui** | Native, Rust | Very good | Low to medium | Separate native web view | General toolkits; a code editor widget, text shaping and LSP UI must be built. More work than A. |
-| **D. Electron** | Web | Worst (100+ MB RAM baseline) | Low | Native | What VS Code uses. Conflicts with the "light" goal. |
-| **E. Fork an existing editor** (Zed, Lapce) | Native Rust | Best | Low at start, high to maintain a fork | Must be added | Zed already has LSP, terminal, git, tasks. Big codebase, GPL/AGPL license applies to the fork. |
+- One Rust backend for files, processes, PTY, git, LSP and debugger plumbing.
+- UI in HTML/CSS/TS: the Islands look is easy to build with CSS, and the preview is a web view anyway.
+- Small binaries and much lower memory than Electron, since it uses the OS web view.
 
-## Shared pieces (any Rust option)
+## Trade-offs to watch
 
-- Text buffer: `ropey` or a rope like Zed's.
-- Highlighting: `tree-sitter`.
-- LSP: `deno lsp`, `typescript-language-server`, over `tower-lsp`-style clients or `lsp-types`.
-- Terminal: `alacritty_terminal` (emulation) + `portable-pty` (process).
-- Web view: `wry` (same engine Tauri uses).
-- Git: `gix` (pure Rust) or shell out to `git`.
-- File watching: `notify`.
+- The OS web engine differs per platform: WebKit (macOS), WebView2/Chromium (Windows), WebKitGTK (Linux). Test the UI on all three.
+- Rendering big files and fast typing in a web view is slower than a native GPU editor. CodeMirror 6 handles this well (viewport rendering).
+- The web preview panel needs a second web view inside the same window. Tauri 2 supports multiple webviews per window, but at the time of writing it sits behind the `unstable` feature flag. Fallback: a separate preview window.
 
-## Recommendation (to confirm)
+## Building blocks
 
-- **If speed and the native feel matter most:** A (Rust + GPUI). Closest to "fast and light", one language, but more risk while GPUI stabilizes.
-- **If shipping something usable quickly matters most:** B (Tauri 2 + CodeMirror 6). Fastest to build the Islands look and the preview; less "native" speed.
-- E (fork Zed) gets the most features on day one but means owning a very large codebase.
+| Area | Pick (proposed) |
+| --- | --- |
+| Shell | Tauri 2 |
+| UI framework | Small and fast: SolidJS or Svelte, or plain TS with web components. See Q-UI in [open-questions.md](open-questions.md). |
+| Editor | CodeMirror 6 ([editor-engine.md](editor-engine.md)) |
+| Terminal UI | xterm.js |
+| PTY | `portable-pty` (Rust) |
+| LSP | Rust process manager, JSON-RPC bridged to the UI |
+| Git | `git` CLI first, `gix` for fast status |
+| File watching | `notify` |
+| Frontend tooling | Deno (`deno task`, Vite through Deno) |
 
-The choice is open question Q1 in [open-questions.md](open-questions.md).
+## Dropped options
+
+- **Rust + GPUI:** fastest, but unstable API and no web view.
+- **Iced / Slint / egui:** a code editor widget would have to be built from scratch.
+- **Electron:** too heavy.
+- **Fork Zed:** too much code to own, GPL/AGPL.

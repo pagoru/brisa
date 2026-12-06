@@ -18,16 +18,14 @@ Match WebStorm's new UI with the **Darcula** theme and the **Islands** layout: t
 
 - Dark, low-contrast background; islands slightly lighter, rounded corners, no heavy borders.
 - One accent color (blue) for focus and selection.
-- Editor font: JetBrains Mono by default (open license), configurable.
+- Editor font: **Monaco** (decided). Monaco ships with macOS only and cannot be bundled, so on Linux and Windows the IDE falls back to a close open font (Menlo-style: DejaVu Sans Mono or JetBrains Mono) unless the user installs Monaco.
 - UI font: system font (Inter as fallback).
 - Icons: simple line icons in the same style as the new JetBrains UI, drawn by the project or taken from an openly licensed set. JetBrains assets are not copied.
 
 ## Theming
 
-- A theme is one file (TOML or JSON) with named color tokens: UI tokens (background, island, border, accent, text) and syntax tokens (keyword, string, comment, etc).
-- Darcula Islands is the default built-in theme.
-- Themes reload live when the file changes.
-- Possible later: import VS Code color themes, since they are plentiful.
+- Only Darcula Islands for now (D8). No light theme or theme import yet.
+- Colors still live in one token file (UI tokens + syntax tokens as CSS variables), so more themes are cheap to add later.
 
 ## Keyboard
 

@@ -2,9 +2,12 @@
 
 | Doc | What it covers |
 | --- | --- |
-| [stack-options.md](stack-options.md) | Tech stack options compared (Rust and alternatives) |
-| [architecture-sketch.md](architecture-sketch.md) | First draft of the main components |
+| [decisions.md](decisions.md) | Answered questions and decisions |
+| [open-questions.md](open-questions.md) | Questions still open |
+| [stack-options.md](stack-options.md) | Stack (Rust + Tauri 2) and building blocks |
+| [editor-engine.md](editor-engine.md) | CodeMirror 6 vs Monaco vs custom, LSP features |
+| [project-config.md](project-config.md) | Per-project config and Deno/Node version pinning |
+| [git.md](git.md) | Git features and phases |
+| [architecture-sketch.md](architecture-sketch.md) | Main components |
 | [roadmap.md](roadmap.md) | Phases from first prototype to daily use |
 | [names.md](names.md) | Name candidates |
-| [open-questions.md](open-questions.md) | Questions to answer before coding (part 1) |
-| [open-questions-2.md](open-questions-2.md) | Questions to answer before coding (part 2) |
