@@ -20,9 +20,10 @@ Later wins:
 
 1. Defaults.
 2. The user's `settings.json`.
-3. The `settings` object in the project's [`brisa.json`](plan/project-config.md), with the same keys. The card shows these as set by the project.
+3. `settings.local.json` beside it: this computer only, same keys. "Only this computer" on an option in the card adds or removes it there.
+4. The `settings` object in the project's [`brisa.json`](plan/project-config.md), with the same keys. The card shows these as set by the project.
 
-`brisa.json` stays the project's own, committed file; `settings.json` is never part of a project. Zoom is a separate step on top of `editor.fontSize`.
+`brisa.json` stays the project's own, committed file; the two user files are never part of a project. Zoom is a separate step on top of `editor.fontSize`.
 
 ## Mistakes
 

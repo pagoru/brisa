@@ -25,8 +25,8 @@ export const watch = (root: string) => invoke<void>("watch", { root });
 export const unwatch = (root: string) => invoke<void>("unwatch", { root });
 
 export type SettingsFile = { path: string; text: string | null };
-export const readSettings = () => invoke<SettingsFile>("settings_read");
-export const writeSettings = (text: string) => invoke<void>("settings_write", { text });
+export const readSettings = () => invoke<{ user: SettingsFile; local: SettingsFile }>("settings_read");
+export const writeSettings = (text: string, local: boolean) => invoke<void>("settings_write", { text, local });
 export const writeSettingsSchema = (text: string) => invoke<void>("settings_write_schema", { text });
 export const watchSettings = () => invoke<void>("settings_watch");
 

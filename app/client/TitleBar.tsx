@@ -61,8 +61,8 @@ export function TitleBar({ root, shown, recent, dock, file, info, error, ...prop
     readDir(root).then((entries) => setHasConfig(entries.some((e) => e.name === "brisa.json")), () => {});
   }, [open, root]);
 
-  const { problems, projectProblems, error: settingsError } = useSettings();
-  const mistakes = problems.length + projectProblems.length + (settingsError ? 1 : 0);
+  const { problems, localProblems, projectProblems, error: settingsError } = useSettings();
+  const mistakes = problems.length + localProblems.length + projectProblems.length + (settingsError ? 1 : 0);
 
   const run = () => {
     if (tasks.selected && dock.current) newTerminal(dock.current, tasks.selected);
