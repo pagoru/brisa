@@ -13,5 +13,5 @@ Answered questions, newest last. Each links to the doc with details.
 | D7 | Extensions | Dropped for now. |
 | D8 | Theme | Darcula Islands only for now. No light theme or theme import yet. |
 | D9 | Font | Monaco as the editor font (see note in [../vision/look-and-feel.md](../vision/look-and-feel.md)). |
-| D10 | Name | Not chosen. More candidates in [names.md](names.md). |
+| D10 | Name | **Brisa** (Spanish for sea breeze), working name for now. See [names.md](names.md). |
 | D11 | License | Private repo, MIT license (`LICENSE` at the root). |

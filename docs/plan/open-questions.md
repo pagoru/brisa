@@ -9,7 +9,7 @@ Answered questions moved to [decisions.md](decisions.md). These are still open.
 
 ## Project config (Q-CFG)
 
-- **File name.** `ide.json` until there is a name (then `brisa.json` or similar)? Or a folder like `.brisa/config.json`?
+- **File name.** `brisa.json` at the root, or a folder like `.brisa/config.json`?
 - **Commit it?** Should the file be committed (team shares versions) or local only?
 - **Other pins.** Besides Deno, Node and the package manager: Bun? TypeScript version? Env vars?
 - **Downloads.** OK for the IDE to download runtimes automatically, or ask each time?

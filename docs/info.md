@@ -4,7 +4,7 @@ A lightweight, fast desktop IDE meant to replace JetBrains WebStorm for daily we
 
 **Status:** planning. No code yet. Code starts only after the open questions are answered.
 
-**Working name:** none yet (Brisa is the favorite). See [plan/names.md](plan/names.md).
+**Working name:** Brisa (Spanish for sea breeze), for now. See [plan/names.md](plan/names.md).
 
 **Stack:** Rust + Tauri 2, web UI, CodeMirror 6 editor. See [plan/decisions.md](plan/decisions.md).
 

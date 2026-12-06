@@ -1,12 +1,12 @@
 # Name candidates
 
-Not chosen yet (D10). Direction: **marine words in Spanish**, short and easy to type as a command. "Brisa" is the current favorite. Availability (domain, crates.io, GitHub, trademarks) is not checked yet.
+**Working name: Brisa** (D10), chosen for now and may change. Direction: marine words in Spanish, short and easy to type as a command. Availability (domain, crates.io, GitHub, trademarks) is not checked yet.
 
 ## Spanish marine shortlist
 
 | Name | Meaning | Note |
 | --- | --- | --- |
-| **Brisa** | Sea breeze | Favorite. Light and fast; `brisa.json` |
+| **Brisa** | Sea breeze | Chosen for now. Light and fast; `brisa.json` |
 | **Marea** | Tide | Flow; `marea.json` |
 | **Faro** | Lighthouse | Guides you; 4 letters |
 | **Estela** | A ship's wake (also "trail") | Trails of commands and history |
