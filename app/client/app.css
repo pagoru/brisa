@@ -1,0 +1,207 @@
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+}
+
+body {
+  background: var(--window);
+  color: var(--text);
+  font: 13px var(--font-ui);
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: default;
+}
+
+button {
+  background: none;
+  border: 0;
+  border-radius: 6px;
+  color: inherit;
+  font: inherit;
+  padding: 3px 10px;
+}
+
+button:hover {
+  background: var(--hover);
+}
+
+button.primary {
+  background: var(--accent);
+  color: white;
+  padding: 6px 16px;
+}
+
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.toolbar,
+.statusbar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 var(--gap);
+  flex: none;
+}
+
+.toolbar {
+  height: 36px;
+}
+
+.toolbar strong {
+  margin-right: 8px;
+  padding: 0 6px;
+}
+
+.statusbar {
+  height: 24px;
+  color: var(--text-dim);
+  font-size: 12px;
+  justify-content: space-between;
+  white-space: nowrap;
+}
+
+.spacer {
+  flex: 1;
+}
+
+.cards {
+  flex: 1;
+  min-height: 0;
+  padding: 0 var(--gap);
+}
+
+.center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  height: 100%;
+  color: var(--text-dim);
+  text-align: center;
+  padding: 16px;
+}
+
+/* Cards */
+.dockview-theme-islands {
+  --dv-group-view-background-color: var(--island);
+  --dv-tabs-and-actions-container-background-color: var(--island);
+  --dv-activegroup-visiblepanel-tab-background-color: var(--raised);
+  --dv-activegroup-hiddenpanel-tab-background-color: transparent;
+  --dv-inactivegroup-visiblepanel-tab-background-color: var(--hover);
+  --dv-inactivegroup-hiddenpanel-tab-background-color: transparent;
+  --dv-activegroup-visiblepanel-tab-color: #dfe1e5;
+  --dv-activegroup-hiddenpanel-tab-color: var(--text-dim);
+  --dv-inactivegroup-visiblepanel-tab-color: var(--text);
+  --dv-inactivegroup-hiddenpanel-tab-color: var(--text-dim);
+  --dv-separator-border: transparent;
+  --dv-tab-divider-color: transparent;
+  --dv-paneview-header-border-color: transparent;
+  --dv-drag-over-background-color: #3574f033;
+  --dv-sash-color: transparent;
+  --dv-active-sash-color: var(--accent);
+  --dv-tabs-and-actions-container-height: 34px;
+  --dv-tabs-and-actions-container-font-size: 13px;
+  --dv-border-radius: var(--radius);
+}
+
+.dockview-theme-islands .dv-groupview {
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.dockview-theme-islands .dv-tabs-container {
+  gap: 2px;
+  padding: 4px;
+}
+
+.dockview-theme-islands .dv-tab {
+  border-radius: 6px;
+}
+
+/* File tree */
+.tree {
+  height: 100%;
+  overflow: auto;
+  padding: 4px;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  border-radius: 5px;
+  white-space: nowrap;
+  min-width: max-content;
+  padding-right: 8px;
+}
+
+.row:hover {
+  background: var(--hover);
+}
+
+.row.selected {
+  background: var(--selection);
+}
+
+.chevron {
+  width: 12px;
+  flex: none;
+  color: var(--text-dim);
+  text-align: center;
+}
+
+/* Editor, terminal, image */
+.fill {
+  height: 100%;
+  width: 100%;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.terminal {
+  padding: 4px 0 4px 8px;
+}
+
+.image {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  padding: 16px;
+}
+
+.image img {
+  max-width: 100%;
+  max-height: 100%;
+}
+
+.error {
+  color: var(--error);
+}
+
+/* The gaps between islands show the window color. */
+.dockview-theme-islands,
+.dockview-theme-islands .dv-dockview,
+.dockview-theme-islands .dv-grid-view {
+  background: var(--window);
+}
+
+.dockview-theme-islands .dv-groupview {
+  background: var(--island);
+}
+
+.terminal .xterm-viewport {
+  background-color: var(--island) !important;
+}

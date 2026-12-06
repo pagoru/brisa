@@ -1,0 +1,6 @@
+node_modules/
+dist/
+app/core/target/
+app/core/gen/
+.brisa/
+.DS_Store

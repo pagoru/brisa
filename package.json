@@ -1,0 +1,36 @@
+{
+  "name": "brisa",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --config app/client/vite.config.ts",
+    "build": "tsc -p app/client && vite build --config app/client/vite.config.ts",
+    "tauri": "tauri"
+  },
+  "dependencies": {
+    "@codemirror/commands": "^6",
+    "@codemirror/language": "^6",
+    "@codemirror/language-data": "^6.5",
+    "@codemirror/search": "^6",
+    "@codemirror/state": "^6",
+    "@codemirror/view": "^6",
+    "@lezer/highlight": "^1",
+    "@tauri-apps/api": "~2.12",
+    "@tauri-apps/plugin-dialog": "~2.8",
+    "@xterm/addon-fit": "^0.11",
+    "@xterm/xterm": "^6",
+    "codemirror": "^6",
+    "dockview-react": "^8.11",
+    "react": "^19",
+    "react-dom": "^19"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "@vitejs/plugin-react": "^6",
+    "typescript": "~5.9",
+    "vite": "^8"
+  }
+}

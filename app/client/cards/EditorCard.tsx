@@ -1,0 +1,137 @@
+import { ask } from "@tauri-apps/plugin-dialog";
+import type { IDockviewPanelProps } from "dockview-react";
+import { useEffect, useRef, useState } from "react";
+import { readBytes, readFile, writeFile } from "../backend";
+import { createEditor } from "../editor/setup";
+import { baseName, useProject } from "../project";
+
+type Params = { path: string; cursor?: number };
+
+const IMAGES: Record<string, string> = {
+  png: "image/png",
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  gif: "image/gif",
+  webp: "image/webp",
+  svg: "image/svg+xml",
+};
+
+export function EditorCard(props: IDockviewPanelProps<Params>) {
+  const type = IMAGES[props.params.path.split(".").pop()!.toLowerCase()];
+  // SVG is edited as text; other image types are shown.
+  if (type && type !== "image/svg+xml") return <ImageView path={props.params.path} type={type} />;
+  return <TextEditor {...props} />;
+}
+
+function ImageView({ path, type }: { path: string; type: string }) {
+  const [url, setUrl] = useState("");
+  useEffect(() => {
+    let created = "";
+    readBytes(path).then((bytes) => setUrl((created = URL.createObjectURL(new Blob([bytes], { type })))));
+    return () => URL.revokeObjectURL(created);
+  }, [path, type]);
+  return <div className="image">{url && <img src={url} alt={baseName(path)} />}</div>;
+}
+
+/**
+ * Saves like WebStorm: ⌘S, and automatically after a pause or on focus loss.
+ * A file changed on disk is reloaded if untouched here, and never overwritten without asking.
+ */
+function TextEditor({ api, params }: IDockviewPanelProps<Params>) {
+  const { setCursor, persist } = useProject();
+  const host = useRef<HTMLDivElement>(null);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    const path = params.path;
+    let disposed = false;
+    let cleanup = () => {};
+
+    readFile(path).then((content) => {
+      if (disposed) return;
+      let saved = content;
+      let conflict = false;
+      let timer: number | undefined;
+      let queue = Promise.resolve();
+
+      const dirty = () => editor.text() !== saved;
+      const retitle = () => api.setTitle(dirty() ? `${baseName(path)} •` : baseName(path));
+
+      const write = async (explicit: boolean) => {
+        clearTimeout(timer);
+        const text = editor.text();
+        if (text === saved) return;
+        const disk = await readFile(path).catch(() => null);
+        if (disk !== null && disk !== saved && disk !== text) {
+          // Autosave stays quiet after a refused overwrite; ⌘S asks again.
+          if (conflict && !explicit) return;
+          conflict = true;
+          const overwrite = await ask(`${baseName(path)} changed on disk. Overwrite it with your version?`, {
+            kind: "warning",
+          });
+          if (!overwrite) return;
+        }
+        await writeFile(path, text);
+        saved = text;
+        conflict = false;
+        setError("");
+        retitle();
+      };
+      // One save at a time, so two triggers cannot race.
+      const save = (explicit = false) => {
+        queue = queue.then(() => write(explicit)).catch((e) => setError(String(e)));
+      };
+
+      const editor = createEditor(host.current!, {
+        path,
+        content,
+        cursor: params.cursor,
+        onSave: () => save(true),
+        onChange: () => {
+          retitle();
+          clearTimeout(timer);
+          timer = window.setTimeout(save, 1500);
+        },
+        onBlur: () => save(),
+        onCursor: (line, column, offset) => {
+          setCursor(`${line}:${column}`);
+          api.updateParameters({ path, cursor: offset });
+          persist();
+        },
+      });
+
+      const reload = async () => {
+        const disk = await readFile(path).catch(() => null);
+        if (disk === null || disk === saved || dirty()) return;
+        saved = disk;
+        editor.replace(disk);
+        retitle();
+      };
+      const onBlur = () => save();
+      window.addEventListener("brisa:fs", reload);
+      window.addEventListener("blur", onBlur);
+      const active = api.onDidActiveChange((e) => e.isActive && editor.focus());
+      if (api.isActive) editor.focus();
+
+      cleanup = () => {
+        window.removeEventListener("brisa:fs", reload);
+        window.removeEventListener("blur", onBlur);
+        active.dispose();
+        save();
+        editor.destroy();
+      };
+    }, (e) => setError(String(e)));
+
+    return () => {
+      disposed = true;
+      cleanup();
+    };
+  }, [params.path]);
+
+  return (
+    <>
+      {error && <div className="center error">{error}</div>}
+      <div ref={host} className="fill" />
+    </>
+  );
+}
