@@ -7,7 +7,7 @@ import { gitBranches, gitSwitch, listFiles, readDir, updateReady, type Branches 
 import { Dropdown, type Item } from "./Dropdown";
 import { resetZoom, useZoom } from "./editor/zoom";
 import { fileIcon, folderIcon, icons, logo } from "./icons";
-import { baseName, defaultLayout, newTerminal, openEditor, shortPath, showFiles, showSettings, showTasks } from "./project";
+import { baseName, defaultLayout, newTerminal, openEditor, shortPath, showFiles, showGit, showSettings, showTasks } from "./project";
 import { forget, togglePin, type Recent } from "./recent";
 import { searchFiles } from "./search";
 import { settingsFile, useSettings } from "./settings/store";
@@ -160,7 +160,13 @@ export function TitleBar({ root, shown, recent, dock, file, info, error, ...prop
           {...toggle("branch")}
           title="Git branch"
           search="Switch to branch"
-          items={[...branchItems("Local", branches.found.local), ...branchItems("Remote", branches.found.remote)]}
+          items={[
+            { label: "Commit…", hint: "⌘K", run: () => dock.current && showGit(dock.current, "changes", true) },
+            { label: "Branches and Log", hint: "⌘9", run: () => dock.current && showGit(dock.current, "log") },
+            "separator",
+            ...branchItems("Local", branches.found.local),
+            ...branchItems("Remote", branches.found.remote),
+          ]}
         >
           {icons.branch}
           <span className="label">{branches.found.current || "detached HEAD"}</span>
@@ -218,6 +224,7 @@ export function TitleBar({ root, shown, recent, dock, file, info, error, ...prop
         items={[
           { label: "Project", hint: "⌘1", run: () => dock.current && showFiles(dock.current) },
           { label: "Tasks", hint: "⌘2", run: () => dock.current && showTasks(dock.current) },
+          { label: "Git", hint: "⌘9", run: () => dock.current && showGit(dock.current) },
           { label: "Terminal", hint: "⌥F12", run: () => dock.current && newTerminal(dock.current) },
         ]}
       >
