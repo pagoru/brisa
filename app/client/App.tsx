@@ -2,18 +2,16 @@ import { listen } from "@tauri-apps/api/event";
 import { message, open } from "@tauri-apps/plugin-dialog";
 import { useCallback, useEffect, useState } from "react";
 import { tempCreate, tempDiscard } from "./backend";
-import { logo } from "./icons";
+import { remember, useRecent } from "./recent";
 import { isTemp } from "./temp";
+import { Welcome } from "./Welcome";
 import { Workspace } from "./Workspace";
 
 const OPEN = "brisa.projects";
 const LAST = "brisa.lastProject";
-const RECENT = "brisa.recentProjects";
 const mac = navigator.userAgent.includes("Mac");
 
 type Projects = { open: string[]; shown: string };
-
-const recentProjects = (): string[] => JSON.parse(localStorage.getItem(RECENT) ?? "[]");
 
 function restore(folder: string | null): Projects {
   const last = localStorage.getItem(LAST);
@@ -25,7 +23,7 @@ function restore(folder: string | null): Projects {
 /** `folder` comes from the command line and is shown first. */
 export function App({ folder }: { folder: string | null }) {
   const [projects, setProjects] = useState(() => restore(folder));
-  // A project starts the first time it is shown, then keeps running behind its tab.
+  // A project starts the first time it is shown, then keeps running in the background.
   const [started, setStarted] = useState(() => new Set([projects.shown]));
 
   // Temporary projects are never written to storage: they do not outlive the window.
@@ -34,10 +32,10 @@ export function App({ folder }: { folder: string | null }) {
     localStorage.setItem(OPEN, JSON.stringify(open.filter((p) => !isTemp(p))));
     if (isTemp(shown)) return;
     localStorage.setItem(LAST, shown);
-    if (!shown) return;
-    const recent = [shown, ...recentProjects().filter((p) => p !== shown)].slice(0, 12);
-    localStorage.setItem(RECENT, JSON.stringify(recent));
+    if (shown) remember(shown);
   }, [projects]);
+
+  const history = useRecent();
 
   const show = useCallback((root: string) => {
     // Leaving a project: drop focus so its editor saves and stops taking keys.
@@ -66,7 +64,7 @@ export function App({ folder }: { folder: string | null }) {
     tempCreate().then(show, (e) => message(String(e), { title: "Could not create a temporary project", kind: "error" }));
   }, [show]);
 
-  /** The saved folder takes the temporary project's tab. */
+  /** The saved folder takes the temporary project's place. */
   const onSaved = useCallback((from: string, to: string) => {
     setStarted((all) => new Set([...all, to].filter((p) => p !== from)));
     setProjects(({ open }) => ({
@@ -97,20 +95,9 @@ export function App({ folder }: { folder: string | null }) {
     return () => window.removeEventListener("keydown", onKey, true);
   }, [openProject, newTemp, show, projects]);
 
-  if (!projects.open.length) {
-    return (
-      <div className="center" data-tauri-drag-region="deep">
-        {logo}
-        <h1>Brisa</h1>
-        <button className="primary" onClick={openProject}>
-          Open Folder (⌘O)
-        </button>
-        <button onClick={newTemp}>New Temp Project (⇧⌘N)</button>
-      </div>
-    );
-  }
+  if (!projects.open.length) return <Welcome onShow={show} onOpen={openProject} onNewTemp={newTemp} />;
 
-  const recent = recentProjects().filter((p) => !projects.open.includes(p));
+  const recent = history.filter((p) => !projects.open.includes(p.path));
   return (
     <div className="projects">
       {projects.open

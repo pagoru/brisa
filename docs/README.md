@@ -5,6 +5,7 @@ Start here. Every doc in the project lives under `/docs` and is linked from an i
 | Doc | What it covers |
 | --- | --- |
 | [info.md](info.md) | Project overview |
+| [install.md](install.md) | Install the app, the `brisa` command and updates |
 | [development.md](development.md) | Run the app, code layout, behavior, known gaps |
 | [window.md](window.md) | Title bar, project glow, corners |
 | [logo.md](logo.md) | The logo, its files and app icons |

@@ -15,6 +15,7 @@ import { setSettingsProject, useSettings } from "./settings/store";
 import { closeTabs, tabMenu } from "./tabs";
 import { isTemp, saveAsProject } from "./temp";
 import { TitleBar } from "./TitleBar";
+import type { Recent } from "./recent";
 import { baseName, defaultLayout, newTerminal, openEditor, ProjectContext, showFiles, showSettings, showTasks, type Project } from "./project";
 
 const components = {
@@ -32,7 +33,7 @@ type Props = {
   root: string;
   shown: boolean;
   openProjects: string[];
-  recent: string[];
+  recent: Recent[];
   onSwitchProject: (root: string) => void;
   onCloseProject: (root: string) => void;
   onOpenProject: () => void;

@@ -1,8 +1,11 @@
 /** A title bar button with a popup list, optionally filtered by typing. */
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
+/** A small button at the end of an entry. It leaves the menu open. */
+type Action = { title: string; label: string; run: () => void };
+
 export type Item =
-  | { label: string; hint?: string; icon?: ReactNode; run: () => void }
+  | { label: string; hint?: string; icon?: ReactNode; actions?: Action[]; run: () => void }
   | { heading: string }
   | "separator";
 
@@ -119,6 +122,19 @@ function Menu({ items, search, filter, empty, align, wide, onClose }: MenuProps)
               {item.icon}
               <span>{item.label}</span>
               {item.hint && <span className="hint">{item.hint}</span>}
+              {item.actions?.map((action) => (
+                <button
+                  key={action.title}
+                  className="action"
+                  title={action.title}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    action.run();
+                  }}
+                >
+                  {action.label}
+                </button>
+              ))}
             </div>
           );
         })}
