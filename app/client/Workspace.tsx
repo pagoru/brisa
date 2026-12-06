@@ -6,12 +6,14 @@ import { loadWorkspace, saveWorkspace, watch } from "./backend";
 import { EditorCard } from "./cards/EditorCard";
 import { FilesCard } from "./cards/FilesCard";
 import { startTypeScript } from "./editor/typescript";
+import { TasksCard } from "./cards/TasksCard";
 import { TerminalCard } from "./cards/TerminalCard";
 import { closeTabs, tabMenu } from "./tabs";
-import { baseName, defaultLayout, newTerminal, openEditor, ProjectContext, showFiles, type Project } from "./project";
+import { baseName, defaultLayout, newTerminal, openEditor, ProjectContext, showFiles, showTasks, type Project } from "./project";
 
 const components = {
   files: FilesCard,
+  tasks: TasksCard,
   editor: EditorCard,
   terminal: TerminalCard,
   empty: () => <div className="center">Pick a file in the Project card</div>,
@@ -42,6 +44,7 @@ export function Workspace({ root, onOpenProject }: { root: string; onOpenProject
         clearTimeout(timer.current);
         timer.current = window.setTimeout(save, 400);
       },
+      runTask: (task) => api.current && newTerminal(api.current, task),
       setCursor,
       setEnvironment: (path, env) => setEnvironments((all) => ({ ...all, [path]: env })),
     };
@@ -88,6 +91,7 @@ export function Workspace({ root, onOpenProject }: { root: string; onOpenProject
         if (panel) closeTabs(panel, e.altKey ? "others" : e.shiftKey ? "all" : "this");
       }
       else if (e.metaKey && e.code === "Digit1") showFiles(dock);
+      else if (e.metaKey && e.code === "Digit2") showTasks(dock);
       else if (e.altKey && e.code === "F12") newTerminal(dock);
       else if (e.metaKey && e.shiftKey && e.code === "F12") {
         if (dock.hasMaximizedGroup()) dock.exitMaximizedGroup();
@@ -113,6 +117,7 @@ export function Workspace({ root, onOpenProject }: { root: string; onOpenProject
           <button onClick={onOpenProject} title="⌘O">Open Folder</button>
           <span className="spacer" />
           <button onClick={() => api.current && showFiles(api.current)} title="⌘1">+ Project</button>
+          <button onClick={() => api.current && showTasks(api.current)} title="⌘2">+ Tasks</button>
           <button onClick={() => api.current && newTerminal(api.current)} title="⌥F12">+ Terminal</button>
         </header>
         <main className="cards">

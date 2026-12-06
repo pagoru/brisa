@@ -225,6 +225,14 @@ button.primary {
   background: var(--excluded);
 }
 
+/* Tasks */
+.task .play {
+  color: var(--icon-green);
+  font-size: 9px;
+  width: 14px;
+  text-align: center;
+}
+
 /* Editor, terminal, image */
 .fill {
   height: 100%;

@@ -3,7 +3,7 @@ import { Terminal, type ITheme } from "@xterm/xterm";
 import type { IDockviewPanelProps } from "dockview-react";
 import { useEffect, useRef } from "react";
 import { killPty, resizePty, spawnPty, writePty } from "../backend";
-import { useProject } from "../project";
+import { takeCommand, useProject } from "../project";
 
 function theme(): ITheme {
   const css = getComputedStyle(document.documentElement);
@@ -20,7 +20,7 @@ function theme(): ITheme {
   };
 }
 
-export function TerminalCard({ api }: IDockviewPanelProps) {
+export function TerminalCard({ api, params }: IDockviewPanelProps<{ cwd?: string }>) {
   const { root } = useProject();
   const host = useRef<HTMLDivElement>(null);
 
@@ -38,10 +38,17 @@ export function TerminalCard({ api }: IDockviewPanelProps) {
     term.open(host.current!);
     fit.fit();
 
-    spawnPty(id, root, term.cols, term.rows, (data) => {
+    // A task is typed into the shell, so Ctrl+C stops it and the shell stays for another run.
+    const command = takeCommand(api.id);
+    let prompted = () => {};
+    const prompt = new Promise<void>((done) => (prompted = done));
+    const spawned = spawnPty(id, params?.cwd ?? root, term.cols, term.rows, (data) => {
       if (data.length) term.write(data);
       else term.write("\r\n[process exited]\r\n");
-    }).catch((e) => term.write(String(e)));
+      prompted();
+    });
+    spawned.catch((e) => term.write(String(e)));
+    if (command) Promise.all([spawned, prompt]).then(() => writePty(id, `${command}\r`), () => {});
 
     term.onData((data) => writePty(id, data));
     term.onResize(({ cols, rows }) => resizePty(id, cols, rows));

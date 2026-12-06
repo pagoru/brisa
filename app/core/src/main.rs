@@ -2,6 +2,7 @@
 
 mod files;
 mod git;
+mod tasks;
 mod terminal;
 mod types;
 
@@ -21,6 +22,7 @@ fn main() {
             files::save_workspace,
             files::watch,
             git::git_status,
+            tasks::find_manifests,
             terminal::pty_spawn,
             terminal::pty_write,
             terminal::pty_resize,
