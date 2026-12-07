@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { gitStatus, readDir, type Entry, type GitStatus } from "../backend";
 import { chevron, fileIcon, folderIcon } from "../icons";
 import { baseName, shortPath, useProject } from "../project";
+import { setting } from "../settings/store";
 
 /** Folders that hold installed or generated files, shown apart when git ignores them. */
 const GENERATED = ["node_modules", "dist", "build", "out", "target", "coverage", "vendor", ".next", ".cache"];
@@ -72,7 +73,7 @@ function Node({ entry, ...props }: Props & { entry: Entry }) {
 
   const click = () => {
     props.onSelect(entry.path);
-    if (!entry.dir) return openFile(entry.path);
+    if (!entry.dir) return openFile(entry.path, undefined, setting("editor.previewTabs"));
     if (open) expanded.delete(entry.path);
     else expanded.add(entry.path);
     setOpen(!open);
@@ -83,7 +84,12 @@ function Node({ entry, ...props }: Props & { entry: Entry }) {
 
   return (
     <>
-      <div className={classes.filter(Boolean).join(" ")} style={{ paddingLeft: 4 + props.depth * 14 }} onClick={click}>
+      <div
+        className={classes.filter(Boolean).join(" ")}
+        style={{ paddingLeft: 4 + props.depth * 14 }}
+        onClick={click}
+        onDoubleClick={() => !entry.dir && openFile(entry.path)}
+      >
         <span className="chevron">{entry.dir && chevron(open)}</span>
         {entry.dir ? folderIcon(excluded) : fileIcon(entry.name)}
         <span className="name">{entry.name}</span>

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { readBytes, readFile, writeFile } from "../backend";
 import { createEditor } from "../editor/setup";
 import { closeTypes } from "../editor/typescript";
-import { baseName, useProject } from "../project";
+import { baseName, pin, useProject } from "../project";
 import type { Flush } from "../temp";
 import { onSettings, setting } from "../settings/store";
 
@@ -20,10 +20,14 @@ const IMAGES: Record<string, string> = {
 };
 
 export function EditorCard(props: IDockviewPanelProps<Params>) {
+  const { persist } = useProject();
   const type = IMAGES[props.params.path.split(".").pop()!.toLowerCase()];
   // SVG is edited as text; other image types are shown.
-  if (type && type !== "image/svg+xml") return <ImageView path={props.params.path} type={type} />;
-  return <TextEditor {...props} />;
+  const view = type && type !== "image/svg+xml"
+    ? <ImageView path={props.params.path} type={type} />
+    : <TextEditor {...props} />;
+  // Clicking into a preview keeps it.
+  return <div className="fill" onPointerDownCapture={() => pin(props.containerApi.getPanel(props.api.id)) && persist()}>{view}</div>;
 }
 
 function ImageView({ path, type }: { path: string; type: string }) {
@@ -40,7 +44,7 @@ function ImageView({ path, type }: { path: string; type: string }) {
  * Saves like WebStorm: ⌘S, and automatically after a pause or on focus loss.
  * A file changed on disk is reloaded if untouched here, and never overwritten without asking.
  */
-function TextEditor({ api, params }: IDockviewPanelProps<Params>) {
+function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) {
   const { root, setCursor, setEnvironment, persist, openFile } = useProject();
   const host = useRef<HTMLDivElement>(null);
   const [error, setError] = useState("");
@@ -113,6 +117,8 @@ function TextEditor({ api, params }: IDockviewPanelProps<Params>) {
         cursor: params.cursor,
         onSave: () => save(true),
         onChange: () => {
+          // A reload from disk also changes the text, and leaves a preview as it is.
+          if (dirty() && pin(containerApi.getPanel(api.id))) persist();
           retitle();
           keepDraft();
           schedule();
