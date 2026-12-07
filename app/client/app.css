@@ -682,3 +682,20 @@ button.primary {
   padding: 0 4px;
   color: var(--text-dim);
 }
+
+/* The glow can be any hue: a veil of the window color and brighter text keep the header readable. */
+.titlebar {
+  --text-dim: color-mix(in srgb, var(--text-strong) 72%, var(--window));
+  background: color-mix(in srgb, var(--window) 55%, transparent);
+  color: var(--text-strong);
+  text-shadow: 0 0 3px var(--window), 0 1px 2px var(--window);
+}
+
+.titlebar .menu {
+  color: var(--text);
+  text-shadow: none;
+}
+
+.titlebar .location .file {
+  color: var(--text-strong);
+}
