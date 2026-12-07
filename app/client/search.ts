@@ -1,4 +1,4 @@
-/** Fuzzy ranking for "Go to file", as in WebStorm. */
+/** Fuzzy ranking for file and action names, as in WebStorm. */
 
 /** Whether the letters of `query` appear in `text` in order. */
 function inOrder(text: string, query: string) {
@@ -53,6 +53,24 @@ function align(path: string, text: string, wanted: string, from: number) {
   const positions: number[] = [];
   for (let i = wanted.length - 1, at = end; i >= 0; at = back[i--][at]) positions.unshift(at);
   return { score, positions };
+}
+
+/**
+ * For action names: each run of matched letters starts a word (`nt`, `new term`), or the query is a part of the name.
+ */
+export function matchWords(label: string, query: string) {
+  const wanted = query.replace(/\s+/g, "").toLowerCase();
+  if (!wanted) return { score: 0, marks: [] as number[] };
+  const text = label.toLowerCase();
+  if (!inOrder(text, wanted)) return;
+  const found = align(label, text, wanted, 0);
+  const words = found?.positions.every((at, i, all) => at === all[i - 1] + 1 || startsWord(label, at));
+  const at = text.indexOf(query.trim().toLowerCase());
+  if (at >= 0) {
+    const marks = Array.from({ length: query.trim().length }, (_, i) => at + i);
+    return { score: (at === 0 ? 300 : startsWord(label, at) ? 200 : 100) + wanted.length, marks };
+  }
+  return words ? { score: found!.score, marks: found!.positions } : undefined;
 }
 
 export type Found = {

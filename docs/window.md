@@ -14,7 +14,7 @@ It replaces the system title bar. Empty space drags the window, and double-click
 | Zoom | Shows when the editor text is zoomed; click to reset |
 | Task and run | Picks a `package.json` script or `deno.json` task, remembered per project, and runs it in a new terminal |
 | + | Adds a Project, Tasks, Git, Terminal or [Web Preview](preview.md) card |
-| Search | Go to file. It matches file names and paths, not file contents |
+| Search | [Search everywhere](search.md): files, actions and text |
 | Settings | Opens the [Settings card](settings.md) or `settings.json`, edits `brisa.json`, resets the card layout. A red dot means a settings file has a problem |
 
 macOS keeps its own close, minimize and zoom buttons over the header. Linux and Windows draw theirs at the right (untested).

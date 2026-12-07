@@ -33,7 +33,7 @@ The first Rust build is slow. UI changes reload live; Rust changes restart the a
 | `app/core/types/` | TypeScript service, see [plan/types.md](plan/types.md) |
 | `app/client/Workspace.tsx` | Cards and card shortcuts |
 | `app/client/TitleBar.tsx`, `Dropdown.tsx` | Window header and its menus |
-| `app/client/search.ts` | Ranking for Go to file |
+| `app/client/search.ts`, `app/client/find/` | [Search](search.md) |
 | `app/client/glow.tsx` | Project colors and glow |
 | `app/client/project.ts` | Where new cards open |
 | `app/client/tasks.ts` | Reads scripts and tasks, picks the package manager |

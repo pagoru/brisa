@@ -7,7 +7,10 @@ import { loadWorkspace, saveWorkspace, unwatch, watch } from "./backend";
 import { EditorCard } from "./cards/EditorCard";
 import { FilesCard } from "./cards/FilesCard";
 import { PreviewCard } from "./cards/PreviewCard";
+import { onDoubleShift } from "./find/doubleShift";
+import type { Tab } from "./find/everywhere";
 import { FindInFiles } from "./find/FindInFiles";
+import { SearchEverywhere } from "./find/SearchEverywhere";
 import { stopTypeScript } from "./editor/typescript";
 import { resetZoom, zoomIn, zoomOut } from "./editor/zoom";
 import { GitCard } from "./git/GitCard";
@@ -71,9 +74,21 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
   const [error, setError] = useState("");
   /** Find in Files: 0 while closed. */
   const [finding, setFinding] = useState(0);
+  /** Search Everywhere: unset while closed. */
+  const [search, setSearch] = useState<{ tab: Tab; at: number }>();
   useEffect(() => {
-    if (!isShown) setFinding(0);
+    if (isShown) return;
+    setFinding(0);
+    setSearch(undefined);
   }, [isShown]);
+  const findText = () => {
+    setSearch(undefined);
+    setFinding(Date.now());
+  };
+  const searchEverywhere = (tab: Tab) => {
+    setFinding(0);
+    setSearch({ tab, at: Date.now() });
+  };
   const expanded = useRef(new Set<string>());
   /** This project's saved views, and the view shown last. */
   const [views, setViews] = useState<ProjectViews>({ own: [], current: "", states: {} });
@@ -169,7 +184,9 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
       const panel = dock.activePanel;
       // ⌥⌘W and friends are the switches of the search fields.
       if (e.metaKey && e.altKey && (e.target as Element).closest?.("[data-find]")) return;
-      if (e.metaKey && e.shiftKey && e.code === "KeyF") setFinding(Date.now());
+      if (e.metaKey && e.shiftKey && e.code === "KeyF") findText();
+      else if (e.metaKey && e.shiftKey && e.code === "KeyO") searchEverywhere("files");
+      else if (e.metaKey && e.shiftKey && e.code === "KeyA") searchEverywhere("actions");
       else if (e.metaKey && e.code === "KeyW") {
         if (panel) closeTabs(panel, e.altKey ? "others" : e.shiftKey ? "all" : "this");
       }
@@ -191,7 +208,9 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
       e.stopPropagation();
     };
     window.addEventListener("keydown", onKey, true);
+    const offShift = onDoubleShift(() => api.current && visible.current && searchEverywhere("all"));
     return () => {
+      offShift();
       window.removeEventListener("keydown", onKey, true);
       unlisten.then((off) => off());
       clearTimeout(pending);
@@ -216,6 +235,8 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
           shown={isShown}
           onSaveAs={temp ? saveAs : undefined}
           dock={api}
+          searching={!!search}
+          onSearch={() => searchEverywhere("all")}
           views={
             <ViewBar
               dock={api}
@@ -246,6 +267,22 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
           />
         </main>
         <FindInFiles root={root} asked={finding} onClose={() => setFinding(0)} onOpen={project.openFile} />
+        {search && api.current && (
+          <SearchEverywhere
+            request={search}
+            onClose={() => setSearch(undefined)}
+            root={root}
+            dock={api.current}
+            file={file}
+            openProjects={titleBar.openProjects}
+            recent={titleBar.recent}
+            onSwitchProject={titleBar.onSwitchProject}
+            onOpenProject={titleBar.onOpenProject}
+            onNewTemp={titleBar.onNewTemp}
+            onSaveAs={temp ? saveAs : undefined}
+            onFindInFiles={findText}
+          />
+        )}
       </div>
     </ProjectContext.Provider>
   );

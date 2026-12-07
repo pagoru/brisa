@@ -6,7 +6,9 @@
 | Cmd+O | Open folder |
 | Cmd+Shift+N | New temporary project |
 | Cmd+Option+[ / ] | Previous / next project |
-| Cmd+Shift+O | [Go to file](search.md) |
+| Shift, Shift | [Search everywhere](search.md) |
+| Cmd+Shift+O | Search file names |
+| Cmd+Shift+A | Search actions |
 | Cmd+Shift+F | Find in files |
 | Shift+F10 | Run the selected task |
 | Cmd+S | Save |

@@ -1,4 +1,4 @@
-/* Find in Files (the popup) and the find bar of the editor. */
+/* Find in Files and Search Everywhere (the popups), and the find bar of the editor. */
 .find-backdrop {
   position: fixed;
   inset: 0;
@@ -148,6 +148,46 @@
 .find-files mark {
   background: var(--match);
   color: var(--text-strong);
+}
+
+.find-files.everywhere header {
+  justify-content: flex-start;
+  gap: 4px;
+  padding: 0;
+}
+
+.everywhere .section {
+  color: var(--text-dim);
+  font-size: 11px;
+  padding: 6px 8px 2px;
+}
+
+.everywhere .match {
+  align-items: center;
+  gap: 8px;
+  padding: 3px 8px;
+  white-space: nowrap;
+}
+
+.everywhere .match svg {
+  flex: none;
+}
+
+.everywhere .name b {
+  color: var(--text-strong);
+}
+
+.everywhere .folder {
+  margin-left: auto;
+  padding-left: 16px;
+  min-width: 0;
+  max-width: 55%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.everywhere .more {
+  color: var(--text-dim);
 }
 
 .findbar {
