@@ -4,8 +4,8 @@ import type { DockviewApi } from "dockview-react";
 import { useState, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { ContextMenu, type MenuAt } from "../git/popups";
-import { viewIcons } from "../icons";
-import { applyGrid, keepPinned, restore, toGrid, type Layout } from "./layout";
+import { pinIcon, viewIcons } from "../icons";
+import { arrange, spaced, toGrid, type Layout } from "./layout";
 import { changeGlobal, useGlobalViews, type ProjectViews, type View } from "./store";
 import "./views.css";
 
@@ -40,18 +40,18 @@ export function ViewBar({ dock, value, onChange, onError }: Props) {
     return next;
   };
 
-  /** Brings a view back as it was left here. Showing the shown one resets it to what was saved. */
+  /** Brings a view back. Showing the shown one resets it to what was saved. */
   const show = (view: View) => {
     const api = dock.current;
     if (!api) return;
     const before = snapshot();
     const terminal = () => ({ id: `terminal-${crypto.randomUUID()}`, contentComponent: "terminal", title: "Terminal", params: {} });
     // `reuseExistingPanels` moves open cards instead of starting them again.
-    const load = (layout: Layout) => api.fromJSON(layout as never, { reuseExistingPanels: true });
+    const load = (layout: Layout) => api.fromJSON(spaced(layout) as never, { reuseExistingPanels: true });
     const left = view.id === current ? undefined : states[view.id];
     const next = leaving(view.id);
     try {
-      load(keepPinned((left && restore(left, before)) || applyGrid(view.grid, before, terminal), before));
+      load(arrange(view, left, before, terminal));
       onChange({ own, current: view.id, states: next });
     } catch (e) {
       load(before);
@@ -75,7 +75,13 @@ export function ViewBar({ dock, value, onChange, onError }: Props) {
   const save = ({ view, name, icon, global }: Draft) => {
     setDraft(undefined);
     const grid = view?.grid ?? toGrid(snapshot());
-    store({ id: view?.id ?? crypto.randomUUID(), name: name.trim(), icon, grid }, global, !view).catch(fail);
+    store({ ...view, id: view?.id ?? crypto.randomUUID(), name: name.trim(), icon, grid }, global, !view).catch(fail);
+  };
+
+  /** Pinning the shown view keeps it as it is on screen now. */
+  const togglePin = (view: View, isGlobal: boolean) => {
+    const grid = !view.pinned && view.id === current ? toGrid(snapshot()) : view.grid;
+    store({ ...view, grid, pinned: !view.pinned }, isGlobal, false).catch(fail);
   };
 
   const remove = async (view: View) => {
@@ -93,6 +99,7 @@ export function ViewBar({ dock, value, onChange, onError }: Props) {
       y: e.clientY,
       items: [
         ...(view.id === current ? [{ label: "Reset to Saved Layout", run: () => show(view) }] : []),
+        { label: view.pinned ? "Unpin Layout" : "Pin Layout", run: () => togglePin(view, isGlobal) },
         { label: "Update to Current Layout", run: () => void store({ ...view, grid: toGrid(snapshot()) }, isGlobal, true).catch(fail) },
         { label: "Edit…", run: () => setDraft({ view, name: view.name, icon: view.icon, global: isGlobal }) },
         "separator",
@@ -105,7 +112,7 @@ export function ViewBar({ dock, value, onChange, onError }: Props) {
     <button
       key={view.id}
       className={view.id === current ? "on" : ""}
-      title={`${view.name} (${isGlobal ? "all projects" : "this project"})`}
+      title={`${view.name} (${isGlobal ? "all projects" : "this project"}${view.pinned ? ", pinned" : ""})`}
       onClick={() => show(view)}
       onContextMenu={(e) => openMenu(e, view, isGlobal)}
     >
@@ -121,7 +128,17 @@ export function ViewBar({ dock, value, onChange, onError }: Props) {
       {global.map((view) => button(view, true))}
       {own.map((view) => button(view, false))}
       {shown && (
-        <button className="add" title={`Reset ${shown.name} to its saved layout`} onClick={() => show(shown)}>↺</button>
+        <>
+          <button
+            className={shown.pinned ? "add pin pinned" : "add pin"}
+            title={shown.pinned ? `Unpin ${shown.name}` : `Pin ${shown.name}: always show it as it is now`}
+            aria-pressed={!!shown.pinned}
+            onClick={() => togglePin(shown, global.includes(shown))}
+          >
+            {pinIcon}
+          </button>
+          <button className="add" title={`Reset ${shown.name} to its saved layout`} onClick={() => show(shown)}>↺</button>
+        </>
       )}
       <button
         className="add"

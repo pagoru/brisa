@@ -12,12 +12,51 @@ export type Layout = { grid: Grid; panels: Record<string, Panel>; activeGroup?: 
 
 const TITLES: Record<string, string> = { files: "Project", tasks: "Tasks", git: "Git", settings: "Settings", preview: "Preview", stats: "Statistics" };
 
-const kindOf = (panel: Panel) => (panel.contentComponent === "empty" ? "editor" : panel.contentComponent!);
+// A file's history is opened and closed like a file, so a view treats it as one.
+const kindOf = (panel: Panel) =>
+  panel.contentComponent === "empty" || panel.contentComponent === "history" ? "editor" : panel.contentComponent!;
 
 const leaves = (node: Node): Leaf[] => (node.type === "leaf" ? [node] : node.data.flatMap(leaves));
 
 const map = (node: Node, change: (leaf: Leaf) => Leaf): Node =>
   node.type === "leaf" ? change(node) : { ...node, data: node.data.map((child) => map(child, change)) };
+
+/** The space between cards, in pixels. */
+export const GAP = 6;
+
+/**
+ * Prepares a saved layout for dockview. It saves sizes without the gaps but reads them as if they
+ * were included, so without this the smaller cards lose a few pixels on every load.
+ */
+export function spaced(layout: Layout): Layout {
+  const widen = (node: Node): Node => {
+    if (node.type === "leaf") return node;
+    const share = (GAP * (node.data.length - 1)) / node.data.length;
+    const data = node.data.map((child) => ({ ...widen(child), size: child.size && child.size + share }));
+    return { ...node, data };
+  };
+  return { ...layout, grid: { ...layout.grid, root: widen(layout.grid.root) } };
+}
+
+/** Takes out empty groups, and the splits that are left holding a single thing. */
+function tidy(grid: Grid): Grid {
+  const clean = (node: Node): Node[] => {
+    if (node.type === "leaf") return node.data.views.length ? [node] : [];
+    const data = node.data.flatMap((child) => {
+      const [kept] = clean(child);
+      if (!kept) return [];
+      if (kept.type === "leaf" || kept.data.length > 1) return [kept];
+      const [only] = kept.data;
+      if (only.type === "leaf") return [{ ...only, size: kept.size }];
+      // A split inside a split of one runs the same way as `node`, so its parts join it.
+      const total = only.data.reduce((sum, part) => sum + (part.size ?? 1), 0);
+      return only.data.map((part) => ({ ...part, size: kept.size && ((part.size ?? 1) / total) * kept.size }));
+    });
+    return data.length ? [{ ...node, data }] : [];
+  };
+  const [root] = clean(grid.root);
+  return { ...grid, root: root ?? { type: "branch", data: [] } };
+}
 
 /** The current layout as a view: every group lists kinds of cards. */
 export function toGrid({ grid, panels }: Layout): Grid {
@@ -34,7 +73,9 @@ export function toGrid({ grid, panels }: Layout): Grid {
 export function applyGrid(grid: Grid, current: Layout, newTerminal: () => Panel): Layout {
   const slots = leaves(grid.root);
   const ordered = leaves(current.grid.root).flatMap((leaf) => leaf.data.views);
-  const open = (component: string) => ordered.filter((id) => current.panels[id].contentComponent === component);
+  const open = (kind: string) =>
+    ordered.filter((id) => current.panels[id].contentComponent !== "empty" && kindOf(current.panels[id]) === kind);
+  const groupOf = new Map(leaves(current.grid.root).flatMap((l) => l.data.views.map((id) => [id, l.data.id])));
   const panels: Record<string, Panel> = {};
   const content = new Map<Leaf, string[]>(slots.map((leaf) => [leaf, []]));
   const add = (leaf: Leaf, panel: Panel) => {
@@ -48,13 +89,19 @@ export function applyGrid(grid: Grid, current: Layout, newTerminal: () => Panel)
     return { id, contentComponent: "empty", title: "Editor" };
   };
 
-  // Editors and terminals: one per group that wants them, the last group takes the rest.
+  // Editors and terminals stay in their group when the view has it. The others fill the groups
+  // still empty, and the last group takes the rest.
   const spread = (kind: string, make: () => Panel) => {
     const wanting = slots.filter((leaf) => leaf.data.views.includes(kind));
     const ids = open(kind);
+    const mine = wanting.map((leaf) => ids.filter((id) => groupOf.get(id) === leaf.data.id));
+    if (wanting.length) {
+      const rest = ids.filter((id) => !mine.some((list) => list.includes(id)));
+      for (const list of mine) if (!list.length && rest.length) list.push(rest.shift()!);
+      mine[mine.length - 1].push(...rest);
+    }
     wanting.forEach((leaf, i) => {
-      const mine = i < wanting.length - 1 ? ids.slice(i, i + 1) : ids.slice(i);
-      if (mine.length) mine.forEach((id) => add(leaf, current.panels[id]));
+      if (mine[i].length) mine[i].forEach((id) => add(leaf, current.panels[id]));
       else add(leaf, make());
     });
     if (wanting.length) return;
@@ -79,7 +126,8 @@ export function applyGrid(grid: Grid, current: Layout, newTerminal: () => Panel)
     const kept = front && kindOf(panels[front]) === leaf.data.activeView ? front : wanted;
     return { ...leaf, data: { id: leaf.data.id, views, activeView: kept ?? views[0] } };
   });
-  return keepPreview({ grid: { ...grid, root }, panels, activeGroup: slots[0]?.data.id }, current);
+  const placed = tidy({ ...grid, root });
+  return keepPreview({ grid: placed, panels, activeGroup: leaves(placed.root)[0]?.data.id }, current);
 }
 
 /**
@@ -111,122 +159,32 @@ export function restore(saved: Layout, current: Layout): Layout | null {
     ?? leaves(saved.grid.root)[0];
   const panels: Record<string, Panel> = {};
 
-  const keep = (node: Node): Node | null => {
-    if (node.type === "branch") {
-      const data = node.data.map(keep).filter((child) => child !== null);
-      return data.length ? { ...node, data } : null;
-    }
+  const keep = (node: Node): Node => {
+    if (node.type === "branch") return { ...node, data: node.data.map(keep) };
     const kept = node.data.views.filter((id) => !isTerminal(saved.panels[id]) || live.some((p) => p.id === id));
     const views = node === home ? [...kept, ...added.map((p) => p.id)] : kept;
-    if (!views.length) return null;
     for (const id of views) panels[id] = saved.panels[id] ?? current.panels[id];
     const front = node.data.activeView;
     return { ...node, data: { ...node.data, views, activeView: front && views.includes(front) ? front : views[0] } };
   };
 
-  const root = keep(saved.grid.root);
-  if (!root) return null;
-  const active = leaves(root).find((leaf) => leaf.data.id === saved.activeGroup) ?? leaves(root)[0];
-  return keepPreview({ grid: { ...saved.grid, root }, panels, activeGroup: active.data.id }, current);
+  const grid = tidy({ ...saved.grid, root: keep(saved.grid.root) });
+  const groups = leaves(grid.root);
+  const active = groups.find((leaf) => leaf.data.id === saved.activeGroup) ?? groups[0];
+  return active ? keepPreview({ grid, panels, activeGroup: active.data.id }, current) : null;
 }
-
-type Rect = { x: number; y: number; width: number; height: number };
-
-/** Where each group is, as shares of the window. */
-function rects(grid: Grid) {
-  const found = new Map<Leaf, Rect>();
-  const place = (node: Node, area: Rect, across: boolean) => {
-    if (node.type === "leaf") return void found.set(node, area);
-    const total = node.data.reduce((sum, child) => sum + (child.size ?? 1), 0);
-    let at = 0;
-    for (const child of node.data) {
-      const share = (child.size ?? 1) / total;
-      const part = across
-        ? { ...area, x: area.x + at * area.width, width: share * area.width }
-        : { ...area, y: area.y + at * area.height, height: share * area.height };
-      place(child, part, !across);
-      at += share;
-    }
-  };
-  place(grid.root, { x: 0, y: 0, width: 1, height: 1 }, grid.orientation === "HORIZONTAL");
-  return found;
-}
-
-/** `leaf` as a column or row against one side of the window, `share` of it wide or tall. */
-function dock(grid: Grid, leaf: Leaf, across: boolean, first: boolean, share: number): Grid {
-  const orientation = across ? "HORIZONTAL" : "VERTICAL";
-  const total = across ? grid.width : grid.height;
-  const size = Math.round(share * total);
-  const root = grid.root as Branch;
-  let rest: Node[] = [];
-  if (grid.orientation === orientation) {
-    const sum = root.data.reduce((all, child) => all + (child.size ?? 1), 0);
-    rest = root.data.map((child) => ({ ...child, size: Math.round(((child.size ?? 1) / sum) * (total - size)) }));
-  } else if (root.data.length) {
-    rest = [{ type: "branch", size: total - size, data: root.data }];
-  }
-  const data = first ? [{ ...leaf, size }, ...rest] : [...rest, { ...leaf, size }];
-  return { ...grid, orientation, root: { type: "branch", size: across ? grid.height : grid.width, data } };
-}
-
-const isPinned = (panel?: Panel) => panel?.params?.pinned === true;
 
 /**
- * Pinned cards stay put: whatever a view says, they go back against the side of the window they are
- * on now, at the size they have now.
+ * What showing a view puts on screen. It comes back as it was left (`left`), unless it is pinned:
+ * then it always has its saved arrangement, holding the files that were open in it.
  */
-export function keepPinned(result: Layout, current: Layout): Layout {
-  const places = [...rects(current.grid)]
-    .map(([leaf, area]) => ({ leaf, area, ids: leaf.data.views.filter((id) => isPinned(current.panels[id])) }))
-    .filter((place) => place.ids.length);
-  const pinned = new Set(places.flatMap((place) => place.ids));
-
-  const panels: Record<string, Panel> = {};
-  for (const [id, panel] of Object.entries(result.panels)) {
-    // A mark remembered from when the view was left no longer counts.
-    if (!pinned.has(id)) panels[id] = isPinned(panel) ? { ...panel, params: { ...panel.params, pinned: false } } : panel;
-  }
-  if (!pinned.size) return { ...result, panels };
-
-  const hasEditor = (all: Record<string, Panel>) => Object.values(all).some((p) => kindOf(p) === "editor");
-  // An editor area must not vanish because its only file is pinned elsewhere.
-  let needsEditor = hasEditor(result.panels) && !hasEditor(panels);
-  const strip = (node: Node): Node | null => {
-    if (node.type === "branch") {
-      const data = node.data.map(strip).filter((child) => child !== null);
-      return data.length ? { ...node, data } : null;
-    }
-    let views = node.data.views.filter((id) => !pinned.has(id));
-    const hadEditor = node.data.views.some((id) => result.panels[id] && kindOf(result.panels[id]) === "editor");
-    if (!views.length && needsEditor && hadEditor) {
-      needsEditor = false;
-      panels.empty = { id: "empty", contentComponent: "empty", title: "Editor" };
-      views = ["empty"];
-    }
-    if (!views.length) return null;
-    const front = node.data.activeView;
-    return { ...node, data: { ...node.data, views, activeView: front && views.includes(front) ? front : views[0] } };
-  };
-  let grid: Grid = { ...result.grid, root: strip(result.grid.root) ?? { type: "branch", data: [] } };
-
-  const full = ({ area }: { area: Rect }) => area.width > 0.98 || area.height > 0.98;
-  // The ones that span the whole window go last, so they stay outermost.
-  [...places].sort((a, b) => Number(full(a)) - Number(full(b))).forEach(({ leaf, area, ids }, i) => {
-    const tall = area.height > 0.98 && area.width <= 0.98;
-    const wide = area.width > 0.98 && area.height <= 0.98;
-    // Otherwise by its shape on screen: a wide strip goes top or bottom, a narrow one left or right.
-    const across = tall || (!wide && area.width * current.grid.width < area.height * current.grid.height);
-    const first = across ? area.x + area.width / 2 < 0.5 : area.y + area.height / 2 < 0.5;
-    const front = leaf.data.activeView;
-    const group: Leaf = {
-      type: "leaf",
-      data: { id: `pinned-${i}-${leaf.data.id}`, views: ids, activeView: front && ids.includes(front) ? front : ids[0] },
-    };
-    grid = dock(grid, group, across, first, across ? area.width : area.height);
-    for (const id of ids) panels[id] = current.panels[id];
-  });
-
-  const groups = leaves(grid.root);
-  const active = groups.find((leaf) => leaf.data.id === result.activeGroup) ?? groups[0];
-  return { grid, panels, activeGroup: active.data.id };
+export function arrange(
+  view: { grid: Grid; pinned?: boolean },
+  left: Layout | undefined,
+  current: Layout,
+  newTerminal: () => Panel,
+): Layout {
+  const back = left && restore(left, current);
+  if (back && !view.pinned) return back;
+  return applyGrid(view.grid, back || current, newTerminal);
 }
