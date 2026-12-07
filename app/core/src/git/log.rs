@@ -70,3 +70,77 @@ pub async fn git_log(
 ) -> Result<Vec<Commit>, String> {
     log(&root, limit, from)
 }
+
+/// A commit that changed one file, with the name the file had then.
+#[derive(serde::Serialize, Debug)]
+pub struct Revision {
+    pub hash: String,
+    author: String,
+    /// Seconds since 1970.
+    time: i64,
+    pub subject: String,
+    /// Relative to the top folder.
+    pub path: String,
+    /// The previous name, when this commit renamed it.
+    pub old: Option<String>,
+}
+
+/// The history of a file given by its absolute path, newest first, following renames.
+pub fn file_log(path: &str, limit: u32) -> Result<Vec<Revision>, String> {
+    let file = std::path::Path::new(path);
+    let (Some(folder), Some(name)) = (file.parent(), file.file_name()) else {
+        return Err(format!("{path} is not a file"));
+    };
+    let folder = folder.to_string_lossy();
+    let top = read(&folder, &["rev-parse", "--show-toplevel"])?;
+    let prefix = read(&folder, &["rev-parse", "--show-prefix"])?;
+    let relative = format!("{}{}", prefix.trim_end(), name.to_string_lossy());
+    let limit = format!("--max-count={limit}");
+    let args = [
+        "--literal-pathspecs",
+        "log",
+        "--follow",
+        "-z",
+        "--name-status",
+        "--format=%x01%H%x00%an%x00%at%x00%s",
+        &limit,
+        "--",
+        &relative,
+    ];
+    let output = read(top.trim_end(), &args)?;
+    Ok(output
+        .split('\x01')
+        .filter_map(|record| {
+            let mut fields = record.split('\0');
+            let (hash, author, time, subject) = (
+                fields.next()?,
+                fields.next()?,
+                fields.next()?,
+                fields.next()?,
+            );
+            // The status starts on a new line; a rename is followed by both names.
+            let mut rest = fields
+                .map(|f| f.trim_start_matches('\n'))
+                .filter(|f| !f.is_empty());
+            let status = rest.next()?;
+            let first = rest.next()?;
+            let (path, old) = match rest.next() {
+                Some(second) if status.starts_with(['R', 'C']) => (second, Some(first)),
+                _ => (first, None),
+            };
+            Some(Revision {
+                hash: hash.into(),
+                author: author.into(),
+                time: time.parse().unwrap_or(0),
+                subject: subject.into(),
+                path: path.into(),
+                old: old.map(Into::into),
+            })
+        })
+        .collect())
+}
+
+#[tauri::command]
+pub async fn git_file_log(path: String, limit: u32) -> Result<Vec<Revision>, String> {
+    super::run::blocking(move || file_log(&path, limit)).await
+}

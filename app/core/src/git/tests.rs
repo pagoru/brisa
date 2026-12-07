@@ -522,3 +522,30 @@ fn checkout_stashes_discards_or_forces() {
     go(Mode::Discard).unwrap();
     assert_eq!(text("a.txt"), "theirs");
 }
+
+#[test]
+fn lists_a_files_history_across_a_rename() {
+    let repo = Repo::new();
+    repo.write("dir/a *.txt", "one\ntwo\nthree\n");
+    repo.commit_all("first");
+    repo.git(&["mv", "dir/a *.txt", "dir/b.txt"]);
+    repo.commit_all("rename");
+    repo.write("other.txt", "x");
+    repo.commit_all("unrelated");
+    repo.write("dir/b.txt", "one\ntwo\nthree\nfour\n");
+    repo.commit_all("third");
+
+    let found = log::file_log(&format!("{}/dir/b.txt", repo.root()), 100).unwrap();
+    let rows: Vec<_> = found
+        .iter()
+        .map(|r| (r.subject.as_str(), r.path.as_str(), r.old.as_deref()))
+        .collect();
+    assert_eq!(
+        rows,
+        [
+            ("third", "dir/b.txt", None),
+            ("rename", "dir/b.txt", Some("dir/a *.txt")),
+            ("first", "dir/a *.txt", None),
+        ]
+    );
+}

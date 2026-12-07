@@ -10,6 +10,7 @@ import { PreviewCard } from "./cards/PreviewCard";
 import { startTypeScript, stopTypeScript } from "./editor/typescript";
 import { resetZoom, zoomIn, zoomOut } from "./editor/zoom";
 import { GitCard } from "./git/GitCard";
+import { HistoryCard } from "./git/HistoryCard";
 import { Glow, useProjectGlow } from "./glow";
 import { PanelTab } from "./PanelTab";
 import { TasksCard } from "./cards/TasksCard";
@@ -32,6 +33,7 @@ const components = {
   git: GitCard,
   settings: SettingsCard,
   preview: PreviewCard,
+  history: HistoryCard,
   empty: () => <div className="center">Pick a file in the Project card</div>,
 };
 

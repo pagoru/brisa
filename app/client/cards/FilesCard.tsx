@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { gitStatus, readDir, trashPath, type Entry, type GitStatus } from "../backend";
 import { ContextMenu, type MenuAt } from "../git/popups";
 import { chevron, fileIcon, folderIcon } from "../icons";
-import { baseName, shortPath, useProject } from "../project";
+import { baseName, shortPath, showHistory, useProject } from "../project";
 import { setting, useSettings } from "../settings/store";
 
 /** Folders that hold installed or generated files, shown apart when git ignores them. */
@@ -52,7 +52,9 @@ export function FilesCard({ containerApi }: IDockviewPanelProps) {
 
   const openMenu = (entry: Entry, x: number, y: number) => {
     setSelected(entry.path);
-    setMenu({ x, y, items: [{ label: "Move to Trash…", run: () => void remove(entry) }] });
+    const history = { label: "Show History", run: () => showHistory(containerApi, entry.path) };
+    const trash = { label: "Move to Trash…", run: () => void remove(entry) };
+    setMenu({ x, y, items: entry.dir ? [trash] : [history, "separator", trash] });
   };
 
   return (

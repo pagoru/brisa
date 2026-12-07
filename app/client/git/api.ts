@@ -67,6 +67,8 @@ export const createBranch = (root: string, branch: string, start: string, checko
   invoke<void>("git_create_branch", { root, branch, start, checkout });
 /** Switches and fast-forwards. Resolves to why the branch could not be updated, if so. */
 export type CheckoutMode = "keep" | "stash" | "discard" | "force";
+export type Revision = { hash: string; author: string; time: number; subject: string; path: string; old: string | null };
+export const fileLog = (path: string, limit: number) => invoke<Revision[]>("git_file_log", { path, limit });
 export const checkout = (root: string, remote: string | null, branch: string, mode: CheckoutMode) =>
   invoke<string | null>("git_checkout", { root, remote, branch, mode });
 export const renameBranch = (root: string, branch: string, to: string) =>

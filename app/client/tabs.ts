@@ -1,5 +1,6 @@
 /** The tab menu: pinning across views, and closing several tabs at once. */
 import type { GetTabContextMenuItemsParams, IDockviewPanel } from "dockview-react";
+import { showHistory } from "./project";
 
 type Which = "this" | "others" | "left" | "right" | "all";
 
@@ -18,14 +19,16 @@ export function closeTabs(panel: IDockviewPanel, which: Which) {
   for (const p of pick(panel, which)) p.api.close();
 }
 
-export function tabMenu({ panel }: GetTabContextMenuItemsParams, persist: () => void) {
+export function tabMenu({ panel, api }: GetTabContextMenuItemsParams, persist: () => void) {
   const item = (label: string, which: Which) => ({
     label,
     disabled: pick(panel, which).length === 0,
     action: () => closeTabs(panel, which),
   });
   const pinned = panel.params?.pinned === true;
+  const file: string | undefined = panel.view.contentComponent === "editor" ? panel.params?.path : undefined;
   return [
+    ...(file ? [{ label: "Show History", action: () => showHistory(api, file) }] : []),
     {
       label: pinned ? "Unpin from Views" : "Pin Across Views",
       action: () => {
