@@ -81,4 +81,10 @@
   background: white;
   color-scheme: light;
   transform-origin: top left;
+  /* Not `visibility`, which would show it through a hidden card or project. */
+  opacity: 0;
+}
+
+.preview-stage iframe.ready {
+  opacity: 1;
 }

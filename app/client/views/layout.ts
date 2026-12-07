@@ -79,7 +79,21 @@ export function applyGrid(grid: Grid, current: Layout, newTerminal: () => Panel)
     const kept = front && kindOf(panels[front]) === leaf.data.activeView ? front : wanted;
     return { ...leaf, data: { id: leaf.data.id, views, activeView: kept ?? views[0] } };
   });
-  return { grid: { ...grid, root }, panels, activeGroup: slots[0]?.data.id };
+  return keepPreview({ grid: { ...grid, root }, panels, activeGroup: slots[0]?.data.id }, current);
+}
+
+/**
+ * An open Web Preview is never closed by a view: closing it would load the page again. Where a view
+ * has no place for it, it stays as a tab behind the main content.
+ */
+function keepPreview(result: Layout, current: Layout): Layout {
+  const preview = current.panels.preview;
+  if (!preview || result.panels.preview) return result;
+  const slots = leaves(result.grid.root);
+  const home = slots.find((leaf) => !leaf.data.views.some((id) => id === "files" || id === "tasks")) ?? slots[0];
+  const root = map(result.grid.root, (leaf) =>
+    leaf === home ? { ...leaf, data: { ...leaf.data, views: [...leaf.data.views, "preview"] } } : leaf);
+  return { ...result, grid: { ...result.grid, root }, panels: { ...result.panels, preview } };
 }
 
 /**
@@ -113,5 +127,5 @@ export function restore(saved: Layout, current: Layout): Layout | null {
   const root = keep(saved.grid.root);
   if (!root) return null;
   const active = leaves(root).find((leaf) => leaf.data.id === saved.activeGroup) ?? leaves(root)[0];
-  return { grid: { ...saved.grid, root }, panels, activeGroup: active.data.id };
+  return keepPreview({ grid: { ...saved.grid, root }, panels, activeGroup: active.data.id }, current);
 }

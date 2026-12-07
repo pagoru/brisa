@@ -44,3 +44,10 @@ Deno.test("a view comes back as it was left, with the terminals running now", ()
   const none = layout([card("git", "git")], leaf("1", "git"));
   same(views(restore(coding, none)!), [["files"], ["/p/a.ts", "/p/b.ts"]]);
 });
+
+Deno.test("an open web preview stays, behind the main content", () => {
+  const now = layout([card("a", "editor"), card("preview", "preview")], leaf("1", "a"), leaf("2", "preview"));
+  const view = toGrid(layout([card("files", "files"), card("e", "empty")], leaf("1", "files"), leaf("2", "e")));
+  same(views(applyGrid(view, now, terminal)), [["files"], ["a", "preview"]]);
+  same(views(restore(coding, now)!), [["files"], ["/p/a.ts", "/p/b.ts", "preview"]]);
+});
