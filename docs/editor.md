@@ -29,4 +29,4 @@ Code: `app/client/editor/completion.ts`, and `app/core/types/main.ts` for the se
 
 ## Hover
 
-Resting the pointer on code shows its type and documentation, see [development.md](development.md).
+Resting the pointer on code shows its type and documentation below. An import path shows the module's top comment.

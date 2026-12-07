@@ -55,7 +55,7 @@ The first Rust build takes a few minutes. UI changes reload live; Rust changes r
 - The Tasks card lists `package.json` scripts and `deno.json` tasks of the project and its sub-projects. Click a name to see it in its file; elsewhere on the row runs it in a new terminal (pinned versions are not applied yet).
 - A single click in the file tree opens a preview tab (italic) that the next click replaces. Double-click it, click inside or edit to keep it; `editor.previewTabs` turns this off.
 - Right-click a tab to close it, the others, all, or the tabs on one side. In the tree it offers Move to Trash.
-- Hovering code shows its type and JSDoc below. An import path shows the module's top comment.
+- Hover and other editor features: [editor.md](editor.md).
 - Typing `${` inside `"..."` or `'...'` in TypeScript or JavaScript turns the quotes into backticks. Cmd+Z undoes it.
 
 ## Known gaps
