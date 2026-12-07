@@ -1,9 +1,10 @@
 //! Runs one TypeScript service (app/core/types) per open project and passes JSON lines to the UI.
 
+use crate::toolchain::{self, Tool};
 use std::{
     collections::HashMap,
     io::{BufRead, BufReader, Write},
-    path::PathBuf,
+    path::{Path, PathBuf},
     process::{Child, Command, Stdio},
     sync::Mutex,
 };
@@ -23,6 +24,26 @@ type Result<T> = std::result::Result<T, String>;
 
 fn err(e: impl std::fmt::Display) -> String {
     e.to_string()
+}
+
+/// The TypeScript the service uses when the project pins none.
+const TYPESCRIPT: &str = "5.9.3";
+
+/// Points the service's `typescript` import at the pinned version.
+fn import_map(app: &AppHandle, root: &Path) -> Result<PathBuf> {
+    let version = toolchain::installed(root, Tool::Typescript)?
+        .map_or_else(|| TYPESCRIPT.to_owned(), |(version, _)| version);
+    if version.split('.').next().and_then(|n| n.parse().ok()) >= Some(7) {
+        return Err(format!(
+            "TypeScript {version} is not supported yet: pin 6 or older"
+        ));
+    }
+    let folder = app.path().app_cache_dir().map_err(err)?;
+    std::fs::create_dir_all(&folder).map_err(err)?;
+    let file = folder.join(format!("typescript-{version}.json"));
+    let map = format!(r#"{{"imports":{{"typescript":"npm:typescript@{version}"}}}}"#);
+    std::fs::write(&file, map).map_err(err)?;
+    Ok(file)
 }
 
 /// Apps started from Finder have a short PATH, so also look in the usual install folders.
@@ -54,8 +75,17 @@ pub fn types_start(
             .resolve("types/main.ts", BaseDirectory::Resource)
             .map_err(err)?
     };
-    let mut child = Command::new(deno())
-        .args(["run", "-A", "--no-config", "--no-lock"])
+    let project = Path::new(&root);
+    let deno = toolchain::installed(project, Tool::Deno)?.map_or_else(deno, |(_, folder)| {
+        folder
+            .join("bin")
+            .join(format!("deno{}", std::env::consts::EXE_SUFFIX))
+    });
+    let mut command = Command::new(deno);
+    toolchain::apply(&mut command, project);
+    let mut child = command
+        .args(["run", "-A", "--no-config", "--no-lock", "--import-map"])
+        .arg(import_map(&app, project)?)
         .arg(script)
         .arg(&root)
         .current_dir(&root)

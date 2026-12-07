@@ -1,7 +1,8 @@
-use portable_pty::{Child, CommandBuilder, MasterPty, PtySize, native_pty_system};
+use portable_pty::{Child, MasterPty, PtySize, native_pty_system};
 use std::{
     collections::HashMap,
     io::{Read, Write},
+    path::Path,
     sync::Mutex,
 };
 use tauri::{
@@ -33,7 +34,7 @@ fn size(cols: u16, rows: u16) -> PtySize {
     }
 }
 
-/// Starts the user's login shell. Output is streamed as raw bytes; an empty chunk means it exited.
+/// Starts the user's login shell with the project's pinned versions. Output is streamed as raw bytes; an empty chunk means it exited.
 #[tauri::command]
 pub fn pty_spawn(
     id: String,
@@ -45,14 +46,8 @@ pub fn pty_spawn(
 ) -> Result<()> {
     let pair = native_pty_system().openpty(size(cols, rows)).map_err(err)?;
 
-    let mut command = if cfg!(windows) {
-        CommandBuilder::new("powershell.exe")
-    } else {
-        let shell = std::env::var("SHELL").unwrap_or_else(|_| "/bin/sh".into());
-        let mut command = CommandBuilder::new(shell);
-        command.arg("-l");
-        command
-    };
+    let environment = crate::toolchain::environment(Path::new(&cwd));
+    let mut command = crate::toolchain::shell::command(&environment);
     command.cwd(cwd);
     command.env("TERM", "xterm-256color");
     command.env("COLORTERM", "truecolor");

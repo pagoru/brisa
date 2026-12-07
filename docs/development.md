@@ -4,7 +4,7 @@
 
 Rust 1.92 or newer, Deno 2, Xcode command line tools.
 
-To install the app and the `brisa` command, see [install.md](install.md).
+Installing: [install.md](install.md).
 
 ## Run
 
@@ -27,6 +27,7 @@ The first Rust build is slow. UI changes reload live; Rust changes restart the a
 | `app/core/src/sync.rs`, `app/client/sync/` | [Settings sync](sync/README.md): git transport and merge |
 | `app/core/src/stats.rs`, `app/client/stats/` | [Statistics card](statistics.md) |
 | `app/core/src/tasks.rs` | Finds `package.json` and `deno.json` files |
+| `app/core/src/toolchain/`, `app/client/toolchain.ts` | [Pinned versions](toolchain.md) |
 | `app/core/src/terminal.rs` | Terminal sessions (`portable-pty`) |
 | `app/core/src/temp.rs`, `app/client/temp.ts` | Temporary projects, see [temp-projects.md](temp-projects.md) |
 | `app/core/types/` | TypeScript service, see [plan/types.md](plan/types.md) |
@@ -52,15 +53,16 @@ The first Rust build is slow. UI changes reload live; Rust changes restart the a
 - Files save on Cmd+S, on focus loss and after a short pause (see `files.autoSave` in [settings.md](settings.md)). A file changed on disk is reloaded if unedited, and never overwritten without asking.
 - Terminals restart as new shells when a project reopens.
 - The file tree shows an icon per file type and git colors: blue modified, green added, red untracked, olive ignored. Shown ignored build folders are tinted orange.
-- The Tasks card lists `package.json` scripts and `deno.json` tasks of the project and its sub-projects. Click a name to see it in its file; elsewhere on the row runs it in a new terminal (pinned versions are not applied yet).
-- A single click in the file tree opens a preview tab (italic) that the next click replaces. Double-click it, click inside or edit to keep it; `editor.previewTabs` turns this off.
+- The Tasks card lists `package.json` scripts and `deno.json` tasks of the project and its sub-projects. Click a name to see it in its file; elsewhere on the row runs it in a new terminal.
+- Terminals and tasks use the [pinned versions](toolchain.md).
+- A single click in the file tree opens a preview tab (italic) the next click replaces; double-click, click inside or edit to keep it. `editor.previewTabs` turns this off.
 - Right-click a tab to close it, the others, all, or the tabs on one side. In the tree it offers Move to Trash.
 - Hover and other editor features: [editor.md](editor.md).
-- Typing `${` inside `"..."` or `'...'` in TypeScript or JavaScript turns the quotes into backticks. Cmd+Z undoes it.
+- Typing `${` inside `"..."` or `'...'` in TypeScript or JavaScript turns the quotes into backticks. Cmd+Z undoes.
 
 ## Known gaps
 
 - No creating, renaming or deleting files from the tree (use the terminal).
-- No pinned toolchain or preview yet. For what the Git card lacks, see [git.md](git.md). See [plan/roadmap.md](plan/roadmap.md).
+- Git card gaps: [git.md](git.md). See [plan/roadmap.md](plan/roadmap.md).
 - Quitting within a second or two of typing can lose those last keystrokes.
 - Linux and Windows are untested.

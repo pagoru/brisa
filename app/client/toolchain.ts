@@ -1,0 +1,43 @@
+/** The versions pinned in `brisa.json`: downloaded when the project opens, and again when they change. */
+import { useEffect, useState } from "react";
+import { prepareToolchain, toolchainPins } from "./backend";
+import { startTypeScript } from "./editor/typescript";
+
+/** Starts the project's TypeScript service on its pinned versions. Returns what to show of them. */
+export function useToolchain(root: string, onError: (message: string) => void) {
+  const [label, setLabel] = useState("");
+
+  useEffect(() => {
+    let pins: string | undefined;
+    let closed = false;
+
+    const load = async () => {
+      const next = await toolchainPins(root);
+      if (closed || next === pins) return;
+      const changed = pins !== undefined;
+      pins = next;
+      const tools = await prepareToolchain(root, setLabel);
+      if (closed) return;
+      setLabel(tools.map((t) => `${t.name} ${t.version}${t.error ? " (missing)" : ""}`).join(" · "));
+      const failed = tools.flatMap((t) => t.error ?? []);
+      if (failed.length) onError(failed.join("\n"));
+      await startTypeScript(root);
+      if (changed) window.dispatchEvent(new Event("brisa:types"));
+    };
+    const run = () =>
+      load().catch((e) => {
+        setLabel("");
+        onError(String(e));
+      });
+
+    run();
+    const onChange = (event: Event) => (event as CustomEvent<string>).detail === root && run();
+    window.addEventListener("brisa:fs", onChange);
+    return () => {
+      closed = true;
+      window.removeEventListener("brisa:fs", onChange);
+    };
+  }, [root]);
+
+  return label;
+}
