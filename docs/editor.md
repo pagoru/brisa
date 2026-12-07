@@ -5,14 +5,14 @@
 They follow WebStorm's Darcula scheme (Islands Darcula theme). In JavaScript and TypeScript:
 
 - Orange: keywords, primitive types (`number`, `string`...), `undefined`, commas and semicolons.
-- Yellow: function and component declarations, calls to the file's own functions, method calls.
-- Purple: properties. Imported functions are also italic (those the file calls).
+- Yellow: function and component declarations, variables holding a function, imported functions, method calls.
+- Purple: properties. Imported variables like `useTranslation` are also bold italic.
 - Green italic: `/** */` documentation comments.
 - Matching brackets are yellow and bold on a green background.
 
-Type names are not told apart (type parameters, imported non-functions), and there are no inlay type hints yet.
+Imports and function variables are colored by the TypeScript service, a moment after the rest. Type parameters are not told apart, and there are no inlay type hints yet.
 
-Code: `app/client/editor/theme.ts`, `jsTokens.ts` and `jsColors.ts`.
+Code: `app/client/editor/theme.ts`, `jsTokens.ts`, `jsColors.ts`, and `app/core/types/colors.ts`.
 
 ## Color values
 

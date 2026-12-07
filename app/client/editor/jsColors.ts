@@ -6,9 +6,11 @@ import { jsTokens } from "./jsTokens";
 const marks = {
   keyword: Decoration.mark({ class: "cm-js-keyword" }),
   function: Decoration.mark({ class: "cm-js-function" }),
-  import: Decoration.mark({ class: "cm-js-import" }),
+  global: Decoration.mark({ class: "cm-js-global" }),
   doc: Decoration.mark({ class: "cm-js-doc" }),
 };
+
+export const jsMarks = marks;
 
 const decorate = (state: EditorState) =>
   Decoration.set(
@@ -39,6 +41,10 @@ export const jsColors = [
     [rule("doc")]: { color: "var(--syn-doc)", fontStyle: "italic" },
     [rule("keyword")]: { color: "var(--syn-keyword)" },
     [rule("function")]: { color: "var(--syn-function)" },
-    [rule("import")]: { color: "var(--syn-import)", fontStyle: "var(--syn-import-style)" },
+    [rule("global")]: {
+      color: "var(--syn-global)",
+      fontStyle: "var(--syn-global-style)",
+      fontWeight: "var(--syn-global-weight)",
+    },
   }),
 ];

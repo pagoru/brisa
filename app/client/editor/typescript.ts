@@ -2,10 +2,11 @@
 import type { CompletionContext } from "@codemirror/autocomplete";
 import { linter, type Diagnostic } from "@codemirror/lint";
 import { StateEffect } from "@codemirror/state";
-import { EditorView, hoverTooltip, keymap, ViewPlugin } from "@codemirror/view";
+import { EditorView, hoverTooltip, keymap, ViewPlugin, type ViewUpdate } from "@codemirror/view";
 import { sendTypes, startTypes, stopTypes } from "../backend";
 import { completion, type Option } from "./completion";
 import { renderInfo, type Info } from "./hover";
+import { typeColors, type TypeColor } from "./typeColors";
 
 export type Location = { path: string; line: number; column: number };
 
@@ -66,6 +67,8 @@ export function typeScript({ root, path, onNavigate, onEnvironment }: Options) {
   const ask = <T>(view: EditorView, method: string, offset?: number) =>
     call<T>(root, method, { path, content: view.state.doc.toString(), offset });
 
+  const rechecked = (update: ViewUpdate) => update.transactions.some((t) => t.effects.some((e) => e.is(recheck)));
+
   const diagnostics = linter(
     async (view) => {
       type Found = { from: number; to: number; error: boolean; message: string };
@@ -81,7 +84,7 @@ export function typeScript({ root, path, onNavigate, onEnvironment }: Options) {
     },
     {
       delay: 400,
-      needsRefresh: (update) => update.transactions.some((t) => t.effects.some((e) => e.is(recheck))),
+      needsRefresh: rechecked,
     },
   );
 
@@ -132,6 +135,7 @@ export function typeScript({ root, path, onNavigate, onEnvironment }: Options) {
   return [
     diagnostics,
     refresh,
+    typeColors((view) => ask<TypeColor[]>(view, "colors"), rechecked),
     completion(complete),
     hover,
     keymap.of([{ key: "Mod-b", run: (view) => definition(view, view.state.selection.main.head) }]),

@@ -30,8 +30,9 @@
 
   --syn-punctuation: #cc7832;
   --syn-attribute: #bababa;
-  --syn-import: #9876aa;
-  --syn-import-style: italic;
+  --syn-global: #9876aa;
+  --syn-global-style: italic;
+  --syn-global-weight: bold;
   --brace-match: #3b514d;
   --brace-match-text: #ffef28;
   --syn-keyword: #cc7832;
@@ -115,8 +116,9 @@
 
   --syn-punctuation: #bcbec4;
   --syn-attribute: #bcbec4;
-  --syn-import: #bcbec4;
-  --syn-import-style: normal;
+  --syn-global: #bcbec4;
+  --syn-global-style: normal;
+  --syn-global-weight: normal;
   --brace-match: #43454a;
   --brace-match-text: #dfe1e5;
   --syn-keyword: #cf8e6d;
@@ -163,8 +165,9 @@
 
   --syn-punctuation: #080808;
   --syn-attribute: #174ad4;
-  --syn-import: #080808;
-  --syn-import-style: normal;
+  --syn-global: #080808;
+  --syn-global-style: normal;
+  --syn-global-weight: normal;
   --brace-match: #93d9d9;
   --brace-match-text: #000000;
   --syn-keyword: #0033b3;

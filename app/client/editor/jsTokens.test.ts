@@ -13,11 +13,8 @@ Deno.test("primitive types and undefined are keywords", () => {
   same(colored("let a: number | Props = undefined;"), ["number:keyword", "undefined:keyword"]);
 });
 
-Deno.test("only imports that are called look like imported functions", () => {
-  same(
-    colored(`import { useT, Props } from "x"; const a: Props = useT();`),
-    ["useT:import", "useT:import"],
-  );
+Deno.test("imports are left to the type service", () => {
+  same(colored(`import { useT } from "x"; useT();`), []);
 });
 
 Deno.test("only /** comments are documentation", () => {

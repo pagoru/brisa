@@ -7,6 +7,7 @@ import { dirname, join, resolve } from "node:path";
 import { statSync } from "node:fs";
 import { type Env, existing, importsOf, isExternal, isRelative, packageName, Project, type Scope } from "./scopes.ts";
 import { Remote } from "./remote.ts";
+import { colors } from "./colors.ts";
 
 const root = Deno.args[0];
 const overlays = new Map<string, { text: string; version: number }>();
@@ -262,6 +263,7 @@ function handle({ method, path, content, offset = 0, name = "" }: Request): unkn
       ],
     };
   }
+  if (method === "colors") return colors(service, path);
   if (method === "hover") return hover(service, path, offset);
   if (method === "complete") {
     const list = service.getCompletionsAtPosition(path, offset, {});

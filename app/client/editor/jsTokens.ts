@@ -1,12 +1,13 @@
 /**
  * Colors WebStorm gives JavaScript and TypeScript that the grammar's tags cannot express:
  * they depend on a name's text or on how the file declares it.
+ * Imports and the other variables that hold a function need types: `core/types/colors.ts`.
  */
 import type { syntaxTree } from "@codemirror/language";
 
 type Tree = ReturnType<typeof syntaxTree>;
 
-export type Token = { from: number; to: number; kind: "keyword" | "function" | "import" | "doc" };
+export type Token = { from: number; to: number; kind: "keyword" | "function" | "doc" };
 
 const PRIMITIVES = new Set(
   ["any", "bigint", "boolean", "never", "number", "object", "string", "symbol", "undefined", "unknown"],
@@ -14,10 +15,8 @@ const PRIMITIVES = new Set(
 
 export function jsTokens(tree: Tree, slice: (from: number, to: number) => string): Token[] {
   const tokens: Token[] = [];
-  const imports = new Set<string>();
   const functions = new Set<string>();
   const called = new Set<string>();
-  const specifiers: { from: number; to: number; name: string }[] = [];
   const references: { from: number; to: number; name: string }[] = [];
 
   tree.iterate({
@@ -30,10 +29,7 @@ export function jsTokens(tree: Tree, slice: (from: number, to: number) => string
       } else if (name === "VariableDefinition") {
         const parent = node.node.parent?.name;
         const text = slice(from, to);
-        if (parent === "ImportDeclaration" || parent === "ImportGroup") {
-          imports.add(text);
-          specifiers.push({ from, to, name: text });
-        } else if (parent === "FunctionDeclaration") {
+        if (parent === "FunctionDeclaration") {
           functions.add(text);
         } else if (parent === "VariableDeclaration") {
           const equals = node.node.nextSibling?.type.name === "TypeAnnotation"
@@ -55,13 +51,8 @@ export function jsTokens(tree: Tree, slice: (from: number, to: number) => string
     },
   });
 
-  // An import that this file calls is a function; types and values it only reads keep their color.
-  for (const { from, to, name } of [...specifiers, ...references]) {
-    if (imports.has(name)) {
-      if (called.has(name)) tokens.push({ from, to, kind: "import" });
-    } else if (functions.has(name) && called.has(name)) {
-      tokens.push({ from, to, kind: "function" });
-    }
+  for (const { from, to, name } of references) {
+    if (functions.has(name) && called.has(name)) tokens.push({ from, to, kind: "function" });
   }
   return tokens.sort((a, b) => a.from - b.from);
 }
