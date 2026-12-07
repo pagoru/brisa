@@ -44,13 +44,13 @@ The first Rust build takes a few minutes. UI changes reload live; Rust changes r
 
 ## Behavior
 
-- The header shows the current project. Its menu switches between open and temporary projects, lists the history (pin or remove entries, missing folders are marked), opens a folder or makes a temporary project. Projects in the background keep their terminals running.
+- The header shows the current project. Its menu switches between open and temporary projects, lists the history (pin, remove, missing marked), opens a folder or makes a temporary project. Projects in the background keep their terminals running.
 - The header and the project glow are described in [window.md](window.md).
-- `.idea` folders are always hidden, in the tree and in Go to file.
+- `.idea` is always hidden. What a `.gitignore` ignores (nested too) is left out, unless `files.showIgnored` is on.
 - Layout, open files, cursor positions and expanded folders are saved in `<project>/.brisa/workspace.json`. The folder ignores itself in git.
 - Files save on Cmd+S, on focus loss and after a short pause (see `files.autoSave` in [settings.md](settings.md)). A file changed on disk is reloaded if unedited, and never overwritten without asking.
 - Terminals restart as new shells when a project reopens.
-- The file tree shows an icon per file type and git colors: blue modified, green added, red untracked, olive ignored. Ignored dependency and build folders are tinted orange.
+- The file tree shows an icon per file type and git colors: blue modified, green added, red untracked, olive ignored. Shown ignored build folders are tinted orange.
 - The Tasks card lists `package.json` scripts and `deno.json` tasks of the project and its sub-projects. Clicking one opens a new terminal card that runs it with the installed tools (pinned versions are not applied yet).
 - A single click in the file tree opens a preview tab (italic) that the next click replaces. Double-click it, click inside or edit to keep it; `editor.previewTabs` turns this off.
 - Right-click a tab to close it, the others, all, or the tabs on one side.

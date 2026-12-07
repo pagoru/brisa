@@ -52,6 +52,7 @@ An unknown name or a wrong value is ignored and reported with its line, in the c
 | `editor.lineNumbers` | `true` |
 | `editor.highlightActiveLine` | `true` |
 | `editor.autoBackticks` | `true` |
+| `files.showIgnored` | `false` |
 | `files.autoSave` | `afterDelay` (and on focus loss), `onFocusChange`, `off` |
 | `files.autoSaveDelay` | `1500` ms (200 to 10000) |
 | `terminal.fontFamily` | `""` (Monaco) |

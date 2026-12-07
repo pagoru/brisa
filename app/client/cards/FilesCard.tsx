@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { gitStatus, readDir, type Entry, type GitStatus } from "../backend";
 import { chevron, fileIcon, folderIcon } from "../icons";
 import { baseName, shortPath, useProject } from "../project";
-import { setting } from "../settings/store";
+import { setting, useSettings } from "../settings/store";
 
 /** Folders that hold installed or generated files, shown apart when git ignores them. */
 const GENERATED = ["node_modules", "dist", "build", "out", "target", "coverage", "vendor", ".next", ".cache"];
@@ -11,7 +11,8 @@ export function FilesCard() {
   const { root } = useProject();
   const [selected, setSelected] = useState("");
   const [version, setVersion] = useState(0);
-  const [status, setStatus] = useState<GitStatus>({});
+  // Not drawn until known, so ignored files never flash by.
+  const [status, setStatus] = useState<GitStatus>();
 
   useEffect(() => {
     const refresh = () => setVersion((v) => v + 1);
@@ -30,7 +31,7 @@ export function FilesCard() {
         <strong>{baseName(root)}</strong>
         <span className="hint">{shortPath(root)}</span>
       </div>
-      <Folder
+      {status && <Folder
         path={root}
         depth={1}
         version={version}
@@ -38,7 +39,7 @@ export function FilesCard() {
         ignored={false}
         selected={selected}
         onSelect={setSelected}
-      />
+      />}
     </div>
   );
 }
@@ -61,7 +62,10 @@ function Folder(props: Props) {
     readDir(props.path).then(setEntries, () => setEntries([]));
   }, [props.path, props.version]);
 
-  return entries.map((entry) => <Node key={entry.path} entry={entry} {...props} />);
+  const all = useSettings().values["files.showIgnored"];
+  const shown = all ? entries : entries.filter((entry) => props.status[entry.path] !== "ignored");
+
+  return shown.map((entry) => <Node key={entry.path} entry={entry} {...props} />);
 }
 
 function Node({ entry, ...props }: Props & { entry: Entry }) {

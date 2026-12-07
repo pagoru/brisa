@@ -64,6 +64,8 @@ export const settings = {
   "editor.autoBackticks": toggle("Automatic backticks", true,
     "Typing ${ inside quotes in TypeScript or JavaScript turns them into backticks."),
 
+  "files.showIgnored": toggle("Show ignored files", false,
+    "Also list what .gitignore files leave out, dimmed, in the Project card."),
   "files.autoSave": choice("Auto save", "afterDelay",
     { afterDelay: "After a pause", onFocusChange: "On focus change", off: "Off" },
     "When edits are written to disk. ⌘S always saves. With Off, unsaved edits are kept for the next time the file opens."),
