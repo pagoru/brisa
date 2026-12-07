@@ -109,6 +109,13 @@ const ui = EditorView.theme(
       maxWidth: "420px",
       boxShadow: "0 10px 30px #0007",
     },
+    "&.cm-focused .cm-matchingBracket, .cm-matchingBracket": {
+      backgroundColor: "var(--brace-match)",
+      color: "var(--brace-match-text)",
+      fontWeight: "bold",
+    },
+    // The bracket's own highlight span would otherwise keep its color.
+    ".cm-matchingBracket *": { color: "inherit" },
     ".cm-foldPlaceholder": { backgroundColor: "var(--raised)", border: "none", color: "var(--text-dim)" },
   },
 );
@@ -116,8 +123,9 @@ const ui = EditorView.theme(
 export const syntax = HighlightStyle.define([
   { tag: [t.keyword, t.bool, t.null, t.self, t.atom], color: "var(--syn-keyword)" },
   { tag: [t.string, t.special(t.string), t.attributeValue], color: "var(--syn-string)" },
-  { tag: [t.regexp, t.escape], color: "var(--syn-doc)" },
-  { tag: t.number, color: "var(--syn-number)" },
+  { tag: t.escape, color: "var(--syn-keyword)" },
+  { tag: [t.number, t.regexp], color: "var(--syn-number)" },
+  { tag: t.separator, color: "var(--syn-punctuation)" },
   { tag: t.comment, color: "var(--syn-comment)" },
   { tag: t.docComment, color: "var(--syn-doc)", fontStyle: "italic" },
   { tag: [t.function(t.definition(t.variableName)), t.definition(t.function(t.variableName))], color: "var(--syn-function)" },
@@ -125,7 +133,7 @@ export const syntax = HighlightStyle.define([
   { tag: [t.propertyName, t.definition(t.propertyName)], color: "var(--syn-property)" },
   { tag: [t.meta, t.annotation], color: "var(--syn-meta)" },
   { tag: [t.tagName, t.angleBracket], color: "var(--syn-tag)" },
-  { tag: t.attributeName, color: "var(--editor-text)" },
+  { tag: t.attributeName, color: "var(--syn-attribute)" },
   { tag: t.heading, color: "var(--syn-keyword)", fontWeight: "bold" },
   { tag: t.strong, fontWeight: "bold" },
   { tag: t.emphasis, fontStyle: "italic" },
