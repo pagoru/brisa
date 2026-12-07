@@ -33,6 +33,12 @@ fn menu(app: &tauri::AppHandle) -> tauri::Result<()> {
 
 const NEW_TEMP: &str = "new-temp-project";
 
+/// The Web Inspector of the window, for the Web Preview card.
+#[tauri::command]
+fn open_devtools(window: tauri::WebviewWindow) {
+    window.open_devtools();
+}
+
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
@@ -124,6 +130,7 @@ fn main() {
             temp::temp_create,
             temp::temp_discard,
             temp::temp_save,
+            open_devtools,
         ])
         .build(tauri::generate_context!())
         .expect("error while running Brisa")

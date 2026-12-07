@@ -6,6 +6,7 @@ import { useAutoFetch } from "./git/autoFetch";
 import { loadWorkspace, saveWorkspace, unwatch, watch } from "./backend";
 import { EditorCard } from "./cards/EditorCard";
 import { FilesCard } from "./cards/FilesCard";
+import { PreviewCard } from "./cards/PreviewCard";
 import { startTypeScript, stopTypeScript } from "./editor/typescript";
 import { resetZoom, zoomIn, zoomOut } from "./editor/zoom";
 import { GitCard } from "./git/GitCard";
@@ -30,6 +31,7 @@ const components = {
   terminal: TerminalCard,
   git: GitCard,
   settings: SettingsCard,
+  preview: PreviewCard,
   empty: () => <div className="center">Pick a file in the Project card</div>,
 };
 

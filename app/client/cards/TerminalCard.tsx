@@ -3,6 +3,7 @@ import { Terminal, type ITheme } from "@xterm/xterm";
 import type { IDockviewPanelProps } from "dockview-react";
 import { useEffect, useRef } from "react";
 import { killPty, resizePty, spawnPty, writePty } from "../backend";
+import { watchOutput } from "../preview/servers";
 import { takeCommand, useProject } from "../project";
 import { fontStack } from "../settings/apply";
 import { onSettings, setting } from "../settings/store";
@@ -56,7 +57,9 @@ export function TerminalCard({ api, params }: IDockviewPanelProps<{ cwd?: string
     const command = takeCommand(api.id);
     let prompted = () => {};
     const prompt = new Promise<void>((done) => (prompted = done));
+    const findServers = watchOutput(root);
     const spawned = spawnPty(id, params?.cwd ?? root, term.cols, term.rows, (data) => {
+      findServers(data);
       if (data.length) term.write(data);
       else term.write("\r\n[process exited]\r\n");
       prompted();

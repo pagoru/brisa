@@ -132,6 +132,19 @@ export function showGit(api: DockviewApi, view?: "changes" | "log", focus?: bool
   byComponent(api, "empty").forEach((p) => p.api.close());
 }
 
+export function showPreview(api: DockviewApi) {
+  const open = api.getPanel("preview");
+  if (open) return open.api.setActive();
+  // Beside the code, so both are in sight.
+  const editor = api.panels.find((p) => ["editor", "empty"].includes(p.view.contentComponent));
+  api.addPanel({
+    id: "preview",
+    component: "preview",
+    title: "Preview",
+    position: editor ? { referencePanel: editor, direction: "right" } : { direction: "right" },
+  });
+}
+
 export function defaultLayout(api: DockviewApi) {
   api.addPanel({ id: "empty", component: "empty", title: "Editor" });
   newTerminal(api);

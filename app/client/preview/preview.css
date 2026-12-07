@@ -1,0 +1,84 @@
+.preview {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: var(--island);
+}
+
+.preview-bar,
+.preview-servers {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px;
+}
+
+.preview-servers {
+  padding-top: 0;
+  overflow-x: auto;
+  white-space: nowrap;
+  color: var(--text-dim);
+  font-size: 12px;
+}
+
+.preview button,
+.preview select {
+  flex: none;
+  height: 26px;
+  padding: 0 8px;
+  border: none;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+}
+
+.preview button:hover:not(:disabled),
+.preview button.on,
+.preview select {
+  background: var(--hover);
+}
+
+.preview button:disabled {
+  opacity: 0.4;
+}
+
+.preview input {
+  flex: 1;
+  min-width: 60px;
+  height: 26px;
+  padding: 0 8px;
+  border: 1px solid var(--hover);
+  border-radius: var(--radius);
+  background: var(--window);
+  color: var(--text);
+  font: inherit;
+  outline: none;
+}
+
+.preview input:focus {
+  border-color: var(--accent);
+}
+
+.preview-stage {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.preview-stage.device {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 8px;
+}
+
+/* A page without a background of its own expects white, as in a browser. */
+.preview-stage iframe {
+  display: block;
+  border: none;
+  background: white;
+  color-scheme: light;
+  transform-origin: top left;
+}
