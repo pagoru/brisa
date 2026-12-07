@@ -11,6 +11,7 @@ Start here. Every doc in the project lives under `/docs` and is linked from an i
 | [window.md](window.md) | Title bar, project glow, corners |
 | [editor.md](editor.md) | Color highlighting, completion and hover popups |
 | [search.md](search.md) | Find in file and project, Go to file |
+| [toolchain.md](toolchain.md) | Pinned Deno, Node, TypeScript and Prettier versions |
 | [preview.md](preview.md) | Web Preview card: design, devtools, dev server detection |
 | [views.md](views.md) | Saved card layouts, for one project or all |
 | [statistics.md](statistics.md) | Statistics card: lines by format and growth |

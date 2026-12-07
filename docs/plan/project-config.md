@@ -2,6 +2,8 @@
 
 Each project pins its runtime versions so that nothing started from the IDE uses the global Deno or Node.
 
+Pinning Deno, Node, TypeScript and Prettier is built: see [toolchain.md](../toolchain.md). Still planned: version ranges, `packageManager`, `env`, `envFiles`, `preview`, and detecting pins in projects without the file.
+
 ## File
 
 `brisa.json` at the project root (follows the working name). JSONC allowed. Committed to git so the whole team gets the same versions.

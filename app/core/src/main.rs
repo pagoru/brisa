@@ -10,6 +10,7 @@ mod sync_github;
 mod tasks;
 mod temp;
 mod terminal;
+mod toolchain;
 mod types;
 mod update;
 
@@ -126,6 +127,8 @@ fn main() {
             terminal::pty_write,
             terminal::pty_resize,
             terminal::pty_kill,
+            toolchain::toolchain_prepare,
+            toolchain::toolchain_pins,
             types::types_start,
             types::types_send,
             types::types_stop,

@@ -80,6 +80,15 @@ export const syncCreateRepository = () =>
 export type Manifest = { dir: string; name: string; content: string };
 export const findManifests = (root: string) => invoke<Manifest[]>("find_manifests", { root });
 
+export type ToolStatus = { name: string; version: string; error: string | null };
+/** Downloads the versions pinned in `cwd` that are missing. */
+export function prepareToolchain(cwd: string, onProgress: (message: string) => void = () => {}) {
+  const progress = new Channel<string>();
+  progress.onmessage = onProgress;
+  return invoke<ToolStatus[]>("toolchain_prepare", { cwd, progress });
+}
+export const toolchainPins = (cwd: string) => invoke<string>("toolchain_pins", { cwd });
+
 export function startTypes(root: string, onLine: (line: string) => void) {
   const output = new Channel<string>();
   output.onmessage = onLine;

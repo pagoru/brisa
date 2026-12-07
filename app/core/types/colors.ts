@@ -1,5 +1,5 @@
 /** The colors only types can tell: what an imported name is, and which variables hold a function. */
-import ts from "npm:typescript@5.9.3";
+import ts from "typescript";
 
 export type Color = { from: number; to: number; kind: "function" | "global" };
 

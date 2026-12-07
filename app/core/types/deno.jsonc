@@ -1,4 +1,6 @@
 {
   // Marks this folder as Deno code, so Brisa types it with Deno and not with the web app.
-  "compilerOptions": {}
+  "compilerOptions": {},
+  // The app passes its own import map, with the version the project pins.
+  "imports": { "typescript": "npm:typescript@5.9.3" }
 }
