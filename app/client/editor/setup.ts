@@ -1,7 +1,7 @@
 import { LanguageDescription, indentUnit } from "@codemirror/language";
 import { languages } from "@codemirror/language-data";
 import { Compartment, EditorState, Transaction } from "@codemirror/state";
-import { EditorView, keymap } from "@codemirror/view";
+import { EditorView, keymap, tooltips } from "@codemirror/view";
 import { indentWithTab } from "@codemirror/commands";
 import { basicSetup } from "codemirror";
 import { backticks } from "./backticks";
@@ -11,6 +11,12 @@ import { darcula } from "./theme";
 import { zoomGestures } from "./zoom";
 import { settingsLint } from "../settings/lint";
 import { onSettings, setting } from "../settings/store";
+
+/**
+ * Popups are drawn outside their card. Dockview transforms and clips the card's layer, where a popup
+ * gets narrower the further right it is, so it crept toward the cursor a few pixels at a time.
+ */
+const popups = document.body.appendChild(Object.assign(document.createElement("div"), { className: "editor-popups" }));
 
 type Options = {
   root: string;
@@ -58,6 +64,7 @@ export function createEditor(parent: HTMLElement, options: Options) {
         basicSetup,
         darcula,
         zoomGestures,
+        tooltips({ parent: popups }),
         isTypeScript(options.path) ? typeScript(options) : [],
         language.of([]),
         preferences.of(preferred()),

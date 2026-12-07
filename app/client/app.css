@@ -396,6 +396,14 @@ button.primary {
   margin: 4px 0;
 }
 
+/* Hover, completion and error popups, above every card. */
+.editor-popups {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 1000;
+}
+
 .cards {
   flex: 1;
   min-height: 0;
