@@ -15,6 +15,7 @@ import { Glow, useProjectGlow } from "./glow";
 import { PanelTab } from "./PanelTab";
 import { TasksCard } from "./cards/TasksCard";
 import { TerminalCard } from "./cards/TerminalCard";
+import { StatsCard } from "./stats/StatsCard";
 import { SettingsCard } from "./settings/SettingsCard";
 import { setSettingsProject, useSettings } from "./settings/store";
 import { closeTabs, tabMenu } from "./tabs";
@@ -34,6 +35,7 @@ const components = {
   settings: SettingsCard,
   preview: PreviewCard,
   history: HistoryCard,
+  stats: StatsCard,
   empty: () => <div className="center">Pick a file in the Project card</div>,
 };
 

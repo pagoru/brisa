@@ -3,6 +3,7 @@
 mod files;
 mod git;
 mod settings;
+mod stats;
 mod sync;
 mod sync_github;
 mod tasks;
@@ -84,6 +85,8 @@ fn main() {
             sync::sync_config_write,
             sync_github::sync_visibility,
             sync_github::sync_create_repository,
+            stats::stats_files,
+            stats::stats_history,
             git::git_status,
             git::git_branches,
             git::branches::git_refs,

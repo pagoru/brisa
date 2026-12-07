@@ -10,7 +10,7 @@ export type Grid = { root: Node; width: number; height: number; orientation: str
 export type Panel = { id: string; contentComponent?: string; title?: string; params?: Record<string, unknown> };
 export type Layout = { grid: Grid; panels: Record<string, Panel>; activeGroup?: string };
 
-const TITLES: Record<string, string> = { files: "Project", tasks: "Tasks", git: "Git", settings: "Settings", preview: "Preview" };
+const TITLES: Record<string, string> = { files: "Project", tasks: "Tasks", git: "Git", settings: "Settings", preview: "Preview", stats: "Statistics" };
 
 const kindOf = (panel: Panel) => (panel.contentComponent === "empty" ? "editor" : panel.contentComponent!);
 
