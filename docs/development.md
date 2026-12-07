@@ -51,7 +51,7 @@ The first Rust build takes a few minutes. UI changes reload live; Rust changes r
 - Files save on Cmd+S, on focus loss and after a short pause (see `files.autoSave` in [settings.md](settings.md)). A file changed on disk is reloaded if unedited, and never overwritten without asking.
 - Terminals restart as new shells when a project reopens.
 - The file tree shows an icon per file type and git colors: blue modified, green added, red untracked, olive ignored. Shown ignored build folders are tinted orange.
-- The Tasks card lists `package.json` scripts and `deno.json` tasks of the project and its sub-projects. Clicking one opens a new terminal card that runs it with the installed tools (pinned versions are not applied yet).
+- The Tasks card lists `package.json` scripts and `deno.json` tasks of the project and its sub-projects. Click a name to see it in its file; elsewhere on the row runs it in a new terminal (pinned versions are not applied yet).
 - A single click in the file tree opens a preview tab (italic) that the next click replaces. Double-click it, click inside or edit to keep it; `editor.previewTabs` turns this off.
 - Right-click a tab to close it, the others, all, or the tabs on one side.
 - Hovering code shows its type and JSDoc below, in editor colors. An import path shows the module's top comment.

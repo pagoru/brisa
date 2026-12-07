@@ -2,7 +2,7 @@ import { baseName, useProject } from "../project";
 import { useTasks } from "../tasks";
 
 export function TasksCard() {
-  const { root, runTask } = useProject();
+  const { root, runTask, openFile } = useProject();
   const groups = useTasks(root);
 
   if (groups?.length === 0) return <div className="center">No package.json scripts or deno.json tasks</div>;
@@ -11,11 +11,22 @@ export function TasksCard() {
     <div className="tree">
       {groups?.map(({ dir, tasks }) => (
         <section key={dir}>
-          <div className="row hint">{dir === root ? baseName(root) : dir.slice(root.length + 1)}</div>
+          <div className="row hint" title="Open the file" onClick={() => openFile(tasks[0].source.path)}>
+            {dir === root ? baseName(root) : dir.slice(root.length + 1)}
+          </div>
           {tasks.map((task) => (
             <div key={task.name} className="row task" title={task.command} onClick={() => runTask(task)}>
               <span className="play">▶</span>
-              <span>{task.name}</span>
+              <span
+                className="task-name"
+                title={`Show in ${baseName(task.source.path)}`}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  openFile(task.source.path, task.source);
+                }}
+              >
+                {task.name}
+              </span>
               <span className="hint">{task.detail}</span>
             </div>
           ))}
