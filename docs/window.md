@@ -27,7 +27,7 @@ There is no status bar: cards reach the bottom of the window.
 
 ## Project glow
 
-A hash of the project's folder name picks one color, which also fills the project badge. The glow uses it and up to three nearby tones: a little warmer or cooler, lighter or softer. Soft blobs of these colors drift behind the header, the gaps and cards without code. Editors, terminals and images stay solid. Over the header a veil of the window color and brighter text keep it readable on any hue.
+A hash of the project's folder name picks one color, which also fills the project badge. The glow uses it and up to three nearby tones: a little warmer or cooler, lighter or softer. Soft blobs of these colors drift behind the header, the gaps and cards without code. Editors, terminals and images stay solid. A veil of the window color over all of it, and brighter header text, keep the header readable on any hue.
 
 The [Settings card](settings.md), under Appearance > Glow, turns it off and sets its intensity, speed, number of tones and hue spread (narrow by default, medium or wide). It pauses while another app is in front, and stays still when the system asks for reduced motion.
 
