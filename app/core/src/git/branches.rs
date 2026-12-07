@@ -97,17 +97,107 @@ pub async fn git_create_branch(
     write(root, all).await
 }
 
-/// Switches to `branch` and brings it up to date: with `remote`, up to `<remote>/<branch>`,
-/// else up to its upstream. Only ever fast-forwards. The note says why it could not.
-pub fn checkout(root: &str, remote: Option<&str>, branch: &str) -> Result<Option<String>, String> {
+/// What happens to uncommitted work on the way to another branch.
+#[derive(serde::Deserialize, Clone, Copy, Debug, PartialEq, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum Mode {
+    /// It comes along, and git refuses when it cannot.
+    #[default]
+    Keep,
+    /// Set aside in a stash, new files included.
+    Stash,
+    /// Edits to tracked files are lost. New files stay, and the switch is refused if one is in
+    /// the way.
+    Discard,
+    /// Like `Discard`, and new files in the way are overwritten.
+    Force,
+}
+
+/// Untracked files that the branch has its own version of.
+fn in_the_way(root: &str, remote: Option<&str>, branch: &str) -> Result<Vec<String>, String> {
+    let top = read(root, &["rev-parse", "--show-toplevel"])?;
+    let top = top.trim_end();
     let local = format!("refs/heads/{branch}");
-    if let Some(remote) = remote {
-        if git(root, &["show-ref", "--verify", "-q", &local]).is_none() {
-            let start = format!("{remote}/{branch}");
-            return change(root, &["switch", "--track", &start], None).map(|_| None);
+    let target = if git(top, &["show-ref", "--verify", "-q", &local]).is_some() {
+        local
+    } else if let Some(remote) = remote {
+        format!("refs/remotes/{remote}/{branch}")
+    } else {
+        // A name that only exists on a remote, which `git switch` finds by itself.
+        list(top)?
+            .into_iter()
+            .find(|r| r.remote.is_some() && r.name == branch)
+            .map_or(local, |r| r.full)
+    };
+    let theirs = read(top, &["ls-tree", "-r", "-z", "--name-only", &target, "--"])?;
+    let theirs: std::collections::HashSet<&str> = theirs.split_terminator('\0').collect();
+    let mine = read(top, &["ls-files", "-z", "--others", "--exclude-standard"])?;
+    Ok(mine
+        .split_terminator('\0')
+        .filter(|path| theirs.contains(path))
+        .map(Into::into)
+        .collect())
+}
+
+fn switch(root: &str, remote: Option<&str>, branch: &str, mode: Mode) -> Result<(), String> {
+    let mut all = vec!["switch"];
+    if matches!(mode, Mode::Discard | Mode::Force) {
+        all.push("--discard-changes");
+    }
+    // `--discard-changes` also overwrites untracked files, which only `Force` may do.
+    if mode == Mode::Discard {
+        let found = in_the_way(root, remote, branch)?;
+        if !found.is_empty() {
+            return Err(format!(
+                "The following untracked working tree files would be overwritten by checkout:\n{}",
+                found.join("\n")
+            ));
         }
     }
-    change(root, &["switch", branch], None)?;
+    let local = format!("refs/heads/{branch}");
+    let start = remote
+        .filter(|_| git(root, &["show-ref", "--verify", "-q", &local]).is_none())
+        .map(|remote| format!("{remote}/{branch}"));
+    match &start {
+        Some(start) => all.extend(["--track", start]),
+        None => all.push(branch),
+    }
+    change(root, &all, None).map(|_| ())
+}
+
+/// Switches to `branch` and brings it up to date: with `remote`, up to `<remote>/<branch>`,
+/// else up to its upstream. Only ever fast-forwards. The note says why it could not.
+pub fn checkout(
+    root: &str,
+    remote: Option<&str>,
+    branch: &str,
+    mode: Mode,
+) -> Result<Option<String>, String> {
+    if mode == Mode::Stash {
+        let latest = || git(root, &["rev-parse", "-q", "--verify", "refs/stash"]);
+        let before = latest();
+        let message = format!("Before checkout of {branch}");
+        let stash = ["stash", "push", "--include-untracked", "-m", &message];
+        change(root, &stash, None)?;
+        let stashed = latest() != before;
+        return match checkout(root, remote, branch, Mode::Keep) {
+            Ok(note) => Ok(note),
+            Err(why) => {
+                // Nothing moved, so the work goes back where it was.
+                if stashed {
+                    change(root, &["stash", "pop", "--index", "--quiet"], None)?;
+                }
+                Err(why)
+            }
+        };
+    }
+    let local = format!("refs/heads/{branch}");
+    let new = git(root, &["show-ref", "--verify", "-q", &local]).is_none();
+    switch(root, remote, branch, mode)?;
+    // A branch just made from the remote one is up to date.
+    if remote.is_some() && new {
+        return Ok(None);
+    }
 
     let spec = format!("{branch}@{{upstream}}");
     let upstream = git(root, &["rev-parse", "--symbolic-full-name", &spec])
@@ -159,9 +249,10 @@ pub async fn git_checkout(
     root: String,
     remote: Option<String>,
     branch: String,
+    mode: Mode,
 ) -> Result<Option<String>, String> {
     let (remote, branch) = (remote.map(name).transpose()?, name(branch)?);
-    blocking(move || checkout(&root, remote.as_deref(), &branch)).await
+    blocking(move || checkout(&root, remote.as_deref(), &branch, mode)).await
 }
 
 #[tauri::command]

@@ -410,7 +410,7 @@ fn checkout_fast_forwards_a_branch_that_is_behind() {
 
     // A new local branch tracks the remote one.
     assert_eq!(
-        branches::checkout(repo.root(), Some("origin"), "side"),
+        branches::checkout(repo.root(), Some("origin"), "side", Default::default()),
         Ok(None)
     );
     assert_eq!(head(), tip("origin/side"));
@@ -418,7 +418,7 @@ fn checkout_fast_forwards_a_branch_that_is_behind() {
     // Behind: checking out the remote branch, even while on the local one, catches up.
     advance("2");
     assert_eq!(
-        branches::checkout(repo.root(), Some("origin"), "side"),
+        branches::checkout(repo.root(), Some("origin"), "side", Default::default()),
         Ok(None)
     );
     assert_eq!(head(), tip("origin/side"));
@@ -426,13 +426,16 @@ fn checkout_fast_forwards_a_branch_that_is_behind() {
     // So does checking out the local branch.
     repo.git(&["switch", "-q", "-c", "other"]);
     advance("3");
-    assert_eq!(branches::checkout(repo.root(), None, "side"), Ok(None));
+    assert_eq!(
+        branches::checkout(repo.root(), None, "side", Default::default()),
+        Ok(None)
+    );
     assert_eq!(head(), tip("origin/side"));
 
     // Uncommitted work in the way is kept, and the note says why nothing moved.
     advance("4");
     repo.write("a.txt", "mine");
-    let note = branches::checkout(repo.root(), None, "side")
+    let note = branches::checkout(repo.root(), None, "side", Default::default())
         .unwrap()
         .unwrap();
     assert!(note.contains("could not be updated"), "{note}");
@@ -441,7 +444,7 @@ fn checkout_fast_forwards_a_branch_that_is_behind() {
     // Diverged branches are left alone.
     repo.commit_all("local");
     let before = head();
-    let note = branches::checkout(repo.root(), None, "side")
+    let note = branches::checkout(repo.root(), None, "side", Default::default())
         .unwrap()
         .unwrap();
     assert!(note.contains("Use Pull"), "{note}");
@@ -480,4 +483,42 @@ fn stages_unstages_and_restores_one_file() {
     assert!(repo.0.join("old.txt").exists());
     assert_eq!(fs::read_to_string(repo.0.join("a.txt")).unwrap(), "a");
     assert!(repo.status().is_empty());
+}
+
+#[test]
+fn checkout_stashes_discards_or_forces() {
+    use branches::Mode;
+    let repo = Repo::new();
+    repo.write("a.txt", "a");
+    repo.commit_all("first");
+    repo.git(&["switch", "-q", "-c", "other"]);
+    repo.write("a.txt", "theirs");
+    repo.write("new.txt", "theirs");
+    repo.commit_all("second");
+    repo.git(&["switch", "-q", "main"]);
+    let go = |mode| branches::checkout(repo.root(), None, "other", mode);
+    let text = |path: &str| fs::read_to_string(repo.0.join(path)).unwrap();
+
+    repo.write("a.txt", "mine");
+    repo.write("new.txt", "mine");
+    assert!(go(Mode::Keep).is_err());
+    // A new file in the way stops a discard before anything is lost.
+    assert!(go(Mode::Discard).unwrap_err().contains("untracked"));
+    assert_eq!(text("a.txt"), "mine");
+
+    go(Mode::Stash).unwrap();
+    assert_eq!(
+        (text("a.txt"), text("new.txt")),
+        ("theirs".into(), "theirs".into())
+    );
+    repo.git(&["switch", "-q", "main"]);
+    repo.git(&["stash", "pop", "-q"]);
+    assert_eq!(text("new.txt"), "mine");
+
+    go(Mode::Force).unwrap();
+    assert_eq!(text("new.txt"), "theirs");
+    repo.git(&["switch", "-q", "main"]);
+    repo.write("a.txt", "mine");
+    go(Mode::Discard).unwrap();
+    assert_eq!(text("a.txt"), "theirs");
 }

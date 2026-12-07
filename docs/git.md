@@ -25,7 +25,8 @@ Open it with ⌘9, ⌘K (to commit), the **+** button or the branch menu in the 
 
 | Action | How |
 | --- | --- |
-| Checkout | Double-click, or right-click. A remote branch gets a local branch that tracks it. A branch that is behind is fast-forwarded, as of the last Fetch; one with its own new commits is left as it is and you are told |
+| Checkout | Double-click, or right-click. A remote branch gets a local branch that tracks it. A branch that is behind is fast-forwarded, as of the last [fetch](git-history.md); one with its own new commits is left as it is and you are told |
+| Checkout, with changes | Right-click: **Stash and Checkout** (new files included), **Discard Changes and Checkout** (loses edits to tracked files) or **Force Checkout** (also overwrites new files in the way). The ⋯ beside a branch in the title bar, or a refused Checkout, offers the same |
 | New branch | **+** above the list, or right-click a branch or commit |
 | Rename | Right-click a local branch |
 | Delete | Right-click. Local or on its remote |
@@ -35,7 +36,7 @@ Open it with ⌘9, ⌘K (to commit), the **+** button or the branch menu in the 
 
 ## Safety
 
-- Nothing here discards uncommitted work without asking. When git refuses a switch because it would overwrite changes, its message is shown and nothing changes.
+- Nothing here discards uncommitted work without asking. When git refuses a switch because it would overwrite changes, you are asked what to do with them.
 - Deleting a branch always asks. The question says how many commits no other branch or tag has.
 - Deleting on a remote says that it affects everyone.
 - A branch checked out in another worktree cannot be switched to or deleted.

@@ -8,7 +8,7 @@ It replaces the system title bar. Empty space drags the window, and double-click
 | --- | --- |
 | Logo | The Brisa mark, left of the project, see [logo.md](logo.md). It drags the window like empty space |
 | Project | Badge and name. Lists recent projects and Open Folder |
-| Branch | Local and remote branches, filtered by typing. Picking one does a [Checkout](git.md); if git refuses, its message is shown and nothing changes. Also opens the [Git card](git.md) |
+| Branch | Local and remote branches, filtered by typing. Picking one does a [Checkout](git.md); ⋯ beside one, or a refusal, offers to stash or discard changes. Also opens the [Git card](git.md) |
 | Views | Saved card layouts, see [views.md](views.md) |
 | File path | Icon, name and full path of the editor in front, with cursor position and types (deno, web or universal). Errors show here; click to dismiss |
 | Zoom | Shows when the editor text is zoomed; click to reset |

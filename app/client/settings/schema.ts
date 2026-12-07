@@ -80,6 +80,8 @@ export const settings = {
     { unit: "lines" }),
 
   "git.fileColors": toggle("File colors", true, "Color changed, new and ignored files in the Project card."),
+  "git.autoFetchMinutes": number("Fetch every", 5, [0, 120, 1],
+    "Fetches and prunes every remote of the open projects in the background. 0 turns it off.", { unit: "min" }),
 
   // Read by the `brisa` command (app/brisa.sh), not by the window.
   "update.auto": toggle("Automatic updates", true,
