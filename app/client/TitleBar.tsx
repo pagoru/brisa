@@ -7,7 +7,7 @@ import { gitBranches, listFiles, readDir, updateReady, type Branches } from "./b
 import { Dropdown, type Item } from "./Dropdown";
 import { resetZoom, useZoom } from "./editor/zoom";
 import { fileIcon, folderIcon, icons, logo } from "./icons";
-import { baseName, defaultLayout, newTerminal, openEditor, shortPath, showFiles, showGit, showSettings, showTasks } from "./project";
+import { baseName, defaultLayout, newTerminal, openEditor, shortPath, showFiles, showGit, showPreview, showSettings, showTasks } from "./project";
 import { checkout, checkoutOptions } from "./git/branchActions";
 import { forget, togglePin, type Recent } from "./recent";
 import { searchFiles } from "./search";
@@ -237,6 +237,7 @@ export function TitleBar({ root, shown, recent, dock, file, info, error, ...prop
           { label: "Tasks", hint: "⌘2", run: () => dock.current && showTasks(dock.current) },
           { label: "Git", hint: "⌘9", run: () => dock.current && showGit(dock.current) },
           { label: "Terminal", hint: "⌥F12", run: () => dock.current && newTerminal(dock.current) },
+          { label: "Web Preview", run: () => dock.current && showPreview(dock.current) },
         ]}
       >
         {icons.plus}

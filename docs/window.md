@@ -13,7 +13,7 @@ It replaces the system title bar. Empty space drags the window, and double-click
 | File path | Icon, name and full path of the editor in front, with cursor position and types (deno, web or universal). Errors show here; click to dismiss |
 | Zoom | Shows when the editor text is zoomed; click to reset |
 | Task and run | Picks a `package.json` script or `deno.json` task, remembered per project, and runs it in a new terminal |
-| + | Adds a Project, Tasks, Git or Terminal card |
+| + | Adds a Project, Tasks, Git, Terminal or [Web Preview](preview.md) card |
 | Search | Go to file. It matches file names and paths, not file contents |
 | Settings | Opens the [Settings card](settings.md) or `settings.json`, edits `brisa.json`, resets the card layout. A red dot means a settings file has a problem |
 
