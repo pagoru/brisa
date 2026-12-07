@@ -14,7 +14,8 @@ const SIZES = {
   laptop: { label: "Laptop 1280 × 800", width: 1280, height: 800 },
 };
 
-type Params = { url?: string; size?: keyof typeof SIZES; turned?: boolean };
+/** `asked` changes each time a link is opened here. */
+type Params = { url?: string; size?: keyof typeof SIZES; turned?: boolean; asked?: number };
 
 /** A running web project in a frame. The design and its limits are in docs/preview.md. */
 export function PreviewCard({ api, params }: IDockviewPanelProps<Params>) {
@@ -25,6 +26,7 @@ export function PreviewCard({ api, params }: IDockviewPanelProps<Params>) {
   /** Counts reloads: a new frame loads the address again. */
   const [load, setLoad] = useState(0);
   const stage = useRef<HTMLDivElement>(null);
+  const asked = useRef(params?.asked);
   const [room, setRoom] = useState({ width: 0, height: 0 });
 
   const change = (next: Params) => {
@@ -40,6 +42,19 @@ export function PreviewCard({ api, params }: IDockviewPanelProps<Params>) {
     change({ url });
     setLoad((n) => n + 1);
   };
+
+  // A link clicked while the card is open.
+  useEffect(() => {
+    const listener = api.onDidParametersChange((next: Params) => {
+      if (!next.url || !next.asked || next.asked === asked.current) return;
+      asked.current = next.asked;
+      setState((before) => ({ ...before, url: next.url, asked: next.asked }));
+      setTyped(next.url);
+      setLoad((n) => n + 1);
+      persist();
+    });
+    return () => listener.dispose();
+  }, [api]);
 
   useEffect(() => onServers(() => setFound(servers(root))), [root]);
   // An empty card opens the first server it hears of.

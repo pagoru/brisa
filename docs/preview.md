@@ -22,6 +22,10 @@ The page is an `<iframe>` inside the card, not a second native web view.
 - **Devtools** opens the Web Inspector. Open the `<iframe>` in Elements, or pick the frame in the Console. Right-click inside the page also has Inspect Element.
 - Address and size are saved with the layout.
 
+## Links
+
+Local addresses in a terminal (task output too) are links: click, or ⌘/Ctrl + click, opens them here. In an editor, ⌘/Ctrl + click does.
+
 ## Dev server detection
 
 Output of Brisa terminals is searched for local addresses (`localhost`, `127.0.0.1`, `0.0.0.0`, `[::1]`). The newest ones are offered in the card, and an empty card opens the latest by itself. Nothing is probed on the network.

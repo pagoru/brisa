@@ -14,6 +14,8 @@ export type Project = {
   persist: () => void;
   /** Opens a new terminal card that runs the task. */
   runTask: (task: Task) => void;
+  /** Shows a local address in the Web Preview card. */
+  openPreview: (url: string) => void;
   setCursor: (path: string, text: string) => void;
   /** Which types a file is checked with: deno, web or universal. */
   setEnvironment: (path: string, env: string) => void;
@@ -132,15 +134,21 @@ export function showGit(api: DockviewApi, view?: "changes" | "log", focus?: bool
   byComponent(api, "empty").forEach((p) => p.api.close());
 }
 
-export function showPreview(api: DockviewApi) {
+/** With `url`, the card goes there. */
+export function showPreview(api: DockviewApi, url?: string) {
+  const params = url ? { url, asked: Date.now() } : {};
   const open = api.getPanel("preview");
-  if (open) return open.api.setActive();
+  if (open) {
+    if (url) open.api.updateParameters(params);
+    return open.api.setActive();
+  }
   // Beside the code, so both are in sight.
   const editor = api.panels.find((p) => ["editor", "empty"].includes(p.view.contentComponent));
   api.addPanel({
     id: "preview",
     component: "preview",
     title: "Preview",
+    params,
     position: editor ? { referencePanel: editor, direction: "right" } : { direction: "right" },
   });
 }

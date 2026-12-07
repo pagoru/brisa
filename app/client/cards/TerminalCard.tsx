@@ -3,7 +3,7 @@ import { Terminal, type ITheme } from "@xterm/xterm";
 import type { IDockviewPanelProps } from "dockview-react";
 import { useEffect, useRef } from "react";
 import { killPty, resizePty, spawnPty, writePty } from "../backend";
-import { watchOutput } from "../preview/servers";
+import { linksIn, watchOutput } from "../preview/servers";
 import { takeCommand, useProject } from "../project";
 import { fontStack } from "../settings/apply";
 import { onSettings, setting } from "../settings/store";
@@ -39,7 +39,7 @@ function preferences() {
 }
 
 export function TerminalCard({ api, params }: IDockviewPanelProps<{ cwd?: string }>) {
-  const { root } = useProject();
+  const { root, openPreview } = useProject();
   const host = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -52,6 +52,18 @@ export function TerminalCard({ api, params }: IDockviewPanelProps<{ cwd?: string
     term.loadAddon(fit);
     term.open(host.current!);
     fit.fit();
+
+    // Local addresses are links, with a click or ⌘/Ctrl + click, into the Web Preview card.
+    term.registerLinkProvider({
+      provideLinks(y, done) {
+        const line = term.buffer.active.getLine(y - 1)?.translateToString(true) ?? "";
+        done(linksIn(line).map(({ start, text, url }) => ({
+          text,
+          range: { start: { x: start + 1, y }, end: { x: start + text.length, y } },
+          activate: () => openPreview(url),
+        })));
+      },
+    });
 
     // A task is typed into the shell, so Ctrl+C stops it and the shell stays for another run.
     const command = takeCommand(api.id);

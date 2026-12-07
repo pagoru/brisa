@@ -22,7 +22,7 @@ import { TitleBar } from "./TitleBar";
 import type { ProjectViews } from "./views/store";
 import { ViewBar } from "./views/ViewBar";
 import type { Recent } from "./recent";
-import { baseName, defaultLayout, newTerminal, openEditor, ProjectContext, showFiles, showGit, showSettings, showTasks, type Project } from "./project";
+import { baseName, defaultLayout, newTerminal, openEditor, ProjectContext, showFiles, showGit, showPreview, showSettings, showTasks, type Project } from "./project";
 
 const components = {
   files: FilesCard,
@@ -97,6 +97,7 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
         timer.current = window.setTimeout(save, 400);
       },
       runTask: (task) => api.current && newTerminal(api.current, task),
+      openPreview: (url) => api.current && showPreview(api.current, url),
       setCursor: (path, text) => setCursors((all) => ({ ...all, [path]: text })),
       setEnvironment: (path, env) => setEnvironments((all) => ({ ...all, [path]: env })),
     };
