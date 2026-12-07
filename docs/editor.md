@@ -8,7 +8,7 @@ They follow WebStorm's Darcula scheme (Islands Darcula theme). In JavaScript and
 - Yellow: functions, methods and components, where declared or called. Italic if static.
 - Purple: properties, italic for static fields and enum members. Bold italic for imported, exported and global variables (`console`).
 - Teal: type parameters.
-- Olive: decorators. Green italic: `/** */` documentation comments.
+- Olive: decorators. Green italic: `/** */` documentation comments. Addresses in comments are underlined.
 - Class, interface and type names keep the text color, as in WebStorm.
 - Matching brackets are yellow and bold on a green background.
 

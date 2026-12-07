@@ -34,3 +34,7 @@ Deno.test("a constant typed as a function, decorators and doc tags", () => {
   same(colored("@Injectable() class A {}"), ["@Injectable:meta"]);
   same(colored("/** @param a */"), ["/** @param a */:doc", "@param:docTag"]);
 });
+
+Deno.test("addresses in comments are links, without the final period", () => {
+  same(colored("// see https://example.com/issues/1."), ["https://example.com/issues/1:url"]);
+});

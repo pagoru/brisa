@@ -12,6 +12,7 @@ const marks = {
   meta: mark("meta"),
   doc: mark("doc"),
   docTag: mark("docTag"),
+  url: mark("url"),
 };
 
 const decorate = (state: EditorState) =>
@@ -43,6 +44,7 @@ export const jsColors = [
   EditorView.theme({
     [rule("doc")]: { color: "var(--syn-doc)", fontStyle: "italic" },
     ".cm-content .cm-js-docTag, .cm-content .cm-js-docTag *": { fontWeight: "bold", textDecoration: "underline" },
+    ".cm-content .cm-js-url, .cm-content .cm-js-url *": { textDecoration: "underline" },
     [rule("keyword")]: { color: "var(--syn-keyword)" },
     [rule("function")]: { color: "var(--syn-function)" },
     [rule("typeParameter")]: { color: "var(--syn-type-parameter)" },

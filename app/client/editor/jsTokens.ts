@@ -9,7 +9,7 @@ type Tree = ReturnType<typeof syntaxTree>;
 export type Token = {
   from: number;
   to: number;
-  kind: "keyword" | "function" | "typeParameter" | "meta" | "doc" | "docTag";
+  kind: "keyword" | "function" | "typeParameter" | "meta" | "doc" | "docTag" | "url";
 };
 
 const PRIMITIVES = new Set(
@@ -28,8 +28,12 @@ export function jsTokens(tree: Tree, slice: (from: number, to: number) => string
   tree.iterate({
     enter: (node) => {
       const { name, from, to } = node;
-      if (name === "BlockComment") {
+      if (name === "BlockComment" || name === "LineComment") {
         const text = slice(from, to);
+        // WebStorm underlines addresses in comments.
+        for (const url of text.matchAll(/https?:\/\/[^\s"'<>)\]}]*[^\s"'<>)\]}.,:;]/g)) {
+          tokens.push({ from: from + url.index, to: from + url.index + url[0].length, kind: "url" });
+        }
         if (!text.startsWith("/**")) return;
         tokens.push({ from, to, kind: "doc" });
         for (const tag of text.matchAll(/(?<=[\s*{])@\w+/g)) {
