@@ -48,6 +48,16 @@
   --diff-added: #62975533;
   --diff-removed: #d1675a2e;
 
+  /* Chart series, in this order. Checked for color blindness against the card background. */
+  --chart-1: #3987e5;
+  --chart-2: #d95926;
+  --chart-3: #199e70;
+  --chart-4: #c98500;
+  --chart-5: #d55181;
+  --chart-6: #0ca30c;
+  --chart-7: #9085e9;
+  --chart-other: #7a7e85;
+
   --icon-gray: #a9acb3;
   --icon-folder: #a9acb3;
   --icon-blue: #4b82e8;
@@ -111,6 +121,13 @@
 
 [data-theme="light"] {
   color-scheme: light;
+  --chart-1: #2a78d6;
+  --chart-2: #eb6834;
+  --chart-3: #1baf7a;
+  --chart-4: #eda100;
+  --chart-5: #e87ba4;
+  --chart-6: #008300;
+  --chart-7: #6250d6;
   --window: #dfe1e5;
   --island: #ffffff;
   --glass: #ffffffcc;
