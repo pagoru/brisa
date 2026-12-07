@@ -602,3 +602,47 @@
   color: var(--icon-green);
   font-size: 11px;
 }
+
+.history {
+  display: flex;
+  flex-direction: row;
+  height: 100%;
+}
+
+.history > .tree {
+  flex: none;
+  width: min(340px, 40%);
+  overflow: auto;
+  padding: 4px;
+}
+
+.history > .diff {
+  flex: 1;
+  min-width: 0;
+}
+
+.history .revision {
+  display: flex;
+  flex-direction: column;
+  padding: 4px 8px;
+  border-radius: var(--radius);
+}
+
+.history .revision:hover {
+  background: var(--hover);
+}
+
+.history .revision.selected {
+  background: var(--selection);
+}
+
+.history .revision span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.history .revision .hint {
+  color: var(--text-dim);
+  font-size: 11px;
+}

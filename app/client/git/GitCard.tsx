@@ -1,7 +1,7 @@
 import type { IDockviewPanelProps } from "dockview-react";
 import { useEffect, useState } from "react";
 import { icons } from "../icons";
-import { useProject } from "../project";
+import { showHistory, useProject } from "../project";
 import * as git from "./api";
 import { Changes } from "./Changes";
 import { Log } from "./Log";
@@ -11,7 +11,7 @@ import "./git.css";
 
 type Params = { view?: "changes" | "log"; focus?: number };
 
-export function GitCard({ api, params }: IDockviewPanelProps<Params>) {
+export function GitCard({ api, containerApi, params }: IDockviewPanelProps<Params>) {
   const { root, openFile } = useProject();
   const view = params.view ?? "changes";
   const [visible, setVisible] = useState(api.isVisible);
@@ -54,6 +54,7 @@ export function GitCard({ api, params }: IDockviewPanelProps<Params>) {
           root={root}
           repo={repo}
           onOpen={openFile}
+          onHistory={(file) => showHistory(containerApi, file)}
           focus={params.focus}
           active={visible && view === "changes"}
         />

@@ -12,6 +12,7 @@ type Props = {
   root: string;
   repo: git.Overview;
   onOpen: (path: string) => void;
+  onHistory: (path: string) => void;
   /** Changes when the message box should take the focus. */
   focus?: number;
   /** False while hidden: no diffs are read. */
@@ -19,7 +20,7 @@ type Props = {
 };
 
 /** Changed files and their lines with checkboxes: only what is checked gets committed. */
-export function Changes({ root, repo, onOpen, focus, active }: Props) {
+export function Changes({ root, repo, onOpen, onHistory, focus, active }: Props) {
   // The message survives closing the card or the app.
   const key = `brisa.commit:${root}`;
   const [message, setMessage] = useState(() => localStorage.getItem(key) ?? "");
@@ -150,6 +151,11 @@ export function Changes({ root, repo, onOpen, focus, active }: Props) {
       y,
       items: [
         { label: "Open Diff", run: () => setSelected(change.path) },
+        {
+          label: "Show History",
+          disabled: change.kind === "untracked" || change.kind === "added" || change.kind === "deleted",
+          run: () => onHistory(`${repo.top}/${change.path}`),
+        },
         "separator",
         { label: "Stage", disabled: conflict || !change.unstaged, run: stage(true) },
         { label: "Unstage", disabled: !change.staged, run: stage(false) },

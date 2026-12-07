@@ -21,6 +21,10 @@ Open it with ⌘9, ⌘K (to commit), the **+** button or the branch menu in the 
 - Click a commit to see its message, author, changed files and their diffs. A merge is compared with its first parent.
 - ⌘-click or ⇧-click picks several commits. Right-click for [history actions](git-history.md).
 
+## File history
+
+Right-click a file in the Project card, an editor tab or Changes: **Show History** lists the commits that changed it, across renames. Click one to see what it did to the file.
+
 ## Branches
 
 | Action | How |
