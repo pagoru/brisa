@@ -1,4 +1,4 @@
-import { findServers, toUrl, watchOutput, servers } from "./servers.ts";
+import { findServers, linksIn, toUrl, watchOutput, servers } from "./servers.ts";
 
 const same = (actual: unknown, expected: unknown) => {
   if (JSON.stringify(actual) !== JSON.stringify(expected)) {
@@ -27,4 +27,8 @@ Deno.test("reads the address bar", () => {
   same(toUrl("https://example.com"), "https://example.com/");
   same(toUrl("file:///etc/passwd"), "");
   same(toUrl("javascript://x"), "");
+});
+
+Deno.test("places links in a line", () => {
+  same(linksIn("see http://0.0.0.0:80/a."), [{ start: 4, text: "http://0.0.0.0:80/a", url: "http://localhost:80/a" }]);
 });

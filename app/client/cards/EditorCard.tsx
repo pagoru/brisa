@@ -45,7 +45,7 @@ function ImageView({ path, type }: { path: string; type: string }) {
  * A file changed on disk is reloaded if untouched here, and never overwritten without asking.
  */
 function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) {
-  const { root, setCursor, setEnvironment, persist, openFile } = useProject();
+  const { root, setCursor, setEnvironment, persist, openFile, openPreview } = useProject();
   const host = useRef<HTMLDivElement>(null);
   const [error, setError] = useState("");
 
@@ -128,6 +128,7 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
         onBlur: () => save(),
         onNavigate: ({ path: target, line, column }) => openFile(target, { line, column }),
         onEnvironment: (env) => setEnvironment(path, env),
+        onLink: openPreview,
         onCursor: (line, column, offset) => {
           setCursor(path, `${line}:${column}`);
           api.updateParameters({ path, cursor: offset });

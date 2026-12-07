@@ -3,12 +3,16 @@
 const COLORS = /\x1b\[[0-9;?]*[A-Za-z]|\x1b\][^\x07\x1b]*(\x07|\x1b\\)/g;
 const LOCAL = /https?:\/\/(?:localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1?\])(?::\d+)?(?:\/[^\s"'`<>()\x1b]*)?/g;
 
-/** The addresses in a piece of terminal output, as a browser can open them. */
-export function findServers(output: string) {
-  return (output.replace(COLORS, "").match(LOCAL) ?? []).map((url) =>
-    url.replace(/\/\/(0\.0\.0\.0|\[::\])/, "//localhost").replace(/[.,;:]+$/, ""),
-  );
+/** Where the local addresses are in a line, each with the URL a browser can open. */
+export function linksIn(line: string) {
+  return [...line.matchAll(LOCAL)].map((match) => {
+    const text = match[0].replace(/[.,;:]+$/, "");
+    return { start: match.index, text, url: text.replace(/\/\/(0\.0\.0\.0|\[::\])/, "//localhost") };
+  });
 }
+
+/** The addresses in a piece of terminal output. */
+export const findServers = (output: string) => linksIn(output.replace(COLORS, "")).map((link) => link.url);
 
 const found = new Map<string, string[]>();
 const CHANGED = "brisa:servers";

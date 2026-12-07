@@ -6,6 +6,7 @@ import { indentWithTab } from "@codemirror/commands";
 import { basicSetup } from "codemirror";
 import { backticks } from "./backticks";
 import { webstormKeymap } from "./keymap";
+import { localLinks } from "./links";
 import { isTypeScript, typeScript, type Location } from "./typescript";
 import { darcula } from "./theme";
 import { zoomGestures } from "./zoom";
@@ -28,6 +29,7 @@ type Options = {
   onBlur: () => void;
   onCursor: (line: number, column: number, offset: number) => void;
   onNavigate: (location: Location) => void;
+  onLink: (url: string) => void;
   onEnvironment: (env: string) => void;
 };
 
@@ -64,6 +66,7 @@ export function createEditor(parent: HTMLElement, options: Options) {
         basicSetup,
         darcula,
         zoomGestures,
+        localLinks(options.onLink),
         tooltips({ parent: popups }),
         isTypeScript(options.path) ? typeScript(options) : [],
         language.of([]),
