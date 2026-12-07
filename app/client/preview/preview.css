@@ -69,9 +69,45 @@
 
 .preview-stage.device {
   display: flex;
-  align-items: center;
-  justify-content: center;
+  /* `safe` keeps the first screen in reach when the controls make the row wider than the card. */
+  align-items: safe center;
+  justify-content: safe center;
+  gap: 8px;
   margin: 8px;
+}
+
+.preview-screen {
+  flex: none;
+}
+
+/* Side by side they line up at the top, so their controls form one row. */
+.preview-stage.device.many {
+  align-items: flex-start;
+}
+
+/* As wide as its screen, so that narrow ones scroll their controls. */
+.preview-screen-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 30px;
+  min-width: 80px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  white-space: nowrap;
+  color: var(--text-dim);
+  font-size: 12px;
+}
+
+.preview .preview-screen-bar select {
+  flex: 1 1 0;
+  min-width: 70px;
+}
+
+.preview input.preview-side {
+  flex: none;
+  min-width: 0;
+  width: 52px;
 }
 
 /* A page without a background of its own expects white, as in a browser. */

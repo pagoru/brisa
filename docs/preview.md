@@ -18,9 +18,17 @@ The page is an `<iframe>` inside the card, not a second native web view.
 
 - **Address bar**: type a URL and press Enter. `3000` or `localhost:3000` work too. Only `http` and `https`.
 - **Reload** loads the address again.
-- **Size**: fill the card, or a phone, tablet or laptop. **Rotate** swaps width and height. A size larger than the card is scaled down.
+- **Size**: fill the card, a device preset, or **Custom** (width × height, 100 to 4000). **Rotate** swaps them. A size larger than the card is scaled down.
 - **Devtools** opens the Web Inspector. Open the `<iframe>` in Elements, or pick the frame in the Console. Right-click inside the page also has Inspect Element.
-- Address and size are saved with the layout.
+- Address, screens and Sync scroll are saved with the layout.
+
+## Several screens
+
+**+ Screen** shows the same page again beside the first, up to four: phone, desktop, then tablet. Each has its own size, Rotate and ✕. All share one scale, so their sizes compare.
+
+- Reload and the address bar act on all of them. Adding or removing a screen does not reload the others.
+- **Sync scroll** (on by default) keeps them at the same fraction of the page. Only the page scrolls together, not scrolling boxes inside it. Brisa runs a small script in the frames for this (`app/core/src/preview_scroll.js`).
+- They are one browser: cookies and storage are shared, and the user agent and touch support stay those of the desktop.
 
 ## Links
 
@@ -32,7 +40,7 @@ Output of Brisa terminals is searched for local addresses (`localhost`, `127.0.0
 
 ## Limits
 
-- The address bar and reload do not follow links clicked inside the page. There is no Back button.
+- The address bar and reload do not follow links clicked inside the page, nor do the other screens. There is no Back button.
 - Sites that forbid framing (`X-Frame-Options`) stay blank. Dev servers do not.
 - The page cannot call Brisa or replace its window.
 
