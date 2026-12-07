@@ -597,3 +597,8 @@
   font-size: 11px;
   background: var(--raised);
 }
+
+.git .row .staged {
+  color: var(--icon-green);
+  font-size: 11px;
+}

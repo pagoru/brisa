@@ -88,6 +88,8 @@ fn main() {
             git::branches::git_delete_remote_branch,
             git::changes::git_overview,
             git::changes::git_commit,
+            git::changes::git_stage,
+            git::changes::git_restore,
             git::changes::git_last_commit,
             git::diff::git_working_diff,
             git::diff::git_commit_details,

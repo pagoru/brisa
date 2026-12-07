@@ -2,7 +2,7 @@
 import { invoke } from "@tauri-apps/api/core";
 
 export type Kind = "modified" | "added" | "deleted" | "renamed" | "untracked" | "conflict";
-export type Change = { path: string; old: string | null; kind: Kind };
+export type Change = { path: string; old: string | null; kind: Kind; staged: boolean; unstaged: boolean };
 export type Overview = {
   /** The repository's top folder; change paths are relative to it. */
   top: string;
@@ -56,6 +56,8 @@ export type Details = {
 };
 export const commit = (root: string, paths: string[], parts: Part[], message: string, amend: boolean) =>
   invoke<void>("git_commit", { root, paths, parts, message, amend });
+export const stage = (root: string, path: string, on: boolean) => invoke<void>("git_stage", { root, path, on });
+export const restore = (root: string, path: string) => invoke<void>("git_restore", { root, path });
 export const workingDiff = (root: string, path: string) => invoke<Diff>("git_working_diff", { root, path });
 export const commitDetails = (root: string, hash: string) => invoke<Details>("git_commit_details", { root, hash });
 export const commitDiff = (root: string, hash: string, path: string, old: string | null) =>
