@@ -12,7 +12,7 @@ To install the app and the `brisa` command, see [install.md](install.md).
 deno install && deno task tauri dev
 ```
 
-The first Rust build takes a few minutes. UI changes reload live; Rust changes rebuild and restart the app.
+The first Rust build is slow. UI changes reload live; Rust changes restart the app.
 
 - Type check and build the UI: `deno task build`
 - Tests: `deno task test`, and `cargo test` in `app/core`
@@ -46,7 +46,7 @@ The first Rust build takes a few minutes. UI changes reload live; Rust changes r
 ## Behavior
 
 - The header shows the current project. Its menu switches between open and temporary projects, lists the history (pin, remove, missing marked), opens a folder or makes a temporary project. Projects in the background keep their terminals running.
-- The header and the project glow are described in [window.md](window.md).
+- Header and project glow: [window.md](window.md).
 - `.idea` is always hidden. What a `.gitignore` ignores (nested too) is left out, unless `files.showIgnored` is on.
 - Layout, open files, cursor positions and expanded folders are saved in `<project>/.brisa/workspace.json`. The folder ignores itself in git.
 - Files save on Cmd+S, on focus loss and after a short pause (see `files.autoSave` in [settings.md](settings.md)). A file changed on disk is reloaded if unedited, and never overwritten without asking.
