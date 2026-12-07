@@ -59,9 +59,58 @@ fn walk(dir: &Path, depth: u8, found: &mut Vec<Manifest>) {
     }
 }
 
+/// Leaves out what a `.gitignore` ignores, such as a copy of the project in a build folder.
+fn drop_ignored(root: &str, found: &mut Vec<Manifest>) {
+    let paths: String = found
+        .iter()
+        .map(|m| format!("{}/{}\0", m.dir, m.name))
+        .collect();
+    // It fails when nothing is ignored, and outside git: both leave the list as it is.
+    let args = ["check-ignore", "-z", "--stdin"];
+    let Ok(ignored) = crate::git::run::change(root, &args, Some(&paths)) else {
+        return;
+    };
+    let ignored: std::collections::HashSet<&str> = ignored.split_terminator('\0').collect();
+    found.retain(|m| !ignored.contains(format!("{}/{}", m.dir, m.name).as_str()));
+}
+
+pub fn manifests(root: &str) -> Vec<Manifest> {
+    let mut found = Vec::new();
+    walk(Path::new(root), 6, &mut found);
+    // Lock files only pick the package manager, ignored or not.
+    let (mut files, locks): (Vec<_>, Vec<_>) = found
+        .into_iter()
+        .partition(|m| MANIFESTS.contains(&m.name.as_str()));
+    drop_ignored(root, &mut files);
+    files.extend(locks);
+    files
+}
+
 #[tauri::command]
 pub async fn find_manifests(root: String) -> Vec<Manifest> {
-    let mut found = Vec::new();
-    walk(Path::new(&root), 6, &mut found);
-    found
+    manifests(&root)
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn skips_what_nested_gitignores_leave_out() {
+        let root = std::env::temp_dir().join(format!("brisa tasks {}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let write = |path: &str, text: &str| {
+            let path = root.join(path);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(path, text).unwrap();
+        };
+        write("package.json", "{}");
+        write("web/.gitignore", "copy/\n");
+        write("web/package.json", "{}");
+        write("web/copy/package.json", "{}");
+        let top = root.to_str().unwrap();
+        crate::git::run::change(top, &["init", "-q"], None).unwrap();
+        let found = super::manifests(top);
+        assert_eq!(found.len(), 2);
+        assert!(found.iter().all(|m| !m.dir.ends_with("copy")));
+        std::fs::remove_dir_all(&root).unwrap();
+    }
 }
