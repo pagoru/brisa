@@ -124,6 +124,8 @@ export function jsonSchema() {
     title: "Brisa settings",
     type: "object",
     properties: { $schema: { type: "string" }, ...Object.fromEntries(keys.map((key) => [key, property(key)])) },
+    // Saved views for all projects.
+    patternProperties: { "^views\\.": { type: "object" } },
     additionalProperties: false,
   };
 }

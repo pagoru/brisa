@@ -1,5 +1,5 @@
 /** Reading, checking and editing the JSONC of a settings file. No UI and no disk here. */
-import { applyEdits, modify, parseTree, printParseErrorCode, type Node, type ParseError } from "jsonc-parser";
+import { applyEdits, getNodeValue, modify, parseTree, printParseErrorCode, type Node, type ParseError } from "jsonc-parser";
 import { definition, keys, type Key, type Values } from "./schema";
 
 export type Problem = {
@@ -61,6 +61,12 @@ function suggestion(name: string) {
 const valueOf = (node: Node): unknown =>
   node.type === "object" ? {} : node.type === "array" ? [] : node.value;
 
+/** A view for all projects, `views.<id>`. */
+export const isView = (value: unknown): boolean => {
+  const view = value as { name?: unknown; grid?: { root?: unknown } } | null;
+  return typeof view?.name === "string" && typeof view.grid?.root === "object";
+};
+
 /** `section` names the object that holds the settings: `settings` in brisa.json, none in settings.json. */
 export function parse(text: string, section?: string): Parsed {
   const errors: ParseError[] = [];
@@ -88,6 +94,10 @@ export function parse(text: string, section?: string): Parsed {
     for (const property of object?.children ?? []) {
       const [name, node] = property.children ?? [];
       if (!node || name.value === "$schema") continue;
+      if (!section && name.value.startsWith("views.")) {
+        if (!isView(getNodeValue(node))) report(node.offset, node.length, `${name.value} is not a saved view. It is ignored.`);
+        continue;
+      }
       if (!isKey(name.value)) {
         report(name.offset, name.length, `Unknown setting "${name.value}".${suggestion(name.value)}`);
         problems[problems.length - 1].unknown = true;
@@ -103,7 +113,7 @@ export function parse(text: string, section?: string): Parsed {
 }
 
 /** Sets or removes (`undefined`) one setting, keeping comments and the other lines. */
-export function edit(text: string, key: Key, value: unknown) {
+export function edit(text: string, key: Key | `views.${string}`, value: unknown) {
   const formattingOptions = { insertSpaces: true, tabSize: 2, eol: text.includes("\r\n") ? "\r\n" : "\n" };
   const source = text.trim() ? text : "{}\n";
   return applyEdits(source, modify(source, [key], value, { formattingOptions }));
