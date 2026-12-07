@@ -447,3 +447,37 @@ fn checkout_fast_forwards_a_branch_that_is_behind() {
     assert!(note.contains("Use Pull"), "{note}");
     assert_eq!(head(), before);
 }
+
+#[test]
+fn stages_unstages_and_restores_one_file() {
+    let repo = Repo::new();
+    repo.write("a.txt", "a");
+    repo.write("old.txt", "the same long enough content\n");
+    repo.commit_all("first");
+    repo.write("a.txt", "a2");
+    repo.write("new.txt", "n");
+    let flags = |path: &str| {
+        let found = changes::overview(repo.root()).unwrap();
+        let change = found.changes.into_iter().find(|c| c.path == path).unwrap();
+        (change.staged, change.unstaged)
+    };
+
+    assert_eq!(flags("a.txt"), (false, true));
+    changes::stage(repo.root(), "a.txt", true).unwrap();
+    assert_eq!(flags("a.txt"), (true, false));
+    changes::stage(repo.root(), "a.txt", false).unwrap();
+    assert_eq!(flags("a.txt"), (false, true));
+
+    assert!(changes::restore(repo.root(), "new.txt").is_err());
+    changes::stage(repo.root(), "new.txt", true).unwrap();
+    changes::restore(repo.root(), "new.txt").unwrap();
+    assert!(!repo.0.join("new.txt").exists());
+
+    changes::stage(repo.root(), "a.txt", true).unwrap();
+    changes::restore(repo.root(), "a.txt").unwrap();
+    repo.git(&["mv", "old.txt", "moved.txt"]);
+    changes::restore(repo.root(), "moved.txt").unwrap();
+    assert!(repo.0.join("old.txt").exists());
+    assert_eq!(fs::read_to_string(repo.0.join("a.txt")).unwrap(), "a");
+    assert!(repo.status().is_empty());
+}

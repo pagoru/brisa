@@ -6,7 +6,7 @@ use super::{
 };
 use std::path::Path;
 
-#[derive(serde::Serialize, Debug, PartialEq)]
+#[derive(serde::Serialize, Debug, PartialEq, Default)]
 pub struct Change {
     /// Relative to the repository's top folder.
     pub path: String,
@@ -14,6 +14,10 @@ pub struct Change {
     pub old: Option<String>,
     /// `modified`, `added`, `deleted`, `renamed`, `untracked` or `conflict`.
     pub kind: &'static str,
+    /// The index has some of this change.
+    pub staged: bool,
+    /// The file on disk has changes the index does not.
+    pub unstaged: bool,
 }
 
 #[derive(serde::Serialize, Default)]
@@ -73,6 +77,8 @@ pub fn parse(output: &str, overview: &mut Overview) {
                 path: rest.into(),
                 old: None,
                 kind: "untracked",
+                unstaged: true,
+                ..Default::default()
             }),
             "1 " | "2 " | "u " => {
                 // The path is last and may hold spaces, so split off only the fields before it.
@@ -99,6 +105,8 @@ pub fn parse(output: &str, overview: &mut Overview) {
                     path: path.into(),
                     old: old.filter(|_| kind == "renamed").map(Into::into),
                     kind,
+                    staged: tag != "u " && !xy.starts_with('.'),
+                    unstaged: !xy.ends_with('.'),
                 });
             }
             _ => {}
@@ -206,6 +214,59 @@ pub fn commit(
         wanted.clear();
     }
     run(top, &args, &wanted, Some(message.as_bytes()), None)
+}
+
+fn find(root: &str, path: &str) -> Result<(Overview, usize), String> {
+    let found = overview(root).ok_or("Not a git repository")?;
+    let at = found.changes.iter().position(|c| c.path == path);
+    let at = at.ok_or_else(|| format!("{path} has no changes any more"))?;
+    Ok((found, at))
+}
+
+/// Adds one file's changes to the index, or takes them out of it. The file is not touched.
+pub fn stage(root: &str, path: &str, on: bool) -> Result<(), String> {
+    let (found, at) = find(root, path)?;
+    let change = &found.changes[at];
+    let mut paths = vec![change.path.as_str()];
+    let args: &[&str] = if on {
+        &["add", "--all"]
+    } else {
+        paths.extend(change.old.as_deref());
+        // Before the first commit there is nothing to reset to.
+        if found.head.is_empty() {
+            &["rm", "--cached", "--force", "--quiet"]
+        } else {
+            &["reset", "--quiet", "HEAD"]
+        }
+    };
+    run(&found.top, args, &paths, None, None)
+}
+
+/// Throws away one file's changes, staged or not, as of the last commit. A new file is deleted.
+pub fn restore(root: &str, path: &str) -> Result<(), String> {
+    let (found, at) = find(root, path)?;
+    let change = &found.changes[at];
+    if matches!(change.kind, "untracked" | "conflict") {
+        return Err(format!("{path} cannot be restored"));
+    }
+    let mut paths = vec![change.path.as_str()];
+    paths.extend(change.old.as_deref());
+    let args: &[&str] = if found.head.is_empty() {
+        &["rm", "--force", "--quiet"]
+    } else {
+        &["restore", "--source=HEAD", "--staged", "--worktree"]
+    };
+    run(&found.top, args, &paths, None, None)
+}
+
+#[tauri::command]
+pub async fn git_stage(root: String, path: String, on: bool) -> Result<(), String> {
+    blocking(move || stage(&root, &path, on)).await
+}
+
+#[tauri::command]
+pub async fn git_restore(root: String, path: String) -> Result<(), String> {
+    blocking(move || restore(&root, &path)).await
 }
 
 /// A git command followed by `--` and paths, which are never read as wildcards.

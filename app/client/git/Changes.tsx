@@ -4,6 +4,7 @@ import * as git from "./api";
 import { DiffView, type Selection } from "./DiffView";
 import { FileRow } from "./FileRow";
 import { Conflict, Stopped } from "./Conflicts";
+import { ContextMenu, type MenuAt } from "./popups";
 import { attempt, useGitData } from "./repo";
 import { push } from "./sync";
 
@@ -29,6 +30,7 @@ export function Changes({ root, repo, onOpen, focus, active }: Props) {
   const [amend, setAmend] = useState(false);
   const [busy, setBusy] = useState(false);
   const [selected, setSelected] = useState("");
+  const [menu, setMenu] = useState<MenuAt>();
   const box = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => localStorage.setItem(key, message), [message]);
@@ -67,7 +69,7 @@ export function Changes({ root, repo, onOpen, focus, active }: Props) {
     root,
     active && !!file,
     async () => ({ path: file!.path, diff: await git.workingDiff(root, file!.path) }),
-    [file?.path, file?.kind],
+    [file?.path, file?.kind, file?.staged],
   );
   const diff = file && loaded.data?.path === file.path ? loaded.data.diff : undefined;
 
@@ -126,6 +128,37 @@ export function Changes({ root, repo, onOpen, focus, active }: Props) {
     if (done) box.current?.focus();
   };
 
+  const restore = async (change: git.Change) => {
+    const sure = await ask(
+      change.kind === "added"
+        ? `${change.path} is new, so restoring deletes it. This cannot be undone.`
+        : `Throw away the changes to ${change.path}, staged ones too? This cannot be undone.`,
+      { title: "Restore file", kind: "warning", okLabel: "Restore" },
+    );
+    if (!sure) return;
+    set([change], change.kind !== "untracked");
+    await attempt(root, "Restore failed", () => git.restore(root, change.path));
+  };
+
+  const openMenu = (change: git.Change, x: number, y: number) => {
+    setSelected(change.path);
+    const conflict = change.kind === "conflict";
+    const stage = (on: boolean) => () =>
+      void attempt(root, on ? "Stage failed" : "Unstage failed", () => git.stage(root, change.path, on));
+    setMenu({
+      x,
+      y,
+      items: [
+        { label: "Open Diff", run: () => setSelected(change.path) },
+        "separator",
+        { label: "Stage", disabled: conflict || !change.unstaged, run: stage(true) },
+        { label: "Unstage", disabled: !change.staged, run: stage(false) },
+        "separator",
+        { label: "Restore…", disabled: conflict || change.kind === "untracked", run: () => void restore(change) },
+      ],
+    });
+  };
+
   const groups = [
     { title: "Conflicts", files: repo.changes.filter((c) => c.kind === "conflict") },
     { title: "Changes", files: repo.changes.filter((c) => c.kind !== "conflict" && c.kind !== "untracked") },
@@ -155,6 +188,7 @@ export function Changes({ root, repo, onOpen, focus, active }: Props) {
                   selected={change.path === file?.path}
                   onSelect={() => setSelected(change.path)}
                   onOpen={() => onOpen(`${repo.top}/${change.path}`)}
+                  onMenu={(x, y) => openMenu(change, x, y)}
                   actions={change.kind === "conflict"
                     ? <Conflict root={root} repo={repo} path={change.path} />
                     : undefined}
@@ -197,6 +231,7 @@ export function Changes({ root, repo, onOpen, focus, active }: Props) {
         </div>
       </div>
       {file && <DiffView title={file.path} diff={diff} selection={selection} />}
+      {menu && <ContextMenu at={menu} onClose={() => setMenu(undefined)} />}
     </div>
   );
 }

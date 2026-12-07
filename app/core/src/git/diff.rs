@@ -201,6 +201,7 @@ pub fn details(root: &str, hash: String) -> Result<Details, String> {
             path: path.into(),
             old: old.map(Into::into),
             kind,
+            ..Default::default()
         });
     }
     Ok(Details {

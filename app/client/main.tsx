@@ -8,6 +8,15 @@ import { initialProject } from "./backend";
 import { loadSettings } from "./settings/store";
 import { loadSync } from "./sync/store";
 
+// The web view's own menu offers Reload, which restarts the whole app. It stays only where it is
+// about text: in fields and editors (cut, copy, paste) and over selected text.
+window.addEventListener("contextmenu", (e) => {
+  const target = e.target as HTMLElement;
+  const text = target.isContentEditable || target.matches("input, textarea");
+  const selection = getSelection();
+  if (!text && !(selection && !selection.isCollapsed && selection.containsNode(target, true))) e.preventDefault();
+});
+
 // Settings first, so nothing flashes in the default look. A failure there never blocks the app.
 Promise.all([initialProject(), loadSettings().catch(console.error)]).then(([folder]) =>
   createRoot(document.getElementById("root")!).render(<App folder={folder} />),
