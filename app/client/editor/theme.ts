@@ -1,6 +1,6 @@
 import { HighlightStyle, syntaxHighlighting } from "@codemirror/language";
 import { EditorView } from "@codemirror/view";
-import { tags as t } from "@lezer/highlight";
+import { syntaxSpecs } from "./syntax";
 
 const ui = EditorView.theme(
   {
@@ -120,24 +120,6 @@ const ui = EditorView.theme(
   },
 );
 
-export const syntax = HighlightStyle.define([
-  { tag: [t.keyword, t.bool, t.null, t.self, t.atom], color: "var(--syn-keyword)" },
-  { tag: [t.string, t.special(t.string), t.attributeValue], color: "var(--syn-string)" },
-  { tag: t.escape, color: "var(--syn-keyword)" },
-  { tag: [t.number, t.regexp], color: "var(--syn-number)" },
-  { tag: t.separator, color: "var(--syn-punctuation)" },
-  { tag: t.comment, color: "var(--syn-comment)" },
-  { tag: t.docComment, color: "var(--syn-doc)", fontStyle: "italic" },
-  { tag: [t.function(t.definition(t.variableName)), t.definition(t.function(t.variableName))], color: "var(--syn-function)" },
-  { tag: t.function(t.propertyName), color: "var(--syn-function)" },
-  { tag: [t.propertyName, t.definition(t.propertyName)], color: "var(--syn-property)" },
-  { tag: [t.meta, t.annotation], color: "var(--syn-meta)" },
-  { tag: [t.tagName, t.angleBracket], color: "var(--syn-tag)" },
-  { tag: t.attributeName, color: "var(--syn-attribute)" },
-  { tag: t.heading, color: "var(--syn-keyword)", fontWeight: "bold" },
-  { tag: t.strong, fontWeight: "bold" },
-  { tag: t.emphasis, fontStyle: "italic" },
-  { tag: [t.link, t.url], color: "var(--syn-link)", textDecoration: "underline" },
-]);
+export const syntax = HighlightStyle.define(syntaxSpecs(""));
 
-export const darcula = [ui, syntaxHighlighting(syntax)];
+export const darcula = (path: string) => [ui, syntaxHighlighting(HighlightStyle.define(syntaxSpecs(path)))];

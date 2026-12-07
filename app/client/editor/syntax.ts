@@ -1,0 +1,78 @@
+/**
+ * Which color each kind of token gets, per language, after WebStorm's Darcula scheme.
+ * Kept apart from the theme so tests can read it without an editor.
+ */
+import { tags as t, type Tag } from "@lezer/highlight";
+
+export type Spec = {
+  tag: Tag | readonly Tag[];
+  color?: string;
+  backgroundColor?: string;
+  fontStyle?: string;
+  fontWeight?: string;
+  textDecoration?: string;
+};
+
+const color = (name: string) => `var(--${name.startsWith("editor") ? name : `syn-${name}`})`;
+const paint = (tag: Spec["tag"], name: string, more?: Omit<Spec, "tag" | "color">): Spec =>
+  ({ tag, color: color(name), ...more });
+
+const base: Spec[] = [
+  paint([t.keyword, t.bool, t.null, t.self, t.atom], "keyword"),
+  paint([t.string, t.special(t.string), t.attributeValue], "string"),
+  paint(t.escape, "keyword"),
+  paint([t.number, t.regexp], "number"),
+  paint(t.separator, "punctuation"),
+  paint(t.comment, "comment"),
+  paint(t.docComment, "doc", { fontStyle: "italic" }),
+  paint([t.function(t.definition(t.variableName)), t.definition(t.function(t.variableName))], "function"),
+  paint(t.function(t.propertyName), "function"),
+  paint([t.propertyName, t.definition(t.propertyName)], "property"),
+  paint([t.meta, t.annotation], "meta"),
+  paint([t.tagName, t.angleBracket], "tag"),
+  paint(t.attributeName, "attribute"),
+  paint(t.character, "special"),
+  paint(t.heading, "heading", { backgroundColor: color("code-bg"), fontWeight: "bold" }),
+  { tag: t.strong, fontWeight: "bold" },
+  { tag: t.emphasis, fontStyle: "italic" },
+  paint([t.link, t.url], "link", { textDecoration: "underline" }),
+];
+
+const css: Spec[] = [
+  paint([t.tagName, t.className, t.labelName, t.attributeName, t.operatorKeyword, t.definitionOperator], "tag"),
+  paint([t.propertyName, t.variableName], "attribute"),
+  paint([t.atom, t.unit], "value"),
+  paint(t.color, "number"),
+  paint(t.modifier, "keyword", { fontWeight: "bold" }),
+  paint(t.special(t.variableName), "special"),
+];
+
+/** Overrides by file extension, where a language uses a tag for something else than JavaScript does. */
+const byExtension: Record<string, Spec[]> = {
+  css,
+  scss: css,
+  sass: css,
+  less: css,
+  html: [paint(t.attributeValue, "value"), paint(t.documentMeta, "tag")],
+  md: [paint(t.monospace, "editor-text", { backgroundColor: color("code-bg") }), { tag: t.processingInstruction }],
+  rs: [paint(t.macroName, "special"), paint(t.special(t.variableName), "type-parameter", { fontStyle: "italic" })],
+  toml: [paint([t.propertyName, t.atom], "keyword")],
+  yaml: [
+    paint([t.propertyName, t.definition(t.propertyName)], "keyword"),
+    paint(t.labelName, "tag"),
+    paint(t.separator, "editor-text"),
+    paint(t.comment, "doc", { fontStyle: "italic" }),
+  ],
+  sh: [
+    paint(t.standard(t.variableName), "keyword"),
+    paint([t.definition(t.variableName), t.attributeName], "editor-text"),
+    paint(t.meta, "comment"),
+  ],
+};
+
+const aliases: Record<string, string> = { htm: "html", markdown: "md", yml: "yaml", bash: "sh", zsh: "sh" };
+
+export function syntaxSpecs(path: string): Spec[] {
+  const extension = path.split(".").pop()!.toLowerCase();
+  return [...base, ...(byExtension[aliases[extension] ?? extension] ?? [])];
+}

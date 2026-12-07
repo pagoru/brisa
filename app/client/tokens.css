@@ -45,6 +45,11 @@
   --syn-meta: #bbb529;
   --syn-tag: #e8bf6a;
   --syn-type: #6fafbd;
+  --syn-type-parameter: #507874;
+  --syn-value: #a5c261;
+  --syn-special: #6d9cbe;
+  --syn-heading: #bbbbbb;
+  --syn-code-bg: #3c3d3d;
   --syn-link: #287bde;
 
   --vcs-modified: #6897bb;
@@ -131,6 +136,11 @@
   --syn-meta: #b3ae60;
   --syn-tag: #d5b778;
   --syn-type: #6fafbd;
+  --syn-type-parameter: #16baac;
+  --syn-value: #6aab73;
+  --syn-special: #56a8f5;
+  --syn-heading: #bcbec4;
+  --syn-code-bg: #2b2d30;
 }
 
 [data-theme="light"] {
@@ -180,6 +190,11 @@
   --syn-meta: #9e880d;
   --syn-tag: #0033b3;
   --syn-type: #00627a;
+  --syn-type-parameter: #007e8a;
+  --syn-value: #067d17;
+  --syn-special: #0037a6;
+  --syn-heading: #080808;
+  --syn-code-bg: #ebecf0;
   --syn-link: #006dcc;
 
   --vcs-modified: #0050c8;

@@ -25,6 +25,7 @@ import { TitleBar } from "./TitleBar";
 import { useToolchain } from "./toolchain";
 import type { ProjectViews } from "./views/store";
 import { ViewBar } from "./views/ViewBar";
+import { GAP, spaced } from "./views/layout";
 import type { Recent } from "./recent";
 import { baseName, defaultLayout, newTerminal, openEditor, ProjectContext, showFiles, showGit, showPreview, showSettings, showTasks, type Project } from "./project";
 
@@ -41,7 +42,7 @@ const components = {
   empty: () => <div className="center">Pick a file in the Project card</div>,
 };
 
-const theme: DockviewTheme = { name: "islands", className: "dockview-theme-islands", colorScheme: "dark", gap: 6 };
+const theme: DockviewTheme = { name: "islands", className: "dockview-theme-islands", colorScheme: "dark", gap: GAP };
 
 type Props = {
   root: string;
@@ -119,7 +120,7 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
     try {
       const state = JSON.parse(saved!);
       state.expanded.forEach((p: string) => expanded.current.add(p));
-      event.api.fromJSON(state.layout);
+      event.api.fromJSON(spaced(state.layout) as never);
       latestViews.current = { own: state.views ?? [], current: state.view ?? "", states: state.viewStates ?? {} };
       setViews(latestViews.current);
     } catch {
@@ -238,7 +239,7 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
             components={components}
             defaultTabComponent={PanelTab}
             onReady={onReady}
-            getTabContextMenuItems={(params) => tabMenu(params, project.persist)}
+            getTabContextMenuItems={tabMenu}
             watermarkComponent={() => <div className="center">Use + in the title bar to add a card</div>}
             defaultRenderer="always"
             disableFloatingGroups

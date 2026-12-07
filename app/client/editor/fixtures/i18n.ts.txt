@@ -1,0 +1,42 @@
+import type { i18n, FlatNamespace, KeyPrefix, Namespace, TFunction } from "i18next";
+import type { $Tuple } from "./helpers.js";
+
+type _EnableSelector = TypeOptions["enableSelector"];
+
+export type UseTranslationOptions<KPrefix> = {
+  i18n?: i18n;
+  useSuspense?: boolean;
+  keyPrefix?: KPrefix;
+  nsMode?: "fallback" | "default";
+};
+
+export type UseTranslationResponse<Ns extends Namespace, KPrefix> = [
+  t: TFunction<Ns, KPrefix>,
+  ready: boolean,
+] & {
+  t: TFunction<Ns, KPrefix>;
+};
+
+// Workaround to make code completion work when suggesting namespaces.
+export type FallbackNs<Ns> = Ns extends undefined ? _DefaultNamespace : Ns;
+
+export const useTranslation: _EnableSelector extends true | "strict"
+  ? UseTranslationSelector
+  : UseTranslationLegacy;
+
+interface UseTranslationLegacy {
+  <
+    const Ns extends FlatNamespace | $Tuple<FlatNamespace> | undefined = undefined,
+    const KPrefix extends KeyPrefix<FallbackNs<Ns>> = undefined,
+  >(
+    ns?: Ns,
+    options?: UseTranslationOptions<KPrefix>,
+  ): UseTranslationResponse<FallbackNs<Ns>, KPrefix>;
+}
+
+interface UseTranslationSelector {
+  <const Ns extends FlatNamespace, const KPrefix = undefined>(
+    ns: Ns,
+    options: UseTranslationOptions<KPrefix> & { keyPrefix: KPrefix },
+  ): UseTranslationResponse<FallbackNs<Ns>, KPrefix>;
+}

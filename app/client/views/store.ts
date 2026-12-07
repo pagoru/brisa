@@ -7,7 +7,8 @@ import { viewsRead, viewsWrite } from "../backend";
 import { takeSharedViews } from "../settings/store";
 import type { Grid, Layout } from "./layout";
 
-export type View = { id: string; name: string; icon: string; grid: Grid };
+/** A `pinned` view always shows its saved layout, not the way it was left. */
+export type View = { id: string; name: string; icon: string; grid: Grid; pinned?: boolean };
 
 /** What a project keeps: its own views, the one shown, and how each other one was left. */
 export type ProjectViews = { own: View[]; current: string; states: Record<string, Layout> };
