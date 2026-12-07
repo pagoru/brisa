@@ -5,6 +5,7 @@ import { baseName, useProject } from "../project";
 import { SyncPanel } from "../sync/SyncPanel";
 import { Control } from "./controls";
 import { EditorPreview, TerminalPreview } from "./Preview";
+import { UpdatePanel } from "./UpdatePanel";
 import { categories, definition, keys, type Key } from "./schema";
 import { setLocal, settingsFile, update, useSettings, type State } from "./store";
 import "./settings.css";
@@ -95,6 +96,7 @@ export function SettingsCard() {
               <h2>{label}</h2>
               {!searching && id === "editor" && <EditorPreview values={state.values} />}
               {!searching && id === "terminal" && <TerminalPreview values={state.values} />}
+              {!searching && id === "update" && <UpdatePanel channel={state.values["update.channel"]} />}
               {subgroups(found(id)).map(([title, names]) => (
                 <Fragment key={title}>
                   {title && <h3>{title}</h3>}

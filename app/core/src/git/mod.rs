@@ -6,7 +6,7 @@ pub mod changes;
 pub mod diff;
 pub mod history;
 pub mod log;
-mod run;
+pub mod run;
 pub mod sync;
 #[cfg(test)]
 mod tests;

@@ -40,7 +40,7 @@ fn main() {
         .manage(settings::Watcher::default())
         .manage(terminal::Terminals::default())
         .manage(types::Service::default())
-        .manage(update::Started::now())
+        .manage(update::Updater::new())
         .manage(temp::Temp::default())
         .setup(|app| {
             temp::sweep(app.handle());
@@ -113,6 +113,10 @@ fn main() {
             types::types_send,
             types::types_stop,
             update::update_ready,
+            update::update_status,
+            update::update_check,
+            update::update_start,
+            update::update_restart,
             temp::temp_create,
             temp::temp_discard,
             temp::temp_save,

@@ -13,6 +13,7 @@ else
 fi
 self="$HOME/.local/bin/brisa"
 check=yes
+force=no
 folder=
 
 # Whether settings.json sets "$1" to the JSON value "$2". Commented lines do not count.
@@ -33,7 +34,8 @@ download() {
 # Stable installs the files of a release. Canary builds master from its own clone, so no working
 # copy of yours is ever touched.
 update() {
-  setting_is update.auto false && return
+  # Asked for by name, it runs with automatic updates off and retries what failed.
+  [ $force = no ] && setting_is update.auto false && return
   origin=$(cat "$state/origin" 2>/dev/null) || return
   # Canary is the tip of master, stable the highest version tag.
   channel=canary
@@ -45,9 +47,10 @@ update() {
   found=$(GIT_TERMINAL_PROMPT=0 git ls-remote --refs --sort=-v:refname "$origin" "$pattern" 2>/dev/null | head -n 1)
   latest=$(echo "$found" | cut -f1)
   ref=$(echo "$found" | cut -f2)
-  [ -n "$latest" ] && [ "$latest" != "$(cat "$state/master" 2>/dev/null)" ] || return
+  [ -n "$latest" ] || return
+  [ $force = yes ] || [ "$latest" != "$(cat "$state/master" 2>/dev/null)" ] || return
   # A version that did not build is not retried on every launch.
-  [ "$latest" != "$(cat "$state/failed" 2>/dev/null)" ] || return
+  [ $force = yes ] || [ "$latest" != "$(cat "$state/failed" 2>/dev/null)" ] || return
   # One update at a time. A lock this old was left by a build that was killed.
   find "$state/updating" -maxdepth 0 -mmin +60 -exec rmdir {} \; 2>/dev/null
   mkdir "$state/updating" 2>/dev/null || return
@@ -91,6 +94,7 @@ for arg in "$@"; do
   case "$arg" in
     --no-update) check=no ;;
     --update-now) update; exit ;; # what the background check runs
+    --force-update) force=yes; update; exit ;; # Settings > Updates > Update now
     --temp) folder=--temp ;;
     *) folder=$(cd "$arg" && pwd) || exit 1 ;;
   esac
