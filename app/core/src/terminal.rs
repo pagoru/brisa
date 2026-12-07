@@ -45,9 +45,14 @@ pub fn pty_spawn(
 ) -> Result<()> {
     let pair = native_pty_system().openpty(size(cols, rows)).map_err(err)?;
 
-    let shell = std::env::var("SHELL").unwrap_or_else(|_| "/bin/sh".into());
-    let mut command = CommandBuilder::new(shell);
-    command.arg("-l");
+    let mut command = if cfg!(windows) {
+        CommandBuilder::new("powershell.exe")
+    } else {
+        let shell = std::env::var("SHELL").unwrap_or_else(|_| "/bin/sh".into());
+        let mut command = CommandBuilder::new(shell);
+        command.arg("-l");
+        command
+    };
     command.cwd(cwd);
     command.env("TERM", "xterm-256color");
     command.env("COLORTERM", "truecolor");
