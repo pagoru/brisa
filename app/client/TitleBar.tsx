@@ -7,7 +7,7 @@ import { gitBranches, listFiles, readDir, updateReady, type Branches } from "./b
 import { Dropdown, type Item } from "./Dropdown";
 import { resetZoom, useZoom } from "./editor/zoom";
 import { fileIcon, folderIcon, icons, logo } from "./icons";
-import { baseName, defaultLayout, newTerminal, openEditor, shortPath, showFiles, showGit, showPreview, showSettings, showStats, showTasks } from "./project";
+import { baseName, defaultLayout, newTerminal, openEditor, shortPath, showFiles, showGit, showPreview, showSettings, showStats, showTasks, type Position } from "./project";
 import { checkout, checkoutOptions } from "./git/branchActions";
 import { forget, togglePin, type Recent } from "./recent";
 import { searchFiles } from "./search";
@@ -72,7 +72,7 @@ export function TitleBar({ root, shown, recent, dock, file, info, error, ...prop
   const run = () => {
     if (tasks.selected && dock.current) newTerminal(dock.current, tasks.selected);
   };
-  const openFile = (path: string) => dock.current && openEditor(dock.current, path);
+  const openFile = (path: string, goto?: Position) => dock.current && openEditor(dock.current, path, goto);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -252,11 +252,12 @@ export function TitleBar({ root, shown, recent, dock, file, info, error, ...prop
         empty={files ? "No matches" : "Loading…"}
         items={[]}
         filter={(query) =>
-          searchFiles(files ?? [], query).map((path) => ({
+          searchFiles(files ?? [], query).map(({ path, marks, line, column }) => ({
             label: baseName(path),
+            marks,
             hint: path.slice(0, -baseName(path).length - 1),
             icon: fileIcon(baseName(path)),
-            run: () => openFile(`${root}/${path}`),
+            run: () => openFile(`${root}/${path}`, line === undefined ? undefined : { line, column }),
           }))}
       >
         {icons.search}

@@ -5,7 +5,15 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 type Action = { title: string; label: string; run: () => void };
 
 export type Item =
-  | { label: string; hint?: string; icon?: ReactNode; actions?: Action[]; run: () => void }
+  | {
+    label: string;
+    /** Letters of the label to make bold: the ones that matched the query. */
+    marks?: number[];
+    hint?: string;
+    icon?: ReactNode;
+    actions?: Action[];
+    run: () => void;
+  }
   | { heading: string }
   | "separator";
 
@@ -42,6 +50,9 @@ export function Dropdown({ title, children, open, onToggle, align, ...menu }: Pr
     </div>
   );
 }
+
+const marked = (label: string, marks: number[]) =>
+  [...label].map((letter, i) => (marks.includes(i) ? <b key={i}>{letter}</b> : letter));
 
 type MenuProps = Pick<Props, "items" | "search" | "filter" | "empty" | "align" | "wide"> & { onClose: () => void };
 
@@ -120,7 +131,7 @@ function Menu({ items, search, filter, empty, align, wide, onClose }: MenuProps)
               onClick={() => choose(item)}
             >
               {item.icon}
-              <span>{item.label}</span>
+              <span>{item.marks ? marked(item.label, item.marks) : item.label}</span>
               {item.hint && <span className="hint">{item.hint}</span>}
               {item.actions?.map((action) => (
                 <button

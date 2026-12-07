@@ -4,11 +4,11 @@ import { useEffect, useRef, useState } from "react";
 import { readBytes, readFile, writeFile } from "../backend";
 import { createEditor } from "../editor/setup";
 import { closeTypes } from "../editor/typescript";
-import { baseName, pin, useProject } from "../project";
+import { baseName, pin, useProject, type Position } from "../project";
 import type { Flush } from "../temp";
 import { onSettings, setting } from "../settings/store";
 
-type Params = { path: string; cursor?: number; goto?: { line: number; column: number } };
+type Params = { path: string; cursor?: number; goto?: Position; preview?: boolean };
 
 const IMAGES: Record<string, string> = {
   png: "image/png",
@@ -162,11 +162,25 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
       window.addEventListener("brisa:flush", onFlush);
       window.addEventListener("brisa:fs", reload);
       window.addEventListener("blur", onBlur);
-      const active = api.onDidActiveChange((e) => e.isActive && editor.focus());
+      // A card that is just coming to the front is still hidden, where focus does not stick.
+      let frame = 0;
+      const focusSoon = () => {
+        cancelAnimationFrame(frame);
+        frame = requestAnimationFrame(() => {
+          frame = requestAnimationFrame(() => api.isActive && editor.focus());
+        });
+      };
+      const active = api.onDidActiveChange((e) => e.isActive && (editor.focus(), focusSoon()));
       if (api.isActive) editor.focus();
-      // Go to definition: a position to jump to, on open or on an already open file.
-      if (params.goto) editor.goTo(params.goto.line, params.goto.column);
-      const jump = api.onDidParametersChange((p: Partial<Params>) => p.goto && editor.goTo(p.goto.line, p.goto.column));
+      // Go to definition and the searches: a position to jump to, on open or on an already open file.
+      const goTo = ({ line, column, length }: Position) => {
+        editor.goTo(line, column, length);
+        focusSoon();
+      };
+      if (params.goto) goTo(params.goto);
+      // A preview from the tree leaves the focus there.
+      else if (api.isActive && !params.preview) focusSoon();
+      const jump = api.onDidParametersChange((p: Partial<Params>) => p.goto && goTo(p.goto));
 
       cleanup = () => {
         window.removeEventListener("brisa:fs", reload);
@@ -175,6 +189,7 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
         unfollow();
         active.dispose();
         jump.dispose();
+        cancelAnimationFrame(frame);
         closeTypes(root, path);
         save();
         editor.destroy();

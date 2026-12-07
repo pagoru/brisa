@@ -1,5 +1,6 @@
 /** Typed wrappers for the Rust commands in app/core. */
 import { Channel, invoke } from "@tauri-apps/api/core";
+import type { Options } from "./find/options";
 import type { Fetched } from "./sync/merge";
 
 export type Entry = { name: string; path: string; dir: boolean };
@@ -35,6 +36,18 @@ export const gitStatus = (root: string) => invoke<GitStatus>("git_status", { roo
 export type Branches = { current: string; local: string[]; remote: string[] };
 export const gitBranches = (root: string) => invoke<Branches | null>("git_branches", { root });
 export const listFiles = (root: string) => invoke<string[]>("list_files", { root });
+export type Match = {
+  path: string;
+  line: number;
+  column: number;
+  length: number;
+  before: string;
+  found: string;
+  after: string;
+};
+export type Matches = { matches: Match[]; files: number; more: boolean };
+export const findInFiles = (root: string, query: string, options: Options) =>
+  invoke<Matches>("find_in_files", { root, query, options });
 export const trashPath = (root: string, path: string) => invoke<void>("trash_path", { root, path });
 export const readFile = (path: string) => invoke<string>("read_file", { path });
 export const readBytes = (path: string) => invoke<ArrayBuffer>("read_bytes", { path });

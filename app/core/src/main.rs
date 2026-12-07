@@ -2,6 +2,7 @@
 
 mod files;
 mod git;
+mod search;
 mod settings;
 mod stats;
 mod sync;
@@ -73,6 +74,7 @@ fn main() {
             files::save_workspace,
             files::watch,
             files::list_files,
+            search::find_in_files,
             files::unwatch,
             settings::settings_read,
             settings::settings_write,
