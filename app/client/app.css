@@ -214,6 +214,15 @@ button.primary {
   color: var(--text);
 }
 
+/* Without traffic lights the logo is inset like the content of the cards below, not their edge. */
+.titlebar:not(.lights) {
+  padding-left: 14px;
+}
+
+.titlebar:not(.lights) .logo + div button {
+  padding-left: 10px;
+}
+
 /* Room for the macOS traffic lights, which end 74px in and are gone in full screen. */
 .titlebar.lights {
   padding-left: 90px;
