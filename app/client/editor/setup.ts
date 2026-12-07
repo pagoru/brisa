@@ -69,7 +69,7 @@ export function createEditor(parent: HTMLElement, options: Options) {
         quotes.of(preferredQuotes()),
         basicSetup,
         findInFile,
-        darcula,
+        darcula(options.path),
         isTypeScript(options.path) ? jsColors : [],
         zoomGestures,
         localLinks(options.onLink),
@@ -104,7 +104,13 @@ export function createEditor(parent: HTMLElement, options: Options) {
   const name = options.path.split("/").pop()!;
   const grammar =
     LanguageDescription.matchFilename(languages, name.replace(/\.jsonc$/, ".json").replace(/\.svg$/, ".xml"));
-  grammar?.load().then((support) => view.dispatch({ effects: language.reconfigure(support) }));
+  // Markdown also gets the grammar of each fenced block.
+  const load = grammar?.name === "Markdown"
+    ? import("@codemirror/lang-markdown").then(({ markdown, markdownLanguage }) =>
+      markdown({ base: markdownLanguage, codeLanguages: languages })
+    )
+    : grammar?.load();
+  load?.then((support) => view.dispatch({ effects: language.reconfigure(support) }));
 
   return {
     text: () => view.state.sliceDoc(),

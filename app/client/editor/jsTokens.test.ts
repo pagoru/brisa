@@ -24,3 +24,17 @@ Deno.test("only /** comments are documentation", () => {
 Deno.test("arrow components and local calls are functions", () => {
   same(colored("const Card: FC = () => null; Card();"), ["Card:function", "Card:function"]);
 });
+
+Deno.test("type parameters are colored where they are declared and used", () => {
+  same(colored("type A<T> = T; type B = T;"), ["T:typeParameter", "T:typeParameter"]);
+});
+
+Deno.test("a constant typed as a function, decorators and doc tags", () => {
+  same(colored("declare const f: (a: A) => void;"), ["f:function"]);
+  same(colored("@Injectable() class A {}"), ["@Injectable:meta"]);
+  same(colored("/** @param a */"), ["/** @param a */:doc", "@param:docTag"]);
+});
+
+Deno.test("addresses in comments are links, without the final period", () => {
+  same(colored("// see https://example.com/issues/1."), ["https://example.com/issues/1:url"]);
+});

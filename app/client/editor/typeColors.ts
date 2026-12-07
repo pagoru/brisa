@@ -1,9 +1,35 @@
 /** Paints what the type service says about names, kept in place while it is asked again. */
 import { StateEffect, StateField } from "@codemirror/state";
 import { Decoration, EditorView, ViewPlugin, type ViewUpdate, type DecorationSet } from "@codemirror/view";
-import { jsMarks } from "./jsColors";
+import type { Color } from "../../core/types/colors";
 
-export type TypeColor = { from: number; to: number; kind: "function" | "global" };
+export type TypeColor = Color;
+
+/** The service knows more than the grammar, so these rules outweigh the grammar's and `jsColors`. */
+const plain = { fontStyle: "normal", fontWeight: "normal" };
+const styles: Record<Color["kind"], Record<string, string>> = {
+  keyword: { color: "var(--syn-keyword)" },
+  function: { ...plain, color: "var(--syn-function)" },
+  staticFunction: { color: "var(--syn-function)", fontStyle: "italic" },
+  global: {
+    color: "var(--syn-global)",
+    fontStyle: "var(--syn-global-style)",
+    fontWeight: "var(--syn-global-weight)",
+  },
+  property: { ...plain, color: "var(--syn-property)" },
+  staticProperty: { color: "var(--syn-property)", fontStyle: "italic" },
+  typeParameter: { ...plain, color: "var(--syn-type-parameter)" },
+  meta: { color: "var(--syn-meta)" },
+  text: { ...plain, color: "var(--editor-text)" },
+};
+
+const marks = Object.fromEntries(
+  Object.keys(styles).map((kind) => [kind, Decoration.mark({ class: `cm-ts-${kind}` })]),
+);
+
+const theme = EditorView.theme(Object.fromEntries(
+  Object.entries(styles).map(([kind, style]) => [`.cm-content .cm-ts-${kind}, .cm-content .cm-ts-${kind} *`, style]),
+));
 
 const paint = StateEffect.define<TypeColor[]>();
 
@@ -13,7 +39,7 @@ const painted = StateField.define<DecorationSet>({
     set = set.map(transaction.changes);
     for (const effect of transaction.effects) {
       if (effect.is(paint)) {
-        set = Decoration.set(effect.value.map(({ from, to, kind }) => jsMarks[kind].range(from, to)), true);
+        set = Decoration.set(effect.value.map(({ from, to, kind }) => marks[kind].range(from, to)), true);
       }
     }
     return set;
@@ -43,5 +69,5 @@ export function typeColors(ask: (view: EditorView) => Promise<TypeColor[]>, stal
       destroy: () => clearTimeout(timer),
     };
   });
-  return [painted, asking];
+  return [theme, painted, asking];
 }

@@ -1,13 +1,16 @@
 /**
- * Colors WebStorm gives JavaScript and TypeScript that the grammar's tags cannot express:
- * they depend on a name's text or on how the file declares it.
- * Imports and the other variables that hold a function need types: `core/types/colors.ts`.
+ * Colors WebStorm gives JavaScript and TypeScript that the grammar's tags cannot express.
+ * These show at once; what needs types arrives later from `core/types/colors.ts`.
  */
 import type { syntaxTree } from "@codemirror/language";
 
 type Tree = ReturnType<typeof syntaxTree>;
 
-export type Token = { from: number; to: number; kind: "keyword" | "function" | "doc" };
+export type Token = {
+  from: number;
+  to: number;
+  kind: "keyword" | "function" | "typeParameter" | "meta" | "doc" | "docTag" | "url";
+};
 
 const PRIMITIVES = new Set(
   ["any", "bigint", "boolean", "never", "number", "object", "string", "symbol", "undefined", "unknown"],
@@ -18,25 +21,47 @@ export function jsTokens(tree: Tree, slice: (from: number, to: number) => string
   const functions = new Set<string>();
   const called = new Set<string>();
   const references: { from: number; to: number; name: string }[] = [];
+  const typeNames: typeof references = [];
+  /** Each type parameter and where it can be used. */
+  const parameters: { name: string; from: number; to: number }[] = [];
 
   tree.iterate({
     enter: (node) => {
       const { name, from, to } = node;
-      if (name === "BlockComment") {
-        if (slice(from, from + 3) === "/**") tokens.push({ from, to, kind: "doc" });
+      if (name === "BlockComment" || name === "LineComment") {
+        const text = slice(from, to);
+        // WebStorm underlines addresses in comments.
+        for (const url of text.matchAll(/https?:\/\/[^\s"'<>)\]}]*[^\s"'<>)\]}.,:;]/g)) {
+          tokens.push({ from: from + url.index, to: from + url.index + url[0].length, kind: "url" });
+        }
+        if (!text.startsWith("/**")) return;
+        tokens.push({ from, to, kind: "doc" });
+        for (const tag of text.matchAll(/(?<=[\s*{])@\w+/g)) {
+          tokens.push({ from: from + tag.index, to: from + tag.index + tag[0].length, kind: "docTag" });
+        }
       } else if (name === "TypeName") {
-        if (PRIMITIVES.has(slice(from, to))) tokens.push({ from, to, kind: "keyword" });
+        const text = slice(from, to);
+        if (PRIMITIVES.has(text)) tokens.push({ from, to, kind: "keyword" });
+        else typeNames.push({ from, to, name: text });
+      } else if (name === "TypeDefinition" && node.node.parent?.name === "TypeParamList") {
+        const scope = node.node.parent.parent!;
+        parameters.push({ name: slice(from, to), from: scope.from, to: scope.to });
+        tokens.push({ from, to, kind: "typeParameter" });
+      } else if (name === "Decorator") {
+        const call = slice(from, to).indexOf("(");
+        tokens.push({ from, to: call < 0 ? to : from + call, kind: "meta" });
       } else if (name === "VariableDefinition") {
         const parent = node.node.parent?.name;
         const text = slice(from, to);
         if (parent === "FunctionDeclaration") {
           functions.add(text);
         } else if (parent === "VariableDeclaration") {
-          const equals = node.node.nextSibling?.type.name === "TypeAnnotation"
-            ? node.node.nextSibling.nextSibling
-            : node.node.nextSibling;
+          const next = node.node.nextSibling;
+          const typed = next?.name === "TypeAnnotation" ? next : null;
+          const equals = typed ? typed.nextSibling : next;
           const value = equals?.name === "Equals" ? equals.nextSibling?.name : undefined;
-          if (value === "ArrowFunction" || value === "FunctionExpression") {
+          const signature = typed?.lastChild?.name === "FunctionSignature";
+          if (value === "ArrowFunction" || value === "FunctionExpression" || signature) {
             functions.add(text);
             tokens.push({ from, to, kind: "function" });
           }
@@ -54,5 +79,10 @@ export function jsTokens(tree: Tree, slice: (from: number, to: number) => string
   for (const { from, to, name } of references) {
     if (functions.has(name) && called.has(name)) tokens.push({ from, to, kind: "function" });
   }
-  return tokens.sort((a, b) => a.from - b.from);
+  for (const { from, to, name } of typeNames) {
+    if (parameters.some((p) => p.name === name && from >= p.from && to <= p.to)) {
+      tokens.push({ from, to, kind: "typeParameter" });
+    }
+  }
+  return tokens.sort((a, b) => a.from - b.from || a.to - b.to);
 }

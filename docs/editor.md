@@ -5,14 +5,20 @@
 They follow WebStorm's Darcula scheme (Islands Darcula theme). In JavaScript and TypeScript:
 
 - Orange: keywords, primitive types (`number`, `string`...), `undefined`, commas and semicolons.
-- Yellow: function and component declarations, variables holding a function, imported functions, method calls.
-- Purple: properties. Imported variables like `useTranslation` are also bold italic.
-- Green italic: `/** */` documentation comments.
+- Yellow: functions, methods and components, where declared or called. Italic if static.
+- Purple: properties, italic for static fields and enum members. Bold italic for imported, exported and global variables (`console`).
+- Teal: type parameters.
+- Olive: decorators. Green italic: `/** */` documentation comments. Addresses in comments are underlined.
+- Class, interface and type names keep the text color, as in WebStorm.
 - Matching brackets are yellow and bold on a green background.
 
-Imports and function variables are colored by the TypeScript service, a moment after the rest. Type parameters are not told apart, and there are no inlay type hints yet.
+The grammar colors the file at once and the TypeScript service refines it a moment later. The service also covers what the grammar cannot parse, such as generic signatures inside an interface.
 
-Code: `app/client/editor/theme.ts`, `jsTokens.ts`, `jsColors.ts`, and `app/core/types/colors.ts`.
+CSS, HTML, JSON, YAML, TOML, Markdown, Rust and shell follow WebStorm's colors for each language. Markdown fenced blocks are colored by their language.
+
+Gaps: shell function names, Rust doc comments, and no inlay type hints.
+
+Code: `app/client/editor/syntax.ts` (per language), `jsTokens.ts`, `typeColors.ts`, and `app/core/types/colors.ts`. Tests: `editor/highlight.test.ts` and `jsTokens.test.ts`.
 
 ## Color values
 
