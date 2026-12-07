@@ -1,0 +1,99 @@
+/** What each token of a fixture ends up colored, both from the type service and from the grammar. */
+import { LanguageDescription } from "@codemirror/language";
+import { languages } from "@codemirror/language-data";
+import { highlightTree, tagHighlighter } from "@lezer/highlight";
+import ts from "typescript";
+import { colors } from "../../core/types/colors.ts";
+import { syntaxSpecs } from "./syntax";
+
+/** `name:kind` for every name and keyword the type service paints in `code`. */
+function typed(code: string, path = "/a.ts") {
+  const files: Record<string, string> = {
+    [path]: code,
+    "/lib.d.ts": "interface Console { log(a: unknown): void } declare var console: Console;",
+    "/i18next.d.ts": `declare module "i18next" { export const version: string; export function init(): void; }`,
+  };
+  const service = ts.createLanguageService({
+    getCompilationSettings: () => ({ noLib: true, experimentalDecorators: true, jsx: ts.JsxEmit.Preserve }),
+    getScriptFileNames: () => Object.keys(files),
+    getScriptVersion: () => "1",
+    getScriptSnapshot: (f) => (f in files ? ts.ScriptSnapshot.fromString(files[f]) : undefined),
+    getCurrentDirectory: () => "/",
+    getDefaultLibFileName: () => "/lib.d.ts",
+    fileExists: (f) => f in files,
+    readFile: (f) => files[f],
+  });
+  return colors(service, path).map(({ from, to, kind }) => `${code.slice(from, to)}:${kind}`);
+}
+
+const has = (found: string[], ...expected: string[]) => {
+  for (const one of expected) {
+    if (!found.includes(one)) throw new Error(`${one} missing in ${found.join(" ")}`);
+  }
+};
+
+const never = (found: string[], name: string, kind: string) => {
+  const wrong = found.filter((one) => one.startsWith(`${name}:`) && one !== `${name}:${kind}`);
+  if (wrong.length || !found.includes(`${name}:${kind}`)) throw new Error(`${name} is not only ${kind}: ${wrong}`);
+};
+
+const i18n = Deno.readTextFileSync(new URL("./fixtures/i18n.ts.txt", import.meta.url));
+
+Deno.test("react-i18next declarations", () => {
+  const found = typed(i18n);
+  never(found, "KPrefix", "typeParameter");
+  never(found, "Ns", "typeParameter");
+  has(found, "useTranslation:function", "const:keyword", "extends:keyword", "undefined:keyword", "boolean:keyword");
+  has(found, "useSuspense:property", "keyPrefix:property", "t:property");
+  // Interfaces and type aliases keep the text color, as in WebStorm.
+  has(found, "UseTranslationOptions:text", "UseTranslationLegacy:text", "FlatNamespace:text");
+});
+
+Deno.test("values, members and globals", () => {
+  const found = typed(`
+    import { version, init } from "i18next";
+    export const exported = 1;
+    const local = 2;
+    const arrow = (value: number) => value;
+    class Store { static count = 0; static make() {} items = []; add() { this.items; Store.count; Store.make(); } }
+    enum Color { Red }
+    function run(callback: () => void) { callback(); console.log([exported, local, version, Color.Red, init, arrow]); }
+  `);
+  has(found, "version:global", "exported:global", "local:text", "console:global", "log:function");
+  has(found, "run:function", "arrow:function", "arrow:text", "init:function", "value:text", "callback:text");
+  has(found, "count:staticProperty", "make:staticFunction", "items:property", "add:function", "Red:staticProperty");
+  has(found, "Store:text", "Color:text");
+});
+
+Deno.test("decorators and JSX", () => {
+  const found = typed(`function tag(a: number) { return (b: unknown) => b; } @tag(1) class A {}
+    const Card = (props: { id: string }) => <div id={props.id} />; <Card id="x" />;`, "/a.tsx");
+  has(found, "tag:meta", "Card:function", "id:property");
+  if (found.includes("div:text")) throw new Error("JSX tags belong to the grammar");
+});
+
+/** `text=color` for each piece the grammar colors, by the color's variable name. */
+async function painted(file: string, code: string) {
+  const support = await LanguageDescription.matchFilename(languages, file)!.load();
+  const style = tagHighlighter(
+    syntaxSpecs(file).map(({ tag, color }) => ({ tag, class: color?.replace(/var\(--(syn-)?|\)/g, "") ?? "" })),
+  );
+  const found: string[] = [];
+  highlightTree(support.language.parser.parse(code), style, (from, to, name) => {
+    found.push(`${code.slice(from, to)}=${name}`);
+  });
+  return found;
+}
+
+Deno.test("each language's own colors", async () => {
+  has(await painted("a.json", `{"a": [1, true]}`), `"a"=property`, "1=number", "true=keyword", ":=punctuation");
+  has(
+    await painted("a.css", "a.b:hover { color: red; width: 1px }"),
+    "a=tag", "b=tag", "hover=tag", "color=attribute", "red=value", "px=value", "1=number",
+  );
+  has(await painted("a.html", `<p id="a">&amp;</p>`), "p=tag", "id=attribute", `"a"=value`, "&amp;=special");
+  has(await painted("a.rs", "fn go() { vec![1]; }"), "fn=keyword", "go=function", "vec=special");
+  has(await painted("a.toml", "name = 'x' # c"), "name=keyword", "'x'=string", "# c=comment");
+  has(await painted("a.yaml", `key: "v" # c`), "key=keyword", `"v"=string`, "# c=doc");
+  has(await painted("a.sh", `if ls "a"; then fi`), "if=keyword", "ls=keyword", `"a"=string`);
+});

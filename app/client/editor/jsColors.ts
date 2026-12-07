@@ -3,19 +3,22 @@ import type { EditorState } from "@codemirror/state";
 import { Decoration, EditorView, ViewPlugin, type ViewUpdate } from "@codemirror/view";
 import { jsTokens } from "./jsTokens";
 
-const marks = {
-  keyword: Decoration.mark({ class: "cm-js-keyword" }),
-  function: Decoration.mark({ class: "cm-js-function" }),
-  global: Decoration.mark({ class: "cm-js-global" }),
-  doc: Decoration.mark({ class: "cm-js-doc" }),
-};
+const mark = (name: string) => Decoration.mark({ class: `cm-js-${name}` });
 
-export const jsMarks = marks;
+const marks = {
+  keyword: mark("keyword"),
+  function: mark("function"),
+  typeParameter: mark("typeParameter"),
+  meta: mark("meta"),
+  doc: mark("doc"),
+  docTag: mark("docTag"),
+};
 
 const decorate = (state: EditorState) =>
   Decoration.set(
     jsTokens(syntaxTree(state), (from, to) => state.sliceDoc(from, to))
       .map(({ from, to, kind }) => marks[kind].range(from, to)),
+    true,
   );
 
 const plugin = ViewPlugin.fromClass(
@@ -39,12 +42,10 @@ export const jsColors = [
   plugin,
   EditorView.theme({
     [rule("doc")]: { color: "var(--syn-doc)", fontStyle: "italic" },
+    ".cm-content .cm-js-docTag, .cm-content .cm-js-docTag *": { fontWeight: "bold", textDecoration: "underline" },
     [rule("keyword")]: { color: "var(--syn-keyword)" },
     [rule("function")]: { color: "var(--syn-function)" },
-    [rule("global")]: {
-      color: "var(--syn-global)",
-      fontStyle: "var(--syn-global-style)",
-      fontWeight: "var(--syn-global-weight)",
-    },
+    [rule("typeParameter")]: { color: "var(--syn-type-parameter)" },
+    [rule("meta")]: { color: "var(--syn-meta)" },
   }),
 ];
