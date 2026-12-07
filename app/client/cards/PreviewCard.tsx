@@ -28,6 +28,8 @@ export function PreviewCard({ api, params }: IDockviewPanelProps<Params>) {
   const stage = useRef<HTMLDivElement>(null);
   const asked = useRef(params?.asked);
   const [room, setRoom] = useState({ width: 0, height: 0 });
+  /** The load that has arrived. Until then the frame is not shown, so nothing flashes white. */
+  const [ready, setReady] = useState(-1);
 
   const change = (next: Params) => {
     const all = { ...state, ...next };
@@ -63,7 +65,8 @@ export function PreviewCard({ api, params }: IDockviewPanelProps<Params>) {
   }, [found]);
 
   useEffect(() => {
-    const resize = new ResizeObserver(([entry]) => setRoom(entry.contentRect));
+    // A card behind another tab has no size; keeping the last one avoids a jump when it returns.
+    const resize = new ResizeObserver(([entry]) => entry.contentRect.width && setRoom(entry.contentRect));
     resize.observe(stage.current!);
     return () => resize.disconnect();
   }, []);
@@ -113,6 +116,8 @@ export function PreviewCard({ api, params }: IDockviewPanelProps<Params>) {
               <iframe
                 key={load}
                 src={state.url}
+                className={ready === load ? "ready" : ""}
+                onLoad={() => setReady(load)}
                 title="Web preview"
                 // No top navigation: a page must never replace Brisa itself.
                 sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-modals allow-downloads"
