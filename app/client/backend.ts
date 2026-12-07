@@ -6,6 +6,28 @@ export type Entry = { name: string; path: string; dir: boolean };
 
 export const missingFolders = (paths: string[]) => invoke<string[]>("missing_folders", { paths });
 export const updateReady = () => invoke<boolean>("update_ready");
+export type UpdateStatus = {
+  version: string;
+  commit: string;
+  date: string;
+  branch: string;
+  installed: number | null;
+  can_update: boolean;
+  running: boolean;
+  failed: boolean;
+  log: string;
+};
+export type Latest = {
+  name: string;
+  commit: string;
+  available: boolean;
+  unknown: boolean;
+  changes: { commit: string; date: string; subject: string; new: boolean }[];
+};
+export const updateStatus = () => invoke<UpdateStatus>("update_status");
+export const updateCheck = (channel: string) => invoke<Latest>("update_check", { channel });
+export const updateStart = () => invoke<void>("update_start");
+export const updateRestart = () => invoke<void>("update_restart");
 export const initialProject = () => invoke<string | null>("initial_project");
 export const readDir = (path: string) => invoke<Entry[]>("read_dir", { path });
 export type GitStatus = Record<string, "modified" | "added" | "untracked" | "ignored">;
