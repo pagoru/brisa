@@ -91,3 +91,17 @@ export const icons = {
   maximize: glyph("M4 4h8v8H4z"),
   close: glyph("M4 4l8 8M12 4l-8 8"),
 };
+
+/** What a saved view can show in the title bar; `add` is the button that saves one. */
+export const viewIcons: Record<string, ReactNode> = {
+  layout: glyph("M2.5 3h11v10h-11zM6.5 3v10M6.5 9h7"),
+  code: glyph("M5.5 4.5 2 8l3.5 3.5M10.5 4.5 14 8l-3.5 3.5"),
+  git: icons.branch,
+  terminal: glyph("M3 4.5 6.5 8 3 11.5M8 11.5h5"),
+  run: icons.run,
+  files: glyph("M2.5 4.5h4l1.5 1.5h5.5v6.5h-11z"),
+  search: icons.search,
+  eye: glyph("M1.8 8S4 4 8 4s6.2 4 6.2 4S12 12 8 12 1.8 8 1.8 8ZM8 6.3a1.7 1.7 0 1 0 0 3.4 1.7 1.7 0 0 0 0-3.4Z"),
+  star: glyph("M8 2.5 9.7 6l3.8.5-2.8 2.7.7 3.8L8 11.2 4.6 13l.7-3.8L2.5 6.5 6.3 6z"),
+  add: glyph("M2.5 3h11v5M2.5 3v10H8M6.5 3v10M11.5 10v5M9 12.5h5"),
+};
