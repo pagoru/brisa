@@ -214,14 +214,19 @@ button.primary {
   color: var(--text);
 }
 
-/* Room for the macOS traffic lights, which are gone in full screen. */
+/* Room for the macOS traffic lights, which end 74px in and are gone in full screen. */
 .titlebar.lights {
-  padding-left: 82px;
+  padding-left: 90px;
 }
 
 /* The logo has the same space on both sides: after the traffic lights and before the badge. */
 .titlebar .logo + div button {
   padding-left: 4px;
+}
+
+/* Wider than the 9px between the traffic lights, so the logo does not read as a fourth one. */
+.titlebar.lights .logo + div button {
+  padding-left: 12px;
 }
 
 .titlebar button {
