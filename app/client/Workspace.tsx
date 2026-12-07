@@ -19,7 +19,7 @@ import { setSettingsProject, useSettings } from "./settings/store";
 import { closeTabs, tabMenu } from "./tabs";
 import { isTemp, saveAsProject } from "./temp";
 import { TitleBar } from "./TitleBar";
-import type { View } from "./views/store";
+import type { ProjectViews } from "./views/store";
 import { ViewBar } from "./views/ViewBar";
 import type { Recent } from "./recent";
 import { baseName, defaultLayout, newTerminal, openEditor, ProjectContext, showFiles, showGit, showSettings, showTasks, type Project } from "./project";
@@ -64,7 +64,7 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
   const [error, setError] = useState("");
   const expanded = useRef(new Set<string>());
   /** This project's saved views, and the view shown last. */
-  const [views, setViews] = useState<{ own: View[]; current: string }>({ own: [], current: "" });
+  const [views, setViews] = useState<ProjectViews>({ own: [], current: "", states: {} });
   const latestViews = useRef(views);
 
   const layout = () =>
@@ -74,6 +74,7 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
       expanded: [...expanded.current],
       views: latestViews.current.own,
       view: latestViews.current.current,
+      viewStates: latestViews.current.states,
     });
 
   const saveAs = () => {
@@ -107,7 +108,7 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
       const state = JSON.parse(saved!);
       state.expanded.forEach((p: string) => expanded.current.add(p));
       event.api.fromJSON(state.layout);
-      latestViews.current = { own: state.views ?? [], current: state.view ?? "" };
+      latestViews.current = { own: state.views ?? [], current: state.view ?? "", states: state.viewStates ?? {} };
       setViews(latestViews.current);
     } catch {
       event.api.clear();
@@ -202,14 +203,12 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
           views={
             <ViewBar
               dock={api}
-              own={views.own}
-              current={views.current}
-              onChange={(own, current) => {
-                latestViews.current = { own, current };
-                setViews(latestViews.current);
+              value={views}
+              onChange={(next) => {
+                latestViews.current = next;
+                setViews(next);
                 project.persist();
               }}
-              onError={setError}
             />
           }
           file={file}

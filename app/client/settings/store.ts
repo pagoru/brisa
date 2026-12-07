@@ -7,7 +7,9 @@ import { listen } from "@tauri-apps/api/event";
 import { useSyncExternalStore } from "react";
 import { readFile, readSettings, watchSettings, writeSettings, writeSettingsSchema } from "../backend";
 import { applyAppearance } from "./apply";
-import { edit, parse, type Problem } from "./parse";
+import { parse as parseJson } from "jsonc-parser";
+import { edit, isView, parse, type Problem } from "./parse";
+import type { View } from "../views/store";
 import { defaults, jsonSchema, type Key, type Values } from "./schema";
 
 /** `user` is settings.json; `local` is settings.local.json, which stays on this computer. */
@@ -18,6 +20,8 @@ export type State = {
   user: Partial<Values>;
   local: Partial<Values>;
   project: Partial<Values>;
+  /** The saved views of all projects, from settings.json. */
+  views: View[];
   /** Path of settings.json. */
   path: string;
   localPath: string;
@@ -49,6 +53,7 @@ let state: State = {
   user: {},
   local: {},
   project: {},
+  views: [],
   path: "",
   localPath: "",
   problems: [],
@@ -87,13 +92,18 @@ export function onSettings(listener: () => void) {
 export const useSettings = () =>
   useSyncExternalStore((listener) => (listeners.add(listener), () => void listeners.delete(listener)), getSettings);
 
+const viewsOf = (source: string): View[] =>
+  Object.entries(parseJson(source, [], { allowTrailingComma: true }) ?? {})
+    .filter(([key, value]) => key.startsWith("views.") && isView(value))
+    .map(([key, value]) => ({ ...(value as View), id: key.slice("views.".length) }));
+
 function read(layer: Layer, source: string) {
   const { values, problems, broken } = parse(source);
   // While a file is being typed it is often broken: keep what was in use until it parses again.
   const used = broken && Object.keys(state[layer]).length > 0 ? state[layer] : values;
   set(
     layer === "user"
-      ? { user: used, problems, broken, error: "" }
+      ? { user: used, views: broken ? state.views : viewsOf(source), problems, broken, error: "" }
       : { local: used, localProblems: problems, localBroken: broken, error: "" },
   );
 }
@@ -120,7 +130,7 @@ async function reload() {
   }
 }
 
-function write(layer: Layer, key: Key, value: unknown) {
+function write(layer: Layer, key: Key | `views.${string}`, value: unknown) {
   if (layer === "user" ? state.broken : state.localBroken) return;
   const created = texts[layer] === null;
   const content = edit(texts[layer] ?? TEMPLATES[layer], key, value);
@@ -146,7 +156,7 @@ export function update<K extends Key>(key: K, value: Values[K] | undefined) {
 }
 
 /** Sets a value in settings.json, the file that syncs. */
-export const setShared = (key: Key, value: unknown) => write("user", key, value);
+export const setShared = (key: Key | `views.${string}`, value: unknown) => write("user", key, value);
 
 /** Keeps a separate value for this computer, or drops it to follow settings.json again. */
 export function setLocal(key: Key, on: boolean) {

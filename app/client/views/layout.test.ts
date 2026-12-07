@@ -1,4 +1,4 @@
-import { applyGrid, toGrid, type Layout, type Panel } from "./layout";
+import { applyGrid, restore, toGrid, type Layout, type Panel } from "./layout";
 
 const same = (a: unknown, b: unknown) => {
   if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${JSON.stringify(a)} != ${JSON.stringify(b)}`);
@@ -34,4 +34,13 @@ Deno.test("applying moves the open editors and terminals into place", () => {
 Deno.test("applying to a project with nothing open adds an empty editor and a terminal", () => {
   const bare = layout([card("files", "files")], leaf("1", "files"));
   same(views(applyGrid(toGrid(coding), bare, terminal)), [["files"], ["empty"], ["new"]]);
+});
+
+Deno.test("a view comes back as it was left, with the terminals running now", () => {
+  const now = layout([card("git", "git"), card("t2", "terminal")], leaf("1", "git"), leaf("2", "t2"));
+  const result = restore(coding, now)!;
+  // t1 was closed meanwhile, so t2 takes its place; the files are open again.
+  same(views(result), [["files"], ["/p/a.ts", "/p/b.ts"], ["t2"]]);
+  const none = layout([card("git", "git")], leaf("1", "git"));
+  same(views(restore(coding, none)!), [["files"], ["/p/a.ts", "/p/b.ts"]]);
 });

@@ -2,7 +2,7 @@
 
 ## What syncs
 
-Only `settings.json`, from an allow list. Themes and layouts have no files of their own today; add them to the list when they do.
+Only `settings.json`, from an allow list. It also holds the [views](../views.md) for all projects, each merged on its own. Themes have no files of their own today.
 
 Never synced:
 

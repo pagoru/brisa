@@ -81,3 +81,37 @@ export function applyGrid(grid: Grid, current: Layout, newTerminal: () => Panel)
   });
   return { grid: { ...grid, root }, panels, activeGroup: slots[0]?.data.id };
 }
+
+/**
+ * A view as it was left in this project: its cards, files, sizes and tabs. Terminals are running
+ * programs shared by all views, so closed ones are dropped and new ones are added. `null` when
+ * nothing of it is left.
+ */
+export function restore(saved: Layout, current: Layout): Layout | null {
+  const isTerminal = (panel?: Panel) => panel?.contentComponent === "terminal";
+  const live = Object.values(current.panels).filter(isTerminal);
+  const known = new Set(leaves(saved.grid.root).flatMap((leaf) => leaf.data.views));
+  const added = live.filter((panel) => !known.has(panel.id));
+  const home = leaves(saved.grid.root).find((leaf) => leaf.data.views.some((id) => isTerminal(saved.panels[id])))
+    ?? leaves(saved.grid.root).find((leaf) => !leaf.data.views.some((id) => id === "files" || id === "tasks"))
+    ?? leaves(saved.grid.root)[0];
+  const panels: Record<string, Panel> = {};
+
+  const keep = (node: Node): Node | null => {
+    if (node.type === "branch") {
+      const data = node.data.map(keep).filter((child) => child !== null);
+      return data.length ? { ...node, data } : null;
+    }
+    const kept = node.data.views.filter((id) => !isTerminal(saved.panels[id]) || live.some((p) => p.id === id));
+    const views = node === home ? [...kept, ...added.map((p) => p.id)] : kept;
+    if (!views.length) return null;
+    for (const id of views) panels[id] = saved.panels[id] ?? current.panels[id];
+    const front = node.data.activeView;
+    return { ...node, data: { ...node.data, views, activeView: front && views.includes(front) ? front : views[0] } };
+  };
+
+  const root = keep(saved.grid.root);
+  if (!root) return null;
+  const active = leaves(root).find((leaf) => leaf.data.id === saved.activeGroup) ?? leaves(root)[0];
+  return { grid: { ...saved.grid, root }, panels, activeGroup: active.data.id };
+}

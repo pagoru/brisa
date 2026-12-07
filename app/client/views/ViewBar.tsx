@@ -5,23 +5,21 @@ import { useState, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { ContextMenu, type MenuAt } from "../git/popups";
 import { viewIcons } from "../icons";
-import { applyGrid, toGrid, type Layout } from "./layout";
-import { changeGlobal, useGlobalViews, type View } from "./store";
+import { applyGrid, restore, toGrid, type Layout } from "./layout";
+import { dropGlobal, putGlobal, useGlobalViews, type ProjectViews, type View } from "./store";
 import "./views.css";
 
 type Props = {
   dock: RefObject<DockviewApi | null>;
-  /** The views of this project, and the one shown last. */
-  own: View[];
-  current: string;
-  onChange: (own: View[], current: string) => void;
-  onError: (error: string) => void;
+  value: ProjectViews;
+  onChange: (next: ProjectViews) => void;
 };
 
 type Draft = { view?: View; name: string; icon: string; global: boolean };
 
-export function ViewBar({ dock, own, current, onChange, onError }: Props) {
-  const global = useGlobalViews(onError);
+export function ViewBar({ dock, value, onChange }: Props) {
+  const { own, current, states } = value;
+  const global = useGlobalViews();
   const [draft, setDraft] = useState<Draft>();
   const [menu, setMenu] = useState<MenuAt>();
   const fail = (e: unknown) => message(String(e), { title: "Views", kind: "error" });
@@ -33,6 +31,15 @@ export function ViewBar({ dock, own, current, onChange, onError }: Props) {
     return api.toJSON() as unknown as Layout;
   };
 
+  /** How each view was left, once the live layout becomes the one of `id`. */
+  const leaving = (id: string) => {
+    const next = { ...states };
+    if (current && current !== id) next[current] = snapshot();
+    delete next[id];
+    return next;
+  };
+
+  /** Brings a view back as it was left here. Clicking the shown one resets it to what was saved. */
   const show = (view: View) => {
     const api = dock.current;
     if (!api) return;
@@ -40,35 +47,43 @@ export function ViewBar({ dock, own, current, onChange, onError }: Props) {
     const terminal = () => ({ id: `terminal-${crypto.randomUUID()}`, contentComponent: "terminal", title: "Terminal", params: {} });
     // `reuseExistingPanels` moves open cards instead of starting them again.
     const load = (layout: Layout) => api.fromJSON(layout as never, { reuseExistingPanels: true });
+    const left = view.id === current ? undefined : states[view.id];
+    const next = leaving(view.id);
     try {
-      load(applyGrid(view.grid, before, terminal));
-      onChange(own, view.id);
+      load((left && restore(left, before)) || applyGrid(view.grid, before, terminal));
+      onChange({ own, current: view.id, states: next });
     } catch (e) {
       load(before);
       void fail(`${view.name} could not be shown. ${e}`);
     }
   };
 
-  /** Puts `view` in its scope, taking it out of the other one. */
-  const store = async (view: View, toGlobal: boolean) => {
+  /** Puts `view` in its scope, taking it out of the other one. `adopt`: it is the layout on screen. */
+  const store = (view: View, toGlobal: boolean, adopt: boolean) => {
+    const drop = (list: View[]) => list.filter((v) => v.id !== view.id);
     const put = (list: View[]) =>
       list.some((v) => v.id === view.id) ? list.map((v) => (v.id === view.id ? view : v)) : [...list, view];
-    const drop = (list: View[]) => list.filter((v) => v.id !== view.id);
-    await changeGlobal(toGlobal ? put : drop);
-    onChange(toGlobal ? drop(own) : put(own), view.id);
+    if (toGlobal) putGlobal(view);
+    else if (global.some((v) => v.id === view.id)) dropGlobal(view.id);
+    onChange({
+      own: toGlobal ? drop(own) : put(own),
+      current: adopt ? view.id : current,
+      states: adopt ? leaving(view.id) : states,
+    });
   };
 
   const save = ({ view, name, icon, global }: Draft) => {
     setDraft(undefined);
     const grid = view?.grid ?? toGrid(snapshot());
-    store({ id: view?.id ?? crypto.randomUUID(), name: name.trim(), icon, grid }, global).catch(fail);
+    store({ id: view?.id ?? crypto.randomUUID(), name: name.trim(), icon, grid }, global, !view);
   };
 
   const remove = async (view: View) => {
     const sure = await ask(`Delete the view “${view.name}”? The open cards stay.`, { title: "Delete view", okLabel: "Delete" });
     if (!sure) return;
-    await changeGlobal((list) => list.filter((v) => v.id !== view.id));
-    onChange(own.filter((v) => v.id !== view.id), current === view.id ? "" : current);
+    if (global.some((v) => v.id === view.id)) dropGlobal(view.id);
+    const { [view.id]: _, ...rest } = states;
+    onChange({ own: own.filter((v) => v.id !== view.id), current: current === view.id ? "" : current, states: rest });
   };
 
   const openMenu = (e: React.MouseEvent, view: View, isGlobal: boolean) => {
@@ -77,7 +92,7 @@ export function ViewBar({ dock, own, current, onChange, onError }: Props) {
       x: e.clientX,
       y: e.clientY,
       items: [
-        { label: "Update to Current Layout", run: () => void store({ ...view, grid: toGrid(snapshot()) }, isGlobal).catch(fail) },
+        { label: "Update to Current Layout", run: () => store({ ...view, grid: toGrid(snapshot()) }, isGlobal, true) },
         { label: "Edit…", run: () => setDraft({ view, name: view.name, icon: view.icon, global: isGlobal }) },
         "separator",
         { label: "Delete…", run: () => void remove(view).catch(fail) },
