@@ -5,10 +5,9 @@ import { useEffect, useMemo, useState } from "react";
 import { useProject } from "../project";
 import { byFormat, bytes, count, type FileStat, type History } from "./data";
 import { Growth } from "./Growth";
-import { Replay } from "./Replay";
 import "./stats.css";
 
-type Page = "files" | "growth" | "replay";
+type Page = "files" | "growth";
 type Loaded<T> = { data?: T; error: string };
 
 /** Read when first needed and on Refresh: counting every file is too much to redo on each save. */
@@ -27,7 +26,8 @@ function useStats<T>(command: string, root: string, wanted: boolean, round: numb
 
 export function StatsCard({ api, params }: IDockviewPanelProps<{ page?: Page }>) {
   const { root, openFile, persist } = useProject();
-  const page = params.page ?? "files";
+  // A saved layout may still name a page that is gone.
+  const page = params.page === "growth" ? "growth" : "files";
   const [visible, setVisible] = useState(api.isVisible);
   useEffect(() => {
     const listener = api.onDidVisibilityChange((e) => setVisible(e.isVisible));
@@ -35,7 +35,7 @@ export function StatsCard({ api, params }: IDockviewPanelProps<{ page?: Page }>)
   }, [api]);
   const [round, setRound] = useState(0);
   const files = useStats<FileStat[]>("stats_files", root, visible && page === "files", round);
-  const history = useStats<History>("stats_history", root, visible && page !== "files", round);
+  const history = useStats<History>("stats_history", root, visible && page === "growth", round);
 
   const tab = (name: Page, label: string) => (
     <button
@@ -56,7 +56,6 @@ export function StatsCard({ api, params }: IDockviewPanelProps<{ page?: Page }>)
       <div className="stats-bar">
         {tab("files", "Files")}
         {tab("growth", "Growth")}
-        {tab("replay", "Replay")}
         <span className="stats-gap" />
         <button onClick={() => setRound(round + 1)}>Refresh</button>
       </div>
@@ -67,9 +66,7 @@ export function StatsCard({ api, params }: IDockviewPanelProps<{ page?: Page }>)
           ? wait(history, "Reading history…")
           : !history.data.commits.length
           ? <div className="center">No git history yet</div>
-          : page === "growth"
-          ? <Growth history={history.data} />
-          : <Replay history={history.data} visible={visible} />}
+          : <Growth history={history.data} />}
       </div>
     </div>
   );

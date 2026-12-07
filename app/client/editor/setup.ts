@@ -7,6 +7,7 @@ import { basicSetup } from "codemirror";
 import { backticks } from "./backticks";
 import { colorHighlight } from "./colors";
 import { findInFile } from "./find";
+import { jsColors } from "./jsColors";
 import { webstormKeymap } from "./keymap";
 import { localLinks } from "./links";
 import { isTypeScript, typeScript, type Location } from "./typescript";
@@ -69,6 +70,7 @@ export function createEditor(parent: HTMLElement, options: Options) {
         basicSetup,
         findInFile,
         darcula,
+        isTypeScript(options.path) ? jsColors : [],
         zoomGestures,
         localLinks(options.onLink),
         tooltips({ parent: popups }),

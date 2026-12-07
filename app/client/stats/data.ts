@@ -1,8 +1,8 @@
-/** Grouping by format, for the table, the growth chart and the replay. */
+/** Grouping by format, for the table and the growth chart. */
 
 export type FileStat = { path: string; size: number; lines: number | null };
 export type Change = [path: number, status: "A" | "M" | "D", lines: number];
-export type Commit = { time: number; author: string; subject: string; changes: Change[] };
+export type Commit = { time: number; changes: Change[] };
 export type History = { paths: string[]; commits: Commit[]; folded: number };
 
 /** `ts` for `a/b.ts`. Names like `Makefile` and `.gitignore` have none. */

@@ -1,6 +1,5 @@
 .stats,
-.stats-growth,
-.stats-replay {
+.stats-growth {
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -8,8 +7,7 @@
   background: var(--glass);
 }
 
-.stats-growth,
-.stats-replay {
+.stats-growth {
   background: none;
 }
 
@@ -22,12 +20,6 @@
 
 .stats-bar button.on {
   background: var(--raised);
-}
-
-.stats-bar input[type="range"] {
-  flex: 1;
-  min-width: 60px;
-  accent-color: var(--accent);
 }
 
 .stats-gap {
@@ -205,25 +197,4 @@
   font-style: normal;
   color: var(--text-dim);
   margin-left: 5px;
-}
-
-.stats-commit {
-  display: flex;
-  gap: 5px;
-  padding: 0 14px;
-  white-space: nowrap;
-  overflow: hidden;
-  font-size: 12px;
-}
-
-.stats-commit span {
-  margin-left: auto;
-  padding-left: 8px;
-  color: var(--text-dim);
-}
-
-.stats-replay canvas {
-  flex: 1;
-  min-height: 0;
-  width: 100%;
 }
