@@ -1,4 +1,4 @@
-import { applyGrid, keepPinned, restore, toGrid, type Layout, type Panel } from "./layout";
+import { applyGrid, arrange, restore, spaced, toGrid, type Layout, type Panel } from "./layout";
 
 const same = (a: unknown, b: unknown) => {
   if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${JSON.stringify(a)} != ${JSON.stringify(b)}`);
@@ -52,25 +52,40 @@ Deno.test("an open web preview stays, behind the main content", () => {
   same(views(restore(coding, now)!), [["files"], ["/p/a.ts", "/p/b.ts", "preview"]]);
 });
 
-Deno.test("a pinned card stays against its side, at its size", () => {
-  const pinned: Panel = { id: "t1", contentComponent: "terminal", params: { pinned: true } };
-  const sized = (size: number, group: ReturnType<typeof leaf>) => ({ ...group, size });
-  // The terminal is the right quarter of the window.
-  const now = layout([card("a", "editor"), pinned], sized(75, leaf("1", "a")), sized(25, leaf("2", "t1")));
-  const view = layout([card("files", "files"), card("a", "editor")], sized(20, leaf("1", "files")), sized(80, leaf("2", "a")));
-  const result = keepPinned(view, now);
-  same(views(result), [["files"], ["a"], ["t1"]]);
-  same((result.grid.root as { data: { size: number }[] }).data.map((l) => l.size), [15, 60, 25]);
-  // Against the bottom of a view laid out sideways: it wraps the whole view.
-  const below: Layout = { ...now, grid: { ...now.grid, orientation: "VERTICAL" } };
-  const wrapped = keepPinned(view, below).grid;
-  same(wrapped.orientation, "VERTICAL");
-  same((wrapped.root as { data: unknown[] }).data.length, 2);
+const sized = <T>(size: number, node: T) => ({ ...node, size });
+const sizes = (result: Layout) => (result.grid.root as { data: { size: number }[] }).data.map((n) => n.size);
+
+Deno.test("sizes get their share of the gaps before loading", () => {
+  const saved = layout([card("files", "files"), card("a", "editor")], sized(20, leaf("1", "files")), sized(74, leaf("2", "a")));
+  same(sizes(spaced(saved)), [23, 77]);
+  same(sizes(saved), [20, 74]);
 });
 
-Deno.test("a pinned file keeps the editor area of the view", () => {
-  const pinned: Panel = { id: "a", contentComponent: "editor", params: { pinned: true } };
-  const now = layout([pinned, card("git", "git")], leaf("1", "a"), leaf("2", "git"));
-  const view = layout([card("files", "files"), card("a", "editor")], leaf("1", "files"), leaf("2", "a"));
-  same(views(keepPinned(view, now)), [["a"], ["files"], ["empty"]]);
+Deno.test("a split left with one card is folded away", () => {
+  const column = { type: "branch" as const, size: 30, data: [sized(60, leaf("1", "t1")), sized(40, leaf("3", "tasks"))] };
+  const saved = layout([card("t1", "terminal"), card("tasks", "tasks"), card("a", "editor")], sized(70, leaf("2", "a")));
+  (saved.grid.root as { data: unknown[] }).data.unshift(column);
+  const closed = restore(saved, layout([card("a", "editor")], leaf("1", "a")))!;
+  same(views(closed), [["tasks"], ["a"]]);
+  same(sizes(closed), [30, 70]);
+});
+
+Deno.test("a pinned view comes back with its saved arrangement and the files left in it", () => {
+  const view = { grid: toGrid(coding), pinned: true };
+  // Left with the tree closed and the files in one group.
+  const left = layout([card("/p/c.ts", "editor"), card("t1", "terminal")], leaf("2", "/p/c.ts"), leaf("3", "t1"));
+  const now = layout([card("git", "git"), card("t1", "terminal")], leaf("1", "git"), leaf("2", "t1"));
+  same(views(arrange(view, left, now, terminal)), [["files"], ["/p/c.ts"], ["t1"]]);
+  same(views(arrange({ ...view, pinned: false }, left, now, terminal)), [["/p/c.ts"], ["t1"]]);
+});
+
+Deno.test("a file history stays open, with the files", () => {
+  const now = layout([card("history:/p/a.ts", "history")], leaf("9", "history:/p/a.ts"));
+  same(views(applyGrid(toGrid(coding), now, terminal)), [["files"], ["history:/p/a.ts"], ["new"]]);
+});
+
+Deno.test("files stay in their group when the view has it", () => {
+  const split = layout([card("a", "editor"), card("b", "editor")], leaf("1", "a"), leaf("2", "b"));
+  const now = layout([card("a", "editor"), card("b", "editor"), card("c", "editor")], leaf("1", "a", "c"), leaf("2", "b"));
+  same(views(applyGrid(toGrid(split), now, terminal)), [["a", "c"], ["b"]]);
 });

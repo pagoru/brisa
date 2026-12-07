@@ -18,6 +18,10 @@
   color: var(--text-strong);
 }
 
+.titlebar .views button.pin.pinned {
+  color: var(--accent);
+}
+
 .views button span {
   max-width: 110px;
   overflow: hidden;

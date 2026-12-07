@@ -472,13 +472,6 @@ button.primary {
   padding: 4px;
 }
 
-/* A card pinned across views. */
-.dv-tab [data-pinned]::before {
-  content: "📌";
-  font-size: 10px;
-  margin-right: 4px;
-}
-
 .dockview-theme-islands .dv-tab {
   border-radius: var(--radius);
 }
