@@ -12,7 +12,7 @@ Start here. Every doc in the project lives under `/docs` and is linked from an i
 | [editor.md](editor.md) | Color highlighting, completion and hover popups |
 | [preview.md](preview.md) | Web Preview card: design, devtools, dev server detection |
 | [views.md](views.md) | Saved card layouts, for one project or all |
-| [statistics.md](statistics.md) | Statistics card: lines by format, growth, history replay |
+| [statistics.md](statistics.md) | Statistics card: lines by format and growth |
 | [git.md](git.md) | The Git card: commit, log, branches, safety rules |
 | [git-history.md](git-history.md) | Fetch, pull, push, rebase, reset, conflicts |
 | [logo.md](logo.md) | The logo, its files and app icons |
