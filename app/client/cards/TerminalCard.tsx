@@ -2,6 +2,7 @@ import { FitAddon } from "@xterm/addon-fit";
 import { Terminal, type ITheme } from "@xterm/xterm";
 import type { IDockviewPanelProps } from "dockview-react";
 import { useEffect, useRef } from "react";
+import { watchJobs } from "../jobs";
 import { killPty, prepareToolchain, resizePty, spawnPty, writePty } from "../backend";
 import { linksIn, watchOutput } from "../preview/servers";
 import { takeCommand, useProject } from "../project";
@@ -44,6 +45,7 @@ export function TerminalCard({ api, params }: IDockviewPanelProps<{ cwd?: string
 
   useEffect(() => {
     const id = crypto.randomUUID();
+    const unwatch = watchJobs(id, root);
     const term = new Terminal({
       ...preferences(),
       macOptionIsMeta: false,
@@ -106,6 +108,7 @@ export function TerminalCard({ api, params }: IDockviewPanelProps<{ cwd?: string
 
     return () => {
       closed = true;
+      unwatch();
       unfollow();
       active.dispose();
       resize.disconnect();

@@ -7,6 +7,8 @@ import { gitBranches, readDir, updateReady, type Branches } from "./backend";
 import { Dropdown, type Item } from "./Dropdown";
 import { resetZoom, useZoom } from "./editor/zoom";
 import { fileIcon, folderIcon, icons, logo } from "./icons";
+import { useJobs } from "./jobs";
+import { runningTooltip } from "./runningTooltip";
 import { baseName, newTerminal, openEditor, shortPath, showFiles, showGit, showPreview, showSettings, showStats, showTasks } from "./project";
 import { resetLayout } from "./find/actions";
 import { checkout, checkoutOptions } from "./git/branchActions";
@@ -58,6 +60,8 @@ export function TitleBar({ root, shown, recent, dock, file, info, error, ...prop
   const fullscreen = useFullscreen();
   const zoom = useZoom();
   const updated = useUpdateReady();
+  const jobs = useJobs();
+  const elsewhere = props.openProjects.some((p) => p !== root && jobs.has(p));
   const branches = useBranches(root, open === "branch");
   const tasks = useTaskChoice(root);
   const [hasConfig, setHasConfig] = useState(false);
@@ -111,6 +115,9 @@ export function TitleBar({ root, shown, recent, dock, file, info, error, ...prop
   const openItem = (path: string): Item => ({
     label: baseName(path),
     hint: [isTemp(path) ? "temporary" : shortPath(path), path === root && "current"].filter(Boolean).join(", "),
+    // The slot is there when idle too, so that the names stay aligned.
+    icon: <span className="job-slot">{jobs.has(path) && <span className="spinner" />}</span>,
+    title: jobs.has(path) ? `Running:\n${jobs.get(path)!.join("\n")}` : undefined,
     actions: [
       {
         title: isTemp(path) ? "Close and delete this temporary project" : "Close project",
@@ -145,9 +152,15 @@ export function TitleBar({ root, shown, recent, dock, file, info, error, ...prop
   return (
     <header className={mac && !fullscreen ? "titlebar lights" : "titlebar"} data-tauri-drag-region="deep">
       {logo}
-      <Dropdown {...toggle("project")} title={isTemp(root) ? "Temporary project" : shortPath(root)} items={projectItems}>
+      <Dropdown
+        {...toggle("project")}
+        title={runningTooltip(isTemp(root) ? "Temporary project" : shortPath(root), root, props.openProjects, jobs)}
+        items={projectItems}
+      >
         <span className="badge">{initials(baseName(root))}</span>
         <strong className="label">{baseName(root)}</strong>
+        {jobs.has(root) && <span className="spinner" />}
+        {elsewhere && <span className="elsewhere" />}
         {icons.down}
       </Dropdown>
 
