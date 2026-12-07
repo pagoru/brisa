@@ -66,6 +66,7 @@ fn main() {
             files::read_file,
             files::read_bytes,
             files::write_file,
+            files::trash_path,
             files::load_workspace,
             files::save_workspace,
             files::watch,

@@ -83,6 +83,8 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
         const text = editor.text();
         if (text === saved) return;
         const disk = await readFile(path).catch(() => null);
+        // A deleted file comes back only when asked to with ⌘S, never by itself.
+        if (disk === null && !explicit) return;
         if (disk !== null && disk !== saved && disk !== text) {
           // Autosave stays quiet after a refused overwrite; ⌘S asks again.
           if (conflict && !explicit) return;

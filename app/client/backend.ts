@@ -35,6 +35,7 @@ export const gitStatus = (root: string) => invoke<GitStatus>("git_status", { roo
 export type Branches = { current: string; local: string[]; remote: string[] };
 export const gitBranches = (root: string) => invoke<Branches | null>("git_branches", { root });
 export const listFiles = (root: string) => invoke<string[]>("list_files", { root });
+export const trashPath = (root: string, path: string) => invoke<void>("trash_path", { root, path });
 export const readFile = (path: string) => invoke<string>("read_file", { path });
 export const readBytes = (path: string) => invoke<ArrayBuffer>("read_bytes", { path });
 export const writeFile = (path: string, content: string) => invoke<void>("write_file", { path, content });
