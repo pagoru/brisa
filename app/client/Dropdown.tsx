@@ -7,8 +7,6 @@ type Action = { title: string; label: string; run: () => void };
 export type Item =
   | {
     label: string;
-    /** Letters of the label to make bold: the ones that matched the query. */
-    marks?: number[];
     hint?: string;
     icon?: ReactNode;
     actions?: Action[];
@@ -25,11 +23,7 @@ type Props = {
   items: Item[];
   /** Shows a text field. */
   search?: string;
-  /** Replaces the default "label contains the query" filter. */
-  filter?: (query: string) => Item[];
-  empty?: string;
   align?: "right";
-  wide?: boolean;
   disabled?: boolean;
 };
 
@@ -51,19 +45,16 @@ export function Dropdown({ title, children, open, onToggle, align, ...menu }: Pr
   );
 }
 
-const marked = (label: string, marks: number[]) =>
-  [...label].map((letter, i) => (marks.includes(i) ? <b key={i}>{letter}</b> : letter));
+type MenuProps = Pick<Props, "items" | "search" | "align"> & { onClose: () => void };
 
-type MenuProps = Pick<Props, "items" | "search" | "filter" | "empty" | "align" | "wide"> & { onClose: () => void };
-
-function Menu({ items, search, filter, empty, align, wide, onClose }: MenuProps) {
+function Menu({ items, search, align, onClose }: MenuProps) {
   const [query, setQuery] = useState("");
   const [index, setIndex] = useState(0);
   const menu = useRef<HTMLDivElement>(null);
 
   const matches = (item: Item) =>
     typeof item === "object" && "run" in item && item.label.toLowerCase().includes(query.toLowerCase());
-  const shown = !query ? filter?.("") ?? items : filter?.(query) ?? items.filter(matches);
+  const shown = query ? items.filter(matches) : items;
   const choices = shown.filter((item) => typeof item === "object" && "run" in item);
   const active = choices[Math.min(index, choices.length - 1)];
 
@@ -102,7 +93,7 @@ function Menu({ items, search, filter, empty, align, wide, onClose }: MenuProps)
     <div
       ref={menu}
       tabIndex={-1}
-      className={["menu", align, wide && "wide"].filter(Boolean).join(" ")}
+      className={["menu", align].filter(Boolean).join(" ")}
       data-tauri-drag-region="false"
       onKeyDown={onKeyDown}
     >
@@ -131,7 +122,7 @@ function Menu({ items, search, filter, empty, align, wide, onClose }: MenuProps)
               onClick={() => choose(item)}
             >
               {item.icon}
-              <span>{item.marks ? marked(item.label, item.marks) : item.label}</span>
+              <span>{item.label}</span>
               {item.hint && <span className="hint">{item.hint}</span>}
               {item.actions?.map((action) => (
                 <button
@@ -149,7 +140,7 @@ function Menu({ items, search, filter, empty, align, wide, onClose }: MenuProps)
             </div>
           );
         })}
-        {choices.length === 0 && <div className="empty">{empty ?? "No matches"}</div>}
+        {choices.length === 0 && <div className="empty">No matches</div>}
       </div>
     </div>
   );

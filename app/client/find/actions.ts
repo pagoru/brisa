@@ -1,0 +1,89 @@
+/** What Search Everywhere's Actions can do: what the title bar menus and card shortcuts do. */
+import { ask, message } from "@tauri-apps/plugin-dialog";
+import type { DockviewApi } from "dockview-react";
+import { resetZoom, zoomIn, zoomOut } from "../editor/zoom";
+import { baseName, defaultLayout, newTerminal, openEditor, shortPath, showFiles, showGit, showHistory, showPreview, showSettings, showStats, showTasks } from "../project";
+import type { Recent } from "../recent";
+import { settingsFile } from "../settings/store";
+import { closeTabs } from "../tabs";
+import type { Task } from "../tasks";
+import { isTemp } from "../temp";
+import type { Action } from "./everywhere";
+
+export async function resetLayout(dock: DockviewApi) {
+  const sure = await ask("Reset the cards? Open files close and running terminals stop.", { kind: "warning" });
+  if (!sure) return;
+  dock.clear();
+  defaultLayout(dock);
+}
+
+type Context = {
+  root: string;
+  dock: DockviewApi;
+  /** Path of the editor in front, or empty. */
+  file: string;
+  hasConfig: boolean;
+  tasks: { dir: string; tasks: Task[] }[];
+  openProjects: string[];
+  recent: Recent[];
+  onSwitchProject: (root: string) => void;
+  onOpenProject: () => void;
+  onNewTemp: () => void;
+  onSaveAs?: () => void;
+  onFindInFiles: () => void;
+};
+
+export function actionList(c: Context): Action[] {
+  const { dock, root } = c;
+  const close = (which: "this" | "others" | "all") => () => {
+    if (dock.activePanel) closeTabs(dock.activePanel, which);
+  };
+  const projects = [...c.openProjects, ...c.recent.filter((p) => !p.missing).map((p) => p.path)];
+  return [
+    { label: "Find in Files", keys: "⇧⌘F", run: c.onFindInFiles },
+    { label: "New Terminal", keys: "⌥F12", run: () => newTerminal(dock) },
+    { label: "Show Project", keys: "⌘1", run: () => showFiles(dock) },
+    { label: "Show Tasks", keys: "⌘2", run: () => showTasks(dock) },
+    { label: "Show Git", keys: "⌘9", run: () => showGit(dock) },
+    { label: "Commit…", keys: "⌘K", run: () => showGit(dock, "changes", true) },
+    { label: "Branches and Log", run: () => showGit(dock, "log") },
+    ...(c.file ? [{ label: `Git History: ${baseName(c.file)}`, run: () => showHistory(dock, c.file) }] : []),
+    { label: "Show Web Preview", run: () => showPreview(dock) },
+    { label: "Show Statistics", run: () => showStats(dock) },
+    { label: "Settings", keys: "⌘,", run: () => showSettings(dock) },
+    {
+      label: "Open settings.json",
+      run: () => void settingsFile().then((path) => openEditor(dock, path), (e) => message(String(e), { kind: "error" })),
+    },
+    ...(c.hasConfig ? [{ label: "Edit brisa.json", run: () => openEditor(dock, `${root}/brisa.json`) }] : []),
+    ...c.tasks.flatMap(({ dir, tasks }) =>
+      tasks.map((task) => ({
+        label: `Run ${task.name}${dir === root ? "" : ` (${dir.slice(root.length + 1)})`}`,
+        run: () => newTerminal(dock, task),
+      })),
+    ),
+    { label: "Close Tab", keys: "⌘W", run: close("this") },
+    { label: "Close Other Tabs", keys: "⌥⌘W", run: close("others") },
+    { label: "Close All Tabs", keys: "⇧⌘W", run: close("all") },
+    {
+      label: "Maximize or Restore Card",
+      keys: "⇧⌘F12",
+      run: () => {
+        if (dock.hasMaximizedGroup()) dock.exitMaximizedGroup();
+        else if (dock.activePanel) dock.maximizeGroup(dock.activePanel);
+      },
+    },
+    { label: "Bigger Editor Text", keys: "⌘+", run: zoomIn },
+    { label: "Smaller Editor Text", keys: "⌘-", run: zoomOut },
+    { label: "Normal Editor Text", keys: "⌘0", run: resetZoom },
+    { label: "Reset Card Layout…", run: () => void resetLayout(dock) },
+    { label: "Open Folder…", keys: "⌘O", run: c.onOpenProject },
+    { label: "New Temp Project", keys: "⇧⌘N", run: c.onNewTemp },
+    ...(c.onSaveAs ? [{ label: "Save as Project…", run: c.onSaveAs }] : []),
+    ...projects.filter((p) => p !== root).map((path) => ({
+      label: `Switch to ${baseName(path)}${isTemp(path) ? " (temporary)" : ""}`,
+      keys: isTemp(path) ? undefined : shortPath(path),
+      run: () => c.onSwitchProject(path),
+    })),
+  ];
+}

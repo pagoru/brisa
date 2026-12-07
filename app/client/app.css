@@ -358,10 +358,6 @@ button.primary {
   right: 0;
 }
 
-.menu.wide {
-  width: 520px;
-}
-
 .menu input {
   background: var(--island);
   border: 1px solid var(--hover);

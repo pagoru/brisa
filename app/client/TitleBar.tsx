@@ -1,16 +1,16 @@
 /** The window's header, in place of the system title bar. Everything not clickable drags the window. */
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { ask, message } from "@tauri-apps/plugin-dialog";
+import { message } from "@tauri-apps/plugin-dialog";
 import type { DockviewApi } from "dockview-react";
 import { useEffect, useState, type ReactNode, type RefObject } from "react";
-import { gitBranches, listFiles, readDir, updateReady, type Branches } from "./backend";
+import { gitBranches, readDir, updateReady, type Branches } from "./backend";
 import { Dropdown, type Item } from "./Dropdown";
 import { resetZoom, useZoom } from "./editor/zoom";
 import { fileIcon, folderIcon, icons, logo } from "./icons";
-import { baseName, defaultLayout, newTerminal, openEditor, shortPath, showFiles, showGit, showPreview, showSettings, showStats, showTasks, type Position } from "./project";
+import { baseName, newTerminal, openEditor, shortPath, showFiles, showGit, showPreview, showSettings, showStats, showTasks } from "./project";
+import { resetLayout } from "./find/actions";
 import { checkout, checkoutOptions } from "./git/branchActions";
 import { forget, togglePin, type Recent } from "./recent";
-import { searchFiles } from "./search";
 import { settingsFile, useSettings } from "./settings/store";
 import { useSync } from "./sync/store";
 import { useTasks, type Task } from "./tasks";
@@ -31,6 +31,9 @@ type Props = {
   /** Set for a temporary project. */
   onSaveAs?: () => void;
   dock: RefObject<DockviewApi | null>;
+  /** True while Search Everywhere is open. */
+  searching: boolean;
+  onSearch: () => void;
   /** The saved views switcher. */
   views: ReactNode;
   /** Path of the editor in front, or empty. */
@@ -41,13 +44,13 @@ type Props = {
   onDismissError: () => void;
 };
 
-type Name = "project" | "branch" | "task" | "add" | "search" | "settings";
+type Name = "project" | "branch" | "task" | "add" | "settings";
 
 export function TitleBar({ root, shown, recent, dock, file, info, error, ...props }: Props) {
   const [open, setOpen] = useState<Name>();
   useEffect(() => {
-    if (!shown) setOpen(undefined);
-  }, [shown]);
+    if (!shown || props.searching) setOpen(undefined);
+  }, [shown, props.searching]);
   const toggle = (name: Name) => ({
     open: open === name,
     onToggle: (show: boolean) => setOpen((current) => (show ? name : current === name ? undefined : current)),
@@ -57,7 +60,6 @@ export function TitleBar({ root, shown, recent, dock, file, info, error, ...prop
   const updated = useUpdateReady();
   const branches = useBranches(root, open === "branch");
   const tasks = useTaskChoice(root);
-  const files = useFileList(root, open === "search");
   const [hasConfig, setHasConfig] = useState(false);
 
   useEffect(() => {
@@ -72,13 +74,12 @@ export function TitleBar({ root, shown, recent, dock, file, info, error, ...prop
   const run = () => {
     if (tasks.selected && dock.current) newTerminal(dock.current, tasks.selected);
   };
-  const openFile = (path: string, goto?: Position) => dock.current && openEditor(dock.current, path, goto);
+  const openFile = (path: string) => dock.current && openEditor(dock.current, path);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (!shown) return;
-      if (e.metaKey && e.shiftKey && e.code === "KeyO") setOpen("search");
-      else if (e.shiftKey && e.code === "F10") run();
+      if (e.shiftKey && e.code === "F10") run();
       else return;
       e.preventDefault();
       e.stopPropagation();
@@ -140,13 +141,6 @@ export function TitleBar({ root, shown, recent, dock, file, info, error, ...prop
       })),
     ),
   ];
-
-  const resetLayout = async () => {
-    const sure = await ask("Reset the cards? Open files close and running terminals stop.", { kind: "warning" });
-    if (!sure || !dock.current) return;
-    dock.current.clear();
-    defaultLayout(dock.current);
-  };
 
   return (
     <header className={mac && !fullscreen ? "titlebar lights" : "titlebar"} data-tauri-drag-region="deep">
@@ -243,25 +237,9 @@ export function TitleBar({ root, shown, recent, dock, file, info, error, ...prop
       >
         {icons.plus}
       </Dropdown>
-      <Dropdown
-        {...toggle("search")}
-        title="Go to file (⇧⌘O)"
-        align="right"
-        wide
-        search="Go to file"
-        empty={files ? "No matches" : "Loading…"}
-        items={[]}
-        filter={(query) =>
-          searchFiles(files ?? [], query).map(({ path, marks, line, column }) => ({
-            label: baseName(path),
-            marks,
-            hint: path.slice(0, -baseName(path).length - 1),
-            icon: fileIcon(baseName(path)),
-            run: () => openFile(`${root}/${path}`, line === undefined ? undefined : { line, column }),
-          }))}
-      >
+      <button title="Search everywhere (⇧⇧)" onClick={props.onSearch}>
         {icons.search}
-      </Dropdown>
+      </button>
       <Dropdown
         {...toggle("settings")}
         title={
@@ -281,7 +259,7 @@ export function TitleBar({ root, shown, recent, dock, file, info, error, ...prop
           },
           "separator" as const,
           ...(hasConfig ? [{ label: "Edit brisa.json", run: () => openFile(`${root}/brisa.json`) }] : []),
-          { label: "Reset Card Layout…", run: resetLayout },
+          { label: "Reset Card Layout…", run: () => dock.current && void resetLayout(dock.current) },
         ]}
       >
         {icons.settings}
@@ -364,13 +342,4 @@ function useTaskChoice(root: string) {
     setChosen(id(task));
   };
   return { groups, selected, select };
-}
-
-/** Read again each time the search opens. */
-function useFileList(root: string, searching: boolean) {
-  const [files, setFiles] = useState<string[]>();
-  useEffect(() => {
-    if (searching) listFiles(root).then(setFiles, () => setFiles([]));
-  }, [root, searching]);
-  return files;
 }

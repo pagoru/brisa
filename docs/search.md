@@ -1,6 +1,22 @@
 # Search
 
-Three searches, with WebStorm's keys. All leave `.idea` out; the project-wide ones also leave out what a `.gitignore` ignores, with or without git.
+WebStorm's searches and keys. All leave `.idea` out; the project-wide ones also leave out what a `.gitignore` ignores, with or without git.
+
+## Everywhere (double Shift)
+
+One popup for file names, actions and text. Tap Shift twice, or use the magnifier in the title bar. Tab and Shift+Tab move between its tabs, Up and Down choose, Enter opens, Esc closes.
+
+| Tab | Finds | Opens on it |
+| --- | --- | --- |
+| All | A few of each, files first | Double Shift |
+| Files | File names | Cmd+Shift+O |
+| Actions | Menu and card commands, tasks, projects | Cmd+Shift+A |
+| Text | Text in files, ignoring case | |
+
+- File names are fuzzy: `EC` or `edcard` find `EditorCard.tsx`. Folders work (`sync/store`), and `name:12` or `name:12:5` opens at that line and column.
+- With nothing typed, All and Files list the open files.
+- All searches text from three letters, Text from two.
+- Only two taps of Shift alone count: another key, a click or the wheel cancels, so typing capitals never opens it. It does not work while the page inside the Web Preview has the focus.
 
 ## In the file (Cmd+F, Cmd+R)
 
@@ -21,10 +37,6 @@ A popup with matches grouped by file. Up and Down choose, Enter or a click opens
 - Shows the first 1000 matches, from at most 20,000 files.
 - A match cannot span lines. There is no project-wide replace or file mask yet.
 
-## File names (Cmd+Shift+O)
-
-Fuzzy: `EC` or `edcard` find `EditorCard.tsx`. Folders work (`sync/store`), and `name:12` or `name:12:5` opens at that line and column.
-
 ## Options
 
 | Button | Keys | Meaning |
@@ -37,4 +49,4 @@ In a search field, Option+Cmd+W toggles this instead of closing tabs. Regular ex
 
 ## Code
 
-`app/client/editor/find.ts` (file bar), `app/client/find/` (popup and options), `app/client/search.ts` (name ranking), `app/core/src/search.rs`.
+`app/client/editor/find.ts` (file bar), `app/client/find/` (popups, options, double Shift), `app/client/search.ts` (name ranking), `app/core/src/search.rs`.
