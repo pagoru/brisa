@@ -50,6 +50,30 @@ pub async fn write_file(path: String, content: String) -> Result<()> {
     fs::write(path, content).map_err(err)
 }
 
+/// Only something inside the project, never the project itself.
+fn inside(root: &str, path: &str) -> bool {
+    use std::path::Component::ParentDir;
+    let (root, path) = (Path::new(root), Path::new(path));
+    path != root && path.starts_with(root) && !path.components().any(|c| c == ParentDir)
+}
+
+/// Moves a file, or a folder with everything in it, to the system's Trash.
+#[tauri::command]
+pub async fn trash_path(root: String, path: String) -> Result<()> {
+    if !inside(&root, &path) {
+        return Err(format!("{path} is not inside the project"));
+    }
+    #[allow(unused_mut)]
+    let mut context = trash::TrashContext::default();
+    // The default asks Finder to do it, which needs a permission to control Finder.
+    #[cfg(target_os = "macos")]
+    {
+        use trash::macos::{DeleteMethod, TrashContextExtMacos};
+        context.set_delete_method(DeleteMethod::NsFileManager);
+    }
+    context.delete(path).map_err(err)
+}
+
 const LIST_LIMIT: usize = 20_000;
 
 /// Every file of the project, relative to it, for the file search.
@@ -161,4 +185,15 @@ pub fn watch(root: String, app: AppHandle, state: State<Watcher>) -> Result<()> 
 #[tauri::command]
 pub fn unwatch(root: String, state: State<Watcher>) {
     state.0.lock().unwrap().remove(&root);
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn only_deletes_inside_the_project() {
+        assert!(super::inside("/a/p", "/a/p/src/x.ts"));
+        for path in ["/a/p", "/a/p/", "/a", "/a/px/y", "/a/p/../other"] {
+            assert!(!super::inside("/a/p", path), "{path}");
+        }
+    }
 }

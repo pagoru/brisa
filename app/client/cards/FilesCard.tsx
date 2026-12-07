@@ -1,5 +1,8 @@
+import { ask, message } from "@tauri-apps/plugin-dialog";
+import type { IDockviewPanelProps } from "dockview-react";
 import { useEffect, useState } from "react";
-import { gitStatus, readDir, type Entry, type GitStatus } from "../backend";
+import { gitStatus, readDir, trashPath, type Entry, type GitStatus } from "../backend";
+import { ContextMenu, type MenuAt } from "../git/popups";
 import { chevron, fileIcon, folderIcon } from "../icons";
 import { baseName, shortPath, useProject } from "../project";
 import { setting, useSettings } from "../settings/store";
@@ -7,8 +10,9 @@ import { setting, useSettings } from "../settings/store";
 /** Folders that hold installed or generated files, shown apart when git ignores them. */
 const GENERATED = ["node_modules", "dist", "build", "out", "target", "coverage", "vendor", ".next", ".cache"];
 
-export function FilesCard() {
+export function FilesCard({ containerApi }: IDockviewPanelProps) {
   const { root } = useProject();
+  const [menu, setMenu] = useState<MenuAt>();
   const [selected, setSelected] = useState("");
   const [version, setVersion] = useState(0);
   // Not drawn until known, so ignored files never flash by.
@@ -23,6 +27,33 @@ export function FilesCard() {
   useEffect(() => {
     gitStatus(root).then((found) => setStatus(found ?? {}), () => setStatus({}));
   }, [root, version]);
+
+  const remove = async ({ name, path, dir }: Entry) => {
+    const sure = await ask(
+      dir ? `Move the folder ${name} and everything in it to the Trash?` : `Move ${name} to the Trash?`,
+      { title: "Delete", kind: "warning", okLabel: "Move to Trash" },
+    );
+    if (!sure) return;
+    try {
+      await trashPath(root, path);
+    } catch (e) {
+      await message(String(e), { title: `Could not delete ${name}`, kind: "error" });
+      return;
+    }
+    // Its editors close with it.
+    for (const panel of [...containerApi.panels]) {
+      const open: string | undefined = panel.params?.path;
+      if (open !== path && !open?.startsWith(`${path}/`)) continue;
+      localStorage.removeItem(`brisa.draft:${open}`);
+      panel.api.close();
+    }
+    window.dispatchEvent(new CustomEvent("brisa:fs", { detail: root }));
+  };
+
+  const openMenu = (entry: Entry, x: number, y: number) => {
+    setSelected(entry.path);
+    setMenu({ x, y, items: [{ label: "Move to Trash…", run: () => void remove(entry) }] });
+  };
 
   return (
     <div className="tree">
@@ -39,7 +70,9 @@ export function FilesCard() {
         ignored={false}
         selected={selected}
         onSelect={setSelected}
+        onMenu={openMenu}
       />}
+      {menu && <ContextMenu at={menu} onClose={() => setMenu(undefined)} />}
     </div>
   );
 }
@@ -53,6 +86,7 @@ type Props = {
   ignored: boolean;
   selected: string;
   onSelect: (path: string) => void;
+  onMenu: (entry: Entry, x: number, y: number) => void;
 };
 
 function Folder(props: Props) {
@@ -93,6 +127,10 @@ function Node({ entry, ...props }: Props & { entry: Entry }) {
         style={{ paddingLeft: 4 + props.depth * 14 }}
         onClick={click}
         onDoubleClick={() => !entry.dir && openFile(entry.path)}
+        onContextMenu={(e) => {
+          e.preventDefault();
+          props.onMenu(entry, e.clientX, e.clientY);
+        }}
       >
         <span className="chevron">{entry.dir && chevron(open)}</span>
         {entry.dir ? folderIcon(excluded) : fileIcon(entry.name)}
