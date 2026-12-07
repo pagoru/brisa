@@ -1,9 +1,10 @@
 /** Editor side of the TypeScript service: errors, hover, completion and go to definition. */
-import { autocompletion, type CompletionContext } from "@codemirror/autocomplete";
+import type { CompletionContext } from "@codemirror/autocomplete";
 import { linter, type Diagnostic } from "@codemirror/lint";
 import { StateEffect } from "@codemirror/state";
 import { EditorView, hoverTooltip, keymap, ViewPlugin } from "@codemirror/view";
 import { sendTypes, startTypes, stopTypes } from "../backend";
+import { completion, type Option } from "./completion";
 import { renderInfo, type Info } from "./hover";
 
 export type Location = { path: string; line: number; column: number };
@@ -95,11 +96,25 @@ export function typeScript({ root, path, onNavigate, onEnvironment }: Options) {
     const afterDot = context.matchBefore(/\.[\w$]*/);
     if (!context.explicit && !afterDot && word.from === word.to) return null;
     const content = context.state.doc.toString();
-    const entries = await call<{ label: string; kind: string }[] | null>(root, "complete", { path, content, offset: context.pos });
+    type Entry = { label: string; kind: string; params?: string; type?: string };
+    const entries = await call<Entry[] | null>(root, "complete", { path, content, offset: context.pos });
     if (!entries) return null;
+    /** The docs of the selected row, fetched when it is selected. */
+    const docs = async (name: string) => {
+      const found = await call<Info | null>(root, "completionDetails", { path, content, offset: context.pos, name });
+      return found && renderInfo(found);
+    };
     return {
       from: word.from,
-      options: entries.map((e) => ({ label: e.label, type: e.kind === "const" || e.kind === "let" ? "variable" : e.kind })),
+      options: entries.map((e, i): Option => ({
+        label: e.label,
+        kind: e.kind,
+        detail: e.params,
+        returns: e.type,
+        // Keeps TypeScript's order among equally good matches.
+        boost: -i / 1000,
+        info: e.kind === "keyword" ? undefined : () => docs(e.label),
+      })),
     };
   };
 
@@ -117,7 +132,7 @@ export function typeScript({ root, path, onNavigate, onEnvironment }: Options) {
   return [
     diagnostics,
     refresh,
-    autocompletion({ override: [complete] }),
+    completion(complete),
     hover,
     keymap.of([{ key: "Mod-b", run: (view) => definition(view, view.state.selection.main.head) }]),
     EditorView.domEventHandlers({

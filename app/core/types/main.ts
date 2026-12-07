@@ -203,9 +203,31 @@ function hover(service: ts.LanguageService, path: string, offset: number) {
   };
 }
 
-type Request = { id: number; method: string; path: string; content?: string; offset?: number };
+/** The parameter names and the type of a completion, short enough for its row. */
+function summary(service: ts.LanguageService, path: string, offset: number, name: string) {
+  const details = service.getCompletionEntryDetails(path, offset, name, {}, undefined, {}, undefined);
+  const parts = details?.displayParts ?? [];
+  const text = ts.displayPartsToString(parts).replace(/^\([\w ]+\) /, "").replace(/\s+/g, " ");
+  const call = parts.some((p) => p.kind === "punctuation" && p.text === "(")
+    && /\((.*)\)(?:: | => )([^)]*)$/.exec(text);
+  // Only its own parameters, not those of a callback among them.
+  let depth = 0;
+  const names = parts.flatMap((p) => {
+    if (p.text === "(") depth++;
+    if (p.text === ")") depth--;
+    return depth === 1 && p.kind === "parameterName" ? [p.text] : [];
+  });
+  const params = call ? `(${names.join(", ")})` : "";
+  const type = call ? call[2] : /^[^:=]+(?:: | = )(.*)$/.exec(text)?.[1] ?? "";
+  return { params, type: type.length > 40 ? `${type.slice(0, 39)}…` : type };
+}
 
-function handle({ method, path, content, offset = 0 }: Request): unknown {
+/** Rows that get their type, the ones in sight first. The rest show a name only. */
+const DETAILED = 40;
+
+type Request = { id: number; method: string; path: string; content?: string; offset?: number; name?: string };
+
+function handle({ method, path, content, offset = 0, name = "" }: Request): unknown {
   if (method === "refresh") {
     project = scan();
     // Language services follow file changes themselves; rebuild them only when the setup changed.
@@ -244,11 +266,35 @@ function handle({ method, path, content, offset = 0 }: Request): unknown {
   if (method === "complete") {
     const list = service.getCompletionsAtPosition(path, offset, {});
     const typed = /[\w$]*$/.exec((overlays.get(path)?.text ?? "").slice(0, offset))![0].toLowerCase();
+    // The first letter, then the others in order, so `gEBI` finds getElementById.
+    const matches = (word: string) => {
+      if (typed && word[0] !== typed[0]) return false;
+      let at = 0;
+      return [...typed].every((letter) => (at = word.indexOf(letter, at) + 1) > 0);
+    };
+    const starts = (e: ts.CompletionEntry) => (e.name.toLowerCase().startsWith(typed) ? 0 : 1);
     return list?.entries
-      .filter((e) => e.name.toLowerCase().startsWith(typed))
-      .sort((a, b) => a.sortText.localeCompare(b.sortText))
+      .filter((e) => matches(e.name.toLowerCase()))
+      .sort((a, b) => starts(a) - starts(b) || a.sortText.localeCompare(b.sortText) || a.name.localeCompare(b.name))
       .slice(0, 200)
-      .map((e) => ({ label: e.name, kind: e.kind }));
+      .map((e, i) => ({
+        label: e.name,
+        kind: e.kind,
+        ...(i < DETAILED && e.kind !== "keyword" ? summary(service, path, offset, e.name) : {}),
+      }));
+  }
+  if (method === "completionDetails") {
+    const details = service.getCompletionEntryDetails(path, offset, name, {}, undefined, {}, undefined);
+    if (!details) return null;
+    const code = ts.displayPartsToString(details.displayParts);
+    return {
+      from: offset,
+      to: offset,
+      code,
+      parts: colored(details.displayParts, code),
+      docs: ts.displayPartsToString(details.documentation),
+      tags: details.tags?.map((tag) => ({ name: tag.name, text: ts.displayPartsToString(tag.text) })),
+    };
   }
   if (method === "definition") {
     const target = service.getDefinitionAtPosition(path, offset)?.[0];
