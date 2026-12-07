@@ -9,10 +9,23 @@ fn args(list: &[&str]) -> Vec<String> {
     list.iter().map(|s| s.to_string()).collect()
 }
 
-/// Fetches every remote and forgets branches deleted there. Local branches stay.
+/// Fetches every remote and forgets branches deleted there. Local branches stay. In the
+/// `background` nothing may open a window to ask for a password.
 #[tauri::command]
-pub async fn git_fetch(root: String) -> Result<(), String> {
-    run::write(root, args(&["fetch", "--all", "--prune"])).await
+pub async fn git_fetch(root: String, background: bool) -> Result<(), String> {
+    blocking(move || {
+        let quiet: &[(&str, &str)] = if background {
+            &[
+                ("SSH_ASKPASS_REQUIRE", "never"),
+                ("GIT_ASKPASS", "true"),
+                ("GCM_INTERACTIVE", "never"),
+            ]
+        } else {
+            &[]
+        };
+        run::full(&root, &["fetch", "--all", "--prune"], quiet).map(|_| ())
+    })
+    .await
 }
 
 #[tauri::command]

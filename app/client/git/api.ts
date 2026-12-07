@@ -66,8 +66,9 @@ export const lastCommit = (root: string) => invoke<{ message: string; pushed: bo
 export const createBranch = (root: string, branch: string, start: string, checkout: boolean) =>
   invoke<void>("git_create_branch", { root, branch, start, checkout });
 /** Switches and fast-forwards. Resolves to why the branch could not be updated, if so. */
-export const checkout = (root: string, remote: string | null, branch: string) =>
-  invoke<string | null>("git_checkout", { root, remote, branch });
+export type CheckoutMode = "keep" | "stash" | "discard" | "force";
+export const checkout = (root: string, remote: string | null, branch: string, mode: CheckoutMode) =>
+  invoke<string | null>("git_checkout", { root, remote, branch, mode });
 export const renameBranch = (root: string, branch: string, to: string) =>
   invoke<void>("git_rename_branch", { root, branch, to });
 export const uniqueCommits = (root: string, branch: string) => invoke<number>("git_unique_commits", { root, branch });
@@ -95,7 +96,7 @@ export const rebase = (root: string, base: string | null, head: string, steps: S
 export const step = (root: string, how: "continue" | "skip" | "abort") => invoke<Outcome>("git_step", { root, how });
 export const resolve = (root: string, path: string, side: "ours" | "theirs" | "edited") =>
   invoke<void>("git_resolve", { root, path, side });
-export const fetch = (root: string) => invoke<void>("git_fetch", { root });
+export const fetch = (root: string, background = false) => invoke<void>("git_fetch", { root, background });
 export const pull = (root: string, rebase: boolean) => invoke<Outcome>("git_pull", { root, rebase });
 export const pushPlan = (root: string) => invoke<Push>("git_push_plan", { root });
 export const push = (root: string, remote: string, branch: string, force: boolean) =>

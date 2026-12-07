@@ -5,12 +5,49 @@ import type { MenuItem, Question } from "./popups";
 import type { RebaseTarget } from "./RebaseDialog";
 import { attempt, operate } from "./repo";
 
-export async function checkout(root: string, branch: Pick<git.Ref, "remote" | "name">) {
+type Branch = Pick<git.Ref, "remote" | "name">;
+
+/** When uncommitted work is in the way, offers to stash it or to throw it away. */
+export async function checkout(root: string, branch: Branch, mode: git.CheckoutMode = "keep") {
   let note: string | null = null;
+  let blocked = "";
   await attempt(root, `Could not switch to ${branch.name}`, async () => {
-    note = await git.checkout(root, branch.remote, branch.name);
+    try {
+      note = await git.checkout(root, branch.remote, branch.name, mode);
+    } catch (e) {
+      if (mode !== "keep" || !String(e).includes("would be overwritten")) throw e;
+      blocked = String(e);
+    }
   });
+  if (blocked) await checkoutOptions(root, branch, blocked);
   if (note) await message(note, { title: "Checkout", kind: "warning" });
+}
+
+/** `why` is git's refusal, when there was one. */
+export async function checkoutOptions(root: string, branch: Branch, why = "") {
+  const untracked = why.includes("untracked");
+  const stash = "Stash and Checkout";
+  const lose = untracked ? "Force Checkout" : "Discard Changes";
+  const explain = untracked
+    ? `${stash} sets your changes aside; ⋯ in the Git card brings them back. ${lose} overwrites those files and cannot be undone.`
+    : `${stash} sets your changes aside; ⋯ in the Git card brings them back. ${lose} loses your edits to tracked files and cannot be undone.`;
+  const picked = await message([why, explain].filter(Boolean).join("\n\n"), {
+    title: `Checkout ${branch.name}`,
+    kind: "warning",
+    buttons: { yes: stash, no: lose, cancel: "Cancel" },
+  });
+  if (picked === stash) await checkout(root, branch, "stash");
+  else if (picked === lose) await checkout(root, branch, untracked ? "force" : "discard");
+}
+
+async function destructive(root: string, branch: Branch, mode: "discard" | "force") {
+  const sure = await ask(
+    mode === "force"
+      ? `Switch to ${branch.name}, losing your uncommitted edits and overwriting any new file that is in the way? This cannot be undone.`
+      : `Switch to ${branch.name} and lose your uncommitted edits to tracked files? New files stay. This cannot be undone.`,
+    { title: "Checkout", kind: "warning", okLabel: mode === "force" ? "Force Checkout" : "Discard and Checkout" },
+  );
+  if (sure) await checkout(root, branch, mode);
 }
 
 /** `start` is a full ref or a commit hash; `from` is how it reads. */
@@ -61,6 +98,21 @@ export function branchMenu(
   const elsewhere = branch.worktree !== null;
   return [
     { label: "Checkout", disabled: branch.current || elsewhere, run: () => void checkout(root, branch) },
+    {
+      label: "Stash and Checkout",
+      disabled: branch.current || elsewhere,
+      run: () => void checkout(root, branch, "stash"),
+    },
+    {
+      label: "Discard Changes and Checkout…",
+      disabled: branch.current || elsewhere,
+      run: () => void destructive(root, branch, "discard"),
+    },
+    {
+      label: "Force Checkout…",
+      disabled: branch.current || elsewhere,
+      run: () => void destructive(root, branch, "force"),
+    },
     { label: `New Branch from ${shown}…`, run: () => prompt(newBranch(root, branch.full, shown)) },
     "separator",
     {

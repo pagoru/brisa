@@ -8,7 +8,7 @@ import { Dropdown, type Item } from "./Dropdown";
 import { resetZoom, useZoom } from "./editor/zoom";
 import { fileIcon, folderIcon, icons, logo } from "./icons";
 import { baseName, defaultLayout, newTerminal, openEditor, shortPath, showFiles, showGit, showSettings, showTasks } from "./project";
-import { checkout } from "./git/branchActions";
+import { checkout, checkoutOptions } from "./git/branchActions";
 import { forget, togglePin, type Recent } from "./recent";
 import { searchFiles } from "./search";
 import { settingsFile, useSettings } from "./settings/store";
@@ -96,6 +96,13 @@ export function TitleBar({ root, shown, recent, dock, file, info, error, ...prop
         label: name,
         hint: name === branches.found?.current ? "current" : undefined,
         icon: icons.branch,
+        actions: name === branches.found?.current ? undefined : [
+          {
+            title: "Stash or discard changes, then checkout",
+            label: "⋯",
+            run: () => void checkoutOptions(root, { remote: null, name }),
+          },
+        ],
         run: switchBranch(name),
       })),
     ];

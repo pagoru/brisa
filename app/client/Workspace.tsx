@@ -2,6 +2,7 @@ import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { DockviewReact, type DockviewApi, type DockviewReadyEvent, type DockviewTheme, type IDockviewPanel } from "dockview-react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useAutoFetch } from "./git/autoFetch";
 import { loadWorkspace, saveWorkspace, unwatch, watch } from "./backend";
 import { EditorCard } from "./cards/EditorCard";
 import { FilesCard } from "./cards/FilesCard";
@@ -130,6 +131,7 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
     if (isShown) setSettingsProject(root);
   }, [root, isShown]);
   const colorScheme = values["appearance.theme"] === "light" ? "light" : "dark";
+  useAutoFetch(root);
 
   useEffect(() => {
     watch(root).catch((e) => setError(String(e)));

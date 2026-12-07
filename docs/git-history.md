@@ -11,6 +11,8 @@ Part of the [Git card](git.md).
 | Push | Lists the commits first. Goes to the branch of the same name and tracks it |
 | ⋯ | Stash all changes, or bring back the latest stash |
 
+Open projects also fetch and prune by themselves when opened and every 5 minutes (Settings > Git, 0 turns it off). Failures there stay quiet.
+
 If the remote branch has commits yours lacks, Push offers a force push. Git still refuses (`--force-with-lease --force-if-includes`) when those commits were never in your branch.
 
 ## Commits
