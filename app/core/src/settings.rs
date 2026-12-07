@@ -68,11 +68,28 @@ pub async fn settings_read() -> Result<Settings> {
     })
 }
 
-/// Writes through a temporary file, so no reader ever sees half a file.
 #[tauri::command]
 pub async fn settings_write(text: String, local: bool) -> Result<()> {
+    replace(if local { LOCAL } else { FILE }, &text)
+}
+
+const VIEWS: &str = "views.json";
+
+/// The saved views of all projects.
+#[tauri::command]
+pub async fn views_read() -> Result<Option<String>> {
+    Ok(read(VIEWS)?.text)
+}
+
+#[tauri::command]
+pub async fn views_write(text: String) -> Result<()> {
+    replace(VIEWS, &text)
+}
+
+/// Writes through a temporary file, so no reader ever sees half a file.
+fn replace(name: &str, text: &str) -> Result<()> {
     fs::create_dir_all(folder()?).map_err(err)?;
-    let target = target(if local { LOCAL } else { FILE })?;
+    let target = target(name)?;
     let temporary = target.with_extension(format!("json.{}.tmp", std::process::id()));
     fs::write(&temporary, text).map_err(err)?;
     fs::rename(&temporary, &target).map_err(err)

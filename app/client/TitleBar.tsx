@@ -2,7 +2,7 @@
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { ask, message } from "@tauri-apps/plugin-dialog";
 import type { DockviewApi } from "dockview-react";
-import { useEffect, useState, type RefObject } from "react";
+import { useEffect, useState, type ReactNode, type RefObject } from "react";
 import { gitBranches, listFiles, readDir, updateReady, type Branches } from "./backend";
 import { Dropdown, type Item } from "./Dropdown";
 import { resetZoom, useZoom } from "./editor/zoom";
@@ -31,6 +31,8 @@ type Props = {
   /** Set for a temporary project. */
   onSaveAs?: () => void;
   dock: RefObject<DockviewApi | null>;
+  /** The saved views switcher. */
+  views: ReactNode;
   /** Path of the editor in front, or empty. */
   file: string;
   /** Cursor position and types of that file. */
@@ -186,6 +188,8 @@ export function TitleBar({ root, shown, recent, dock, file, info, error, ...prop
             </>
           )}
       </div>
+
+      {props.views}
 
       {updated && (
         <span className="temp-mark" title="A newer Brisa was installed. Quit and open it again to use it.">

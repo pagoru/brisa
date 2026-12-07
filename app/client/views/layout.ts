@@ -1,0 +1,83 @@
+/**
+ * A view keeps where the kinds of cards go, not which files or terminals are open, so it works in
+ * any project. Applying one moves the open cards into place and never closes an editor or terminal.
+ */
+
+type Leaf = { type: "leaf"; size?: number; data: { id: string; views: string[]; activeView?: string } };
+type Branch = { type: "branch"; size?: number; data: Node[] };
+type Node = Leaf | Branch;
+export type Grid = { root: Node; width: number; height: number; orientation: string };
+export type Panel = { id: string; contentComponent?: string; title?: string; params?: Record<string, unknown> };
+export type Layout = { grid: Grid; panels: Record<string, Panel>; activeGroup?: string };
+
+const TITLES: Record<string, string> = { files: "Project", tasks: "Tasks", git: "Git", settings: "Settings" };
+
+const kindOf = (panel: Panel) => (panel.contentComponent === "empty" ? "editor" : panel.contentComponent!);
+
+const leaves = (node: Node): Leaf[] => (node.type === "leaf" ? [node] : node.data.flatMap(leaves));
+
+const map = (node: Node, change: (leaf: Leaf) => Leaf): Node =>
+  node.type === "leaf" ? change(node) : { ...node, data: node.data.map((child) => map(child, change)) };
+
+/** The current layout as a view: every group lists kinds of cards. */
+export function toGrid({ grid, panels }: Layout): Grid {
+  const root = map(grid.root, (leaf) => {
+    const kinds = [...new Set(leaf.data.views.map((id) => kindOf(panels[id])))];
+    const active = panels[leaf.data.activeView ?? ""];
+    return { ...leaf, data: { id: leaf.data.id, views: kinds, activeView: active ? kindOf(active) : kinds[0] } };
+  });
+  // JSON keeps the stored view free of anything the layout shares by reference.
+  return JSON.parse(JSON.stringify({ ...grid, root }));
+}
+
+/** The layout that shows the cards of `current` the way `grid` places them. */
+export function applyGrid(grid: Grid, current: Layout, newTerminal: () => Panel): Layout {
+  const slots = leaves(grid.root);
+  const ordered = leaves(current.grid.root).flatMap((leaf) => leaf.data.views);
+  const open = (component: string) => ordered.filter((id) => current.panels[id].contentComponent === component);
+  const panels: Record<string, Panel> = {};
+  const content = new Map<Leaf, string[]>(slots.map((leaf) => [leaf, []]));
+  const add = (leaf: Leaf, panel: Panel) => {
+    panels[panel.id] = panel;
+    content.get(leaf)!.push(panel.id);
+  };
+
+  let empties = 0;
+  const emptyEditor = () => {
+    const id = ++empties === 1 ? "empty" : `empty-${empties}`;
+    return { id, contentComponent: "empty", title: "Editor" };
+  };
+
+  // Editors and terminals: one per group that wants them, the last group takes the rest.
+  const spread = (kind: string, make: () => Panel) => {
+    const wanting = slots.filter((leaf) => leaf.data.views.includes(kind));
+    const ids = open(kind);
+    wanting.forEach((leaf, i) => {
+      const mine = i < wanting.length - 1 ? ids.slice(i, i + 1) : ids.slice(i);
+      if (mine.length) mine.forEach((id) => add(leaf, current.panels[id]));
+      else add(leaf, make());
+    });
+    if (wanting.length) return;
+    // No place for them in this view: they stay, as tabs beside the main content.
+    const home = slots.find((leaf) => !leaf.data.views.some((v) => v === "files" || v === "tasks")) ?? slots[0];
+    ids.forEach((id) => add(home, current.panels[id]));
+  };
+
+  for (const leaf of slots) {
+    for (const kind of leaf.data.views) {
+      if (kind in TITLES) add(leaf, current.panels[kind] ?? { id: kind, contentComponent: kind, title: TITLES[kind] });
+    }
+  }
+  spread("editor", emptyEditor);
+  spread("terminal", newTerminal);
+
+  const root = map(grid.root, (leaf) => {
+    const views = content.get(slots.find((slot) => slot.data.id === leaf.data.id)!)!;
+    // Keep the card that was in front in front, else the one the view had in front.
+    const front = leaves(current.grid.root).map((l) => l.data.activeView).find((id) => id && views.includes(id));
+    const wanted = views.find((id) => kindOf(panels[id]) === leaf.data.activeView);
+    const kept = front && kindOf(panels[front]) === leaf.data.activeView ? front : wanted;
+    return { ...leaf, data: { id: leaf.data.id, views, activeView: kept ?? views[0] } };
+  });
+  return { grid: { ...grid, root }, panels, activeGroup: slots[0]?.data.id };
+}

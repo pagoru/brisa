@@ -1,0 +1,52 @@
+.views {
+  display: flex;
+  min-width: 0;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--hover);
+  border-radius: var(--radius);
+}
+
+.titlebar .views button {
+  height: 24px;
+  min-width: 0;
+  color: var(--text-dim);
+}
+
+.titlebar .views button.on {
+  background: var(--raised);
+  color: var(--text-strong);
+}
+
+.views button span {
+  max-width: 110px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* A narrow window names only the view in front. */
+@media (max-width: 1100px) {
+  .views button:not(.on, .add) span {
+    display: none;
+  }
+}
+
+.view-icons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.view-icons button {
+  display: flex;
+  padding: 6px;
+}
+
+.view-icons button[aria-checked="true"] {
+  background: var(--selection);
+}
+
+.dialog input[type="radio"] {
+  accent-color: var(--accent);
+  margin: 0 6px 0 0;
+}
