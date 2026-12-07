@@ -59,6 +59,8 @@ export const settings = {
   "editor.wordWrap": toggle("Word wrap", false, "Wrap long lines instead of scrolling sideways."),
   "editor.lineNumbers": toggle("Line numbers", true, "Show line numbers beside the code."),
   "editor.highlightActiveLine": toggle("Highlight current line", true, "Tint the line with the cursor."),
+  "editor.previewTabs": toggle("Preview on single click", true,
+    "A single click in the Project card opens a preview tab that the next click replaces. Double-click, click inside or edit to keep it."),
   "editor.autoBackticks": toggle("Automatic backticks", true,
     "Typing ${ inside quotes in TypeScript or JavaScript turns them into backticks."),
 

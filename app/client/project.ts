@@ -7,7 +7,8 @@ type Position = { line: number; column: number };
 
 export type Project = {
   root: string;
-  openFile: (path: string, goto?: Position) => void;
+  /** `preview` opens it in the preview tab, which the next preview replaces. */
+  openFile: (path: string, goto?: Position, preview?: boolean) => void;
   /** Folders expanded in the file tree, saved with the layout. */
   expanded: Set<string>;
   persist: () => void;
@@ -40,15 +41,29 @@ function editorPosition(api: DockviewApi) {
   if (files) return { referencePanel: files, direction: "right" as const };
 }
 
-export function openEditor(api: DockviewApi, path: string, goto?: Position) {
+/** Makes a preview tab stay. True when it was one. */
+export function pin(panel?: IDockviewPanel) {
+  // Not `api.getParameters()`, which only has what was last updated.
+  if (!panel?.params?.preview) return false;
+  panel.api.updateParameters({ preview: false });
+  return true;
+}
+
+export function openEditor(api: DockviewApi, path: string, goto?: Position, preview = false) {
   const existing = api.getPanel(path);
   if (existing) {
     existing.api.setActive();
+    if (!preview) pin(existing);
     if (goto) existing.api.updateParameters({ goto });
     return;
   }
-  const position = editorPosition(api);
-  api.addPanel({ id: path, component: "editor", title: baseName(path), params: { path, goto }, position });
+  // A new preview takes the place of the last one.
+  const replaced = preview ? byComponent(api, "editor").find((p) => p.params?.preview) : undefined;
+  const position = replaced
+    ? { referencePanel: replaced, direction: "within" as const, index: replaced.group.panels.indexOf(replaced) }
+    : editorPosition(api);
+  api.addPanel({ id: path, component: "editor", title: baseName(path), params: { path, goto, preview }, position });
+  replaced?.api.close();
   byComponent(api, "empty").forEach((p) => p.api.close());
 }
 

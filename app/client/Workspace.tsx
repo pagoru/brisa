@@ -9,6 +9,7 @@ import { startTypeScript, stopTypeScript } from "./editor/typescript";
 import { resetZoom, zoomIn, zoomOut } from "./editor/zoom";
 import { GitCard } from "./git/GitCard";
 import { Glow, useProjectGlow } from "./glow";
+import { PanelTab } from "./PanelTab";
 import { TasksCard } from "./cards/TasksCard";
 import { TerminalCard } from "./cards/TerminalCard";
 import { SettingsCard } from "./settings/SettingsCard";
@@ -75,7 +76,7 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
     return {
       root,
       expanded: expanded.current,
-      openFile: (path, goto) => api.current && openEditor(api.current, path, goto),
+      openFile: (path, goto, preview) => api.current && openEditor(api.current, path, goto, preview),
       persist: () => {
         clearTimeout(timer.current);
         timer.current = window.setTimeout(save, 400);
@@ -190,6 +191,7 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
           <DockviewReact
             theme={{ ...theme, colorScheme }}
             components={components}
+            defaultTabComponent={PanelTab}
             onReady={onReady}
             getTabContextMenuItems={tabMenu}
             watermarkComponent={() => <div className="center">Use + in the title bar to add a card</div>}

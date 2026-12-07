@@ -35,7 +35,7 @@ The first Rust build takes a few minutes. UI changes reload live; Rust changes r
 | `app/client/glow.tsx` | Project colors and glow |
 | `app/client/project.ts` | Where new cards open |
 | `app/client/tasks.ts` | Reads scripts and tasks, picks the package manager |
-| `app/client/tabs.ts` | Tab menu: close several tabs |
+| `app/client/tabs.ts`, `PanelTab.tsx` | Tab menu: close several tabs. Preview tabs |
 | `app/client/cards/` | Project tree, editor, terminal |
 | `app/client/editor/` | CodeMirror setup, theme, keymap, zoom, hover |
 | `app/client/icons.tsx` | File and folder icons |
@@ -52,6 +52,7 @@ The first Rust build takes a few minutes. UI changes reload live; Rust changes r
 - Terminals restart as new shells when a project reopens.
 - The file tree shows an icon per file type and git colors: blue modified, green added, red untracked, olive ignored. Ignored dependency and build folders are tinted orange.
 - The Tasks card lists `package.json` scripts and `deno.json` tasks of the project and its sub-projects. Clicking one opens a new terminal card that runs it with the installed tools (pinned versions are not applied yet).
+- A single click in the file tree opens a preview tab (italic) that the next click replaces. Double-click it, click inside or edit to keep it; `editor.previewTabs` turns this off.
 - Right-click a tab to close it, the others, all, or the tabs on one side.
 - Hovering code shows its type and JSDoc below, in editor colors. An import path shows the module's top comment.
 - Typing `${` inside `"..."` or `'...'` in TypeScript or JavaScript turns the quotes into backticks. Cmd+Z brings the quotes back.
