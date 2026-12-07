@@ -36,6 +36,14 @@ fn menu(app: &tauri::AppHandle) -> tauri::Result<()> {
 
 const NEW_TEMP: &str = "new-temp-project";
 
+/// Lets the screens of a Web Preview scroll together. Their pages are of another origin, so the
+/// card cannot reach into them: a script of ours has to run inside.
+fn preview_scroll() -> tauri::plugin::TauriPlugin<tauri::Wry> {
+    tauri::plugin::Builder::new("preview-scroll")
+        .js_init_script_on_all_frames(include_str!("preview_scroll.js"))
+        .build()
+}
+
 /// The Web Inspector of the window, for the Web Preview card.
 #[tauri::command]
 fn open_devtools(window: tauri::WebviewWindow) {
@@ -45,6 +53,7 @@ fn open_devtools(window: tauri::WebviewWindow) {
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .plugin(preview_scroll())
         .manage(files::Watcher::default())
         .manage(settings::Watcher::default())
         .manage(terminal::Terminals::default())

@@ -1,21 +1,27 @@
 import { invoke } from "@tauri-apps/api/core";
 import type { IDockviewPanelProps } from "dockview-react";
 import { useEffect, useRef, useState } from "react";
+import { addScreen, dimensions, fit, MOST, screensFrom, type Screen } from "../preview/screens";
 import { onServers, servers, toUrl } from "../preview/servers";
 import { useProject } from "../project";
 import "../preview/preview.css";
+import { ScreenControls } from "./PreviewScreen";
 
-const SIZES = {
-  fill: { label: "Fill", width: 0, height: 0 },
-  se: { label: "iPhone SE 375 × 667", width: 375, height: 667 },
-  phone: { label: "iPhone 393 × 852", width: 393, height: 852 },
-  android: { label: "Android 412 × 915", width: 412, height: 915 },
-  tablet: { label: "iPad 768 × 1024", width: 768, height: 1024 },
-  laptop: { label: "Laptop 1280 × 800", width: 1280, height: 800 },
-};
+/** What a screen takes besides its page, when there are several: matches preview.css. */
+const GAP = 8;
+const HEADER = 30;
 
 /** `asked` changes each time a link is opened here. */
-type Params = { url?: string; size?: keyof typeof SIZES; turned?: boolean; asked?: number };
+type Params = {
+  url?: string;
+  screens?: Screen[];
+  /** Whether scrolling one screen scrolls the others. On unless turned off. */
+  sync?: boolean;
+  /** From layouts saved before there were several screens. */
+  size?: Screen["size"];
+  turned?: boolean;
+  asked?: number;
+};
 
 /** A running web project in a frame. The design and its limits are in docs/preview.md. */
 export function PreviewCard({ api, params }: IDockviewPanelProps<Params>) {
@@ -28,8 +34,9 @@ export function PreviewCard({ api, params }: IDockviewPanelProps<Params>) {
   const stage = useRef<HTMLDivElement>(null);
   const asked = useRef(params?.asked);
   const [room, setRoom] = useState({ width: 0, height: 0 });
-  /** The load that has arrived. Until then the frame is not shown, so nothing flashes white. */
-  const [ready, setReady] = useState(-1);
+  /** The load that has arrived in each screen. Until then its frame is not shown, so nothing flashes white. */
+  const [ready, setReady] = useState<Record<number, number>>({});
+  const frames = useRef(new Map<number, HTMLIFrameElement>());
 
   const change = (next: Params) => {
     const all = { ...state, ...next };
@@ -71,9 +78,28 @@ export function PreviewCard({ api, params }: IDockviewPanelProps<Params>) {
     return () => resize.disconnect();
   }, []);
 
-  const size = SIZES[state.size ?? "fill"] ?? SIZES.fill;
-  const [width, height] = state.turned ? [size.height, size.width] : [size.width, size.height];
-  const scale = width ? Math.min(1, room.width / width, room.height / height) : 1;
+  const screens = screensFrom(state);
+  const many = screens.length > 1;
+  const sizes = screens.map(dimensions);
+  const device = many || sizes[0][0] > 0;
+  const scale = fit(sizes, room, many ? { width: GAP * (screens.length - 1), height: HEADER } : undefined);
+  const sync = state.sync !== false;
+  const setScreen = (next: Screen) => change({ screens: screens.map((s) => (s.id === next.id ? next : s)) });
+
+  // The script in each frame (preview_scroll.js) reports its scroll; the others follow.
+  useEffect(() => {
+    if (!many || !sync) return;
+    const follow = (event: MessageEvent) => {
+      const to = event.data?.brisaScroll;
+      const all = [...frames.current.values()];
+      if (!to || !all.some((frame) => frame.contentWindow === event.source)) return;
+      for (const frame of all) {
+        if (frame.contentWindow !== event.source) frame.contentWindow?.postMessage({ brisaFollow: to }, "*");
+      }
+    };
+    window.addEventListener("message", follow);
+    return () => window.removeEventListener("message", follow);
+  }, [many, sync]);
 
   return (
     <div className="preview">
@@ -94,10 +120,11 @@ export function PreviewCard({ api, params }: IDockviewPanelProps<Params>) {
           onChange={(e) => setTyped(e.target.value)}
           onFocus={(e) => e.target.select()}
         />
-        <select value={state.size ?? "fill"} onChange={(e) => change({ size: e.target.value as Params["size"] })}>
-          {Object.entries(SIZES).map(([id, { label }]) => <option key={id} value={id}>{label}</option>)}
-        </select>
-        <button type="button" title="Swap width and height" disabled={!width} onClick={() => change({ turned: !state.turned })}>Rotate</button>
+        {!many && <ScreenControls screen={screens[0]} many={false} change={setScreen} />}
+        <button type="button" title="Show another screen size beside this one" disabled={screens.length >= MOST} onClick={() => change({ screens: addScreen(screens) })}>+ Screen</button>
+        {many && (
+          <button type="button" title="Scroll all screens together" aria-pressed={sync} className={sync ? "on" : ""} onClick={() => change({ sync: !sync })}>Sync scroll</button>
+        )}
         <button type="button" title="Open the Web Inspector" onClick={() => void invoke("open_devtools")}>Devtools</button>
       </form>
       {found.some((url) => url !== state.url) && (
@@ -108,23 +135,45 @@ export function PreviewCard({ api, params }: IDockviewPanelProps<Params>) {
           ))}
         </div>
       )}
-      <div ref={stage} className={width ? "preview-stage device" : "preview-stage"}>
+      <div ref={stage} className={`preview-stage${device ? " device" : ""}${many ? " many" : ""}`}>
         {state.url
-          ? (
-            // The box takes the scaled size, so a large device still centers.
-            <div style={width ? { width: width * scale, height: height * scale } : { width: "100%", height: "100%" }}>
-              <iframe
-                key={load}
-                src={state.url}
-                className={ready === load ? "ready" : ""}
-                onLoad={() => setReady(load)}
-                title="Web preview"
-                // No top navigation: a page must never replace Brisa itself.
-                sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-modals allow-downloads"
-                style={width ? { width, height, transform: `scale(${scale})` } : { width: "100%", height: "100%" }}
-              />
-            </div>
-          )
+          ? screens.map((screen, i) => {
+            const [width, height] = sizes[i];
+            const full = { width: "100%", height: "100%" };
+            return (
+              // Keyed by screen, and the same tree for one or many, so adding one reloads nothing.
+              <div key={screen.id} className="preview-screen" style={width ? undefined : full}>
+                {many && (
+                  <div className="preview-screen-bar" style={{ width: width * scale }}>
+                    <ScreenControls
+                      screen={screen}
+                      many
+                      change={setScreen}
+                      remove={() => change({ screens: screens.filter((s) => s.id !== screen.id) })}
+                    />
+                  </div>
+                )}
+                {/* The box takes the scaled size, so a large device still centers. */}
+                <div style={width ? { width: width * scale, height: height * scale } : full}>
+                  <iframe
+                    key={load}
+                    ref={(frame) => {
+                      if (!frame) return;
+                      frames.current.set(screen.id, frame);
+                      return () => void frames.current.delete(screen.id);
+                    }}
+                    src={state.url}
+                    className={ready[screen.id] === load ? "ready" : ""}
+                    onLoad={() => setReady((before) => ({ ...before, [screen.id]: load }))}
+                    title="Web preview"
+                    // No top navigation: a page must never replace Brisa itself.
+                    sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-modals allow-downloads"
+                    style={width ? { width, height, transform: `scale(${scale})` } : full}
+                  />
+                </div>
+              </div>
+            );
+          })
           : <div className="center">Type an address, or run a dev server in a terminal</div>}
       </div>
     </div>
