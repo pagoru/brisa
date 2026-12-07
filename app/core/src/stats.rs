@@ -62,8 +62,6 @@ type Change = (usize, char, i64);
 #[derive(serde::Serialize, Default)]
 pub struct Commit {
     time: i64,
-    author: String,
-    subject: String,
     changes: Vec<Change>,
 }
 
@@ -96,7 +94,7 @@ pub async fn stats_history(root: String) -> Result<History, String> {
             "--relative",
             "--raw",
             "--numstat",
-            "--format=%x01%ct%x09%an%x09%s",
+            "--format=%x01%ct",
         ];
         Ok(fold(parse(&read(&root, &args)?), COMMITS))
     })
@@ -110,12 +108,9 @@ fn parse(log: &str) -> History {
     let mut current: HashMap<&str, usize> = HashMap::new();
     for line in log.lines() {
         if let Some(header) = line.strip_prefix('\u{1}') {
-            let mut fields = header.splitn(3, '\t');
             current.clear();
             history.commits.push(Commit {
-                time: fields.next().and_then(|t| t.parse().ok()).unwrap_or(0),
-                author: fields.next().unwrap_or_default().to_owned(),
-                subject: fields.next().unwrap_or_default().to_owned(),
+                time: header.parse().unwrap_or(0),
                 changes: Vec::new(),
             });
             continue;
@@ -190,10 +185,10 @@ mod tests {
 
     #[test]
     fn reads_a_log_and_folds_old_commits() {
-        let log = "\u{1}1\tAna\tfirst\n\n\
+        let log = "\u{1}1\n\n\
             :000000 100644 0 1 A\ta.ts\n:000000 100644 0 1 A\tb.png\n3\t0\ta.ts\n-\t-\tb.png\n\
-            \u{1}2\tBo\tsecond\n\n:100644 100644 1 2 M\ta.ts\n5\t1\ta.ts\n\
-            \u{1}3\tBo\tthird\n\n:100644 000000 1 0 D\tb.png\n-\t-\tb.png\n";
+            \u{1}2\n\n:100644 100644 1 2 M\ta.ts\n5\t1\ta.ts\n\
+            \u{1}3\n\n:100644 000000 1 0 D\tb.png\n-\t-\tb.png\n";
         let history = parse(log);
         assert_eq!(history.paths, ["a.ts", "b.png"]);
         assert_eq!(history.commits[0].changes, [(0, 'A', 3), (1, 'A', 0)]);
@@ -203,7 +198,7 @@ mod tests {
         let short = fold(history, 2);
         assert_eq!(short.folded, 1);
         assert_eq!(short.commits.len(), 2);
-        assert_eq!(short.commits[0].subject, "second");
+        assert_eq!(short.commits[0].time, 2);
         assert_eq!(short.commits[0].changes, [(0, 'A', 7), (1, 'A', 0)]);
     }
 }

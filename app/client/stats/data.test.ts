@@ -26,8 +26,8 @@ Deno.test("follows the history, removals included", () => {
     paths: ["a.ts", "b.md"],
     folded: 0,
     commits: [
-      { time: 0, author: "", subject: "", changes: [[0, "A", 10], [1, "A", 3]] },
-      { time: 100, author: "", subject: "", changes: [[0, "M", -4], [1, "D", -3]] },
+      { time: 0, changes: [[0, "A", 10], [1, "A", 3]] },
+      { time: 100, changes: [[0, "M", -4], [1, "D", -3]] },
     ],
   };
   same(mainFormats(history, "lines"), ["ts", "md"]);
