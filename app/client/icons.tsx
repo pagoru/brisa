@@ -78,7 +78,7 @@ const glyph = (d: string) => (
 );
 
 /** The Brisa mark, in the color of the text around it. */
-export const logo = <span className="logo" aria-hidden dangerouslySetInnerHTML={{ __html: mark }} />;
+export const logo = <span className="logo" title="Brisa" aria-hidden dangerouslySetInnerHTML={{ __html: mark }} />;
 
 export const icons = {
   branch: glyph("M5 5.3v5.4M5 2.7a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 0 0 0-2.6ZM5 10.7a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 0 0 0-2.6ZM11 4.2a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 0 0 0-2.6ZM11 6.8c0 2.6-6 1.4-6 3.9"),

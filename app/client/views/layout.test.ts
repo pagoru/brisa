@@ -1,4 +1,4 @@
-import { applyGrid, restore, toGrid, type Layout, type Panel } from "./layout";
+import { applyGrid, keepPinned, restore, toGrid, type Layout, type Panel } from "./layout";
 
 const same = (a: unknown, b: unknown) => {
   if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${JSON.stringify(a)} != ${JSON.stringify(b)}`);
@@ -50,4 +50,27 @@ Deno.test("an open web preview stays, behind the main content", () => {
   const view = toGrid(layout([card("files", "files"), card("e", "empty")], leaf("1", "files"), leaf("2", "e")));
   same(views(applyGrid(view, now, terminal)), [["files"], ["a", "preview"]]);
   same(views(restore(coding, now)!), [["files"], ["/p/a.ts", "/p/b.ts", "preview"]]);
+});
+
+Deno.test("a pinned card stays against its side, at its size", () => {
+  const pinned: Panel = { id: "t1", contentComponent: "terminal", params: { pinned: true } };
+  const sized = (size: number, group: ReturnType<typeof leaf>) => ({ ...group, size });
+  // The terminal is the right quarter of the window.
+  const now = layout([card("a", "editor"), pinned], sized(75, leaf("1", "a")), sized(25, leaf("2", "t1")));
+  const view = layout([card("files", "files"), card("a", "editor")], sized(20, leaf("1", "files")), sized(80, leaf("2", "a")));
+  const result = keepPinned(view, now);
+  same(views(result), [["files"], ["a"], ["t1"]]);
+  same((result.grid.root as { data: { size: number }[] }).data.map((l) => l.size), [15, 60, 25]);
+  // Against the bottom of a view laid out sideways: it wraps the whole view.
+  const below: Layout = { ...now, grid: { ...now.grid, orientation: "VERTICAL" } };
+  const wrapped = keepPinned(view, below).grid;
+  same(wrapped.orientation, "VERTICAL");
+  same((wrapped.root as { data: unknown[] }).data.length, 2);
+});
+
+Deno.test("a pinned file keeps the editor area of the view", () => {
+  const pinned: Panel = { id: "a", contentComponent: "editor", params: { pinned: true } };
+  const now = layout([pinned, card("git", "git")], leaf("1", "a"), leaf("2", "git"));
+  const view = layout([card("files", "files"), card("a", "editor")], leaf("1", "files"), leaf("2", "a"));
+  same(views(keepPinned(view, now)), [["a"], ["files"], ["empty"]]);
 });

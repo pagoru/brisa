@@ -20,8 +20,6 @@ export type State = {
   user: Partial<Values>;
   local: Partial<Values>;
   project: Partial<Values>;
-  /** The saved views of all projects, from settings.json. */
-  views: View[];
   /** Path of settings.json. */
   path: string;
   localPath: string;
@@ -53,7 +51,6 @@ let state: State = {
   user: {},
   local: {},
   project: {},
-  views: [],
   path: "",
   localPath: "",
   problems: [],
@@ -92,18 +89,13 @@ export function onSettings(listener: () => void) {
 export const useSettings = () =>
   useSyncExternalStore((listener) => (listeners.add(listener), () => void listeners.delete(listener)), getSettings);
 
-const viewsOf = (source: string): View[] =>
-  Object.entries(parseJson(source, [], { allowTrailingComma: true }) ?? {})
-    .filter(([key, value]) => key.startsWith("views.") && isView(value))
-    .map(([key, value]) => ({ ...(value as View), id: key.slice("views.".length) }));
-
 function read(layer: Layer, source: string) {
   const { values, problems, broken } = parse(source);
   // While a file is being typed it is often broken: keep what was in use until it parses again.
   const used = broken && Object.keys(state[layer]).length > 0 ? state[layer] : values;
   set(
     layer === "user"
-      ? { user: used, views: broken ? state.views : viewsOf(source), problems, broken, error: "" }
+      ? { user: used, problems, broken, error: "" }
       : { local: used, localProblems: problems, localBroken: broken, error: "" },
   );
 }
@@ -161,6 +153,16 @@ export const setShared = (key: Key | `views.${string}`, value: unknown) => write
 /** Keeps a separate value for this computer, or drops it to follow settings.json again. */
 export function setLocal(key: Key, on: boolean) {
   write("local", key, on ? (state.user[key] ?? defaults[key]) : undefined);
+}
+
+/** Hands over the `views.<id>` entries of settings.json to `keep`, then removes them there. */
+export async function takeSharedViews(keep: (views: View[]) => Promise<void>) {
+  if (state.broken) return;
+  const entries = Object.entries(parseJson(texts.user ?? "", [], { allowTrailingComma: true }) ?? {})
+    .filter(([key, value]) => key.startsWith("views.") && isView(value));
+  if (!entries.length) return;
+  await keep(entries.map(([key, value]) => ({ ...(value as View), id: key.slice("views.".length) })));
+  for (const [key] of entries) setShared(key as `views.${string}`, undefined);
 }
 
 /** Creates a settings file and the schema if needed, and returns the path to open. */
