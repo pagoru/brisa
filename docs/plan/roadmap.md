@@ -12,8 +12,8 @@ Draft phases.
 
 ## Phase 1: usable shell
 
-- Project config file and toolchain manager (pinned Deno/Node).
-- Terminal using the pinned toolchain.
+- Project config file and toolchain manager (pinned Deno/Node). Built.
+- Terminal using the pinned toolchain. Built.
 - Create, rename and delete files; go to file; command palette.
 - Prettier format on save.
 - Spike: second web view for the preview.

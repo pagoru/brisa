@@ -7,7 +7,7 @@ import { loadWorkspace, saveWorkspace, unwatch, watch } from "./backend";
 import { EditorCard } from "./cards/EditorCard";
 import { FilesCard } from "./cards/FilesCard";
 import { PreviewCard } from "./cards/PreviewCard";
-import { startTypeScript, stopTypeScript } from "./editor/typescript";
+import { stopTypeScript } from "./editor/typescript";
 import { resetZoom, zoomIn, zoomOut } from "./editor/zoom";
 import { GitCard } from "./git/GitCard";
 import { HistoryCard } from "./git/HistoryCard";
@@ -21,6 +21,7 @@ import { setSettingsProject, useSettings } from "./settings/store";
 import { closeTabs, tabMenu } from "./tabs";
 import { isTemp, saveAsProject } from "./temp";
 import { TitleBar } from "./TitleBar";
+import { useToolchain } from "./toolchain";
 import type { ProjectViews } from "./views/store";
 import { ViewBar } from "./views/ViewBar";
 import type { Recent } from "./recent";
@@ -140,10 +141,10 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
   }, [root, isShown]);
   const colorScheme = values["appearance.theme"] === "light" ? "light" : "dark";
   useAutoFetch(root);
+  const toolchain = useToolchain(root, setError);
 
   useEffect(() => {
     watch(root).catch((e) => setError(String(e)));
-    startTypeScript(root).catch((e) => setError(String(e)));
     // Coalesce bursts (installs, builds) into one UI refresh.
     let pending: number | undefined;
     const unlisten = listen<string>("fs-changed", ({ payload }) => {
@@ -218,7 +219,7 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
             />
           }
           file={file}
-          info={[cursors[file], environments[file] && `${environments[file]} types`].filter(Boolean).join("  ")}
+          info={[cursors[file], environments[file] && `${environments[file]} types`, toolchain].filter(Boolean).join("  ")}
           error={error}
           onDismissError={() => setError("")}
         />

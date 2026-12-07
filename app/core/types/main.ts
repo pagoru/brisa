@@ -2,7 +2,7 @@
  * Brisa's TypeScript service: one process per project, JSON lines over stdin/stdout.
  * Every file is checked with the environment its scope gives it. Nothing in the project is rewritten.
  */
-import ts from "npm:typescript@5.9.3";
+import ts from "typescript";
 import { dirname, join, resolve } from "node:path";
 import { statSync } from "node:fs";
 import { type Env, existing, importsOf, isExternal, isRelative, packageName, Project, type Scope } from "./scopes.ts";

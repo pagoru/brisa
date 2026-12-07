@@ -3,7 +3,7 @@ import type { CompletionContext } from "@codemirror/autocomplete";
 import { linter, type Diagnostic } from "@codemirror/lint";
 import { StateEffect } from "@codemirror/state";
 import { EditorView, hoverTooltip, keymap, ViewPlugin } from "@codemirror/view";
-import { sendTypes, startTypes, stopTypes } from "../backend";
+import { prepareToolchain, sendTypes, startTypes, stopTypes } from "../backend";
 import { completion, type Option } from "./completion";
 import { renderInfo, type Info } from "./hover";
 
@@ -29,10 +29,15 @@ window.addEventListener("brisa:fs", (event) => {
 const recheck = StateEffect.define<null>();
 
 export function startTypeScript(root: string) {
-  const started = startTypes(root, (line) => {
+  const onLine = (line: string) => {
     const reply: Reply = JSON.parse(line);
     waiting.get(reply.id)?.(reply);
     waiting.delete(reply.id);
+  };
+  // The service runs on the project's pinned Deno and TypeScript, which may need a download.
+  const started: Promise<void> = prepareToolchain(root).then(() => {
+    // Not when the project was closed or restarted meanwhile.
+    if (services.get(root) === started) return startTypes(root, onLine);
   });
   services.set(root, started);
   return started;

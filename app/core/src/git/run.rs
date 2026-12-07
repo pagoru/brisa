@@ -48,7 +48,10 @@ pub fn bytes(root: &str, args: &[&str], accept: i32) -> Result<Vec<u8>, String> 
 
 /// A command that changes the repository, with everything it said.
 pub fn full(root: &str, args: &[&str], envs: &[(&str, &str)]) -> Result<String, String> {
-    let output = command(root)
+    let mut command = command(root);
+    // Hooks run with the project's pinned versions.
+    crate::toolchain::apply(&mut command, Path::new(root));
+    let output = command
         .args(args)
         .envs(envs.iter().copied())
         .output()
@@ -80,6 +83,7 @@ pub fn change_in(
 ) -> Result<String, String> {
     let mut command = command(root);
     command.args(args);
+    crate::toolchain::apply(&mut command, Path::new(root));
     if let Some(index) = index {
         command.env("GIT_INDEX_FILE", index);
     }

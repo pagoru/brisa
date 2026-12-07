@@ -1,5 +1,5 @@
 /** Which type environment each file belongs to. Port of the scope rules in pagoru/ws_plugin. */
-import ts from "npm:typescript@5.9.3";
+import ts from "typescript";
 import { dirname, join, resolve } from "node:path";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 

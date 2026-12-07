@@ -2,7 +2,7 @@ import { FitAddon } from "@xterm/addon-fit";
 import { Terminal, type ITheme } from "@xterm/xterm";
 import type { IDockviewPanelProps } from "dockview-react";
 import { useEffect, useRef } from "react";
-import { killPty, resizePty, spawnPty, writePty } from "../backend";
+import { killPty, prepareToolchain, resizePty, spawnPty, writePty } from "../backend";
 import { linksIn, watchOutput } from "../preview/servers";
 import { takeCommand, useProject } from "../project";
 import { fontStack } from "../settings/apply";
@@ -70,11 +70,24 @@ export function TerminalCard({ api, params }: IDockviewPanelProps<{ cwd?: string
     let prompted = () => {};
     const prompt = new Promise<void>((done) => (prompted = done));
     const findServers = watchOutput(root);
-    const spawned = spawnPty(id, params?.cwd ?? root, term.cols, term.rows, (data) => {
-      findServers(data);
-      if (data.length) term.write(data);
-      else term.write("\r\n[process exited]\r\n");
-      prompted();
+    const cwd = params?.cwd ?? root;
+    let closed = false;
+    const note = (text: string) => !closed && term.write(`\x1b[2m${text}\x1b[0m\r\n`);
+    // Pinned versions are downloaded first. The shell starts even if that fails: their commands then say why.
+    const prepared = prepareToolchain(cwd, note).then(
+      (tools) => tools.forEach((tool) => tool.error && note(tool.error)),
+      (e) => note(String(e)),
+    );
+    const spawned = prepared.then(async () => {
+      if (closed) return;
+      await spawnPty(id, cwd, term.cols, term.rows, (data) => {
+        findServers(data);
+        if (data.length) term.write(data);
+        else term.write("\r\n[process exited]\r\n");
+        prompted();
+      });
+      // Closed while it was starting.
+      if (closed) killPty(id);
     });
     spawned.catch((e) => term.write(String(e)));
     if (command) Promise.all([spawned, prompt]).then(() => writePty(id, `${command}\r`), () => {});
@@ -92,6 +105,7 @@ export function TerminalCard({ api, params }: IDockviewPanelProps<{ cwd?: string
     if (api.isActive) term.focus();
 
     return () => {
+      closed = true;
       unfollow();
       active.dispose();
       resize.disconnect();
