@@ -561,6 +561,10 @@ button.primary {
 }
 
 /* Tasks */
+.task-name:hover {
+  text-decoration: underline;
+}
+
 .task .play {
   color: var(--icon-green);
   font-size: 9px;
