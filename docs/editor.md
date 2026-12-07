@@ -1,6 +1,20 @@
 # Editor
 
-## Colors
+## Syntax colors
+
+They follow WebStorm's Darcula scheme (Islands Darcula theme). In JavaScript and TypeScript:
+
+- Orange: keywords, primitive types (`number`, `string`...), `undefined`, commas and semicolons.
+- Yellow: function and component declarations, variables holding a function, imported functions, method calls.
+- Purple: properties. Imported variables like `useTranslation` are also bold italic.
+- Green italic: `/** */` documentation comments.
+- Matching brackets are yellow and bold on a green background.
+
+Imports and function variables are colored by the TypeScript service, a moment after the rest. Type parameters are not told apart, and there are no inlay type hints yet.
+
+Code: `app/client/editor/theme.ts`, `jsTokens.ts`, `jsColors.ts`, and `app/core/types/colors.ts`.
+
+## Color values
 
 Color values are painted with their own color in every file:
 

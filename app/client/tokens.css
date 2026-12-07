@@ -28,6 +28,13 @@
   --caret: #bbbbbb;
   --match: #32593d;
 
+  --syn-punctuation: #cc7832;
+  --syn-attribute: #bababa;
+  --syn-global: #9876aa;
+  --syn-global-style: italic;
+  --syn-global-weight: bold;
+  --brace-match: #3b514d;
+  --brace-match-text: #ffef28;
   --syn-keyword: #cc7832;
   --syn-string: #6a8759;
   --syn-number: #6897bb;
@@ -107,6 +114,13 @@
   --editor-line: #26282e;
   --editor-gutter: #4b5059;
 
+  --syn-punctuation: #bcbec4;
+  --syn-attribute: #bcbec4;
+  --syn-global: #bcbec4;
+  --syn-global-style: normal;
+  --syn-global-weight: normal;
+  --brace-match: #43454a;
+  --brace-match-text: #dfe1e5;
   --syn-keyword: #cf8e6d;
   --syn-string: #6aab73;
   --syn-number: #2aacb8;
@@ -149,6 +163,13 @@
   --caret: #000000;
   --match: #c4e8c4;
 
+  --syn-punctuation: #080808;
+  --syn-attribute: #174ad4;
+  --syn-global: #080808;
+  --syn-global-style: normal;
+  --syn-global-weight: normal;
+  --brace-match: #93d9d9;
+  --brace-match-text: #000000;
   --syn-keyword: #0033b3;
   --syn-string: #067d17;
   --syn-number: #1750eb;
