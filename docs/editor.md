@@ -1,6 +1,19 @@
-# Editor popups
+# Editor
 
-For TypeScript and JavaScript.
+## Colors
+
+Color values are painted with their own color in every file:
+
+- `#rgb`, `#rrggbb` with or without alpha, `0xrrggbb`, `rgb()`, `hsl()`, `hwb()`, `lab()`, `lch()`, `oklab()`, `oklch()`.
+- Named colors like `tomato`, only where used as a color: a stylesheet value, or `color`, `background`, `fill`, `stroke`, `border` and similar. In JavaScript, TypeScript and JSON the name has to be quoted.
+- The square before a color opens the system color picker. The new color keeps the notation, letter case and alpha; a named color becomes hex. `lab`, `lch`, `oklab` and `oklch` have no square.
+- Settings > Editor turns off the highlight or just the picker.
+
+CSS variables and preprocessor variables are not resolved.
+
+Code: `app/client/editor/colors.ts` and `colorValues.ts`.
+
+The popups below are for TypeScript and JavaScript.
 
 ## Completion
 

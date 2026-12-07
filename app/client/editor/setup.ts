@@ -5,6 +5,7 @@ import { EditorView, keymap, tooltips } from "@codemirror/view";
 import { indentWithTab } from "@codemirror/commands";
 import { basicSetup } from "codemirror";
 import { backticks } from "./backticks";
+import { colorHighlight } from "./colors";
 import { webstormKeymap } from "./keymap";
 import { localLinks } from "./links";
 import { isTypeScript, typeScript, type Location } from "./typescript";
@@ -47,6 +48,7 @@ export function createEditor(parent: HTMLElement, options: Options) {
       indentUnit.of(own ?? (setting("editor.insertSpaces") ? " ".repeat(size) : "\t")),
       EditorState.tabSize.of(size),
       setting("editor.wordWrap") ? EditorView.lineWrapping : [],
+      setting("editor.colorHighlight") ? colorHighlight(options.path, setting("editor.colorPicker")) : [],
       EditorView.darkTheme.of(setting("appearance.theme") !== "light"),
     ];
   };
