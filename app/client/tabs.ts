@@ -1,4 +1,4 @@
-/** Closing several tabs of a card at once: the tab menu and its shortcuts. */
+/** The tab menu: pinning across views, and closing several tabs at once. */
 import type { GetTabContextMenuItemsParams, IDockviewPanel } from "dockview-react";
 
 type Which = "this" | "others" | "left" | "right" | "all";
@@ -18,13 +18,22 @@ export function closeTabs(panel: IDockviewPanel, which: Which) {
   for (const p of pick(panel, which)) p.api.close();
 }
 
-export function tabMenu({ panel }: GetTabContextMenuItemsParams) {
+export function tabMenu({ panel }: GetTabContextMenuItemsParams, persist: () => void) {
   const item = (label: string, which: Which) => ({
     label,
     disabled: pick(panel, which).length === 0,
     action: () => closeTabs(panel, which),
   });
+  const pinned = panel.params?.pinned === true;
   return [
+    {
+      label: pinned ? "Unpin from Views" : "Pin Across Views",
+      action: () => {
+        panel.api.updateParameters({ pinned: !pinned });
+        persist();
+      },
+    },
+    "separator" as const,
     item("Close  ⌘W", "this"),
     item("Close Others  ⌥⌘W", "others"),
     item("Close All  ⇧⌘W", "all"),

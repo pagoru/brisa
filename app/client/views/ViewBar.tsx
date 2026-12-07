@@ -5,21 +5,22 @@ import { useState, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { ContextMenu, type MenuAt } from "../git/popups";
 import { viewIcons } from "../icons";
-import { applyGrid, restore, toGrid, type Layout } from "./layout";
-import { dropGlobal, putGlobal, useGlobalViews, type ProjectViews, type View } from "./store";
+import { applyGrid, keepPinned, restore, toGrid, type Layout } from "./layout";
+import { changeGlobal, useGlobalViews, type ProjectViews, type View } from "./store";
 import "./views.css";
 
 type Props = {
   dock: RefObject<DockviewApi | null>;
   value: ProjectViews;
   onChange: (next: ProjectViews) => void;
+  onError: (error: string) => void;
 };
 
 type Draft = { view?: View; name: string; icon: string; global: boolean };
 
-export function ViewBar({ dock, value, onChange }: Props) {
+export function ViewBar({ dock, value, onChange, onError }: Props) {
   const { own, current, states } = value;
-  const global = useGlobalViews();
+  const global = useGlobalViews(onError);
   const [draft, setDraft] = useState<Draft>();
   const [menu, setMenu] = useState<MenuAt>();
   const fail = (e: unknown) => message(String(e), { title: "Views", kind: "error" });
@@ -39,7 +40,7 @@ export function ViewBar({ dock, value, onChange }: Props) {
     return next;
   };
 
-  /** Brings a view back as it was left here. Clicking the shown one resets it to what was saved. */
+  /** Brings a view back as it was left here. Showing the shown one resets it to what was saved. */
   const show = (view: View) => {
     const api = dock.current;
     if (!api) return;
@@ -50,7 +51,7 @@ export function ViewBar({ dock, value, onChange }: Props) {
     const left = view.id === current ? undefined : states[view.id];
     const next = leaving(view.id);
     try {
-      load((left && restore(left, before)) || applyGrid(view.grid, before, terminal));
+      load(keepPinned((left && restore(left, before)) || applyGrid(view.grid, before, terminal), before));
       onChange({ own, current: view.id, states: next });
     } catch (e) {
       load(before);
@@ -59,12 +60,11 @@ export function ViewBar({ dock, value, onChange }: Props) {
   };
 
   /** Puts `view` in its scope, taking it out of the other one. `adopt`: it is the layout on screen. */
-  const store = (view: View, toGlobal: boolean, adopt: boolean) => {
+  const store = async (view: View, toGlobal: boolean, adopt: boolean) => {
     const drop = (list: View[]) => list.filter((v) => v.id !== view.id);
     const put = (list: View[]) =>
       list.some((v) => v.id === view.id) ? list.map((v) => (v.id === view.id ? view : v)) : [...list, view];
-    if (toGlobal) putGlobal(view);
-    else if (global.some((v) => v.id === view.id)) dropGlobal(view.id);
+    await changeGlobal(toGlobal ? put : drop);
     onChange({
       own: toGlobal ? drop(own) : put(own),
       current: adopt ? view.id : current,
@@ -75,13 +75,13 @@ export function ViewBar({ dock, value, onChange }: Props) {
   const save = ({ view, name, icon, global }: Draft) => {
     setDraft(undefined);
     const grid = view?.grid ?? toGrid(snapshot());
-    store({ id: view?.id ?? crypto.randomUUID(), name: name.trim(), icon, grid }, global, !view);
+    store({ id: view?.id ?? crypto.randomUUID(), name: name.trim(), icon, grid }, global, !view).catch(fail);
   };
 
   const remove = async (view: View) => {
     const sure = await ask(`Delete the view “${view.name}”? The open cards stay.`, { title: "Delete view", okLabel: "Delete" });
     if (!sure) return;
-    if (global.some((v) => v.id === view.id)) dropGlobal(view.id);
+    await changeGlobal((list) => list.filter((v) => v.id !== view.id));
     const { [view.id]: _, ...rest } = states;
     onChange({ own: own.filter((v) => v.id !== view.id), current: current === view.id ? "" : current, states: rest });
   };
@@ -92,7 +92,8 @@ export function ViewBar({ dock, value, onChange }: Props) {
       x: e.clientX,
       y: e.clientY,
       items: [
-        { label: "Update to Current Layout", run: () => store({ ...view, grid: toGrid(snapshot()) }, isGlobal, true) },
+        ...(view.id === current ? [{ label: "Reset to Saved Layout", run: () => show(view) }] : []),
+        { label: "Update to Current Layout", run: () => void store({ ...view, grid: toGrid(snapshot()) }, isGlobal, true).catch(fail) },
         { label: "Edit…", run: () => setDraft({ view, name: view.name, icon: view.icon, global: isGlobal }) },
         "separator",
         { label: "Delete…", run: () => void remove(view).catch(fail) },
@@ -113,11 +114,15 @@ export function ViewBar({ dock, value, onChange }: Props) {
     </button>
   );
   const none = global.length + own.length === 0;
+  const shown = [...global, ...own].find((view) => view.id === current);
 
   return (
     <div className="views" data-tauri-drag-region="false">
       {global.map((view) => button(view, true))}
       {own.map((view) => button(view, false))}
+      {shown && (
+        <button className="add" title={`Reset ${shown.name} to its saved layout`} onClick={() => show(shown)}>↺</button>
+      )}
       <button
         className="add"
         title="Save the current layout as a view"

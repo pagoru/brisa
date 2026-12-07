@@ -75,17 +75,15 @@ pub async fn settings_write(text: String, local: bool) -> Result<()> {
 
 const VIEWS: &str = "views.json";
 
-/// Where an older Brisa kept the views of all projects. They are in `settings.json` now.
+/// The saved views of all projects, on this computer only.
 #[tauri::command]
 pub async fn views_read() -> Result<Option<String>> {
     Ok(read(VIEWS)?.text)
 }
 
-/// Keeps the old file under another name, so it is not read again.
 #[tauri::command]
-pub async fn views_migrated() -> Result<()> {
-    let old = folder()?.join(VIEWS);
-    fs::rename(&old, old.with_extension("json.migrated")).map_err(err)
+pub async fn views_write(text: String) -> Result<()> {
+    replace(VIEWS, &text)
 }
 
 /// Writes through a temporary file, so no reader ever sees half a file.

@@ -5,17 +5,25 @@ A view is a saved arrangement of cards. Views sit in the [title bar](window.md).
 | To | Do |
 | --- | --- |
 | Save the current layout | The button at the end of the views. Give a name, an icon and a scope |
-| Show a view | Click it. Click the shown one again to reset it |
+| Show a view | Click it |
+| Reset the shown view to its saved layout | The ↺ button, or right-click it |
+| Keep a card in place in every view | Right-click its tab: **Pin Across Views** (📌) |
 | Change it | Right-click: **Update to Current Layout**, **Edit…** or **Delete…** |
 
 ## Scope
 
 - **Only this project:** kept in `<project>/.brisa/workspace.json`.
-- **All projects:** kept as `views.<id>` entries in [`settings.json`](settings.md), so [settings sync](sync/README.md) carries them to other computers. An older `views.json` is moved there once.
+- **All projects:** kept in `views.json`, in the same folder as [`settings.json`](settings.md).
+
+Views stay on this computer. [Settings sync](sync/README.md) does not carry them.
+
+## Pinned cards
+
+A pinned card goes back against the side of the window it is on, at its current size, whatever the view says. Cards in the middle of the window move to the nearest side.
 
 ## What a view keeps
 
-The view itself keeps where each kind of card goes and its size, not file names, so it works in any project and on any computer.
+The view itself keeps where each kind of card goes and its size, not file names, so it works in any project.
 
 Each project also remembers how you left every view: its cards, open files, tabs and sizes. Switching back brings that back. This stays on this computer, in `.brisa/workspace.json`.
 

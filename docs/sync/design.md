@@ -2,7 +2,7 @@
 
 ## What syncs
 
-Only `settings.json`, from an allow list. It also holds the [views](../views.md) for all projects, each merged on its own. Themes have no files of their own today.
+Only `settings.json`, from an allow list. Themes have no files of their own today. Saved [views](../views.md) are never synced.
 
 Never synced:
 

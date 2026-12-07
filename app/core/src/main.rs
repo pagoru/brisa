@@ -77,7 +77,7 @@ fn main() {
             settings::settings_write_schema,
             settings::settings_watch,
             settings::views_read,
-            settings::views_migrated,
+            settings::views_write,
             sync::sync_fetch,
             sync::sync_apply,
             sync::sync_config_read,

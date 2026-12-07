@@ -205,6 +205,7 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
             <ViewBar
               dock={api}
               value={views}
+              onError={setError}
               onChange={(next) => {
                 latestViews.current = next;
                 setViews(next);
@@ -223,7 +224,7 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
             components={components}
             defaultTabComponent={PanelTab}
             onReady={onReady}
-            getTabContextMenuItems={tabMenu}
+            getTabContextMenuItems={(params) => tabMenu(params, project.persist)}
             watermarkComponent={() => <div className="center">Use + in the title bar to add a card</div>}
             defaultRenderer="always"
             disableFloatingGroups
