@@ -6,7 +6,8 @@
 | Cmd+O | Open folder |
 | Cmd+Shift+N | New temporary project |
 | Cmd+Option+[ / ] | Previous / next project |
-| Cmd+Shift+O | Go to file |
+| Cmd+Shift+O | [Go to file](search.md) |
+| Cmd+Shift+F | Find in files |
 | Shift+F10 | Run the selected task |
 | Cmd+S | Save |
 | Cmd+ / Cmd- / Cmd+0 | Editor text bigger / smaller / normal |
@@ -25,4 +26,5 @@
 | Ctrl+G | Select next occurrence |
 | Cmd+L | Go to line |
 | Cmd+B or Cmd+click | Go to definition |
-| Cmd+F / Cmd+R | Find and replace panel |
+| Cmd+F / Cmd+R | Find / replace in the file |
+| Cmd+G / Shift+Cmd+G | Next / previous match |

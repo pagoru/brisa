@@ -84,35 +84,28 @@ pub async fn list_files(root: String) -> Vec<String> {
         found.truncate(LIST_LIMIT);
         return found;
     }
-    // Outside git: walk the folder, skipping what is never edited by hand.
-    let mut found = Vec::new();
-    let mut folders = vec![std::path::PathBuf::from(&root)];
-    while let Some(folder) = folders.pop() {
-        for entry in fs::read_dir(folder).into_iter().flatten().flatten() {
-            if found.len() == LIST_LIMIT {
-                return found;
-            }
-            let name = entry.file_name();
-            let skip = [
-                ".git",
-                ".idea",
-                ".brisa",
-                ".DS_Store",
-                "node_modules",
-                "target",
-            ];
-            if skip.iter().any(|s| name == *s) {
-                continue;
-            }
-            // `file_type` does not follow links, so a link cycle cannot trap the walk.
-            if entry.file_type().is_ok_and(|t| t.is_dir()) {
-                folders.push(entry.path());
-            } else if let Ok(path) = entry.path().strip_prefix(&root) {
-                found.push(path.to_string_lossy().into_owned());
-            }
-        }
-    }
-    found
+    // Outside git: walk the folder, still honoring any `.gitignore`.
+    let skip = [
+        ".git",
+        ".idea",
+        ".brisa",
+        ".DS_Store",
+        "node_modules",
+        "target",
+    ];
+    ignore::WalkBuilder::new(&root)
+        .hidden(false)
+        .require_git(false)
+        .filter_entry(move |entry| !skip.iter().any(|s| entry.file_name() == *s))
+        .build()
+        .flatten()
+        .filter(|entry| entry.file_type().is_some_and(|t| !t.is_dir()))
+        .filter_map(|entry| {
+            let path = entry.path().strip_prefix(&root).ok()?;
+            Some(path.to_string_lossy().into_owned())
+        })
+        .take(LIST_LIMIT)
+        .collect()
 }
 
 /// Layout and open files live in `<project>/.brisa/workspace.json`, which ignores itself.

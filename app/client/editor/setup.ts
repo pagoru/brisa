@@ -6,6 +6,7 @@ import { indentWithTab } from "@codemirror/commands";
 import { basicSetup } from "codemirror";
 import { backticks } from "./backticks";
 import { colorHighlight } from "./colors";
+import { findInFile } from "./find";
 import { webstormKeymap } from "./keymap";
 import { localLinks } from "./links";
 import { isTypeScript, typeScript, type Location } from "./typescript";
@@ -66,6 +67,7 @@ export function createEditor(parent: HTMLElement, options: Options) {
         // Before basicSetup, so it sees `{` ahead of the bracket closer.
         quotes.of(preferredQuotes()),
         basicSetup,
+        findInFile,
         darcula,
         zoomGestures,
         localLinks(options.onLink),
@@ -105,11 +107,12 @@ export function createEditor(parent: HTMLElement, options: Options) {
   return {
     text: () => view.state.sliceDoc(),
     focus: () => view.focus(),
-    /** Move the caret to a 1-based line and 0-based column. */
-    goTo: (line: number, column: number) => {
-      const at = view.state.doc.line(Math.min(line, view.state.doc.lines));
+    /** Move the caret to a 1-based line and 0-based column, selecting `length` characters from there. */
+    goTo: (line: number, column: number, length = 0) => {
+      const at = view.state.doc.line(Math.max(1, Math.min(line, view.state.doc.lines)));
       const anchor = Math.min(at.from + column, at.to);
-      view.dispatch({ selection: { anchor }, effects: EditorView.scrollIntoView(anchor, { y: "center" }) });
+      const head = Math.min(anchor + length, at.to);
+      view.dispatch({ selection: { anchor, head }, effects: EditorView.scrollIntoView(anchor, { y: "center" }) });
       view.focus();
     },
     /** Replace the text as the user's own edit, so it can be undone and counts as unsaved. */

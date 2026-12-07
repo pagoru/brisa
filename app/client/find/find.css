@@ -1,0 +1,183 @@
+/* Find in Files (the popup) and the find bar of the editor. */
+.find-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding-top: 10vh;
+}
+
+.find-files {
+  display: flex;
+  flex-direction: column;
+  width: min(760px, 92vw);
+  height: min(540px, 76vh);
+  background: var(--raised);
+  border: 1px solid var(--hover);
+  border-radius: var(--radius);
+  box-shadow: 0 16px 48px #0008;
+  padding: 6px;
+  gap: 6px;
+}
+
+.find-files header {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 2px 6px 0;
+}
+
+.find-files .status {
+  color: var(--text-dim);
+}
+
+.find-files .status.error {
+  color: var(--error);
+}
+
+.find-files .query,
+.findbar .row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.find-files input,
+.findbar input {
+  background: var(--island);
+  border: 1px solid var(--hover);
+  border-radius: var(--radius);
+  color: var(--text);
+  font: 12px var(--font-code);
+  outline: none;
+  padding: 5px 8px;
+  min-width: 0;
+}
+
+.find-files input {
+  flex: 1;
+}
+
+.find-files input:focus,
+.findbar input:focus {
+  border-color: var(--accent);
+}
+
+.findbar input.bad {
+  border-color: var(--error);
+}
+
+.find-files button,
+.findbar button {
+  background: none;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  color: var(--text);
+  font: 12px var(--font-ui);
+  min-width: 26px;
+  padding: 3px 7px;
+}
+
+.find-files button:hover,
+.findbar button:hover {
+  background: var(--hover);
+}
+
+.find-files button.on,
+.findbar button.on {
+  background: var(--selection);
+  color: var(--text-strong);
+}
+
+.find-files .results {
+  flex: 1;
+  overflow: auto;
+  background: var(--island);
+  border-radius: var(--radius);
+  padding: 4px;
+}
+
+.find-files .file-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px 2px;
+}
+
+.find-files .folder,
+.find-files .line,
+.find-files .nothing {
+  color: var(--text-dim);
+}
+
+.find-files .nothing {
+  padding: 8px;
+}
+
+.find-files .match {
+  display: flex;
+  gap: 10px;
+  border-radius: var(--radius);
+  padding: 2px 8px;
+}
+
+.find-files .match:hover {
+  background: var(--hover);
+}
+
+.find-files .match.active {
+  background: var(--selection);
+}
+
+.find-files .line {
+  flex: none;
+  min-width: 40px;
+  text-align: right;
+  font: 12px var(--font-code);
+}
+
+.find-files code {
+  font: 12px var(--font-code);
+  white-space: pre;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.find-files mark {
+  background: var(--match);
+  color: var(--text-strong);
+}
+
+.findbar {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+.findbar input {
+  width: min(320px, 40%);
+}
+
+.findbar .count {
+  color: var(--text-dim);
+  font: 12px var(--font-ui);
+  min-width: 80px;
+  padding: 0 6px;
+  white-space: nowrap;
+}
+
+.findbar .count.none {
+  color: var(--error);
+}
+
+.findbar .replace {
+  display: none;
+}
+
+.findbar.replacing .replace {
+  display: flex;
+}

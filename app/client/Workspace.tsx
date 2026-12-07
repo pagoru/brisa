@@ -7,6 +7,7 @@ import { loadWorkspace, saveWorkspace, unwatch, watch } from "./backend";
 import { EditorCard } from "./cards/EditorCard";
 import { FilesCard } from "./cards/FilesCard";
 import { PreviewCard } from "./cards/PreviewCard";
+import { FindInFiles } from "./find/FindInFiles";
 import { startTypeScript, stopTypeScript } from "./editor/typescript";
 import { resetZoom, zoomIn, zoomOut } from "./editor/zoom";
 import { GitCard } from "./git/GitCard";
@@ -66,6 +67,11 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
   /** The editor shown in the title bar: the last one that had focus. */
   const [file, setFile] = useState("");
   const [error, setError] = useState("");
+  /** Find in Files: 0 while closed. */
+  const [finding, setFinding] = useState(0);
+  useEffect(() => {
+    if (!isShown) setFinding(0);
+  }, [isShown]);
   const expanded = useRef(new Set<string>());
   /** This project's saved views, and the view shown last. */
   const [views, setViews] = useState<ProjectViews>({ own: [], current: "", states: {} });
@@ -159,7 +165,10 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
       const dock = api.current;
       if (!dock || !visible.current) return;
       const panel = dock.activePanel;
-      if (e.metaKey && e.code === "KeyW") {
+      // ⌥⌘W and friends are the switches of the search fields.
+      if (e.metaKey && e.altKey && (e.target as Element).closest?.("[data-find]")) return;
+      if (e.metaKey && e.shiftKey && e.code === "KeyF") setFinding(Date.now());
+      else if (e.metaKey && e.code === "KeyW") {
         if (panel) closeTabs(panel, e.altKey ? "others" : e.shiftKey ? "all" : "this");
       }
       // By character, so other keyboard layouts work too.
@@ -234,6 +243,7 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
             disableFloatingGroups
           />
         </main>
+        <FindInFiles root={root} asked={finding} onClose={() => setFinding(0)} onOpen={project.openFile} />
       </div>
     </ProjectContext.Provider>
   );

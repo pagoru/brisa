@@ -3,7 +3,8 @@ import { createContext, useContext } from "react";
 import type { DockviewApi, IDockviewPanel } from "dockview-react";
 import type { Task } from "./tasks";
 
-type Position = { line: number; column: number };
+/** Line from 1, column from 0. `length` selects that many characters. */
+export type Position = { line: number; column: number; length?: number };
 
 export type Project = {
   root: string;
