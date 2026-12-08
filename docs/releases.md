@@ -4,13 +4,13 @@
 
 ## Make a release
 
-Either push a tag:
+First set the same version in `package.json`, `app/core/Cargo.toml`, `Cargo.lock` and `app/core/tauri.conf.json`, and merge that. Then push a tag on `master`:
 
 ```sh
-git tag v0.2.0 && git push origin v0.2.0
+git tag v1.1.0 origin/master && git push origin v1.1.0
 ```
 
-or run **Actions > Release > Run workflow** on a branch and give the tag. Without a tag the run only builds, and keeps the files for 7 days. The tag becomes the app's version. All files are published together once the three builds pass.
+or run **Actions > Release > Run workflow** on a branch and give the tag. Without a tag the run only builds, and keeps the files for 7 days. The tag becomes the app's version. All files are published together once the three builds pass, with generated notes you can rewrite with `gh release edit`.
 
 | System | For the `brisa` command | App only |
 | --- | --- | --- |
