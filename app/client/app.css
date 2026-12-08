@@ -829,8 +829,14 @@ button.primary {
   color: var(--vcs-ignored);
 }
 
+/* Square, so the rows inside an excluded folder read as one block. */
 .row.excluded:not(.selected) {
   background: var(--excluded);
+  border-radius: 0;
+}
+
+.row.excluded:not(.selected):hover {
+  background: var(--hover);
 }
 
 /* Tasks */
@@ -916,7 +922,7 @@ button.primary {
   color: inherit;
 }
 
-:root[data-git-colors="false"] .row.excluded:not(.selected) {
+:root[data-git-colors="false"] .row.excluded:not(.selected, :hover) {
   background: none;
 }
 

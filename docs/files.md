@@ -2,7 +2,7 @@
 
 ## Ignored files
 
-What git ignores is listed dimmed in olive, with everything inside an ignored folder. Ignored build and dependency folders are also tinted orange. Outside a git repository nothing counts as ignored.
+What git ignores is listed dimmed in olive, with everything inside an ignored folder. Ignored build and dependency folders, and all they hold, are also tinted orange. Outside a git repository nothing counts as ignored.
 
 The eye button on the card's tab bar hides or shows them for this project, saved in `.brisa/workspace.json`. Projects without a choice follow the `files.showIgnored` [setting](settings.md), on by default.
 

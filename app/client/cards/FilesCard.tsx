@@ -152,6 +152,7 @@ export function FilesCard({ api, containerApi }: IDockviewPanelProps) {
         version={version}
         status={status}
         ignored={false}
+        excluded={false}
         selected={selected}
         opened={opened.path}
         target={target}
@@ -173,6 +174,8 @@ type Props = {
   status: GitStatus;
   /** Inside an ignored folder. */
   ignored: boolean;
+  /** Inside a build or dependency folder. */
+  excluded: boolean;
   selected: string;
   /** The file of the editor in front. */
   opened: string;
@@ -207,7 +210,8 @@ function Node({ entry, ...props }: Props & { entry: Entry }) {
   const [, redraw] = useState(0);
   const row = useRef<HTMLDivElement>(null);
   const ignored = props.ignored || props.status[entry.path] === "ignored";
-  const excluded = entry.dir && GENERATED.includes(entry.name) && (ignored || entry.name === "node_modules");
+  const excluded = props.excluded ||
+    (entry.dir && GENERATED.includes(entry.name) && (ignored || entry.name === "node_modules"));
   const status = ignored || excluded ? "ignored" : props.status[entry.path];
 
   const click = () => {
@@ -249,7 +253,7 @@ function Node({ entry, ...props }: Props & { entry: Entry }) {
           ? <NameInput entry={entry} onDone={(name, refocus) => props.onRename(entry.path, name, refocus)} />
           : <span className="name">{entry.name}</span>}
       </div>
-      {entry.dir && open && <Folder {...props} ignored={ignored} path={entry.path} depth={props.depth + 1} />}
+      {entry.dir && open && <Folder {...props} ignored={ignored} excluded={excluded} path={entry.path} depth={props.depth + 1} />}
     </>
   );
 }
