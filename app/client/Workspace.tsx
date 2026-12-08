@@ -1,7 +1,7 @@
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { DockviewReact, type DockviewApi, type DockviewReadyEvent, type DockviewTheme, type IDockviewPanel } from "dockview-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { DockviewReact, type DockviewApi, type DockviewReadyEvent, type DockviewTheme, type IDockviewHeaderActionsProps, type IDockviewPanel } from "dockview-react";
+import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useAutoFetch } from "./git/autoFetch";
 import { loadWorkspace, saveWorkspace, unwatch, watch } from "./backend";
 import { EditorCard } from "./cards/EditorCard";
@@ -16,6 +16,7 @@ import { resetZoom, zoomIn, zoomOut } from "./editor/zoom";
 import { GitCard } from "./git/GitCard";
 import { HistoryCard } from "./git/HistoryCard";
 import { Glow, useProjectGlow } from "./glow";
+import { icons } from "./icons";
 import { PanelTab } from "./PanelTab";
 import { renamedLayout, type Renamed } from "./rename";
 import { TasksCard } from "./cards/TasksCard";
@@ -31,7 +32,7 @@ import type { ProjectViews } from "./views/store";
 import { ViewBar } from "./views/ViewBar";
 import { GAP, spaced } from "./views/layout";
 import type { Recent } from "./recent";
-import { baseName, closeTaskTerminals, defaultLayout, newTerminal, openEditor, ProjectContext, showFiles, showGit, showPreview, showSettings, showTasks, type Project } from "./project";
+import { baseName, closeTaskTerminals, defaultLayout, newTerminal, OpenFile, openEditor, ProjectContext, showFiles, showGit, showPreview, showSettings, showTasks, type Project } from "./project";
 
 const components = {
   files: FilesCard,
@@ -47,6 +48,17 @@ const components = {
 };
 
 const theme: DockviewTheme = { name: "islands", className: "dockview-theme-islands", colorScheme: "dark", gap: GAP };
+
+/** Buttons at the end of a card's tab bar. */
+function CardActions({ activePanel }: IDockviewHeaderActionsProps) {
+  const { select } = useContext(OpenFile);
+  if (activePanel?.id !== "files") return null;
+  return (
+    <button className="card-action" title="Select Opened File (⌥F1)" aria-label="Select Opened File" onClick={select}>
+      {icons.target}
+    </button>
+  );
+}
 
 type Props = {
   root: string;
@@ -72,6 +84,13 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
   const [environments, setEnvironments] = useState<Record<string, string>>({});
   /** The editor shown in the title bar: the last one that had focus. */
   const [file, setFile] = useState("");
+  const [asked, setAsked] = useState(0);
+  const selectOpened = () => {
+    if (!api.current) return;
+    showFiles(api.current);
+    setAsked(Date.now());
+  };
+  const opened = useMemo(() => ({ path: file, asked, select: selectOpened }), [file, asked]);
   const [error, setError] = useState("");
   /** Find in Files: 0 while closed. */
   const [finding, setFinding] = useState(0);
@@ -217,6 +236,7 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
       else if (e.metaKey && e.code === "Digit2") showTasks(dock);
       else if (e.metaKey && e.code === "Digit9") showGit(dock);
       else if (e.metaKey && !e.shiftKey && !e.altKey && e.code === "KeyK") showGit(dock, "changes", true);
+      else if (e.altKey && e.code === "F1") selectOpened();
       else if (e.altKey && e.code === "F12") newTerminal(dock);
       else if (e.metaKey && e.shiftKey && e.code === "F12") {
         if (dock.hasMaximizedGroup()) dock.exitMaximizedGroup();
@@ -245,63 +265,67 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
 
   return (
     <ProjectContext.Provider value={project}>
-      <div className="app">
-        <Glow />
-        <TitleBar
-          {...titleBar}
-          root={root}
-          shown={isShown}
-          onSaveAs={temp ? saveAs : undefined}
-          dock={api}
-          searching={!!search}
-          onSearch={() => searchEverywhere("all")}
-          views={
-            <ViewBar
-              dock={api}
-              value={views}
-              onError={setError}
-              onChange={(next) => {
-                latestViews.current = next;
-                setViews(next);
-                project.persist();
-              }}
-            />
-          }
-          file={file}
-          info={[cursors[file], environments[file] && `${environments[file]} types`, toolchain].filter(Boolean).join("  ")}
-          error={error}
-          onDismissError={() => setError("")}
-        />
-        <main className="cards">
-          <DockviewReact
-            theme={{ ...theme, colorScheme }}
-            components={components}
-            defaultTabComponent={PanelTab}
-            onReady={onReady}
-            getTabContextMenuItems={tabMenu(root)}
-            watermarkComponent={() => <div className="center">Use + in the title bar to add a card</div>}
-            defaultRenderer="always"
-            disableFloatingGroups
-          />
-        </main>
-        <FindInFiles root={root} asked={finding} onClose={() => setFinding(0)} onOpen={project.openFile} />
-        {search && api.current && (
-          <SearchEverywhere
-            request={search}
-            onClose={() => setSearch(undefined)}
+      <OpenFile.Provider value={opened}>
+        <div className="app">
+          <Glow />
+          <TitleBar
+            {...titleBar}
             root={root}
-            dock={api.current}
-            file={file}
-            openProjects={titleBar.openProjects}
-            recent={titleBar.recent}
-            onSwitchProject={titleBar.onSwitchProject}
-            onOpenProject={titleBar.onOpenProject}
-            onNewTemp={titleBar.onNewTemp}
+            shown={isShown}
             onSaveAs={temp ? saveAs : undefined}
-            onFindInFiles={findText}
+            dock={api}
+            searching={!!search}
+            onSearch={() => searchEverywhere("all")}
+            views={
+              <ViewBar
+                dock={api}
+                value={views}
+                onError={setError}
+                onChange={(next) => {
+                  latestViews.current = next;
+                  setViews(next);
+                  project.persist();
+                }}
+              />
+            }
+            file={file}
+            info={[cursors[file], environments[file] && `${environments[file]} types`, toolchain].filter(Boolean).join("  ")}
+            error={error}
+            onDismissError={() => setError("")}
           />
-        )}
-      </div>
+          <main className="cards">
+            <DockviewReact
+              theme={{ ...theme, colorScheme }}
+              components={components}
+              defaultTabComponent={PanelTab}
+              rightHeaderActionsComponent={CardActions}
+              onReady={onReady}
+              getTabContextMenuItems={tabMenu(root)}
+              watermarkComponent={() => <div className="center">Use + in the title bar to add a card</div>}
+              defaultRenderer="always"
+              disableFloatingGroups
+            />
+          </main>
+          <FindInFiles root={root} asked={finding} onClose={() => setFinding(0)} onOpen={project.openFile} />
+          {search && api.current && (
+            <SearchEverywhere
+              request={search}
+              onClose={() => setSearch(undefined)}
+              root={root}
+              dock={api.current}
+              file={file}
+              openProjects={titleBar.openProjects}
+              recent={titleBar.recent}
+              onSwitchProject={titleBar.onSwitchProject}
+              onOpenProject={titleBar.onOpenProject}
+              onNewTemp={titleBar.onNewTemp}
+              onSaveAs={temp ? saveAs : undefined}
+              onFindInFiles={findText}
+              onSelectOpened={selectOpened}
+            />
+          )}
+        </div>
+      </OpenFile.Provider>
     </ProjectContext.Provider>
   );
 }

@@ -1,11 +1,12 @@
 import { ask, message } from "@tauri-apps/plugin-dialog";
 import type { IDockviewPanelProps } from "dockview-react";
-import { useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import { gitStatus, readDir, renamePath, trashPath, type Entry, type GitStatus } from "../backend";
 import { ContextMenu, type MenuAt } from "../git/popups";
 import { chevron, fileIcon, folderIcon } from "../icons";
-import { baseName, shortPath, showHistory, useProject } from "../project";
+import { baseName, OpenFile, shortPath, showHistory, useProject } from "../project";
 import { renameExpanded, renameStored, renameTabs, type Renamed } from "../rename";
+import { foldersTo } from "../reveal";
 import { setting, useSettings } from "../settings/store";
 import { flushEditors } from "../temp";
 import { isWorkflow, runWorkflow } from "../workflows";
@@ -13,7 +14,10 @@ import { isWorkflow, runWorkflow } from "../workflows";
 /** Folders that hold installed or generated files, shown apart when git ignores them. */
 const GENERATED = ["node_modules", "dist", "build", "out", "target", "coverage", "vendor", ".next", ".cache"];
 
-export function FilesCard({ containerApi }: IDockviewPanelProps) {
+/** A file to show: its folders are open, and its row scrolls into view once there is one. */
+type Target = { path: string; scrolled: boolean };
+
+export function FilesCard({ api, containerApi }: IDockviewPanelProps) {
   const { root, expanded, persist } = useProject();
   const tree = useRef<HTMLDivElement>(null);
   /** The path whose name is being typed. */
@@ -23,6 +27,38 @@ export function FilesCard({ containerApi }: IDockviewPanelProps) {
   const [version, setVersion] = useState(0);
   // Not drawn until known, so ignored files never flash by.
   const [status, setStatus] = useState<GitStatus>();
+  const opened = useContext(OpenFile);
+  const follow = useSettings().values["files.selectOpened"];
+  const [target, setTarget] = useState<Target>({ path: "", scrolled: true });
+
+  const reveal = (path: string) => {
+    const folders = foldersTo(root, path);
+    if (!folders) return;
+    const closed = folders.filter((folder) => !expanded.has(folder));
+    closed.forEach((folder) => expanded.add(folder));
+    if (closed.length) persist();
+    setSelected(path);
+    setTarget({ path, scrolled: false });
+  };
+
+  useEffect(() => {
+    if (follow) reveal(opened.path);
+  }, [opened.path, follow]);
+
+  // Select Opened File, which may have just added this card. An old request is not repeated.
+  useEffect(() => {
+    if (Date.now() - opened.asked > 1000) return;
+    reveal(opened.path);
+    tree.current?.focus();
+  }, [opened.asked]);
+
+  // A hidden card cannot scroll, so it does when shown.
+  useEffect(() => {
+    const shown = api.onDidVisibilityChange(({ isVisible }) => {
+      if (isVisible) setTarget((last) => (last.scrolled ? last : { ...last }));
+    });
+    return () => shown.dispose();
+  }, [api]);
 
   useEffect(() => {
     const refresh = () => setVersion((v) => v + 1);
@@ -112,6 +148,8 @@ export function FilesCard({ containerApi }: IDockviewPanelProps) {
         status={status}
         ignored={false}
         selected={selected}
+        opened={opened.path}
+        target={target}
         onSelect={setSelected}
         onMenu={openMenu}
         renaming={renaming}
@@ -130,6 +168,9 @@ type Props = {
   /** Inside an ignored folder. */
   ignored: boolean;
   selected: string;
+  /** The file of the editor in front. */
+  opened: string;
+  target: Target;
   onSelect: (path: string) => void;
   onMenu: (entry: Entry, x: number, y: number) => void;
   renaming: string;
@@ -144,14 +185,19 @@ function Folder(props: Props) {
   }, [props.path, props.version]);
 
   const all = useSettings().values["files.showIgnored"];
-  const shown = all ? entries : entries.filter((entry) => props.status[entry.path] !== "ignored");
+  // An ignored file that was asked for is listed, with the folders to it.
+  const wanted = (path: string) => props.target.path === path || props.target.path.startsWith(`${path}/`);
+  const shown = all ? entries : entries.filter((entry) => props.status[entry.path] !== "ignored" || wanted(entry.path));
 
   return shown.map((entry) => <Node key={entry.path} entry={entry} {...props} />);
 }
 
 function Node({ entry, ...props }: Props & { entry: Entry }) {
   const { expanded, persist, openFile } = useProject();
-  const [open, setOpen] = useState(() => expanded.has(entry.path));
+  // Read on each draw, as showing a file opens folders from outside.
+  const open = expanded.has(entry.path);
+  const [, redraw] = useState(0);
+  const row = useRef<HTMLDivElement>(null);
   const ignored = props.ignored || props.status[entry.path] === "ignored";
   const excluded = entry.dir && GENERATED.includes(entry.name) && (ignored || entry.name === "node_modules");
   const status = ignored || excluded ? "ignored" : props.status[entry.path];
@@ -161,15 +207,24 @@ function Node({ entry, ...props }: Props & { entry: Entry }) {
     if (!entry.dir) return openFile(entry.path, undefined, setting("editor.previewTabs"));
     if (open) expanded.delete(entry.path);
     else expanded.add(entry.path);
-    setOpen(!open);
+    redraw((n) => n + 1);
     persist();
   };
 
-  const classes = ["row", status, excluded && "excluded", props.selected === entry.path && "selected"];
+  const { target } = props;
+  useEffect(() => {
+    if (target.scrolled || target.path !== entry.path) return;
+    // After the folders above have listed their files.
+    const timer = setTimeout(() => (target.scrolled = scrollToRow(row.current!)), 60);
+    return () => clearTimeout(timer);
+  }, [target]);
+
+  const classes = ["row", status, excluded && "excluded", props.selected === entry.path && "selected", props.opened === entry.path && "opened"];
 
   return (
     <>
       <div
+        ref={row}
         className={classes.filter(Boolean).join(" ")}
         style={{ paddingLeft: 4 + props.depth * 14 }}
         onClick={click}
@@ -188,6 +243,16 @@ function Node({ entry, ...props }: Props & { entry: Entry }) {
       {entry.dir && open && <Folder {...props} ignored={ignored} path={entry.path} depth={props.depth + 1} />}
     </>
   );
+}
+
+/** Centers a row that is out of sight. False while the tree is not on screen. */
+function scrollToRow(row: HTMLElement) {
+  const tree = row.closest(".tree")!;
+  const box = tree.getBoundingClientRect();
+  if (!box.height) return false;
+  const { top, bottom, height } = row.getBoundingClientRect();
+  if (top < box.top || bottom > box.bottom) tree.scrollTop += top - box.top - (box.height - height) / 2;
+  return true;
 }
 
 /** The name, edited in its row. Enter renames; Escape or clicking elsewhere does not. */

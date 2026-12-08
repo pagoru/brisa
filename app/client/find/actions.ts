@@ -31,6 +31,7 @@ type Context = {
   onNewTemp: () => void;
   onSaveAs?: () => void;
   onFindInFiles: () => void;
+  onSelectOpened: () => void;
 };
 
 export function actionList(c: Context): Action[] {
@@ -43,6 +44,7 @@ export function actionList(c: Context): Action[] {
     { label: "Find in Files", keys: "⇧⌘F", run: c.onFindInFiles },
     { label: "New Terminal", keys: "⌥F12", run: () => newTerminal(dock) },
     { label: "Show Project", keys: "⌘1", run: () => showFiles(dock) },
+    { label: "Select Opened File", keys: "⌥F1", run: c.onSelectOpened },
     { label: "Show Tasks", keys: "⌘2", run: () => showTasks(dock) },
     { label: "Show Git", keys: "⌘9", run: () => showGit(dock) },
     { label: "Commit…", keys: "⌘K", run: () => showGit(dock, "changes", true) },

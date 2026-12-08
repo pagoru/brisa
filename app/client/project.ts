@@ -52,6 +52,9 @@ export function pin(panel?: IDockviewPanel) {
   return true;
 }
 
+/** The file of the editor in front, or empty; `asked` is when Select Opened File was last used. */
+export const OpenFile = createContext({ path: "", asked: 0, select: () => {} });
+
 export function openEditor(api: DockviewApi, path: string, goto?: Position, preview = false) {
   const existing = api.getPanel(path);
   if (existing) {

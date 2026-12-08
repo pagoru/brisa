@@ -11,6 +11,7 @@ Start here. Every doc in the project lives under `/docs` and is linked from an i
 | [window.md](window.md) | Title bar, project glow, corners |
 | [editor.md](editor.md) | Color highlighting, completion and hover popups |
 | [symbols.md](symbols.md) | Go to definition, find usages, rename |
+| [files.md](files.md) | Project card: the opened file |
 | [markdown.md](markdown.md) | Markdown files: editor, split and preview |
 | [archives.md](archives.md) | Browse and preview zip and tar archives |
 | [search.md](search.md) | Search everywhere, find in file and project |
