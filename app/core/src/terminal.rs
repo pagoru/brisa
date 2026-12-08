@@ -1,4 +1,6 @@
 use portable_pty::{Child, MasterPty, PtySize, native_pty_system};
+#[cfg(unix)]
+use std::time::{Duration, Instant};
 use std::{
     collections::HashMap,
     io::{Read, Write},
@@ -20,6 +22,10 @@ struct Pty {
 pub struct Terminals(Mutex<HashMap<String, Pty>>);
 
 type Result<T> = std::result::Result<T, String>;
+
+/// How long a job has to stop by itself.
+#[cfg(unix)]
+const GRACE: Duration = Duration::from_secs(1);
 
 fn err(e: impl std::fmt::Display) -> String {
     e.to_string()
@@ -105,7 +111,15 @@ pub async fn pty_jobs(state: State<'_, Terminals>) -> Result<HashMap<String, Str
     Ok(jobs(&state))
 }
 
-/// A shell is busy while another process group has its terminal: what was typed into it.
+/// The process group of what was typed into the shell, while it has the terminal.
+#[cfg(unix)]
+fn foreground(pty: &Pty) -> Option<i32> {
+    let group = pty.master.process_group_leader()?;
+    let shell = pty.child.process_id()? as i32;
+    (group > 0 && group != shell).then_some(group)
+}
+
+/// A shell is busy while it has a foreground job.
 /// Jobs sent to the background with `&` are not seen.
 #[cfg(unix)]
 fn jobs(terminals: &Terminals) -> HashMap<String, String> {
@@ -114,11 +128,7 @@ fn jobs(terminals: &Terminals) -> HashMap<String, String> {
         .lock()
         .unwrap()
         .iter()
-        .filter_map(|(id, pty)| {
-            let group = pty.master.process_group_leader()?;
-            let shell = pty.child.process_id()? as i32;
-            (group > 0 && group != shell).then(|| (id.clone(), group))
-        })
+        .filter_map(|(id, pty)| Some((id.clone(), foreground(pty)?)))
         .collect();
     if busy.is_empty() {
         return HashMap::new();
@@ -156,7 +166,10 @@ fn short(command: &str) -> String {
     let words: Vec<&str> = command
         .split_whitespace()
         .map(|word| match word.starts_with('/') {
-            true => word.rsplit('/').find(|part| !part.is_empty()).unwrap_or(word),
+            true => word
+                .rsplit('/')
+                .find(|part| !part.is_empty())
+                .unwrap_or(word),
             false => word,
         })
         .collect();
@@ -167,18 +180,58 @@ fn short(command: &str) -> String {
     }
 }
 
+/// Async so that a job that takes a while to stop does not hold up the window.
 #[tauri::command]
-pub fn pty_kill(id: String, state: State<Terminals>) {
-    if let Some(mut pty) = state.0.lock().unwrap().remove(&id) {
+pub async fn pty_kill(id: String, state: State<'_, Terminals>) -> Result<()> {
+    let pty = state.0.lock().unwrap().remove(&id);
+    end(pty.into_iter().collect());
+    Ok(())
+}
+
+/// Ends every terminal, before the app exits.
+pub fn close_all(terminals: &Terminals) {
+    let all = terminals
+        .0
+        .lock()
+        .unwrap()
+        .drain()
+        .map(|(_, pty)| pty)
+        .collect();
+    end(all);
+}
+
+fn end(ptys: Vec<Pty>) {
+    #[cfg(unix)]
+    stop_jobs(&ptys);
+    for mut pty in ptys {
         let _ = pty.child.kill();
         let _ = pty.child.wait();
+    }
+}
+
+/// Hanging up is not enough: `deno task`, for one, can outlive its terminal, with nothing left
+/// to stop it from. What is still there after a moment is killed. Background jobs are left alone.
+#[cfg(unix)]
+fn stop_jobs(ptys: &[Pty]) {
+    let mut groups: Vec<i32> = ptys.iter().filter_map(foreground).collect();
+    // SAFETY: `killpg` only takes numbers.
+    let signal = |group: i32, signal: i32| unsafe { libc::killpg(group, signal) } == 0;
+    for &group in &groups {
+        signal(group, libc::SIGHUP);
+    }
+    let start = Instant::now();
+    while !groups.is_empty() && start.elapsed() < GRACE {
+        std::thread::sleep(Duration::from_millis(20));
+        groups.retain(|&group| signal(group, 0));
+    }
+    for group in groups {
+        signal(group, libc::SIGKILL);
     }
 }
 
 #[cfg(all(test, unix))]
 mod tests {
     use super::*;
-    use std::time::{Duration, Instant};
 
     fn wait_for(terminals: &Terminals, expected: Option<&str>) -> bool {
         let start = Instant::now();
@@ -191,8 +244,7 @@ mod tests {
         false
     }
 
-    #[test]
-    fn reports_what_a_shell_is_running() {
+    fn shell() -> Terminals {
         let pair = native_pty_system().openpty(size(80, 24)).unwrap();
         let mut command = portable_pty::CommandBuilder::new("/bin/sh");
         command.arg("-i");
@@ -207,17 +259,44 @@ mod tests {
             child,
         };
         terminals.0.lock().unwrap().insert("t".into(), pty);
+        assert!(wait_for(&terminals, None));
+        terminals
+    }
 
-        assert!(wait_for(&terminals, None));
-        let write = |text: &[u8]| {
-            let mut all = terminals.0.lock().unwrap();
-            all.get_mut("t").unwrap().writer.write_all(text).unwrap();
-        };
-        write(b"/bin/sleep 30\r");
+    fn write(terminals: &Terminals, text: &[u8]) {
+        let mut all = terminals.0.lock().unwrap();
+        all.get_mut("t").unwrap().writer.write_all(text).unwrap();
+    }
+
+    #[test]
+    fn reports_what_a_shell_is_running() {
+        let terminals = shell();
+        write(&terminals, b"/bin/sleep 30\r");
         assert!(wait_for(&terminals, Some("sleep 30")));
-        write(b"\x03");
+        write(&terminals, b"\x03");
         assert!(wait_for(&terminals, None));
-        let _ = terminals.0.lock().unwrap().get_mut("t").unwrap().child.kill();
+        close_all(&terminals);
+    }
+
+    #[test]
+    fn closing_ends_a_job_that_ignores_the_hang_up() {
+        let terminals = shell();
+        write(
+            &terminals,
+            b"/bin/sh -c 'trap \"\" HUP; exec /bin/sleep 31'\r",
+        );
+        assert!(wait_for(&terminals, Some("sleep 31")));
+        let group = foreground(&terminals.0.lock().unwrap()["t"]).unwrap();
+        close_all(&terminals);
+        let start = Instant::now();
+        // SAFETY: signal 0 only asks whether the group exists.
+        while unsafe { libc::killpg(group, 0) } == 0 {
+            assert!(
+                start.elapsed() < Duration::from_secs(5),
+                "the job is still running"
+            );
+            std::thread::sleep(Duration::from_millis(20));
+        }
     }
 
     #[test]

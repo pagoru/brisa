@@ -27,6 +27,12 @@ A spinner beside the project name means a terminal of this project is running so
 
 Terminals are checked once a second. Jobs sent to the background with `&` are not seen, and Windows shows nothing.
 
+## Closing terminals
+
+Closing a terminal, a project or the window stops what its terminals are running, and kills what ignores that for a second. Jobs sent to the background are left alone. On Windows only the shell is ended.
+
+When a project reopens, plain terminals start as new shells. Terminals of tasks are not restored.
+
 ## Editor zoom
 
 ⌘ + scroll or a trackpad pinch over an editor, or ⌘+ and ⌘-, change the editor text size (8 to 32 px). Zoom steps from the `editor.fontSize` [setting](settings.md), 13 by default, and ⌘0 returns to it. It is remembered for all projects. The rest of the window does not zoom.

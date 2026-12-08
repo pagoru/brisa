@@ -14,7 +14,7 @@ mod toolchain;
 mod types;
 mod update;
 
-use tauri::Emitter;
+use tauri::{Emitter, Manager};
 
 /// Adds New Temp Project to the File menu. Other systems have no menu bar.
 #[cfg(target_os = "macos")]
@@ -156,6 +156,8 @@ fn main() {
         .expect("error while running Brisa")
         .run(|app, event| {
             if let tauri::RunEvent::Exit = event {
+                // Terminals first: what runs in them may be writing to a temporary project.
+                terminal::close_all(&app.state());
                 temp::clear(app);
             }
         });

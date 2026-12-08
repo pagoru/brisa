@@ -52,7 +52,7 @@ The first Rust build is slow. UI changes reload live, Rust ones restart.
 - `.idea` is always hidden. What a `.gitignore` ignores (nested too) is left out, unless `files.showIgnored` is on.
 - Layout, open files, cursor positions and expanded folders are saved in `<project>/.brisa/workspace.json`. The folder ignores itself in git.
 - Files save on Cmd+S, on focus loss and after a short pause (see `files.autoSave` in [settings.md](settings.md)). A file changed on disk is reloaded if unedited, and never overwritten without asking.
-- Terminals restart as new shells when a project reopens.
+- Closing terminals: [window.md](window.md#closing-terminals).
 - File tree icons per type, and git colors: blue modified, green added, red untracked, olive ignored. Shown ignored build folders are tinted orange.
 - The Tasks card lists `package.json` scripts and `deno.json` tasks of the project and its sub-projects. Click a name to see it in its file; elsewhere on the row runs it in a new terminal.
 - Terminals and tasks use the [pinned versions](toolchain.md).
