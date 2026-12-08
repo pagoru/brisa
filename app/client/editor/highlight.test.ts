@@ -87,6 +87,7 @@ async function painted(file: string, code: string) {
 
 Deno.test("each language's own colors", async () => {
   has(await painted("a.json", `{"a": [1, true]}`), `"a"=property`, "1=number", "true=keyword", ":=punctuation");
+  has(await painted("a.json", `[null]`), "null=meta");
   has(
     await painted("a.css", "a.b:hover { color: red; width: 1px }"),
     "a=tag", "b=tag", "hover=tag", "color=attribute", "red=value", "px=value", "1=number",
@@ -94,6 +95,6 @@ Deno.test("each language's own colors", async () => {
   has(await painted("a.html", `<p id="a">&amp;</p>`), "p=tag", "id=attribute", `"a"=value`, "&amp;=special");
   has(await painted("a.rs", "fn go() { vec![1]; }"), "fn=keyword", "go=function", "vec=special");
   has(await painted("a.toml", "name = 'x' # c"), "name=keyword", "'x'=string", "# c=comment");
-  has(await painted("a.yaml", `key: "v" # c`), "key=keyword", `"v"=string`, "# c=doc");
+  has(await painted("a.yaml", `key: "v" # c`), "key=property", `"v"=string`, "# c=doc");
   has(await painted("a.sh", `if ls "a"; then fi`), "if=keyword", "ls=keyword", `"a"=string`);
 });
