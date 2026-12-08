@@ -4,6 +4,7 @@ import { EditorView, keymap, tooltips } from "@codemirror/view";
 import { historyField, indentWithTab } from "@codemirror/commands";
 import { basicSetup } from "codemirror";
 import { backticks } from "./backticks";
+import { blockComments } from "./blockComments";
 import { colorHighlight } from "./colors";
 import { findInFile } from "./find";
 import { httpEditor, type RequestActions } from "../http/editor";
@@ -86,6 +87,7 @@ export function createEditor(parent: HTMLElement, options: Options) {
         keymap.of([{ key: "Mod-s", run: () => (options.onSave(), true) }, ...webstormKeymap, indentWithTab]),
         // Before basicSetup, so it sees `{` ahead of the bracket closer.
         quotes.of(preferredQuotes()),
+        blockComments(options.path),
         basicSetup,
         findInFile,
         darcula(options.path),
