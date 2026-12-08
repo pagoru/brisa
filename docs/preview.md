@@ -2,17 +2,15 @@
 
 Shows a running web project inside Brisa. Add it with the **+** button.
 
-## Engine
-
-The bar chooses what draws the pages: **Chrome** (the default) or **System**. Without an installed Chrome, Chromium or Edge, System is used. See [preview-engines.md](preview-engines.md).
+Pages are drawn by the installed Chrome, Chromium or Edge. See [preview-chrome.md](preview-chrome.md).
 
 ## Use
 
 - **Address bar**: type a URL and press Enter. `3000` or `localhost:3000` work too. Only `http` and `https`.
 - **Reload** loads the address again.
 - **Size**: fill the card, a device preset, or **Custom** (width × height, 100 to 4000). **Rotate** swaps them. A size larger than the card is scaled down.
-- **Devtools** opens the developer tools of the engine in use.
-- Address, engine, screens, themes and Sync scroll are saved with the project's layout.
+- **Devtools** opens Chrome's developer tools.
+- Address, screens, themes and Sync scroll are saved with the project's layout.
 
 ## Several screens
 
@@ -28,8 +26,6 @@ The three buttons set what the page prefers: **System**, **Light** or **Dark**. 
 
 **Light | Dark** shows the first screen twice, one in each theme. A screen that fills the card is split in halves. Press it again to get the earlier screens back.
 
-Chrome emulates the preference. System rewrites the page instead, with [limits](preview-engines.md#system-engine).
-
 ## Links
 
 Local addresses in a terminal (task output too) are links: click, or ⌘/Ctrl + click, opens them here. In an editor, ⌘/Ctrl + click does.
@@ -40,4 +36,4 @@ Output of Brisa terminals is searched for local addresses (`localhost`, `127.0.0
 
 ## Limits
 
-The address bar and reload do not follow links clicked inside the page, nor do the other screens. There is no Back button. More per [engine](preview-engines.md).
+The address bar and reload do not follow links clicked inside the page, nor do the other screens. There is no Back button. See also [what Chrome cannot do here](preview-chrome.md#limits).

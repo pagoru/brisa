@@ -8,7 +8,7 @@ export type Page = { id: string; send: Send; close: () => void };
 
 type Browser = { send: (method: string, params?: object, session?: string) => Promise<Data>; events: Map<string, (method: string, params: Data) => void> };
 
-let browser: Promise<Browser | null> | undefined;
+let browser: Promise<Browser> | undefined;
 
 function connect(url: string): Promise<Browser> {
   return new Promise((resolve, reject) => {
@@ -43,9 +43,12 @@ function connect(url: string): Promise<Browser> {
   });
 }
 
-/** Starts the browser if needed. Null when no Chrome is installed. */
-export function chrome(): Promise<Browser | null> {
-  browser ??= invoke<string | null>("chrome_start").then((url) => url ? connect(url) : null).catch((error) => {
+/** Starts the browser if needed. */
+function chrome(): Promise<Browser> {
+  browser ??= invoke<string | null>("chrome_start").then((url) => {
+    if (!url) throw new Error("Install Google Chrome, Chromium or Edge to preview pages, then reload");
+    return connect(url);
+  }).catch((error) => {
     browser = undefined;
     throw error;
   });
@@ -54,7 +57,6 @@ export function chrome(): Promise<Browser | null> {
 
 export async function openPage(onEvent: (method: string, params: Data) => void): Promise<Page> {
   const it = await chrome();
-  if (!it) throw new Error("Chrome was not found");
   // A window each: Chrome does not draw tabs that are behind others.
   const { targetId } = await it.send("Target.createTarget", { url: "about:blank", newWindow: true });
   const { sessionId } = await it.send("Target.attachToTarget", { targetId, flatten: true });
