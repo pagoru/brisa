@@ -53,7 +53,7 @@ The first build is slow. UI changes reload live, Rust ones restart.
 - Layout, open files, cursor positions and expanded folders are saved in `<project>/.brisa/workspace.json`. The folder ignores itself in git.
 - Files save on Cmd+S, on focus loss and after a pause (see `files.autoSave` in [settings.md](settings.md)). A file changed on disk is reloaded if unedited, and never overwritten without asking.
 - Closing terminals: [window.md](window.md#closing-terminals).
-- File tree icons per type, and git colors: blue modified, green added, red untracked, olive ignored. Shown ignored build folders are tinted orange.
+- Tree icons colored by type; git colors: blue modified, green added, red untracked, olive ignored. Shown ignored build folders are tinted orange.
 - The Tasks card lists `package.json` scripts and `deno.json` tasks, sub-projects included. Click a name to see it in its file, elsewhere on the row to run it.
 - Terminals and tasks use the [pinned versions](toolchain.md).
 - A click in the file tree opens a preview tab (italic) the next one replaces; double-click, click inside or edit to keep it. `editor.previewTabs` turns this off.
