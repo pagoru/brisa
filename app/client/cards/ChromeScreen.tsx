@@ -24,6 +24,8 @@ type Props = {
   /** The mouse or keyboard was used here. */
   touched: () => void;
   scrolled: (to: [number, number]) => void;
+  /** A file path in the page was clicked, such as in an error overlay. Column from 1. */
+  openPath: (path: string, line?: number, column?: number) => void;
   failed: (reason: string) => void;
 };
 
@@ -105,6 +107,7 @@ export function ChromeScreen(props: Props) {
         const message = JSON.parse(params.payload);
         if (message.cursor) setCursor(message.cursor);
         if (message.select) setList({ ...message.select, context: params.executionContextId });
+        if (message.open) latest.current.openPath(message.open.path, message.open.line, message.open.column);
         if (message.scroll) latest.current.scrolled(message.scroll);
       } else if (method === "closed") {
         setPage(undefined);

@@ -5,6 +5,40 @@
   let cursor;
   let select;
 
+  // A file path with an optional line and column, as in Vite's error overlay and its stack traces.
+  const PATH = /(?<![\w:/.\\-])(?:file:\/\/)?(\/[^\s:()'"<>`]*[^\s:()'"<>`.,;])(?::(\d+))?(?::(\d+))?/g;
+
+  // The path under the pointer, also inside shadow roots such as the overlay's.
+  const pathAt = (event) => {
+    const target = event.composedPath()[0];
+    if (!(target instanceof Element)) return;
+    const text = target.textContent ?? "";
+    if (text.length > 4000) return;
+    const matches = [...text.matchAll(PATH)];
+    if (!matches.length) return;
+    let pick = matches[0];
+    if (matches.length > 1) {
+      const root = target.getRootNode();
+      const at = document.caretPositionFromPoint?.(event.clientX, event.clientY, { shadowRoots: root instanceof ShadowRoot ? [root] : [] });
+      const node = at?.offsetNode;
+      if (!node || !target.contains(node) || node.nodeType !== Node.TEXT_NODE) return;
+      // The offset is in the text node, so it is mapped to the element's text.
+      const walker = document.createTreeWalker(target, NodeFilter.SHOW_TEXT);
+      let before = 0;
+      for (let n = walker.nextNode(); n && n !== node; n = walker.nextNode()) before += n.length;
+      const offset = before + at.offset;
+      pick = matches.find((m) => offset >= m.index && offset <= m.index + m[0].length);
+      if (!pick) return;
+    }
+    return { path: pick[1], line: pick[2] ? Number(pick[2]) : undefined, column: pick[3] ? Number(pick[3]) : undefined };
+  };
+
+  addEventListener("click", (event) => {
+    if (event.button !== 0 || String(getSelection())) return;
+    const found = pathAt(event);
+    if (found) send({ open: found });
+  }, true);
+
   addEventListener("mousemove", (event) => {
     const target = event.composedPath()[0];
     if (!(target instanceof Element)) return;
