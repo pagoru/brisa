@@ -12,6 +12,7 @@ import { webstormKeymap } from "./keymap";
 import { localLinks } from "./links";
 import { isTypeScript, typeScript, type Location } from "./typescript";
 import { darcula } from "./theme";
+import { yamlColors } from "./yamlColors";
 import { zoomGestures } from "./zoom";
 import { settingsLint } from "../settings/lint";
 import { onSettings, setting } from "../settings/store";
@@ -71,6 +72,7 @@ export function createEditor(parent: HTMLElement, options: Options) {
         findInFile,
         darcula(options.path),
         isTypeScript(options.path) ? jsColors : [],
+        /\.ya?ml$/i.test(options.path) ? yamlColors : [],
         zoomGestures,
         localLinks(options.onLink),
         tooltips({ parent: popups }),

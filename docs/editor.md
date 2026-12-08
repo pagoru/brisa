@@ -14,11 +14,11 @@ They follow WebStorm's Darcula scheme (Islands Darcula theme). In JavaScript and
 
 The grammar colors the file at once and the TypeScript service refines it a moment later. The service also covers what the grammar cannot parse, such as generic signatures inside an interface.
 
-CSS, HTML, JSON, YAML, TOML, Markdown, Rust and shell follow WebStorm's colors for each language. Markdown fenced blocks are colored by their language.
+CSS, HTML, TOML, Markdown, Rust and shell follow WebStorm's colors for each language. In JSON and YAML each value type has its own color: purple keys, green text (unquoted YAML too), blue numbers, orange booleans and olive `null`. Markdown fenced blocks are colored by their language.
 
 Gaps: shell function names, Rust doc comments, and no inlay type hints.
 
-Code: `app/client/editor/syntax.ts` (per language), `jsTokens.ts`, `typeColors.ts`, and `app/core/types/colors.ts`. Tests: `editor/highlight.test.ts` and `jsTokens.test.ts`.
+Code: `app/client/editor/syntax.ts` (per language), `jsTokens.ts`, `yamlTokens.ts`, `typeColors.ts`, and `app/core/types/colors.ts`. Tests: `editor/highlight.test.ts` and `jsTokens.test.ts`.
 
 ## Color values
 
@@ -50,3 +50,13 @@ Code: `app/client/editor/completion.ts`, and `app/core/types/main.ts` for the se
 ## Hover
 
 Resting the pointer on code shows its type and documentation below. An import path shows the module's top comment.
+
+## Regular expressions
+
+In JavaScript and TypeScript each part of a `/.../` literal has its own color: plain text (blue), groups (tan), character classes like `[a-z]`, `\d` and `.` (green), quantifiers (purple), anchors (orange, bold), escapes (teal), `|` (yellow, bold) and flags (olive). WebStorm uses fewer colors here.
+
+Resting on a literal explains it in plain words, one row per part, indented inside groups. Pointing at a row marks that part in the pattern. An invalid pattern shows the error instead. It is worked out locally.
+
+Patterns passed as strings to `new RegExp` and the find bar are not colored or explained.
+
+Code: `app/client/editor/regex.ts` and `regexHover.ts`.
