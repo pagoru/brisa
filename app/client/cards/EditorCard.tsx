@@ -7,6 +7,10 @@ import { readBytes, readFile, writeFile } from "../backend";
 import { buffers } from "../editor/buffers";
 import { createEditor } from "../editor/setup";
 import { SymbolPopups } from "../editor/SymbolPopups";
+import { ContextMenu, type MenuAt } from "../git/popups";
+import { EnvironmentBar } from "../http/EnvironmentBar";
+import { isHttpFile } from "../http/parse";
+import { asCurl, runRequest, update } from "../http/store";
 import { closeTypes, type SymbolPopup } from "../editor/typescript";
 import { imageType } from "../images";
 import { MarkdownPreview } from "../markdown/MarkdownPreview";
@@ -47,10 +51,11 @@ function ImageView({ path, type }: { path: string; type: string }) {
  * A file changed on disk is reloaded if untouched here, and never overwritten without asking.
  */
 function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) {
-  const { root, setCursor, setEnvironment, persist, openFile, openPreview } = useProject();
+  const { root, setCursor, setEnvironment, persist, openFile, openPreview, showResponses } = useProject();
   const host = useRef<HTMLDivElement>(null);
   const [error, setError] = useState("");
   const [symbol, setSymbol] = useState<SymbolPopup>();
+  const [menu, setMenu] = useState<MenuAt>();
   const markdown = isMarkdown(params.path);
   const { mode, choose, setMode } = useMode(params.path);
   const shownMode = useRef(mode);
@@ -122,7 +127,32 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
         if (setting("files.autoSave") === "afterDelay") timer = window.setTimeout(save, setting("files.autoSaveDelay"));
       };
 
+      const run = (line: number) => {
+        showResponses();
+        runRequest(root, path, editor.text(), line);
+      };
+      const copyCurl = (line: number) =>
+        asCurl(root, path, editor.text(), line).then(
+          (command) => navigator.clipboard.writeText(command),
+          (e) => {
+            showResponses();
+            update(root, { error: String(e.message ?? e), shown: undefined, tab: "body" });
+          },
+        );
+
       const editor = createEditor(host.current!, {
+        requests: {
+          run,
+          menu: (x, y, line) =>
+            setMenu({
+              x,
+              y,
+              items: [
+                { label: "Run Request", hint: "⌘⏎", run: () => run(line) },
+                { label: "Copy as cURL", run: () => void copyCurl(line) },
+              ],
+            }),
+        },
         root,
         path,
         content,
@@ -267,6 +297,16 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
       }}
     />
   );
+  if (isHttpFile(params.path)) {
+    return (
+      <div className="fill http-file">
+        {failure}
+        <EnvironmentBar root={root} path={params.path} />
+        <div ref={host} className="http-source" />
+        {menu && <ContextMenu at={menu} onClose={() => setMenu(undefined)} />}
+      </div>
+    );
+  }
   if (!markdown) {
     return (
       <>
