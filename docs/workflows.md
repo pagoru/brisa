@@ -1,0 +1,30 @@
+# Run GitHub workflows
+
+Right-click a file in `.github/workflows` (`.yml` or `.yaml`), in the Project card or on its editor tab, and pick **Run Workflow**. It runs on this computer in a new terminal card, with [`act`](https://github.com/nektos/act) and Docker.
+
+## Status
+
+The terminal's tab shows how the run goes:
+
+| Mark | Meaning |
+| --- | --- |
+| Spinner | Running |
+| Green ✓ | Passed |
+| Yellow ✓ | Passed, but some jobs were skipped |
+| Red ✗ | Failed or stopped (Ctrl+C) |
+
+## Requirements
+
+- `act`: `brew install act` on macOS, or see [installation](https://nektosact.com/installation/).
+- Docker, running: Docker Desktop, OrbStack or the Docker service.
+
+If either is missing, the terminal says what to install or start. On its first run `act` asks which container image to use; answer in the terminal.
+
+## Limits
+
+- The workflow runs as saved on disk, with the event `act` picks from it (`push` when it has one).
+- No secrets or GitHub token are passed, so steps that need them fail.
+- Jobs for macOS or Windows runners are skipped.
+- On Windows `act` runs the same way, without the pass or fail mark.
+
+Background runs and a tests card are still [planned](plan/background-tests.md).

@@ -8,6 +8,7 @@ import { webstormKeymap } from "./keymap";
 import { languageFor } from "./language";
 import { darcula } from "./theme";
 import { isTypeScript } from "./typescript";
+import { yamlColors } from "./yamlColors";
 import { zoomGestures } from "./zoom";
 import { setting } from "../settings/store";
 
@@ -23,6 +24,7 @@ export function createViewer(parent: HTMLElement, name: string, text: string) {
       darcula(name),
       language.of([]),
       isTypeScript(name) ? jsColors : [],
+      /\.ya?ml$/i.test(name) ? yamlColors : [],
       zoomGestures,
       EditorState.readOnly.of(true),
       setting("editor.wordWrap") ? EditorView.lineWrapping : [],

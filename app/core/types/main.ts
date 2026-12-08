@@ -8,6 +8,7 @@ import { statSync } from "node:fs";
 import { type Env, existing, importsOf, isExternal, isRelative, packageName, Project, type Scope } from "./scopes.ts";
 import { Remote } from "./remote.ts";
 import { colors } from "./colors.ts";
+import { isDeclaration, renamePlan, usages } from "./usages.ts";
 
 const root = Deno.args[0];
 const overlays = new Map<string, { text: string; version: number }>();
@@ -99,10 +100,11 @@ function resolveImport(spec: string, from: string, options: ts.CompilerOptions):
   }
 }
 
-function serviceFor(file: string) {
+/** `wide` services hold every file of their kind, to find who uses a symbol; the others only what is open. */
+function serviceFor(file: string, wide = false) {
   const env = project.envOf(file);
   const scope = project.scopeOf(file);
-  const key = `${env}:${scope?.dir ?? ""}`;
+  const key = `${wide ? "wide:" : ""}${env}:${scope?.dir ?? ""}`;
   let entry = services.get(key);
   if (!entry) {
     const { options, roots } = configFor(env, scope);
@@ -139,6 +141,15 @@ function serviceFor(file: string) {
   entry.open.add(file);
   return entry.service;
 }
+
+/** One service per environment, together covering every source file of the project. */
+function everyService() {
+  // Filled again each time, so deleted and moved files drop out.
+  for (const [key, { open }] of services) if (key.startsWith("wide:")) open.clear();
+  return [...new Set(project.sources.map((file) => serviceFor(file, true)))];
+}
+
+const inProject = (file: string) => file.startsWith(`${root}/`) && !/\/(node_modules|\.brisa)\//.test(file);
 
 /** Imports that type check but would break at runtime. */
 function crossRuntime(file: string) {
@@ -226,9 +237,23 @@ function summary(service: ts.LanguageService, path: string, offset: number, name
 /** Rows that get their type, the ones in sight first. The rest show a name only. */
 const DETAILED = 40;
 
-type Request = { id: number; method: string; path: string; content?: string; offset?: number; name?: string };
+type Request = {
+  id: number;
+  method: string;
+  path: string;
+  content?: string;
+  offset?: number;
+  name?: string;
+  /** Text of every open editor, so unsaved changes count. */
+  buffers?: Record<string, string>;
+};
 
-function handle({ method, path, content, offset = 0, name = "" }: Request): unknown {
+function overlay(path: string, content: string) {
+  const old = overlays.get(path);
+  if (old?.text !== content) overlays.set(path, { text: content, version: (old?.version ?? 0) + 1 });
+}
+
+function handle({ method, path, content, offset = 0, name = "", buffers = {} }: Request): unknown {
   if (method === "refresh") {
     project = scan();
     // Language services follow file changes themselves; rebuild them only when the setup changed.
@@ -237,10 +262,8 @@ function handle({ method, path, content, offset = 0, name = "" }: Request): unkn
     current = next;
     return null;
   }
-  if (content !== undefined) {
-    const old = overlays.get(path);
-    if (old?.text !== content) overlays.set(path, { text: content, version: (old?.version ?? 0) + 1 });
-  }
+  if (content !== undefined) overlay(path, content);
+  for (const [file, text] of Object.entries(buffers)) overlay(file, text);
   if (method === "close") {
     overlays.delete(path);
     for (const s of services.values()) s.open.delete(path);
@@ -298,7 +321,10 @@ function handle({ method, path, content, offset = 0, name = "" }: Request): unkn
       tags: details.tags?.map((tag) => ({ name: tag.name, text: ts.displayPartsToString(tag.text) })),
     };
   }
+  if (method === "usages") return usages(service, everyService(), path, offset, inProject);
+  if (method === "rename") return renamePlan(service, everyService(), path, offset, inProject);
   if (method === "definition") {
+    if (isDeclaration(service, path, offset)) return { declaration: true };
     const target = service.getDefinitionAtPosition(path, offset)?.[0];
     const source = target && service.getProgram()?.getSourceFile(target.fileName);
     if (!target || !source) return null;

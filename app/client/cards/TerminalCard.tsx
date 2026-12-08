@@ -8,6 +8,7 @@ import { linksIn, watchOutput } from "../preview/servers";
 import { takeCommand, useProject } from "../project";
 import { fontStack } from "../settings/apply";
 import { onSettings, setting } from "../settings/store";
+import { setWorkflowStatus, workflowWatcher } from "../workflows";
 
 function theme(): ITheme {
   const css = getComputedStyle(document.documentElement);
@@ -45,7 +46,7 @@ export function TerminalCard({ api, params }: IDockviewPanelProps<{ cwd?: string
 
   useEffect(() => {
     const id = crypto.randomUUID();
-    const unwatch = watchJobs(id, root);
+    const unwatch = watchJobs(id, root, api.id);
     const term = new Terminal({
       ...preferences(),
       macOptionIsMeta: false,
@@ -67,6 +68,13 @@ export function TerminalCard({ api, params }: IDockviewPanelProps<{ cwd?: string
       },
     });
 
+    // A workflow run says how it went with an escape sequence of its own.
+    const workflow = workflowWatcher((status) => setWorkflowStatus(root, api.id, status));
+    term.parser.registerOscHandler(7770, (mark) => {
+      workflow.mark(mark);
+      return true;
+    });
+
     // A task is typed into the shell, so Ctrl+C stops it and the shell stays for another run.
     const command = takeCommand(api.id);
     let prompted = () => {};
@@ -84,6 +92,7 @@ export function TerminalCard({ api, params }: IDockviewPanelProps<{ cwd?: string
       if (closed) return;
       await spawnPty(id, cwd, term.cols, term.rows, (data) => {
         findServers(data);
+        workflow.output(data);
         if (data.length) term.write(data);
         else term.write("\r\n[process exited]\r\n");
         prompted();
@@ -109,6 +118,7 @@ export function TerminalCard({ api, params }: IDockviewPanelProps<{ cwd?: string
     return () => {
       closed = true;
       unwatch();
+      setWorkflowStatus(root, api.id);
       unfollow();
       active.dispose();
       resize.disconnect();

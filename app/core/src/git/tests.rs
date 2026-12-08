@@ -549,3 +549,29 @@ fn lists_a_files_history_across_a_rename() {
         ]
     );
 }
+
+#[test]
+fn renames_in_git_what_git_tracks() {
+    let repo = Repo::new();
+    repo.write("src/a.txt", "the same long enough content\n");
+    repo.commit_all("first");
+    repo.write("new.txt", "n");
+    let path = |p: &str| format!("{}/{p}", repo.root());
+    let rename = |from: &str, to: &str| crate::files::rename(repo.root(), &path(from), to);
+
+    assert_eq!(rename("src/a.txt", "b.txt").unwrap(), path("src/b.txt"));
+    rename("src", "lib").unwrap();
+    rename("lib", "Lib").unwrap();
+    rename("new.txt", "other.txt").unwrap();
+    assert!(rename("other.txt", "Lib").is_err());
+    assert!(rename("other.txt", "Lib/c.txt").is_err());
+
+    assert_eq!(
+        repo.git(&["diff", "--cached", "--name-status"]).trim(),
+        "R100\tsrc/a.txt\tLib/b.txt"
+    );
+    assert!(repo.0.join("other.txt").exists());
+    // Its history is there before the rename is committed.
+    let found = log::file_log(&path("Lib/b.txt"), 10).unwrap();
+    assert_eq!(found[0].subject, "first");
+}

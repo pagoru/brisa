@@ -14,6 +14,7 @@ mod terminal;
 mod toolchain;
 mod types;
 mod update;
+mod workflows;
 
 use tauri::{Emitter, Manager};
 
@@ -83,6 +84,7 @@ fn main() {
             files::read_bytes,
             files::write_file,
             files::trash_path,
+            files::rename_path,
             files::load_workspace,
             files::save_workspace,
             files::watch,
@@ -141,6 +143,7 @@ fn main() {
             terminal::pty_resize,
             terminal::pty_kill,
             terminal::pty_jobs,
+            workflows::workflow_command,
             toolchain::toolchain_prepare,
             toolchain::toolchain_pins,
             types::types_start,

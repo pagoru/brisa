@@ -335,16 +335,48 @@ button.primary {
   position: relative;
 }
 
-/* A project is running something. Stepped, so that a long running server costs little. */
-.spinner {
+/* Something is running: beside the project name, and on its terminal's tab.
+   Only the transform moves, so the compositor turns it without repainting.
+   An even size, so that it turns around a whole pixel. */
+.spinner,
+.dv-default-tab[data-running]::before {
+  content: "";
   flex: none;
-  width: 11px;
-  height: 11px;
+  width: 12px;
+  height: 12px;
   box-sizing: border-box;
   border: 2px solid currentColor;
   border-top-color: transparent;
   border-radius: 50%;
-  animation: spin 1s steps(10) infinite;
+  animation: spin 1s linear infinite;
+  will-change: transform;
+}
+
+.dv-default-tab[data-running]::before {
+  align-self: center;
+  margin-right: 6px;
+}
+
+/* How a workflow run ended. */
+.dv-default-tab[data-workflow]::before {
+  content: "✓";
+  margin-right: 6px;
+  align-self: center;
+  color: var(--ansi-green);
+}
+
+.dv-default-tab[data-workflow="fail"]::before {
+  content: "✗";
+  color: var(--ansi-red);
+}
+
+.dv-default-tab[data-workflow="skipped"]::before {
+  color: var(--ansi-yellow);
+}
+
+.project[inert] .spinner,
+.project[inert] .dv-default-tab[data-running]::before {
+  animation-play-state: paused;
 }
 
 @keyframes spin {
@@ -352,7 +384,8 @@ button.primary {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .spinner {
+  .spinner,
+  .dv-default-tab[data-running]::before {
     animation: none;
   }
 }
@@ -360,7 +393,7 @@ button.primary {
 .job-slot {
   display: flex;
   flex: none;
-  width: 11px;
+  width: 12px;
 }
 
 /* Another open project is running something. */
@@ -567,6 +600,24 @@ button.primary {
 
 .row:hover {
   background: var(--hover);
+}
+
+.tree:focus {
+  outline: none;
+}
+
+.row input.rename {
+  min-width: 180px;
+  height: 20px;
+  padding: 0 4px;
+  background: var(--island);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  color: var(--text-strong);
+  font: inherit;
+  outline: none;
+  user-select: text;
+  -webkit-user-select: text;
 }
 
 .row.selected {

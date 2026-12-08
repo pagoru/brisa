@@ -6,12 +6,14 @@ import { basicSetup } from "codemirror";
 import { backticks } from "./backticks";
 import { colorHighlight } from "./colors";
 import { findInFile } from "./find";
+import { followLinks } from "./follow";
 import { languageFor } from "./language";
 import { jsColors } from "./jsColors";
 import { webstormKeymap } from "./keymap";
 import { localLinks } from "./links";
-import { isTypeScript, typeScript, type Location } from "./typescript";
+import { isTypeScript, typeScript, type Location, type SymbolPopup } from "./typescript";
 import { darcula } from "./theme";
+import { yamlColors } from "./yamlColors";
 import { zoomGestures } from "./zoom";
 import { settingsLint } from "../settings/lint";
 import { onSettings, setting } from "../settings/store";
@@ -34,7 +36,20 @@ type Options = {
   onNavigate: (location: Location) => void;
   onLink: (url: string) => void;
   onEnvironment: (env: string) => void;
+  onSymbol: (popup?: SymbolPopup) => void;
 };
+
+/** Only the part that differs, so the caret and the scroll position stay where they are. */
+function difference(view: EditorView, content: string) {
+  const before = view.state.doc.toString();
+  const after = view.state.toText(content).toString();
+  const shortest = Math.min(before.length, after.length);
+  let from = 0;
+  while (from < shortest && before[from] === after[from]) from++;
+  let end = 0;
+  while (end < shortest - from && before[before.length - 1 - end] === after[after.length - 1 - end]) end++;
+  return { from, to: before.length - end, insert: view.state.toText(after.slice(from, after.length - end).replace(/\n/g, view.state.lineBreak)) };
+}
 
 export function createEditor(parent: HTMLElement, options: Options) {
   const language = new Compartment();
@@ -71,8 +86,10 @@ export function createEditor(parent: HTMLElement, options: Options) {
         findInFile,
         darcula(options.path),
         isTypeScript(options.path) ? jsColors : [],
+        /\.ya?ml$/i.test(options.path) ? yamlColors : [],
         zoomGestures,
         localLinks(options.onLink),
+        followLinks(options),
         tooltips({ parent: popups }),
         isTypeScript(options.path) ? typeScript(options) : [],
         language.of([]),
@@ -115,16 +132,11 @@ export function createEditor(parent: HTMLElement, options: Options) {
     },
     /** Replace the text as the user's own edit, so it can be undone and counts as unsaved. */
     edit: (content: string) => {
-      view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: view.state.toText(content) } });
+      view.dispatch({ changes: difference(view, content) });
     },
     /** Content changed on disk: swap it in without marking the file as edited. */
     replace: (content: string) => {
-      const doc = view.state.toText(content);
-      view.dispatch({
-        changes: { from: 0, to: view.state.doc.length, insert: doc },
-        selection: { anchor: Math.min(view.state.selection.main.head, doc.length) },
-        annotations: Transaction.remote.of(true),
-      });
+      view.dispatch({ changes: difference(view, content), annotations: Transaction.remote.of(true) });
     },
     destroy: () => {
       unfollow();

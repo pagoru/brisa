@@ -31,7 +31,7 @@ export function HistoryCard({ api, params }: IDockviewPanelProps<{ file: string 
   if (!shown) return <div className="center">No commit has this file yet</div>;
 
   return (
-    <div className="git history">
+    <div className="git file-history">
       <div className="tree">
         {revisions.map((revision) => (
           <div
