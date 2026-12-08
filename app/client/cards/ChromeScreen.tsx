@@ -154,11 +154,12 @@ export function ChromeScreen(props: Props) {
     send("Page.startScreencast", { format: "jpeg", quality: 92, maxWidth: to.width, maxHeight: to.height });
   }, [page, width, height]);
 
-  useEffect(() => {
+  const showTheme = () => {
     // Headless Chrome is always light, so System is told what this window prefers.
     const value = theme === "system" ? (dark() ? "dark" : "light") : theme;
     send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value }] });
-  }, [page, theme]);
+  };
+  useEffect(showTheme, [page, theme]);
 
   useEffect(() => {
     setList(undefined);
@@ -232,6 +233,8 @@ export function ChromeScreen(props: Props) {
         className={ready ? "ready" : ""}
         style={{ cursor }}
         onMouseDown={down}
+        // Opening Chrome's DevTools drops the theme: it is set again when the pointer returns.
+        onMouseEnter={showTheme}
         onMouseMove={(e) => mouse("mouseMoved", e)}
         onWheel={(e) => {
           props.touched();

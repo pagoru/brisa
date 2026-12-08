@@ -6,8 +6,9 @@ The system's web view is WebKit on macOS and Linux, which draws form controls, f
 
 - `app/core/src/chrome.rs` finds, starts and stops it. On Linux it must be on the `PATH` (Flatpak is not found).
 - `app/client/preview/cdp.ts` talks the DevTools protocol over `127.0.0.1`. Chrome only accepts Brisa's window and its own DevTools page as origins.
-- Cookies and storage are kept in Brisa's cache folder, apart from the browser you use. A second Brisa gets a temporary profile.
-- **Devtools** opens Chrome's tools for the last used screen, in a window of its own.
+- Cookies and storage are kept in Brisa's cache folder, apart from the browser you use. A second Brisa shares the browser of the first; when the first quits, its pages load again.
+- **Devtools** opens Chrome's tools for the last used screen, in a window of its own. They drop the screen's theme until the pointer is over it again.
+- If Brisa is killed, the headless browser stays running and the next start uses it.
 
 Headless Chrome draws no cursor, dropdown lists or dialogs, so Brisa draws them. The page itself, closed `select` boxes included, is Chrome's.
 
