@@ -8,10 +8,15 @@ export type Jobs = ReadonlyMap<string, string[]>;
 const EVERY = 1000;
 /** Project folder by terminal id. */
 const terminals = new Map<string, string>();
+/** Terminal id by card, see `cardKey`. */
+const cards = new Map<string, string>();
+const cardKey = (root: string, card: string) => `${root}\n${card}`;
 const listeners = new Set<() => void>();
 let jobs: Jobs = new Map();
 /** The last answer, by terminal id. */
 let last: Record<string, string> = {};
+/** What the listeners were last told. */
+let told = "[]";
 let timer: ReturnType<typeof setTimeout> | undefined;
 let asking = false;
 
@@ -23,9 +28,12 @@ export function byProject(owners: ReadonlyMap<string, string>, running: Record<s
   return found;
 }
 
-function publish(next: Jobs) {
-  if (JSON.stringify([...next]) === JSON.stringify([...jobs])) return;
-  jobs = next;
+function publish() {
+  // By terminal, as a command can move between two terminals of one project.
+  const next = JSON.stringify([...terminals.keys()].flatMap((id) => (last[id] ? [[id, last[id]]] : [])));
+  if (next === told) return;
+  told = next;
+  jobs = byProject(terminals, last);
   listeners.forEach((listener) => listener());
 }
 
@@ -34,18 +42,20 @@ async function poll() {
   asking = true;
   last = await ptyJobs().catch(() => ({}));
   asking = false;
-  publish(byProject(terminals, last));
+  publish();
   if (terminals.size) timer = setTimeout(poll, EVERY);
 }
 
-/** Follows a terminal of `root` until the returned function is called. */
-export function watchJobs(id: string, root: string) {
+/** Follows a terminal of `root`, shown in `card`, until the returned function is called. */
+export function watchJobs(id: string, root: string, card: string) {
   terminals.set(id, root);
+  cards.set(cardKey(root, card), id);
   if (!timer && !asking) timer = setTimeout(poll, EVERY);
   return () => {
     terminals.delete(id);
+    if (cards.get(cardKey(root, card)) === id) cards.delete(cardKey(root, card));
     // Closing a terminal or a project clears its mark at once.
-    publish(byProject(terminals, last));
+    publish();
   };
 }
 
@@ -55,3 +65,7 @@ const subscribe = (listener: () => void) => {
 };
 
 export const useJobs = () => useSyncExternalStore(subscribe, () => jobs);
+
+/** What the terminal in a card is running, if it is a terminal and busy. */
+export const useTerminalJob = (root: string, card: string) =>
+  useSyncExternalStore(subscribe, (): string | undefined => last[cards.get(cardKey(root, card)) ?? ""]);
