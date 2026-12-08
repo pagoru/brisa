@@ -2,6 +2,7 @@
 //! Anything started for a project goes through [`environment`] or [`apply`].
 
 mod install;
+pub mod suggest;
 pub mod jsonc;
 pub mod shell;
 #[cfg(test)]
@@ -26,7 +27,7 @@ pub enum Tool {
 }
 
 impl Tool {
-    const ALL: [Tool; 4] = [Tool::Deno, Tool::Node, Tool::Typescript, Tool::Prettier];
+    pub const ALL: [Tool; 4] = [Tool::Deno, Tool::Node, Tool::Typescript, Tool::Prettier];
 
     /// Its name in `brisa.json` and in the cache.
     pub fn key(self) -> &'static str {

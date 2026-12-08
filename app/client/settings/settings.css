@@ -523,6 +523,24 @@
   font-family: var(--mono, monospace);
 }
 
+.settings .suggest {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.settings .suggest button {
+  font-family: var(--mono, monospace);
+  font-size: 11px;
+  padding: 1px 6px;
+}
+
+.settings .suggest span {
+  color: var(--text-dim);
+  font-family: inherit;
+}
+
 .settings .note {
   margin: 8px 2px 16px;
   color: var(--text-dim);

@@ -145,6 +145,7 @@ fn main() {
             workflows::workflow_command,
             toolchain::toolchain_prepare,
             toolchain::toolchain_pins,
+            toolchain::suggest::toolchain_suggest,
             format::format_text,
             types::types_start,
             types::types_send,
