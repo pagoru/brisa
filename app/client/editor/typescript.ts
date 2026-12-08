@@ -74,6 +74,10 @@ async function call<T>(root: string, method: string, params: Record<string, unkn
   return result;
 }
 
+/** Whether following the name or module at a position would lead somewhere. */
+export const resolves = async (root: string, path: string, view: EditorView, offset: number) =>
+  !!(await call(root, "definition", { path, content: view.state.doc.toString(), offset }));
+
 export const closeTypes = (root: string, path: string) => {
   if (isTypeScript(path)) call(root, "close", { path }).catch(() => {});
 };

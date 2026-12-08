@@ -7,6 +7,7 @@ import { basicSetup } from "codemirror";
 import { backticks } from "./backticks";
 import { colorHighlight } from "./colors";
 import { findInFile } from "./find";
+import { followLinks } from "./follow";
 import { jsColors } from "./jsColors";
 import { webstormKeymap } from "./keymap";
 import { localLinks } from "./links";
@@ -86,6 +87,7 @@ export function createEditor(parent: HTMLElement, options: Options) {
         isTypeScript(options.path) ? jsColors : [],
         zoomGestures,
         localLinks(options.onLink),
+        followLinks(options),
         tooltips({ parent: popups }),
         isTypeScript(options.path) ? typeScript(options) : [],
         language.of([]),

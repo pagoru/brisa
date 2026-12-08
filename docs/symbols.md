@@ -9,6 +9,12 @@ Ctrl+click on Linux and Windows.
 - On a usage or an import: goes to the definition.
 - On the definition: shows who uses it. With a single usage, goes straight to it.
 
+## Links
+
+Holding Cmd (Ctrl) underlines what a click would follow, with the hand cursor: names, imports, libraries and local addresses.
+
+Stylesheets (`@import`, `@use`, `url()`) and imports of assets such as `.css`, `.svg` or `.json` open the file, next to the importing one or in `node_modules`. Import map aliases to assets are not resolved.
+
 ## Right-click a name
 
 Go to Definition, Find Usages, Rename Symbol, Cut, Copy, Paste. Elsewhere the system's menu stays.
@@ -36,4 +42,4 @@ Cmd+Z undoes one file at a time. A new name that is already taken is not detecte
 - Folders the type service skips (`dist`, `build`, `vendor` and such) are only searched where imported.
 - Other languages have no usages or rename.
 
-Code: `app/core/types/usages.ts`, and in `app/client/editor/`: `typescript.ts`, `SymbolPopups.tsx`, `rename.ts`. Tests: `editor/usages.test.ts`.
+Code: `app/core/types/usages.ts`, and in `app/client/editor/`: `typescript.ts`, `SymbolPopups.tsx`, `rename.ts`, `follow.ts`, `references.ts`. Tests: `editor/usages.test.ts`, `references.test.ts`.
