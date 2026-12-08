@@ -1,6 +1,7 @@
 /** Every setting with its control, by category, with search. Changes apply as you make them. */
 import { message } from "@tauri-apps/plugin-dialog";
-import { Fragment, useState } from "react";
+import type { IDockviewPanelProps } from "dockview-react";
+import { Fragment, useEffect, useState } from "react";
 import { baseName, useProject } from "../project";
 import { SyncPanel } from "../sync/SyncPanel";
 import { Control } from "./controls";
@@ -31,11 +32,18 @@ const subgroups = (names: Key[]) => {
 const SYNC = "sync settings repository github git computers conflict";
 const PROJECT = "project brisa.json toolchain pin version deno node typescript prettier format ignore";
 
-export function SettingsCard() {
+export function SettingsCard({ params }: IDockviewPanelProps<{ page?: string; asked?: number }>) {
   const state = useSettings();
   const { openFile } = useProject();
   const [category, setCategory] = useState<string>(categories[0].id);
   const [query, setQuery] = useState("");
+
+  // Asked for a page from outside, such as the Project settings row in the files.
+  useEffect(() => {
+    if (!params.page) return;
+    setQuery("");
+    setCategory(params.page);
+  }, [params.page, params.asked]);
 
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   const searching = words.length > 0;

@@ -128,10 +128,15 @@ export function showTasks(api: DockviewApi) {
   });
 }
 
-export function showSettings(api: DockviewApi) {
+/** `page` picks the page the card shows, such as "project". */
+export function showSettings(api: DockviewApi, page?: string) {
+  const params = page ? { page, asked: Date.now() } : {};
   const open = api.getPanel("settings");
-  if (open) return open.api.setActive();
-  api.addPanel({ id: "settings", component: "settings", title: "Settings", position: editorPosition(api) });
+  if (open) {
+    open.api.updateParameters(params);
+    return open.api.setActive();
+  }
+  api.addPanel({ id: "settings", component: "settings", title: "Settings", params, position: editorPosition(api) });
   byComponent(api, "empty").forEach((p) => p.api.close());
 }
 
