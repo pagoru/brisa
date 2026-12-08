@@ -45,7 +45,7 @@ export function TerminalCard({ api, params }: IDockviewPanelProps<{ cwd?: string
 
   useEffect(() => {
     const id = crypto.randomUUID();
-    const unwatch = watchJobs(id, root);
+    const unwatch = watchJobs(id, root, api.id);
     const term = new Terminal({
       ...preferences(),
       macOptionIsMeta: false,

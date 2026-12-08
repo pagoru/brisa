@@ -23,7 +23,7 @@ There is no status bar: cards reach the bottom of the window.
 
 ## Running jobs
 
-A spinner beside the project name means a terminal of this project is running something (a task, a server, tests or any command). A dot means another open project is. The tooltip lists the commands. In the menu, each busy open project has its own spinner and tooltip.
+A spinner beside the project name means a terminal of this project is running something (a task, a server, tests or any command). That terminal's tab has the same spinner, with the command as its tooltip. A dot means another open project is. The tooltip lists the commands. In the menu, each busy open project has its own spinner and tooltip.
 
 Terminals are checked once a second. Jobs sent to the background with `&` are not seen, and Windows shows nothing.
 
