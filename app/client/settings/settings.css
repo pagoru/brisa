@@ -547,3 +547,11 @@
   font-size: 12px;
   line-height: 1.5;
 }
+
+.note button.link {
+  padding: 0;
+  background: none;
+  border: none;
+  color: var(--accent);
+  cursor: pointer;
+}

@@ -770,21 +770,6 @@ button.primary {
   background: color-mix(in srgb, var(--accent) 18%, transparent);
 }
 
-/* A virtual row at the top of the root: it opens Settings, it is not a file. */
-.row.project-settings {
-  margin: 2px 0;
-  background: color-mix(in srgb, var(--accent) 12%, transparent);
-  box-shadow: inset 2px 0 0 var(--accent);
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.row.project-settings:hover,
-.row.project-settings:focus-visible {
-  background: color-mix(in srgb, var(--accent) 24%, transparent);
-  outline: none;
-}
-
 .card-action {
   display: flex;
   align-self: center;

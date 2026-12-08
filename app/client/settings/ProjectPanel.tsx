@@ -59,7 +59,8 @@ export function ProjectPanel() {
   return (
     <>
       <p className="note">
-        Stored in <code>{baseName(root)}/brisa.json</code>, which you commit. Comments and other entries in the file are kept.
+        Stored in <code>{baseName(root)}/brisa.json</code>, which you commit. Comments and other entries in the file are kept.{" "}
+        {!missing && <button className="link" onClick={() => openFile(file)}>Edit as JSON</button>}
         {missing && " The file does not exist yet: the first change creates it."}
       </p>
       {config.broken && (
