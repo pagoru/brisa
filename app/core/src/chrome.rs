@@ -169,7 +169,7 @@ pub fn chrome_devtools(chrome: State<Chrome>, page: String) -> Result<String, St
     let running = chrome.0.lock().map_err(|e| e.to_string())?;
     let it = running.as_ref().ok_or("Chrome is not running")?;
     let address = address_of(&it.socket).ok_or("Unknown socket")?;
-    Ok(format!("http://{address}/devtools/inspector.html?ws={address}/devtools/page/{page}"))
+    Ok(format!("http://{address}/devtools/devtools_app.html?ws={address}/devtools/page/{page}"))
 }
 
 /// Asks it to end, so that cookies and storage are written, and kills it if it takes too long.
