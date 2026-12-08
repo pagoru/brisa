@@ -3,7 +3,7 @@ import type { IDockviewPanelProps } from "dockview-react";
 import { useEffect, useRef, useState } from "react";
 import { addScreen, dimensions, fit, isThemeSplit, MOST, replaceScreen, screensFrom, shared, themeSplit, type Screen } from "../preview/screens";
 import { onServers, servers, toUrl } from "../preview/servers";
-import { useProject } from "../project";
+import { toggleDevtools, useProject } from "../project";
 import "../preview/preview.css";
 import { ChromeScreen, type Handle } from "./ChromeScreen";
 import { ScreenControls } from "./PreviewScreen";
@@ -28,7 +28,7 @@ type Params = {
 };
 
 /** A running web project, drawn by the installed Chrome. The design and its limits are in docs/preview.md. */
-export function PreviewCard({ api, params }: IDockviewPanelProps<Params>) {
+export function PreviewCard({ api, containerApi: dock, params }: IDockviewPanelProps<Params>) {
   const { root, persist, openFile } = useProject();
   const [state, setState] = useState<Params>(params ?? {});
   const [typed, setTyped] = useState(state.url ?? "");
@@ -95,9 +95,11 @@ export function PreviewCard({ api, params }: IDockviewPanelProps<Params>) {
   const split = isThemeSplit(screens);
   const sync = state.sync !== false;
   const setScreen = (next: Screen) => change({ screens: replaceScreen(screens, next) });
-  const devtools = () => {
+  const devtools = async () => {
     const shown = pages.current.get(used.current ?? screens[0].id) ?? pages.current.get(screens[0].id);
-    if (shown) void invoke("chrome_devtools", { page: shown.page });
+    if (!shown) return;
+    const url = await invoke<string>("chrome_devtools", { page: shown.page });
+    toggleDevtools(dock, url);
   };
   const toggleSplit = () =>
     change(split
@@ -130,7 +132,7 @@ export function PreviewCard({ api, params }: IDockviewPanelProps<Params>) {
         {many && (
           <button type="button" title="Scroll all screens together" aria-pressed={sync} className={sync ? "on" : ""} onClick={() => change({ sync: !sync })}>Sync scroll</button>
         )}
-        <button type="button" title="Open the developer tools" onClick={devtools}>Devtools</button>
+        <button type="button" title="Show the developer tools in a card" onClick={() => void devtools()}>Devtools</button>
       </form>
       {found.some((url) => url !== state.url) && (
         <div className="preview-servers">

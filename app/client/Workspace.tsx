@@ -6,6 +6,7 @@ import { useAutoFetch } from "./git/autoFetch";
 import { loadWorkspace, saveWorkspace, unwatch, watch } from "./backend";
 import { EditorCard } from "./cards/EditorCard";
 import { FilesCard } from "./cards/FilesCard";
+import { DevtoolsCard } from "./cards/DevtoolsCard";
 import { PreviewCard } from "./cards/PreviewCard";
 import { onDoubleShift } from "./find/doubleShift";
 import type { Tab } from "./find/everywhere";
@@ -43,6 +44,7 @@ const components = {
   git: GitCard,
   settings: SettingsCard,
   preview: PreviewCard,
+  devtools: DevtoolsCard,
   history: HistoryCard,
   stats: StatsCard,
   http: HttpCard,

@@ -163,32 +163,36 @@ pub fn chrome_start(app: tauri::AppHandle, chrome: State<Chrome>) -> Result<Opti
     Ok(Some(socket))
 }
 
-/// Chrome's DevTools for one preview page, in a window of its own.
+/// The address of Chrome's DevTools for one preview page, to show in a card.
 #[tauri::command(async)]
-pub fn chrome_devtools(chrome: State<Chrome>, page: String) -> Result<(), String> {
+pub fn chrome_devtools(chrome: State<Chrome>, page: String) -> Result<String, String> {
     let running = chrome.0.lock().map_err(|e| e.to_string())?;
     let it = running.as_ref().ok_or("Chrome is not running")?;
     let address = address_of(&it.socket).ok_or("Unknown socket")?;
-    let url = format!("http://{address}/devtools/inspector.html?ws={address}/devtools/page/{page}");
-    let mut child = spawn::command(&it.program)
-        .args(["--no-first-run", "--no-default-browser-check"])
-        .arg(format!("--user-data-dir={}", it.cache.join("chrome-devtools").display()))
-        .arg(format!("--app={url}"))
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .spawn()
-        .map_err(|e| e.to_string())?;
-    thread::spawn(move || child.wait());
-    Ok(())
+    Ok(format!("http://{address}/devtools/inspector.html?ws={address}/devtools/page/{page}"))
+}
+
+/// Asks it to end, so that cookies and storage are written, and kills it if it takes too long.
+fn quit(child: &mut Child) {
+    #[cfg(unix)]
+    {
+        let _ = std::process::Command::new("kill").args(["-TERM", &child.id().to_string()]).status();
+        for _ in 0..30 {
+            if child.try_wait().ok().flatten().is_some() {
+                return;
+            }
+            thread::sleep(Duration::from_millis(100));
+        }
+    }
+    let _ = child.kill();
+    let _ = child.wait();
 }
 
 /// Called as Brisa quits.
 pub fn stop(chrome: &Chrome) {
     let running = chrome.0.lock().ok().and_then(|mut running| running.take());
     if let Some(mut child) = running.and_then(|it| it.child) {
-        let _ = child.kill();
-        let _ = child.wait();
+        quit(&mut child);
     }
 }
 
