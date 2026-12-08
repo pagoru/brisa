@@ -9,6 +9,7 @@ import { MarkdownPreview } from "../markdown/MarkdownPreview";
 import { ModeBar, useMode, type Mode } from "../markdown/modes";
 import { isMarkdown } from "../markdown/render";
 import { baseName, pin, useProject, type Position } from "../project";
+import { within } from "../rename";
 import type { Flush } from "../temp";
 import { onSettings, setting } from "../settings/store";
 
@@ -157,8 +158,18 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
       const onBlur = () => save();
       // Save now and report back, before the project folder moves.
       const onFlush = (e: Event) => {
-        const { root: flushed, writes } = (e as CustomEvent<Flush>).detail;
+        const { root: flushed, writes, moving } = (e as CustomEvent<Flush>).detail;
         if (flushed !== root) return;
+        if (moving !== undefined) {
+          if (!within(path, moving)) return;
+          // The draft moves with the file, so nothing has to be written.
+          if (setting("files.autoSave") === "off") {
+            if (dirty() && !localStorage.getItem(draftKey)) {
+              writes.push(Promise.reject(new Error(`Save ${baseName(path)} with ⌘S first`)));
+            }
+            return;
+          }
+        }
         save(true);
         const written = queue.then(() => {
           if (dirty()) throw new Error(`${baseName(path)} is not saved`);

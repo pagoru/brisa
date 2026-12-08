@@ -49,6 +49,9 @@ export type Matches = { matches: Match[]; files: number; more: boolean };
 export const findInFiles = (root: string, query: string, options: Options) =>
   invoke<Matches>("find_in_files", { root, query, options });
 export const trashPath = (root: string, path: string) => invoke<void>("trash_path", { root, path });
+/** Returns the new path. What git tracks is renamed in git too. */
+export const renamePath = (root: string, path: string, name: string) =>
+  invoke<string>("rename_path", { root, path, name });
 export const readFile = (path: string) => invoke<string>("read_file", { path });
 export const readBytes = (path: string) => invoke<ArrayBuffer>("read_bytes", { path });
 export const writeFile = (path: string, content: string) => invoke<void>("write_file", { path, content });
