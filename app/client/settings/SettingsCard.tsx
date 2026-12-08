@@ -38,7 +38,7 @@ export function SettingsCard({ params }: IDockviewPanelProps<{ page?: string; as
   const [category, setCategory] = useState<string>(categories[0].id);
   const [query, setQuery] = useState("");
 
-  // Asked for a page from outside, such as the Project settings row in the files.
+  // Asked for a page from outside, such as a click on brisa.json in the files.
   useEffect(() => {
     if (!params.page) return;
     setQuery("");

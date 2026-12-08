@@ -3,7 +3,7 @@ import type { IDockviewPanelProps } from "dockview-react";
 import { useContext, useEffect, useRef, useState } from "react";
 import { gitStatus, readDir, renamePath, trashPath, type Entry, type GitStatus } from "../backend";
 import { ContextMenu, type MenuAt } from "../git/popups";
-import { chevron, fileIcon, folderIcon, projectIcon } from "../icons";
+import { chevron, fileIcon, folderIcon } from "../icons";
 import { baseName, OpenFile, shortPath, showHistory, showSettings, useProject } from "../project";
 import { renameExpanded, renameStored, renameTabs, type Renamed } from "../rename";
 import { foldersTo } from "../reveal";
@@ -18,7 +18,7 @@ const GENERATED = ["node_modules", "dist", "build", "out", "target", "coverage",
 type Target = { path: string; scrolled: boolean };
 
 export function FilesCard({ api, containerApi }: IDockviewPanelProps) {
-  const { root, expanded, persist } = useProject();
+  const { root, expanded, persist, openFile } = useProject();
   const tree = useRef<HTMLDivElement>(null);
   /** The path whose name is being typed. */
   const [renaming, setRenaming] = useState("");
@@ -121,7 +121,12 @@ export function FilesCard({ api, containerApi }: IDockviewPanelProps) {
     const trash = { label: "Move to Trash…", run: () => void remove(entry) };
     const change = [{ label: "Rename…  ⇧F6", run: () => setRenaming(entry.path) }, trash];
     const run = { label: "Run Workflow", run: () => void runWorkflow(containerApi, root, entry.path) };
-    const first = isWorkflow(root, entry.path) ? [run, "separator" as const] : [];
+    const text = { label: "Open as Text", run: () => openFile(entry.path) };
+    const first = isWorkflow(root, entry.path)
+      ? [run, "separator" as const]
+      : entry.path === `${root}/brisa.json`
+      ? [text, "separator" as const]
+      : [];
     setMenu({ x, y, items: entry.dir ? change : [...first, history, "separator", ...change] });
   };
 
@@ -141,24 +146,6 @@ export function FilesCard({ api, containerApi }: IDockviewPanelProps) {
         <strong>{baseName(root)}</strong>
         <span className="hint">{shortPath(root)}</span>
       </div>
-      <div
-        className="row project-settings"
-        role="button"
-        tabIndex={0}
-        title="Open Settings > Project (brisa.json)"
-        style={{ paddingLeft: 4 + 14 }}
-        onClick={() => showSettings(containerApi, "project")}
-        onKeyDown={(e) => {
-          if (e.key !== "Enter" && e.key !== " ") return;
-          e.preventDefault();
-          e.stopPropagation();
-          showSettings(containerApi, "project");
-        }}
-      >
-        <span className="chevron" />
-        {projectIcon}
-        <span className="name">Project settings</span>
-      </div>
       {status && <Folder
         path={root}
         depth={1}
@@ -172,6 +159,7 @@ export function FilesCard({ api, containerApi }: IDockviewPanelProps) {
         onMenu={openMenu}
         renaming={renaming}
         onRename={rename}
+        onSettings={() => showSettings(containerApi, "project")}
       />}
       {menu && <ContextMenu at={menu} onClose={() => setMenu(undefined)} />}
     </div>
@@ -193,6 +181,8 @@ type Props = {
   onMenu: (entry: Entry, x: number, y: number) => void;
   renaming: string;
   onRename: (path: string, name: string | null, refocus: boolean) => void;
+  /** The project's brisa.json opens as Settings > Project. */
+  onSettings: () => void;
 };
 
 function Folder(props: Props) {
@@ -211,7 +201,7 @@ function Folder(props: Props) {
 }
 
 function Node({ entry, ...props }: Props & { entry: Entry }) {
-  const { expanded, persist, openFile } = useProject();
+  const { expanded, persist, openFile, root } = useProject();
   // Read on each draw, as showing a file opens folders from outside.
   const open = expanded.has(entry.path);
   const [, redraw] = useState(0);
@@ -222,6 +212,7 @@ function Node({ entry, ...props }: Props & { entry: Entry }) {
 
   const click = () => {
     props.onSelect(entry.path);
+    if (!entry.dir && entry.path === `${root}/brisa.json`) return props.onSettings();
     if (!entry.dir) return openFile(entry.path, undefined, setting("editor.previewTabs"));
     if (open) expanded.delete(entry.path);
     else expanded.add(entry.path);
