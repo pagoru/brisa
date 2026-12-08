@@ -12,7 +12,7 @@ Installing: [install.md](install.md).
 deno install && deno task tauri dev
 ```
 
-The first Rust build is slow. UI changes reload live, Rust ones restart.
+The first build is slow. UI changes reload live, Rust ones restart.
 
 - Type check and build the UI: `deno task build`
 - Tests: `deno task test`, and `cargo test` in `app/core`
@@ -47,23 +47,23 @@ The first Rust build is slow. UI changes reload live, Rust ones restart.
 
 ## Behavior
 
-- The header menu switches between open and temporary projects, lists the history (pin, remove, missing marked), opens a folder or makes a temporary project. Projects in the background keep their terminals running.
+- The header menu switches projects, lists the history (pin, remove, missing marked), opens a folder or makes a temporary project. Background projects keep their terminals running.
 - Header and project glow: [window.md](window.md).
 - `.idea` is always hidden. What a `.gitignore` ignores (nested too) is left out, unless `files.showIgnored` is on.
 - Layout, open files, cursor positions and expanded folders are saved in `<project>/.brisa/workspace.json`. The folder ignores itself in git.
-- Files save on Cmd+S, on focus loss and after a short pause (see `files.autoSave` in [settings.md](settings.md)). A file changed on disk is reloaded if unedited, and never overwritten without asking.
+- Files save on Cmd+S, on focus loss and after a pause (see `files.autoSave` in [settings.md](settings.md)). A file changed on disk is reloaded if unedited, and never overwritten without asking.
 - Closing terminals: [window.md](window.md#closing-terminals).
 - File tree icons per type, and git colors: blue modified, green added, red untracked, olive ignored. Shown ignored build folders are tinted orange.
-- The Tasks card lists `package.json` scripts and `deno.json` tasks of the project and its sub-projects. Click a name to see it in its file; elsewhere on the row runs it in a new terminal.
+- The Tasks card lists `package.json` scripts and `deno.json` tasks, sub-projects included. Click a name to see it in its file, elsewhere on the row to run it.
 - Terminals and tasks use the [pinned versions](toolchain.md).
-- A single click in the file tree opens a preview tab (italic) the next click replaces; double-click, click inside or edit to keep it. `editor.previewTabs` turns this off.
-- Right-click a tab to close it, the others, all, or the tabs on one side. In the tree it offers Move to Trash.
+- A click in the file tree opens a preview tab (italic) the next one replaces; double-click, click inside or edit to keep it. `editor.previewTabs` turns this off.
+- Right-click a tab to close it, the others, all, or one side. In the tree it offers Rename (Shift+F6, typed in place) and Move to Trash. Tracked files are renamed with `git mv`; open tabs follow.
 - Hover and other editor features: [editor.md](editor.md).
 - Typing `${` inside `"..."` or `'...'` in TypeScript or JavaScript turns the quotes into backticks. Cmd+Z undoes.
 
 ## Known gaps
 
-- No creating, renaming or deleting files from the tree (use the terminal).
+- No creating files in the tree. Renaming leaves imports as they were.
 - Git card gaps: [git.md](git.md). See [plan/roadmap.md](plan/roadmap.md).
 - Quitting just after typing can lose the last keystrokes.
 - Linux and Windows are untested.

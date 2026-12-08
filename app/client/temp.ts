@@ -4,12 +4,15 @@ import { loadWorkspace, saveWorkspace, tempSave } from "./backend";
 
 export const isTemp = (root: string) => /[\\/]brisa-temp[\\/]/.test(root);
 
-/** Sent to the editors of `root`, which add the write they started. */
-export type Flush = { root: string; writes: Promise<void>[] };
+/**
+ * Sent to the editors of `root`, which add the write they started. With `moving`, only the editors
+ * of that file or folder answer, and unsaved text may stay a draft when auto save is off.
+ */
+export type Flush = { root: string; writes: Promise<void>[]; moving?: string };
 
 /** Waits until every editor has written its file, and throws if one could not. */
-async function flushEditors(root: string) {
-  const detail: Flush = { root, writes: [] };
+export async function flushEditors(root: string, moving?: string) {
+  const detail: Flush = { root, writes: [], moving };
   window.dispatchEvent(new CustomEvent("brisa:flush", { detail }));
   await Promise.all(detail.writes);
 }

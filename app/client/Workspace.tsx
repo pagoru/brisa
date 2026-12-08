@@ -17,6 +17,7 @@ import { GitCard } from "./git/GitCard";
 import { HistoryCard } from "./git/HistoryCard";
 import { Glow, useProjectGlow } from "./glow";
 import { PanelTab } from "./PanelTab";
+import { renamedLayout, type Renamed } from "./rename";
 import { TasksCard } from "./cards/TasksCard";
 import { TerminalCard } from "./cards/TerminalCard";
 import { StatsCard } from "./stats/StatsCard";
@@ -128,6 +129,22 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
       setCursor: (path, text) => setCursors((all) => ({ ...all, [path]: text })),
       setEnvironment: (path, env) => setEnvironments((all) => ({ ...all, [path]: env })),
     };
+  }, [root]);
+
+  // Views left in the background hold tabs too.
+  useEffect(() => {
+    const follow = (e: Event) => {
+      const { root: changed, from, to } = (e as CustomEvent<Renamed>).detail;
+      if (changed !== root) return;
+      const states = Object.fromEntries(
+        Object.entries(latestViews.current.states).map(([id, state]) => [id, renamedLayout(state, from, to)]),
+      );
+      latestViews.current = { ...latestViews.current, states };
+      setViews(latestViews.current);
+      project.persist();
+    };
+    window.addEventListener("brisa:renamed", follow);
+    return () => window.removeEventListener("brisa:renamed", follow);
   }, [root]);
 
   async function onReady(event: DockviewReadyEvent) {

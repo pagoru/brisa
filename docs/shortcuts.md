@@ -11,6 +11,7 @@
 | Cmd+Shift+A | Search actions |
 | Cmd+Shift+F | Find in files |
 | Shift+F10 | Run the selected task |
+| Shift+F6 | Rename, in the file tree |
 | Cmd+S | Save |
 | Cmd+ / Cmd- / Cmd+0 | Editor text bigger / smaller / normal |
 | Cmd+W | Close tab |
@@ -27,6 +28,9 @@
 | Option+Shift+Up/Down | Move line |
 | Ctrl+G | Select next occurrence |
 | Cmd+L | Go to line |
-| Cmd+B or Cmd+click | Go to definition |
+| Cmd+B or Cmd+click | [Go to definition, or usages from it](symbols.md) |
+| Hold Cmd | [Underline links](symbols.md#links) |
+| Option+F7 | Find usages |
+| Shift+F6 | Rename symbol |
 | Cmd+F / Cmd+R | Find / replace in the file |
 | Cmd+G / Shift+Cmd+G | Next / previous match |

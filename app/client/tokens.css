@@ -50,6 +50,14 @@
   --syn-special: #6d9cbe;
   --syn-heading: #bbbbbb;
   --syn-code-bg: #3c3d3d;
+  --regex-text: #6897bb;
+  --regex-group: #e8bf6a;
+  --regex-class: #a5c261;
+  --regex-quantifier: #b58ac9;
+  --regex-anchor: #cc7832;
+  --regex-escape: #5fb8b0;
+  --regex-alternation: #ffc66d;
+  --regex-flag: #bbb529;
   --syn-link: #287bde;
 
   --vcs-modified: #6897bb;
@@ -141,6 +149,14 @@
   --syn-special: #56a8f5;
   --syn-heading: #bcbec4;
   --syn-code-bg: #2b2d30;
+  --regex-text: #2aacb8;
+  --regex-group: #d5b778;
+  --regex-class: #6aab73;
+  --regex-quantifier: #c77dbb;
+  --regex-anchor: #cf8e6d;
+  --regex-escape: #56a8f5;
+  --regex-alternation: #f2c55c;
+  --regex-flag: #b3ae60;
 }
 
 [data-theme="light"] {
@@ -195,6 +211,14 @@
   --syn-special: #0037a6;
   --syn-heading: #080808;
   --syn-code-bg: #ebecf0;
+  --regex-text: #1750eb;
+  --regex-group: #9e5b00;
+  --regex-class: #067d17;
+  --regex-quantifier: #871094;
+  --regex-anchor: #b3360b;
+  --regex-escape: #007e8a;
+  --regex-alternation: #7a5200;
+  --regex-flag: #6b6b00;
   --syn-link: #006dcc;
 
   --vcs-modified: #0050c8;

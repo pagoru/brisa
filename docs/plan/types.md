@@ -23,9 +23,9 @@ Brisa owns the service, so it resolves modules in memory. It writes no `tsconfig
 
 ## Code
 
-It uses the [pinned](../toolchain.md) Deno and TypeScript. `app/core/types/` is a Deno script: `scopes.ts` (rules above), `remote.ts` (`deno info`), `main.ts` (TypeScript language service, JSON lines over stdio). `app/core/src/types.rs` starts it per project. The editor side is `app/client/editor/typescript.ts`.
+It uses the [pinned](../toolchain.md) Deno and TypeScript. `app/core/types/` is a Deno script: `scopes.ts` (rules above), `remote.ts` (`deno info`), `main.ts` (TypeScript language service, JSON lines over stdio). `app/core/src/types.rs` starts it per project. The editor side is `app/client/editor/typescript.ts`. Usages and rename: [symbols.md](../symbols.md).
 
 ## Not yet
 
-- Rename, find usages, code actions, auto import, signature help.
+- Code actions, auto import, signature help.
 - Versions come from `deno info` without the project's `deno.lock`.

@@ -80,6 +80,7 @@ fn main() {
             files::read_bytes,
             files::write_file,
             files::trash_path,
+            files::rename_path,
             files::load_workspace,
             files::save_workspace,
             files::watch,

@@ -602,6 +602,24 @@ button.primary {
   background: var(--hover);
 }
 
+.tree:focus {
+  outline: none;
+}
+
+.row input.rename {
+  min-width: 180px;
+  height: 20px;
+  padding: 0 4px;
+  background: var(--island);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  color: var(--text-strong);
+  font: inherit;
+  outline: none;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
 .row.selected {
   background: var(--selection);
 }
