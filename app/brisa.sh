@@ -13,6 +13,8 @@ else
   app="$HOME/.local/share/brisa/Brisa.AppImage"
   package=brisa-linux-x64.tar.gz
   build=app/install-linux.sh
+  # The applications menu starts this with a short PATH, and a canary build needs these.
+  export PATH="$PATH:$HOME/.deno/bin:$HOME/.cargo/bin:$HOME/.local/bin"
 fi
 self="$HOME/.local/bin/brisa"
 check=yes

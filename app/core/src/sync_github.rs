@@ -1,6 +1,6 @@
 //! The optional GitHub conveniences of settings sync, through the user's `gh` login.
 
-use std::process::{Command, Stdio};
+use std::process::Stdio;
 
 const NAME: &str = "brisa-settings";
 
@@ -9,7 +9,7 @@ type Result<T> = std::result::Result<T, String>;
 /// Apps started from the Dock do not get the shell's PATH, so Homebrew's folders are tried too.
 fn gh(args: &[&str]) -> Result<String> {
     for program in ["gh", "/opt/homebrew/bin/gh", "/usr/local/bin/gh"] {
-        let output = Command::new(program)
+        let output = crate::spawn::command(program)
             .args(args)
             .env("GH_PROMPT_DISABLED", "1")
             .stdin(Stdio::null())

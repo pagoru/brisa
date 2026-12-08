@@ -23,6 +23,7 @@ else
   cp Brisa.AppImage "$HOME/.local/share/brisa/Brisa.AppImage.new"
   chmod +x "$HOME/.local/share/brisa/Brisa.AppImage.new"
   mv "$HOME/.local/share/brisa/Brisa.AppImage.new" "$HOME/.local/share/brisa/Brisa.AppImage"
+  sh desktop.sh brisa.png
 fi
 
 cp brisa "$HOME/.local/bin/brisa.new"

@@ -20,6 +20,7 @@ mv "$share/Brisa.AppImage.new" "$share/Brisa.AppImage"
 cp app/brisa.sh "$HOME/.local/bin/brisa.new"
 chmod +x "$HOME/.local/bin/brisa.new"
 mv "$HOME/.local/bin/brisa.new" "$HOME/.local/bin/brisa"
+sh app/release/desktop.sh app/core/icons/128x128@2x.png
 
 git remote get-url origin >"$state/origin"
 git fetch -q origin master 2>/dev/null || true

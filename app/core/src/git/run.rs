@@ -7,7 +7,7 @@ use std::{
 };
 
 fn command(root: &str) -> Command {
-    let mut command = Command::new("git");
+    let mut command = crate::spawn::command("git");
     command
         .args(["-C", root])
         // Nothing here can answer a prompt, so fail instead of hanging.

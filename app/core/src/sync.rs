@@ -7,7 +7,7 @@ use std::{
     fs,
     io::Read,
     path::{Path, PathBuf},
-    process::{Command, Stdio},
+    process::Stdio,
     thread,
     time::{Duration, Instant, UNIX_EPOCH},
 };
@@ -109,7 +109,7 @@ impl Repo {
 
     /// Runs git without ever prompting: sign-in comes from the user's own setup.
     fn run(&self, args: &[&str], envs: &[(&str, &str)], input: Option<&str>) -> Result<String> {
-        let mut command = Command::new("git");
+        let mut command = crate::spawn::command("git");
         command
             .arg("--git-dir")
             .arg(&self.git)

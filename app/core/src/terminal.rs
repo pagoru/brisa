@@ -133,7 +133,7 @@ fn jobs(terminals: &Terminals) -> HashMap<String, String> {
     if busy.is_empty() {
         return HashMap::new();
     }
-    let commands = std::process::Command::new("ps")
+    let commands = crate::spawn::command("ps")
         .args(["-A", "-ww", "-o", "pgid=,pid=,command="])
         .output()
         .map(|out| String::from_utf8_lossy(&out.stdout).into_owned())

@@ -5,6 +5,7 @@ mod files;
 mod git;
 mod search;
 mod settings;
+mod spawn;
 mod stats;
 mod sync;
 mod sync_github;

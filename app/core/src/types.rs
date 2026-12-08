@@ -5,7 +5,7 @@ use std::{
     collections::HashMap,
     io::{BufRead, BufReader, Write},
     path::{Path, PathBuf},
-    process::{Child, Command, Stdio},
+    process::{Child, Stdio},
     sync::Mutex,
 };
 use tauri::{AppHandle, Manager, State, ipc::Channel, path::BaseDirectory};
@@ -49,7 +49,7 @@ fn import_map(app: &AppHandle, root: &Path) -> Result<PathBuf> {
 /// Apps started from Finder have a short PATH, so also look in the usual install folders.
 fn deno() -> PathBuf {
     let home = std::env::var("HOME").unwrap_or_default();
-    let path = std::env::var("PATH").unwrap_or_default();
+    let path = crate::spawn::var("PATH").unwrap_or_default();
     std::env::split_paths(&path)
         .chain([
             PathBuf::from(home).join(".deno/bin"),
@@ -81,7 +81,7 @@ pub fn types_start(
             .join("bin")
             .join(format!("deno{}", std::env::consts::EXE_SUFFIX))
     });
-    let mut command = Command::new(deno);
+    let mut command = crate::spawn::command(deno);
     toolchain::apply(&mut command, project);
     let mut child = command
         .args(["run", "-A", "--no-config", "--no-lock", "--import-map"])

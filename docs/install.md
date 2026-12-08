@@ -6,7 +6,7 @@ From this checkout. To install without building, use a [release](releases.md).
 deno task install-app
 ```
 
-On macOS, builds a release `Brisa.app` and replaces the one in `/Applications` (from a `.dmg`), else installs it into `~/Applications`. On Linux, run `sh app/install-linux.sh`. It also puts a `brisa` command in `~/.local/bin`. Every call opens a new window: `brisa` on the last project, `brisa .` or `brisa <folder>` on a folder, `brisa --temp` a [temporary project](temp-projects.md).
+On macOS, builds a release `Brisa.app` and replaces the one in `/Applications` (from a `.dmg`), else installs it into `~/Applications`. On Linux, run `sh app/install-linux.sh`. It also puts a `brisa` command in `~/.local/bin`, and on Linux Brisa in the applications menu. Every call opens a new window: `brisa` on the last project, `brisa .` or `brisa <folder>` on a folder, `brisa --temp` a [temporary project](temp-projects.md).
 
 ## Updates
 
@@ -20,5 +20,7 @@ Starting Brisa, from Finder (macOS) or with `brisa`, opens it at once. In the ba
 - `brisa --no-update` skips the check once.
 - The log of the last update is `~/.cache/brisa/update.log`.
 - A version that fails to build is not retried.
+
+On Linux, programs Brisa starts (`git`, terminals, tasks) do not get the AppImage's libraries and paths. The `.deb` has none to begin with.
 
 Use the installed app to work on Brisa itself: the dev build restarts when you edit its own sources.

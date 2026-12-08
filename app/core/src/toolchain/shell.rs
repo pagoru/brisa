@@ -56,7 +56,7 @@ pub fn command(environment: &Environment) -> CommandBuilder {
     let path = path.to_string_lossy();
 
     let mut command = if cfg!(windows) {
-        let mut command = CommandBuilder::new("powershell.exe");
+        let mut command = crate::spawn::terminal("powershell.exe");
         if pinned {
             let quoted = path.replace('\'', "''");
             let set = format!("$env:Path = '{quoted};' + $env:Path");
@@ -78,7 +78,7 @@ pub fn unix(shell: &str, path: Option<&std::borrow::Cow<str>>) -> CommandBuilder
         .file_name()
         .and_then(|n| n.to_str())
         .unwrap_or_default();
-    let mut command = CommandBuilder::new(shell);
+    let mut command = crate::spawn::terminal(shell);
     let Some(path) = path else {
         command.arg("-l");
         return command;
