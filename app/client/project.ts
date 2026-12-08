@@ -79,7 +79,7 @@ export function takeCommand(id: string) {
   return command;
 }
 
-export function newTerminal(api: DockviewApi, task?: Task) {
+export function newTerminal(api: DockviewApi, task?: Pick<Task, "name" | "command" | "cwd">) {
   const terminal = byComponent(api, "terminal")[0];
   const editor = api.panels.find((p) => ["editor", "empty"].includes(p.view.contentComponent));
   const id = `terminal-${crypto.randomUUID()}`;

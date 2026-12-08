@@ -6,6 +6,7 @@ import { ContextMenu, type MenuAt } from "../git/popups";
 import { chevron, fileIcon, folderIcon } from "../icons";
 import { baseName, shortPath, showHistory, useProject } from "../project";
 import { setting, useSettings } from "../settings/store";
+import { isWorkflow, runWorkflow } from "../workflows";
 
 /** Folders that hold installed or generated files, shown apart when git ignores them. */
 const GENERATED = ["node_modules", "dist", "build", "out", "target", "coverage", "vendor", ".next", ".cache"];
@@ -54,7 +55,9 @@ export function FilesCard({ containerApi }: IDockviewPanelProps) {
     setSelected(entry.path);
     const history = { label: "Show History", run: () => showHistory(containerApi, entry.path) };
     const trash = { label: "Move to Trash…", run: () => void remove(entry) };
-    setMenu({ x, y, items: entry.dir ? [trash] : [history, "separator", trash] });
+    const run = { label: "Run Workflow", run: () => void runWorkflow(containerApi, root, entry.path) };
+    const first = isWorkflow(root, entry.path) ? [run, "separator" as const] : [];
+    setMenu({ x, y, items: entry.dir ? [trash] : [...first, history, "separator", trash] });
   };
 
   return (

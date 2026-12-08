@@ -48,6 +48,7 @@ export type Match = {
 export type Matches = { matches: Match[]; files: number; more: boolean };
 export const findInFiles = (root: string, query: string, options: Options) =>
   invoke<Matches>("find_in_files", { root, query, options });
+export const workflowCommand = (path: string) => invoke<string>("workflow_command", { path });
 export const trashPath = (root: string, path: string) => invoke<void>("trash_path", { root, path });
 export const readFile = (path: string) => invoke<string>("read_file", { path });
 export const readBytes = (path: string) => invoke<ArrayBuffer>("read_bytes", { path });
