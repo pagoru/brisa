@@ -50,6 +50,7 @@ const css: Spec[] = [
 /** Overrides by file extension, where a language uses a tag for something else than JavaScript does. */
 const byExtension: Record<string, Spec[]> = {
   css,
+  json: [paint(t.null, "meta")],
   scss: css,
   sass: css,
   less: css,
@@ -58,7 +59,6 @@ const byExtension: Record<string, Spec[]> = {
   rs: [paint(t.macroName, "special"), paint(t.special(t.variableName), "type-parameter", { fontStyle: "italic" })],
   toml: [paint([t.propertyName, t.atom], "keyword")],
   yaml: [
-    paint([t.propertyName, t.definition(t.propertyName)], "keyword"),
     paint(t.labelName, "tag"),
     paint(t.separator, "editor-text"),
     paint(t.comment, "doc", { fontStyle: "italic" }),
@@ -70,7 +70,7 @@ const byExtension: Record<string, Spec[]> = {
   ],
 };
 
-const aliases: Record<string, string> = { htm: "html", markdown: "md", yml: "yaml", bash: "sh", zsh: "sh" };
+const aliases: Record<string, string> = { htm: "html", markdown: "md", yml: "yaml", jsonc: "json", bash: "sh", zsh: "sh" };
 
 export function syntaxSpecs(path: string): Spec[] {
   const extension = path.split(".").pop()!.toLowerCase();
