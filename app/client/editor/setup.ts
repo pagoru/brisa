@@ -33,6 +33,7 @@ type Options = {
   content: string;
   cursor?: number;
   onSave: () => void;
+  onFormat: () => void;
   onChange: () => void;
   onBlur: () => void;
   onCursor: (line: number, column: number, offset: number) => void;
@@ -84,7 +85,7 @@ export function createEditor(parent: HTMLElement, options: Options) {
   const selection = { anchor: Math.min(options.cursor ?? 0, options.content.replace(/\r\n/g, "\n").length) };
   const config = {
       extensions: [
-        keymap.of([{ key: "Mod-s", run: () => (options.onSave(), true) }, ...webstormKeymap, indentWithTab]),
+        keymap.of([{ key: "Mod-s", run: () => (options.onSave(), true) }, { key: "Mod-Alt-l", run: () => (options.onFormat(), true), preventDefault: true }, { key: "Ctrl-Alt-l", run: () => (options.onFormat(), true), preventDefault: true }, ...webstormKeymap, indentWithTab]),
         // Before basicSetup, so it sees `{` ahead of the bracket closer.
         quotes.of(preferredQuotes()),
         blockComments(options.path),

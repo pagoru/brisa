@@ -63,6 +63,9 @@ export const archiveList = (path: string) => invoke<Listing>("archive_list", { p
 export const archiveRead = (path: string, index: number, name: string) =>
   invoke<ArrayBuffer>("archive_read", { path, index, name });
 export const archiveStamp = (path: string) => invoke<string>("archive_stamp", { path });
+/** `null` when Prettier is not pinned in brisa.json or has no parser for the file. */
+export const formatText = (root: string, path: string, text: string) =>
+  invoke<string | null>("format_text", { root, path, text });
 export const writeFile = (path: string, content: string) => invoke<void>("write_file", { path, content });
 export const loadWorkspace = (root: string) => invoke<string | null>("load_workspace", { root });
 export const saveWorkspace = (root: string, json: string) => invoke<void>("save_workspace", { root, json });

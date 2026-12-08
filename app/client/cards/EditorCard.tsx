@@ -3,7 +3,7 @@ import type { IDockviewPanelProps } from "dockview-react";
 import { useEffect, useRef, useState } from "react";
 import { ArchiveView } from "../archive/ArchiveView";
 import { isArchive } from "../archive/tree";
-import { readBytes, readFile, writeFile } from "../backend";
+import { formatText, readBytes, readFile, writeFile } from "../backend";
 import { buffers } from "../editor/buffers";
 import { createEditor } from "../editor/setup";
 import { SymbolPopups } from "../editor/SymbolPopups";
@@ -93,8 +93,26 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
         }
       };
 
+      // Replaces the text with Prettier's. A failure is shown, never skipped.
+      const format = async (asked: boolean) => {
+        const before = editor.text();
+        try {
+          const after = await formatText(root, path, before);
+          if (after === null) {
+            if (asked) setError("Prettier is not pinned in brisa.json, or does not support this file type.");
+            return;
+          }
+          // The text moved on while Prettier ran: keep the user's edits.
+          if (after !== before && editor.text() === before) editor.edit(after);
+          setError("");
+        } catch (e) {
+          setError(String(e));
+        }
+      };
+
       const write = async (explicit: boolean) => {
         clearTimeout(timer);
+        if (explicit && setting("editor.formatOnSave")) await format(false);
         const text = editor.text();
         if (text === saved) return;
         const disk = await readFile(path).catch(() => null);
@@ -158,6 +176,7 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
         content,
         cursor: params.cursor,
         onSave: () => save(true),
+        onFormat: () => void queue.then(() => format(true)),
         onChange: () => {
           if (markdown) setSource(editor.text());
           // A reload from disk also changes the text, and leaves a preview as it is.

@@ -3,6 +3,7 @@
 mod archive;
 mod chrome;
 mod files;
+mod format;
 mod git;
 mod http;
 mod search;
@@ -144,6 +145,7 @@ fn main() {
             workflows::workflow_command,
             toolchain::toolchain_prepare,
             toolchain::toolchain_pins,
+            format::format_text,
             types::types_start,
             types::types_send,
             types::types_stop,
