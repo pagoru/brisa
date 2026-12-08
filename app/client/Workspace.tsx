@@ -30,7 +30,7 @@ import type { ProjectViews } from "./views/store";
 import { ViewBar } from "./views/ViewBar";
 import { GAP, spaced } from "./views/layout";
 import type { Recent } from "./recent";
-import { baseName, defaultLayout, newTerminal, openEditor, ProjectContext, showFiles, showGit, showPreview, showSettings, showTasks, type Project } from "./project";
+import { baseName, closeTaskTerminals, defaultLayout, newTerminal, openEditor, ProjectContext, showFiles, showGit, showPreview, showSettings, showTasks, type Project } from "./project";
 
 const components = {
   files: FilesCard,
@@ -138,6 +138,7 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
       event.api.fromJSON(spaced(state.layout) as never);
       latestViews.current = { own: state.views ?? [], current: state.view ?? "", states: state.viewStates ?? {} };
       setViews(latestViews.current);
+      closeTaskTerminals(event.api);
     } catch {
       event.api.clear();
       defaultLayout(event.api);
