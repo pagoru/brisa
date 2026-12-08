@@ -23,6 +23,11 @@ fn main() {
         "cargo:rustc-env=BRISA_BRANCH={}",
         git(&["branch", "--show-current"])
     );
+    // Where updates come from, for an app installed without a script (the .dmg).
+    println!(
+        "cargo:rustc-env=BRISA_ORIGIN={}",
+        git(&["remote", "get-url", "origin"])
+    );
     let head = git(&["rev-parse", "--git-path", "logs/HEAD"]);
     if std::path::Path::new(&head).exists() {
         println!("cargo:rerun-if-changed={head}");

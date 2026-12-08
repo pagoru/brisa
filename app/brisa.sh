@@ -3,7 +3,10 @@
 # Opens a new Brisa window at once, and installs a newer version in the background for next time.
 state="$HOME/.cache/brisa"
 if [ "$(uname -s)" = Darwin ]; then
-  app="$HOME/Applications/Brisa.app"
+  # The app to open and replace: the one that asked, else the one a .dmg installs, else yours.
+  app=${BRISA_APP:-/Applications/Brisa.app}
+  [ -n "${BRISA_APP:-}" ] || [ -d "$app" ] || app="$HOME/Applications/Brisa.app"
+  export BRISA_APP="$app"
   package=brisa-macos.tar.gz
   build=app/install-mac.sh
 else
@@ -16,10 +19,16 @@ check=yes
 force=no
 folder=
 
-# Whether settings.json sets "$1" to the JSON value "$2". Commented lines do not count.
+# Whether the settings give "$1" the JSON value "$2". Commented lines do not count, and
+# settings.local.json wins.
 setting_is() {
-  grep -v '^[[:space:]]*//' "${XDG_CONFIG_HOME:-$HOME/.config}/brisa/settings.json" 2>/dev/null |
-    grep -q "\"$1\"[[:space:]]*:[[:space:]]*$2"
+  for file in settings.local.json settings.json; do
+    line=$(grep -v '^[[:space:]]*//' "${XDG_CONFIG_HOME:-$HOME/.config}/brisa/$file" 2>/dev/null |
+      grep "\"$1\"[[:space:]]*:") || continue
+    echo "$line" | grep -q "\"$1\"[[:space:]]*:[[:space:]]*$2"
+    return
+  done
+  return 1
 }
 
 # Downloads the file "$2" of the release "$1" into the folder "$3". `gh` also reads private repositories.
@@ -31,62 +40,137 @@ download() {
   curl -fsSL -o "$3/$2" "https://github.com/$repo/releases/download/$1/$2"
 }
 
+# One update at a time. A lock this old was left by a build that was killed.
+lock() {
+  mkdir -p "$state"
+  find "$state/updating" -maxdepth 0 -mmin +60 -exec rmdir {} \; 2>/dev/null
+  mkdir "$state/updating" 2>/dev/null || return 1
+  trap 'rmdir "$state/updating"' EXIT
+  trap 'exit 130' INT TERM
+  exec >"$state/update.log" 2>&1
+}
+
+# Ends the log with why nothing was installed. Settings > Updates shows the "brisa:" line.
+stop() {
+  echo "brisa: $1"
+  echo "$(date): update failed"
+}
+
+# Why this Mac cannot run git and the compiler, if it cannot. With the Xcode license not accepted,
+# the command line tools still work.
+mac_problem() {
+  [ "$(uname -s)" = Darwin ] || return 0
+  if ! xcode-select -p >/dev/null 2>&1; then
+    echo "Install the Xcode command line tools: xcode-select --install"
+  elif ! problem=$(xcrun clang --version 2>&1); then
+    tools=/Library/Developer/CommandLineTools
+    if DEVELOPER_DIR=$tools xcrun clang --version >/dev/null 2>&1; then
+      return 0
+    fi
+    case "$problem" in
+      *license*) echo "Accept the Xcode license: sudo xcodebuild -license accept" ;;
+      *) echo "The Xcode tools do not run: $(echo "$problem" | head -n 1)" ;;
+    esac
+  fi
+}
+
 # Stable installs the files of a release. Canary builds master from its own clone, so no working
 # copy of yours is ever touched.
 update() {
   # Asked for by name, it runs with automatic updates off and retries what failed.
   [ $force = no ] && setting_is update.auto false && return
   origin=$(cat "$state/origin" 2>/dev/null) || return
-  # Canary is the tip of master, stable the highest version tag.
-  channel=canary
-  pattern=refs/heads/master
-  if setting_is update.channel '"stable"'; then
-    channel=stable
-    pattern='refs/tags/v*'
+  problem=$(mac_problem)
+  if [ -n "$problem" ]; then
+    lock && stop "$problem"
+    return
   fi
-  found=$(GIT_TERMINAL_PROMPT=0 git ls-remote --refs --sort=-v:refname "$origin" "$pattern" 2>/dev/null | head -n 1)
+  if [ "$(uname -s)" = Darwin ] && ! xcrun clang --version >/dev/null 2>&1; then
+    export DEVELOPER_DIR=/Library/Developer/CommandLineTools
+  fi
+  # Canary is the tip of master, stable the highest version tag.
+  channel=${BRISA_CHANNEL:-}
+  if [ -z "$channel" ]; then
+    channel=canary
+    setting_is update.channel '"stable"' && channel=stable
+  fi
+  pattern=refs/heads/master
+  [ $channel = stable ] && pattern='refs/tags/v*'
+  if ! found=$(GIT_TERMINAL_PROMPT=0 git ls-remote --refs --sort=-v:refname "$origin" "$pattern" 2>&1); then
+    # Offline is no news in the background.
+    [ $force = yes ] && lock && echo "$found" &&
+      stop "Cannot read $origin. Check the connection; for a private repository, run: gh auth login"
+    return
+  fi
+  found=$(echo "$found" | grep 'refs/' | head -n 1)
   latest=$(echo "$found" | cut -f1)
   ref=$(echo "$found" | cut -f2)
   [ -n "$latest" ] || return
+  # Not what is installed, nor what the running app was built from.
   [ $force = yes ] || [ "$latest" != "$(cat "$state/master" 2>/dev/null)" ] || return
+  [ $force = yes ] || [ "$latest" != "${BRISA_COMMIT:-}" ] || return
   # A version that did not build is not retried on every launch.
   [ $force = yes ] || [ "$latest" != "$(cat "$state/failed" 2>/dev/null)" ] || return
-  # One update at a time. A lock this old was left by a build that was killed.
-  find "$state/updating" -maxdepth 0 -mmin +60 -exec rmdir {} \; 2>/dev/null
-  mkdir "$state/updating" 2>/dev/null || return
-  trap 'rmdir "$state/updating"' EXIT
-  trap 'exit 130' INT TERM
+  lock || return
 
-  exec >"$state/update.log" 2>&1
   echo "$(date): updating to $ref ($latest)"
-  cp "$self" "$state/launcher"
+  if [ "$(uname -s)" = Darwin ]; then
+    echo "Replacing $app"
+    case "$app" in
+      /Volumes/* | */AppTranslocation/*)
+        stop "Move Brisa to the Applications folder and open it from there."
+        return
+        ;;
+    esac
+    mkdir -p "$(dirname "$app")"
+    if [ ! -w "$(dirname "$app")" ]; then
+      stop "No permission to write to $(dirname "$app"). Move Brisa to ~/Applications."
+      return
+    fi
+  fi
+  cp "$0" "$state/launcher"
   if [ $channel = stable ]; then
     rm -rf "$state/release"
     mkdir -p "$state/release"
     # The release appears a while after its tag. Until then, try again next time.
-    download "${ref#refs/tags/}" "$package" "$state/release" || {
-      echo "$(date): no release files yet"
+    if ! { download "${ref#refs/tags/}" "$package" "$state/release" &&
+      tar -xzf "$state/release/$package" -C "$state/release"; }; then
+      stop "Could not download ${ref#refs/tags/}. For a private repository, install gh and run: gh auth login"
       return
-    }
-  fi
-  if (
-    if [ $channel = stable ]; then
-      cd "$state/release" && tar -xzf "$package" && sh install.sh
-      exit
     fi
-    [ -d "$state/source/.git" ] || git clone -q "$origin" "$state/source"
-    cd "$state/source" &&
-      git fetch -q origin "$ref" &&
-      git checkout -qf --detach FETCH_HEAD &&
-      sh "$build"
-  ); then
-    # Keep this launcher if the version just built has an older one.
-    grep -q 'update.channel' "$self" || cp "$state/launcher" "$self"
+    source="$state/release"
+    installer=install.sh
+  else
+    needs=
+    command -v deno >/dev/null 2>&1 || needs="Deno (deno.com)"
+    command -v cargo >/dev/null 2>&1 || needs="${needs:+$needs and }Rust (rustup.rs)"
+    if [ -n "$needs" ]; then
+      stop "Canary builds Brisa on this computer and needs $needs. Install it, or choose the Stable channel."
+      return
+    fi
+    source="$state/source"
+    installer=$build
+    if ! { { [ -d "$source/.git" ] || git clone -q "$origin" "$source"; } &&
+      git -C "$source" fetch -q origin "$ref" &&
+      git -C "$source" checkout -qf --detach FETCH_HEAD; }; then
+      stop "Could not get the source of Brisa."
+      return
+    fi
+  fi
+  # Versions from before updating in place only know ~/Applications.
+  if [ "$(uname -s)" = Darwin ] && [ "$app" != "$HOME/Applications/Brisa.app" ] &&
+    ! grep -q BRISA_APP "$source/$installer"; then
+    stop "${ref##*/} is too old to replace $app."
+    return
+  fi
+  if (cd "$source" && sh "$installer"); then
+    # Keep this launcher if the version just installed has an older one.
+    grep -q BRISA_APP "$HOME/.local/bin/brisa" || cp "$state/launcher" "$HOME/.local/bin/brisa"
     echo "$latest" >"$state/master"
     echo "$(date): updated"
   else
     echo "$latest" >"$state/failed"
-    echo "$(date): update failed"
+    stop "The installation of ${ref##*/} failed. See the log."
   fi
 }
 

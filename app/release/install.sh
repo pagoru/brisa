@@ -8,13 +8,16 @@ config="${XDG_CONFIG_HOME:-$HOME/.config}/brisa"
 mkdir -p "$state" "$config" "$HOME/.local/bin"
 
 if [ "$(uname -s)" = Darwin ]; then
-  mkdir -p "$HOME/Applications"
-  rm -rf "$HOME/Applications/Brisa.app.new"
-  cp -R Brisa.app "$HOME/Applications/Brisa.app.new"
+  # $BRISA_APP, else the app in /Applications (from a .dmg), else yours.
+  app=${BRISA_APP:-/Applications/Brisa.app}
+  [ -n "${BRISA_APP:-}" ] || [ -d "$app" ] || app="$HOME/Applications/Brisa.app"
+  mkdir -p "$(dirname "$app")"
+  rm -rf "$app.new"
+  cp -R Brisa.app "$app.new"
   # Not notarized by Apple: without this macOS refuses to open a downloaded app.
-  xattr -dr com.apple.quarantine "$HOME/Applications/Brisa.app.new" 2>/dev/null || true
-  rm -rf "$HOME/Applications/Brisa.app"
-  mv "$HOME/Applications/Brisa.app.new" "$HOME/Applications/Brisa.app"
+  xattr -dr com.apple.quarantine "$app.new" 2>/dev/null || true
+  rm -rf "$app"
+  mv "$app.new" "$app"
 else
   mkdir -p "$HOME/.local/share/brisa"
   cp Brisa.AppImage "$HOME/.local/share/brisa/Brisa.AppImage.new"

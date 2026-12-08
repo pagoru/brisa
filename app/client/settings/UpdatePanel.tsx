@@ -35,7 +35,7 @@ export function UpdatePanel({ channel }: { channel: string }) {
     return () => clearInterval(timer);
   }, [status?.running]);
 
-  const start = () => updateStart().then(refresh, fail);
+  const start = () => updateStart(channel).then(refresh, fail);
   const restart = async () => {
     const sure = await ask("Restart Brisa? Running terminals stop and temporary projects are discarded.", {
       title: "Restart to update",
@@ -84,7 +84,9 @@ export function UpdatePanel({ channel }: { channel: string }) {
             </div>
             <p className={problem ? "error" : undefined}>{summary}</p>
             {latest?.unknown && latest.available && <p>This build was made from commits that are not published.</p>}
-            {status.failed && !status.running && <p className="error">The last update failed. See the log below.</p>}
+            {status.failed && !status.running && (
+              <p className="error">The last update failed. {status.reason || "See the log below."}</p>
+            )}
           </div>
           <div className="update-actions">
             <button className="action" disabled={checking || status.running} onClick={check}>Check now</button>
@@ -94,7 +96,7 @@ export function UpdatePanel({ channel }: { channel: string }) {
                 <button
                   className="primary"
                   disabled={status.running || !status.can_update || !latest?.name}
-                  title={status.can_update ? undefined : "Updates from here need the brisa command (macOS, Linux)"}
+                  title={status.can_update ? undefined : "Updating from here works on macOS and Linux"}
                   onClick={() => void start()}
                 >
                   {status.running ? "Updating…" : latest?.available ? "Update now" : "Reinstall"}
