@@ -374,6 +374,139 @@ button.primary {
   color: var(--ansi-yellow);
 }
 
+/* A workflow run: a bar to switch between its steps and the terminal under them. */
+.run-card {
+  display: flex;
+  flex-direction: column;
+}
+
+.run-bar,
+.run-steps {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.run-body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+.run-bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--border);
+  background: var(--island);
+}
+
+.run-bar button[aria-pressed="true"] {
+  background: var(--raised);
+  color: var(--text-strong);
+}
+
+.run-state {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+
+/* Above xterm's own layers. */
+.run-steps {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  overflow: auto;
+  padding: 4px 8px 8px;
+  background: var(--island);
+}
+
+.run-steps h3,
+.run-step {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 13px;
+}
+
+.run-steps h3 {
+  padding: 8px 4px 4px;
+  color: var(--text-strong);
+}
+
+.run-step {
+  width: 100%;
+  padding: 3px 4px;
+  text-align: left;
+}
+
+.run-step:disabled {
+  background: none;
+  color: var(--text-dim);
+}
+
+.run-chevron {
+  display: flex;
+  flex: none;
+  width: 16px;
+}
+
+.run-mark {
+  display: flex;
+  flex: none;
+  justify-content: center;
+  width: 14px;
+  color: var(--text-dim);
+}
+
+.run-mark[data-state="running"] {
+  color: var(--text);
+}
+
+.run-mark[data-state="success"] {
+  color: var(--ansi-green);
+}
+
+.run-mark[data-state="failure"] {
+  color: var(--ansi-red);
+}
+
+.run-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.run-time {
+  flex: none;
+  color: var(--text-dim);
+  font-weight: normal;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.run-log {
+  max-height: 240px;
+  overflow: auto;
+  margin: 2px 0 4px 28px;
+  padding: 6px 10px;
+  border-radius: var(--radius);
+  background: var(--window);
+  color: var(--editor-text);
+  font: 12px/1.5 var(--font-code);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+  -webkit-user-select: text;
+  cursor: text;
+}
+
 .project[inert] .spinner,
 .project[inert] .dv-default-tab[data-running]::before {
   animation-play-state: paused;
