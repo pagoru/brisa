@@ -1,0 +1,230 @@
+.http,
+.http-file {
+  display: flex;
+  flex-direction: column;
+  background: var(--island);
+}
+
+.http-file > .http-source {
+  flex: 1;
+  min-height: 0;
+}
+
+.http-environment {
+  display: flex;
+  flex: none;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 12px;
+  padding: 3px 8px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text-dim);
+  font-size: 12px;
+}
+
+.http-environment label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.http-environment select {
+  background: var(--raised);
+  color: var(--text);
+  border: 0;
+  border-radius: var(--radius);
+  font: inherit;
+  padding: 2px 6px;
+}
+
+.cm-http-run {
+  display: flex;
+  align-items: center;
+  height: 100%;
+  padding: 0 2px;
+  color: var(--vcs-added);
+  cursor: pointer;
+}
+
+.cm-http-run svg {
+  width: 13px;
+  height: 13px;
+  fill: currentColor;
+}
+
+.cm-http-run:hover {
+  background: var(--hover);
+  border-radius: 4px;
+}
+
+.http-status {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  white-space: nowrap;
+}
+
+.http .url {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-family: var(--font-code);
+  font-size: 12px;
+}
+
+.http .fact,
+.http .hint {
+  color: var(--text-dim);
+  font-size: 12px;
+}
+
+.http .code {
+  font-weight: 700;
+}
+
+.http .code.ok {
+  color: var(--vcs-added);
+}
+
+.http .code.moved {
+  color: var(--syn-number);
+}
+
+.http .code.refused {
+  color: var(--syn-keyword);
+}
+
+.http .code.failed {
+  color: var(--error);
+}
+
+.http .spinner {
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--text-dim);
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: http-spin 0.8s linear infinite;
+}
+
+@keyframes http-spin {
+  to { transform: rotate(360deg); }
+}
+
+.http-tabs {
+  display: flex;
+  flex: none;
+  gap: 2px;
+  padding: 0 6px 4px;
+  border-bottom: 1px solid var(--border);
+}
+
+.http-tabs button[aria-selected="true"] {
+  background: var(--raised);
+  color: var(--text-strong);
+}
+
+.http-content {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+.http-content > * {
+  height: 100%;
+}
+
+.http-content .center {
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+  text-align: center;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.http-body,
+.http-request {
+  display: flex;
+  flex-direction: column;
+}
+
+.http-text {
+  flex: 1;
+  min-height: 0;
+}
+
+.http-body > .image {
+  flex: 1;
+  min-height: 0;
+}
+
+.http-origin {
+  display: flex;
+  flex: none;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px;
+}
+
+.http-headers,
+.http-history {
+  overflow: auto;
+}
+
+.http-headers {
+  padding: 8px 10px;
+  user-select: text;
+  -webkit-user-select: text;
+  cursor: text;
+}
+
+.http-headers table {
+  border-collapse: collapse;
+  font-family: var(--font-code);
+  font-size: 12px;
+}
+
+.http-headers th {
+  color: var(--syn-property);
+  font-weight: normal;
+  text-align: left;
+  vertical-align: top;
+  white-space: nowrap;
+  padding: 2px 14px 2px 0;
+}
+
+.http-headers td {
+  word-break: break-all;
+  padding: 2px 0;
+}
+
+.http-history button.row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 4px 10px;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.http-history button.row.selected {
+  background: var(--selection);
+}
+
+.http-history .code {
+  width: 28px;
+  flex: none;
+}
+
+.http-history .method {
+  width: 52px;
+  flex: none;
+  font-size: 12px;
+  color: var(--syn-keyword);
+}

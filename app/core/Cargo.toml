@@ -26,6 +26,10 @@ tar = { version = "0.4", default-features = false }
 flate2 = "1"
 tauri-plugin-clipboard-manager = "2"
 
+# For `.http` files.
+reqwest = { version = "0.13", default-features = false, features = ["rustls", "charset", "http2", "system-proxy", "gzip", "brotli", "deflate"] }
+tokio = { version = "1", features = ["macros", "sync"] }
+
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
 

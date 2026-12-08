@@ -15,6 +15,8 @@ export type Project = {
   persist: () => void;
   /** Opens a new terminal card that runs the task. */
   runTask: (task: Task) => void;
+  /** Brings up the HTTP card, leaving the keyboard in the editor. */
+  showResponses: () => void;
   /** Shows a local address in the Web Preview card. */
   openPreview: (url: string) => void;
   setCursor: (path: string, text: string) => void;
@@ -165,6 +167,25 @@ export function showPreview(api: DockviewApi, url?: string) {
     title: "Preview",
     params,
     position: editor ? { referencePanel: editor, direction: "right" } : { direction: "right" },
+  });
+}
+
+/** `inactive` keeps the keyboard where it is, as when a request is run from its file. */
+export function showHttp(api: DockviewApi, inactive = false) {
+  const open = api.getPanel("http");
+  // A hidden tab comes to the front of its card.
+  if (open) {
+    if (!inactive || !open.api.isVisible) open.api.setActive();
+    return;
+  }
+  // Beside the code, so both are in sight.
+  const editor = api.activePanel ?? api.panels.find((p) => ["editor", "empty"].includes(p.view.contentComponent));
+  api.addPanel({
+    id: "http",
+    component: "http",
+    title: "HTTP",
+    position: editor ? { referencePanel: editor, direction: "right" } : { direction: "right" },
+    inactive,
   });
 }
 

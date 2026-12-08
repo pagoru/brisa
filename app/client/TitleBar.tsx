@@ -9,7 +9,7 @@ import { resetZoom, useZoom } from "./editor/zoom";
 import { fileIcon, folderIcon, icons, logo } from "./icons";
 import { useJobs } from "./jobs";
 import { runningTooltip } from "./runningTooltip";
-import { baseName, newTerminal, openEditor, shortPath, showFiles, showGit, showPreview, showSettings, showStats, showTasks } from "./project";
+import { baseName, newTerminal, openEditor, shortPath, showFiles, showGit, showHttp, showPreview, showSettings, showStats, showTasks } from "./project";
 import { resetLayout } from "./find/actions";
 import { checkout, checkoutOptions } from "./git/branchActions";
 import { forget, togglePin, type Recent } from "./recent";
@@ -246,6 +246,7 @@ export function TitleBar({ root, shown, recent, dock, file, info, error, ...prop
           { label: "Terminal", hint: "⌥F12", run: () => dock.current && newTerminal(dock.current) },
           { label: "Web Preview", run: () => dock.current && showPreview(dock.current) },
           { label: "Statistics", run: () => dock.current && showStats(dock.current) },
+          { label: "HTTP Responses", run: () => dock.current && showHttp(dock.current) },
         ]}
       >
         {icons.plus}
