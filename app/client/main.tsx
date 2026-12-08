@@ -18,6 +18,10 @@ window.addEventListener("contextmenu", (e) => {
   if (!text && !(selection && !selection.isCollapsed && selection.containsNode(target, true))) e.preventDefault();
 });
 
+// Middle-click must never paste the selection (Linux) or autoscroll. Handlers still see the click.
+for (const type of ["mousedown", "mouseup", "auxclick"])
+  window.addEventListener(type, (e) => (e as MouseEvent).button === 1 && e.preventDefault(), true);
+
 // Settings first, so nothing flashes in the default look. A failure there never blocks the app.
 Promise.all([initialProject(), loadSettings().then(migrateViews).catch(console.error)]).then(([folder]) =>
   createRoot(document.getElementById("root")!).render(<App folder={folder} />),
