@@ -1,11 +1,12 @@
 import { invoke } from "@tauri-apps/api/core";
 import type { IDockviewPanelProps } from "dockview-react";
 import { useEffect, useRef, useState } from "react";
-import { addScreen, dimensions, fit, MOST, screensFrom, type Screen } from "../preview/screens";
+import { addScreen, dimensions, fit, isThemeSplit, MOST, replaceScreen, screensFrom, shared, themeSplit, type Screen } from "../preview/screens";
 import { onServers, servers, toUrl } from "../preview/servers";
 import { useProject } from "../project";
 import "../preview/preview.css";
 import { ScreenControls } from "./PreviewScreen";
+import { ThemeSwitch } from "./PreviewTheme";
 
 /** What a screen takes besides its page, when there are several: matches preview.css. */
 const GAP = 8;
@@ -15,6 +16,8 @@ const HEADER = 30;
 type Params = {
   url?: string;
   screens?: Screen[];
+  /** The screens from before the Light | Dark split, to go back to. */
+  unsplit?: Screen[];
   /** Whether scrolling one screen scrolls the others. On unless turned off. */
   sync?: boolean;
   /** From layouts saved before there were several screens. */
@@ -82,9 +85,32 @@ export function PreviewCard({ api, params }: IDockviewPanelProps<Params>) {
   const many = screens.length > 1;
   const sizes = screens.map(dimensions);
   const device = many || sizes[0][0] > 0;
+  /** Screens that fill the card, sharing it side by side. */
+  const halves = many && sizes.every(([width]) => !width);
   const scale = fit(sizes, room, many ? { width: GAP * (screens.length - 1), height: HEADER } : undefined);
+  const split = isThemeSplit(screens);
+  const themes = screens.map((s) => s.theme ?? "system").join();
   const sync = state.sync !== false;
-  const setScreen = (next: Screen) => change({ screens: screens.map((s) => (s.id === next.id ? next : s)) });
+  const setScreen = (next: Screen) => change({ screens: replaceScreen(screens, next) });
+  const toggleSplit = () =>
+    change(split
+      ? { screens: state.unsplit ?? [{ ...screens[0], theme: undefined }], unsplit: undefined }
+      : { screens: themeSplit(screens), unsplit: screens });
+
+  const sendTheme = (id: number) =>
+    frames.current.get(id)?.contentWindow?.postMessage({ brisaTheme: screens.find((s) => s.id === id)?.theme ?? "system" }, "*");
+
+  // The script in each frame (preview_theme.js) shows its page in the theme it is sent. A page
+  // that arrives by a link inside the frame asks for it.
+  useEffect(() => {
+    screens.forEach((s) => sendTheme(s.id));
+    const answer = (event: MessageEvent) => {
+      if (!event.data?.brisaHello) return;
+      for (const [id, frame] of frames.current) if (frame.contentWindow === event.source) sendTheme(id);
+    };
+    window.addEventListener("message", answer);
+    return () => window.removeEventListener("message", answer);
+  }, [themes]);
 
   // The script in each frame (preview_scroll.js) reports its scroll; the others follow.
   useEffect(() => {
@@ -120,6 +146,8 @@ export function PreviewCard({ api, params }: IDockviewPanelProps<Params>) {
           onChange={(e) => setTyped(e.target.value)}
           onFocus={(e) => e.target.select()}
         />
+        <ThemeSwitch theme={shared(screens)} set={(theme) => change({ screens: screens.map((s) => ({ ...s, theme })) })} />
+        <button type="button" title="Show the page in light and in dark, side by side" aria-pressed={split} className={split ? "on" : ""} onClick={toggleSplit}>Light | Dark</button>
         {!many && <ScreenControls screen={screens[0]} many={false} change={setScreen} />}
         <button type="button" title="Show another screen size beside this one" disabled={screens.length >= MOST} onClick={() => change({ screens: addScreen(screens) })}>+ Screen</button>
         {many && (
@@ -135,16 +163,16 @@ export function PreviewCard({ api, params }: IDockviewPanelProps<Params>) {
           ))}
         </div>
       )}
-      <div ref={stage} className={`preview-stage${device ? " device" : ""}${many ? " many" : ""}`}>
+      <div ref={stage} className={`preview-stage${device ? " device" : ""}${many ? " many" : ""}${halves ? " halves" : ""}`}>
         {state.url
           ? screens.map((screen, i) => {
             const [width, height] = sizes[i];
             const full = { width: "100%", height: "100%" };
             return (
               // Keyed by screen, and the same tree for one or many, so adding one reloads nothing.
-              <div key={screen.id} className="preview-screen" style={width ? undefined : full}>
+              <div key={screen.id} className="preview-screen" style={width || halves ? undefined : full}>
                 {many && (
-                  <div className="preview-screen-bar" style={{ width: width * scale }}>
+                  <div className="preview-screen-bar" style={halves ? undefined : { width: width * scale }}>
                     <ScreenControls
                       screen={screen}
                       many
@@ -154,7 +182,7 @@ export function PreviewCard({ api, params }: IDockviewPanelProps<Params>) {
                   </div>
                 )}
                 {/* The box takes the scaled size, so a large device still centers. */}
-                <div style={width ? { width: width * scale, height: height * scale } : full}>
+                <div className="preview-box" style={width ? { width: width * scale, height: height * scale } : halves ? undefined : full}>
                   <iframe
                     key={load}
                     ref={(frame) => {
@@ -162,9 +190,14 @@ export function PreviewCard({ api, params }: IDockviewPanelProps<Params>) {
                       frames.current.set(screen.id, frame);
                       return () => void frames.current.delete(screen.id);
                     }}
+                    // Read by preview_theme.js before the page runs. Later changes are sent to it.
+                    name={`brisa-theme:${screen.theme ?? "system"}`}
                     src={state.url}
                     className={ready[screen.id] === load ? "ready" : ""}
-                    onLoad={() => setReady((before) => ({ ...before, [screen.id]: load }))}
+                    onLoad={() => {
+                      sendTheme(screen.id);
+                      setReady((before) => ({ ...before, [screen.id]: load }));
+                    }}
                     title="Web preview"
                     // No top navigation: a page must never replace Brisa itself.
                     sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-modals allow-downloads"
