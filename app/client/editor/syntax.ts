@@ -3,6 +3,7 @@
  * Kept apart from the theme so tests can read it without an editor.
  */
 import { tags as t, type Tag } from "@lezer/highlight";
+import { separatorTag } from "../http/language";
 
 export type Spec = {
   tag: Tag | readonly Tag[];
@@ -47,10 +48,18 @@ const css: Spec[] = [
   paint(t.special(t.variableName), "special"),
 ];
 
+const http: Spec[] = [
+  paint(t.null, "meta"),
+  paint(separatorTag, "doc", { fontWeight: "bold" }),
+  paint(t.attributeName, "tag"),
+];
+
 /** Overrides by file extension, where a language uses a tag for something else than JavaScript does. */
 const byExtension: Record<string, Spec[]> = {
   css,
   json: [paint(t.null, "meta")],
+  http,
+  rest: http,
   scss: css,
   sass: css,
   less: css,

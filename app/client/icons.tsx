@@ -41,6 +41,7 @@ const style = svg("blue", (
 ));
 const markup = svg("green", <path {...line} d="M5.5 4 1.5 8l4 4M10.5 4l4 4-4 4" />);
 const markdown = svg("blue", text("M↓", 9, 11.5));
+const request = svg("teal", <path {...line} d="M8 2a6 6 0 1 0 0 12A6 6 0 0 0 8 2ZM2 8h12M8 2c-4 4-4 8 0 12M8 2c4 4 4 8 0 12" />);
 const ignore = svg("gray", <path {...line} d="M8 2a6 6 0 1 0 0 12A6 6 0 0 0 8 2ZM3.8 12.2l8.4-8.4" />);
 /** One drawing for every image, told apart by color. */
 const image = (color: string) => svg(color, <path {...line} d="M2 3h12v10H2zM3 12l3.5-4 3 3 2-2 2 2.5" />);
@@ -75,6 +76,7 @@ const byName: [RegExp, ReactNode][] = [
   [/\.(mp3|wav|ogg|flac|m4a)$/, audio],
   [/\.(mp4|mov|webm|mkv|avi)$/, video],
   [/\.(sh|zsh|bash)$/, shell],
+  [/\.(http|rest)$/, request],
   [/\.rs$/, badge("orange", "RS")],
   [/\.(toml|ya?ml)$/, svg("purple", text("⚙", 13, 12.5))],
 ];

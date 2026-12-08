@@ -6,6 +6,8 @@ import { basicSetup } from "codemirror";
 import { backticks } from "./backticks";
 import { colorHighlight } from "./colors";
 import { findInFile } from "./find";
+import { httpEditor, type RequestActions } from "../http/editor";
+import { isHttpFile } from "../http/parse";
 import { followLinks } from "./follow";
 import { languageFor } from "./language";
 import { jsColors } from "./jsColors";
@@ -37,6 +39,8 @@ type Options = {
   onLink: (url: string) => void;
   onEnvironment: (env: string) => void;
   onSymbol: (popup?: SymbolPopup) => void;
+  /** For `.http` files. */
+  requests: RequestActions;
 };
 
 /** Only the part that differs, so the caret and the scroll position stay where they are. */
@@ -93,6 +97,7 @@ export function createEditor(parent: HTMLElement, options: Options) {
         tooltips({ parent: popups }),
         isTypeScript(options.path) ? typeScript(options) : [],
         language.of([]),
+        isHttpFile(options.path) ? httpEditor(options.requests) : [],
         preferences.of(preferred()),
         settingsLint(options.path),
         crlf ? EditorState.lineSeparator.of("\r\n") : [],

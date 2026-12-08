@@ -3,6 +3,7 @@
 mod archive;
 mod files;
 mod git;
+mod http;
 mod search;
 mod settings;
 mod spawn;
@@ -63,6 +64,7 @@ fn main() {
         .manage(types::Service::default())
         .manage(update::Updater::new())
         .manage(temp::Temp::default())
+        .manage(http::Running::default())
         .setup(|app| {
             temp::sweep(app.handle());
             update::auto(app.handle());
@@ -92,6 +94,12 @@ fn main() {
             files::watch,
             files::list_files,
             search::find_in_files,
+            http::http_send,
+            http::http_cancel,
+            http::http_history,
+            http::http_load,
+            http::http_save_body,
+            http::http_clear,
             files::unwatch,
             settings::settings_read,
             settings::settings_write,
