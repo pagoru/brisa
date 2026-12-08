@@ -5,6 +5,7 @@ import { addScreen, dimensions, fit, isThemeSplit, MOST, replaceScreen, screensF
 import { onServers, servers, toUrl } from "../preview/servers";
 import { useProject } from "../project";
 import "../preview/preview.css";
+import { ChromeScreen, type Handle } from "./ChromeScreen";
 import { ScreenControls } from "./PreviewScreen";
 import { ThemeSwitch } from "./PreviewTheme";
 
@@ -26,20 +27,22 @@ type Params = {
   asked?: number;
 };
 
-/** A running web project in a frame. The design and its limits are in docs/preview.md. */
+/** A running web project, drawn by the installed Chrome. The design and its limits are in docs/preview.md. */
 export function PreviewCard({ api, params }: IDockviewPanelProps<Params>) {
   const { root, persist } = useProject();
   const [state, setState] = useState<Params>(params ?? {});
   const [typed, setTyped] = useState(state.url ?? "");
   const [found, setFound] = useState(() => servers(root));
-  /** Counts reloads: a new frame loads the address again. */
+  /** Counts reloads: each one loads the address again. */
   const [load, setLoad] = useState(0);
   const stage = useRef<HTMLDivElement>(null);
   const asked = useRef(params?.asked);
   const [room, setRoom] = useState({ width: 0, height: 0 });
-  /** The load that has arrived in each screen. Until then its frame is not shown, so nothing flashes white. */
-  const [ready, setReady] = useState<Record<number, number>>({});
-  const frames = useRef(new Map<number, HTMLIFrameElement>());
+  /** Why Chrome cannot show the pages. Reload tries again. */
+  const [problem, setProblem] = useState("");
+  const pages = useRef(new Map<number, Handle>());
+  /** The screen last used: the others follow its scroll, and Devtools opens for it. */
+  const used = useRef<number>(undefined);
 
   const change = (next: Params) => {
     const all = { ...state, ...next };
@@ -68,6 +71,7 @@ export function PreviewCard({ api, params }: IDockviewPanelProps<Params>) {
     return () => listener.dispose();
   }, [api]);
 
+  useEffect(() => setProblem(""), [load]);
   useEffect(() => onServers(() => setFound(servers(root))), [root]);
   // An empty card opens the first server it hears of.
   useEffect(() => {
@@ -89,43 +93,16 @@ export function PreviewCard({ api, params }: IDockviewPanelProps<Params>) {
   const halves = many && sizes.every(([width]) => !width);
   const scale = fit(sizes, room, many ? { width: GAP * (screens.length - 1), height: HEADER } : undefined);
   const split = isThemeSplit(screens);
-  const themes = screens.map((s) => s.theme ?? "system").join();
   const sync = state.sync !== false;
   const setScreen = (next: Screen) => change({ screens: replaceScreen(screens, next) });
+  const devtools = () => {
+    const shown = pages.current.get(used.current ?? screens[0].id) ?? pages.current.get(screens[0].id);
+    if (shown) void invoke("chrome_devtools", { page: shown.page });
+  };
   const toggleSplit = () =>
     change(split
       ? { screens: state.unsplit ?? [{ ...screens[0], theme: undefined }], unsplit: undefined }
       : { screens: themeSplit(screens), unsplit: screens });
-
-  const sendTheme = (id: number) =>
-    frames.current.get(id)?.contentWindow?.postMessage({ brisaTheme: screens.find((s) => s.id === id)?.theme ?? "system" }, "*");
-
-  // The script in each frame (preview_theme.js) shows its page in the theme it is sent. A page
-  // that arrives by a link inside the frame asks for it.
-  useEffect(() => {
-    screens.forEach((s) => sendTheme(s.id));
-    const answer = (event: MessageEvent) => {
-      if (!event.data?.brisaHello) return;
-      for (const [id, frame] of frames.current) if (frame.contentWindow === event.source) sendTheme(id);
-    };
-    window.addEventListener("message", answer);
-    return () => window.removeEventListener("message", answer);
-  }, [themes]);
-
-  // The script in each frame (preview_scroll.js) reports its scroll; the others follow.
-  useEffect(() => {
-    if (!many || !sync) return;
-    const follow = (event: MessageEvent) => {
-      const to = event.data?.brisaScroll;
-      const all = [...frames.current.values()];
-      if (!to || !all.some((frame) => frame.contentWindow === event.source)) return;
-      for (const frame of all) {
-        if (frame.contentWindow !== event.source) frame.contentWindow?.postMessage({ brisaFollow: to }, "*");
-      }
-    };
-    window.addEventListener("message", follow);
-    return () => window.removeEventListener("message", follow);
-  }, [many, sync]);
 
   return (
     <div className="preview">
@@ -153,7 +130,7 @@ export function PreviewCard({ api, params }: IDockviewPanelProps<Params>) {
         {many && (
           <button type="button" title="Scroll all screens together" aria-pressed={sync} className={sync ? "on" : ""} onClick={() => change({ sync: !sync })}>Sync scroll</button>
         )}
-        <button type="button" title="Open the Web Inspector" onClick={() => void invoke("open_devtools")}>Devtools</button>
+        <button type="button" title="Open the developer tools" onClick={devtools}>Devtools</button>
       </form>
       {found.some((url) => url !== state.url) && (
         <div className="preview-servers">
@@ -164,7 +141,9 @@ export function PreviewCard({ api, params }: IDockviewPanelProps<Params>) {
         </div>
       )}
       <div ref={stage} className={`preview-stage${device ? " device" : ""}${many ? " many" : ""}${halves ? " halves" : ""}`}>
-        {state.url
+        {problem
+          ? <div className="center">{problem}</div>
+          : state.url
           ? screens.map((screen, i) => {
             const [width, height] = sizes[i];
             const full = { width: "100%", height: "100%" };
@@ -183,25 +162,20 @@ export function PreviewCard({ api, params }: IDockviewPanelProps<Params>) {
                 )}
                 {/* The box takes the scaled size, so a large device still centers. */}
                 <div className="preview-box" style={width ? { width: width * scale, height: height * scale } : halves ? undefined : full}>
-                  <iframe
-                    key={load}
-                    ref={(frame) => {
-                      if (!frame) return;
-                      frames.current.set(screen.id, frame);
-                      return () => void frames.current.delete(screen.id);
+                  <ChromeScreen
+                    url={state.url!}
+                    load={load}
+                    width={width}
+                    height={height}
+                    scale={width ? scale : 1}
+                    theme={screen.theme ?? "system"}
+                    handle={(handle) => void (handle ? pages.current.set(screen.id, handle) : pages.current.delete(screen.id))}
+                    touched={() => void (used.current = screen.id)}
+                    scrolled={(to) => {
+                      if (!sync || used.current !== screen.id) return;
+                      for (const [id, other] of pages.current) if (id !== screen.id) other.follow(to);
                     }}
-                    // Read by preview_theme.js before the page runs. Later changes are sent to it.
-                    name={`brisa-theme:${screen.theme ?? "system"}`}
-                    src={state.url}
-                    className={ready[screen.id] === load ? "ready" : ""}
-                    onLoad={() => {
-                      sendTheme(screen.id);
-                      setReady((before) => ({ ...before, [screen.id]: load }));
-                    }}
-                    title="Web preview"
-                    // No top navigation: a page must never replace Brisa itself.
-                    sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-modals allow-downloads"
-                    style={width ? { width, height, transform: `scale(${scale})` } : full}
+                    failed={setProblem}
                   />
                 </div>
               </div>

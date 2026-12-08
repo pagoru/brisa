@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod archive;
+mod chrome;
 mod files;
 mod git;
 mod http;
@@ -40,25 +41,10 @@ fn menu(app: &tauri::AppHandle) -> tauri::Result<()> {
 
 const NEW_TEMP: &str = "new-temp-project";
 
-/// Lets the screens of a Web Preview scroll together and each have a theme. Their pages are of
-/// another origin, so the card cannot reach into them: scripts of ours have to run inside.
-fn preview_frames() -> tauri::plugin::TauriPlugin<tauri::Wry> {
-    tauri::plugin::Builder::new("preview-frames")
-        .js_init_script_on_all_frames(concat!(include_str!("preview_scroll.js"), include_str!("preview_theme.js")))
-        .build()
-}
-
-/// The Web Inspector of the window, for the Web Preview card.
-#[tauri::command]
-fn open_devtools(window: tauri::WebviewWindow) {
-    window.open_devtools();
-}
-
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_dialog::init())
-        .plugin(preview_frames())
         .manage(files::Watcher::default())
         .manage(settings::Watcher::default())
         .manage(terminal::Terminals::default())
@@ -66,6 +52,7 @@ fn main() {
         .manage(update::Updater::new())
         .manage(temp::Temp::default())
         .manage(http::Running::default())
+        .manage(chrome::Chrome::default())
         .setup(|app| {
             temp::sweep(app.handle());
             update::auto(app.handle());
@@ -168,7 +155,8 @@ fn main() {
             temp::temp_create,
             temp::temp_discard,
             temp::temp_save,
-            open_devtools,
+            chrome::chrome_start,
+            chrome::chrome_devtools,
         ])
         .build(tauri::generate_context!())
         .expect("error while running Brisa")
@@ -177,6 +165,7 @@ fn main() {
                 // Terminals first: what runs in them may be writing to a temporary project.
                 terminal::close_all(&app.state());
                 temp::clear(app);
+                chrome::stop(&app.state::<chrome::Chrome>());
                 update::relaunch(app);
             }
         });
