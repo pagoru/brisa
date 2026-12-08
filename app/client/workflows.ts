@@ -2,8 +2,8 @@
 import { message } from "@tauri-apps/plugin-dialog";
 import type { DockviewApi } from "dockview-react";
 import { useSyncExternalStore } from "react";
-import { workflowCommand } from "./backend.ts";
-import { baseName, newTerminal } from "./project.ts";
+import { workflowCommand } from "./backend";
+import { baseName, newTerminal } from "./project";
 
 /** `skipped`: it passed, but not every job could run here. */
 export type Status = "running" | "pass" | "fail" | "skipped";

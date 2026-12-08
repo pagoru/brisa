@@ -14,7 +14,7 @@ export function PanelTab(props: IDockviewPanelHeaderProps<{ preview?: boolean }>
   const job = useTerminalJob(root, props.api.id);
   const status = useWorkflowStatus(root, props.api.id);
   const running = !!job || status === "running";
-  const result = !running && status !== "running" ? status : undefined;
+  const result = running ? undefined : status;
   const preview = props.params.preview;
   return (
     <DockviewDefaultTab

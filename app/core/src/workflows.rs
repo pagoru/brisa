@@ -38,15 +38,17 @@ fn command(dir: &Path, path: &str) -> Result<String, String> {
 #[cfg(all(test, unix))]
 mod tests {
     use super::*;
-    use std::{os::unix::fs::PermissionsExt, process::Command};
+    use std::{
+        os::unix::fs::PermissionsExt,
+        process::Command,
+        sync::atomic::{AtomicUsize, Ordering},
+    };
 
     /// Runs the typed line with stand-ins for `act` and `docker` as the only commands.
     fn run(tools: &[(&str, &str)]) -> String {
-        let dir = std::env::temp_dir().join(format!(
-            "brisa-workflow-{}-{}",
-            std::process::id(),
-            tools.iter().map(|(n, b)| format!("{n}{}", b.len())).collect::<String>()
-        ));
+        static RUNS: AtomicUsize = AtomicUsize::new(0);
+        let run = RUNS.fetch_add(1, Ordering::Relaxed);
+        let dir = std::env::temp_dir().join(format!("brisa-workflow-{}-{run}", std::process::id()));
         let bin = dir.join("it's bin");
         fs::create_dir_all(&bin).unwrap();
         for (name, body) in tools {
