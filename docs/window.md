@@ -7,7 +7,7 @@ It replaces the system title bar. Empty space drags the window, and double-click
 | Part | What it does |
 | --- | --- |
 | Logo | The Brisa mark, left of the project, see [logo.md](logo.md). It drags the window like empty space |
-| Project | Badge and name. Lists recent projects and Open Folder |
+| Project | Badge and name. Lists recent projects and Open Folder. Marks [running jobs](#running-jobs) |
 | Branch | Local and remote branches, filtered by typing. Picking one does a [Checkout](git.md); ⋯ beside one, or a refusal, offers to stash or discard changes. Also opens the [Git card](git.md) |
 | Views | Saved card layouts, see [views.md](views.md) |
 | File path | Icon, name and full path of the editor in front, with cursor position and types (deno, web or universal). Errors show here; click to dismiss |
@@ -20,6 +20,12 @@ It replaces the system title bar. Empty space drags the window, and double-click
 macOS keeps its own close, minimize and zoom buttons over the header. Linux and Windows draw theirs at the right (untested).
 
 There is no status bar: cards reach the bottom of the window.
+
+## Running jobs
+
+A spinner beside the project name means a terminal of this project is running something (a task, a server, tests or any command). A dot means another open project is. The tooltip lists the commands. In the menu, each busy open project has its own spinner and tooltip.
+
+Terminals are checked once a second. Jobs sent to the background with `&` are not seen, and Windows shows nothing.
 
 ## Editor zoom
 

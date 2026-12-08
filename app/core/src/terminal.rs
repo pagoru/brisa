@@ -98,10 +98,133 @@ pub fn pty_resize(id: String, cols: u16, rows: u16, state: State<Terminals>) -> 
     }
 }
 
+/// What each busy terminal is running, by terminal id. An idle shell is left out.
+/// Async so that `ps` does not hold up the window.
+#[tauri::command]
+pub async fn pty_jobs(state: State<'_, Terminals>) -> Result<HashMap<String, String>> {
+    Ok(jobs(&state))
+}
+
+/// A shell is busy while another process group has its terminal: what was typed into it.
+/// Jobs sent to the background with `&` are not seen.
+#[cfg(unix)]
+fn jobs(terminals: &Terminals) -> HashMap<String, String> {
+    let busy: Vec<(String, i32)> = terminals
+        .0
+        .lock()
+        .unwrap()
+        .iter()
+        .filter_map(|(id, pty)| {
+            let group = pty.master.process_group_leader()?;
+            let shell = pty.child.process_id()? as i32;
+            (group > 0 && group != shell).then(|| (id.clone(), group))
+        })
+        .collect();
+    if busy.is_empty() {
+        return HashMap::new();
+    }
+    let commands = std::process::Command::new("ps")
+        .args(["-A", "-ww", "-o", "pgid=,pid=,command="])
+        .output()
+        .map(|out| String::from_utf8_lossy(&out.stdout).into_owned())
+        .unwrap_or_default();
+    busy.into_iter()
+        .filter_map(|(id, group)| Some((id, short(command_of(&commands, group)?))))
+        .collect()
+}
+
+/// Windows has no foreground process group to ask for.
+#[cfg(not(unix))]
+fn jobs(_: &Terminals) -> HashMap<String, String> {
+    HashMap::new()
+}
+
+/// The command of the group's leader, or of another member if the leader of a pipeline is gone.
+#[cfg(unix)]
+fn command_of(ps: &str, group: i32) -> Option<&str> {
+    let members = ps.lines().filter_map(|line| {
+        let (pgid, rest) = line.trim_start().split_once(' ')?;
+        let (pid, command) = rest.trim_start().split_once(' ')?;
+        (pgid.parse() == Ok(group)).then(|| (pid.parse() == Ok(group), command.trim()))
+    });
+    members.max_by_key(|(leader, _)| *leader).map(|(_, c)| c)
+}
+
+/// Without folders (`/usr/local/bin/node /a/b/vite` is `node vite`) and not too long.
+#[cfg(unix)]
+fn short(command: &str) -> String {
+    let words: Vec<&str> = command
+        .split_whitespace()
+        .map(|word| match word.starts_with('/') {
+            true => word.rsplit('/').find(|part| !part.is_empty()).unwrap_or(word),
+            false => word,
+        })
+        .collect();
+    let text = words.join(" ");
+    match text.char_indices().nth(60) {
+        Some((end, _)) => format!("{}…", &text[..end]),
+        None => text,
+    }
+}
+
 #[tauri::command]
 pub fn pty_kill(id: String, state: State<Terminals>) {
     if let Some(mut pty) = state.0.lock().unwrap().remove(&id) {
         let _ = pty.child.kill();
         let _ = pty.child.wait();
+    }
+}
+
+#[cfg(all(test, unix))]
+mod tests {
+    use super::*;
+    use std::time::{Duration, Instant};
+
+    fn wait_for(terminals: &Terminals, expected: Option<&str>) -> bool {
+        let start = Instant::now();
+        while start.elapsed() < Duration::from_secs(10) {
+            if jobs(terminals).get("t").map(String::as_str) == expected {
+                return true;
+            }
+            std::thread::sleep(Duration::from_millis(50));
+        }
+        false
+    }
+
+    #[test]
+    fn reports_what_a_shell_is_running() {
+        let pair = native_pty_system().openpty(size(80, 24)).unwrap();
+        let mut command = portable_pty::CommandBuilder::new("/bin/sh");
+        command.arg("-i");
+        let child = pair.slave.spawn_command(command).unwrap();
+        let mut reader = pair.master.try_clone_reader().unwrap();
+        std::thread::spawn(move || std::io::copy(&mut reader, &mut std::io::sink()));
+        let writer = pair.master.take_writer().unwrap();
+        let terminals = Terminals::default();
+        let pty = Pty {
+            master: pair.master,
+            writer,
+            child,
+        };
+        terminals.0.lock().unwrap().insert("t".into(), pty);
+
+        assert!(wait_for(&terminals, None));
+        let write = |text: &[u8]| {
+            let mut all = terminals.0.lock().unwrap();
+            all.get_mut("t").unwrap().writer.write_all(text).unwrap();
+        };
+        write(b"/bin/sleep 30\r");
+        assert!(wait_for(&terminals, Some("sleep 30")));
+        write(b"\x03");
+        assert!(wait_for(&terminals, None));
+        let _ = terminals.0.lock().unwrap().get_mut("t").unwrap().child.kill();
+    }
+
+    #[test]
+    fn finds_and_shortens_commands() {
+        let ps = "  7     9 grep x\n  7     7 /usr/bin/node /a/b/vite --port 1\n  8    10 cat\n";
+        assert_eq!(command_of(ps, 7).map(short).unwrap(), "node vite --port 1");
+        assert_eq!(command_of(ps, 8), Some("cat"));
+        assert_eq!(command_of(ps, 9), None);
     }
 }

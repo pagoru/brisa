@@ -8,6 +8,8 @@ export type Item =
   | {
     label: string;
     hint?: string;
+    /** Tooltip of the entry. */
+    title?: string;
     icon?: ReactNode;
     actions?: Action[];
     run: () => void;
@@ -118,6 +120,7 @@ function Menu({ items, search, align, onClose }: MenuProps) {
             <div
               key={i}
               className={item === active ? "item active" : "item"}
+              title={item.title}
               onMouseMove={() => setIndex(choices.indexOf(item))}
               onClick={() => choose(item)}
             >

@@ -136,6 +136,7 @@ fn main() {
             terminal::pty_write,
             terminal::pty_resize,
             terminal::pty_kill,
+            terminal::pty_jobs,
             toolchain::toolchain_prepare,
             toolchain::toolchain_pins,
             types::types_start,

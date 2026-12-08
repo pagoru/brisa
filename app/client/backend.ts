@@ -105,3 +105,5 @@ export function spawnPty(id: string, cwd: string, cols: number, rows: number, on
 export const writePty = (id: string, data: string) => invoke<void>("pty_write", { id, data });
 export const resizePty = (id: string, cols: number, rows: number) => invoke<void>("pty_resize", { id, cols, rows });
 export const killPty = (id: string) => invoke<void>("pty_kill", { id });
+/** What each busy terminal is running, by terminal id. */
+export const ptyJobs = () => invoke<Record<string, string>>("pty_jobs");
