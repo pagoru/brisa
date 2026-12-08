@@ -5,6 +5,7 @@ import { baseName, useProject } from "../project";
 import { SyncPanel } from "../sync/SyncPanel";
 import { Control } from "./controls";
 import { EditorPreview, TerminalPreview } from "./Preview";
+import { ProjectPanel } from "./ProjectPanel";
 import { UpdatePanel } from "./UpdatePanel";
 import { categories, definition, keys, type Key } from "./schema";
 import { setLocal, settingsFile, update, useSettings, type State } from "./store";
@@ -28,6 +29,7 @@ const subgroups = (names: Key[]) => {
 
 /** The Sync page is not a list of settings; these words find it in search. */
 const SYNC = "sync settings repository github git computers conflict";
+const PROJECT = "project brisa.json toolchain pin version deno node typescript prettier format ignore";
 
 export function SettingsCard() {
   const state = useSettings();
@@ -40,6 +42,7 @@ export function SettingsCard() {
   const found = (id: string) => keys.filter((key) => key.startsWith(`${id}.`) && (!searching || matches(key, words)));
   const shown = categories.filter(({ id }) => (searching ? found(id).length > 0 : id === category));
   const sync = searching ? words.every((word) => SYNC.includes(word)) : category === "sync";
+  const project = searching ? words.every((word) => PROJECT.includes(word)) : category === "project";
 
   const openJson = () => void settingsFile().then(openFile, (e) => message(String(e), { kind: "error" }));
 
@@ -72,6 +75,16 @@ export function SettingsCard() {
             </button>
           ))}
           <button
+            className={!searching && category === "project" ? "current" : ""}
+            disabled={searching && !project}
+            onClick={() => {
+              setQuery("");
+              setCategory("project");
+            }}
+          >
+            Project
+          </button>
+          <button
             className={!searching && category === "sync" ? "current" : ""}
             disabled={searching && !sync}
             onClick={() => {
@@ -90,7 +103,7 @@ export function SettingsCard() {
       <div className="page">
         <div className="column">
           <Problems state={state} openJson={openJson} />
-          {shown.length === 0 && !sync && <div className="none">No settings match “{query}”</div>}
+          {shown.length === 0 && !sync && !project && <div className="none">No settings match “{query}”</div>}
           {shown.map(({ id, label }) => (
             <section key={id}>
               <h2>{label}</h2>
@@ -107,6 +120,12 @@ export function SettingsCard() {
               ))}
             </section>
           ))}
+          {project && (
+            <section>
+              <h2>Project</h2>
+              <ProjectPanel />
+            </section>
+          )}
           {sync && (
             <section>
               <h2>Sync</h2>

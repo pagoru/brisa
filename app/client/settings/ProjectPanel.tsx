@@ -1,0 +1,158 @@
+/** Settings > Project: the toolchain pins and Prettier options of the open project's brisa.json. */
+import { message } from "@tauri-apps/plugin-dialog";
+import { useEffect, useRef, useState } from "react";
+import { readFile, writeFile } from "../backend";
+import { baseName, useProject } from "../project";
+import { Control } from "./controls";
+import { edit, isVersion, PRETTIER, read, TOOLS, type PrettierKey, type ToolKey } from "./projectConfig";
+
+export function ProjectPanel() {
+  const { root, openFile } = useProject();
+  const file = `${root}/brisa.json`;
+  const text = useRef("");
+  const [config, setConfig] = useState(() => read(""));
+  const [missing, setMissing] = useState(false);
+  const queue = useRef(Promise.resolve());
+
+  useEffect(() => {
+    let current = true;
+    const load = async () => {
+      const disk = await readFile(file).catch(() => null);
+      if (!current) return;
+      // Our own writes are already applied; a read between two of them would step back.
+      if (disk === null) return void setMissing(true);
+      setMissing(false);
+      if (disk !== text.current) {
+        text.current = disk;
+        setConfig(read(disk));
+      }
+    };
+    void load();
+    const onChange = () => void load();
+    window.addEventListener("brisa:fs", onChange);
+    return () => {
+      current = false;
+      window.removeEventListener("brisa:fs", onChange);
+    };
+  }, [file]);
+
+  const change = (path: ["toolchain" | "prettier", string], value: unknown) => {
+    if (config.broken) return;
+    const next = edit(text.current, path, value);
+    text.current = next;
+    setConfig(read(next));
+    setMissing(false);
+    queue.current = queue.current
+      .then(() => next === text.current ? writeFile(file, next) : undefined)
+      .catch((e) => void message(String(e), { kind: "error" }));
+  };
+
+  return (
+    <>
+      <p className="note">
+        Stored in <code>{baseName(root)}/brisa.json</code>, which you commit. Comments and other entries in the file are kept.
+        {missing && " The file does not exist yet: the first change creates it."}
+      </p>
+      {config.broken && (
+        <div className="problems" role="alert">
+          <p>brisa.json is not valid JSON, so these controls are off and the file is not overwritten.</p>
+          <button onClick={() => openFile(file)}>Open the file</button>
+        </div>
+      )}
+      <h3>Toolchain</h3>
+      <div className="group">
+        {TOOLS.map(({ key, label, hint }) => (
+          <Pin key={key} tool={key} label={label} hint={hint} value={config.toolchain[key]} disabled={config.broken} onChange={change} />
+        ))}
+      </div>
+      <p className="note">Exact versions. They download when set, and new terminals use them. Empty means the global one.</p>
+      <h3>Prettier</h3>
+      <div className="group">
+        {(Object.keys(PRETTIER) as PrettierKey[]).map((key) => {
+          const it = PRETTIER[key];
+          const set = key in config.prettier;
+          return (
+            <div key={key} className={`option${set ? " modified" : ""}`}>
+              <div className="about">
+                <div className="title">
+                  {it.label}
+                  {set && (
+                    <button className="reset" disabled={config.broken} onClick={() => change(["prettier", key], undefined)}>
+                      ↺ Reset
+                    </button>
+                  )}
+                </div>
+                <p>{it.description}</p>
+                <code>prettier.{key}</code>
+              </div>
+              <Control
+                key={set ? "set" : "default"}
+                definition={it}
+                value={config.prettier[key] ?? it.default}
+                disabled={config.broken}
+                onChange={(value) => change(["prettier", key], value)}
+              />
+            </div>
+          );
+        })}
+      </div>
+      <p className="note">
+        These apply only where no <code>.prettierrc</code> or other Prettier config file sets the option.{" "}
+        <code>.prettierignore</code>, <code>.gitignore</code> and <code>.editorconfig</code> are always respected: ignored
+        files are never formatted.
+      </p>
+    </>
+  );
+}
+
+type PinProps = {
+  tool: ToolKey;
+  label: string;
+  hint: string;
+  value?: string;
+  disabled: boolean;
+  onChange: (path: ["toolchain", string], value: unknown) => void;
+};
+
+function Pin({ tool, label, hint, value, disabled, onChange }: PinProps) {
+  const [typed, setTyped] = useState<string>();
+  const shown = typed ?? value ?? "";
+  const bad = shown !== "" && !isVersion(shown);
+  const commit = () => {
+    if (typed === undefined) return;
+    const next = typed.trim().replace(/^v/, "");
+    if (next === "") onChange(["toolchain", tool], undefined);
+    else if (isVersion(next)) onChange(["toolchain", tool], next);
+    else return;
+    setTyped(undefined);
+  };
+  return (
+    <div className={`option${value ? " modified" : ""}`}>
+      <div className="about">
+        <div className="title">
+          {label}
+          {value && (
+            <button className="reset" disabled={disabled} onClick={() => onChange(["toolchain", tool], undefined)}>
+              ↺ Unpin
+            </button>
+          )}
+        </div>
+        <code>toolchain.{tool}</code>
+        {bad && <p className="override">Use an exact version such as {hint}.</p>}
+      </div>
+      <input
+        className="pin"
+        aria-label={`${label} version`}
+        placeholder={`Global (e.g. ${hint})`}
+        spellCheck={false}
+        autoCapitalize="off"
+        autoCorrect="off"
+        disabled={disabled}
+        value={shown}
+        onChange={(e) => setTyped(e.target.value)}
+        onBlur={commit}
+        onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+      />
+    </div>
+  );
+}
