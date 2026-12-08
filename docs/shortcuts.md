@@ -3,6 +3,7 @@
 | Keys | Action |
 | --- | --- |
 | Cmd+, | Settings |
+| Cmd+Option+L | Format the file with Prettier |
 | Cmd+O | Open folder |
 | Cmd+Shift+N | New temporary project |
 | Cmd+Option+[ / ] | Previous / next project |

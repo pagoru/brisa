@@ -4,6 +4,7 @@ mod archive;
 mod chrome;
 mod files;
 mod git;
+mod prettier;
 mod http;
 mod search;
 mod settings;
@@ -144,6 +145,7 @@ fn main() {
             workflows::workflow_command,
             toolchain::toolchain_prepare,
             toolchain::toolchain_pins,
+            prettier::prettier_format,
             types::types_start,
             types::types_send,
             types::types_stop,

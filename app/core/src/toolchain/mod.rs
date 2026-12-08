@@ -2,7 +2,7 @@
 //! Anything started for a project goes through [`environment`] or [`apply`].
 
 mod install;
-mod jsonc;
+pub mod jsonc;
 pub mod shell;
 #[cfg(test)]
 mod tests;

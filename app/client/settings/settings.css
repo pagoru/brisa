@@ -516,3 +516,16 @@
   flex: none;
   color: var(--text-dim);
 }
+
+.settings .pin {
+  width: 160px;
+  flex: none;
+  font-family: var(--mono, monospace);
+}
+
+.settings .note {
+  margin: 8px 2px 16px;
+  color: var(--text-dim);
+  font-size: 12px;
+  line-height: 1.5;
+}

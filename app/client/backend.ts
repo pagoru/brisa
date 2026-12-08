@@ -119,3 +119,7 @@ export const resizePty = (id: string, cols: number, rows: number) => invoke<void
 export const killPty = (id: string) => invoke<void>("pty_kill", { id });
 /** What each busy terminal is running, by terminal id. */
 export const ptyJobs = () => invoke<Record<string, string>>("pty_jobs");
+
+/** The text formatted by the project's pinned Prettier, which follows its config and ignore files. */
+export const prettierFormat = (root: string, path: string, content: string) =>
+  invoke<string>("prettier_format", { root, path, content });
