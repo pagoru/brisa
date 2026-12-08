@@ -4,24 +4,19 @@ import { useEffect, useRef, useState } from "react";
 import { readBytes, readFile, writeFile } from "../backend";
 import { createEditor } from "../editor/setup";
 import { closeTypes } from "../editor/typescript";
+import { imageType } from "../images";
+import { MarkdownPreview } from "../markdown/MarkdownPreview";
+import { ModeBar, useMode, type Mode } from "../markdown/modes";
+import { isMarkdown } from "../markdown/render";
 import { baseName, pin, useProject, type Position } from "../project";
 import type { Flush } from "../temp";
 import { onSettings, setting } from "../settings/store";
 
 type Params = { path: string; cursor?: number; goto?: Position; preview?: boolean };
 
-const IMAGES: Record<string, string> = {
-  png: "image/png",
-  jpg: "image/jpeg",
-  jpeg: "image/jpeg",
-  gif: "image/gif",
-  webp: "image/webp",
-  svg: "image/svg+xml",
-};
-
 export function EditorCard(props: IDockviewPanelProps<Params>) {
   const { persist } = useProject();
-  const type = IMAGES[props.params.path.split(".").pop()!.toLowerCase()];
+  const type = imageType(props.params.path);
   // SVG is edited as text; other image types are shown.
   const view = type && type !== "image/svg+xml"
     ? <ImageView path={props.params.path} type={type} />
@@ -48,6 +43,13 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
   const { root, setCursor, setEnvironment, persist, openFile, openPreview } = useProject();
   const host = useRef<HTMLDivElement>(null);
   const [error, setError] = useState("");
+  const markdown = isMarkdown(params.path);
+  const { mode, choose, setMode } = useMode(params.path);
+  const shownMode = useRef(mode);
+  shownMode.current = markdown ? mode : "edit";
+  /** The editor's text, as the Markdown preview draws it. */
+  const [source, setSource] = useState("");
+  const actions = useRef<{ focus: () => void; save: (explicit?: boolean) => void }>(null);
 
   useEffect(() => {
     const path = params.path;
@@ -119,6 +121,7 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
         cursor: params.cursor,
         onSave: () => save(true),
         onChange: () => {
+          if (markdown) setSource(editor.text());
           // A reload from disk also changes the text, and leaves a preview as it is.
           if (dirty() && pin(containerApi.getPanel(api.id))) persist();
           retitle();
@@ -141,9 +144,12 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
         if (disk === null || disk === saved || dirty()) return;
         saved = disk;
         editor.replace(disk);
+        if (markdown) setSource(editor.text());
         retitle();
       };
       if (draft) editor.edit(draft.text);
+      if (markdown) setSource(editor.text());
+      actions.current = { focus: () => editor.focus(), save };
       const unfollow = onSettings(() => {
         if (dirty()) schedule();
         keepDraft();
@@ -174,8 +180,14 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
       if (api.isActive) editor.focus();
       // Go to definition and the searches: a position to jump to, on open or on an already open file.
       const goTo = ({ line, column, length }: Position) => {
-        editor.goTo(line, column, length);
-        focusSoon();
+        const jumpThere = () => {
+          editor.goTo(line, column, length);
+          focusSoon();
+        };
+        if (shownMode.current !== "preview") return jumpThere();
+        // A place in the text needs the text in sight, this once.
+        setMode("edit");
+        frame = requestAnimationFrame(() => (frame = requestAnimationFrame(jumpThere)));
       };
       if (params.goto) goTo(params.goto);
       // A preview from the tree leaves the focus there.
@@ -202,10 +214,43 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
     };
   }, [params.path]);
 
+  const switchMode = (next: Mode) => {
+    // A hidden editor must not keep taking the keys.
+    if (next === "preview") {
+      (document.activeElement as HTMLElement | null)?.blur();
+      actions.current?.save();
+    }
+    choose(next);
+    if (next !== "preview") requestAnimationFrame(() => actions.current?.focus());
+  };
+
+  const failure = error && <div className="center error">{error}</div>;
+  if (!markdown) {
+    return (
+      <>
+        {failure}
+        <div ref={host} className="fill" />
+      </>
+    );
+  }
   return (
-    <>
-      {error && <div className="center error">{error}</div>}
-      <div ref={host} className="fill" />
-    </>
+    <div
+      className="fill markdown"
+      onKeyDown={(e) => {
+        // The editor handles its own ⌘S; this one is for the preview.
+        if (!e.defaultPrevented && (e.metaKey || e.ctrlKey) && e.key === "s") {
+          e.preventDefault();
+          actions.current?.save(true);
+        }
+      }}
+    >
+      {failure}
+      <ModeBar mode={mode} onChange={switchMode} />
+      {/* Not the mode as a class: `.preview` is the Web Preview card. */}
+      <div className={mode === "split" ? "markdown-panes split" : "markdown-panes"}>
+        <div ref={host} hidden={mode === "preview"} />
+        {mode !== "edit" && <MarkdownPreview path={params.path} source={source} />}
+      </div>
+    </div>
   );
 }
