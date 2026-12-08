@@ -2,6 +2,7 @@ import { FitAddon } from "@xterm/addon-fit";
 import { Terminal, type ITheme } from "@xterm/xterm";
 import type { IDockviewPanelProps } from "dockview-react";
 import { useEffect, useRef, useState } from "react";
+import { ContextMenu, type MenuAt } from "../git/popups";
 import { watchJobs } from "../jobs";
 import { killPty, prepareToolchain, resizePty, spawnPty, writePty } from "../backend";
 import { linksIn, watchOutput } from "../preview/servers";
@@ -11,6 +12,7 @@ import { onSettings, setting } from "../settings/store";
 import { apply, finish, newRun, type Run, runStream } from "../workflowRun";
 import { plans, setWorkflowStatus } from "../workflows";
 import { RunBar, RunSteps } from "./RunView";
+import { terminalMenu } from "./terminalMenu";
 
 function theme(): ITheme {
   const css = getComputedStyle(document.documentElement);
@@ -48,6 +50,8 @@ export function TerminalCard({ api, params }: IDockviewPanelProps<{ cwd?: string
   const [run, setRun] = useState<Run>();
   const [steps, setSteps] = useState(true);
   const stop = useRef(() => {});
+  const [menu, setMenu] = useState<MenuAt>();
+  const focus = useRef(() => {});
 
   useEffect(() => {
     const id = crypto.randomUUID();
@@ -60,6 +64,18 @@ export function TerminalCard({ api, params }: IDockviewPanelProps<{ cwd?: string
     term.loadAddon(fit);
     term.open(host.current!);
     fit.fit();
+
+    // Taken before xterm and the web view see it. A program that uses the mouse keeps the right button,
+    // unless Shift is held or text is selected.
+    const openMenu = (e: MouseEvent) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (term.modes.mouseTrackingMode !== "none" && !e.shiftKey && !term.hasSelection()) return;
+      setMenu({ x: e.clientX, y: e.clientY, items: terminalMenu(term) });
+    };
+    const element = host.current!;
+    element.addEventListener("contextmenu", openMenu, true);
+    focus.current = () => term.focus();
 
     // Local addresses are links, with a click or ⌘/Ctrl + click, into the Web Preview card.
     term.registerLinkProvider({
@@ -147,6 +163,8 @@ export function TerminalCard({ api, params }: IDockviewPanelProps<{ cwd?: string
 
     return () => {
       closed = true;
+      element.removeEventListener("contextmenu", openMenu, true);
+      setMenu(undefined);
       unwatch();
       setWorkflowStatus(root, api.id);
       clearTimeout(redraw);
@@ -166,6 +184,15 @@ export function TerminalCard({ api, params }: IDockviewPanelProps<{ cwd?: string
         <div ref={host} className="fill terminal" />
         {run && steps && <RunSteps key={run.started} run={run} />}
       </div>
+      {menu && (
+        <ContextMenu
+          at={menu}
+          onClose={() => {
+            setMenu(undefined);
+            focus.current();
+          }}
+        />
+      )}
     </div>
   );
 }

@@ -588,6 +588,10 @@ button.primary {
   padding: 4px 10px;
 }
 
+.menu .item:disabled {
+  opacity: 0.45;
+}
+
 .menu .item.active {
   background: var(--selection);
 }
