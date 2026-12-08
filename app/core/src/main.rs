@@ -182,6 +182,7 @@ fn main() {
                 terminal::close_all(&app.state());
                 temp::clear(app);
                 chrome::stop(&app.state::<chrome::Chrome>());
+                update::relaunch(app);
             }
         });
 }

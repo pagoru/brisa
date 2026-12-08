@@ -10,7 +10,7 @@ On macOS, builds a release `Brisa.app` and replaces the one in `/Applications` (
 
 ## Updates
 
-Settings (⌘,) > Updates shows the installed version and commit, the newest one on your channel and recent changes. **Check now** looks again. **Update now** installs it (also with automatic updates off), shows the log and offers a restart; on Windows only the information is shown. The app updates itself where it is (`/Applications` or `~/Applications`), no `brisa` command needed, and says why if it cannot.
+Settings (⌘,) > Updates shows the installed version and commit, the newest one on your channel and recent changes. **Check now** looks again. **Update now** installs it (also with automatic updates off), shows the log and then [restarts Brisa](#restart-after-an-update); on Windows only the information is shown. The app updates itself where it is (`/Applications` or `~/Applications`), no `brisa` command needed, and says why if it cannot.
 
 Starting Brisa, from Finder (macOS) or with `brisa`, opens it at once. In the background it checks for a newer version, and if there is one, installs it at low priority, keeping its files under `~/.cache/brisa`. Your checkouts are not touched. The new version is used the next time Brisa starts; a running window shows "Updated, restart to apply".
 
@@ -20,6 +20,12 @@ Starting Brisa, from Finder (macOS) or with `brisa`, opens it at once. In the ba
 - `brisa --no-update` skips the check once.
 - The log of the last update is `~/.cache/brisa/update.log`.
 - A version that fails to build is not retried.
+
+### Restart after an update
+
+Brisa restarts only after **Update now** (or **Reinstall**) has installed something, and comes back on the same project and card layout. First it saves open files (with `files.autoSave` off, unsaved text stays a draft). It asks before restarting if a terminal is running something or a temporary project is open; **Later** leaves a **Restart** button. If a file cannot be saved, it stays open and says why.
+
+Other windows keep the old version until reopened. On Linux the new version is the AppImage in `~/.local/share/brisa`, also when you ran the `.deb`. Restarting on Linux is untested.
 
 On Linux, programs Brisa starts (`git`, terminals, tasks) do not get the AppImage's libraries and paths. The `.deb` has none to begin with.
 

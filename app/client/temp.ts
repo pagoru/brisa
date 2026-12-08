@@ -7,12 +7,20 @@ export const isTemp = (root: string) => /[\\/]brisa-temp[\\/]/.test(root);
 /**
  * Sent to the editors of `root`, which add the write they started. With `moving`, only the editors
  * of that file or folder answer, and unsaved text may stay a draft when auto save is off.
+ * With `quitting`, everything of every project answers, and nothing is saved that auto save would not.
  */
-export type Flush = { root: string; writes: Promise<void>[]; moving?: string };
+export type Flush = { root: string; writes: Promise<void>[]; moving?: string; quitting?: boolean };
 
 /** Waits until every editor has written its file, and throws if one could not. */
 export async function flushEditors(root: string, moving?: string) {
   const detail: Flush = { root, writes: [], moving };
+  window.dispatchEvent(new CustomEvent("brisa:flush", { detail }));
+  await Promise.all(detail.writes);
+}
+
+/** Waits until all that a restart would lose is on disk: files, drafts, layouts and open projects. */
+export async function flushAll() {
+  const detail: Flush = { root: "", writes: [], quitting: true };
   window.dispatchEvent(new CustomEvent("brisa:flush", { detail }));
   await Promise.all(detail.writes);
 }

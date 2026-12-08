@@ -26,7 +26,7 @@ import { HttpCard } from "./http/HttpCard";
 import { SettingsCard } from "./settings/SettingsCard";
 import { setSettingsProject, useSettings } from "./settings/store";
 import { closeTabs, tabMenu } from "./tabs";
-import { isTemp, saveAsProject } from "./temp";
+import { isTemp, saveAsProject, type Flush } from "./temp";
 import { TitleBar } from "./TitleBar";
 import { useToolchain } from "./toolchain";
 import type { ProjectViews } from "./views/store";
@@ -151,6 +151,18 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
       setCursor: (path, text) => setCursors((all) => ({ ...all, [path]: text })),
       setEnvironment: (path, env) => setEnvironments((all) => ({ ...all, [path]: env })),
     };
+  }, [root]);
+
+  // A restart does not wait for the pause `persist` takes.
+  useEffect(() => {
+    const flush = (e: Event) => {
+      const { quitting, writes } = (e as CustomEvent<Flush>).detail;
+      if (!quitting || !api.current) return;
+      clearTimeout(timer.current);
+      writes.push(saveWorkspace(root, layout()));
+    };
+    window.addEventListener("brisa:flush", flush);
+    return () => window.removeEventListener("brisa:flush", flush);
   }, [root]);
 
   // Views left in the background hold tabs too.
