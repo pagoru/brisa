@@ -16,11 +16,11 @@ const text = (value: string, size: number, y: number, fill = "currentColor") => 
   </text>
 );
 
-const badge = (color: string, label: string) =>
+const badge = (color: string, label: string, size = 8) =>
   svg(color, (
     <>
       <rect x="1" y="1" width="14" height="14" rx="3" fill="currentColor" />
-      {text(label, 8, 11.5, "#fff")}
+      {text(label, size, 8 + size * 0.36, "#fff")}
     </>
   ));
 
@@ -42,8 +42,13 @@ const style = svg("blue", (
 const markup = svg("green", <path {...line} d="M5.5 4 1.5 8l4 4M10.5 4l4 4-4 4" />);
 const markdown = svg("blue", text("M↓", 9, 11.5));
 const ignore = svg("gray", <path {...line} d="M8 2a6 6 0 1 0 0 12A6 6 0 0 0 8 2ZM3.8 12.2l8.4-8.4" />);
-const image = svg("gray", <path {...line} d="M2 3h12v10H2zM3 12l3.5-4 3 3 2-2 2 2.5" />);
-const archive = svg("orange", <path {...line} d="M3 2h10v12H3zM8 2v1.5M8 5v1.5M8 8v1.5M7 11h2v1.5H7z" />);
+/** One drawing for every image, told apart by color. */
+const image = (color: string) => svg(color, <path {...line} d="M2 3h12v10H2zM3 12l3.5-4 3 3 2-2 2 2.5" />);
+const pdf = badge("red", "PDF", 6);
+const archive = svg("yellow", <path {...line} d="M3 2h10v12H3zM8 2v2M8 6v2M7 10h2v2H7z" />);
+const font = svg("pink", text("Aa", 10, 11.5));
+const audio = svg("teal", <path {...line} d="M6 12V3.5l7-1.5v8.5M6 12a2 1.6 0 1 1-4 0 2 1.6 0 0 1 4 0ZM13 10.5a2 1.6 0 1 1-4 0 2 1.6 0 0 1 4 0Z" />);
+const video = svg("red", <path {...line} d="M2 3.5h12v9H2zM6.5 6v4l3.5-2z" />);
 const shell = svg("green", <path {...line} d="M3 4l4 4-4 4M8.5 12H13" />);
 const plain = svg("gray", <path {...line} d="M2.5 3.5h11M2.5 6.5h8M2.5 9.5h11M2.5 12.5h8" />);
 
@@ -57,9 +62,19 @@ const byName: [RegExp, ReactNode][] = [
   [/\.(html?|xml|vue|svelte)$/, markup],
   [/\.jsonc?$/, braces],
   [/\.(md|mdx)$/, markdown],
-  [/\.(png|jpe?g|gif|webp|svg|ico|icns)$/, image],
+  [/\.png$/, image("teal")],
+  [/\.jpe?g$/, image("orange")],
+  [/\.gif$/, image("pink")],
+  [/\.(webp|avif)$/, image("green")],
+  [/\.svg$/, image("yellow")],
+  [/\.(ico|icns)$/, image("purple")],
+  [/\.(bmp|tiff?|heic)$/, image("blue")],
+  [/\.pdf$/, pdf],
+  [/\.(zip|tar|t?gz|bz2|xz|7z|rar|jar|war|ear|apk|aar|ipa|whl|vsix|xpi|nupkg|crate)$/, archive],
+  [/\.(ttf|otf|woff2?)$/, font],
+  [/\.(mp3|wav|ogg|flac|m4a)$/, audio],
+  [/\.(mp4|mov|webm|mkv|avi)$/, video],
   [/\.(sh|zsh|bash)$/, shell],
-  [/\.(zip|jar|war|ear|apk|aar|ipa|whl|vsix|xpi|nupkg|crate|tar|tgz|tar\.gz)$/, archive],
   [/\.rs$/, badge("orange", "RS")],
   [/\.(toml|ya?ml)$/, svg("purple", text("⚙", 13, 12.5))],
 ];
