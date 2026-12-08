@@ -27,7 +27,8 @@ jobs:
       matrix:
         include:
           - os: macos
-            runner: macos-latest
+            # Intel: GitHub often has no free Apple Silicon machine, and the build is universal anyway.
+            runner: macos-15-intel
             args: --target universal-apple-darwin --bundles app,dmg
           - os: linux
             runner: ubuntu-22.04

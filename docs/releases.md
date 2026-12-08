@@ -18,6 +18,8 @@ or run **Actions > Release > Run workflow** on a branch and give the tag. Withou
 | Linux x64 | `brisa-linux-x64.tar.gz` (AppImage) | `.deb` |
 | Windows x64 | `brisa-windows-x64.zip` | `-setup.exe` |
 
+The macOS build runs on GitHub's Intel Mac (`macos-15-intel`) and makes the app for both processors. The Apple Silicon machines were often all busy, failing the run after 15 minutes.
+
 ## Install from a release
 
 Unpack the file in an empty folder, then:
