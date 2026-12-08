@@ -29,7 +29,7 @@ type Params = {
 
 /** A running web project, drawn by the installed Chrome. The design and its limits are in docs/preview.md. */
 export function PreviewCard({ api, params }: IDockviewPanelProps<Params>) {
-  const { root, persist } = useProject();
+  const { root, persist, openFile } = useProject();
   const [state, setState] = useState<Params>(params ?? {});
   const [typed, setTyped] = useState(state.url ?? "");
   const [found, setFound] = useState(() => servers(root));
@@ -174,6 +174,11 @@ export function PreviewCard({ api, params }: IDockviewPanelProps<Params>) {
                     scrolled={(to) => {
                       if (!sync || used.current !== screen.id) return;
                       for (const [id, other] of pages.current) if (id !== screen.id) other.follow(to);
+                    }}
+                    openPath={(path, line, column) => {
+                      // Only files inside the project.
+                      if (!path.startsWith(root + "/") || path.includes("/../")) return;
+                      openFile(path, line ? { line, column: Math.max(0, (column ?? 1) - 1) } : undefined);
                     }}
                     failed={setProblem}
                   />
