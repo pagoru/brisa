@@ -102,6 +102,8 @@ export function prepareToolchain(cwd: string, onProgress: (message: string) => v
   progress.onmessage = onProgress;
   return invoke<ToolStatus[]>("toolchain_prepare", { cwd, progress });
 }
+export type Suggestion = { tool: string; version: string; source: "global" | "package.json" | ".nvmrc" | "downloaded" };
+export const toolchainSuggest = (cwd: string) => invoke<Suggestion[]>("toolchain_suggest", { cwd });
 export const toolchainPins = (cwd: string) => invoke<string>("toolchain_pins", { cwd });
 
 export function startTypes(root: string, onLine: (line: string) => void) {

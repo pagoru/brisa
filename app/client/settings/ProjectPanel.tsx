@@ -1,7 +1,7 @@
 /** Settings > Project: the toolchain pins and Prettier options of the open project's brisa.json. */
 import { message } from "@tauri-apps/plugin-dialog";
 import { useEffect, useRef, useState } from "react";
-import { readFile, writeFile } from "../backend";
+import { readFile, toolchainSuggest, writeFile, type Suggestion } from "../backend";
 import { baseName, useProject } from "../project";
 import { Control } from "./controls";
 import { edit, isVersion, PRETTIER, read, TOOLS, type PrettierKey, type ToolKey } from "./projectConfig";
@@ -13,6 +13,15 @@ export function ProjectPanel() {
   const [config, setConfig] = useState(() => read(""));
   const [missing, setMissing] = useState(false);
   const queue = useRef(Promise.resolve());
+  const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
+
+  useEffect(() => {
+    let current = true;
+    void toolchainSuggest(root).then((list) => current && setSuggestions(list), () => {});
+    return () => {
+      current = false;
+    };
+  }, [root]);
 
   useEffect(() => {
     let current = true;
@@ -62,10 +71,10 @@ export function ProjectPanel() {
       <h3>Toolchain</h3>
       <div className="group">
         {TOOLS.map(({ key, label, hint }) => (
-          <Pin key={key} tool={key} label={label} hint={hint} value={config.toolchain[key]} disabled={config.broken} onChange={change} />
+          <Pin key={key} tool={key} suggestions={suggestions.filter((s) => s.tool === key)} label={label} hint={hint} value={config.toolchain[key]} disabled={config.broken} onChange={change} />
         ))}
       </div>
-      <p className="note">Exact versions. They download when set, and new terminals use them. Empty means the global one.</p>
+      <p className="note">Exact versions. They download when set, and new terminals use them. Empty means the global one. Suggestions come from the nearest <code>package.json</code>, the global install and earlier downloads.</p>
       <h3>Prettier</h3>
       <div className="group">
         {(Object.keys(PRETTIER) as PrettierKey[]).map((key) => {
@@ -110,11 +119,12 @@ type PinProps = {
   label: string;
   hint: string;
   value?: string;
+  suggestions: Suggestion[];
   disabled: boolean;
   onChange: (path: ["toolchain", string], value: unknown) => void;
 };
 
-function Pin({ tool, label, hint, value, disabled, onChange }: PinProps) {
+function Pin({ tool, label, hint, value, suggestions, disabled, onChange }: PinProps) {
   const [typed, setTyped] = useState<string>();
   const shown = typed ?? value ?? "";
   const bad = shown !== "" && !isVersion(shown);
@@ -126,6 +136,11 @@ function Pin({ tool, label, hint, value, disabled, onChange }: PinProps) {
     else return;
     setTyped(undefined);
   };
+  const pick = (version: string) => {
+    onChange(["toolchain", tool], version);
+    setTyped(undefined);
+  };
+  const offered = suggestions.filter((s) => s.version !== value);
   return (
     <div className={`option${value ? " modified" : ""}`}>
       <div className="about">
@@ -139,11 +154,21 @@ function Pin({ tool, label, hint, value, disabled, onChange }: PinProps) {
         </div>
         <code>toolchain.{tool}</code>
         {bad && <p className="override">Use an exact version such as {hint}.</p>}
+        {!value && offered.length > 0 && (
+          <div className="suggest">
+            {offered.map(({ version, source }) => (
+              <button key={version} disabled={disabled} title={`Pin ${version}`} onClick={() => pick(version)}>
+                {version} <span>{source}</span>
+              </button>
+            ))}
+          </div>
+        )}
       </div>
       <input
         className="pin"
         aria-label={`${label} version`}
-        placeholder={`Global (e.g. ${hint})`}
+        placeholder={offered[0] ? `e.g. ${offered[0].version}` : `Global (e.g. ${hint})`}
+        list={`pin-${tool}`}
         spellCheck={false}
         autoCapitalize="off"
         autoCorrect="off"
@@ -153,6 +178,11 @@ function Pin({ tool, label, hint, value, disabled, onChange }: PinProps) {
         onBlur={commit}
         onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
       />
+      <datalist id={`pin-${tool}`}>
+        {suggestions.map(({ version, source }) => (
+          <option key={version} value={version} label={source} />
+        ))}
+      </datalist>
     </div>
   );
 }
