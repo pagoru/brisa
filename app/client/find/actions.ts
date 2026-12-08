@@ -2,7 +2,7 @@
 import { ask, message } from "@tauri-apps/plugin-dialog";
 import type { DockviewApi } from "dockview-react";
 import { resetZoom, zoomIn, zoomOut } from "../editor/zoom";
-import { baseName, defaultLayout, newTerminal, openEditor, shortPath, showFiles, showGit, showHistory, showPreview, showSettings, showStats, showTasks } from "../project";
+import { baseName, defaultLayout, newTerminal, openEditor, shortPath, showFiles, showGit, showHistory, showHttp, showPreview, showSettings, showStats, showTasks } from "../project";
 import type { Recent } from "../recent";
 import { settingsFile } from "../settings/store";
 import { closeTabs } from "../tabs";
@@ -50,6 +50,7 @@ export function actionList(c: Context): Action[] {
     ...(c.file ? [{ label: `Git History: ${baseName(c.file)}`, run: () => showHistory(dock, c.file) }] : []),
     { label: "Show Web Preview", run: () => showPreview(dock) },
     { label: "Show Statistics", run: () => showStats(dock) },
+    { label: "Show HTTP Responses", run: () => showHttp(dock) },
     { label: "Settings", keys: "⌘,", run: () => showSettings(dock) },
     {
       label: "Open settings.json",

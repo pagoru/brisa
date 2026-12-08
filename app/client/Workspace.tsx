@@ -21,6 +21,7 @@ import { renamedLayout, type Renamed } from "./rename";
 import { TasksCard } from "./cards/TasksCard";
 import { TerminalCard } from "./cards/TerminalCard";
 import { StatsCard } from "./stats/StatsCard";
+import { HttpCard } from "./http/HttpCard";
 import { SettingsCard } from "./settings/SettingsCard";
 import { setSettingsProject, useSettings } from "./settings/store";
 import { closeTabs, tabMenu } from "./tabs";
@@ -31,7 +32,7 @@ import type { ProjectViews } from "./views/store";
 import { ViewBar } from "./views/ViewBar";
 import { GAP, spaced } from "./views/layout";
 import type { Recent } from "./recent";
-import { baseName, closeTaskTerminals, defaultLayout, newTerminal, openEditor, ProjectContext, showFiles, showGit, showPreview, showSettings, showTasks, type Project } from "./project";
+import { baseName, closeTaskTerminals, defaultLayout, newTerminal, openEditor, ProjectContext, showFiles, showGit, showHttp, showPreview, showSettings, showTasks, type Project } from "./project";
 
 const components = {
   files: FilesCard,
@@ -43,6 +44,7 @@ const components = {
   preview: PreviewCard,
   history: HistoryCard,
   stats: StatsCard,
+  http: HttpCard,
   empty: () => <div className="center">Pick a file in the Project card</div>,
 };
 
@@ -126,6 +128,7 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
       },
       runTask: (task) => api.current && newTerminal(api.current, task),
       openPreview: (url) => api.current && showPreview(api.current, url),
+      showResponses: () => api.current && showHttp(api.current, true),
       setCursor: (path, text) => setCursors((all) => ({ ...all, [path]: text })),
       setEnvironment: (path, env) => setEnvironments((all) => ({ ...all, [path]: env })),
     };
