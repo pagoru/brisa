@@ -104,6 +104,7 @@ export const icons = {
   down: glyph("M5 6.5l3 3 3-3"),
   run: glyph("M5 3.5v9l7-4.5z"),
   plus: glyph("M8 3v10M3 8h10"),
+  target: glyph("M8 3.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9ZM8 1.5v4M8 10.5v4M1.5 8h4M10.5 8h4"),
   search: glyph("M7 2.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9ZM10.3 10.3l3.2 3.2"),
   settings: glyph("M2 4.5h6.5M11.5 4.5H14M2 11.5h2.5M7.5 11.5H14M10 3a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3ZM6 10a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3Z"),
   minimize: glyph("M3.5 8h9"),

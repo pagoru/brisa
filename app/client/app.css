@@ -761,6 +761,31 @@ button.primary {
   background: var(--selection);
 }
 
+/* The file of the editor in front: a bar, so it shows apart from the selection, hover and git colors. */
+.row.opened {
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+
+.tree .row.opened:not(.selected) {
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+.card-action {
+  display: flex;
+  align-self: center;
+  margin-right: 6px;
+  padding: 3px;
+  background: none;
+  border: none;
+  border-radius: var(--radius);
+  color: var(--text-dim);
+}
+
+.card-action:hover {
+  background: var(--hover);
+  color: var(--text-strong);
+}
+
 .chevron {
   display: flex;
   width: 14px;

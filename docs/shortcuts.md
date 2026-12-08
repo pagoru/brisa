@@ -18,6 +18,7 @@
 | Option+Cmd+W | Close the other tabs of the card |
 | Cmd+Shift+W | Close all tabs of the card |
 | Cmd+1 | Show Project card |
+| Option+F1 | [Select the opened file](files.md) in it |
 | Cmd+2 | Show Tasks card |
 | Cmd+9 | Show Git card |
 | Cmd+K | Commit: Git card with the cursor in the message |
