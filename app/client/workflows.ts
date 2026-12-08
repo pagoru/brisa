@@ -2,8 +2,9 @@
 import { message } from "@tauri-apps/plugin-dialog";
 import type { DockviewApi } from "dockview-react";
 import { useSyncExternalStore } from "react";
-import { workflowCommand } from "./backend";
+import { readFile, workflowCommand } from "./backend";
 import { baseName, newTerminal } from "./project";
+import { type PlannedJob, plannedJobs } from "./workflowPlan";
 
 /** `skipped`: it passed, but not every job could run here. */
 export type Status = "running" | "pass" | "fail" | "skipped";
@@ -14,37 +15,19 @@ export function isWorkflow(root: string, path: string) {
   return path.startsWith(folder) && /^[^/]+\.ya?ml$/i.test(path.slice(folder.length));
 }
 
+/** The jobs and steps of each run's card. */
+export const plans = new Map<string, PlannedJob[]>();
+
 /** Runs it in a new terminal card. */
 export async function runWorkflow(api: DockviewApi, root: string, path: string) {
   try {
     const command = await workflowCommand(path.slice(root.length + 1));
-    newTerminal(api, { name: baseName(path), command, cwd: root });
+    // Without a plan, steps just show up as they start.
+    const plan = await readFile(path).then(plannedJobs).catch(() => []);
+    plans.set(newTerminal(api, { name: baseName(path), command, cwd: root }), plan);
   } catch (e) {
     await message(String(e), { title: `Could not run ${baseName(path)}`, kind: "error" });
   }
-}
-
-/** Follows a terminal's output for the marks of a run. */
-export function workflowWatcher(change: (status: Status) => void) {
-  let skipped = false;
-  let tail = "";
-  const text = new TextDecoder();
-  return {
-    output(data: Uint8Array) {
-      // The end of the last chunk, as the words can be split between two.
-      const seen = tail + text.decode(data, { stream: true });
-      skipped ||= seen.includes("Skipping unsupported platform");
-      tail = seen.slice(-40);
-    },
-    mark(mark: string) {
-      if (mark === "running") {
-        skipped = false;
-        tail = "";
-      }
-      if (mark === "running" || mark === "fail") change(mark);
-      if (mark === "pass") change(skipped ? "skipped" : "pass");
-    },
-  };
 }
 
 const statuses = new Map<string, Status>();

@@ -1,14 +1,16 @@
 import { FitAddon } from "@xterm/addon-fit";
 import { Terminal, type ITheme } from "@xterm/xterm";
 import type { IDockviewPanelProps } from "dockview-react";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { watchJobs } from "../jobs";
 import { killPty, prepareToolchain, resizePty, spawnPty, writePty } from "../backend";
 import { linksIn, watchOutput } from "../preview/servers";
 import { takeCommand, useProject } from "../project";
 import { fontStack } from "../settings/apply";
 import { onSettings, setting } from "../settings/store";
-import { setWorkflowStatus, workflowWatcher } from "../workflows";
+import { apply, finish, newRun, type Run, runStream } from "../workflowRun";
+import { plans, setWorkflowStatus } from "../workflows";
+import { RunBar, RunSteps } from "./RunView";
 
 function theme(): ITheme {
   const css = getComputedStyle(document.documentElement);
@@ -43,6 +45,9 @@ function preferences() {
 export function TerminalCard({ api, params }: IDockviewPanelProps<{ cwd?: string }>) {
   const { root, openPreview } = useProject();
   const host = useRef<HTMLDivElement>(null);
+  const [run, setRun] = useState<Run>();
+  const [steps, setSteps] = useState(true);
+  const stop = useRef(() => {});
 
   useEffect(() => {
     const id = crypto.randomUUID();
@@ -68,12 +73,38 @@ export function TerminalCard({ api, params }: IDockviewPanelProps<{ cwd?: string
       },
     });
 
-    // A workflow run says how it went with an escape sequence of its own.
-    const workflow = workflowWatcher((status) => setWorkflowStatus(root, api.id, status));
-    term.parser.registerOscHandler(7770, (mark) => {
-      workflow.mark(mark);
-      return true;
+    // A workflow run's output also fills the steps view, which shows once a job starts.
+    let current: Run | undefined;
+    let shown = false;
+    let redraw: ReturnType<typeof setTimeout> | undefined;
+    // Many lines can arrive at once, so the view is redrawn at most ten times a second.
+    const publish = () =>
+      (redraw ??= setTimeout(() => {
+        redraw = undefined;
+        if (current?.jobs.some((job) => job.key)) setRun({ ...current });
+      }, 100));
+    const show = runStream({
+      start() {
+        current = newRun(plans.get(api.id) ?? [], Date.now());
+        shown = false;
+        setRun(undefined);
+        setWorkflowStatus(root, api.id, "running");
+      },
+      event(event) {
+        apply(current!, event, Date.now());
+        if (!shown && event.jobID) {
+          shown = true;
+          setSteps(true);
+        }
+        publish();
+      },
+      end(mark) {
+        finish(current!, mark, Date.now());
+        setWorkflowStatus(root, api.id, current!.state);
+        publish();
+      },
     });
+    stop.current = () => void writePty(id, "\x03");
 
     // A task is typed into the shell, so Ctrl+C stops it and the shell stays for another run.
     const command = takeCommand(api.id);
@@ -92,8 +123,7 @@ export function TerminalCard({ api, params }: IDockviewPanelProps<{ cwd?: string
       if (closed) return;
       await spawnPty(id, cwd, term.cols, term.rows, (data) => {
         findServers(data);
-        workflow.output(data);
-        if (data.length) term.write(data);
+        if (data.length) term.write(show(data));
         else term.write("\r\n[process exited]\r\n");
         prompted();
       });
@@ -119,6 +149,7 @@ export function TerminalCard({ api, params }: IDockviewPanelProps<{ cwd?: string
       closed = true;
       unwatch();
       setWorkflowStatus(root, api.id);
+      clearTimeout(redraw);
       unfollow();
       active.dispose();
       resize.disconnect();
@@ -127,5 +158,14 @@ export function TerminalCard({ api, params }: IDockviewPanelProps<{ cwd?: string
     };
   }, [root]);
 
-  return <div ref={host} className="fill terminal" />;
+  // The terminal stays underneath the steps, so it keeps its size and its output.
+  return (
+    <div className="fill run-card">
+      {run && <RunBar run={run} steps={steps} onSteps={setSteps} onStop={() => stop.current()} />}
+      <div className="run-body">
+        <div ref={host} className="fill terminal" />
+        {run && steps && <RunSteps key={run.started} run={run} />}
+      </div>
+    </div>
+  );
 }

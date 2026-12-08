@@ -2,6 +2,16 @@
 
 Right-click a file in `.github/workflows` (`.yml` or `.yaml`), in the Project card or on its editor tab, and pick **Run Workflow**. It runs on this computer in a new terminal card, with [`act`](https://github.com/nektos/act) and Docker.
 
+## Steps
+
+Once a job starts, the card shows the run the way GitHub does:
+
+- Each job with its steps: ○ queued, spinner running, ✓ passed, ✗ failed, ⊘ skipped, and how long each took.
+- Click a step to see its log. The running step and failed ones open by themselves.
+- **Terminal** shows the full output, **Steps** goes back, **Stop** sends Ctrl+C.
+
+The list is read from the saved file and filled in from `act --json`. The terminal prints those lines as text. Anything before the first job, such as `act`'s questions or errors, stays in the terminal.
+
 ## Status
 
 The terminal's tab shows how the run goes:
@@ -25,6 +35,6 @@ If either is missing, the terminal says what to install or start. On its first r
 - The workflow runs as saved on disk, with the event `act` picks from it (`push` when it has one).
 - No secrets or GitHub token are passed, so steps that need them fail.
 - Jobs for macOS or Windows runners are skipped.
-- On Windows `act` runs the same way, without the pass or fail mark.
+- On Windows `act` runs the same way, without the steps view or the pass or fail mark.
 
 Background runs and a tests card are still [planned](plan/background-tests.md).

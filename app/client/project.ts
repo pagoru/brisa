@@ -94,6 +94,7 @@ export function newTerminal(api: DockviewApi, task?: Pick<Task, "name" | "comman
       : editor && { referencePanel: editor, direction: "below" },
     initialHeight: 260,
   });
+  return id;
 }
 
 /** A task's terminal would come back as a bare shell under the task's name, so it is not restored. */

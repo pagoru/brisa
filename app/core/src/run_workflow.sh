@@ -18,6 +18,6 @@ command -v docker >/dev/null 2>&1 || fail \
 docker info >/dev/null 2>&1 || fail \
   "Docker is not running. Start Docker Desktop, OrbStack or the Docker service, then run again."
 
-# Ctrl+C stops act, and the script stays to report it.
+# Ctrl+C stops act, and the script stays to report it. Brisa turns the JSON lines back into text.
 trap : INT
-if act -W "$1"; then mark pass; else mark fail; fi
+if act -W "$1" --json; then mark pass; else mark fail; fi
