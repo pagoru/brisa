@@ -87,6 +87,14 @@ export const fileIcon = (name: string) => byName.find(([pattern]) => pattern.tes
 export const folderIcon = (excluded: boolean) =>
   svg(excluded ? "orange" : "folder", <path {...line} d="M1.8 3.5h4l1.5 1.8h6.9v7.5H1.8z" strokeLinejoin="round" />);
 
+/** The Project settings row: a gear, in the accent color. */
+export const projectIcon = svg("blue", (
+  <>
+    <circle {...line} cx="8" cy="8" r="2.2" />
+    <path {...line} d="M8 1.8v1.7M8 12.5v1.7M1.8 8h1.7M12.5 8h1.7M3.6 3.6l1.2 1.2M11.2 11.2l1.2 1.2M12.4 3.6l-1.2 1.2M4.8 11.2l-1.2 1.2" />
+  </>
+));
+
 export const chevron = (open: boolean) => svg("gray", <path {...line} d={open ? "M4 6l4 4 4-4" : "M6 4l4 4-4 4"} />);
 
 /** Title bar icons, drawn in the current text color. */

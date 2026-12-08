@@ -3,8 +3,8 @@ import type { IDockviewPanelProps } from "dockview-react";
 import { useContext, useEffect, useRef, useState } from "react";
 import { gitStatus, readDir, renamePath, trashPath, type Entry, type GitStatus } from "../backend";
 import { ContextMenu, type MenuAt } from "../git/popups";
-import { chevron, fileIcon, folderIcon } from "../icons";
-import { baseName, OpenFile, shortPath, showHistory, useProject } from "../project";
+import { chevron, fileIcon, folderIcon, projectIcon } from "../icons";
+import { baseName, OpenFile, shortPath, showHistory, showSettings, useProject } from "../project";
 import { renameExpanded, renameStored, renameTabs, type Renamed } from "../rename";
 import { foldersTo } from "../reveal";
 import { setting, useSettings } from "../settings/store";
@@ -140,6 +140,24 @@ export function FilesCard({ api, containerApi }: IDockviewPanelProps) {
         {folderIcon(false)}
         <strong>{baseName(root)}</strong>
         <span className="hint">{shortPath(root)}</span>
+      </div>
+      <div
+        className="row project-settings"
+        role="button"
+        tabIndex={0}
+        title="Open Settings > Project (brisa.json)"
+        style={{ paddingLeft: 4 + 14 }}
+        onClick={() => showSettings(containerApi, "project")}
+        onKeyDown={(e) => {
+          if (e.key !== "Enter" && e.key !== " ") return;
+          e.preventDefault();
+          e.stopPropagation();
+          showSettings(containerApi, "project");
+        }}
+      >
+        <span className="chevron" />
+        {projectIcon}
+        <span className="name">Project settings</span>
       </div>
       {status && <Folder
         path={root}
