@@ -27,6 +27,8 @@
 | Option+Shift+Up/Down | Move line |
 | Ctrl+G | Select next occurrence |
 | Cmd+L | Go to line |
-| Cmd+B or Cmd+click | Go to definition |
+| Cmd+B or Cmd+click | [Go to definition, or usages from it](symbols.md) |
+| Option+F7 | Find usages |
+| Shift+F6 | Rename symbol |
 | Cmd+F / Cmd+R | Find / replace in the file |
 | Cmd+G / Shift+Cmd+G | Next / previous match |

@@ -2,8 +2,10 @@ import { ask } from "@tauri-apps/plugin-dialog";
 import type { IDockviewPanelProps } from "dockview-react";
 import { useEffect, useRef, useState } from "react";
 import { readBytes, readFile, writeFile } from "../backend";
+import { buffers } from "../editor/buffers";
 import { createEditor } from "../editor/setup";
-import { closeTypes } from "../editor/typescript";
+import { SymbolPopups } from "../editor/SymbolPopups";
+import { closeTypes, type SymbolPopup } from "../editor/typescript";
 import { imageType } from "../images";
 import { MarkdownPreview } from "../markdown/MarkdownPreview";
 import { ModeBar, useMode, type Mode } from "../markdown/modes";
@@ -43,6 +45,7 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
   const { root, setCursor, setEnvironment, persist, openFile, openPreview } = useProject();
   const host = useRef<HTMLDivElement>(null);
   const [error, setError] = useState("");
+  const [symbol, setSymbol] = useState<SymbolPopup>();
   const markdown = isMarkdown(params.path);
   const { mode, choose, setMode } = useMode(params.path);
   const shownMode = useRef(mode);
@@ -129,7 +132,8 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
           schedule();
         },
         onBlur: () => save(),
-        onNavigate: ({ path: target, line, column }) => openFile(target, { line, column }),
+        onNavigate: ({ path: target, line, column, length }) => openFile(target, { line, column, length }),
+        onSymbol: setSymbol,
         onEnvironment: (env) => setEnvironment(path, env),
         onLink: openPreview,
         onCursor: (line, column, offset) => {
@@ -150,6 +154,17 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
       if (draft) editor.edit(draft.text);
       if (markdown) setSource(editor.text());
       actions.current = { focus: () => editor.focus(), save };
+      buffers.set(path, {
+        root,
+        text: () => editor.text(),
+        apply: async (text) => {
+          // Text left unsaved on purpose stays unsaved.
+          const keep = dirty() && setting("files.autoSave") === "off";
+          editor.edit(text);
+          if (!keep) save(true);
+          await queue;
+        },
+      });
       const unfollow = onSettings(() => {
         if (dirty()) schedule();
         keepDraft();
@@ -202,6 +217,7 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
         active.dispose();
         jump.dispose();
         cancelAnimationFrame(frame);
+        buffers.delete(path);
         closeTypes(root, path);
         save();
         editor.destroy();
@@ -225,11 +241,23 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
   };
 
   const failure = error && <div className="center error">{error}</div>;
+  const popups = symbol && (
+    <SymbolPopups
+      root={root}
+      popup={symbol}
+      onOpen={openFile}
+      onClose={() => {
+        setSymbol(undefined);
+        actions.current?.focus();
+      }}
+    />
+  );
   if (!markdown) {
     return (
       <>
         {failure}
         <div ref={host} className="fill" />
+        {popups}
       </>
     );
   }
@@ -245,6 +273,7 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
       }}
     >
       {failure}
+      {popups}
       <ModeBar mode={mode} onChange={switchMode} />
       {/* Not the mode as a class: `.preview` is the Web Preview card. */}
       <div className={mode === "split" ? "markdown-panes split" : "markdown-panes"}>

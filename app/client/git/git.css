@@ -443,6 +443,10 @@
   text-align: left;
 }
 
+.menu.context .hint {
+  color: var(--text-dim);
+}
+
 .menu.context button.item:not(:disabled):hover {
   background: var(--selection);
 }

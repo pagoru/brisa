@@ -1,14 +1,26 @@
-/** Editor side of the TypeScript service: errors, hover, completion and go to definition. */
+/** Editor side of the TypeScript service: errors, hover, completion, going to a definition, usages and renames. */
 import type { CompletionContext } from "@codemirror/autocomplete";
 import { linter, type Diagnostic } from "@codemirror/lint";
 import { StateEffect } from "@codemirror/state";
 import { EditorView, hoverTooltip, keymap, ViewPlugin, type ViewUpdate } from "@codemirror/view";
+import type { Plan, Usages } from "../../core/types/usages.ts";
 import { prepareToolchain, sendTypes, startTypes, stopTypes } from "../backend";
+import type { MenuItem } from "../git/popups";
+import type { Position } from "../project";
+import { unsaved } from "./buffers";
 import { completion, type Option } from "./completion";
 import { renderInfo, type Info } from "./hover";
 import { typeColors, type TypeColor } from "./typeColors";
 
-export type Location = { path: string; line: number; column: number };
+export type Location = { path: string } & Position;
+
+/** What the editor asks its card to show over it. */
+export type SymbolPopup =
+  | { kind: "menu"; x: number; y: number; items: MenuItem[] }
+  /** `found` is unset while searching. */
+  | { kind: "usages"; found?: Usages }
+  | { kind: "rename"; name: string; plan: Extract<Plan, { edits: unknown }> }
+  | { kind: "message"; text: string };
 
 export const isTypeScript = (path: string) => /\.([mc]?[tj]s|[tj]sx)$/.test(path);
 
@@ -66,9 +78,19 @@ export const closeTypes = (root: string, path: string) => {
   if (isTypeScript(path)) call(root, "close", { path }).catch(() => {});
 };
 
-type Options = { root: string; path: string; onNavigate: (to: Location) => void; onEnvironment: (env: string) => void };
+type Options = {
+  root: string;
+  path: string;
+  onNavigate: (to: Location) => void;
+  onEnvironment: (env: string) => void;
+  onSymbol: (popup?: SymbolPopup) => void;
+};
 
-export function typeScript({ root, path, onNavigate, onEnvironment }: Options) {
+/** On macOS, Ctrl+click is the right click. */
+const MAC = navigator.platform.startsWith("Mac");
+export const followKey = (event: MouseEvent | KeyboardEvent) => (MAC ? event.metaKey : event.ctrlKey);
+
+export function typeScript({ root, path, onNavigate, onEnvironment, onSymbol }: Options) {
   const ask = <T>(view: EditorView, method: string, offset?: number) =>
     call<T>(root, method, { path, content: view.state.doc.toString(), offset });
 
@@ -132,10 +154,88 @@ export function typeScript({ root, path, onNavigate, onEnvironment }: Options) {
     return { pos: info.from, end: info.to, above: false, create: () => ({ dom: renderInfo(info) }) };
   });
 
-  const definition = (view: EditorView, offset: number) => {
-    ask<Location | null>(view, "definition", offset).then((to) => to && onNavigate(to), () => {});
+  /** Only the latest request may show its result. */
+  let asked = 0;
+
+  const about = <T>(view: EditorView, method: string, offset: number) =>
+    call<T>(root, method, { path, content: view.state.doc.toString(), offset, buffers: unsaved(root) });
+
+  const failed = (e: unknown) => onSymbol({ kind: "message", text: String(e) });
+
+  /** A single usage is gone to at once, unless `list` asks to see it listed. */
+  const findUsages = (view: EditorView, offset: number, list: boolean) => {
+    const turn = ++asked;
+    // Quick answers show no waiting popup first.
+    const waiting = setTimeout(() => turn === asked && onSymbol({ kind: "usages" }), 250);
+    about<Usages | null>(view, "usages", offset).then((found) => {
+      clearTimeout(waiting);
+      if (turn !== asked || !found) return;
+      const [only, more] = found.usages;
+      if (list || !only || more) return onSymbol({ kind: "usages", found });
+      onSymbol();
+      onNavigate(only);
+    }, (e) => {
+      clearTimeout(waiting);
+      failed(e);
+    });
     return true;
   };
+
+  const rename = (view: EditorView, offset: number) => {
+    const turn = ++asked;
+    about<Plan>(view, "rename", offset).then((plan) => {
+      if (turn !== asked) return;
+      onSymbol("error" in plan ? { kind: "message", text: plan.error } : { kind: "rename", name: plan.name, plan });
+    }, failed);
+    return true;
+  };
+
+  /** From a usage to the definition; from the definition to its usages. */
+  const follow = (view: EditorView, offset: number) => {
+    ask<Location | { declaration: true } | null>(view, "definition", offset).then((to) => {
+      if (!to) return;
+      if ("declaration" in to) findUsages(view, offset, false);
+      else onNavigate(to);
+    }, () => {});
+    return true;
+  };
+
+  const menu = (event: MouseEvent, view: EditorView) => {
+    const offset = view.posAtCoords({ x: event.clientX, y: event.clientY });
+    const word = offset === null ? null : view.state.wordAt(offset);
+    // Anywhere else keeps the system's menu.
+    if (offset === null || !word || /^\d/.test(view.state.sliceDoc(word.from, word.to))) return false;
+    event.preventDefault();
+    const { main } = view.state.selection;
+    if (offset < main.from || offset > main.to) view.dispatch({ selection: { anchor: word.from, head: word.to } });
+    const selected = () => view.state.sliceDoc(view.state.selection.main.from, view.state.selection.main.to);
+    const replace = (text: string) => view.dispatch(view.state.replaceSelection(text), { userEvent: "input" });
+    const act = (run: () => unknown) => () => {
+      view.focus();
+      run();
+    };
+    onSymbol({
+      kind: "menu",
+      x: event.clientX,
+      y: event.clientY,
+      items: [
+        { label: "Go to Definition", hint: "⌘B", run: act(() => follow(view, word.from)) },
+        { label: "Find Usages", hint: "⌥F7", run: act(() => findUsages(view, word.from, true)) },
+        { label: "Rename Symbol…", hint: "⇧F6", run: act(() => rename(view, word.from)) },
+        "separator",
+        {
+          label: "Cut",
+          hint: "⌘X",
+          run: act(() => navigator.clipboard.writeText(selected()).then(() => replace(""), failed)),
+        },
+        { label: "Copy", hint: "⌘C", run: act(() => navigator.clipboard.writeText(selected()).catch(failed)) },
+        { label: "Paste", hint: "⌘V", run: act(() => navigator.clipboard.readText().then(replace, () => {})) },
+      ],
+    });
+    return true;
+  };
+
+  const head = (view: EditorView) => view.state.selection.main.head;
 
   return [
     diagnostics,
@@ -143,14 +243,21 @@ export function typeScript({ root, path, onNavigate, onEnvironment }: Options) {
     typeColors((view) => ask<TypeColor[]>(view, "colors"), rechecked),
     completion(complete),
     hover,
-    keymap.of([{ key: "Mod-b", run: (view) => definition(view, view.state.selection.main.head) }]),
+    keymap.of([
+      { key: "Mod-b", run: (view) => follow(view, head(view)) },
+      { key: "Alt-F7", run: (view) => findUsages(view, head(view), true) },
+      { key: "Shift-F6", run: (view) => rename(view, head(view)) },
+    ]),
     EditorView.domEventHandlers({
       mousedown: (event, view) => {
-        const offset = event.metaKey ? view.posAtCoords({ x: event.clientX, y: event.clientY }) : null;
+        const offset = event.button === 0 && followKey(event)
+          ? view.posAtCoords({ x: event.clientX, y: event.clientY })
+          : null;
         if (offset === null) return false;
         event.preventDefault();
-        return definition(view, offset);
+        return follow(view, offset);
       },
+      contextmenu: menu,
     }),
   ];
 }

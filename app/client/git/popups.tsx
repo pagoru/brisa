@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
-export type MenuItem = { label: string; run: () => void; disabled?: boolean } | "separator";
+export type MenuItem = { label: string; run: () => void; disabled?: boolean; hint?: string } | "separator";
 export type MenuAt = { x: number; y: number; items: MenuItem[] };
 
 export function ContextMenu({ at, onClose }: { at: MenuAt; onClose: () => void }) {
@@ -39,6 +39,7 @@ export function ContextMenu({ at, onClose }: { at: MenuAt; onClose: () => void }
               }}
             >
               {item.label}
+              {item.hint && <span className="hint">{item.hint}</span>}
             </button>
           )
       )}
