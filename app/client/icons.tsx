@@ -70,7 +70,7 @@ const byName: [RegExp, ReactNode][] = [
   [/\.(ico|icns)$/, image("purple")],
   [/\.(bmp|tiff?|heic)$/, image("blue")],
   [/\.pdf$/, pdf],
-  [/\.(zip|tar|t?gz|bz2|xz|7z|rar|jar)$/, archive],
+  [/\.(zip|tar|t?gz|bz2|xz|7z|rar|jar|war|ear|apk|aar|ipa|whl|vsix|xpi|nupkg|crate)$/, archive],
   [/\.(ttf|otf|woff2?)$/, font],
   [/\.(mp3|wav|ogg|flac|m4a)$/, audio],
   [/\.(mp4|mov|webm|mkv|avi)$/, video],

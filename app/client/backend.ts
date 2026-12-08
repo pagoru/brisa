@@ -1,5 +1,6 @@
 /** Typed wrappers for the Rust commands in app/core. */
 import { Channel, invoke } from "@tauri-apps/api/core";
+import type { Item } from "./archive/tree";
 import type { Options } from "./find/options";
 import type { Fetched } from "./sync/merge";
 
@@ -55,6 +56,11 @@ export const renamePath = (root: string, path: string, name: string) =>
   invoke<string>("rename_path", { root, path, name });
 export const readFile = (path: string) => invoke<string>("read_file", { path });
 export const readBytes = (path: string) => invoke<ArrayBuffer>("read_bytes", { path });
+export type Listing = { items: Item[]; more: boolean };
+export const archiveList = (path: string) => invoke<Listing>("archive_list", { path });
+export const archiveRead = (path: string, index: number, name: string) =>
+  invoke<ArrayBuffer>("archive_read", { path, index, name });
+export const archiveStamp = (path: string) => invoke<string>("archive_stamp", { path });
 export const writeFile = (path: string, content: string) => invoke<void>("write_file", { path, content });
 export const loadWorkspace = (root: string) => invoke<string | null>("load_workspace", { root });
 export const saveWorkspace = (root: string, json: string) => invoke<void>("save_workspace", { root, json });

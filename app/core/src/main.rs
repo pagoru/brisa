@@ -1,5 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod archive;
 mod files;
 mod git;
 mod search;
@@ -73,6 +74,9 @@ fn main() {
             }
         })
         .invoke_handler(tauri::generate_handler![
+            archive::archive_list,
+            archive::archive_read,
+            archive::archive_stamp,
             files::initial_project,
             files::missing_folders,
             files::read_dir,

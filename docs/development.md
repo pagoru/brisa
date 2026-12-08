@@ -2,9 +2,9 @@
 
 ## Requirements (macOS)
 
-Rust 1.92 or newer, Deno 2, Xcode command line tools.
+Rust 1.92+, Deno 2, Xcode command line tools.
 
-Installing: [install.md](install.md).
+Install: [install.md](install.md).
 
 ## Run
 
@@ -16,7 +16,7 @@ The first build is slow. UI changes reload live, Rust ones restart.
 
 - Type check and build the UI: `deno task build`
 - Tests: `deno task test`, and `cargo test` in `app/core`
-- Build the app bundle: `deno task tauri build`
+- App bundle: `deno task tauri build`
 
 ## Code layout
 
@@ -25,6 +25,7 @@ The first build is slow. UI changes reload live, Rust ones restart.
 | `app/core/src/files.rs` | Folder listing, read/write, file watcher, workspace state |
 | `app/core/src/git/`, `app/client/git/` | Git: tree colors, title bar branches and the [Git card](git.md) |
 | `app/core/src/sync.rs`, `app/client/sync/` | [Settings sync](sync/README.md): git transport and merge |
+| `app/*/archive*` | [Archives](archives.md) |
 | `app/core/src/stats.rs`, `app/client/stats/` | [Statistics card](statistics.md) |
 | `app/core/src/tasks.rs` | Finds `package.json` and `deno.json` files |
 | `app/core/src/toolchain/`, `app/client/toolchain.ts` | [Pinned versions](toolchain.md) |
@@ -48,7 +49,7 @@ The first build is slow. UI changes reload live, Rust ones restart.
 ## Behavior
 
 - The header menu switches projects, lists the history (pin, remove, missing marked), opens a folder or makes a temporary project. Background projects keep their terminals running.
-- Header and project glow: [window.md](window.md).
+- Header and glow: [window.md](window.md).
 - `.idea` is always hidden. What a `.gitignore` ignores (nested too) is left out, unless `files.showIgnored` is on.
 - Layout, open files, cursor positions and expanded folders are saved in `<project>/.brisa/workspace.json`. The folder ignores itself in git.
 - Files save on Cmd+S, on focus loss and after a pause (see `files.autoSave` in [settings.md](settings.md)). A file changed on disk is reloaded if unedited, and never overwritten without asking.
@@ -58,7 +59,7 @@ The first build is slow. UI changes reload live, Rust ones restart.
 - Terminals and tasks use the [pinned versions](toolchain.md).
 - A click in the file tree opens a preview tab (italic) the next one replaces; double-click, click inside or edit to keep it. `editor.previewTabs` turns this off.
 - Right-click a tab to close it, the others, all, or one side. In the tree it offers Rename (Shift+F6, typed in place) and Move to Trash. Tracked files are renamed with `git mv`; open tabs follow.
-- Hover and other editor features: [editor.md](editor.md).
+- Editor features: [editor.md](editor.md).
 - Typing `${` inside `"..."` or `'...'` in TypeScript or JavaScript turns the quotes into backticks. Cmd+Z undoes.
 
 ## Known gaps
