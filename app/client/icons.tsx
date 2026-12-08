@@ -112,6 +112,13 @@ export const icons = {
   close: glyph("M4 4l8 8M12 4l-8 8"),
 };
 
+/** The themes of a Web Preview. */
+export const themeIcons = {
+  system: glyph("M2.5 3.5h11v7h-11zM6 13h4M8 10.5V13"),
+  light: glyph("M8 5.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5ZM8 1.5V3M8 13v1.5M1.5 8H3M13 8h1.5M3.4 3.4l1 1M11.6 11.6l1 1M12.6 3.4l-1 1M4.4 11.6l-1 1"),
+  dark: glyph("M13 9.5A5.5 5.5 0 0 1 6.5 3a5.5 5.5 0 1 0 6.5 6.5Z"),
+};
+
 /** The switch that pins the shown view. */
 export const pinIcon = glyph("M5.5 2.5h5M6.5 2.5v4L4.5 9.5h7l-2-3v-4M8 9.5v4");
 

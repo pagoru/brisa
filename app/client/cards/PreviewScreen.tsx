@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { clampSide, dimensions, PRESETS, type Screen } from "../preview/screens";
+import { ThemeButton } from "./PreviewTheme";
 
 /** One side of a custom size. It applies on Enter or on leaving the field. */
 function Side({ label, value, set }: { label: string; value: number; set: (value: number) => void }) {
@@ -27,15 +28,15 @@ function Side({ label, value, set }: { label: string; value: number; set: (value
   );
 }
 
-/** Size and rotation of one screen. `many` when it sits beside others, where none can fill the card. */
+/** Size, rotation and theme of one screen. `many` when it sits beside others, where none can fill the card. */
 export function ScreenControls(
   { screen, many, change, remove }: { screen: Screen; many: boolean; change: (next: Screen) => void; remove?: () => void },
 ) {
   const [width, height] = dimensions(screen);
   const choose = (size: Screen["size"]) => {
     // A custom size starts from the one shown.
-    if (size === "custom") change({ id: screen.id, size, width: width || 800, height: height || 600 });
-    else change({ id: screen.id, size, turned: screen.turned });
+    if (size === "custom") change({ id: screen.id, theme: screen.theme, size, width: width || 800, height: height || 600 });
+    else change({ id: screen.id, theme: screen.theme, size, turned: screen.turned });
   };
   // The fields show what is on screen; saved sides are as before rotating.
   const resize = (w: number, h: number) =>
@@ -44,7 +45,7 @@ export function ScreenControls(
   return (
     <>
       <select value={screen.size} aria-label="Screen size" onChange={(e) => choose(e.target.value as Screen["size"])}>
-        {Object.entries(PRESETS).filter(([id]) => !many || id !== "fill").map(([id, { label }]) => (
+        {Object.entries(PRESETS).filter(([id]) => !many || id !== "fill" || screen.size === "fill").map(([id, { label }]) => (
           <option key={id} value={id}>{label}</option>
         ))}
         <option value="custom">Custom</option>
@@ -57,6 +58,7 @@ export function ScreenControls(
         </>
       )}
       <button type="button" title="Swap width and height" disabled={!width} onClick={() => change({ ...screen, turned: !screen.turned })}>Rotate</button>
+      {many && <ThemeButton theme={screen.theme ?? "system"} set={(theme) => change({ ...screen, theme })} />}
       {remove && <button type="button" title="Remove this screen" onClick={remove}>✕</button>}
     </>
   );

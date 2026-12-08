@@ -11,8 +11,18 @@ export const PRESETS = {
   full: { label: "Full HD 1920 × 1080", width: 1920, height: 1080 },
 };
 
-/** `width` and `height` are only read for a custom size. */
-export type Screen = { id: number; size: keyof typeof PRESETS | "custom"; width?: number; height?: number; turned?: boolean };
+/** What a page is told to prefer. `system` leaves it what the computer says. */
+export type Theme = "system" | "light" | "dark";
+
+/** `width` and `height` are only read for a custom size. No `theme` is `system`. */
+export type Screen = {
+  id: number;
+  size: keyof typeof PRESETS | "custom";
+  width?: number;
+  height?: number;
+  turned?: boolean;
+  theme?: Theme;
+};
 
 export const MOST = 4;
 
@@ -42,9 +52,37 @@ export function addScreen(screens: Screen[]): Screen[] {
   const size = !widths.some((w) => w < 600)
     ? "phone"
     : !widths.some((w) => w >= 1200) ? "desktop" : "tablet";
-  const added: Screen = { id: next, size };
+  // It takes the theme the others agree on.
+  const added: Screen = { id: next, size, ...shared(shown) && { theme: shared(shown) } };
   // At the end: moving the other frames in the page would load them again.
   return [...shown, added];
+}
+
+/** The theme all screens have, or nothing when they differ. */
+export function shared(screens: Screen[]): Theme | undefined {
+  const first = screens[0].theme ?? "system";
+  return screens.every((s) => (s.theme ?? "system") === first) ? first : undefined;
+}
+
+/** Whether these are one page in light and in dark, side by side. */
+export const isThemeSplit = (screens: Screen[]) =>
+  screens.length === 2 && screens[0].theme === "light" && screens[1].theme === "dark" &&
+  dimensions(screens[0]).join() === dimensions(screens[1]).join();
+
+/** The first screen twice, in light and in dark. Screens that fill the card share it half each. */
+export function themeSplit(screens: Screen[]): Screen[] {
+  const [first] = screens;
+  const next = Math.max(...screens.map((s) => s.id)) + 1;
+  // The first keeps its id, so its page is not loaded again.
+  return [{ ...first, theme: "light" }, { ...first, id: next, theme: "dark" }];
+}
+
+/** A screen changed. Choosing a size for one that fills half the card gives the other the same. */
+export function replaceScreen(screens: Screen[], next: Screen): Screen[] {
+  return screens.map((s) => {
+    if (s.id === next.id) return next;
+    return s.size === "fill" && next.size !== "fill" ? { ...next, id: s.id, theme: s.theme } : s;
+  });
 }
 
 /**

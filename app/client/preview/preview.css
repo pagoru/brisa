@@ -5,6 +5,15 @@
   background: var(--island);
 }
 
+/* A narrow card wraps the buttons below the address. */
+.preview-bar {
+  flex-wrap: wrap;
+}
+
+.preview-bar input {
+  flex-basis: 120px;
+}
+
 .preview-bar,
 .preview-servers {
   display: flex;
@@ -85,6 +94,20 @@
   align-items: flex-start;
 }
 
+/* Screens that fill the card, each taking its share. */
+.preview-stage.halves .preview-screen {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-self: stretch;
+  min-width: 0;
+}
+
+.preview-stage.halves .preview-box {
+  flex: 1;
+  min-height: 0;
+}
+
 /* As wide as its screen, so that narrow ones scroll their controls. */
 .preview-screen-bar {
   display: flex;
@@ -102,6 +125,32 @@
 .preview .preview-screen-bar select {
   flex: 1 1 0;
   min-width: 70px;
+}
+
+.preview-themes {
+  display: flex;
+  flex: none;
+  padding: 1px;
+  border-radius: var(--radius);
+  background: var(--window);
+}
+
+.preview .preview-themes button,
+.preview button.preview-theme {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  padding: 0;
+}
+
+.preview .preview-themes button {
+  height: 24px;
+}
+
+.preview .preview-themes button.on {
+  background: var(--raised);
+  color: var(--text-strong);
 }
 
 .preview input.preview-side {

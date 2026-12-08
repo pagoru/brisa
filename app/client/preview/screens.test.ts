@@ -1,4 +1,4 @@
-import { addScreen, clampSide, dimensions, fit, screensFrom, type Screen } from "./screens.ts";
+import { addScreen, clampSide, dimensions, fit, isThemeSplit, replaceScreen, screensFrom, shared, themeSplit, type Screen } from "./screens.ts";
 
 const same = (actual: unknown, expected: unknown) => {
   if (JSON.stringify(actual) !== JSON.stringify(expected)) {
@@ -31,4 +31,18 @@ Deno.test("scales all screens alike", () => {
   same(fit([[400, 800], [1200, 800]], { width: 820, height: 800 }, { width: 20, height: 0 }), 0.5);
   same(fit([[400, 800]], { width: 2000, height: 2000 }), 1);
   same(fit([[0, 0]], { width: 2000, height: 2000 }), 1);
+});
+
+Deno.test("splits one screen into light and dark", () => {
+  const split = themeSplit(screensFrom({}));
+  same(split, [{ id: 0, size: "fill", theme: "light" }, { id: 1, size: "fill", theme: "dark" }]);
+  same([isThemeSplit(split), isThemeSplit(screensFrom({})), shared(split) ?? null], [true, false, null]);
+  const sized = replaceScreen(split, { ...split[1], size: "phone" });
+  same(sized.map((s) => [s.id, s.size, s.theme]), [[0, "phone", "light"], [1, "phone", "dark"]]);
+  same(isThemeSplit(sized), true);
+});
+
+Deno.test("an added screen takes the theme the others share", () => {
+  same(addScreen([{ id: 0, size: "phone", theme: "dark" }])[1].theme, "dark");
+  same(addScreen(themeSplit(screensFrom({ size: "phone" })))[2].theme ?? null, null);
 });
