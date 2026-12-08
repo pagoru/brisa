@@ -3,7 +3,8 @@ import { message, open } from "@tauri-apps/plugin-dialog";
 import { useCallback, useEffect, useState } from "react";
 import { tempCreate, tempDiscard } from "./backend";
 import { remember, useRecent } from "./recent";
-import { isTemp } from "./temp";
+import { restartWhenInstalled, setRestartContext, useRestarting } from "./restart";
+import { isTemp, type Flush } from "./temp";
 import { Welcome } from "./Welcome";
 import { Workspace } from "./Workspace";
 
@@ -29,11 +30,21 @@ export function App({ folder }: { folder: string | null }) {
   // Temporary projects are never written to storage: they do not outlive the window.
   useEffect(() => {
     const { open, shown } = projects;
-    localStorage.setItem(OPEN, JSON.stringify(open.filter((p) => !isTemp(p))));
-    if (isTemp(shown)) return;
-    localStorage.setItem(LAST, shown);
-    if (shown) remember(shown);
+    const store = () => {
+      localStorage.setItem(OPEN, JSON.stringify(open.filter((p) => !isTemp(p))));
+      if (!isTemp(shown)) localStorage.setItem(LAST, shown);
+    };
+    store();
+    if (shown && !isTemp(shown)) remember(shown);
+    setRestartContext({ folder: shown && !isTemp(shown) ? shown : null, temporary: open.some(isTemp) });
+    // Another window may have written its own since: a restart brings back this one's.
+    const flush = (e: Event) => void ((e as CustomEvent<Flush>).detail.quitting && store());
+    window.addEventListener("brisa:flush", flush);
+    return () => window.removeEventListener("brisa:flush", flush);
   }, [projects]);
+
+  useEffect(restartWhenInstalled, []);
+  const restarting = useRestarting() && <div className="restarting" role="status">Restarting…</div>;
 
   const history = useRecent();
 
@@ -95,7 +106,14 @@ export function App({ folder }: { folder: string | null }) {
     return () => window.removeEventListener("keydown", onKey, true);
   }, [openProject, newTemp, show, projects]);
 
-  if (!projects.open.length) return <Welcome onShow={show} onOpen={openProject} onNewTemp={newTemp} />;
+  if (!projects.open.length) {
+    return (
+      <>
+        <Welcome onShow={show} onOpen={openProject} onNewTemp={newTemp} />
+        {restarting}
+      </>
+    );
+  }
 
   const recent = history.filter((p) => !projects.open.includes(p.path));
   return (
@@ -117,6 +135,7 @@ export function App({ folder }: { folder: string | null }) {
             />
           </div>
         ))}
+      {restarting}
     </div>
   );
 }

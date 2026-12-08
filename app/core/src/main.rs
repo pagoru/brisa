@@ -177,6 +177,7 @@ fn main() {
                 // Terminals first: what runs in them may be writing to a temporary project.
                 terminal::close_all(&app.state());
                 temp::clear(app);
+                update::relaunch(app);
             }
         });
 }

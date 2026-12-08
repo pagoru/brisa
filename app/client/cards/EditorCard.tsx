@@ -207,11 +207,11 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
       const onBlur = () => save();
       // Save now and report back, before the project folder moves.
       const onFlush = (e: Event) => {
-        const { root: flushed, writes, moving } = (e as CustomEvent<Flush>).detail;
-        if (flushed !== root) return;
-        if (moving !== undefined) {
-          if (!within(path, moving)) return;
-          // The draft moves with the file, so nothing has to be written.
+        const { root: flushed, writes, moving, quitting } = (e as CustomEvent<Flush>).detail;
+        if (!quitting && flushed !== root) return;
+        if (moving !== undefined && !within(path, moving)) return;
+        if (moving !== undefined || quitting) {
+          // The draft moves with the file and outlives the app, so nothing has to be written.
           if (setting("files.autoSave") === "off") {
             if (dirty() && !localStorage.getItem(draftKey)) {
               writes.push(Promise.reject(new Error(`Save ${baseName(path)} with ⌘S first`)));
@@ -219,7 +219,8 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
             return;
           }
         }
-        save(true);
+        // Quitting never brings back a deleted file or overwrites one after you said no.
+        save(!quitting);
         const written = queue.then(() => {
           if (dirty()) throw new Error(`${baseName(path)} is not saved`);
         });
