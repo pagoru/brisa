@@ -14,9 +14,11 @@ or run **Actions > Release > Run workflow** on a branch and give the tag. Withou
 
 | System | For the `brisa` command | App only |
 | --- | --- | --- |
-| macOS (Apple Silicon and Intel) | `brisa-macos.tar.gz` | `.dmg` |
+| macOS (Apple Silicon only) | `brisa-macos.tar.gz` | `.dmg` |
 | Linux x64 | `brisa-linux-x64.tar.gz` (AppImage) | `.deb` |
 | Windows x64 | `brisa-windows-x64.zip` | `-setup.exe` |
+
+The macOS build needs a free Apple Silicon machine on GitHub. If none picks it up in 15 minutes the job fails: use **Re-run failed jobs** later.
 
 ## Install from a release
 

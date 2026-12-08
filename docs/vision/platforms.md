@@ -3,7 +3,7 @@
 ## Now: desktop
 
 - **Linux** (x86_64, arm64): Wayland and X11.
-- **macOS** (Apple Silicon first, Intel if cheap to keep).
+- **macOS** (Apple Silicon only).
 - **Windows** (x86_64, arm64 later).
 
 One codebase for all three. Platform-specific code stays in a thin layer (window, web view, PTY, file watching).

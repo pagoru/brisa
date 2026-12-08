@@ -12,7 +12,7 @@ Installing: [install.md](install.md).
 deno install && deno task tauri dev
 ```
 
-The first Rust build is slow. UI changes reload live; Rust changes restart the app.
+The first Rust build is slow. UI changes reload live, Rust ones restart.
 
 - Type check and build the UI: `deno task build`
 - Tests: `deno task test`, and `cargo test` in `app/core`
@@ -29,6 +29,7 @@ The first Rust build is slow. UI changes reload live; Rust changes restart the a
 | `app/core/src/tasks.rs` | Finds `package.json` and `deno.json` files |
 | `app/core/src/toolchain/`, `app/client/toolchain.ts` | [Pinned versions](toolchain.md) |
 | `app/core/src/terminal.rs` | Terminal sessions (`portable-pty`) |
+| `app/client/jobs.ts` | [Running jobs](window.md#running-jobs) per project |
 | `app/core/src/temp.rs`, `app/client/temp.ts` | Temporary projects, see [temp-projects.md](temp-projects.md) |
 | `app/core/types/` | TypeScript service, see [plan/types.md](plan/types.md) |
 | `app/client/Workspace.tsx` | Cards and card shortcuts |
@@ -46,13 +47,13 @@ The first Rust build is slow. UI changes reload live; Rust changes restart the a
 
 ## Behavior
 
-- The header shows the current project. Its menu switches between open and temporary projects, lists the history (pin, remove, missing marked), opens a folder or makes a temporary project. Projects in the background keep their terminals running.
+- The header menu switches between open and temporary projects, lists the history (pin, remove, missing marked), opens a folder or makes a temporary project. Projects in the background keep their terminals running.
 - Header and project glow: [window.md](window.md).
 - `.idea` is always hidden. What a `.gitignore` ignores (nested too) is left out, unless `files.showIgnored` is on.
 - Layout, open files, cursor positions and expanded folders are saved in `<project>/.brisa/workspace.json`. The folder ignores itself in git.
 - Files save on Cmd+S, on focus loss and after a short pause (see `files.autoSave` in [settings.md](settings.md)). A file changed on disk is reloaded if unedited, and never overwritten without asking.
-- Terminals restart as new shells when a project reopens.
-- The file tree shows an icon per file type and git colors: blue modified, green added, red untracked, olive ignored. Shown ignored build folders are tinted orange.
+- Closing terminals: [window.md](window.md#closing-terminals).
+- File tree icons per type, and git colors: blue modified, green added, red untracked, olive ignored. Shown ignored build folders are tinted orange.
 - The Tasks card lists `package.json` scripts and `deno.json` tasks of the project and its sub-projects. Click a name to see it in its file; elsewhere on the row runs it in a new terminal.
 - Terminals and tasks use the [pinned versions](toolchain.md).
 - A single click in the file tree opens a preview tab (italic) the next click replaces; double-click, click inside or edit to keep it. `editor.previewTabs` turns this off.
@@ -64,5 +65,5 @@ The first Rust build is slow. UI changes reload live; Rust changes restart the a
 
 - No creating, renaming or deleting files from the tree (use the terminal).
 - Git card gaps: [git.md](git.md). See [plan/roadmap.md](plan/roadmap.md).
-- Quitting within a second or two of typing can lose those last keystrokes.
+- Quitting just after typing can lose the last keystrokes.
 - Linux and Windows are untested.

@@ -335,6 +335,43 @@ button.primary {
   position: relative;
 }
 
+/* A project is running something. Stepped, so that a long running server costs little. */
+.spinner {
+  flex: none;
+  width: 11px;
+  height: 11px;
+  box-sizing: border-box;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: spin 1s steps(10) infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(1turn); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation: none;
+  }
+}
+
+.job-slot {
+  display: flex;
+  flex: none;
+  width: 11px;
+}
+
+/* Another open project is running something. */
+.elsewhere {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
 /* Above the cards' content, which dockview renders in its own layers. */
 .menu {
   position: absolute;

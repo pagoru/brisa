@@ -96,6 +96,12 @@ export function newTerminal(api: DockviewApi, task?: Task) {
   });
 }
 
+/** A task's terminal would come back as a bare shell under the task's name, so it is not restored. */
+export function closeTaskTerminals(api: DockviewApi) {
+  // Only a task's terminal has a folder of its own.
+  byComponent(api, "terminal").filter((p) => p.params?.cwd).forEach((p) => p.api.close());
+}
+
 export function showFiles(api: DockviewApi) {
   const files = api.getPanel("files");
   if (files) return files.api.setActive();

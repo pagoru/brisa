@@ -1,4 +1,6 @@
 use portable_pty::{Child, MasterPty, PtySize, native_pty_system};
+#[cfg(unix)]
+use std::time::{Duration, Instant};
 use std::{
     collections::HashMap,
     io::{Read, Write},
@@ -20,6 +22,10 @@ struct Pty {
 pub struct Terminals(Mutex<HashMap<String, Pty>>);
 
 type Result<T> = std::result::Result<T, String>;
+
+/// How long a job has to stop by itself.
+#[cfg(unix)]
+const GRACE: Duration = Duration::from_secs(1);
 
 fn err(e: impl std::fmt::Display) -> String {
     e.to_string()
@@ -98,10 +104,206 @@ pub fn pty_resize(id: String, cols: u16, rows: u16, state: State<Terminals>) -> 
     }
 }
 
+/// What each busy terminal is running, by terminal id. An idle shell is left out.
+/// Async so that `ps` does not hold up the window.
 #[tauri::command]
-pub fn pty_kill(id: String, state: State<Terminals>) {
-    if let Some(mut pty) = state.0.lock().unwrap().remove(&id) {
+pub async fn pty_jobs(state: State<'_, Terminals>) -> Result<HashMap<String, String>> {
+    Ok(jobs(&state))
+}
+
+/// The process group of what was typed into the shell, while it has the terminal.
+#[cfg(unix)]
+fn foreground(pty: &Pty) -> Option<i32> {
+    let group = pty.master.process_group_leader()?;
+    let shell = pty.child.process_id()? as i32;
+    (group > 0 && group != shell).then_some(group)
+}
+
+/// A shell is busy while it has a foreground job.
+/// Jobs sent to the background with `&` are not seen.
+#[cfg(unix)]
+fn jobs(terminals: &Terminals) -> HashMap<String, String> {
+    let busy: Vec<(String, i32)> = terminals
+        .0
+        .lock()
+        .unwrap()
+        .iter()
+        .filter_map(|(id, pty)| Some((id.clone(), foreground(pty)?)))
+        .collect();
+    if busy.is_empty() {
+        return HashMap::new();
+    }
+    let commands = std::process::Command::new("ps")
+        .args(["-A", "-ww", "-o", "pgid=,pid=,command="])
+        .output()
+        .map(|out| String::from_utf8_lossy(&out.stdout).into_owned())
+        .unwrap_or_default();
+    busy.into_iter()
+        .filter_map(|(id, group)| Some((id, short(command_of(&commands, group)?))))
+        .collect()
+}
+
+/// Windows has no foreground process group to ask for.
+#[cfg(not(unix))]
+fn jobs(_: &Terminals) -> HashMap<String, String> {
+    HashMap::new()
+}
+
+/// The command of the group's leader, or of another member if the leader of a pipeline is gone.
+#[cfg(unix)]
+fn command_of(ps: &str, group: i32) -> Option<&str> {
+    let members = ps.lines().filter_map(|line| {
+        let (pgid, rest) = line.trim_start().split_once(' ')?;
+        let (pid, command) = rest.trim_start().split_once(' ')?;
+        (pgid.parse() == Ok(group)).then(|| (pid.parse() == Ok(group), command.trim()))
+    });
+    members.max_by_key(|(leader, _)| *leader).map(|(_, c)| c)
+}
+
+/// Without folders (`/usr/local/bin/node /a/b/vite` is `node vite`) and not too long.
+#[cfg(unix)]
+fn short(command: &str) -> String {
+    let words: Vec<&str> = command
+        .split_whitespace()
+        .map(|word| match word.starts_with('/') {
+            true => word
+                .rsplit('/')
+                .find(|part| !part.is_empty())
+                .unwrap_or(word),
+            false => word,
+        })
+        .collect();
+    let text = words.join(" ");
+    match text.char_indices().nth(60) {
+        Some((end, _)) => format!("{}…", &text[..end]),
+        None => text,
+    }
+}
+
+/// Async so that a job that takes a while to stop does not hold up the window.
+#[tauri::command]
+pub async fn pty_kill(id: String, state: State<'_, Terminals>) -> Result<()> {
+    let pty = state.0.lock().unwrap().remove(&id);
+    end(pty.into_iter().collect());
+    Ok(())
+}
+
+/// Ends every terminal, before the app exits.
+pub fn close_all(terminals: &Terminals) {
+    let all = terminals
+        .0
+        .lock()
+        .unwrap()
+        .drain()
+        .map(|(_, pty)| pty)
+        .collect();
+    end(all);
+}
+
+fn end(ptys: Vec<Pty>) {
+    #[cfg(unix)]
+    stop_jobs(&ptys);
+    for mut pty in ptys {
         let _ = pty.child.kill();
         let _ = pty.child.wait();
+    }
+}
+
+/// Hanging up is not enough: `deno task`, for one, can outlive its terminal, with nothing left
+/// to stop it from. What is still there after a moment is killed. Background jobs are left alone.
+#[cfg(unix)]
+fn stop_jobs(ptys: &[Pty]) {
+    let mut groups: Vec<i32> = ptys.iter().filter_map(foreground).collect();
+    // SAFETY: `killpg` only takes numbers.
+    let signal = |group: i32, signal: i32| unsafe { libc::killpg(group, signal) } == 0;
+    for &group in &groups {
+        signal(group, libc::SIGHUP);
+    }
+    let start = Instant::now();
+    while !groups.is_empty() && start.elapsed() < GRACE {
+        std::thread::sleep(Duration::from_millis(20));
+        groups.retain(|&group| signal(group, 0));
+    }
+    for group in groups {
+        signal(group, libc::SIGKILL);
+    }
+}
+
+#[cfg(all(test, unix))]
+mod tests {
+    use super::*;
+
+    fn wait_for(terminals: &Terminals, expected: Option<&str>) -> bool {
+        let start = Instant::now();
+        while start.elapsed() < Duration::from_secs(10) {
+            if jobs(terminals).get("t").map(String::as_str) == expected {
+                return true;
+            }
+            std::thread::sleep(Duration::from_millis(50));
+        }
+        false
+    }
+
+    fn shell() -> Terminals {
+        let pair = native_pty_system().openpty(size(80, 24)).unwrap();
+        let mut command = portable_pty::CommandBuilder::new("/bin/sh");
+        command.arg("-i");
+        let child = pair.slave.spawn_command(command).unwrap();
+        let mut reader = pair.master.try_clone_reader().unwrap();
+        std::thread::spawn(move || std::io::copy(&mut reader, &mut std::io::sink()));
+        let writer = pair.master.take_writer().unwrap();
+        let terminals = Terminals::default();
+        let pty = Pty {
+            master: pair.master,
+            writer,
+            child,
+        };
+        terminals.0.lock().unwrap().insert("t".into(), pty);
+        assert!(wait_for(&terminals, None));
+        terminals
+    }
+
+    fn write(terminals: &Terminals, text: &[u8]) {
+        let mut all = terminals.0.lock().unwrap();
+        all.get_mut("t").unwrap().writer.write_all(text).unwrap();
+    }
+
+    #[test]
+    fn reports_what_a_shell_is_running() {
+        let terminals = shell();
+        write(&terminals, b"/bin/sleep 30\r");
+        assert!(wait_for(&terminals, Some("sleep 30")));
+        write(&terminals, b"\x03");
+        assert!(wait_for(&terminals, None));
+        close_all(&terminals);
+    }
+
+    #[test]
+    fn closing_ends_a_job_that_ignores_the_hang_up() {
+        let terminals = shell();
+        write(
+            &terminals,
+            b"/bin/sh -c 'trap \"\" HUP; exec /bin/sleep 31'\r",
+        );
+        assert!(wait_for(&terminals, Some("sleep 31")));
+        let group = foreground(&terminals.0.lock().unwrap()["t"]).unwrap();
+        close_all(&terminals);
+        let start = Instant::now();
+        // SAFETY: signal 0 only asks whether the group exists.
+        while unsafe { libc::killpg(group, 0) } == 0 {
+            assert!(
+                start.elapsed() < Duration::from_secs(5),
+                "the job is still running"
+            );
+            std::thread::sleep(Duration::from_millis(20));
+        }
+    }
+
+    #[test]
+    fn finds_and_shortens_commands() {
+        let ps = "  7     9 grep x\n  7     7 /usr/bin/node /a/b/vite --port 1\n  8    10 cat\n";
+        assert_eq!(command_of(ps, 7).map(short).unwrap(), "node vite --port 1");
+        assert_eq!(command_of(ps, 8), Some("cat"));
+        assert_eq!(command_of(ps, 9), None);
     }
 }
