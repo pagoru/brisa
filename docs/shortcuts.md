@@ -3,7 +3,6 @@
 | Keys | Action |
 | --- | --- |
 | Cmd+, | Settings |
-| Cmd+Option+L | Format the file with Prettier |
 | Cmd+O | Open folder |
 | Cmd+Shift+N | New temporary project |
 | Cmd+Option+[ / ] | Previous / next project |
@@ -26,6 +25,7 @@
 | Cmd+Enter | Commit, from the message. [Run the request](http.md), in a `.http` file |
 | Option+F12 | New terminal |
 | Cmd+Shift+F12 | Maximize or restore card |
+| Cmd+Shift+M | Minimize or restore card (tab bar only) |
 | Cmd+D / Cmd+Backspace | Duplicate / delete line |
 | Option+Shift+Up/Down | Move line |
 | Ctrl+G | Select next occurrence |

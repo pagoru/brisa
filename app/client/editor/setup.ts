@@ -20,8 +20,6 @@ import { yamlColors } from "./yamlColors";
 import { zoomGestures } from "./zoom";
 import { settingsLint } from "../settings/lint";
 import { onSettings, setting } from "../settings/store";
-import { prettierFormat } from "../backend";
-import { message } from "@tauri-apps/plugin-dialog";
 
 /**
  * Popups are drawn outside their card. Dockview transforms and clips the card's layer, where a popup
@@ -35,6 +33,7 @@ type Options = {
   content: string;
   cursor?: number;
   onSave: () => void;
+  onFormat: () => void;
   onChange: () => void;
   onBlur: () => void;
   onCursor: (line: number, column: number, offset: number) => void;
@@ -83,24 +82,10 @@ export function createEditor(parent: HTMLElement, options: Options) {
   const quotes = new Compartment();
   const preferredQuotes = () => (isTypeScript(options.path) && setting("editor.autoBackticks") ? backticks : []);
 
-  /** Reformats the file with the project's Prettier, which skips what .prettierignore leaves out. */
-  const reformat = (view: EditorView) => {
-    const before = view.state.doc.toString();
-    prettierFormat(options.root, options.path, before)
-      .then((after) => {
-        // Typing since then wins over an old result.
-        if (view.state.doc.toString() !== before || after === before) return;
-        const change = difference(view, after);
-        view.dispatch({ changes: change, userEvent: "input.format" });
-      })
-      .catch((e) => message(String(e), { kind: "error", title: "Prettier" }));
-    return true;
-  };
-
   const selection = { anchor: Math.min(options.cursor ?? 0, options.content.replace(/\r\n/g, "\n").length) };
   const config = {
       extensions: [
-        keymap.of([{ key: "Mod-s", run: () => (options.onSave(), true) }, { key: "Mod-Alt-l", run: reformat, preventDefault: true }, ...webstormKeymap, indentWithTab]),
+        keymap.of([{ key: "Mod-s", run: () => (options.onSave(), true) }, { key: "Mod-Alt-l", run: () => (options.onFormat(), true), preventDefault: true }, { key: "Ctrl-Alt-l", run: () => (options.onFormat(), true), preventDefault: true }, ...webstormKeymap, indentWithTab]),
         // Before basicSetup, so it sees `{` ahead of the bracket closer.
         quotes.of(preferredQuotes()),
         blockComments(options.path),

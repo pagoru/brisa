@@ -18,6 +18,7 @@ import { GitCard } from "./git/GitCard";
 import { HistoryCard } from "./git/HistoryCard";
 import { Glow, useProjectGlow } from "./glow";
 import { icons } from "./icons";
+import { applyMinimized, isMinimized, toggleMinimize } from "./minimize";
 import { PanelTab } from "./PanelTab";
 import { renamedLayout, type Renamed } from "./rename";
 import { TasksCard } from "./cards/TasksCard";
@@ -54,13 +55,31 @@ const components = {
 const theme: DockviewTheme = { name: "islands", className: "dockview-theme-islands", colorScheme: "dark", gap: GAP };
 
 /** Buttons at the end of a card's tab bar. */
-function CardActions({ activePanel }: IDockviewHeaderActionsProps) {
+function CardActions({ activePanel, group }: IDockviewHeaderActionsProps) {
   const { select } = useContext(OpenFile);
-  if (activePanel?.id !== "files") return null;
-  return (
-    <button className="card-action" title="Select Opened File (⌥F1)" aria-label="Select Opened File" onClick={select}>
-      {icons.target}
+  const [, update] = useState(0);
+  const minimized = isMinimized(group);
+  const minimize = (
+    <button
+      className="card-action"
+      title={minimized ? "Restore (⇧⌘M)" : "Minimize (⇧⌘M)"}
+      aria-label={minimized ? "Restore card" : "Minimize card"}
+      onClick={() => {
+        toggleMinimize(group);
+        update((n) => n + 1);
+      }}
+    >
+      {minimized ? icons.maximize : icons.minimize}
     </button>
+  );
+  if (activePanel?.id !== "files") return minimize;
+  return (
+    <>
+      <button className="card-action" title="Select Opened File (⌥F1)" aria-label="Select Opened File" onClick={select}>
+        {icons.target}
+      </button>
+      {minimize}
+    </>
   );
 }
 
@@ -192,6 +211,7 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
       latestViews.current = { own: state.views ?? [], current: state.view ?? "", states: state.viewStates ?? {} };
       setViews(latestViews.current);
       closeTaskTerminals(event.api);
+      applyMinimized(event.api);
     } catch {
       event.api.clear();
       defaultLayout(event.api);
@@ -204,6 +224,7 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
       return panels.find(isEditor)?.id ?? "";
     };
     setFile(shown());
+    event.api.onDidLayoutFromJSON(() => applyMinimized(event.api));
     event.api.onDidLayoutChange(project.persist);
     event.api.onDidActivePanelChange(({ panel }) => isEditor(panel) && setFile(panel!.id));
     event.api.onDidRemovePanel((panel) => setFile((current) => (current === panel.id ? shown() : current)));
@@ -241,6 +262,7 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
       if (e.metaKey && e.shiftKey && e.code === "KeyF") findText();
       else if (e.metaKey && e.shiftKey && e.code === "KeyO") searchEverywhere("files");
       else if (e.metaKey && e.shiftKey && e.code === "KeyA") searchEverywhere("actions");
+      else if (e.metaKey && e.shiftKey && e.code === "KeyM") toggleMinimize(panel?.group);
       else if (e.metaKey && e.code === "KeyW") {
         if (panel) closeTabs(panel, e.altKey ? "others" : e.shiftKey ? "all" : "this");
       }

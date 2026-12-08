@@ -9,10 +9,9 @@ Every change is a minimal edit: comments, unknown keys and the file's indentatio
 
 ## Formatting
 
-Cmd+Option+L formats the open file with the project's pinned Prettier (pin it first). It runs `prettier --stdin-filepath` in the project folder, so Prettier decides what applies:
+Format on save and Cmd+Option+L use the project's pinned Prettier (see [settings.md](settings.md)). It runs `prettier --stdin-filepath` in the project folder, so Prettier decides what applies:
 
-- `.prettierrc*`, `prettier.config.*` and `.editorconfig` win over the `prettier` object, which only fills in what they leave unset.
+- `.prettierrc*`, `prettier.config.*` and `.editorconfig` win over the `prettier` object, which only fills in what they leave unset (`--config-precedence prefer-file`).
 - `.prettierignore` and `.gitignore` are respected: an ignored file comes back unchanged.
-- A file type Prettier cannot parse shows its message.
 
-Code: `app/core/src/prettier.rs`, `app/client/settings/ProjectPanel.tsx`.
+Code: `app/core/src/format.rs`, `app/client/settings/ProjectPanel.tsx`.

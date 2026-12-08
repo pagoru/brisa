@@ -67,6 +67,9 @@ export const settings = {
   "editor.autoBackticks": toggle("Automatic backticks", true,
     "Typing ${ inside quotes in TypeScript or JavaScript turns them into backticks."),
 
+  "editor.formatOnSave": toggle("Format on save", true,
+    "⌘S formats the file with the Prettier pinned in brisa.json, when it is pinned. ⌥⌘L formats at any time."),
+
   "files.showIgnored": toggle("Show ignored files", false,
     "Also list what .gitignore files leave out, dimmed, in the Project card."),
   "files.selectOpened": toggle("Always select opened file", true,

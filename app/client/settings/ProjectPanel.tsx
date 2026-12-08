@@ -99,7 +99,7 @@ export function ProjectPanel() {
       <p className="note">
         These apply only where no <code>.prettierrc</code> or other Prettier config file sets the option.{" "}
         <code>.prettierignore</code>, <code>.gitignore</code> and <code>.editorconfig</code> are always respected: ignored
-        files are never formatted. Format a file with ⌥⌘L.
+        files are never formatted.
       </p>
     </>
   );
