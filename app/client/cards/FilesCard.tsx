@@ -8,6 +8,7 @@ import { baseName, shortPath, showHistory, useProject } from "../project";
 import { renameExpanded, renameStored, renameTabs, type Renamed } from "../rename";
 import { setting, useSettings } from "../settings/store";
 import { flushEditors } from "../temp";
+import { isWorkflow, runWorkflow } from "../workflows";
 
 /** Folders that hold installed or generated files, shown apart when git ignores them. */
 const GENERATED = ["node_modules", "dist", "build", "out", "target", "coverage", "vendor", ".next", ".cache"];
@@ -83,7 +84,9 @@ export function FilesCard({ containerApi }: IDockviewPanelProps) {
     const history = { label: "Show History", run: () => showHistory(containerApi, entry.path) };
     const trash = { label: "Move to Trash…", run: () => void remove(entry) };
     const change = [{ label: "Rename…  ⇧F6", run: () => setRenaming(entry.path) }, trash];
-    setMenu({ x, y, items: entry.dir ? change : [history, "separator", ...change] });
+    const run = { label: "Run Workflow", run: () => void runWorkflow(containerApi, root, entry.path) };
+    const first = isWorkflow(root, entry.path) ? [run, "separator" as const] : [];
+    setMenu({ x, y, items: entry.dir ? change : [...first, history, "separator", ...change] });
   };
 
   return (

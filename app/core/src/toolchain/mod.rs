@@ -65,7 +65,7 @@ pub struct Pin {
 }
 
 /// Where downloads are kept: `~/.cache/brisa/toolchains`.
-fn cache() -> PathBuf {
+pub fn cache() -> PathBuf {
     let base = if cfg!(windows) {
         std::env::var_os("LOCALAPPDATA").map(|dir| PathBuf::from(dir).join("BrisaCommand"))
     } else {

@@ -13,6 +13,7 @@ Start here. Every doc in the project lives under `/docs` and is linked from an i
 | [symbols.md](symbols.md) | Go to definition, find usages, rename |
 | [markdown.md](markdown.md) | Markdown files: editor, split and preview |
 | [search.md](search.md) | Search everywhere, find in file and project |
+| [workflows.md](workflows.md) | Run a GitHub workflow on this computer |
 | [toolchain.md](toolchain.md) | Pinned Deno, Node, TypeScript and Prettier versions |
 | [preview.md](preview.md) | Web Preview card: design, devtools, dev server detection |
 | [views.md](views.md) | Saved card layouts, for one project or all |

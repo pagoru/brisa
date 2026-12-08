@@ -357,6 +357,23 @@ button.primary {
   margin-right: 6px;
 }
 
+/* How a workflow run ended. */
+.dv-default-tab[data-workflow]::before {
+  content: "✓";
+  margin-right: 6px;
+  align-self: center;
+  color: var(--ansi-green);
+}
+
+.dv-default-tab[data-workflow="fail"]::before {
+  content: "✗";
+  color: var(--ansi-red);
+}
+
+.dv-default-tab[data-workflow="skipped"]::before {
+  color: var(--ansi-yellow);
+}
+
 .project[inert] .spinner,
 .project[inert] .dv-default-tab[data-running]::before {
   animation-play-state: paused;

@@ -278,7 +278,7 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
             components={components}
             defaultTabComponent={PanelTab}
             onReady={onReady}
-            getTabContextMenuItems={tabMenu}
+            getTabContextMenuItems={tabMenu(root)}
             watermarkComponent={() => <div className="center">Use + in the title bar to add a card</div>}
             defaultRenderer="always"
             disableFloatingGroups
