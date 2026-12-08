@@ -1,7 +1,13 @@
-import { assert, assertEquals } from "jsr:@std/assert@1";
 import ts from "typescript";
 import { isDeclaration, renamePlan, usages } from "../../core/types/usages.ts";
 import { applyEdits } from "./rename.ts";
+
+function assert(ok: boolean, message = "assertion failed"): asserts ok {
+  if (!ok) throw new Error(message);
+}
+
+const assertEquals = (found: unknown, expected: unknown) =>
+  assert(JSON.stringify(found) === JSON.stringify(expected), `${JSON.stringify(found)} != ${JSON.stringify(expected)}`);
 
 const files: Record<string, string> = {
   "/p/math.ts": `export function area(side: number) {\n  return side * side;\n}\nexport const unused = 1;\n`,
