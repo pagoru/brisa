@@ -15,6 +15,7 @@
     "npm:@lezer/yaml@1": "1.0.4",
     "npm:@tauri-apps/api@2.12": "2.12.5",
     "npm:@tauri-apps/cli@2": "2.13.0",
+    "npm:@tauri-apps/plugin-clipboard-manager@2.5": "2.5.0",
     "npm:@tauri-apps/plugin-dialog@2.8": "2.8.4",
     "npm:@types/react-dom@19": "19.3.0_@types+react@19.3.3",
     "npm:@types/react@19": "19.3.3",
@@ -638,6 +639,12 @@
       ],
       "bin": true
     },
+    "@tauri-apps/plugin-clipboard-manager@2.5.0": {
+      "integrity": "sha512-dibUy1nKURYDXRMvjNk4deAbTZ5jPQ8wCE4nolt5xniryWgXQ4sK2GkFXoXlHbRdPzfZptZj95BRLfalA7m/2Q==",
+      "dependencies": [
+        "@tauri-apps/api"
+      ]
+    },
     "@tauri-apps/plugin-dialog@2.8.4": {
       "integrity": "sha512-+6ZOiXenOaxXwb8qCbBPdT2jX2cFPaVVHGIskrpmJLpmWj+qKRTD6X/z9x7hTdSQn7NedcoXCkWGej4a7dC4lw==",
       "dependencies": [
@@ -946,6 +953,7 @@
         "npm:@lezer/yaml@1",
         "npm:@tauri-apps/api@2.12",
         "npm:@tauri-apps/cli@2",
+        "npm:@tauri-apps/plugin-clipboard-manager@2.5",
         "npm:@tauri-apps/plugin-dialog@2.8",
         "npm:@types/react-dom@19",
         "npm:@types/react@19",

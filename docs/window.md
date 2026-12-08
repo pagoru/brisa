@@ -33,6 +33,10 @@ Closing a terminal, a project or the window stops what its terminals are running
 
 When a project reopens, plain terminals start as new shells. Terminals of tasks are not restored.
 
+## Terminal menu
+
+Right-click a terminal for Copy (needs selected text), Paste, Select All and Clear. Copy takes plain text. Paste is bracketed when the program asks for it, so a shell waits for Enter. In a program that uses the mouse, the right button goes to it: hold Shift for the menu. On Linux this is untested.
+
 ## Editor zoom
 
 ⌘ + scroll or a trackpad pinch over an editor, or ⌘+ and ⌘-, change the editor text size (8 to 32 px). Zoom steps from the `editor.fontSize` [setting](settings.md), 13 by default, and ⌘0 returns to it. It is remembered for all projects. The rest of the window does not zoom.
