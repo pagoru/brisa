@@ -39,40 +39,64 @@ fn command(dir: &Path, path: &str) -> Result<String, String> {
 mod tests {
     use super::*;
     use std::{
+        io::Write,
         os::unix::fs::PermissionsExt,
-        process::Command,
+        process::{Command, Stdio},
         sync::atomic::{AtomicUsize, Ordering},
     };
 
-    /// Runs the typed line with stand-ins for `act` and `docker` as the only commands.
-    fn run(tools: &[(&str, &str)]) -> String {
+    /// Runs the typed line with stand-ins as the only commands, answering its question with `input`.
+    fn run_on(os: &str, input: &str, tools: &[(&str, &str)]) -> String {
         static RUNS: AtomicUsize = AtomicUsize::new(0);
         let run = RUNS.fetch_add(1, Ordering::Relaxed);
         let dir = std::env::temp_dir().join(format!("brisa-workflow-{}-{run}", std::process::id()));
         let bin = dir.join("it's bin");
         fs::create_dir_all(&bin).unwrap();
-        for (name, body) in tools {
+        let uname = format!("echo {os}");
+        for (name, body) in tools.iter().chain(&[("uname", uname.as_str())]) {
             let file = bin.join(name);
             fs::write(&file, format!("#!/bin/sh\n{body}\n")).unwrap();
             fs::set_permissions(&file, fs::Permissions::from_mode(0o755)).unwrap();
         }
         let line = command(&bin, ".github/workflows/o'clock.yml").unwrap();
-        let out = Command::new("/bin/sh")
+        let mut child = Command::new("/bin/sh")
             .args(["-c", &line.replacen("sh ", "/bin/sh ", 1)])
             .env("PATH", &bin)
-            .output()
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .spawn()
             .unwrap();
+        // The script may end without reading, which closes the pipe first.
+        let _ = child.stdin.take().unwrap().write_all(input.as_bytes());
+        let out = child.wait_with_output().unwrap();
         fs::remove_dir_all(dir).unwrap();
         String::from_utf8(out.stdout).unwrap()
     }
 
+    fn run(tools: &[(&str, &str)]) -> String {
+        run_on("Linux", "", tools)
+    }
+
     #[test]
     fn says_what_is_missing() {
-        assert!(run(&[]).contains("act is not installed"));
+        let missing = run(&[]);
+        assert!(missing.contains("sudo bash -s -- -b /usr/local/bin"));
+        assert!(missing.contains("Nothing was installed"));
         assert!(run(&[("act", "exit 0")]).contains("Docker is not installed"));
         let stopped = run(&[("act", "exit 0"), ("docker", "exit 1")]);
-        assert!(stopped.contains("Docker is not running"));
+        assert!(stopped.contains("systemctl enable --now docker"));
         assert!(stopped.ends_with("\x1b]7770;fail\x07"));
+        let denied = "echo 'permission denied on the socket' >&2; exit 1";
+        assert!(run(&[("act", "exit 0"), ("docker", denied)]).contains("usermod -aG docker"));
+    }
+
+    #[test]
+    fn installs_act_only_after_a_yes() {
+        let brew = ("brew", "echo \"ran brew $*\"");
+        assert!(!run_on("Darwin", "\n", &[brew]).contains("ran brew"));
+        let agreed = run_on("Darwin", "y\n", &[brew]);
+        assert!(agreed.contains("ran brew install act"));
+        assert!(agreed.contains("act is still not installed"));
     }
 
     #[test]
