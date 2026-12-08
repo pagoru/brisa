@@ -3,13 +3,14 @@
  * These show at once; what needs types arrives later from `core/types/colors.ts`.
  */
 import type { syntaxTree } from "@codemirror/language";
+import { parseRegex, type Kind as RegexKind } from "./regex";
 
 type Tree = ReturnType<typeof syntaxTree>;
 
 export type Token = {
   from: number;
   to: number;
-  kind: "keyword" | "function" | "typeParameter" | "meta" | "doc" | "docTag" | "url";
+  kind: "keyword" | "function" | "typeParameter" | "meta" | "doc" | "docTag" | "url" | `regex-${RegexKind}`;
 };
 
 const PRIMITIVES = new Set(
@@ -38,6 +39,10 @@ export function jsTokens(tree: Tree, slice: (from: number, to: number) => string
         tokens.push({ from, to, kind: "doc" });
         for (const tag of text.matchAll(/(?<=[\s*{])@\w+/g)) {
           tokens.push({ from: from + tag.index, to: from + tag.index + tag[0].length, kind: "docTag" });
+        }
+      } else if (name === "RegExp") {
+        for (const part of parseRegex(slice(from, to)).tokens) {
+          tokens.push({ from: from + part.from, to: from + part.to, kind: `regex-${part.kind}` });
         }
       } else if (name === "TypeName") {
         const text = slice(from, to);
