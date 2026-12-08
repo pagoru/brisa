@@ -70,8 +70,8 @@ export const settings = {
   "editor.formatOnSave": toggle("Format on save", true,
     "⌘S formats the file with the Prettier pinned in brisa.json, when it is pinned. ⌥⌘L formats at any time."),
 
-  "files.showIgnored": toggle("Show ignored files", false,
-    "Also list what .gitignore files leave out, dimmed, in the Project card."),
+  "files.showIgnored": toggle("Show ignored files", true,
+    "List what git ignores, dimmed, in the Project card. The card's eye button overrides this for one project."),
   "files.selectOpened": toggle("Always select opened file", true,
     "Show the file of the editor in front in the Project card, opening its folders."),
   "files.autoSave": choice("Auto save", "afterDelay",

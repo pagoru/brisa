@@ -775,6 +775,11 @@ button.primary {
   background: color-mix(in srgb, var(--accent) 18%, transparent);
 }
 
+/* The buttons sit side by side; dockview's wrapper would stack them. */
+.dv-right-actions-container .dv-react-part {
+  display: flex;
+}
+
 .card-action {
   display: flex;
   align-self: center;

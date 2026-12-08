@@ -4,7 +4,7 @@ import { useContext, useEffect, useRef, useState } from "react";
 import { gitStatus, readDir, renamePath, trashPath, type Entry, type GitStatus } from "../backend";
 import { ContextMenu, type MenuAt } from "../git/popups";
 import { chevron, fileIcon, folderIcon } from "../icons";
-import { baseName, OpenFile, shortPath, showHistory, showSettings, useProject } from "../project";
+import { baseName, IgnoredFiles, OpenFile, shortPath, showHistory, showSettings, useProject } from "../project";
 import { renameExpanded, renameStored, renameTabs, type Renamed } from "../rename";
 import { foldersTo } from "../reveal";
 import { setting, useSettings } from "../settings/store";
@@ -192,7 +192,7 @@ function Folder(props: Props) {
     readDir(props.path).then(setEntries, () => setEntries([]));
   }, [props.path, props.version]);
 
-  const all = useSettings().values["files.showIgnored"];
+  const all = useContext(IgnoredFiles).shown;
   // An ignored file that was asked for is listed, with the folders to it.
   const wanted = (path: string) => props.target.path === path || props.target.path.startsWith(`${path}/`);
   const shown = all ? entries : entries.filter((entry) => props.status[entry.path] !== "ignored" || wanted(entry.path));

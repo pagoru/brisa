@@ -112,6 +112,8 @@ export const icons = {
   expand: glyph("M3 6V3h3M13 6V3h-3M3 10v3h3M13 10v3h-3"),
   shrink: glyph("M6 3v3H3M10 3v3h3M6 13v-3H3M10 13v-3h3"),
   close: glyph("M4 4l8 8M12 4l-8 8"),
+  eye: glyph("M1.8 8S4 4 8 4s6.2 4 6.2 4S12 12 8 12 1.8 8 1.8 8ZM8 6.3a1.7 1.7 0 1 0 0 3.4 1.7 1.7 0 0 0 0-3.4Z"),
+  eyeOff: glyph("M1.8 8S4 4 8 4s6.2 4 6.2 4S12 12 8 12 1.8 8 1.8 8ZM8 6.3a1.7 1.7 0 1 0 0 3.4 1.7 1.7 0 0 0 0-3.4ZM3 13 13 3"),
 };
 
 /** The themes of a Web Preview. */
@@ -133,7 +135,7 @@ export const viewIcons: Record<string, ReactNode> = {
   run: icons.run,
   files: glyph("M2.5 4.5h4l1.5 1.5h5.5v6.5h-11z"),
   search: icons.search,
-  eye: glyph("M1.8 8S4 4 8 4s6.2 4 6.2 4S12 12 8 12 1.8 8 1.8 8ZM8 6.3a1.7 1.7 0 1 0 0 3.4 1.7 1.7 0 0 0 0-3.4Z"),
+  eye: icons.eye,
   star: glyph("M8 2.5 9.7 6l3.8.5-2.8 2.7.7 3.8L8 11.2 4.6 13l.7-3.8L2.5 6.5 6.3 6z"),
   add: glyph("M2.5 3h11v5M2.5 3v10H8M6.5 3v10M11.5 10v5M9 12.5h5"),
 };

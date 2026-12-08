@@ -54,7 +54,7 @@ An unknown name or a wrong value is ignored and reported with its line, in the c
 | `editor.autoBackticks` | `true` |
 | `editor.colorHighlight` | `true` |
 | `editor.colorPicker` | `true` |
-| `files.showIgnored` | `false` |
+| `files.showIgnored` | [`true`](files.md#ignored-files) |
 | `files.selectOpened` | [`true`](files.md) |
 | `editor.formatOnSave` | `true`: ⌘S formats with the pinned Prettier. ⌥⌘L (Ctrl+Alt+L) formats on demand. Errors show in the card |
 | `files.autoSave` | `afterDelay` (and on focus loss), `onFocusChange`, `off` |

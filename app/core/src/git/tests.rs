@@ -575,3 +575,19 @@ fn renames_in_git_what_git_tracks() {
     let found = log::file_log(&path("Lib/b.txt"), 10).unwrap();
     assert_eq!(found[0].subject, "first");
 }
+
+#[test]
+fn reports_an_ignored_folder_as_one_entry() {
+    let repo = Repo::new();
+    repo.write(".gitignore", "node_modules/\n.env\n");
+    repo.write("node_modules/a/index.js", "");
+    repo.write(".env", "");
+    let found = tauri::async_runtime::block_on(super::git_status(repo.root().into()));
+    let mut ignored: Vec<_> = found
+        .iter()
+        .filter(|(_, status)| **status == "ignored")
+        .map(|(path, _)| path.strip_prefix(repo.root()).unwrap())
+        .collect();
+    ignored.sort();
+    assert_eq!(ignored, ["/.env", "/node_modules"]);
+}
