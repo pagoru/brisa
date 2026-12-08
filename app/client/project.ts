@@ -173,6 +173,20 @@ export function showPreview(api: DockviewApi, url?: string) {
   });
 }
 
+/** Chrome's developer tools for a preview page, in a card under the preview. Shown again closes it. */
+export function toggleDevtools(api: DockviewApi, url: string) {
+  const open = api.getPanel("devtools");
+  if (open) return open.api.close();
+  const preview = api.getPanel("preview");
+  api.addPanel({
+    id: "devtools",
+    component: "devtools",
+    title: "Devtools",
+    params: { url },
+    position: preview ? { referencePanel: preview, direction: "below" } : { direction: "right" },
+  });
+}
+
 /** `inactive` keeps the keyboard where it is, as when a request is run from its file. */
 export function showHttp(api: DockviewApi, inactive = false) {
   const open = api.getPanel("http");
