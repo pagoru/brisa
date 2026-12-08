@@ -335,16 +335,31 @@ button.primary {
   position: relative;
 }
 
-/* A project is running something. Stepped, so that a long running server costs little. */
-.spinner {
+/* Something is running: beside the project name, and on its terminal's tab.
+   Only the transform moves, so the compositor turns it without repainting.
+   An even size, so that it turns around a whole pixel. */
+.spinner,
+.dv-default-tab[data-running]::before {
+  content: "";
   flex: none;
-  width: 11px;
-  height: 11px;
+  width: 12px;
+  height: 12px;
   box-sizing: border-box;
   border: 2px solid currentColor;
   border-top-color: transparent;
   border-radius: 50%;
-  animation: spin 1s steps(10) infinite;
+  animation: spin 1s linear infinite;
+  will-change: transform;
+}
+
+.dv-default-tab[data-running]::before {
+  align-self: center;
+  margin-right: 6px;
+}
+
+.project[inert] .spinner,
+.project[inert] .dv-default-tab[data-running]::before {
+  animation-play-state: paused;
 }
 
 @keyframes spin {
@@ -352,7 +367,8 @@ button.primary {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .spinner {
+  .spinner,
+  .dv-default-tab[data-running]::before {
     animation: none;
   }
 }
@@ -360,7 +376,7 @@ button.primary {
 .job-slot {
   display: flex;
   flex: none;
-  width: 11px;
+  width: 12px;
 }
 
 /* Another open project is running something. */
