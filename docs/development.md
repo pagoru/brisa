@@ -12,11 +12,11 @@ Installing: [install.md](install.md).
 deno install && deno task tauri dev
 ```
 
-The first Rust build is slow. UI changes reload live, Rust ones restart.
+The first Rust build is slow. UI changes reload live.
 
 - Type check and build the UI: `deno task build`
 - Tests: `deno task test`, and `cargo test` in `app/core`
-- Build the app bundle: `deno task tauri build`
+- App bundle: `deno task tauri build`
 
 ## Code layout
 
@@ -25,6 +25,7 @@ The first Rust build is slow. UI changes reload live, Rust ones restart.
 | `app/core/src/files.rs` | Folder listing, read/write, file watcher, workspace state |
 | `app/core/src/git/`, `app/client/git/` | Git: tree colors, title bar branches and the [Git card](git.md) |
 | `app/core/src/sync.rs`, `app/client/sync/` | [Settings sync](sync/README.md): git transport and merge |
+| `app/*/archive*` | [Archives](archives.md) |
 | `app/core/src/stats.rs`, `app/client/stats/` | [Statistics card](statistics.md) |
 | `app/core/src/tasks.rs` | Finds `package.json` and `deno.json` files |
 | `app/core/src/toolchain/`, `app/client/toolchain.ts` | [Pinned versions](toolchain.md) |
@@ -58,7 +59,7 @@ The first Rust build is slow. UI changes reload live, Rust ones restart.
 - Terminals and tasks use the [pinned versions](toolchain.md).
 - A single click in the file tree opens a preview tab (italic) the next click replaces; double-click, click inside or edit to keep it. `editor.previewTabs` turns this off.
 - Right-click a tab to close it, the others, all, or the tabs on one side. In the tree it offers Move to Trash.
-- Hover and other editor features: [editor.md](editor.md).
+- Editor features: [editor.md](editor.md).
 - Typing `${` inside `"..."` or `'...'` in TypeScript or JavaScript turns the quotes into backticks. Cmd+Z undoes.
 
 ## Known gaps

@@ -43,6 +43,7 @@ const markup = svg("green", <path {...line} d="M5.5 4 1.5 8l4 4M10.5 4l4 4-4 4" 
 const markdown = svg("blue", text("M↓", 9, 11.5));
 const ignore = svg("gray", <path {...line} d="M8 2a6 6 0 1 0 0 12A6 6 0 0 0 8 2ZM3.8 12.2l8.4-8.4" />);
 const image = svg("gray", <path {...line} d="M2 3h12v10H2zM3 12l3.5-4 3 3 2-2 2 2.5" />);
+const archive = svg("orange", <path {...line} d="M3 2h10v12H3zM8 2v1.5M8 5v1.5M8 8v1.5M7 11h2v1.5H7z" />);
 const shell = svg("green", <path {...line} d="M3 4l4 4-4 4M8.5 12H13" />);
 const plain = svg("gray", <path {...line} d="M2.5 3.5h11M2.5 6.5h8M2.5 9.5h11M2.5 12.5h8" />);
 
@@ -58,6 +59,7 @@ const byName: [RegExp, ReactNode][] = [
   [/\.(md|mdx)$/, markdown],
   [/\.(png|jpe?g|gif|webp|svg|ico|icns)$/, image],
   [/\.(sh|zsh|bash)$/, shell],
+  [/\.(zip|jar|war|ear|apk|aar|ipa|whl|vsix|xpi|nupkg|crate|tar|tgz|tar\.gz)$/, archive],
   [/\.rs$/, badge("orange", "RS")],
   [/\.(toml|ya?ml)$/, svg("purple", text("⚙", 13, 12.5))],
 ];

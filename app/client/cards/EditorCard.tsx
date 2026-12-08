@@ -1,6 +1,8 @@
 import { ask } from "@tauri-apps/plugin-dialog";
 import type { IDockviewPanelProps } from "dockview-react";
 import { useEffect, useRef, useState } from "react";
+import { ArchiveView } from "../archive/ArchiveView";
+import { isArchive } from "../archive/tree";
 import { readBytes, readFile, writeFile } from "../backend";
 import { createEditor } from "../editor/setup";
 import { closeTypes } from "../editor/typescript";
@@ -18,7 +20,9 @@ export function EditorCard(props: IDockviewPanelProps<Params>) {
   const { persist } = useProject();
   const type = imageType(props.params.path);
   // SVG is edited as text; other image types are shown.
-  const view = type && type !== "image/svg+xml"
+  const view = isArchive(props.params.path)
+    ? <ArchiveView path={props.params.path} />
+    : type && type !== "image/svg+xml"
     ? <ImageView path={props.params.path} type={type} />
     : <TextEditor {...props} />;
   // Clicking into a preview keeps it.

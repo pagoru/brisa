@@ -1,5 +1,4 @@
-import { LanguageDescription, indentUnit } from "@codemirror/language";
-import { languages } from "@codemirror/language-data";
+import { indentUnit } from "@codemirror/language";
 import { Compartment, EditorState, Transaction } from "@codemirror/state";
 import { EditorView, keymap, tooltips } from "@codemirror/view";
 import { indentWithTab } from "@codemirror/commands";
@@ -7,6 +6,7 @@ import { basicSetup } from "codemirror";
 import { backticks } from "./backticks";
 import { colorHighlight } from "./colors";
 import { findInFile } from "./find";
+import { languageFor } from "./language";
 import { jsColors } from "./jsColors";
 import { webstormKeymap } from "./keymap";
 import { localLinks } from "./links";
@@ -100,17 +100,7 @@ export function createEditor(parent: HTMLElement, options: Options) {
     view.requestMeasure();
   });
 
-  // Grammars load on demand, so they cost nothing at startup.
-  const name = options.path.split("/").pop()!;
-  const grammar =
-    LanguageDescription.matchFilename(languages, name.replace(/\.jsonc$/, ".json").replace(/\.svg$/, ".xml"));
-  // Markdown also gets the grammar of each fenced block.
-  const load = grammar?.name === "Markdown"
-    ? import("@codemirror/lang-markdown").then(({ markdown, markdownLanguage }) =>
-      markdown({ base: markdownLanguage, codeLanguages: languages })
-    )
-    : grammar?.load();
-  load?.then((support) => view.dispatch({ effects: language.reconfigure(support) }));
+  languageFor(options.path.split("/").pop()!)?.then((support) => view.dispatch({ effects: language.reconfigure(support) }));
 
   return {
     text: () => view.state.sliceDoc(),
