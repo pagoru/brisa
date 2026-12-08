@@ -17,6 +17,7 @@ export type UpdateStatus = {
   can_update: boolean;
   running: boolean;
   failed: boolean;
+  reason: string;
   log: string;
 };
 export type Latest = {
@@ -28,7 +29,7 @@ export type Latest = {
 };
 export const updateStatus = () => invoke<UpdateStatus>("update_status");
 export const updateCheck = (channel: string) => invoke<Latest>("update_check", { channel });
-export const updateStart = () => invoke<void>("update_start");
+export const updateStart = (channel: string) => invoke<void>("update_start", { channel });
 export const updateRestart = () => invoke<void>("update_restart");
 export const initialProject = () => invoke<string | null>("initial_project");
 export const readDir = (path: string) => invoke<Entry[]>("read_dir", { path });

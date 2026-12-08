@@ -1,4 +1,5 @@
-//! What is installed, what is newest, and updating through the `brisa` command (app/brisa.sh).
+//! What is installed, what is newest, and updating with the script of the `brisa` command
+//! (app/brisa.sh), which the app carries with it.
 
 use crate::git::run::{blocking, change, git, read};
 use std::{
@@ -11,7 +12,7 @@ use std::{
     },
     time::{Duration, SystemTime},
 };
-use tauri::{AppHandle, State};
+use tauri::{AppHandle, Manager, State, path::BaseDirectory};
 
 pub struct Updater {
     /// When the running app was installed.
@@ -49,10 +50,34 @@ fn state_folder() -> Option<PathBuf> {
     Some(home()?.join(".cache/brisa"))
 }
 
-/// The `brisa` command, where it can update on request (not on Windows).
-fn launcher() -> Option<PathBuf> {
-    let path = home()?.join(".local/bin/brisa");
+/// The update script inside the app. Windows has none.
+fn script(app: &AppHandle) -> Option<PathBuf> {
+    let path = app
+        .path()
+        .resolve("brisa.sh", BaseDirectory::Resource)
+        .ok()?;
     (!cfg!(windows) && path.is_file()).then_some(path)
+}
+
+/// The `Brisa.app` this process runs from (macOS), which an update replaces.
+fn bundle(exe: &Path) -> Option<&Path> {
+    let app = exe.ancestors().nth(3)?;
+    (cfg!(target_os = "macos") && app.extension()? == "app").then_some(app)
+}
+
+/// The repository updates come from. An app copied out of a `.dmg` learns it from its build.
+fn origin(state: &Path) -> Option<String> {
+    let file = state.join("origin");
+    if let Ok(saved) = fs::read_to_string(&file) {
+        return Some(saved.trim().to_owned());
+    }
+    let built = env!("BRISA_ORIGIN");
+    if built.is_empty() {
+        return None;
+    }
+    fs::create_dir_all(state).ok()?;
+    fs::write(file, format!("{built}\n")).ok()?;
+    Some(built.to_owned())
 }
 
 /// True when the app was reinstalled while running: a restart applies it.
@@ -73,6 +98,8 @@ pub struct Status {
     running: bool,
     /// The last attempt did not install.
     failed: bool,
+    /// Why, when the update script knows.
+    reason: String,
     log: String,
 }
 
@@ -97,11 +124,21 @@ pub async fn update_status(app: AppHandle, updater: State<'_, Updater>) -> Resul
             .started
             .and_then(|at| at.duration_since(SystemTime::UNIX_EPOCH).ok())
             .map(|d| d.as_secs()),
-        can_update: launcher().is_some(),
+        can_update: script(&app).is_some(),
         running: locked || updater.running.load(Ordering::Relaxed),
-        failed: log.trim_end().ends_with("update failed"),
+        failed: failed(&log),
+        reason: reason(&log),
         log,
     })
+}
+
+fn failed(log: &str) -> bool {
+    log.trim_end().ends_with("update failed")
+}
+
+fn reason(log: &str) -> String {
+    let line = log.lines().rev().find_map(|l| l.strip_prefix("brisa: "));
+    line.filter(|_| failed(log)).unwrap_or_default().to_owned()
 }
 
 #[derive(serde::Serialize, Debug)]
@@ -180,20 +217,15 @@ fn latest(repo: &str, channel: &str, installed: &str) -> Result<Latest, String> 
 
 /// Fetches the history of the repository the app was installed from, without its files.
 fn check(state: &Path, channel: &str) -> Result<Latest, String> {
-    let origin = fs::read_to_string(state.join("origin"))
-        .map_err(|_| "Brisa was not installed with its install script, so it cannot check.")?;
+    let origin = origin(state).ok_or("This build does not know where updates come from.")?;
+    let unreadable = |e: String| {
+        format!("Cannot read {origin}. For a private repository, run: gh auth login\n{e}")
+    };
     let repo = state.join("changelog.git");
     let (state, repo) = (state.to_string_lossy(), repo.to_string_lossy());
     if git(&repo, &["rev-parse", "--git-dir"]).is_none() {
-        let args = [
-            "clone",
-            "-q",
-            "--bare",
-            "--filter=tree:0",
-            "--",
-            origin.trim(),
-        ];
-        change(&state, &[&args[..], &[&*repo]].concat(), None)?;
+        let args = ["clone", "-q", "--bare", "--filter=tree:0", "--", &origin];
+        change(&state, &[&args[..], &[&*repo]].concat(), None).map_err(unreadable)?;
     }
     change(
         &repo,
@@ -206,7 +238,8 @@ fn check(state: &Path, channel: &str) -> Result<Latest, String> {
             "+refs/tags/*:refs/tags/*",
         ],
         None,
-    )?;
+    )
+    .map_err(unreadable)?;
     latest(&repo, channel, env!("BRISA_COMMIT"))
 }
 
@@ -216,28 +249,57 @@ pub async fn update_check(channel: String) -> Result<Latest, String> {
     blocking(move || check(&state, &channel)).await
 }
 
-/// Runs the same update as `brisa` does in the background, even with automatic updates off.
-#[tauri::command]
-pub fn update_start(updater: State<Updater>) -> Result<(), String> {
-    let (launcher, home) = launcher()
-        .zip(home())
-        .ok_or("The brisa command is not installed")?;
-    if updater.running.swap(true, Ordering::Relaxed) {
-        return Ok(());
-    }
+/// The update script, set to replace this app.
+fn updating(app: &AppHandle) -> Option<Command> {
+    let (script, home) = script(app).zip(home())?;
+    origin(&state_folder()?)?;
     // Apps started from Finder have a short PATH, and a canary build needs these.
     let path = std::env::var_os("PATH").unwrap_or_default();
     let extra = [".deno/bin", ".cargo/bin", ".local/bin"].map(|dir| home.join(dir));
     let paths = std::env::split_paths(&path)
         .chain(extra)
         .chain(["/opt/homebrew/bin".into(), "/usr/local/bin".into()]);
-    let child = Command::new("sh")
-        .arg(launcher)
-        .arg("--force-update")
+    let mut command = Command::new("nice");
+    command
+        .args(["-n", "10", "sh"])
+        .arg(script)
         .env("PATH", std::env::join_paths(paths).unwrap_or(path.clone()))
+        .env("BRISA_COMMIT", env!("BRISA_COMMIT"))
         .stdin(Stdio::null())
         .stdout(Stdio::null())
-        .stderr(Stdio::null())
+        .stderr(Stdio::null());
+    if let Some(target) = std::env::current_exe().ok().as_deref().and_then(bundle) {
+        command.env("BRISA_APP", target);
+    }
+    Some(command)
+}
+
+/// An app opened without the `brisa` command (Finder, Dock) updates itself too. The script reads
+/// `update.auto` and `update.channel`.
+pub fn auto(app: &AppHandle) {
+    let installed = std::env::current_exe().is_ok_and(|exe| bundle(&exe).is_some());
+    if cfg!(debug_assertions) || !installed {
+        return;
+    }
+    if let Some(Ok(mut child)) = updating(app).map(|mut c| c.arg("--update-now").spawn()) {
+        std::thread::spawn(move || child.wait());
+    }
+}
+
+/// Updates now, even with automatic updates off.
+#[tauri::command]
+pub fn update_start(
+    app: AppHandle,
+    updater: State<Updater>,
+    channel: String,
+) -> Result<(), String> {
+    let mut command = updating(&app).ok_or("This build cannot update itself")?;
+    if updater.running.swap(true, Ordering::Relaxed) {
+        return Ok(());
+    }
+    let child = command
+        .arg("--force-update")
+        .env("BRISA_CHANNEL", channel)
         .spawn();
     let running = updater.running.clone();
     match child {
@@ -263,6 +325,21 @@ pub fn update_restart(app: AppHandle) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn says_why_the_last_update_failed() {
+        let log = "building\nbrisa: Needs Rust.\nTue: update failed\n";
+        assert_eq!(reason(log), "Needs Rust.");
+        assert_eq!(reason("brisa: old\nTue: updated\n"), "");
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn finds_the_app_to_replace() {
+        let exe = Path::new("/Applications/Brisa.app/Contents/MacOS/brisa");
+        assert_eq!(bundle(exe), Some(Path::new("/Applications/Brisa.app")));
+        assert_eq!(bundle(Path::new("/code/target/debug/brisa")), None);
+    }
 
     #[test]
     fn tells_what_the_installed_build_lacks() {

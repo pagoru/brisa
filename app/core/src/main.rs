@@ -64,6 +64,7 @@ fn main() {
         .manage(temp::Temp::default())
         .setup(|app| {
             temp::sweep(app.handle());
+            update::auto(app.handle());
             #[cfg(target_os = "macos")]
             menu(app.handle())?;
             Ok(())
