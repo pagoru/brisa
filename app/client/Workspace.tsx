@@ -18,7 +18,7 @@ import { GitCard } from "./git/GitCard";
 import { HistoryCard } from "./git/HistoryCard";
 import { Glow, useProjectGlow } from "./glow";
 import { icons } from "./icons";
-import { applyMinimized, isMinimized, toggleMinimize } from "./minimize";
+import { applyMinimized, isMinimized, toggleMaximize, toggleMinimize } from "./minimize";
 import { PanelTab } from "./PanelTab";
 import { renamedLayout, type Renamed } from "./rename";
 import { TasksCard } from "./cards/TasksCard";
@@ -55,10 +55,29 @@ const components = {
 const theme: DockviewTheme = { name: "islands", className: "dockview-theme-islands", colorScheme: "dark", gap: GAP };
 
 /** Buttons at the end of a card's tab bar. */
-function CardActions({ activePanel, group }: IDockviewHeaderActionsProps) {
+function CardActions({ activePanel, group, containerApi }: IDockviewHeaderActionsProps) {
   const { select } = useContext(OpenFile);
   const [, update] = useState(0);
+  // The icon follows however the card was maximized or restored.
+  useEffect(() => {
+    const on = containerApi.onDidMaximizedGroupChange(() => update((n) => n + 1));
+    return () => on.dispose();
+  }, [containerApi]);
   const minimized = isMinimized(group);
+  const maximized = group.api.isMaximized();
+  const maximize = (
+    <button
+      className="card-action"
+      title={maximized ? "Restore Size (⇧⌘F12)" : "Maximize (⇧⌘F12)"}
+      aria-label={maximized ? "Restore card size" : "Maximize card"}
+      onClick={() => {
+        toggleMaximize(containerApi, group);
+        update((n) => n + 1);
+      }}
+    >
+      {maximized ? icons.shrink : icons.expand}
+    </button>
+  );
   const minimize = (
     <button
       className="card-action"
@@ -72,13 +91,19 @@ function CardActions({ activePanel, group }: IDockviewHeaderActionsProps) {
       {minimized ? icons.maximize : icons.minimize}
     </button>
   );
-  if (activePanel?.id !== "files") return minimize;
+  const both = (
+    <>
+      {maximize}
+      {minimize}
+    </>
+  );
+  if (activePanel?.id !== "files") return both;
   return (
     <>
       <button className="card-action" title="Select Opened File (⌥F1)" aria-label="Select Opened File" onClick={select}>
         {icons.target}
       </button>
-      {minimize}
+      {both}
     </>
   );
 }
@@ -278,8 +303,7 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
       else if (e.altKey && e.code === "F1") selectOpened();
       else if (e.altKey && e.code === "F12") newTerminal(dock);
       else if (e.metaKey && e.shiftKey && e.code === "F12") {
-        if (dock.hasMaximizedGroup()) dock.exitMaximizedGroup();
-        else if (panel) dock.maximizeGroup(panel);
+        toggleMaximize(dock, panel?.group);
       } else return;
       e.preventDefault();
       e.stopPropagation();

@@ -109,6 +109,8 @@ export const icons = {
   settings: glyph("M2 4.5h6.5M11.5 4.5H14M2 11.5h2.5M7.5 11.5H14M10 3a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3ZM6 10a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3Z"),
   minimize: glyph("M3.5 8h9"),
   maximize: glyph("M4 4h8v8H4z"),
+  expand: glyph("M3 6V3h3M13 6V3h-3M3 10v3h3M13 10v3h-3"),
+  shrink: glyph("M6 3v3H3M10 3v3h3M6 13v-3H3M10 13v-3h3"),
   close: glyph("M4 4l8 8M12 4l-8 8"),
 };
 

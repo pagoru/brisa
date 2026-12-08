@@ -11,8 +11,8 @@ Decided (D12): panels are cards, not WebStorm's fixed side and bottom tool windo
 - **Resize** by dragging the gap between cards; neighbors adjust.
 - **Group**: drop a card on another to stack them as tabs inside one card.
 - **Split**: drag a tab out of a card to make a new card.
-- **Maximize** one card temporarily to full window, then restore.
-- **Minimize** a card to its tab bar (button or Cmd+Shift+M). Neighbors take the space; saved with the layout and views. Needs a card with others above or below it.
+- **Maximize** one card temporarily to full window (button or Cmd+Shift+F12), then restore. Minimizing a maximized card, or maximizing a minimized one, restores it first.
+- **Minimize** a card to its tab bar (button or Cmd+Shift+M). Neighbors take the space; saved with the layout and views. A card alone in its column keeps its column but shows only the tab bar. Restore minimized cards in reverse order to get the exact sizes back.
 
 ## Persistence
 

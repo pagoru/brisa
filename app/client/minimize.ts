@@ -3,9 +3,12 @@
  * The state lives in the panels' params, so layouts and saved views keep it.
  */
 import type { DockviewApi, DockviewGroupPanel } from "dockview-react";
+import { GAP } from "./views/layout";
 
-/** Matches --dv-tabs-and-actions-container-height. */
-const BAR = 34;
+/** The tab bar (--dv-tabs-and-actions-container-height) plus the gap, which a card's size includes. */
+const BAR = 34 + GAP;
+/** Dockview's smallest card height. */
+const MIN = 100;
 
 type Params = { minimized?: boolean; restore?: number };
 
@@ -17,13 +20,21 @@ const read = (group: DockviewGroupPanel): Params => {
 const write = (group: DockviewGroupPanel, params: Params) =>
   group.panels.forEach((p) => p.api.updateParameters({ minimized: params.minimized, restore: params.restore }));
 
-const squeeze = (group: DockviewGroupPanel, on: boolean) =>
-  group.api.setConstraints(on ? { minimumHeight: BAR, maximumHeight: BAR } : { minimumHeight: undefined, maximumHeight: undefined });
+const squeeze = (group: DockviewGroupPanel, on: boolean) => {
+  // A card alone in its column cannot shrink, so the card itself is cut to the tab bar (see app.css).
+  group.element.toggleAttribute("data-minimized", on);
+  group.api.setConstraints(
+    // Dockview ignores undefined, so restoring needs its own defaults.
+    on ? { minimumHeight: BAR, maximumHeight: BAR } : { minimumHeight: MIN, maximumHeight: Number.MAX_SAFE_INTEGER },
+  );
+};
 
 export const isMinimized = (group?: DockviewGroupPanel) => !!group && !!read(group).minimized;
 
 export function toggleMinimize(group?: DockviewGroupPanel) {
   if (!group) return;
+  // A maximized card hides the others, so minimizing it would leave an empty window.
+  if (group.api.isMaximized()) group.api.exitMaximized();
   const { minimized, restore } = read(group);
   if (minimized) {
     squeeze(group, false);
@@ -34,6 +45,15 @@ export function toggleMinimize(group?: DockviewGroupPanel) {
     squeeze(group, true);
     group.api.setSize({ height: BAR });
   }
+}
+
+/** Maximizes the card, or brings the others back when one already is. */
+export function toggleMaximize(api: DockviewApi, group?: DockviewGroupPanel) {
+  if (api.hasMaximizedGroup()) return api.exitMaximizedGroup();
+  if (!group) return;
+  // A minimized card would be maximized to just its tab bar.
+  if (isMinimized(group)) toggleMinimize(group);
+  group.api.maximize();
 }
 
 /** Constraints are not saved with a layout, so put them back after one loads. */
