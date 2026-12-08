@@ -84,7 +84,8 @@ jobs:
               ;;
             linux)
               cp "$out"/release/bundle/appimage/*.AppImage package/Brisa.AppImage
-              cp app/release/install.sh package/
+              cp app/release/install.sh app/release/desktop.sh package/
+              cp app/core/icons/128x128@2x.png package/brisa.png
               cp app/brisa.sh package/brisa
               tar -czf dist-release/brisa-linux-x64.tar.gz -C package .
               cp "$out"/release/bundle/deb/*.deb dist-release/

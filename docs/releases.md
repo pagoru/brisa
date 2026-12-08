@@ -27,7 +27,7 @@ Unpack the file in an empty folder, then:
 - macOS, Linux: `sh install.sh`
 - Windows: close Brisa, then `powershell -ExecutionPolicy Bypass -File install.ps1`
 
-A `.dmg` installs the app alone; it [updates itself](install.md#updates). `install.sh` installs the app and the `brisa` command, and sets `update.channel` to `stable` if there is no `settings.json` yet. Updates need `git` with access to the repository. The repository is private, so also sign in with [`gh`](https://cli.github.com).
+A `.dmg` installs the app alone; it [updates itself](install.md#updates). `install.sh` installs the app and the `brisa` command (on Linux also an applications menu entry), and sets `update.channel` to `stable` if there is no `settings.json` yet. Updates need `git` with access to the repository. The repository is private, so also sign in with [`gh`](https://cli.github.com).
 
 ## Channels
 
