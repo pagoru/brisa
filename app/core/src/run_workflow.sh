@@ -1,7 +1,8 @@
 # Runs one GitHub workflow with act. The marks tell Brisa how it went, and are not shown.
 mark() { printf '\033]7770;%s\007' "$1"; }
 fail() {
-  printf '\n%s\n' "$@"
+  printf '\n'
+  printf '%s\n' "$@"
   mark fail
   exit 1
 }
@@ -20,7 +21,7 @@ if ! command -v act >/dev/null 2>&1; then
     # Without -b the script installs into ./bin, which is not on PATH.
     install="curl --proto '=https' --tlsv1.2 -sSf https://raw.githubusercontent.com/nektos/act/master/install.sh | sudo bash -s -- -b /usr/local/bin"
     printf '\n  %s\n' "$install"
-    printf '\n%s\n' "On Fedora you can use the community package instead:" \
+    printf '%s\n' "" "On Fedora you can use the community package instead:" \
       "  sudo dnf copr enable goncalossilva/act && sudo dnf install act-cli" \
       "Docker must be running too."
   fi
