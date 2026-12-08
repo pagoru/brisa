@@ -7,25 +7,39 @@ use std::{
     path::{Path, PathBuf},
     process::{Command, Stdio},
     sync::{
-        Arc,
+        Arc, Mutex,
         atomic::{AtomicBool, Ordering},
     },
     time::{Duration, SystemTime},
 };
-use tauri::{AppHandle, Manager, State, path::BaseDirectory};
+use tauri::{AppHandle, Emitter, Manager, State, path::BaseDirectory};
+
+/// Sent when an update asked for in this window has installed.
+const INSTALLED: &str = "update-installed";
 
 pub struct Updater {
     /// When the running app was installed.
     started: Option<SystemTime>,
     /// An update started from this window is still running.
     running: Arc<AtomicBool>,
+    /// Open Brisa again on exit, on this folder if there is one.
+    relaunch: Mutex<Option<Option<String>>>,
 }
 
+/// Where updates install on Linux, however the running app was installed.
+fn appimage() -> Option<PathBuf> {
+    Some(home()?.join(".local/share/brisa/Brisa.AppImage"))
+}
+
+/// When the file an update replaces was written. Inside an AppImage the running program is part of
+/// a mounted image, which never changes.
 fn installed() -> Option<SystemTime> {
-    fs::metadata(std::env::current_exe().ok()?)
-        .ok()?
-        .modified()
-        .ok()
+    let file = if cfg!(target_os = "linux") {
+        appimage()?
+    } else {
+        std::env::current_exe().ok()?
+    };
+    fs::metadata(file).ok()?.modified().ok()
 }
 
 impl Updater {
@@ -33,6 +47,7 @@ impl Updater {
         Updater {
             started: installed(),
             running: Default::default(),
+            relaunch: Default::default(),
         }
     }
 }
@@ -96,6 +111,8 @@ pub struct Status {
     installed: Option<u64>,
     can_update: bool,
     running: bool,
+    /// It was asked for in this window, which restarts once it is installed.
+    restarts: bool,
     /// The last attempt did not install.
     failed: bool,
     /// Why, when the update script knows.
@@ -126,6 +143,7 @@ pub async fn update_status(app: AppHandle, updater: State<'_, Updater>) -> Resul
             .map(|d| d.as_secs()),
         can_update: script(&app).is_some(),
         running: locked || updater.running.load(Ordering::Relaxed),
+        restarts: updater.running.load(Ordering::Relaxed),
         failed: failed(&log),
         reason: reason(&log),
         log,
@@ -297,6 +315,7 @@ pub fn update_start(
     if updater.running.swap(true, Ordering::Relaxed) {
         return Ok(());
     }
+    let before = installed();
     let child = command
         .arg("--force-update")
         .env("BRISA_CHANNEL", channel)
@@ -307,6 +326,13 @@ pub fn update_start(
             std::thread::spawn(move || {
                 let _ = child.wait();
                 running.store(false, Ordering::Relaxed);
+                // The script also succeeds when it installs nothing: look at the app itself.
+                let log = state_folder().and_then(|s| fs::read(s.join("update.log")).ok());
+                let failed = log.is_some_and(|log| failed(&String::from_utf8_lossy(&log)));
+                let current = installed();
+                if current.is_some() && current != before && !failed {
+                    let _ = app.emit(INSTALLED, ());
+                }
             });
             Ok(())
         }
@@ -317,9 +343,54 @@ pub fn update_start(
     }
 }
 
+/// Quits as usual, then opens the installed Brisa, on `folder` if given.
 #[tauri::command]
-pub fn update_restart(app: AppHandle) {
-    app.restart();
+pub fn update_restart(app: AppHandle, updater: State<Updater>, folder: Option<String>) {
+    *updater.relaunch.lock().unwrap() = Some(folder);
+    app.exit(0);
+}
+
+/// What opens the installed Brisa: the app bundle on macOS, the AppImage on Linux, else the
+/// program that is running.
+fn reopening(exe: &Path, appimage: Option<&Path>, folder: Option<&str>) -> Command {
+    if let Some(app) = bundle(exe) {
+        let mut command = crate::spawn::command("open");
+        command.arg("-n").arg(app);
+        if let Some(folder) = folder {
+            command.args(["--args", folder]);
+        }
+        return command;
+    }
+    let appimage = appimage.filter(|file| cfg!(target_os = "linux") && file.is_file());
+    // `spawn::command` leaves out what the running AppImage added to the environment.
+    let mut command = crate::spawn::command(appimage.unwrap_or(exe));
+    command.args(folder);
+    command
+}
+
+/// Called last on exit, once terminals and temporary projects are gone.
+pub fn relaunch(app: &AppHandle) {
+    let Some(folder) = app.state::<Updater>().relaunch.lock().unwrap().take() else {
+        return;
+    };
+    let Ok(exe) = tauri::process::current_binary(&app.env()) else {
+        return;
+    };
+    let mut command = reopening(&exe, appimage().as_deref(), folder.as_deref());
+    // The current folder may be inside the AppImage, which goes away with this process.
+    if let Some(home) = home() {
+        command.current_dir(home);
+    }
+    command
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null());
+    // Not stopped by a Ctrl+C in the terminal this one was started from.
+    #[cfg(unix)]
+    std::os::unix::process::CommandExt::process_group(&mut command, 0);
+    if let Err(e) = command.spawn() {
+        eprintln!("Could not open Brisa again: {e}");
+    }
 }
 
 #[cfg(test)]
@@ -339,6 +410,28 @@ mod tests {
         let exe = Path::new("/Applications/Brisa.app/Contents/MacOS/brisa");
         assert_eq!(bundle(exe), Some(Path::new("/Applications/Brisa.app")));
         assert_eq!(bundle(Path::new("/code/target/debug/brisa")), None);
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn reopens_the_app_bundle() {
+        let exe = Path::new("/Applications/Brisa.app/Contents/MacOS/brisa");
+        let command = reopening(exe, None, Some("/code/a b"));
+        assert_eq!(command.get_program(), "open");
+        let args: Vec<_> = command.get_args().collect();
+        assert_eq!(args, ["-n", "/Applications/Brisa.app", "--args", "/code/a b"]);
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn reopens_the_installed_appimage() {
+        let installed = std::env::current_exe().unwrap();
+        let command = reopening(Path::new("/usr/bin/brisa"), Some(&installed), None);
+        assert_eq!(command.get_program(), installed);
+        let missing = Path::new("/nowhere/Brisa.AppImage");
+        let command = reopening(Path::new("/usr/bin/brisa"), Some(missing), Some("/code"));
+        assert_eq!(command.get_program(), "/usr/bin/brisa");
+        assert_eq!(command.get_args().collect::<Vec<_>>(), ["/code"]);
     }
 
     #[test]

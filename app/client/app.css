@@ -961,3 +961,13 @@ button.primary {
 .titlebar .location .file {
   color: var(--text-strong);
 }
+
+/* Over everything, so nothing is typed or clicked while Brisa saves and restarts. */
+.restarting {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--window) 80%, transparent);
+}

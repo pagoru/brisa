@@ -1,7 +1,8 @@
 /** Settings > Updates: the installed build, the newest one, and updating now. */
 import { ask, message } from "@tauri-apps/plugin-dialog";
 import { useEffect, useState } from "react";
-import { updateCheck, updateReady, updateRestart, updateStart, updateStatus, type Latest, type UpdateStatus } from "../backend";
+import { updateCheck, updateReady, updateStart, updateStatus, type Latest, type UpdateStatus } from "../backend";
+import { restart, useRestarting } from "../restart";
 
 const when = (date: string | number) =>
   new Date(date).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
@@ -14,6 +15,7 @@ export function UpdatePanel({ channel }: { channel: string }) {
   const [latest, setLatest] = useState<Latest>();
   const [problem, setProblem] = useState("");
   const [checking, setChecking] = useState(false);
+  const restarting = useRestarting();
 
   const refresh = () => {
     updateStatus().then(setStatus, console.error);
@@ -36,17 +38,19 @@ export function UpdatePanel({ channel }: { channel: string }) {
   }, [status?.running]);
 
   const start = () => updateStart(channel).then(refresh, fail);
-  const restart = async () => {
+  const askRestart = async () => {
     const sure = await ask("Restart Brisa? Running terminals stop and temporary projects are discarded.", {
       title: "Restart to update",
       okLabel: "Restart",
     });
-    if (sure) await updateRestart().catch(fail);
+    if (sure) await restart();
   };
 
   if (!status) return null;
-  const summary = status.running
-    ? "Updating… A canary build takes a few minutes, and you can keep working."
+  const summary = restarting
+    ? "Restarting…"
+    : status.running
+    ? `Updating… A canary build takes a few minutes, and you can keep working.${status.restarts ? " Brisa restarts when it is done." : ""}`
     : ready
     ? "A new version is installed. Restart to use it."
     : checking
@@ -91,7 +95,7 @@ export function UpdatePanel({ channel }: { channel: string }) {
           <div className="update-actions">
             <button className="action" disabled={checking || status.running} onClick={check}>Check now</button>
             {ready && !status.running
-              ? <button className="primary" onClick={() => void restart()}>Restart</button>
+              ? <button className="primary" onClick={() => void askRestart()}>Restart</button>
               : (
                 <button
                   className="primary"
