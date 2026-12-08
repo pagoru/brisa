@@ -2,9 +2,11 @@ import { invoke } from "@tauri-apps/api/core";
 import type { IDockviewPanelProps } from "dockview-react";
 import { useEffect, useRef, useState } from "react";
 import { addScreen, dimensions, fit, isThemeSplit, MOST, replaceScreen, screensFrom, shared, themeSplit, type Screen } from "../preview/screens";
+import { chrome } from "../preview/cdp";
 import { onServers, servers, toUrl } from "../preview/servers";
 import { useProject } from "../project";
 import "../preview/preview.css";
+import { ChromeScreen, type Handle } from "./ChromeScreen";
 import { ScreenControls } from "./PreviewScreen";
 import { ThemeSwitch } from "./PreviewTheme";
 
@@ -20,13 +22,15 @@ type Params = {
   unsplit?: Screen[];
   /** Whether scrolling one screen scrolls the others. On unless turned off. */
   sync?: boolean;
+  /** What draws the pages. Chrome unless the system's web view was chosen. */
+  engine?: "chrome" | "system";
   /** From layouts saved before there were several screens. */
   size?: Screen["size"];
   turned?: boolean;
   asked?: number;
 };
 
-/** A running web project in a frame. The design and its limits are in docs/preview.md. */
+/** A running web project, drawn by Chrome or in a frame. The design and its limits are in docs/preview.md. */
 export function PreviewCard({ api, params }: IDockviewPanelProps<Params>) {
   const { root, persist } = useProject();
   const [state, setState] = useState<Params>(params ?? {});
@@ -40,6 +44,27 @@ export function PreviewCard({ api, params }: IDockviewPanelProps<Params>) {
   /** The load that has arrived in each screen. Until then its frame is not shown, so nothing flashes white. */
   const [ready, setReady] = useState<Record<number, number>>({});
   const frames = useRef(new Map<number, HTMLIFrameElement>());
+  /** Whether Chrome can be used, once known, and why not. */
+  const [available, setChrome] = useState<boolean>();
+  const [problem, setProblem] = useState("");
+  const pages = useRef(new Map<number, Handle>());
+  /** The Chrome screen last used: the others follow its scroll, and Devtools opens for it. */
+  const used = useRef<number>(undefined);
+  const wanted = state.engine !== "system";
+  const engine = !wanted || available === false ? "system" : available ? "chrome" : undefined;
+
+  const withoutChrome = (reason: string) => {
+    setProblem(reason);
+    setChrome(false);
+  };
+  useEffect(() => {
+    if (wanted && available === undefined) {
+      void chrome().then(
+        (it) => it ? setChrome(true) : withoutChrome("No Chrome, Chromium or Edge found"),
+        (error) => withoutChrome(String(error.message ?? error)),
+      );
+    }
+  }, [wanted, available]);
 
   const change = (next: Params) => {
     const all = { ...state, ...next };
@@ -92,6 +117,11 @@ export function PreviewCard({ api, params }: IDockviewPanelProps<Params>) {
   const themes = screens.map((s) => s.theme ?? "system").join();
   const sync = state.sync !== false;
   const setScreen = (next: Screen) => change({ screens: replaceScreen(screens, next) });
+  const devtools = () => {
+    if (engine !== "chrome") return void invoke("open_devtools");
+    const shown = pages.current.get(used.current ?? screens[0].id) ?? pages.current.get(screens[0].id);
+    if (shown) void invoke("chrome_devtools", { page: shown.page });
+  };
   const toggleSplit = () =>
     change(split
       ? { screens: state.unsplit ?? [{ ...screens[0], theme: undefined }], unsplit: undefined }
@@ -153,7 +183,21 @@ export function PreviewCard({ api, params }: IDockviewPanelProps<Params>) {
         {many && (
           <button type="button" title="Scroll all screens together" aria-pressed={sync} className={sync ? "on" : ""} onClick={() => change({ sync: !sync })}>Sync scroll</button>
         )}
-        <button type="button" title="Open the Web Inspector" onClick={() => void invoke("open_devtools")}>Devtools</button>
+        <select
+          aria-label="Render engine"
+          title={problem || "Render engine: the installed Chrome, or the system's web view"}
+          value={engine ?? "chrome"}
+          onChange={(e) => {
+            // Choosing Chrome again looks for it again.
+            setChrome(undefined);
+            setProblem("");
+            change({ engine: e.target.value as Params["engine"] });
+          }}
+        >
+          <option value="chrome">Chrome</option>
+          <option value="system">System</option>
+        </select>
+        <button type="button" title="Open the developer tools" onClick={devtools}>Devtools</button>
       </form>
       {found.some((url) => url !== state.url) && (
         <div className="preview-servers">
@@ -165,7 +209,7 @@ export function PreviewCard({ api, params }: IDockviewPanelProps<Params>) {
       )}
       <div ref={stage} className={`preview-stage${device ? " device" : ""}${many ? " many" : ""}${halves ? " halves" : ""}`}>
         {state.url
-          ? screens.map((screen, i) => {
+          ? engine && screens.map((screen, i) => {
             const [width, height] = sizes[i];
             const full = { width: "100%", height: "100%" };
             return (
@@ -183,26 +227,44 @@ export function PreviewCard({ api, params }: IDockviewPanelProps<Params>) {
                 )}
                 {/* The box takes the scaled size, so a large device still centers. */}
                 <div className="preview-box" style={width ? { width: width * scale, height: height * scale } : halves ? undefined : full}>
-                  <iframe
-                    key={load}
-                    ref={(frame) => {
-                      if (!frame) return;
-                      frames.current.set(screen.id, frame);
-                      return () => void frames.current.delete(screen.id);
-                    }}
-                    // Read by preview_theme.js before the page runs. Later changes are sent to it.
-                    name={`brisa-theme:${screen.theme ?? "system"}`}
-                    src={state.url}
-                    className={ready[screen.id] === load ? "ready" : ""}
-                    onLoad={() => {
-                      sendTheme(screen.id);
-                      setReady((before) => ({ ...before, [screen.id]: load }));
-                    }}
-                    title="Web preview"
-                    // No top navigation: a page must never replace Brisa itself.
-                    sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-modals allow-downloads"
-                    style={width ? { width, height, transform: `scale(${scale})` } : full}
-                  />
+                  {engine === "chrome"
+                    ? (
+                      <ChromeScreen
+                        url={state.url!}
+                        load={load}
+                        width={width}
+                        height={height}
+                        scale={width ? scale : 1}
+                        theme={screen.theme ?? "system"}
+                        handle={(handle) => void (handle ? pages.current.set(screen.id, handle) : pages.current.delete(screen.id))}
+                        touched={() => void (used.current = screen.id)}
+                        scrolled={(to) => {
+                          if (!sync || used.current !== screen.id) return;
+                          for (const [id, other] of pages.current) if (id !== screen.id) other.follow(to);
+                        }}
+                        failed={withoutChrome}
+                      />
+                    )
+                    : <iframe
+                      key={load}
+                      ref={(frame) => {
+                        if (!frame) return;
+                        frames.current.set(screen.id, frame);
+                        return () => void frames.current.delete(screen.id);
+                      }}
+                      // Read by preview_theme.js before the page runs. Later changes are sent to it.
+                      name={`brisa-theme:${screen.theme ?? "system"}`}
+                      src={state.url}
+                      className={ready[screen.id] === load ? "ready" : ""}
+                      onLoad={() => {
+                        sendTheme(screen.id);
+                        setReady((before) => ({ ...before, [screen.id]: load }));
+                      }}
+                      title="Web preview"
+                      // No top navigation: a page must never replace Brisa itself.
+                      sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-modals allow-downloads"
+                      style={width ? { width, height, transform: `scale(${scale})` } : full}
+                      />}
                 </div>
               </div>
             );

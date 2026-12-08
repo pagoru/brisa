@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod archive;
+mod chrome;
 mod files;
 mod git;
 mod http;
@@ -48,7 +49,7 @@ fn preview_frames() -> tauri::plugin::TauriPlugin<tauri::Wry> {
         .build()
 }
 
-/// The Web Inspector of the window, for the Web Preview card.
+/// The Web Inspector of the window, for the Web Preview card with the system engine.
 #[tauri::command]
 fn open_devtools(window: tauri::WebviewWindow) {
     window.open_devtools();
@@ -66,6 +67,7 @@ fn main() {
         .manage(update::Updater::new())
         .manage(temp::Temp::default())
         .manage(http::Running::default())
+        .manage(chrome::Chrome::default())
         .setup(|app| {
             temp::sweep(app.handle());
             update::auto(app.handle());
@@ -169,6 +171,8 @@ fn main() {
             temp::temp_discard,
             temp::temp_save,
             open_devtools,
+            chrome::chrome_start,
+            chrome::chrome_devtools,
         ])
         .build(tauri::generate_context!())
         .expect("error while running Brisa")
@@ -177,6 +181,7 @@ fn main() {
                 // Terminals first: what runs in them may be writing to a temporary project.
                 terminal::close_all(&app.state());
                 temp::clear(app);
+                chrome::stop(&app.state::<chrome::Chrome>());
             }
         });
 }

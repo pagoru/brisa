@@ -1,0 +1,70 @@
+/** The DevTools protocol of the preview browser: one socket, one session per screen. */
+import { invoke } from "@tauri-apps/api/core";
+
+// deno-lint-ignore no-explicit-any
+type Data = any;
+export type Send = (method: string, params?: object) => Promise<Data>;
+export type Page = { id: string; send: Send; close: () => void };
+
+type Browser = { send: (method: string, params?: object, session?: string) => Promise<Data>; events: Map<string, (method: string, params: Data) => void> };
+
+let browser: Promise<Browser | null> | undefined;
+
+function connect(url: string): Promise<Browser> {
+  return new Promise((resolve, reject) => {
+    const socket = new WebSocket(url);
+    const waiting = new Map<number, [(result: Data) => void, (error: Error) => void]>();
+    const events: Browser["events"] = new Map();
+    let last = 0;
+    socket.onmessage = ({ data }) => {
+      const message = JSON.parse(data);
+      if (message.id === undefined) return events.get(message.sessionId)?.(message.method, message.params);
+      const [done, failed] = waiting.get(message.id) ?? [];
+      waiting.delete(message.id);
+      if (message.error) failed?.(new Error(message.error.message));
+      else done?.(message.result);
+    };
+    socket.onerror = () => reject(new Error("Cannot connect to Chrome"));
+    socket.onclose = () => {
+      browser = undefined;
+      for (const [, failed] of waiting.values()) failed(new Error("Chrome closed"));
+      for (const event of events.values()) event("closed", {});
+    };
+    socket.onopen = () =>
+      resolve({
+        events,
+        send: (method, params, sessionId) =>
+          new Promise((done, failed) => {
+            if (socket.readyState !== WebSocket.OPEN) return failed(new Error("Chrome closed"));
+            waiting.set(++last, [done, failed]);
+            socket.send(JSON.stringify({ id: last, method, params, sessionId }));
+          }),
+      });
+  });
+}
+
+/** Starts the browser if needed. Null when no Chrome is installed. */
+export function chrome(): Promise<Browser | null> {
+  browser ??= invoke<string | null>("chrome_start").then((url) => url ? connect(url) : null).catch((error) => {
+    browser = undefined;
+    throw error;
+  });
+  return browser;
+}
+
+export async function openPage(onEvent: (method: string, params: Data) => void): Promise<Page> {
+  const it = await chrome();
+  if (!it) throw new Error("Chrome was not found");
+  // A window each: Chrome does not draw tabs that are behind others.
+  const { targetId } = await it.send("Target.createTarget", { url: "about:blank", newWindow: true });
+  const { sessionId } = await it.send("Target.attachToTarget", { targetId, flatten: true });
+  it.events.set(sessionId, onEvent);
+  return {
+    id: targetId,
+    send: (method, params) => it.send(method, params, sessionId),
+    close: () => {
+      it.events.delete(sessionId);
+      void it.send("Target.closeTarget", { targetId }).catch(() => {});
+    },
+  };
+}

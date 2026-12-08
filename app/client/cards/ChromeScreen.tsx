@@ -1,0 +1,298 @@
+import { writeText } from "@tauri-apps/plugin-clipboard-manager";
+import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
+import { openPage, type Page } from "../preview/cdp";
+import { BUTTONS, keyEvent, modifiers } from "../preview/input";
+import script from "../preview/page.js?raw";
+import type { Theme } from "../preview/screens";
+
+/** What the card does with a screen from outside. */
+export type Handle = { page: string; follow: (to: [number, number]) => void };
+
+type List = { left: number; top: number; width: number; selected: number; options: { label: string; disabled: boolean }[]; context: number };
+type Dialog = { type: string; message: string; defaultPrompt?: string };
+
+type Props = {
+  url: string;
+  /** Counts reloads. */
+  load: number;
+  /** The page's size in CSS pixels, or 0 to fill the box. */
+  width: number;
+  height: number;
+  scale: number;
+  theme: Theme;
+  handle: (handle: Handle | null) => void;
+  /** The mouse or keyboard was used here. */
+  touched: () => void;
+  scrolled: (to: [number, number]) => void;
+  failed: (reason: string) => void;
+};
+
+const SELECTED = `(() => {
+  const it = document.activeElement;
+  return typeof it?.selectionStart === "number" ? it.value.slice(it.selectionStart, it.selectionEnd) : String(getSelection());
+})()`;
+
+const dark = () => matchMedia("(prefers-color-scheme: dark)").matches;
+
+/** A page drawn by the installed Chrome: its frames on a canvas, and input sent back to it. */
+export function ChromeScreen(props: Props) {
+  const { url, load, theme } = props;
+  const box = useRef<HTMLDivElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const keys = useRef<HTMLTextAreaElement>(null);
+  const [page, setPage] = useState<Page>();
+  /** Counts browsers: a new page is opened if Chrome goes away. */
+  const [browser, setBrowser] = useState(0);
+  const [measured, setMeasured] = useState({ width: 0, height: 0 });
+  const [ready, setReady] = useState(false);
+  const [cursor, setCursor] = useState("default");
+  const [list, setList] = useState<List>();
+  const [dialog, setDialog] = useState<Dialog>();
+  const [answer, setAnswer] = useState("");
+  // The page's events arrive outside React, so they read the latest callbacks from here.
+  const latest = useRef(props);
+  latest.current = props;
+
+  const width = props.width || Math.round(measured.width);
+  const height = props.height || Math.round(measured.height);
+  const send = (method: string, params?: object) => void page?.send(method, params).catch(() => {});
+
+  useEffect(() => {
+    const resize = new ResizeObserver(([entry]) => entry.contentRect.width && setMeasured(entry.contentRect));
+    resize.observe(box.current!);
+    return () => resize.disconnect();
+  }, []);
+
+  useEffect(() => {
+    let opened: Page | undefined;
+    let gone = false;
+    let last = "";
+    let still: number | undefined;
+    let drawn = 0;
+    // Pictures decode in their own time: an older one must not cover a newer one.
+    const draw = (type: string, data: string) => {
+      const order = ++drawn;
+      const image = new Image();
+      image.onload = () => {
+        const to = canvas.current;
+        if (to && order === drawn) to.getContext("2d")!.drawImage(image, 0, 0, to.width, to.height);
+      };
+      image.src = `data:image/${type};base64,${data}`;
+    };
+    const event = (method: string, params: any) => {
+      if (method === "Page.screencastFrame") {
+        void opened?.send("Page.screencastFrameAck", { sessionId: params.sessionId }).catch(() => {});
+        if (params.data === last) return;
+        last = params.data;
+        draw("jpeg", params.data);
+        // Frames are compressed. Once the page rests, an exact picture replaces the last one.
+        clearTimeout(still);
+        still = window.setTimeout(() => {
+          const order = drawn;
+          void opened?.send("Page.captureScreenshot", { format: "png" })
+            .then((shot) => order === drawn && draw("png", shot.data))
+            .catch(() => {});
+        }, 250);
+      } else if (method === "Page.domContentEventFired") {
+        setReady(true);
+      } else if (method === "Page.javascriptDialogOpening") {
+        if (params.type === "beforeunload") void opened?.send("Page.handleJavaScriptDialog", { accept: true }).catch(() => {});
+        else {
+          setAnswer(params.defaultPrompt ?? "");
+          setDialog(params);
+        }
+      } else if (method === "Runtime.bindingCalled") {
+        const message = JSON.parse(params.payload);
+        if (message.cursor) setCursor(message.cursor);
+        if (message.select) setList({ ...message.select, context: params.executionContextId });
+        if (message.scroll) latest.current.scrolled(message.scroll);
+      } else if (method === "closed") {
+        setPage(undefined);
+        setBrowser((n) => n + 1);
+      }
+    };
+    void (async () => {
+      opened = await openPage(event);
+      if (gone) return opened.close();
+      await opened.send("Page.enable");
+      await opened.send("Runtime.enable");
+      await opened.send("Runtime.addBinding", { name: "brisaSend", executionContextName: "brisa" });
+      await opened.send("Page.addScriptToEvaluateOnNewDocument", { source: script, worldName: "brisa" });
+      // Without it, a page in the background shows no caret and no focus rings.
+      await opened.send("Emulation.setFocusEmulationEnabled", { enabled: true });
+      if (gone) return;
+      const it = opened;
+      setPage(it);
+      latest.current.handle({
+        page: it.id,
+        follow: ([x, y]) =>
+          void it.send("Runtime.evaluate", {
+            expression: `(() => {
+              const page = document.scrollingElement || document.documentElement;
+              scrollTo({ left: ${Number(x)} * (page.scrollWidth - innerWidth), top: ${Number(y)} * (page.scrollHeight - innerHeight), behavior: "instant" });
+            })()`,
+          }).catch(() => {}),
+      });
+    })().catch((error) => !gone && latest.current.failed(String(error.message ?? error)));
+    return () => {
+      gone = true;
+      clearTimeout(still);
+      latest.current.handle(null);
+      opened?.close();
+    };
+  }, [browser]);
+
+  // These run in this order, so the size and theme are set before the page is asked for.
+  useEffect(() => {
+    if (!page || !width || !height) return;
+    const ratio = devicePixelRatio;
+    const to = canvas.current!;
+    to.width = Math.round(width * ratio);
+    to.height = Math.round(height * ratio);
+    send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: ratio, mobile: false });
+    send("Page.stopScreencast");
+    send("Page.startScreencast", { format: "jpeg", quality: 92, maxWidth: to.width, maxHeight: to.height });
+  }, [page, width, height]);
+
+  useEffect(() => {
+    // Headless Chrome is always light, so System is told what this window prefers.
+    const value = theme === "system" ? (dark() ? "dark" : "light") : theme;
+    send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value }] });
+  }, [page, theme]);
+
+  useEffect(() => {
+    setList(undefined);
+    send("Page.navigate", { url });
+  }, [page, url, load]);
+
+  /** Where the pointer is, in the page's pixels. */
+  const at = (e: { clientX: number; clientY: number }) => {
+    const bounds = canvas.current!.getBoundingClientRect();
+    return { x: (e.clientX - bounds.left) * width / bounds.width, y: (e.clientY - bounds.top) * height / bounds.height };
+  };
+  const mouse = (type: string, e: MouseEvent | globalThis.MouseEvent) =>
+    send("Input.dispatchMouseEvent", {
+      type,
+      ...at(e),
+      modifiers: modifiers(e),
+      button: type === "mouseMoved" ? (e.buttons & 1 ? "left" : "none") : BUTTONS[e.button] ?? "none",
+      buttons: e.buttons,
+      clickCount: type === "mouseMoved" ? 0 : e.detail,
+    });
+
+  const down = (e: MouseEvent) => {
+    e.preventDefault();
+    keys.current!.focus({ preventScroll: true });
+    props.touched();
+    setList(undefined);
+    mouse("mousePressed", e);
+    // Released anywhere, so that a drag can end outside the screen.
+    addEventListener("mouseup", (up) => mouse("mouseReleased", up), { once: true });
+  };
+
+  const key = (type: "keyDown" | "keyUp", e: KeyboardEvent) => {
+    // A dead key or an input method is composing: the text arrives when it is done.
+    if (e.nativeEvent.isComposing || e.key === "Dead" || e.keyCode === 229) return;
+    const altGraph = e.getModifierState("AltGraph");
+    const shortcut = !altGraph && (e.metaKey || e.ctrlKey) ? e.key.toLowerCase() : "";
+    // Left to the text area, whose paste event has the clipboard.
+    if (shortcut === "v") return;
+    e.preventDefault();
+    props.touched();
+    if (type === "keyDown" && (shortcut === "c" || shortcut === "x")) {
+      void page?.send("Runtime.evaluate", { expression: SELECTED, returnByValue: true }).then(async ({ result }) => {
+        if (!result.value) return;
+        await writeText(result.value);
+        if (shortcut === "x") send("Runtime.evaluate", { expression: `document.execCommand("delete")` });
+      }).catch(() => {});
+      return;
+    }
+    send("Input.dispatchKeyEvent", keyEvent(type, e, altGraph));
+  };
+
+  const insert = (text: string) => {
+    if (text) send("Input.insertText", { text });
+    keys.current!.value = "";
+  };
+
+  const reply = (accept: boolean) => {
+    send("Page.handleJavaScriptDialog", { accept, promptText: answer });
+    setDialog(undefined);
+  };
+
+  const { scale } = props;
+  return (
+    <div
+      ref={box}
+      className="preview-chrome"
+      style={props.width ? { width: props.width * scale, height: props.height * scale } : { width: "100%", height: "100%" }}
+    >
+      <canvas
+        ref={canvas}
+        className={ready ? "ready" : ""}
+        style={{ cursor }}
+        onMouseDown={down}
+        onMouseMove={(e) => mouse("mouseMoved", e)}
+        onWheel={(e) => {
+          props.touched();
+          setList(undefined);
+          const unit = e.deltaMode === 1 ? 40 : 1;
+          send("Input.dispatchMouseEvent", { type: "mouseWheel", ...at(e), modifiers: modifiers(e), deltaX: e.deltaX * unit, deltaY: e.deltaY * unit });
+        }}
+        onContextMenu={(e) => e.preventDefault()}
+      />
+      <textarea
+        ref={keys}
+        aria-label="Web preview keyboard"
+        spellCheck={false}
+        autoCapitalize="off"
+        autoCorrect="off"
+        onKeyDown={(e) => key("keyDown", e)}
+        onKeyUp={(e) => key("keyUp", e)}
+        onCompositionEnd={(e) => insert(e.data)}
+        // Text that came without a key, such as from an emoji picker.
+        onInput={(e) => !(e.nativeEvent as InputEvent).isComposing && insert(e.currentTarget.value)}
+        onPaste={(e) => {
+          e.preventDefault();
+          insert(e.clipboardData.getData("text"));
+        }}
+      />
+      {list && (
+        <div className="preview-list" role="listbox" style={{ left: list.left * scale, top: list.top * scale, minWidth: list.width * scale }}>
+          {list.options.map((option, i) => (
+            <button
+              key={i}
+              type="button"
+              role="option"
+              aria-selected={i === list.selected}
+              className={i === list.selected ? "on" : ""}
+              disabled={option.disabled}
+              onClick={() => {
+                send("Runtime.evaluate", { expression: `brisaPick(${i})`, contextId: list.context });
+                setList(undefined);
+              }}
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
+      )}
+      {dialog && (
+        <form
+          className="preview-dialog"
+          onSubmit={(e) => {
+            e.preventDefault();
+            reply(true);
+          }}
+        >
+          <p>{dialog.message}</p>
+          {dialog.type === "prompt" && <input value={answer} autoFocus onChange={(e) => setAnswer(e.target.value)} />}
+          <div>
+            {dialog.type !== "alert" && <button type="button" onClick={() => reply(false)}>Cancel</button>}
+            <button type="submit">OK</button>
+          </div>
+        </form>
+      )}
+    </div>
+  );
+}

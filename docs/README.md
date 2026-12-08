@@ -19,6 +19,7 @@ Start here. Every doc in the project lives under `/docs` and is linked from an i
 | [workflows.md](workflows.md) | Run a GitHub workflow on this computer |
 | [toolchain.md](toolchain.md) | Pinned Deno, Node, TypeScript and Prettier versions |
 | [preview.md](preview.md) | Web Preview card: design, devtools, dev server detection |
+| [preview-engines.md](preview-engines.md) | Web Preview: the Chrome and system engines |
 | [views.md](views.md) | Saved card layouts, for one project or all |
 | [statistics.md](statistics.md) | Statistics card: lines by format and growth |
 | [git.md](git.md) | The Git card: commit, log, branches, safety rules |
