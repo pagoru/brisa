@@ -607,46 +607,46 @@
   font-size: 11px;
 }
 
-.history {
+.file-history {
   display: flex;
   flex-direction: row;
   height: 100%;
 }
 
-.history > .tree {
+.file-history > .tree {
   flex: none;
   width: min(340px, 40%);
   overflow: auto;
   padding: 4px;
 }
 
-.history > .diff {
+.file-history > .diff {
   flex: 1;
   min-width: 0;
 }
 
-.history .revision {
+.file-history .revision {
   display: flex;
   flex-direction: column;
   padding: 4px 8px;
   border-radius: var(--radius);
 }
 
-.history .revision:hover {
+.file-history .revision:hover {
   background: var(--hover);
 }
 
-.history .revision.selected {
+.file-history .revision.selected {
   background: var(--selection);
 }
 
-.history .revision span {
+.file-history .revision span {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.history .revision .hint {
+.file-history .revision .hint {
   color: var(--text-dim);
   font-size: 11px;
 }

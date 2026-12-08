@@ -74,6 +74,65 @@ pub async fn trash_path(root: String, path: String) -> Result<()> {
     context.delete(path).map_err(err)
 }
 
+/// Renames a file or folder where it is, and returns its new path. What git tracks is renamed
+/// in git too, so it shows as a rename and keeps its history.
+#[tauri::command]
+pub async fn rename_path(root: String, path: String, name: String) -> Result<String> {
+    crate::git::run::blocking(move || rename(&root, &path, &name)).await
+}
+
+pub fn rename(root: &str, path: &str, name: &str) -> Result<String> {
+    if !inside(root, path) {
+        return Err(format!("{path} is not inside the project"));
+    }
+    if matches!(name, "" | "." | "..") || name.contains(['/', '\\']) {
+        return Err(format!("\"{name}\" is not a valid name"));
+    }
+    let from = Path::new(path);
+    let (Some(folder), Some(old)) = (from.parent(), from.file_name()) else {
+        return Err(format!("{path} cannot be renamed"));
+    };
+    let old = old.to_string_lossy();
+    let to = folder.join(name);
+    // Where case does not matter, `a.ts` to `A.ts` finds itself already there.
+    let recased = old.to_lowercase() == name.to_lowercase() && same_file(from, &to);
+    if old != name && !recased && to.symlink_metadata().is_ok() {
+        return Err(format!("{name} already exists"));
+    }
+    if old != name {
+        let folder = folder.to_string_lossy();
+        let tracked = ["--literal-pathspecs", "ls-files", "--", &old];
+        if crate::git::run::git(&folder, &tracked).is_some_and(|files| !files.is_empty()) {
+            let mv = |a: &str, b: &str| crate::git::run::change(&folder, &["mv", "--", a, b], None);
+            if recased {
+                // Git cannot move a folder onto itself, so it goes by way of another name.
+                let aside = format!("{name}.brisa-{}", std::process::id());
+                mv(&old, &aside)?;
+                mv(&aside, name)?;
+            } else {
+                mv(&old, name)?;
+            }
+        } else {
+            fs::rename(from, &to).map_err(err)?;
+        }
+    }
+    Ok(to.to_string_lossy().into_owned())
+}
+
+#[cfg(unix)]
+fn same_file(a: &Path, b: &Path) -> bool {
+    use std::os::unix::fs::MetadataExt;
+    match (a.symlink_metadata(), b.symlink_metadata()) {
+        (Ok(a), Ok(b)) => (a.dev(), a.ino()) == (b.dev(), b.ino()),
+        _ => false,
+    }
+}
+
+#[cfg(not(unix))]
+fn same_file(_: &Path, b: &Path) -> bool {
+    b.symlink_metadata().is_ok()
+}
+
 const LIST_LIMIT: usize = 20_000;
 
 /// Every file of the project, relative to it, for the file search.

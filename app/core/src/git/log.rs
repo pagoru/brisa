@@ -95,7 +95,35 @@ pub fn file_log(path: &str, limit: u32) -> Result<Vec<Revision>, String> {
     let top = read(&folder, &["rev-parse", "--show-toplevel"])?;
     let prefix = read(&folder, &["rev-parse", "--show-prefix"])?;
     let relative = format!("{}{}", prefix.trim_end(), name.to_string_lossy());
+    let top = top.trim_end();
     let limit = format!("--max-count={limit}");
+    let found = revisions(top, &relative, &limit)?;
+    // A rename that is not committed yet has its history under the old name.
+    match found
+        .is_empty()
+        .then(|| staged_name(top, &relative))
+        .flatten()
+    {
+        Some(old) => revisions(top, &old, &limit),
+        None => Ok(found),
+    }
+}
+
+/// The committed name of a file that is renamed in the index.
+fn staged_name(top: &str, relative: &str) -> Option<String> {
+    let args = ["diff", "--cached", "-z", "--name-status", "--find-renames"];
+    let output = read(top, &args).ok()?;
+    let mut fields = output.split('\0');
+    while let Some(status) = fields.next() {
+        let first = fields.next()?;
+        if status.starts_with(['R', 'C']) && fields.next()? == relative {
+            return Some(first.into());
+        }
+    }
+    None
+}
+
+fn revisions(top: &str, relative: &str, limit: &str) -> Result<Vec<Revision>, String> {
     let args = [
         "--literal-pathspecs",
         "log",
@@ -103,11 +131,11 @@ pub fn file_log(path: &str, limit: u32) -> Result<Vec<Revision>, String> {
         "-z",
         "--name-status",
         "--format=%x01%H%x00%an%x00%at%x00%s",
-        &limit,
+        limit,
         "--",
-        &relative,
+        relative,
     ];
-    let output = read(top.trim_end(), &args)?;
+    let output = read(top, &args)?;
     Ok(output
         .split('\x01')
         .filter_map(|record| {

@@ -11,6 +11,7 @@
 | Cmd+Shift+A | Search actions |
 | Cmd+Shift+F | Find in files |
 | Shift+F10 | Run the selected task |
+| Shift+F6 | Rename, in the file tree |
 | Cmd+S | Save |
 | Cmd+ / Cmd- / Cmd+0 | Editor text bigger / smaller / normal |
 | Cmd+W | Close tab |
