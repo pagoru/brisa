@@ -1,7 +1,7 @@
 import { indentUnit } from "@codemirror/language";
 import { Compartment, EditorState, Transaction } from "@codemirror/state";
 import { EditorView, keymap, tooltips } from "@codemirror/view";
-import { indentWithTab } from "@codemirror/commands";
+import { historyField, indentWithTab } from "@codemirror/commands";
 import { basicSetup } from "codemirror";
 import { backticks } from "./backticks";
 import { colorHighlight } from "./colors";
@@ -55,6 +55,9 @@ function difference(view: EditorView, content: string) {
   return { from, to: before.length - end, insert: view.state.toText(after.slice(from, after.length - end).replace(/\n/g, view.state.lineBreak)) };
 }
 
+/** Undo history per file, kept when the card is rebuilt (moved, restored, shown again). */
+const histories = new Map<string, { doc: string; history: unknown }>();
+
 export function createEditor(parent: HTMLElement, options: Options) {
   const language = new Compartment();
   // Keep the file's own line endings.
@@ -77,11 +80,8 @@ export function createEditor(parent: HTMLElement, options: Options) {
   const quotes = new Compartment();
   const preferredQuotes = () => (isTypeScript(options.path) && setting("editor.autoBackticks") ? backticks : []);
 
-  const view = new EditorView({
-    parent,
-    state: EditorState.create({
-      doc: options.content,
-      selection: { anchor: Math.min(options.cursor ?? 0, options.content.replace(/\r\n/g, "\n").length) },
+  const selection = { anchor: Math.min(options.cursor ?? 0, options.content.replace(/\r\n/g, "\n").length) };
+  const config = {
       extensions: [
         keymap.of([{ key: "Mod-s", run: () => (options.onSave(), true) }, ...webstormKeymap, indentWithTab]),
         // Before basicSetup, so it sees `{` ahead of the bracket closer.
@@ -113,8 +113,14 @@ export function createEditor(parent: HTMLElement, options: Options) {
           }
         }),
       ],
-    }),
-  });
+  };
+  // Same text as when the last card closed: bring its undo history back.
+  const kept = histories.get(options.path);
+  const state =
+    kept && kept.doc === options.content
+      ? EditorState.fromJSON({ doc: options.content, selection: { main: 0, ranges: [{ anchor: selection.anchor, head: selection.anchor }] }, history: kept.history }, config, { history: historyField })
+      : EditorState.create({ doc: options.content, selection, ...config });
+  const view = new EditorView({ parent, state });
   view.dispatch({ effects: EditorView.scrollIntoView(view.state.selection.main.head, { y: "center" }) });
   const unfollow = onSettings(() => {
     view.dispatch({ effects: [preferences.reconfigure(preferred()), quotes.reconfigure(preferredQuotes())] });
@@ -141,10 +147,13 @@ export function createEditor(parent: HTMLElement, options: Options) {
     },
     /** Content changed on disk: swap it in without marking the file as edited. */
     replace: (content: string) => {
-      view.dispatch({ changes: difference(view, content), annotations: Transaction.remote.of(true) });
+      // Not a step of its own, so Undo still walks back through the user's edits.
+      view.dispatch({ changes: difference(view, content), annotations: [Transaction.remote.of(true), Transaction.addToHistory.of(false)] });
     },
     destroy: () => {
       unfollow();
+      const saved = view.state.toJSON({ history: historyField });
+      histories.set(options.path, { doc: view.state.sliceDoc(), history: saved.history });
       view.destroy();
     },
   };
