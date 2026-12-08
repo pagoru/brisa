@@ -25,10 +25,10 @@ The terminal's tab shows how the run goes:
 
 ## Requirements
 
-- `act`: `brew install act` on macOS, or see [installation](https://nektosact.com/installation/).
-- Docker, running: Docker Desktop, OrbStack or the Docker service.
+- `act`: `brew install act` on macOS. On Linux see [installation](https://nektosact.com/installation/).
+- Docker, running: Docker Desktop, OrbStack or the Docker service. Podman is [not supported by `act`](https://nektosact.com/installation/).
 
-If either is missing, the terminal says what to install or start. On its first run `act` asks which container image to use; answer in the terminal.
+If `act` is missing, the terminal shows the install command for this computer and asks before running it; on Linux, `sudo` then asks for your password. If Docker is missing, stopped or not allowed for your user, it says how to fix it. On its first run `act` asks which container image to use; answer in the terminal.
 
 ## Limits
 
