@@ -47,6 +47,10 @@ Only the first 40 rows get parameters and a type, to stay fast. There is no auto
 
 Code: `app/client/editor/completion.ts`, and `app/core/types/main.ts` for the service.
 
+## Usages and rename
+
+See [symbols.md](symbols.md).
+
 ## Hover
 
 Resting the pointer on code shows its type and documentation below. An import path shows the module's top comment.

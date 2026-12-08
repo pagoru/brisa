@@ -221,3 +221,16 @@
 .findbar.replacing .replace {
   display: flex;
 }
+
+.find-files.symbol {
+  outline: none;
+}
+
+.find-files.symbol .problem {
+  color: var(--error);
+  padding: 0 6px;
+}
+
+.find-files.symbol button:disabled {
+  opacity: 0.4;
+}

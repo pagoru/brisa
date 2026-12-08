@@ -54,6 +54,8 @@ const usesDenoGlobal = (source: string) =>
 
 export class Project {
   scopes: Scope[] = [];
+  /** Every source file, in a scope or not. */
+  sources: string[] = [];
   /** Shared files that browser code imports and that are safe in both places. */
   universal = new Set<string>();
   private reasons = new Map<string, string | null>();
@@ -108,7 +110,10 @@ export class Project {
       const path = join(dir, entry.name);
       if (entry.isDirectory()) {
         if (!SKIP.has(entry.name)) this.walk(path, owner);
-      } else if (owner && SOURCE.test(entry.name)) owner.files.push(path);
+      } else if (SOURCE.test(entry.name)) {
+        this.sources.push(path);
+        owner?.files.push(path);
+      }
     }
   }
 
