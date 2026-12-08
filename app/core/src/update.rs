@@ -254,12 +254,12 @@ fn updating(app: &AppHandle) -> Option<Command> {
     let (script, home) = script(app).zip(home())?;
     origin(&state_folder()?)?;
     // Apps started from Finder have a short PATH, and a canary build needs these.
-    let path = std::env::var_os("PATH").unwrap_or_default();
+    let path = crate::spawn::var("PATH").unwrap_or_default();
     let extra = [".deno/bin", ".cargo/bin", ".local/bin"].map(|dir| home.join(dir));
     let paths = std::env::split_paths(&path)
         .chain(extra)
         .chain(["/opt/homebrew/bin".into(), "/usr/local/bin".into()]);
-    let mut command = Command::new("nice");
+    let mut command = crate::spawn::command("nice");
     command
         .args(["-n", "10", "sh"])
         .arg(script)

@@ -189,7 +189,7 @@ impl Environment {
         if self.paths.is_empty() {
             return Vec::new();
         }
-        let current = std::env::var_os("PATH").unwrap_or_default();
+        let current = crate::spawn::var("PATH").unwrap_or_default();
         let all = self
             .paths
             .iter()

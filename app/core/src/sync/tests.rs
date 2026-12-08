@@ -1,5 +1,6 @@
 //! Two computers and one repository, all in a temporary folder.
 use super::*;
+use std::process::Command;
 
 struct World {
     root: PathBuf,

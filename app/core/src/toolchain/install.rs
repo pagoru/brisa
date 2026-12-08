@@ -3,12 +3,7 @@
 use super::{Pin, Tool, bin, cache, exact, folder};
 use base64::{Engine as _, engine::general_purpose::STANDARD};
 use sha2::{Digest, Sha256, Sha512};
-use std::{
-    fs,
-    path::Path,
-    process::{Command, Stdio},
-    sync::Mutex,
-};
+use std::{fs, path::Path, process::Stdio, sync::Mutex};
 
 /// One download at a time, so two terminals never fetch the same thing.
 static DOWNLOADING: Mutex<()> = Mutex::new(());
@@ -49,7 +44,7 @@ fn err(e: impl std::fmt::Display) -> String {
 }
 
 fn run(program: &str, args: &[&std::ffi::OsStr]) -> Result<Vec<u8>, String> {
-    let output = Command::new(program)
+    let output = crate::spawn::command(program)
         .args(args)
         .stdin(Stdio::null())
         .output()

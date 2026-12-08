@@ -21,4 +21,6 @@ Starting Brisa, from Finder (macOS) or with `brisa`, opens it at once. In the ba
 - The log of the last update is `~/.cache/brisa/update.log`.
 - A version that fails to build is not retried.
 
+On Linux, programs Brisa starts (`git`, terminals, tasks) do not get the AppImage's libraries and paths. The `.deb` has none to begin with.
+
 Use the installed app to work on Brisa itself: the dev build restarts when you edit its own sources.
