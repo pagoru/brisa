@@ -11,6 +11,7 @@ import { setting, useSettings } from "../settings/store";
 import { flushEditors } from "../temp";
 import { isWorkflow, runWorkflow } from "../workflows";
 import { K } from "../keys";
+import { WorkflowStatus } from "../StatusBar";
 
 /** Folders that hold installed or generated files, shown apart when git ignores them. */
 const GENERATED = ["node_modules", "dist", "build", "out", "target", "coverage", "vendor", ".next", ".cache"];
@@ -132,6 +133,7 @@ export function FilesCard({ api, containerApi }: IDockviewPanelProps) {
   };
 
   return (
+    <div className="files">
     <div
       ref={tree}
       className="tree"
@@ -164,6 +166,8 @@ export function FilesCard({ api, containerApi }: IDockviewPanelProps) {
         onSettings={() => showSettings(containerApi, "project")}
       />}
       {menu && <ContextMenu at={menu} onClose={() => setMenu(undefined)} />}
+    </div>
+    <WorkflowStatus root={root} dock={containerApi} />
     </div>
   );
 }
