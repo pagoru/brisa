@@ -20,7 +20,7 @@ import { baseName, pin, useProject, type Position } from "../project";
 import { within } from "../rename";
 import type { Flush } from "../temp";
 import { onSettings, setting } from "../settings/store";
-import { K } from "../keys";
+import { K, isMod } from "../keys";
 
 type Params = { path: string; cursor?: number; goto?: Position; preview?: boolean };
 
@@ -342,7 +342,7 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
       className="fill markdown"
       onKeyDown={(e) => {
         // The editor handles its own ⌘S; this one is for the preview.
-        if (!e.defaultPrevented && (e.metaKey || e.ctrlKey) && e.key === "s") {
+        if (!e.defaultPrevented && isMod(e) && e.key === "s") {
           e.preventDefault();
           actions.current?.save(true);
         }

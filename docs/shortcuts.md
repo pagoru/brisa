@@ -1,4 +1,6 @@
-# Shortcuts (macOS)
+# Shortcuts
+
+Listed with macOS names. Brisa shows and handles the ones of the running system: on Linux and Windows Cmd is Ctrl and Option is Alt (Cmd+Shift+N is Ctrl+Shift+N). Labels come from one helper, `app/client/keys.ts`.
 
 | Keys | Action |
 | --- | --- |

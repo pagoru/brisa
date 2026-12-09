@@ -11,7 +11,7 @@ import { unsaved } from "./buffers";
 import { completion, type Option } from "./completion";
 import { renderInfo, type Info } from "./hover";
 import { typeColors, type TypeColor } from "./typeColors";
-import { K, MAC } from "../keys";
+import { K, isMod } from "../keys";
 
 export type Location = { path: string } & Position;
 
@@ -91,9 +91,8 @@ type Options = {
   onSymbol: (popup?: SymbolPopup) => void;
 };
 
-/** On macOS, Ctrl+click is the right click. */
-
-export const followKey = (event: MouseEvent | KeyboardEvent) => (MAC ? event.metaKey : event.ctrlKey);
+/** ⌘ on macOS (Ctrl+click is the right click there), Ctrl elsewhere. */
+export const followKey = (event: MouseEvent | KeyboardEvent) => isMod(event);
 
 export function typeScript({ root, path, onNavigate, onEnvironment, onSymbol }: Options) {
   const ask = <T>(view: EditorView, method: string, offset?: number) =>
