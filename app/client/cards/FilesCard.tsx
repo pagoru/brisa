@@ -4,7 +4,7 @@ import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { gitStatus, readDir, renamePath, trashPath, type Entry, type GitStatus } from "../backend";
 import { ContextMenu, type MenuAt } from "../git/popups";
 import { chevron, fileIcon, folderIcon } from "../icons";
-import { baseName, IgnoredFiles, OpenFile, shortPath, showHistory, showSettings, useProject } from "../project";
+import { baseName, IgnoredFiles, OpenFile, shortPath, showHistory, showProblems, showSettings, useProject } from "../project";
 import { renameExpanded, renameStored, renameTabs, type Renamed } from "../rename";
 import { foldersTo } from "../reveal";
 import { marks, useProblems } from "../problems/store";
@@ -12,7 +12,7 @@ import { setting, useSettings } from "../settings/store";
 import { flushEditors } from "../temp";
 import { isWorkflow, runWorkflow } from "../workflows";
 import { K } from "../keys";
-import { WorkflowStatus } from "../StatusBar";
+import { StatusBar } from "../StatusBar";
 
 /** Folders that hold installed or generated files, shown apart when git ignores them. */
 const GENERATED = ["node_modules", "dist", "build", "out", "target", "coverage", "vendor", ".next", ".cache"];
@@ -171,7 +171,7 @@ export function FilesCard({ api, containerApi }: IDockviewPanelProps) {
       />}
       {menu && <ContextMenu at={menu} onClose={() => setMenu(undefined)} />}
     </div>
-    <WorkflowStatus root={root} dock={containerApi} />
+    <StatusBar root={root} dock={containerApi} onProblems={() => showProblems(containerApi)} />
     </div>
   );
 }

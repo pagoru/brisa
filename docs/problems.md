@@ -7,8 +7,8 @@ Errors and warnings of the TypeScript and JavaScript files in the project.
 
 ## Where they show
 
-- Project card: a file with errors is red, one with only warnings is yellow. Its folders get the same color.
-- Editor card, bottom right, next to the line and column: the project's error count (red) and warning count (yellow). A zero is dim. Click opens the Problems card.
+- Project card: a file with errors is red, one with only warnings is yellow. Its folders get the same color. This wins over git colors, also when those are off.
+- Project card, bottom right (workflow status is at the bottom left): an error icon with its count (red) and a warning icon with its count (yellow). A zero is dim. Click opens the Problems card.
 - Problems card (title bar menu > Problems): problems grouped by file, filter All, Errors or Warnings. Click a problem to open the file there.
 
 ## How they are found

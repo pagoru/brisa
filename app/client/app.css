@@ -1084,13 +1084,25 @@ button.primary {
 .problems-badge {
   display: flex;
   gap: 8px;
+  margin-left: auto;
   padding: 2px 8px;
   border: 0;
   border-radius: var(--radius);
   background: var(--badge-bg);
   color: var(--badge-text);
-  font-size: 11px;
+  font: inherit;
   cursor: pointer;
+}
+
+.problems-badge span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.problems-badge svg {
+  width: 12px;
+  height: 12px;
 }
 
 .problems .errors,
@@ -1159,11 +1171,12 @@ button.primary {
 }
 
 /* Files with problems, in the Project card. */
-.row.has-error .name {
+/* Over the git colors, also when those are off. */
+:root .row.has-error .name {
   color: var(--error);
 }
 
-.row.has-warning .name {
+:root .row.has-warning .name {
   color: var(--warning, #e5b94a);
 }
 
