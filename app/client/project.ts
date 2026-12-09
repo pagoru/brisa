@@ -45,6 +45,12 @@ function editorPosition(api: DockviewApi) {
   if (files) return { referencePanel: files, direction: "right" as const };
 }
 
+/** Where a card opened from the rail goes: as a tab in the selected card, else `fallback`. */
+function atSelection<T>(api: DockviewApi, fallback: T) {
+  const active = api.activePanel;
+  return active ? { referencePanel: active, direction: "within" as const } : fallback;
+}
+
 /** Makes a preview tab stay. True when it was one. */
 export function pin(panel?: IDockviewPanel) {
   // Not `api.getParameters()`, which only has what was last updated.
@@ -124,7 +130,7 @@ export function showTasks(api: DockviewApi) {
     id: "tasks",
     component: "tasks",
     title: "Tasks",
-    position: files ? { referencePanel: files, direction: "below" } : { direction: "left" },
+    position: atSelection(api, files ? { referencePanel: files, direction: "below" as const } : { direction: "left" as const }),
     initialHeight: 240,
     initialWidth: 260,
   });
@@ -138,7 +144,7 @@ export function showSettings(api: DockviewApi, page?: string) {
     open.api.updateParameters(params);
     return open.api.setActive();
   }
-  api.addPanel({ id: "settings", component: "settings", title: "Settings", params, position: editorPosition(api) });
+  api.addPanel({ id: "settings", component: "settings", title: "Settings", params, position: atSelection(api, editorPosition(api)) });
   byComponent(api, "empty").forEach((p) => p.api.close());
 }
 
@@ -150,21 +156,21 @@ export function showGit(api: DockviewApi, view?: "changes" | "log", focus?: bool
     open.api.updateParameters(params);
     return open.api.setActive();
   }
-  api.addPanel({ id: "git", component: "git", title: "Git", params, position: editorPosition(api) });
+  api.addPanel({ id: "git", component: "git", title: "Git", params, position: atSelection(api, editorPosition(api)) });
   byComponent(api, "empty").forEach((p) => p.api.close());
 }
 
 export function showProblems(api: DockviewApi) {
   const open = api.getPanel("problems");
   if (open) return open.api.setActive();
-  api.addPanel({ id: "problems", component: "problems", title: "Problems", position: editorPosition(api) });
+  api.addPanel({ id: "problems", component: "problems", title: "Problems", position: atSelection(api, editorPosition(api)) });
   byComponent(api, "empty").forEach((p) => p.api.close());
 }
 
 export function showStats(api: DockviewApi) {
   const open = api.getPanel("stats");
   if (open) return open.api.setActive();
-  api.addPanel({ id: "stats", component: "stats", title: "Statistics", position: editorPosition(api) });
+  api.addPanel({ id: "stats", component: "stats", title: "Statistics", position: atSelection(api, editorPosition(api)) });
   byComponent(api, "empty").forEach((p) => p.api.close());
 }
 
@@ -183,7 +189,7 @@ export function showPreview(api: DockviewApi, url?: string) {
     component: "preview",
     title: "Preview",
     params,
-    position: editor ? { referencePanel: editor, direction: "right" } : { direction: "right" },
+    position: atSelection(api, editor ? { referencePanel: editor, direction: "right" as const } : { direction: "right" as const }),
   });
 }
 
