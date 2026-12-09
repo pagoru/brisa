@@ -44,6 +44,9 @@ const SELECTED = `(() => {
 
 const dark = () => matchMedia("(prefers-color-scheme: dark)").matches;
 
+/** Headless Chrome is always light, so System is told what this window prefers. */
+const scheme = (theme: string) => (theme === "system" ? (dark() ? "dark" : "light") : theme);
+
 /** A page drawn by the installed Chrome: its frames on a canvas, and input sent back to it. */
 export function ChromeScreen(props: Props) {
   const { url, load, theme } = props;
@@ -154,6 +157,8 @@ export function ChromeScreen(props: Props) {
       await opened.send("Page.addScriptToEvaluateOnNewDocument", { source: script, worldName: "brisa" });
       // Without it, a page in the background shows no caret and no focus rings.
       await opened.send("Emulation.setFocusEmulationEnabled", { enabled: true });
+      // Set before the first navigation, so the page never paints in the wrong theme.
+      await opened.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: scheme(latest.current.theme) }] });
       if (gone) return;
       const it = opened;
       setPage(it);
@@ -262,8 +267,7 @@ export function ChromeScreen(props: Props) {
   }, [page]);
 
   function showTheme() {
-    // Headless Chrome is always light, so System is told what this window prefers.
-    const value = theme === "system" ? (dark() ? "dark" : "light") : theme;
+    const value = scheme(theme);
     send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value }] });
   }
   useEffect(showTheme, [page, theme]);
@@ -275,6 +279,7 @@ export function ChromeScreen(props: Props) {
 
   useEffect(() => {
     setList(undefined);
+    showTheme();
     send("Page.navigate", { url });
   }, [page, url, load]);
 
