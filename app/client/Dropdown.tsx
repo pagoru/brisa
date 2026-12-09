@@ -124,7 +124,7 @@ function Menu({ items, search, align, onClose }: MenuProps) {
           return (
             <div
               key={i}
-              className={["item", item === active && "active", item.accent && "accent", item.project && "project"].filter(Boolean).join(" ")}
+              className={["item", item === active && "active", item.accent && "accent", item.project && "project-card"].filter(Boolean).join(" ")}
               style={item.project?.tint}
               title={item.title}
               onMouseMove={() => setIndex(choices.indexOf(item))}
