@@ -135,44 +135,106 @@ function UsageList({ root, found, onClose, onOpen }: ListProps) {
 
 type RenameProps = Extract<SymbolPopup, { kind: "rename" }> & { root: string; onClose: () => void };
 
-function Rename({ root, name, plan, onClose }: RenameProps) {
+/** The new name is typed right at the symbol. Below it, every change with a checkbox: unchecked ones stay as they are. */
+export function Rename({ root, name, plan, x, y, onClose }: RenameProps) {
   const [value, setValue] = useState(name);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [skipped, setSkipped] = useState<Set<string>>(new Set());
   const field = useRef<HTMLInputElement>(null);
-  const ready = !busy && value !== name && isName(value);
+  const key = (e: Spot) => `${e.path}:${e.line}:${e.column}`;
+  const chosen = plan.edits.filter((e) => !skipped.has(key(e)));
+  const ready = !busy && value !== name && isName(value) && chosen.length > 0;
 
   useEffect(() => field.current!.select(), []);
 
-  return (
-    <Popup title={`Rename ${name}`} status={counted(plan.edits, "change")} onClose={onClose}>
-      <form
-        className="query"
-        onSubmit={(e) => {
+  const apply = () => {
+    if (!ready) return;
+    setBusy(true);
+    // Skipped places keep the old name.
+    rename(root, chosen, plan.name, value).then(onClose, (failure) => {
+      setError(String(failure));
+      setBusy(false);
+    });
+  };
+  const toggle = (edits: Spot[], on: boolean) =>
+    setSkipped((now) => {
+      const next = new Set(now);
+      for (const e of edits) on ? next.delete(key(e)) : next.add(key(e));
+      return next;
+    });
+  const files = [...new Set(plan.edits.map((e) => e.path))];
+
+  return createPortal(
+    <div className="find-backdrop clear" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div
+        className="rename-inline"
+        data-find=""
+        role="dialog"
+        aria-label={`Rename ${name}`}
+        style={{ left: Math.max(8, Math.min(x, window.innerWidth - 520)), top: Math.min(y + 4, window.innerHeight - 120) }}
+        onKeyDown={(e) => {
+          if (e.key === "Escape") onClose();
+          else if (e.key === "Enter") apply();
+          else return;
           e.preventDefault();
-          if (!ready) return;
-          setBusy(true);
-          rename(root, plan.edits, plan.name, value).then(onClose, (failure) => {
-            setError(String(failure));
-            setBusy(false);
-          });
+          e.stopPropagation();
         }}
       >
-        <input
-          ref={field}
-          autoFocus
-          aria-label="New name"
-          value={value}
-          spellCheck={false}
-          autoCapitalize="off"
-          autoCorrect="off"
-          onChange={(e) => setValue(e.target.value)}
-        />
-        <button type="button" onClick={onClose}>Cancel</button>
-        <button className="on" disabled={!ready}>Rename</button>
-      </form>
-      {(error || (value && !isName(value))) && <div className="problem">{error || `${value} is not a valid name`}</div>}
-      <Spots root={root} spots={plan.edits} />
-    </Popup>
+        <div className="rename-field">
+          <input
+            ref={field}
+            autoFocus
+            aria-label="New name"
+            value={value}
+            spellCheck={false}
+            autoCapitalize="off"
+            autoCorrect="off"
+            onChange={(e) => setValue(e.target.value)}
+          />
+          <span className="status">{counted(chosen, "change")}</span>
+          <button className="on" disabled={!ready} onClick={apply}>Rename</button>
+        </div>
+        {(error || (value && !isName(value))) && <div className="problem">{error || `${value} is not a valid name`}</div>}
+        <div className="results rename-preview">
+          {files.map((path) => {
+            const edits = plan.edits.filter((e) => e.path === path);
+            const base = baseName(path);
+            return (
+              <div key={path}>
+                <label className="file-heading">
+                  <input
+                    type="checkbox"
+                    checked={edits.every((e) => !skipped.has(key(e)))}
+                    onChange={(e) => toggle(edits, e.target.checked)}
+                  />
+                  {fileIcon(base)}
+                  <span>{base}</span>
+                  <span className="folder">{path.slice(root.length + 1, -base.length - 1)}</span>
+                </label>
+                {edits.map((edit) => {
+                  const indent = edit.text.length - edit.text.trimStart().length;
+                  const head = edit.text.slice(indent, edit.column);
+                  const tail = edit.text.slice(edit.column + edit.length);
+                  return (
+                    <label className="match" key={key(edit)}>
+                      <input type="checkbox" checked={!skipped.has(key(edit))} onChange={(e) => toggle([edit], e.target.checked)} />
+                      <span className="line">{edit.line}</span>
+                      <code>
+                        {head}
+                        <del>{plan.name}</del>
+                        <ins>{edit.prefix + value + edit.suffix}</ins>
+                        {tail}
+                      </code>
+                    </label>
+                  );
+                })}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </div>,
+    document.body,
   );
 }

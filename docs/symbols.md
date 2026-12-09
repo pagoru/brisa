@@ -25,7 +25,7 @@ Lists each line by file. Arrows and Enter, or a click, open it. Imports and re-e
 
 ## Rename Symbol (Shift+F6)
 
-Shows every line that will change before anything does.
+Opens a field right at the name, with every line that will change listed below it as before and after. Uncheck a file or a line to leave it alone. Enter or the Rename button applies, Esc cancels.
 
 - From a usage or an import, the definition is renamed too.
 - A local alias (`a as b`) renames only the alias.

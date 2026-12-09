@@ -27,7 +27,7 @@ export type SymbolPopup =
   | { kind: "menu"; x: number; y: number; items: MenuItem[] }
   /** `found` is unset while searching. */
   | { kind: "usages"; found?: Usages }
-  | { kind: "rename"; name: string; plan: Extract<Plan, { edits: unknown }> }
+  | { kind: "rename"; name: string; plan: Extract<Plan, { edits: unknown }>; x: number; y: number }
   | { kind: "message"; text: string };
 
 export const isTypeScript = (path: string) => /\.([mc]?[tj]s|[tj]sx)$/.test(path);
@@ -297,7 +297,11 @@ export function typeScript({ root, path, onNavigate, onEnvironment, onSymbol }: 
     const turn = ++asked;
     about<Plan>(view, "rename", offset).then((plan) => {
       if (turn !== asked) return;
-      onSymbol("error" in plan ? { kind: "message", text: plan.error } : { kind: "rename", name: plan.name, plan });
+      if ("error" in plan) return onSymbol({ kind: "message", text: plan.error });
+      // Inline: the field opens right at the name.
+      const start = view.state.wordAt(offset)?.from ?? offset;
+      const box = view.coordsAtPos(start);
+      onSymbol({ kind: "rename", name: plan.name, plan, x: box?.left ?? 80, y: box?.bottom ?? 80 });
     }, failed);
     return true;
   };

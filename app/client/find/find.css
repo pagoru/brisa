@@ -234,3 +234,70 @@
 .find-files.symbol button:disabled {
   opacity: 0.4;
 }
+
+.find-backdrop.clear {
+  background: transparent;
+}
+
+.rename-inline {
+  position: fixed;
+  width: 500px;
+  max-width: calc(100vw - 16px);
+  background: var(--panel, #2b2d30);
+  border: 1px solid var(--accent, #3574f0);
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  overflow: hidden;
+}
+
+.rename-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px;
+}
+
+.rename-field input {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  font-family: var(--mono, monospace);
+}
+
+.rename-field .status {
+  opacity: 0.6;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.rename-inline .problem {
+  color: var(--error);
+  padding: 0 8px 6px;
+}
+
+.rename-inline button:disabled {
+  opacity: 0.4;
+}
+
+.rename-preview {
+  max-height: 280px;
+  overflow: auto;
+  border-top: 1px solid rgba(128, 128, 128, 0.25);
+}
+
+.rename-preview label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.rename-preview del {
+  color: var(--error, #f75464);
+  text-decoration: line-through;
+}
+
+.rename-preview ins {
+  color: #6aab73;
+  text-decoration: none;
+}
