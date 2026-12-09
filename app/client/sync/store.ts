@@ -6,6 +6,7 @@ import { listen } from "@tauri-apps/api/event";
 import { useSyncExternalStore } from "react";
 import { readSettings, syncApply, syncConfigRead, syncConfigWrite, syncFetch } from "../backend";
 import type { Problem } from "../settings/parse";
+import { whenQuiet } from "../typing";
 import { merge, type Conflict } from "./merge";
 import { mergeProjects } from "./projects";
 
@@ -149,7 +150,7 @@ async function changed() {
   const { user } = await readSettings();
   if (user.text === synced) return;
   clearTimeout(timer);
-  timer = window.setTimeout(() => void syncNow(), PUSH_AFTER);
+  timer = window.setTimeout(() => whenQuiet("sync", () => void syncNow()), PUSH_AFTER);
 }
 
 /** Runs once at startup, in the background. */

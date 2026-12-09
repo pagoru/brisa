@@ -7,6 +7,7 @@ import { App } from "./App";
 import { initialProject } from "./backend";
 import { loadSettings } from "./settings/store";
 import { loadShared } from "./sync/shared";
+import { watchTyping } from "./typing";
 import { loadSync } from "./sync/store";
 import { migrateViews } from "./views/store";
 
@@ -22,6 +23,9 @@ window.addEventListener("contextmenu", (e) => {
 // Middle-click must never paste the selection (Linux) or autoscroll. Handlers still see the click.
 for (const type of ["mousedown", "mouseup", "auxclick"])
   window.addEventListener(type, (e) => (e as MouseEvent).button === 1 && e.preventDefault(), true);
+
+// Background work reads this to stay out of the way of typing.
+watchTyping();
 
 // Settings first, so nothing flashes in the default look. A failure there never blocks the app.
 Promise.all([initialProject(), loadSettings().then(migrateViews).catch(console.error)]).then(([folder]) =>

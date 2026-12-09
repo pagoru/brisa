@@ -71,6 +71,8 @@ export const settings = {
     "Draw a line through names tagged @deprecated in TypeScript and JavaScript, where declared and where used."),
   "editor.previewTabs": toggle("Preview on single click", true,
     "A single click in the Project card opens a preview tab that the next click replaces. Double-click, click inside or edit to keep it."),
+  "editor.pauseWhileTyping": toggle("Pause background work while typing", true,
+    "Project scans, git and file refreshes, auto fetch, preview reloads and syncing wait until you stop typing, so completion and type info answer first."),
   "editor.autoBackticks": toggle("Automatic backticks", true,
     "Typing ${ inside quotes in TypeScript or JavaScript turns them into backticks."),
 

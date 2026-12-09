@@ -1,6 +1,6 @@
 /** Editor side of the TypeScript service: errors, hover, completion, going to a definition, usages and renames. */
 import type { CompletionContext } from "@codemirror/autocomplete";
-import { linter, type Diagnostic } from "@codemirror/lint";
+import { linter, setDiagnostics, type Diagnostic } from "@codemirror/lint";
 import { StateEffect } from "@codemirror/state";
 import { EditorView, hoverTooltip, keymap, ViewPlugin, type ViewUpdate } from "@codemirror/view";
 import type { Plan, Usages } from "../../core/types/usages.ts";
@@ -14,6 +14,8 @@ import { strikeDeprecated } from "./deprecatedStrike";
 import { clearProblems, keepOnly, setFile, type Problem } from "../problems/store";
 import { typeColors, type TypeColor } from "./typeColors";
 import { K, isMod } from "../keys";
+import { record } from "../latency";
+import { isTyping, whenIdle } from "../typing";
 
 export type Location = { path: string } & Position;
 
@@ -64,8 +66,8 @@ function scanLater(root: string, delay: number) {
       const open = new Set(Object.keys(unsaved(root)));
       const order = [...all.filter((f) => open.has(f)), ...all.filter((f) => !open.has(f))];
       for (const file of order) {
-        // Never in the way of typing.
-        while (!stopped && Date.now() - (typed.get(root) ?? 0) < 1500) await pause(500);
+        // Never in the way of typing: not while keys are pressed, and not right after an editor check.
+        while (!stopped && (isTyping() || Date.now() - (typed.get(root) ?? 0) < 1500)) await pause(isTyping() ? 200 : 500);
         if (stopped) return;
         if (open.has(file) && buffers.has(file)) continue;
         try {
@@ -119,11 +121,23 @@ async function call<T>(root: string, method: string, params: Record<string, unkn
   await started;
   const id = ++nextId;
   const reply = new Promise<Reply>((done) => waiting.set(id, done));
+  const began = performance.now();
   await sendTypes(root, JSON.stringify({ id, method, path: "", ...params }));
   const { result, error } = await reply;
+  if (error === CANCELLED) throw new Cancelled();
+  record(method, performance.now() - began);
   if (error) throw new Error(error);
   return result;
 }
+
+/** The service dropped the request because a newer one for the same file replaced it. */
+const CANCELLED = "cancelled";
+class Cancelled extends Error {
+  constructor() {
+    super(CANCELLED);
+  }
+}
+const nothing = () => null;
 
 /** Whether following the name or module at a position would lead somewhere. */
 export const resolves = async (root: string, path: string, view: EditorView, offset: number) =>
@@ -150,10 +164,25 @@ export function typeScript({ root, path, onNavigate, onEnvironment, onSymbol }: 
 
   const rechecked = (update: ViewUpdate) => update.transactions.some((t) => t.effects.some((e) => e.is(recheck)));
 
+  type Found = { from: number; to: number; error: boolean; message: string; code?: number };
+  const shown = (found: Found[], end: number) =>
+    found.map<Diagnostic>((d) => ({
+      from: Math.min(d.from, end),
+      to: Math.min(d.to, end),
+      severity: d.error ? "error" : "warning",
+      message: d.message,
+    }));
+
   const diagnostics = linter(
     async (view) => {
-      type Found = { from: number; to: number; error: boolean; message: string; code?: number };
       typed.set(root, Date.now());
+      // Parse errors first, as they are cheap. The type check follows once typing has paused.
+      const asked = view.state.doc;
+      const early = await ask<{ diagnostics: Found[] }>(view, "syntax").catch(nothing);
+      if (early && view.state.doc === asked) {
+        view.dispatch(setDiagnostics(view.state, shown(early.diagnostics, asked.length)));
+      }
+      await whenIdle();
       const result = await ask<{ env: string; diagnostics: Found[] }>(view, "diagnostics");
       onEnvironment(result.env);
       const end = view.state.doc.length;
@@ -162,15 +191,10 @@ export function typeScript({ root, path, onNavigate, onEnvironment, onSymbol }: 
         const line = doc.lineAt(Math.min(d.from, end));
         return { ...d, line: line.number, column: Math.min(d.from, end) - line.from };
       }));
-      return result.diagnostics.map<Diagnostic>((d) => ({
-        from: Math.min(d.from, end),
-        to: Math.min(d.to, end),
-        severity: d.error ? "error" : "warning",
-        message: d.message,
-      }));
+      return shown(result.diagnostics, end);
     },
     {
-      delay: 400,
+      delay: 500,
       needsRefresh: rechecked,
     },
   );
@@ -187,8 +211,9 @@ export function typeScript({ root, path, onNavigate, onEnvironment, onSymbol }: 
     if (!context.explicit && !afterDot && word.from === word.to) return null;
     const content = context.state.doc.toString();
     type Entry = { label: string; kind: string; params?: string; type?: string };
-    const entries = await call<Entry[] | null>(root, "complete", { path, content, offset: context.pos });
-    if (!entries) return null;
+    // A newer keystroke replaces this request in the service, which then answers "cancelled".
+    const entries = await call<Entry[] | null>(root, "complete", { path, content, offset: context.pos }).catch(nothing);
+    if (!entries || context.aborted) return null;
     /** The docs of the selected row, fetched when it is selected. */
     const docs = async (name: string) => {
       const found = await call<Info | null>(root, "completionDetails", { path, content, offset: context.pos, name });
@@ -209,7 +234,7 @@ export function typeScript({ root, path, onNavigate, onEnvironment, onSymbol }: 
   };
 
   const hover = hoverTooltip(async (view, offset) => {
-    const info = await ask<Info | null>(view, "hover", offset);
+    const info = await ask<Info | null>(view, "hover", offset).catch(nothing);
     if (!info) return null;
     return { pos: info.from, end: info.to, above: false, create: () => ({ dom: renderInfo(info) }) };
   });

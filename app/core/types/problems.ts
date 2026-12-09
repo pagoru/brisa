@@ -14,15 +14,19 @@ export const isWarning = (code: number, category: ts.DiagnosticCategory) =>
 const wanted = (d: ts.DiagnosticWithLocation) =>
   d.reportsUnnecessary || d.reportsDeprecated || (d.code >= 7043 && d.code <= 7051);
 
-export function diagnose(service: ts.LanguageService, path: string): Problem[] {
+/** `syntaxOnly` skips the type check, which is what takes long. */
+export function diagnose(service: ts.LanguageService, path: string, syntaxOnly = false): Problem[] {
+  if (syntaxOnly) return service.getSyntacticDiagnostics(path).map(toProblem);
   const found = [...service.getSyntacticDiagnostics(path), ...service.getSemanticDiagnostics(path)];
   const seen = new Set(found.map((d) => `${d.start}:${d.code}`));
   const hints = service.getSuggestionDiagnostics(path).filter((d) => wanted(d) && !seen.has(`${d.start}:${d.code}`));
-  return [...found, ...hints].map((d) => ({
-    from: d.start ?? 0,
-    to: (d.start ?? 0) + (d.length ?? 0),
-    error: !isWarning(d.code, d.category),
-    message: ts.flattenDiagnosticMessageText(d.messageText, "\n"),
-    code: d.code,
-  }));
+  return [...found, ...hints].map(toProblem);
 }
+
+const toProblem = (d: ts.Diagnostic): Problem => ({
+  from: d.start ?? 0,
+  to: (d.start ?? 0) + (d.length ?? 0),
+  error: !isWarning(d.code, d.category),
+  message: ts.flattenDiagnosticMessageText(d.messageText, "\n"),
+  code: d.code,
+});

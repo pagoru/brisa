@@ -1,6 +1,7 @@
 /** Which projects are running something in their terminals, shown or not. */
 import { useSyncExternalStore } from "react";
 import { ptyJobs } from "./backend";
+import { isTyping } from "./typing";
 
 /** Commands by project folder. A project with nothing running is left out. */
 export type Jobs = ReadonlyMap<string, string[]>;
@@ -39,6 +40,11 @@ function publish() {
 
 async function poll() {
   timer = undefined;
+  // Looking at terminals can wait while someone types.
+  if (isTyping()) {
+    timer = setTimeout(poll, EVERY);
+    return;
+  }
   asking = true;
   last = await ptyJobs().catch(() => ({}));
   asking = false;

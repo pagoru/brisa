@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import { whenQuiet } from "../typing";
 import type { IDockviewPanelProps } from "dockview-react";
 import { useEffect, useRef, useState } from "react";
 import { addScreen, dimensions, fit, isThemeSplit, MOST, replaceScreen, screensFrom, shared, themeSplit, type Screen } from "../preview/screens";
@@ -81,7 +82,7 @@ export function PreviewCard({ api, containerApi: dock, params }: IDockviewPanelP
   useEffect(
     () =>
       followRestarts(root, () => now.current, {
-        reload: () => setLoad((n) => n + 1),
+        reload: () => whenQuiet("preview-reload", () => setLoad((n) => n + 1)),
         move: (url) => {
           const next = moveTo(now.current!, url);
           setTyped(next);

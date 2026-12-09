@@ -12,6 +12,7 @@ import { colors } from "./colors.ts";
 import { diagnose, type Problem } from "./problems.ts";
 import { AMBIENT, AMBIENT_NAME, assetAt, assetFile, hasViteTypes } from "./assets.ts";
 import { isDeclaration, renamePlan, usages } from "./usages.ts";
+import { RequestQueue } from "./queue.ts";
 
 const root = Deno.args[0];
 const overlays = new Map<string, { text: string; version: number }>();
@@ -300,6 +301,10 @@ function handle({ method, path, content, offset = 0, name = "", buffers = {} }: 
   }
 
   const service = serviceFor(path);
+  if (method === "syntax") {
+    // Parse errors only: cheap, so the editor can show them before the type check is done.
+    return { env: project.envOf(path), diagnostics: diagnose(service, path, true) };
+  }
   if (method === "diagnostics") {
     return { env: project.envOf(path), diagnostics: [...diagnose(service, path), ...crossRuntime(path)] };
   }
@@ -358,16 +363,50 @@ function handle({ method, path, content, offset = 0, name = "", buffers = {} }: 
 
 const reply = (message: unknown) => Deno.stdout.writeSync(new TextEncoder().encode(JSON.stringify(message) + "\n"));
 
+/**
+ * Requests are handled one at a time, but not in arrival order: answers for typing (completion, hover)
+ * go first and the background scan last, see `queue.ts`. Handling gives the event loop a turn after each
+ * request, so requests that arrive meanwhile are seen before the next, possibly heavy, one starts.
+ */
+const queue = new RequestQueue<Request>();
+let draining = false;
+/** Ends a wait for background work early, as something more urgent has arrived. */
+let wake: (() => void) | undefined;
+
+async function drain() {
+  if (draining) return;
+  draining = true;
+  try {
+    for (let next; (next = queue.next()) !== undefined;) {
+      if (typeof next === "number") {
+        await new Promise<void>((done) => {
+          const timer = setTimeout(done, next);
+          wake = () => (clearTimeout(timer), done());
+        });
+        wake = undefined;
+        continue;
+      }
+      try {
+        reply({ id: next.id, result: handle(next) ?? null });
+      } catch (error) {
+        reply({ id: next.id, error: String(error) });
+      }
+      await new Promise((done) => setTimeout(done, 0));
+    }
+  } finally {
+    draining = false;
+  }
+}
+
 let buffer = "";
 for await (const chunk of Deno.stdin.readable.pipeThrough(new TextDecoderStream())) {
   buffer += chunk;
   for (let end; (end = buffer.indexOf("\n")) >= 0;) {
     const request: Request = JSON.parse(buffer.slice(0, end));
     buffer = buffer.slice(end + 1);
-    try {
-      reply({ id: request.id, result: handle(request) ?? null });
-    } catch (error) {
-      reply({ id: request.id, error: String(error) });
-    }
+    // A newer request of the same kind replaced these: the client ignores a cancelled answer.
+    for (const old of queue.push(request)) reply({ id: old.id, error: "cancelled" });
   }
+  wake?.();
+  void drain();
 }
