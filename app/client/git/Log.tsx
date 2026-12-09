@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { isMod } from "../keys";
 import * as git from "./api";
 import { Branches } from "./Branches";
@@ -10,7 +11,7 @@ import { ContextMenu, NameDialog, type MenuAt, type MenuItem, type Question } fr
 import { RebaseDialog, type RebaseTarget } from "./RebaseDialog";
 import { ResetDialog } from "./ResetDialog";
 import { useGitData } from "./repo";
-import { byCommit, markOf, useRuns, wordsOf, type Run } from "./runs";
+import { byCommit, markOf, worstFirst, useRuns, wordsOf, type Run } from "./runs";
 import { invoke } from "@tauri-apps/api/core";
 
 const PAGE = 500;
@@ -122,7 +123,7 @@ export function Log({ root, active, current }: { root: string; active: boolean; 
                   {c.refs.map((ref) => <RefLabel key={ref} name={ref} />)}
                   {c.subject}
                 </span>
-                <span className={`runs${(runs.get(c.hash)?.length ?? 0) > 5 ? " dense" : ""}`}>{runs.get(c.hash)?.map((run) => <RunMark key={run.url} run={run} />)}</span>
+                <Runs list={runs.get(c.hash)} />
                 <span className="author">{c.author}</span>
                 <span className="date">{date(c.time)}</span>
               </div>
@@ -144,6 +145,75 @@ export function Log({ root, active, current }: { root: string; active: boolean; 
 }
 
 const line = { fill: "none", stroke: "currentColor", strokeWidth: 1.6, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
+
+const SHOWN = 4;
+
+/** A commit's runs in a fixed-width column: up to four circles, worst first; more become a "+N" chip listing them all. */
+function Runs({ list }: { list?: Run[] }) {
+  const [at, setAt] = useState<{ x: number; y: number }>();
+  if (!list?.length) return <span className="runs" />;
+  const sorted = worstFirst(list);
+  const more = sorted.length > SHOWN;
+  const shown = more ? sorted.slice(0, SHOWN - 1) : sorted;
+  return (
+    <span className="runs">
+      {shown.map((run) => <RunMark key={run.url} run={run} />)}
+      {more && (
+        <button
+          className="runs-more"
+          title={sorted.slice(SHOWN - 1).map((run) => `${run.name}: ${wordsOf(run)}`).join("\n")}
+          onClick={(e) => {
+            e.stopPropagation();
+            const box = e.currentTarget.getBoundingClientRect();
+            setAt({ x: box.left, y: box.bottom + 4 });
+          }}
+          onDoubleClick={(e) => e.stopPropagation()}
+          onContextMenu={(e) => e.stopPropagation()}
+        >
+          +{sorted.length - (SHOWN - 1)}
+        </button>
+      )}
+      {at && <RunsList at={at} list={sorted} onClose={() => setAt(undefined)} />}
+    </span>
+  );
+}
+
+/** Every run of a commit as a small popover: its mark, name and result; a click opens the run. */
+function RunsList({ at, list, onClose }: { at: { x: number; y: number }; list: Run[]; onClose: () => void }) {
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const element = box.current!;
+    element.style.left = `${Math.max(8, Math.min(at.x, window.innerWidth - element.offsetWidth - 8))}px`;
+    element.style.top = `${Math.min(at.y, window.innerHeight - element.offsetHeight - 8)}px`;
+    element.focus();
+    const outside = (e: Event) => !element.contains(e.target as Node) && onClose();
+    window.addEventListener("mousedown", outside, true);
+    window.addEventListener("blur", onClose);
+    return () => {
+      window.removeEventListener("mousedown", outside, true);
+      window.removeEventListener("blur", onClose);
+    };
+  }, [at]);
+  return createPortal(
+    <div ref={box} className="menu context runs-list" tabIndex={-1} onKeyDown={(e) => e.key === "Escape" && onClose()} onClick={(e) => e.stopPropagation()}>
+      {list.map((run) => (
+        <button
+          key={run.url}
+          className="item"
+          onClick={() => {
+            onClose();
+            invoke("open_url", { url: run.url }).catch(() => {});
+          }}
+        >
+          <i className={`dot ${markOf(run)}`} />
+          <span className="name">{run.name}</span>
+          <span className="hint">{wordsOf(run)}</span>
+        </button>
+      ))}
+    </div>,
+    document.body,
+  );
+}
 
 /** One workflow run: the workflow icons' check, cross or spinner inside a circle of the same color. */
 function RunMark({ run }: { run: Run }) {

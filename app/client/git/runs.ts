@@ -18,6 +18,12 @@ export function markOf(run: Pick<Run, "status" | "conclusion">): Mark {
 export const wordsOf = (run: Pick<Run, "status" | "conclusion">) =>
   run.status === "completed" ? run.conclusion.replace(/_/g, " ") || "completed" : run.status.replace(/_/g, " ");
 
+/** Failed first, then running, then queued, then passed; each group keeps its order. */
+export function worstFirst<T extends Pick<Run, "status" | "conclusion">>(runs: T[]): T[] {
+  const rank = { red: 0, yellow: 1, gray: 2, green: 3 };
+  return [...runs].sort((a, b) => rank[markOf(a)] - rank[markOf(b)]);
+}
+
 /** Runs by commit hash, the newest of each workflow only. */
 export function byCommit(runs: Run[]) {
   const found = new Map<string, Run[]>();
