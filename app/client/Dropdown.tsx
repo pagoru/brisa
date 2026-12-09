@@ -11,6 +11,8 @@ export type Item =
     /** Tooltip of the entry. */
     title?: string;
     icon?: ReactNode;
+    /** Drawn in the accent color (shared projects). */
+    accent?: boolean;
     actions?: Action[];
     run: () => void;
   }
@@ -119,7 +121,7 @@ function Menu({ items, search, align, onClose }: MenuProps) {
           return (
             <div
               key={i}
-              className={item === active ? "item active" : "item"}
+              className={["item", item === active && "active", item.accent && "accent"].filter(Boolean).join(" ")}
               title={item.title}
               onMouseMove={() => setIndex(choices.indexOf(item))}
               onClick={() => choose(item)}

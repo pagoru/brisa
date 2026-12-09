@@ -289,6 +289,10 @@ button.primary {
   font-weight: 700;
 }
 
+.badge.shared {
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
 .location {
   display: flex;
   flex: 1;
@@ -584,6 +588,15 @@ button.primary {
 
 .menu .item:disabled {
   opacity: 0.45;
+}
+
+.menu .item.accent > span:not(.hint) {
+  color: var(--accent);
+}
+
+.menu .item .shared-mark {
+  display: inline-flex;
+  color: var(--accent);
 }
 
 .menu .item.active {

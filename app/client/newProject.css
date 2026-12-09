@@ -5,4 +5,6 @@
 .new-project .repos { max-height: 220px; overflow: auto; display: flex; flex-direction: column; }
 .new-project .repo { display: flex; gap: 8px; align-items: baseline; padding: 4px 6px; cursor: pointer; border-radius: 4px; }
 .new-project .repo:hover { background: rgba(255, 255, 255, 0.08); }
-.new-project .repo .hint:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.new-project .repo .hint:nth-last-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.new-project .repo .updated { margin-left: auto; white-space: nowrap; }
+.new-project .repos .owner { padding: 6px 6px 2px; font-weight: 600; }
