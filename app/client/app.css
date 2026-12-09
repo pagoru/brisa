@@ -598,12 +598,13 @@ button.primary {
 
 /* Project cards: only the background carries the project's colors, with a soft glow that drifts. */
 .menu .item.project {
-  --tint: oklch(0.62 0.14 var(--tone-1, 260));
-  --tint-2: oklch(0.62 0.14 var(--tone-2, 260));
-  background:
-    linear-gradient(110deg, transparent 20%, color-mix(in srgb, var(--tint-2) 22%, transparent) 50%, transparent 80%) 0 0 / 250% 100%,
-    color-mix(in srgb, var(--tint) 10%, transparent);
-  animation: tint-drift 12s linear infinite;
+  /* All of the project's tones across the whole card; the first repeats at the end so the loop is seamless. */
+  --c1: oklch(0.6 0.14 var(--tone-1, 260) / 0.2);
+  --c2: oklch(0.6 0.14 var(--tone-2, 260) / 0.2);
+  --c3: oklch(0.6 0.14 var(--tone-3, 260) / 0.2);
+  --c4: oklch(0.6 0.14 var(--tone-4, 260) / 0.2);
+  background: linear-gradient(90deg, var(--c1), var(--c2), var(--c3), var(--c4), var(--c1)) 0 0 / 200% 100% repeat-x;
+  animation: tint-drift 16s linear infinite;
 }
 
 .menu .item.project + .item.project {
@@ -615,8 +616,8 @@ button.primary {
 }
 
 @keyframes tint-drift {
-  from { background-position: 150% 0, 0 0; }
-  to { background-position: -150% 0, 0 0; }
+  from { background-position: 0 0; }
+  to { background-position: 200% 0; }
 }
 
 :root[data-glow-motion="off"] .menu .item.project,
