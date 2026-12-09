@@ -15,11 +15,10 @@ sed "s/currentColor/$blue/" $logo/brisa.svg >$logo/brisa-color.svg
 # The favicon is shown tiny, so its line is a bit heavier.
 sed 's/stroke-width="2"/stroke-width="2.5"/' $logo/brisa-color.svg >app/client/public/favicon.svg
 
-# App icon: the mark in white on a rounded blue tile, with the margins macOS expects.
+# App icon: just the mark, blue on transparent, as large as the canvas allows (no tile).
 cat >$icons/icon.svg <<SVG
 <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
-  <rect x="100" y="100" width="824" height="824" rx="185" fill="$blue"/>
-  <path transform="translate(208 208) scale(25.333)" d="$path" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path transform="translate(-64 -64) scale(48)" d="$path" fill="none" stroke="$blue" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 SVG
 

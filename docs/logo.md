@@ -11,7 +11,7 @@ One continuous line: a breeze that blows in as a wave and curls back.
 | `assets/logo/brisa.svg` | The source. Takes the color of the text around it (`currentColor`) |
 | `assets/logo/brisa-color.svg` | Fixed blue, `#3574f0` |
 | `assets/logo/png/` | Blue on transparent, 16 to 1024 px |
-| `app/core/icons/` | App icons: white mark on a blue tile |
+| `app/core/icons/` | App icons: blue mark on transparent, filling the canvas |
 | `app/client/public/favicon.svg` | Favicon, with a slightly heavier line |
 
 In the app the mark is `logo` in `app/client/icons.tsx`, shown in the header and on the start screen. Its CSS must give the `<svg>` a size: WebKit otherwise draws it 0 by 0.
