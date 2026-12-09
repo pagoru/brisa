@@ -1311,6 +1311,143 @@ button.status-item:hover {
   justify-content: center;
 }
 
+/* Background tasks: toasts at the bottom right, above the Project card's bar and the editor's badge. */
+.tasks {
+  position: fixed;
+  right: 14px;
+  bottom: 44px;
+  z-index: 900;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 300px;
+  max-width: calc(100vw - 28px);
+  font-size: 11px;
+}
+
+.toast,
+.tasks-list {
+  border-radius: var(--radius);
+  background: var(--badge-bg);
+  color: var(--badge-text);
+  box-shadow: 0 4px 14px rgb(0 0 0 / 35%);
+}
+
+.toast {
+  padding: 6px 8px;
+  cursor: pointer;
+}
+
+.toast-more {
+  border: 0;
+  font: inherit;
+  text-align: center;
+}
+
+.tasks-list {
+  max-height: 50vh;
+  overflow: auto;
+  padding: 4px 0;
+}
+
+.tasks-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px 6px;
+  font-weight: 600;
+}
+
+.tasks-head span {
+  flex: 1;
+}
+
+.tasks-link {
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.tasks-list .task {
+  padding: 4px 8px;
+}
+
+.task {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.task-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.task-label {
+  font-weight: 600;
+}
+
+.task-detail,
+.task-count,
+.task-empty {
+  overflow: hidden;
+  color: #b4b7bd;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.task-empty {
+  padding: 4px 8px;
+}
+
+.task-bar {
+  height: 3px;
+  border-radius: 2px;
+  background: rgb(255 255 255 / 18%);
+}
+
+.task-bar span {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--accent, #6aa4ff);
+}
+
+.task .status-act {
+  color: inherit;
+}
+
+.task .status-act,
+.tasks-head .status-act {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+
+.task .status-act:hover,
+.tasks-head .status-act:hover {
+  background: rgb(255 255 255 / 15%);
+}
+
+.task .status-act svg {
+  width: 12px;
+  height: 12px;
+
 /* A workflow file: the editor, and the history of its runs at the right. */
 .wf-split {
   display: flex;

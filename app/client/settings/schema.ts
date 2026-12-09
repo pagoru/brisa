@@ -36,6 +36,8 @@ export const settings = {
     "Colors of the whole window, the editor and the terminal."),
   "appearance.cornerRadius": number("Corner radius", 8, [0, 14, 1], "Roundness of cards, tabs, buttons and menus.",
     { unit: "px", slider: true }),
+  "appearance.backgroundTasks": toggle("Background task toasts", true,
+    "Small notices at the bottom right for what runs in the background: problem scans, downloads, git, workflows, updates and sync. Click them for the full list."),
   "appearance.projectGlow": inGroup("Glow", toggle("Enabled", true,
     "Project colors behind the header and cards without code.")),
   "appearance.glowIntensity": inGroup("Glow", number("Intensity", 75, [10, 100, 5], "How strong the colors are.",

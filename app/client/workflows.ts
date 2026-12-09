@@ -3,6 +3,7 @@ import { message } from "@tauri-apps/plugin-dialog";
 import type { DockviewApi } from "dockview-react";
 import { useSyncExternalStore } from "react";
 import { loadCache, readFile, saveCache, workflowCommand } from "./backend";
+import { type Handle, startTask } from "./background";
 import { baseName, newTerminal } from "./project";
 import { whenQuiet } from "./typing";
 import { type PlannedJob, plannedJobs } from "./workflowPlan";
@@ -77,6 +78,25 @@ const listeners = new Set<() => void>();
 const dataListeners = new Set<() => void>();
 const key = (root: string, card: string) => `${root}\n${card}`;
 
+/** The background-task entry of each running run. */
+const reports = new Map<string, Handle>();
+
+function report(root: string, card: string, k: string, status?: Status) {
+  if (status === "running") {
+    reports.get(k)?.done();
+    reports.set(k, startTask("Workflow running", {
+      key: `workflow:${k}`,
+      detail: names.get(k),
+      cancel: () => void stopWorkflow(root, card),
+    }));
+    return;
+  }
+  const task = reports.get(k);
+  reports.delete(k);
+  if (status === "fail") task?.fail("The workflow failed. See its terminal.");
+  else task?.done();
+}
+
 function notify() {
   listeners.forEach((listener) => listener());
   loaded.forEach(scheduleSave);
@@ -84,6 +104,7 @@ function notify() {
 
 export function setWorkflowStatus(root: string, card: string, status?: Status) {
   const k = key(root, card);
+  report(root, card, k, status);
   if (status) {
     // Running again in the same card keeps the earlier run in the history.
     if (status === "running") archive(root, k);

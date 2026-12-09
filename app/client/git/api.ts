@@ -1,5 +1,8 @@
 /** Typed wrappers for the Git card's commands in app/core/src/git. */
 import { invoke } from "@tauri-apps/api/core";
+import { track } from "../background";
+
+const baseName = (path: string) => path.split("/").filter(Boolean).pop() ?? path;
 
 export type Kind = "modified" | "added" | "deleted" | "renamed" | "untracked" | "conflict";
 export type Change = { path: string; old: string | null; kind: Kind; staged: boolean; unstaged: boolean };
@@ -100,9 +103,11 @@ export const rebase = (root: string, base: string | null, head: string, steps: S
 export const step = (root: string, how: "continue" | "skip" | "abort") => invoke<Outcome>("git_step", { root, how });
 export const resolve = (root: string, path: string, side: "ours" | "theirs" | "edited") =>
   invoke<void>("git_resolve", { root, path, side });
-export const fetch = (root: string, background = false) => invoke<void>("git_fetch", { root, background });
-export const pull = (root: string, rebase: boolean) => invoke<Outcome>("git_pull", { root, rebase });
+export const fetch = (root: string, background = false) =>
+  track("Fetching", () => invoke<void>("git_fetch", { root, background }), { detail: baseName(root), key: `fetch:${root}`, retry: () => void fetch(root, background).catch(() => {}) });
+export const pull = (root: string, rebase: boolean) =>
+  track("Pulling", () => invoke<Outcome>("git_pull", { root, rebase }), { detail: baseName(root), key: `pull:${root}` });
 export const pushPlan = (root: string) => invoke<Push>("git_push_plan", { root });
 export const push = (root: string, remote: string, branch: string, force: boolean) =>
-  invoke<void>("git_push", { root, remote, branch, force });
+  track("Pushing", () => invoke<void>("git_push", { root, remote, branch, force }), { detail: `${remote}/${branch}`, key: `push:${root}` });
 export const stash = (root: string, pop: boolean) => invoke<void>("git_stash", { root, pop });

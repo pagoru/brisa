@@ -1,5 +1,6 @@
 /** Typed wrappers for the Rust commands in app/core. */
 import { Channel, invoke } from "@tauri-apps/api/core";
+import { track } from "./background";
 import type { Item } from "./archive/tree";
 import type { Options } from "./find/options";
 import type { Fetched } from "./sync/merge";
@@ -29,7 +30,7 @@ export type Latest = {
   changes: { commit: string; date: string; subject: string; new: boolean }[];
 };
 export const updateStatus = () => invoke<UpdateStatus>("update_status");
-export const updateCheck = (channel: string) => invoke<Latest>("update_check", { channel });
+export const updateCheck = (channel: string) => track("Checking for updates", () => invoke<Latest>("update_check", { channel }), { key: "update-check" });
 export const updateStart = (channel: string) => invoke<void>("update_start", { channel });
 export const updateRestart = (folder: string | null) => invoke<void>("update_restart", { folder });
 export const initialProject = () => invoke<string | null>("initial_project");
@@ -107,7 +108,7 @@ export type GithubRepo = {
 };
 export const githubRepos = () => invoke<GithubRepo[]>("github_repos");
 export const projectClone = (address: string, parent: string, name: string) =>
-  invoke<string>("project_clone", { address, parent, name });
+  track("Cloning", () => invoke<string>("project_clone", { address, parent, name }), { detail: address });
 export const githubCreateRepo = (name: string, isPrivate: boolean) =>
   invoke<string>("github_create_repo", { name, private: isPrivate });
 export const gitAddOrigin = (root: string, address: string) => invoke<void>("git_add_origin", { root, address });

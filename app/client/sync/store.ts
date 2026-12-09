@@ -6,6 +6,7 @@ import { listen } from "@tauri-apps/api/event";
 import { useSyncExternalStore } from "react";
 import { readSettings, syncApply, syncConfigRead, syncConfigWrite, syncFetch } from "../backend";
 import type { Problem } from "../settings/parse";
+import { startTask } from "../background";
 import { whenQuiet } from "../typing";
 import { merge, type Conflict } from "./merge";
 import { mergeProjects } from "./projects";
@@ -119,6 +120,7 @@ export function syncNow(keepMine = false): Promise<void> {
   clearTimeout(timer);
   lastRun = Date.now();
   set({ status: { kind: "syncing" } });
+  const report = startTask("Syncing settings", { key: "sync", retry: () => void syncNow() });
   running = cycle(keepMine)
     .then((status) => (status.kind === "ok" ? projectsCycle() : status))
     .catch((e): Status => {
@@ -127,6 +129,8 @@ export function syncNow(keepMine = false): Promise<void> {
     })
     .then((status) => {
       running = undefined;
+      if (status.kind === "attention") report.fail(status.message);
+      else report.done();
       set({ status: state.enabled ? status : { kind: "idle" } });
       if (again) {
         again = false;
