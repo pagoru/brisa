@@ -237,7 +237,16 @@ export function Changes({ root, repo, onOpen, onHistory, focus, active }: Props)
           </div>
         </div>
       </div>
-      {file && <DiffView title={file.path} diff={diff} selection={selection} />}
+      {file && (
+        <DiffView
+          title={file.path}
+          diff={diff}
+          selection={selection}
+          editable={file.kind === "deleted" || file.kind === "conflict"
+            ? undefined
+            : { root, path: file.path, file: `${repo.top}/${file.path}` }}
+        />
+      )}
       {menu && <ContextMenu at={menu} onClose={() => setMenu(undefined)} />}
     </div>
   );

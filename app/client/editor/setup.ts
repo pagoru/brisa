@@ -1,7 +1,8 @@
 import { indentUnit } from "@codemirror/language";
 import { Compartment, EditorState, Transaction } from "@codemirror/state";
-import { EditorView, keymap, tooltips } from "@codemirror/view";
+import { EditorView, keymap, lineNumbers, tooltips } from "@codemirror/view";
 import { historyField, indentWithTab } from "@codemirror/commands";
+import { MergeView } from "@codemirror/merge";
 import { basicSetup } from "codemirror";
 import { backticks } from "./backticks";
 import { blockComments } from "./blockComments";
@@ -47,6 +48,8 @@ type Options = {
   onSymbol: (popup?: SymbolPopup) => void;
   /** For `.http` files. */
   requests: RequestActions;
+  /** The text this one is compared with: shown side by side, the editor being the right-hand side. */
+  original?: string;
 };
 
 /** Only the part that differs, so the caret and the scroll position stay where they are. */
@@ -88,6 +91,7 @@ export function createEditor(parent: HTMLElement, options: Options) {
   const quotes = new Compartment();
   const preferredQuotes = () => (isTypeScript(options.path) && setting("editor.autoBackticks") ? backticks : []);
 
+  const merging = options.original !== undefined;
   const selection = { anchor: Math.min(options.cursor ?? 0, options.content.replace(/\r\n/g, "\n").length) };
   const config = {
       extensions: [
@@ -128,18 +132,52 @@ export function createEditor(parent: HTMLElement, options: Options) {
   // Same text as when the last card closed: bring its undo history back.
   const kept = histories.get(options.path);
   const state =
-    kept && kept.doc === options.content
+    kept && !merging && kept.doc === options.content
       ? EditorState.fromJSON({ doc: options.content, selection: { main: 0, ranges: [{ anchor: selection.anchor, head: selection.anchor }] }, history: kept.history }, config, { history: historyField })
       : EditorState.create({ doc: options.content, selection, ...config });
-  const view = new EditorView({ parent, state });
+  // The left side only reads, but looks like the editor: same grammar, colors and font.
+  const side = new Compartment();
+  const sideSettings = () => [
+    EditorState.tabSize.of(setting("editor.tabSize")),
+    setting("editor.wordWrap") ? EditorView.lineWrapping : [],
+    EditorView.darkTheme.of(setting("appearance.theme") !== "light"),
+  ];
+  const merge = merging
+    ? new MergeView({
+      parent,
+      a: {
+        doc: options.original,
+        extensions: [
+          EditorState.readOnly.of(true),
+          EditorView.editable.of(false),
+          lineNumbers(),
+          darcula(options.path),
+          isTypeScript(options.path) ? jsColors : [],
+          /\.ya?ml$/i.test(options.path) ? yamlColors : [],
+          language.of([]),
+          side.of(sideSettings()),
+          crlf ? EditorState.lineSeparator.of("\r\n") : [],
+        ],
+      },
+      b: { doc: options.content, selection, extensions: config.extensions },
+      highlightChanges: false,
+      gutter: true,
+      collapseUnchanged: { margin: 3, minSize: 6 },
+    })
+    : undefined;
+  const view = merge ? merge.b : new EditorView({ parent, state });
   view.dispatch({ effects: EditorView.scrollIntoView(view.state.selection.main.head, { y: "center" }) });
   const unfollow = onSettings(() => {
     view.dispatch({ effects: [preferences.reconfigure(preferred()), quotes.reconfigure(preferredQuotes())] });
+    merge?.a.dispatch({ effects: side.reconfigure(sideSettings()) });
     // Font and line height changes move every line.
     view.requestMeasure();
   });
 
-  languageFor(options.path.split("/").pop()!)?.then((support) => view.dispatch({ effects: language.reconfigure(support) }));
+  languageFor(options.path.split("/").pop()!)?.then((support) => {
+    view.dispatch({ effects: language.reconfigure(support) });
+    merge?.a.dispatch({ effects: language.reconfigure(support) });
+  });
 
   return {
     text: () => view.state.sliceDoc(),
@@ -164,15 +202,19 @@ export function createEditor(parent: HTMLElement, options: Options) {
     destroy: () => {
       unfollow();
       // Closing must never throw: an error here unmounts the whole UI (black screen).
-      try {
-        const saved = view.state.toJSON({ history: historyField });
-        histories.set(options.path, { doc: view.state.sliceDoc(), history: saved.history });
-      } catch (e) {
-        console.error(e);
-        histories.delete(options.path);
+      // A diff leaves no history: the file's own card owns it.
+      if (!merge) {
+        try {
+          const saved = view.state.toJSON({ history: historyField });
+          histories.set(options.path, { doc: view.state.sliceDoc(), history: saved.history });
+        } catch (e) {
+          console.error(e);
+          histories.delete(options.path);
+        }
       }
       try {
-        view.destroy();
+        if (merge) merge.destroy();
+        else view.destroy();
       } catch (e) {
         console.error(e);
       }
