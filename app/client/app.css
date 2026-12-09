@@ -1310,3 +1310,109 @@ button.status-item:hover {
   align-items: center;
   justify-content: center;
 }
+
+/* A workflow file: the editor, and the history of its runs at the right. */
+.wf-split {
+  display: flex;
+}
+
+.wf-split > .editor-wrap {
+  flex: 1;
+  min-width: 0;
+  width: auto;
+}
+
+.wf-history {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  width: 38%;
+  min-width: 260px;
+  max-width: 60%;
+  resize: horizontal;
+  overflow: auto;
+  border-left: 1px solid var(--border);
+  background: var(--island);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.wf-head,
+.wf-detail-bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text-strong);
+  font-size: 13px;
+}
+
+.wf-list {
+  flex: none;
+  max-height: 40%;
+  overflow: auto;
+  padding: 4px;
+  border-bottom: 1px solid var(--border);
+}
+
+.wf-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 6px;
+  border-radius: 6px;
+  font-size: 12px;
+}
+
+.wf-row:hover,
+.wf-row[aria-selected="true"] {
+  background: var(--hover);
+}
+
+.wf-when,
+.wf-sum {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.wf-sum {
+  flex: 1;
+  color: var(--text-dim);
+}
+
+.wf-act {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  color: var(--text-dim);
+}
+
+.wf-act:disabled {
+  opacity: 0.4;
+}
+
+.wf-detail {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.wf-detail .run-steps {
+  position: static;
+  flex: 1;
+}
+
+.wf-empty {
+  padding: 12px;
+  color: var(--text-dim);
+  font-size: 12px;
+}
