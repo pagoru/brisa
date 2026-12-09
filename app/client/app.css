@@ -986,10 +986,16 @@ button.primary {
   position: relative;
 }
 
-.editor-position {
+.editor-status {
   position: absolute;
   right: 14px;
   bottom: 6px;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.editor-position {
   padding: 2px 8px;
   border-radius: var(--radius);
   background: var(--raised);
@@ -997,4 +1003,94 @@ button.primary {
   font-size: 11px;
   pointer-events: none;
   opacity: 0.85;
+}
+
+.problems-badge {
+  display: flex;
+  gap: 8px;
+  padding: 2px 8px;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--raised);
+  font-size: 11px;
+  opacity: 0.85;
+  cursor: pointer;
+}
+
+.problems-badge:hover {
+  opacity: 1;
+}
+
+.problems .errors,
+.problems-badge .errors {
+  color: var(--error);
+}
+
+.problems .warnings,
+.problems-badge .warnings {
+  color: var(--warning, #e5b94a);
+}
+
+.problems-badge .none {
+  color: var(--text-dim);
+}
+
+.problems {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.problems-bar {
+  display: flex;
+  gap: 4px;
+  padding: 6px 8px;
+}
+
+.problems-bar button {
+  padding: 2px 10px;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text-dim);
+  cursor: pointer;
+}
+
+.problems-bar button.active {
+  background: var(--raised);
+  color: var(--text);
+}
+
+.problems .tree {
+  flex: 1;
+  min-height: 0;
+}
+
+.problem {
+  padding-left: 18px;
+}
+
+.problem-message {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.problems .dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+/* Files with problems, in the Project card. */
+.row.has-error .name {
+  color: var(--error);
+}
+
+.row.has-warning .name {
+  color: var(--warning, #e5b94a);
 }

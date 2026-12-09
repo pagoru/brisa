@@ -16,7 +16,8 @@ import { imageType } from "../images";
 import { MarkdownPreview } from "../markdown/MarkdownPreview";
 import { ModeBar, useMode, type Mode } from "../markdown/modes";
 import { isMarkdown } from "../markdown/render";
-import { baseName, pin, useProject, type Position } from "../project";
+import { ProblemsBadge } from "../problems/Badge";
+import { baseName, pin, showProblems, useProject, type Position } from "../project";
 import { within } from "../rename";
 import type { Flush } from "../temp";
 import { onSettings, setting } from "../settings/store";
@@ -339,7 +340,10 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
         {failure}
         <div className="fill editor-wrap">
           <div ref={host} className="fill" />
-          {position && <div className="editor-position">{position}</div>}
+          <div className="editor-status">
+            <ProblemsBadge root={root} onOpen={() => showProblems(containerApi)} />
+            {position && <div className="editor-position">{position}</div>}
+          </div>
         </div>
         {popups}
       </>
