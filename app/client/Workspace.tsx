@@ -22,6 +22,7 @@ import { HistoryCard } from "./git/HistoryCard";
 import { Glow, useProjectGlow } from "./glow";
 import { icons } from "./icons";
 import { applyMinimized, isMinimized, toggleMaximize, toggleMinimize } from "./minimize";
+import { Rail } from "./Rail";
 import { PanelTab } from "./PanelTab";
 import { renamedLayout, type Renamed } from "./rename";
 import { TasksCard } from "./cards/TasksCard";
@@ -143,6 +144,7 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
   const visible = useRef(isShown);
   visible.current = isShown;
   const api = useRef<DockviewApi>(null);
+  const [dockApi, setDockApi] = useState<DockviewApi>();
   const timer = useRef<number>(undefined);
   const [, setEnvironments] = useState<Record<string, string>>({});
   /** The editor shown in the title bar: the last one that had focus. */
@@ -263,6 +265,7 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
       if (temp) openEditor(event.api, `${root}/main.ts`);
     }
     api.current = event.api;
+    setDockApi(event.api);
     const isEditor = (panel?: IDockviewPanel) => panel?.view.contentComponent === "editor";
     const shown = () => {
       const panels = [event.api.activePanel, ...event.api.groups.map((g) => g.activePanel)];
@@ -394,6 +397,7 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
               error={error}
               onDismissError={() => setError("")}
             />
+            <div className="body">
             <main className="cards">
               <DockviewReact
                 theme={{ ...theme, colorScheme }}
@@ -402,11 +406,13 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
                 rightHeaderActionsComponent={CardActions}
                 onReady={onReady}
                 getTabContextMenuItems={tabMenu(root)}
-                watermarkComponent={() => <div className="center">Use + in the title bar to add a card</div>}
+                watermarkComponent={() => <div className="center">Open a card from the rail on the right</div>}
                 defaultRenderer="always"
                 disableFloatingGroups
               />
             </main>
+            <Rail dock={dockApi} />
+            </div>
             <FindInFiles root={root} asked={finding} onClose={() => setFinding(0)} onOpen={project.openFile} />
             {search && api.current && (
               <SearchEverywhere

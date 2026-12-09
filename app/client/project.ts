@@ -31,7 +31,7 @@ export const baseName = (path: string) => path.split("/").filter(Boolean).pop() 
 /** `/Users/me/code` as `~/code`. */
 export const shortPath = (path: string) => path.replace(/^\/(Users|home)\/[^/]+/, "~");
 
-const byComponent = (api: DockviewApi, name: string) => api.panels.filter((p) => p.view.contentComponent === name);
+export const byComponent = (api: DockviewApi, name: string) => api.panels.filter((p) => p.view.contentComponent === name);
 
 /** Where a new editor goes: with the other editors, else above the terminal, else beside the tree. */
 function editorPosition(api: DockviewApi) {

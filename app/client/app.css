@@ -674,10 +674,68 @@ button.primary {
   z-index: 1000;
 }
 
-.cards {
+.body {
+  display: flex;
   flex: 1;
   min-height: 0;
+}
+
+.cards {
+  flex: 1;
+  min-width: 0;
   padding: 0 var(--gap) var(--gap);
+}
+
+/* The same buttons as the title bar, in a column that follows the cards. */
+.rail {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 4px;
+  width: 40px;
+  padding: 0 var(--gap) var(--gap) 0;
+  align-items: center;
+}
+
+.rail-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.rail-group + .rail-group {
+  margin-top: 4px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+.rail button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+}
+
+.rail button:disabled {
+  opacity: 0.4;
+}
+
+.rail button.open {
+  background: var(--hover);
+}
+
+.rail button.open::after {
+  content: "";
+  position: absolute;
+  right: -6px;
+  top: 7px;
+  height: 14px;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--accent);
 }
 
 .center {
