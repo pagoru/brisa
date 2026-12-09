@@ -10,6 +10,7 @@ import { Remote } from "./remote.ts";
 import { deprecated } from "./deprecated.ts";
 import { colors } from "./colors.ts";
 import { diagnose, type Problem } from "./problems.ts";
+import { AMBIENT, AMBIENT_NAME, assetAt, assetFile, hasViteTypes } from "./assets.ts";
 import { isDeclaration, renamePlan, usages } from "./usages.ts";
 
 const root = Deno.args[0];
@@ -35,7 +36,15 @@ function scan() {
   return new Project(root, (file) => overlays.get(file)?.text);
 }
 
-function configFor(env: Env, scope: Scope | undefined): { options: ts.CompilerOptions; roots: string[] } {
+/** The built-in style and asset declarations, unless the project has Vite's own. */
+function ambientFor(options: ts.CompilerOptions, roots: string[]) {
+  return hasViteTypes(options, roots, (f) => ts.sys.readFile(f)) ? [] : [join(root, ".brisa", AMBIENT_NAME)];
+}
+
+function configFor(
+  env: Env,
+  scope: Scope | undefined,
+): { options: ts.CompilerOptions; roots: string[]; ambient?: string[] } {
   const base: ts.CompilerOptions = {
     target: ts.ScriptTarget.ESNext,
     module: ts.ModuleKind.ESNext,
@@ -54,7 +63,8 @@ function configFor(env: Env, scope: Scope | undefined): { options: ts.CompilerOp
   if (env === "web" && tsconfig && ts.sys.fileExists(tsconfig)) {
     const json = ts.readConfigFile(tsconfig, ts.sys.readFile).config ?? {};
     const parsed = ts.parseJsonConfigFileContent(json, ts.sys, scope.dir, undefined, tsconfig);
-    return { options: parsed.options, roots: parsed.fileNames.filter((f) => f.endsWith(".d.ts")) };
+    const roots = parsed.fileNames.filter((f) => f.endsWith(".d.ts"));
+    return { options: parsed.options, roots, ambient: ambientFor(parsed.options, roots) };
   }
 
   const user = ts.convertCompilerOptionsFromJson(
@@ -62,7 +72,7 @@ function configFor(env: Env, scope: Scope | undefined): { options: ts.CompilerOp
     scope?.dir ?? root,
   ).options;
   const options = { ...base, ...user };
-  if (env !== "deno") return { options, roots: [] };
+  if (env !== "deno") return { options, roots: [], ambient: ambientFor(options, []) };
 
   denoTypes ??= remote.denoTypes();
   // Deno runs `node:` modules, so their types are always available.
@@ -109,12 +119,13 @@ function serviceFor(file: string, wide = false) {
   const key = `${wide ? "wide:" : ""}${env}:${scope?.dir ?? ""}`;
   let entry = services.get(key);
   if (!entry) {
-    const { options, roots } = configFor(env, scope);
+    const { options, roots, ambient = [] } = configFor(env, scope);
     const open = new Set<string>();
     const host: ts.LanguageServiceHost = {
       getCompilationSettings: () => options,
-      getScriptFileNames: () => [...roots, ...open],
+      getScriptFileNames: () => [...roots, ...ambient, ...open],
       getScriptVersion: (f) => {
+        if (ambient.includes(f)) return "1";
         const overlay = overlays.get(f);
         if (overlay) return `o${overlay.version}`;
         try {
@@ -124,12 +135,13 @@ function serviceFor(file: string, wide = false) {
         }
       },
       getScriptSnapshot: (f) => {
+        if (ambient.includes(f)) return ts.ScriptSnapshot.fromString(AMBIENT);
         const text = overlays.get(f)?.text ?? ts.sys.readFile(f);
         return text === undefined ? undefined : ts.ScriptSnapshot.fromString(text);
       },
       getCurrentDirectory: () => scope?.dir ?? root,
       getDefaultLibFileName: ts.getDefaultLibFilePath,
-      fileExists: (f) => overlays.has(f) || ts.sys.fileExists(f),
+      fileExists: (f) => ambient.includes(f) || overlays.has(f) || ts.sys.fileExists(f),
       readFile: ts.sys.readFile,
       readDirectory: ts.sys.readDirectory,
       directoryExists: ts.sys.directoryExists,
@@ -330,6 +342,10 @@ function handle({ method, path, content, offset = 0, name = "", buffers = {} }: 
   if (method === "usages") return usages(service, everyService(), path, offset, inProject);
   if (method === "rename") return renamePlan(service, everyService(), path, offset, inProject);
   if (method === "definition") {
+    // A style or an asset stands for its own file: open it.
+    const spec = assetAt(overlays.get(path)?.text ?? ts.sys.readFile(path) ?? "", offset);
+    const asset = spec && assetFile(spec, path, (f) => overlays.has(f) || ts.sys.fileExists(f));
+    if (asset) return { path: asset, line: 1, column: 0 };
     if (isDeclaration(service, path, offset)) return { declaration: true };
     const target = service.getDefinitionAtPosition(path, offset)?.[0];
     const source = target && service.getProgram()?.getSourceFile(target.fileName);
