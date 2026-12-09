@@ -2,14 +2,7 @@
 import type { DockviewApi } from "dockview-react";
 import { useEffect, useRef, useState } from "react";
 import { ProblemsBadge } from "./problems/Badge";
-import { overall, useWorkflowRuns, type Status } from "./workflows";
-
-const LABEL: Record<Status, string> = {
-  running: "Running",
-  pass: "Passed",
-  fail: "Failed",
-  skipped: "Passed, jobs skipped",
-};
+import { LABEL, overall, useWorkflowRuns, type Status } from "./workflows";
 
 function Mark({ status }: { status: Status }) {
   return status === "running" ? (

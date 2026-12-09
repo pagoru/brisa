@@ -32,17 +32,31 @@ export async function runWorkflow(api: DockviewApi, root: string, path: string) 
   }
 }
 
+export const LABEL: Record<Status, string> = {
+  running: "Running",
+  pass: "Passed",
+  fail: "Failed",
+  skipped: "Passed, jobs skipped",
+};
+
 const statuses = new Map<string, Status>();
+/** When each run started, and when it ended. */
+const times = new Map<string, { at: number; ended?: number }>();
 /** The workflow file's name by card. */
 const names = new Map<string, string>();
 const listeners = new Set<() => void>();
 const key = (root: string, card: string) => `${root}\n${card}`;
 
 export function setWorkflowStatus(root: string, card: string, status?: Status) {
-  if (status) statuses.set(key(root, card), status);
-  else {
-    statuses.delete(key(root, card));
-    names.delete(key(root, card));
+  const k = key(root, card);
+  if (status) {
+    statuses.set(k, status);
+    if (status === "running") times.set(k, { at: Date.now() });
+    else times.set(k, { at: times.get(k)?.at ?? Date.now(), ended: Date.now() });
+  } else {
+    statuses.delete(k);
+    names.delete(k);
+    times.delete(k);
   }
   listeners.forEach((listener) => listener());
 }
@@ -55,15 +69,24 @@ const subscribe = (listener: () => void) => {
 export const useWorkflowStatus = (root: string, card: string) =>
   useSyncExternalStore(subscribe, () => statuses.get(key(root, card)));
 
-export type WorkflowRun = { card: string; name: string; status: Status };
+export type WorkflowRun = { card: string; name: string; status: Status; at: number; ended?: number };
 
 /** The runs of a project, in the order they started. */
 export function projectRuns(root: string): WorkflowRun[] {
   const prefix = `${root}\n`;
   return [...statuses]
     .filter(([k]) => k.startsWith(prefix))
-    .map(([k, status]) => ({ card: k.slice(prefix.length), name: names.get(k) ?? "Workflow", status }));
+    .map(([k, status]) => ({
+      card: k.slice(prefix.length),
+      name: names.get(k) ?? "Workflow",
+      status,
+      at: times.get(k)?.at ?? 0,
+      ended: times.get(k)?.ended,
+    }));
 }
+
+/** The latest run of a workflow file, by its file name. */
+export const latestRun = (runs: WorkflowRun[], name: string) => runs.filter((r) => r.name === name).pop();
 
 /** All together: running wins, then a failure, then skipped jobs. No runs gives nothing. */
 export function overall(runs: WorkflowRun[]): Status | undefined {
@@ -74,7 +97,7 @@ export function overall(runs: WorkflowRun[]): Status | undefined {
 let snapshot = new Map<string, WorkflowRun[]>();
 let version = "";
 function runsOf(root: string) {
-  const next = JSON.stringify([[...statuses], [...names]]);
+  const next = JSON.stringify([[...statuses], [...names], [...times]]);
   if (next !== version) {
     version = next;
     snapshot = new Map();

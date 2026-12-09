@@ -29,6 +29,10 @@ The bottom left of the Project card shows all runs of this session together: a s
 
 Only runs started here are counted. GitHub's own runs are not read yet.
 
+## Status in the file tree
+
+A workflow file in the Project card shows how its latest run here went, in place of its usual icon: gray circle if it has not run, green ✓ passed, yellow ✓ passed with jobs skipped, red ✗ failed or stopped, a spinner while running. Hover for the result and the time. It follows the same runs as the bottom left status.
+
 ## Requirements
 
 - `act`: `brew install act` on macOS. On Linux see [installation](https://nektosact.com/installation/).

@@ -10,7 +10,8 @@ import { foldersTo } from "../reveal";
 import { marks, useProblems } from "../problems/store";
 import { setting, useSettings } from "../settings/store";
 import { flushEditors } from "../temp";
-import { isWorkflow, runWorkflow } from "../workflows";
+import { WorkflowMark } from "../WorkflowMark";
+import { isWorkflow, latestRun, runWorkflow, useWorkflowRuns } from "../workflows";
 import { K } from "../keys";
 import { StatusBar } from "../StatusBar";
 
@@ -243,6 +244,8 @@ function Node({ entry, ...props }: Props & { entry: Entry }) {
     return () => clearTimeout(timer);
   }, [target]);
 
+  const runs = useWorkflowRuns(root);
+  const workflow = !entry.dir && isWorkflow(root, entry.path) ? latestRun(runs, entry.name) ?? null : undefined;
   const flag = props.flagged.get(entry.path);
   const classes = ["row", status, excluded && "excluded", props.selected === entry.path && "selected", props.opened === entry.path && "opened"];
 
@@ -260,7 +263,7 @@ function Node({ entry, ...props }: Props & { entry: Entry }) {
         }}
       >
         <span className="chevron">{entry.dir && chevron(open)}</span>
-        {entry.dir ? folderIcon(excluded) : fileIcon(entry.name)}
+        {entry.dir ? folderIcon(excluded) : workflow !== undefined ? <WorkflowMark run={workflow} /> : fileIcon(entry.name)}
         {props.renaming === entry.path
           ? <NameInput entry={entry} onDone={(name, refocus) => props.onRename(entry.path, name, refocus)} />
           : <span className="name">{entry.name}</span>}

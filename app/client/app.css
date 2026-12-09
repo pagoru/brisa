@@ -1270,3 +1270,9 @@ button.status-item:hover {
 .status-state {
   color: var(--text-dim);
 }
+
+.wf-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
