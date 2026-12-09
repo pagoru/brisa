@@ -1,6 +1,7 @@
 /** The DevTools protocol of the preview browser: one socket, one session per screen. */
 import { invoke } from "@tauri-apps/api/core";
 import { onSettings, setting } from "../settings/store";
+import { loadSnapshots, restoreCookies, restoreScript, watchCookies, watchStorage } from "./persist";
 
 // deno-lint-ignore no-explicit-any
 type Data = any;
@@ -48,7 +49,13 @@ function connect(url: string): Promise<Browser> {
 function chrome(): Promise<Browser> {
   browser ??= invoke<string | null>("chrome_start", { acceleration: setting("preview.hardwareAcceleration") }).then((url) => {
     if (!url) throw new Error("Install Google Chrome, Chromium or Edge to preview pages, then reload");
-    return connect(url);
+    return connect(url).then(async (it) => {
+      // Chrome may have lost what it had not written yet (a hard kill): put our copy back.
+      await restoreCookies(await loadSnapshots(), it.send);
+      const stop = watchCookies(it.send);
+      it.events.set("", (method) => method === "closed" && stop());
+      return it;
+    });
   }).catch((error) => {
     browser = undefined;
     throw error;
@@ -83,10 +90,14 @@ export async function openPage(onEvent: (method: string, params: Data) => void):
   const { targetId } = await it.send("Target.createTarget", { url: "about:blank", newWindow: true });
   const { sessionId } = await it.send("Target.attachToTarget", { targetId, flatten: true });
   it.events.set(sessionId, onEvent);
+  const send: Send = (method, params) => it.send(method, params, sessionId);
+  await send("Page.addScriptToEvaluateOnNewDocument", { source: restoreScript(await loadSnapshots()) }).catch(() => {});
+  const stopWatching = watchStorage(send);
   return {
     id: targetId,
-    send: (method, params) => it.send(method, params, sessionId),
+    send,
     close: () => {
+      stopWatching();
       it.events.delete(sessionId);
       void it.send("Target.closeTarget", { targetId }).catch(() => {});
     },
