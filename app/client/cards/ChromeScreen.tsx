@@ -61,8 +61,15 @@ export function ChromeScreen(props: Props) {
   const latest = useRef(props);
   latest.current = props;
 
-  const width = props.width || Math.round(measured.width);
-  const height = props.height || Math.round(measured.height);
+  const wantedWidth = props.width || Math.round(measured.width);
+  const wantedHeight = props.height || Math.round(measured.height);
+  // While a card is dragged larger or smaller, the page keeps its size until the drag rests.
+  const [size, setSize] = useState({ width: wantedWidth, height: wantedHeight });
+  useEffect(() => {
+    const timer = window.setTimeout(() => setSize({ width: wantedWidth, height: wantedHeight }), size.width ? 150 : 0);
+    return () => clearTimeout(timer);
+  }, [wantedWidth, wantedHeight]);
+  const { width, height } = size;
   useEffect(() => {
     if (page) void usesGpu().then((gpu) => setSoftware(gpu === false));
   }, [page]);
@@ -160,18 +167,26 @@ export function ChromeScreen(props: Props) {
     if (!page || !width || !height) return;
     const ratio = devicePixelRatio;
     const to = canvas.current!;
+    // Resizing a canvas wipes it, so the last picture is kept and put back until a new frame arrives.
+    const keep = document.createElement("canvas");
+    keep.width = to.width;
+    keep.height = to.height;
+    if (to.width && to.height) keep.getContext("2d")!.drawImage(to, 0, 0);
     to.width = Math.round(width * ratio);
     to.height = Math.round(height * ratio);
+    if (keep.width && keep.height) to.getContext("2d")!.drawImage(keep, 0, 0, to.width, to.height);
     send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: ratio, mobile: false });
+    // The size change can reset the emulated theme, so it is set again.
+    showTheme();
     send("Page.stopScreencast");
     send("Page.startScreencast", { format: "jpeg", quality: 92, maxWidth: to.width, maxHeight: to.height });
   }, [page, width, height]);
 
-  const showTheme = () => {
+  function showTheme() {
     // Headless Chrome is always light, so System is told what this window prefers.
     const value = theme === "system" ? (dark() ? "dark" : "light") : theme;
     send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value }] });
-  };
+  }
   useEffect(showTheme, [page, theme]);
 
   useEffect(() => {
