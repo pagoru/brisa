@@ -1,5 +1,6 @@
 import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
+import { ContextMenu, type MenuAt } from "../git/popups";
 import { openPage, usesGpu, type Page } from "../preview/cdp";
 import { BUTTONS, keyEvent, modifiers } from "../preview/input";
 import script from "../preview/page.js?raw";
@@ -27,6 +28,8 @@ type Props = {
   /** A file path in the page was clicked, such as in an error overlay. Column from 1. */
   openPath: (path: string, line?: number, column?: number) => void;
   failed: (reason: string) => void;
+  /** Opens the Devtools card for this screen and resolves when it is ready for a selection. */
+  devtools: () => Promise<void>;
 };
 
 const SELECTED = `(() => {
@@ -52,6 +55,7 @@ export function ChromeScreen(props: Props) {
   const [dialog, setDialog] = useState<Dialog>();
   const [software, setSoftware] = useState(false);
   const [answer, setAnswer] = useState("");
+  const [menu, setMenu] = useState<MenuAt>();
   // The page's events arrive outside React, so they read the latest callbacks from here.
   const latest = useRef(props);
   latest.current = props;
@@ -229,6 +233,45 @@ export function ChromeScreen(props: Props) {
     setDialog(undefined);
   };
 
+  /** Right click: the page gets the click, then the card's own menu opens. */
+  const openMenu = async (e: MouseEvent) => {
+    e.preventDefault();
+    const { x: px, y: py } = at(e);
+    const { clientX, clientY } = e;
+    setList(undefined);
+    let index = 0;
+    let target: { id: number }[] = [];
+    try {
+      const history = await page!.send("Page.getNavigationHistory");
+      index = history.currentIndex;
+      target = history.entries;
+    } catch { /* The menu still works without history. */ }
+    const entries = target.length;
+    const go = (to: number) => target[to] && send("Page.navigateToHistoryEntry", { entryId: target[to].id });
+    setMenu({
+      x: clientX,
+      y: clientY,
+      items: [
+        { label: "Back", disabled: index <= 0, run: () => go(index - 1) },
+        { label: "Forward", disabled: index >= entries - 1, run: () => go(index + 1) },
+        { label: "Reload", run: () => send("Page.reload") },
+        { label: "Hard reload", hint: "Ignores the cache", run: () => send("Page.reload", { ignoreCache: true }) },
+        "separator",
+        {
+          label: "Inspect element",
+          run: () =>
+            void props.devtools().then(() =>
+              send("Runtime.evaluate", {
+                // `inspect` makes the Devtools card select the element in Elements.
+                expression: `inspect(document.elementFromPoint(${Math.round(px)}, ${Math.round(py)}))`,
+                includeCommandLineAPI: true,
+              })
+            ).catch(() => {}),
+        },
+      ],
+    });
+  };
+
   const { scale } = props;
   return (
     <div
@@ -250,7 +293,7 @@ export function ChromeScreen(props: Props) {
           const unit = e.deltaMode === 1 ? 40 : 1;
           send("Input.dispatchMouseEvent", { type: "mouseWheel", ...at(e), modifiers: modifiers(e), deltaX: e.deltaX * unit, deltaY: e.deltaY * unit });
         }}
-        onContextMenu={(e) => e.preventDefault()}
+        onContextMenu={(e) => void openMenu(e)}
       />
       <textarea
         ref={keys}
@@ -268,6 +311,7 @@ export function ChromeScreen(props: Props) {
           insert(e.clipboardData.getData("text"));
         }}
       />
+      {menu && <ContextMenu at={menu} onClose={() => setMenu(undefined)} />}
       {software && (
         <div className="preview-software" title="Chrome draws this preview without the GPU, so WebGL, canvas and animations can be slow. See Settings > Preview > Hardware acceleration.">
           Software rendering

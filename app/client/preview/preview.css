@@ -44,9 +44,32 @@
 }
 
 .preview button:hover:not(:disabled),
-.preview button.on,
-.preview select {
+.preview button.on {
   background: var(--hover);
+}
+
+/* The system's own look is light and ignores the theme, so the arrow is drawn here. */
+.preview select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 22px;
+  border: 1px solid var(--hover);
+  background: var(--window) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23999' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 8px center;
+  color-scheme: dark;
+}
+
+.preview select:hover {
+  background-color: var(--hover);
+}
+
+.preview select:focus-visible {
+  border-color: var(--accent);
+  outline: none;
+}
+
+.preview select option {
+  background: var(--raised);
+  color: var(--text);
 }
 
 .preview button:disabled {

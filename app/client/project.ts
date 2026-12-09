@@ -185,6 +185,12 @@ export function showPreview(api: DockviewApi, url?: string) {
 export function toggleDevtools(api: DockviewApi, url: string) {
   const open = api.getPanel("devtools");
   if (open) return open.api.close();
+  showDevtools(api, url);
+}
+
+/** Opens the Devtools card if it is not open. Returns whether it was opened now. */
+export function showDevtools(api: DockviewApi, url: string): boolean {
+  if (api.getPanel("devtools")) return false;
   const preview = api.getPanel("preview");
   api.addPanel({
     id: "devtools",
@@ -193,6 +199,7 @@ export function toggleDevtools(api: DockviewApi, url: string) {
     params: { url },
     position: preview ? { referencePanel: preview, direction: "below" } : { direction: "right" },
   });
+  return true;
 }
 
 /** `inactive` keeps the keyboard where it is, as when a request is run from its file. */

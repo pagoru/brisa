@@ -9,6 +9,7 @@ Pages are drawn by the installed Chrome, Chromium or Edge. See [preview-chrome.m
 - **Address bar**: type a URL and press Enter. `3000` or `localhost:3000` work too. Only `http` and `https`.
 - **Reload** loads the address again.
 - **Size**: fill the card, a device preset, or **Custom** (width × height, 100 to 4000). **Rotate** swaps them. A size larger than the card is scaled down.
+- **Right-click** on the page opens a menu: Back, Forward, Reload, Hard reload (ignores the cache) and **Inspect element**. Inspect opens the Devtools card if needed and selects the element under the pointer in Elements.
 - **Devtools** shows the developer tools in a card under the preview.
 - Address, screens, themes and Sync scroll are saved with the project's layout.
 
@@ -36,4 +37,4 @@ Output of Brisa terminals is searched for local addresses (`localhost`, `127.0.0
 
 ## Limits
 
-The address bar and reload do not follow links clicked inside the page, nor do the other screens. There is no Back button. See also [what Chrome cannot do here](preview-chrome.md#limits).
+The address bar and reload do not follow links clicked inside the page, nor do the other screens. The toolbar has no Back button; use the right-click menu. See also [what Chrome cannot do here](preview-chrome.md#limits).
