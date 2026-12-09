@@ -17,8 +17,9 @@ import { settingsFile, useSettings } from "./settings/store";
 import { useSync } from "./sync/store";
 import { useTasks, type Task } from "./tasks";
 import { isTemp } from "./temp";
+import { K, MAC } from "./keys";
 
-const mac = navigator.userAgent.includes("Mac");
+const mac = MAC;
 
 type Props = {
   root: string;
@@ -130,8 +131,8 @@ export function TitleBar({ root, shown, recent, dock, file, info, error, ...prop
   const section = (heading: string, items: Item[]): Item[] =>
     items.length ? ["separator", { heading }, ...items] : [];
   const projectItems: Item[] = [
-    { label: "Open Folder…", hint: "⌘O", icon: folderIcon(false), run: props.onOpenProject },
-    { label: "New Temp Project", hint: "⇧⌘N", icon: icons.plus, run: props.onNewTemp },
+    { label: "Open Folder…", hint: K("⌘O"), icon: folderIcon(false), run: props.onOpenProject },
+    { label: "New Temp Project", hint: K("⇧⌘N"), icon: icons.plus, run: props.onNewTemp },
     ...(props.onSaveAs ? [{ label: "Save as Project…", icon: folderIcon(true), run: props.onSaveAs }] : []),
     ...section("Open", props.openProjects.filter((p) => !isTemp(p)).map(openItem)),
     ...section("Temporary", props.openProjects.filter(isTemp).map(openItem)),
@@ -177,8 +178,8 @@ export function TitleBar({ root, shown, recent, dock, file, info, error, ...prop
           title="Git branch"
           search="Switch to branch"
           items={[
-            { label: "Commit…", hint: "⌘K", run: () => dock.current && showGit(dock.current, "changes", true) },
-            { label: "Branches and Log", hint: "⌘9", run: () => dock.current && showGit(dock.current, "log") },
+            { label: "Commit…", hint: K("⌘K"), run: () => dock.current && showGit(dock.current, "changes", true) },
+            { label: "Branches and Log", hint: K("⌘9"), run: () => dock.current && showGit(dock.current, "log") },
             "separator",
             ...branchItems("Local", branches.found.local),
             ...branchItems("Remote", branches.found.remote),
@@ -212,7 +213,7 @@ export function TitleBar({ root, shown, recent, dock, file, info, error, ...prop
       )}
 
       {zoom !== 100 && (
-        <button className="zoom" title="Reset the editor text size (⌘0)" onClick={resetZoom}>
+        <button className="zoom" title={K("Reset the editor text size (⌘0)")} onClick={resetZoom}>
           {zoom}% {icons.close}
         </button>
       )}
@@ -231,7 +232,7 @@ export function TitleBar({ root, shown, recent, dock, file, info, error, ...prop
         <span className="label">{tasks.selected?.name ?? "No tasks"}</span>
         {icons.down}
       </Dropdown>
-      <button className="run" title="Run task (⇧F10)" disabled={!tasks.selected} onClick={run}>
+      <button className="run" title={K("Run task (⇧F10)")} disabled={!tasks.selected} onClick={run}>
         {icons.run}
       </button>
 
@@ -240,10 +241,10 @@ export function TitleBar({ root, shown, recent, dock, file, info, error, ...prop
         title="Add card"
         align="right"
         items={[
-          { label: "Project", hint: "⌘1", run: () => dock.current && showFiles(dock.current) },
-          { label: "Tasks", hint: "⌘2", run: () => dock.current && showTasks(dock.current) },
-          { label: "Git", hint: "⌘9", run: () => dock.current && showGit(dock.current) },
-          { label: "Terminal", hint: "⌥F12", run: () => dock.current && newTerminal(dock.current) },
+          { label: "Project", hint: K("⌘1"), run: () => dock.current && showFiles(dock.current) },
+          { label: "Tasks", hint: K("⌘2"), run: () => dock.current && showTasks(dock.current) },
+          { label: "Git", hint: K("⌘9"), run: () => dock.current && showGit(dock.current) },
+          { label: "Terminal", hint: K("⌥F12"), run: () => dock.current && newTerminal(dock.current) },
           { label: "Web Preview", run: () => dock.current && showPreview(dock.current) },
           { label: "Statistics", run: () => dock.current && showStats(dock.current) },
           { label: "HTTP Responses", run: () => dock.current && showHttp(dock.current) },
@@ -261,11 +262,11 @@ export function TitleBar({ root, shown, recent, dock, file, info, error, ...prop
             ? "Settings (there are problems in the settings files)"
             : syncFailed
               ? "Settings (sync needs attention)"
-              : "Settings (⌘,)"
+              : K("Settings (⌘,)")
         }
         align="right"
         items={[
-          { label: "Settings", hint: "⌘,", run: () => dock.current && showSettings(dock.current) },
+          { label: "Settings", hint: K("⌘,"), run: () => dock.current && showSettings(dock.current) },
           {
             label: "Open settings.json",
             hint: mistakes ? `${mistakes} ${mistakes === 1 ? "problem" : "problems"}` : undefined,

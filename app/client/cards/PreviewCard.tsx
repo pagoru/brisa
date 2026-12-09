@@ -101,6 +101,15 @@ export function PreviewCard({ api, containerApi: dock, params }: IDockviewPanelP
     const url = await invoke<string>("chrome_devtools", { page: shown.page });
     toggleDevtools(dock, url);
   };
+  /** A screen got a new page: an open Devtools card that showed this screen's old page follows it. */
+  const retarget = async (screen: number, page: string) => {
+    const open = dock.getPanel("devtools");
+    if (!open) return;
+    const watched = used.current ?? screens[0].id;
+    if (screen !== watched) return;
+    const url = await invoke<string>("chrome_devtools", { page });
+    if (dock.getPanel("devtools") === open) open.api.updateParameters({ url });
+  };
   /** Opens Devtools for this screen if needed, and resolves once its page can take a selection. */
   const openDevtools = async (screen: number) => {
     const shown = pages.current.get(screen);
@@ -186,7 +195,11 @@ export function PreviewCard({ api, containerApi: dock, params }: IDockviewPanelP
                     height={height}
                     scale={width ? scale : 1}
                     theme={screen.theme ?? "system"}
-                    handle={(handle) => void (handle ? pages.current.set(screen.id, handle) : pages.current.delete(screen.id))}
+                    handle={(handle) => {
+                      if (!handle) return void pages.current.delete(screen.id);
+                      pages.current.set(screen.id, handle);
+                      void retarget(screen.id, handle.page);
+                    }}
                     touched={() => void (used.current = screen.id)}
                     devtools={() => openDevtools(screen.id)}
                     scrolled={(to) => {

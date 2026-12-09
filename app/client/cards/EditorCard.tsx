@@ -20,6 +20,7 @@ import { baseName, pin, useProject, type Position } from "../project";
 import { within } from "../rename";
 import type { Flush } from "../temp";
 import { onSettings, setting } from "../settings/store";
+import { K, isMod } from "../keys";
 
 type Params = { path: string; cursor?: number; goto?: Position; preview?: boolean };
 
@@ -89,7 +90,7 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
             localStorage.setItem(draftKey, JSON.stringify({ base: saved, text: editor.text() }));
           } else if (!dirty()) localStorage.removeItem(draftKey);
         } catch {
-          setError("This file is too large to keep unsaved. Save it with ⌘S.");
+          setError(K("This file is too large to keep unsaved. Save it with ⌘S."));
         }
       };
 
@@ -166,7 +167,7 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
               x,
               y,
               items: [
-                { label: "Run Request", hint: "⌘⏎", run: () => run(line) },
+                { label: "Run Request", hint: K("⌘⏎"), run: () => run(line) },
                 { label: "Copy as cURL", run: () => void copyCurl(line) },
               ],
             }),
@@ -233,7 +234,7 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
           // The draft moves with the file and outlives the app, so nothing has to be written.
           if (setting("files.autoSave") === "off") {
             if (dirty() && !localStorage.getItem(draftKey)) {
-              writes.push(Promise.reject(new Error(`Save ${baseName(path)} with ⌘S first`)));
+              writes.push(Promise.reject(new Error(K(`Save ${baseName(path)} with ⌘S first`))));
             }
             return;
           }
@@ -341,7 +342,7 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
       className="fill markdown"
       onKeyDown={(e) => {
         // The editor handles its own ⌘S; this one is for the preview.
-        if (!e.defaultPrevented && (e.metaKey || e.ctrlKey) && e.key === "s") {
+        if (!e.defaultPrevented && isMod(e) && e.key === "s") {
           e.preventDefault();
           actions.current?.save(true);
         }

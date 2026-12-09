@@ -3,7 +3,7 @@ import { readText, writeText } from "@tauri-apps/plugin-clipboard-manager";
 import type { Terminal } from "@xterm/xterm";
 import type { MenuItem } from "../git/popups";
 
-const mac = navigator.platform.startsWith("Mac");
+import { MAC as mac } from "../keys";
 
 export function terminalMenu(term: Terminal): MenuItem[] {
   const selection = term.getSelection();

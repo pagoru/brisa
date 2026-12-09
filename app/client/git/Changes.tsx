@@ -1,5 +1,5 @@
 import { ask } from "@tauri-apps/plugin-dialog";
-import { isMod } from "../keys";
+import { K, isMod } from "../keys";
 import { useEffect, useRef, useState } from "react";
 import * as git from "./api";
 import { DiffView, type Selection } from "./DiffView";
@@ -228,7 +228,7 @@ export function Changes({ root, repo, onOpen, onHistory, focus, active }: Props)
               Amend
             </label>
             <span className="hint">{count} {count === 1 ? "file" : "files"} selected</span>
-            <button className="primary" disabled={!ready} title="⌘Enter" onClick={() => commit()}>
+            <button className="primary" disabled={!ready} title={K("⌘Enter")} onClick={() => commit()}>
               {busy ? "Committing…" : amend ? "Amend" : "Commit"}
             </button>
             <button disabled={!ready || !!repo.operation || !repo.branch} onClick={() => commit(true)}>

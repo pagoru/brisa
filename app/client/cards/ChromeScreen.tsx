@@ -223,7 +223,7 @@ export function ChromeScreen(props: Props) {
     // A dead key or an input method is composing: the text arrives when it is done.
     if (e.nativeEvent.isComposing || e.key === "Dead" || e.keyCode === 229) return;
     const altGraph = e.getModifierState("AltGraph");
-    const shortcut = !altGraph && (e.metaKey || e.ctrlKey) ? e.key.toLowerCase() : "";
+    const shortcut = !altGraph && isMod(e) ? e.key.toLowerCase() : "";
     // Left to the text area, whose paste event has the clipboard.
     if (shortcut === "v") return;
     e.preventDefault();
