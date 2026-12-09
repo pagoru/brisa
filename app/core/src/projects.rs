@@ -1,0 +1,113 @@
+//! Making projects: cloning a repository and listing the user's GitHub repositories. See
+//! docs/new-project.md. Sign-in is the user's own (`gh`, credential helper, SSH key).
+
+use crate::{git::run::blocking, sync::check_address, sync_github::gh};
+use std::{fs, path::Path, process::Stdio};
+
+type Result<T> = std::result::Result<T, String>;
+
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Repo {
+    name_with_owner: String,
+    description: String,
+    is_private: bool,
+    url: String,
+}
+
+/// The repositories of the signed-in `gh` account, most recently pushed first.
+#[tauri::command]
+pub async fn github_repos() -> Result<Vec<Repo>> {
+    blocking(|| {
+        let json = "nameWithOwner,description,isPrivate,url,pushedAt";
+        let text = gh(&["repo", "list", "--limit", "200", "--json", json])?;
+        let mut found: Vec<serde_json::Value> = serde_json::from_str(&text).map_err(|e| e.to_string())?;
+        let pushed = |v: &serde_json::Value| v["pushedAt"].as_str().unwrap_or_default().to_owned();
+        found.sort_by_key(|v| std::cmp::Reverse(pushed(v)));
+        let text = |v: &serde_json::Value, key: &str| v[key].as_str().unwrap_or_default().to_owned();
+        Ok(found
+            .iter()
+            .map(|v| Repo {
+                name_with_owner: text(v, "nameWithOwner"),
+                description: text(v, "description"),
+                is_private: v["isPrivate"].as_bool().unwrap_or(false),
+                url: text(v, "url"),
+            })
+            .collect())
+    })
+    .await
+}
+
+/// `owner/name` becomes a GitHub address; anything else must be a valid HTTPS or SSH address.
+fn address_of(input: &str) -> Result<String> {
+    let input = input.trim();
+    let word = |s: &str| !s.is_empty() && s.chars().all(|c| c.is_ascii_alphanumeric() || "._-".contains(c));
+    if let Some((owner, name)) = input.split_once('/')
+        && word(owner)
+        && word(name)
+    {
+        return Ok(format!("https://github.com/{owner}/{name}.git"));
+    }
+    check_address(input)?;
+    Ok(input.to_owned())
+}
+
+fn check_name(name: &str) -> Result<()> {
+    if name.is_empty() || name.starts_with('.') || name.contains(['/', '\\', '\0']) {
+        return Err(format!("\"{name}\" cannot be a folder name"));
+    }
+    Ok(())
+}
+
+/// Clones into `parent/name`, which must not exist or must be empty. Returns the folder.
+#[tauri::command]
+pub async fn project_clone(address: String, parent: String, name: String) -> Result<String> {
+    check_name(&name)?;
+    let address = address_of(&address)?;
+    blocking(move || {
+        let target = Path::new(&parent).join(&name);
+        if target.is_file() || fs::read_dir(&target).is_ok_and(|mut d| d.next().is_some()) {
+            return Err(format!("{} already exists and is not empty", target.display()));
+        }
+        let output = crate::spawn::command("git")
+            .args(["clone", "--quiet", "--", &address])
+            .arg(&target)
+            .env("GIT_TERMINAL_PROMPT", "0")
+            .env("GCM_INTERACTIVE", "never")
+            .env("GIT_ALLOW_PROTOCOL", "https:ssh:file")
+            .stdin(Stdio::null())
+            .output()
+            .map_err(|e| format!("git: {e}"))?;
+        if !output.status.success() {
+            return Err(String::from_utf8_lossy(&output.stderr).trim().to_owned());
+        }
+        Ok(target.to_string_lossy().into_owned())
+    })
+    .await
+}
+
+/// `git init` in a folder that is not a repository yet.
+#[tauri::command]
+pub async fn project_git_init(root: String) -> Result<()> {
+    crate::git::run::write(root, vec!["init".into(), "--quiet".into()]).await
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn short_names_become_github_addresses() {
+        assert_eq!(address_of("pagoru/brisa").unwrap(), "https://github.com/pagoru/brisa.git");
+        assert_eq!(address_of("https://github.com/a/b").unwrap(), "https://github.com/a/b");
+        assert!(address_of("--upload-pack=x").is_err());
+        assert!(address_of("a/b c").is_err());
+    }
+
+    #[test]
+    fn folder_names_stay_inside_the_parent() {
+        assert!(check_name("brisa").is_ok());
+        assert!(check_name("..").is_err());
+        assert!(check_name("a/b").is_err());
+    }
+}

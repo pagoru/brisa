@@ -6,6 +6,7 @@ mod files;
 mod format;
 mod git;
 mod http;
+mod projects;
 mod search;
 mod settings;
 mod spawn;
@@ -103,6 +104,9 @@ fn main() {
             sync::sync_config_write,
             sync_github::sync_visibility,
             sync_github::sync_create_repository,
+            projects::github_repos,
+            projects::project_clone,
+            projects::project_git_init,
             stats::stats_files,
             stats::stats_history,
             git::git_status,

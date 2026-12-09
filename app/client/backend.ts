@@ -88,6 +88,11 @@ export const syncConfigWrite = (text: string) => invoke<void>("sync_config_write
 export const syncFetch = (address: string) => invoke<Fetched>("sync_fetch", { address });
 export const syncApply = (expected: string | null, merged: string, head: string | null) =>
   invoke<boolean>("sync_apply", { expected, merged, head });
+export type GithubRepo = { nameWithOwner: string; description: string; isPrivate: boolean; url: string };
+export const githubRepos = () => invoke<GithubRepo[]>("github_repos");
+export const projectClone = (address: string, parent: string, name: string) =>
+  invoke<string>("project_clone", { address, parent, name });
+export const projectGitInit = (root: string) => invoke<void>("project_git_init", { root });
 export const syncVisibility = (address: string) => invoke<string | null>("sync_visibility", { address });
 export const syncCreateRepository = () =>
   invoke<{ address: string; visibility: string }>("sync_create_repository");

@@ -7,7 +7,7 @@ const NAME: &str = "brisa-settings";
 type Result<T> = std::result::Result<T, String>;
 
 /// Apps started from the Dock do not get the shell's PATH, so Homebrew's folders are tried too.
-fn gh(args: &[&str]) -> Result<String> {
+pub fn gh(args: &[&str]) -> Result<String> {
     for program in ["gh", "/opt/homebrew/bin/gh", "/usr/local/bin/gh"] {
         let output = crate::spawn::command(program)
             .args(args)

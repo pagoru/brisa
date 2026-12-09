@@ -31,6 +31,7 @@ type Props = {
   onCloseProject: (root: string) => void;
   onOpenProject: () => void;
   onNewTemp: () => void;
+  onNewProject: () => void;
   /** Set for a temporary project. */
   onSaveAs?: () => void;
   dock: RefObject<DockviewApi | null>;
@@ -132,6 +133,7 @@ export function TitleBar({ root, shown, recent, dock, file, info, error, ...prop
     items.length ? ["separator", { heading }, ...items] : [];
   const projectItems: Item[] = [
     { label: "Open Folder…", hint: K("⌘O"), icon: folderIcon(false), run: props.onOpenProject },
+    { label: "New Project…", icon: icons.plus, run: props.onNewProject },
     { label: "New Temp Project", hint: K("⇧⌘N"), icon: icons.plus, run: props.onNewTemp },
     ...(props.onSaveAs ? [{ label: "Save as Project…", icon: folderIcon(true), run: props.onSaveAs }] : []),
     ...section("Open", props.openProjects.filter((p) => !isTemp(p)).map(openItem)),

@@ -6,6 +6,7 @@ import { tempCreate, tempDiscard } from "./backend";
 import { remember, useRecent } from "./recent";
 import { restartWhenInstalled, setRestartContext, useRestarting } from "./restart";
 import { isTemp, type Flush } from "./temp";
+import { NewProject } from "./NewProject";
 import { Welcome } from "./Welcome";
 import { Workspace } from "./Workspace";
 
@@ -48,6 +49,8 @@ export function App({ folder }: { folder: string | null }) {
   const restarting = useRestarting() && <div className="restarting" role="status">Restarting…</div>;
 
   const history = useRecent();
+  const [creating, setCreating] = useState(false);
+  const newProject = useCallback(() => setCreating(true), []);
 
   const show = useCallback((root: string) => {
     // Leaving a project: drop focus so its editor saves and stops taking keys.
@@ -107,10 +110,18 @@ export function App({ folder }: { folder: string | null }) {
     return () => window.removeEventListener("keydown", onKey, true);
   }, [openProject, newTemp, show, projects]);
 
+  const dialog = creating && (
+    <NewProject
+      onClose={() => setCreating(false)}
+      onCreate={(root) => (setCreating(false), show(root))}
+    />
+  );
+
   if (!projects.open.length) {
     return (
       <>
-        <Welcome onShow={show} onOpen={openProject} onNewTemp={newTemp} />
+        <Welcome onShow={show} onOpen={openProject} onNewTemp={newTemp} onNewProject={newProject} />
+        {dialog}
         {restarting}
       </>
     );
@@ -132,10 +143,12 @@ export function App({ folder }: { folder: string | null }) {
               onCloseProject={close}
               onOpenProject={openProject}
               onNewTemp={newTemp}
+              onNewProject={newProject}
               onSaved={onSaved}
             />
           </div>
         ))}
+      {dialog}
       {restarting}
     </div>
   );

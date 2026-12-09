@@ -48,7 +48,7 @@ pub struct Fetched {
 }
 
 /// Refuses anything git could read as an option or a helper program, and passwords in addresses.
-fn check_address(address: &str) -> Result<()> {
+pub fn check_address(address: &str) -> Result<()> {
     let invalid = || Err("Enter an HTTPS or SSH repository address".to_owned());
     if address.starts_with('-') || address.contains("::") || address.contains(char::is_whitespace) {
         return invalid();

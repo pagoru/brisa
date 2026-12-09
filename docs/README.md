@@ -30,6 +30,7 @@ Start here. Every doc in the project lives under `/docs` and is linked from an i
 | [git-history.md](git-history.md) | Fetch, pull, push, rebase, reset, conflicts |
 | [logo.md](logo.md) | The logo, its files and app icons |
 | [shortcuts.md](shortcuts.md) | Keyboard shortcuts |
+| [new-project.md](new-project.md) | New Project: from a folder or by cloning from GitHub |
 | [temp-projects.md](temp-projects.md) | Throwaway projects: New Temp Project, Save as Project |
 | [settings.md](settings.md) | User settings, `settings.json`, precedence |
 | [sync/](sync/README.md) | Settings sync between computers |
