@@ -1,5 +1,5 @@
 /** A title bar button with a popup list, optionally filtered by typing. */
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
 /** A small button at the end of an entry. It leaves the menu open. */
 type Action = { title: string; label: string; run: () => void };
@@ -13,6 +13,8 @@ export type Item =
     icon?: ReactNode;
     /** Drawn in the accent color (shared projects). */
     accent?: boolean;
+    /** The project's hash colors (glow.tsx projectTint) and its name: draws its badge and tinted card. */
+    project?: { name: string; tint: CSSProperties };
     actions?: Action[];
     run: () => void;
   }
@@ -121,11 +123,13 @@ function Menu({ items, search, align, onClose }: MenuProps) {
           return (
             <div
               key={i}
-              className={["item", item === active && "active", item.accent && "accent"].filter(Boolean).join(" ")}
+              className={["item", item === active && "active", item.accent && "accent", item.project && "project"].filter(Boolean).join(" ")}
+              style={item.project?.tint}
               title={item.title}
               onMouseMove={() => setIndex(choices.indexOf(item))}
               onClick={() => choose(item)}
             >
+              {item.project && <span className="tint-badge">{item.project.name.slice(0, 2).toUpperCase()}</span>}
               {item.icon}
               <span>{item.label}</span>
               {item.hint && <span className="hint">{item.hint}</span>}

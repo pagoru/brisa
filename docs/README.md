@@ -9,6 +9,7 @@ Start here. Every doc in the project lives under `/docs` and is linked from an i
 | [releases.md](releases.md) | GitHub releases, installers for macOS, Linux, Windows |
 | [development.md](development.md) | Run the app, code layout, behavior, known gaps |
 | [window.md](window.md) | Title bar, project glow, corners |
+| [project-cards.md](project-cards.md) | Hash color on project menu cards |
 | [editor.md](editor.md) | Color highlighting, completion and hover popups |
 | [deprecated.md](deprecated.md) | Strikethrough on `@deprecated` names |
 | [editor-indent.md](editor-indent.md) | Indent guides, paste reindent, move statement |

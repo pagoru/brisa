@@ -1,5 +1,5 @@
 /** The color glow behind the window, tones of one color per project. The drawing is in app.css. */
-import { useEffect } from "react";
+import { useEffect, type CSSProperties } from "react";
 
 /** The same name always gives the same number (FNV-1a). */
 function hash(name: string) {
@@ -28,6 +28,14 @@ export type Spread = keyof typeof SPREADS;
 export function projectPalette(name: string, spread: Spread = "narrow") {
   const base = hash(name) % 360;
   return TONES.map(({ turn, ...tone }) => ({ ...tone, hue: (base + turn * SPREADS[spread] + 360) % 360 }));
+}
+
+/** The project's tones as CSS variables, for a card outside the window glow (--tone-1 to --tone-4 are hues). */
+export function projectTint(name: string, colors: number, spread: Spread) {
+  const palette = projectPalette(name, spread);
+  const tint: Record<string, string> = {};
+  palette.forEach((_, i) => (tint[`--tone-${i + 1}`] = String(palette[i % colors].hue)));
+  return tint as CSSProperties;
 }
 
 /** Sets the project's colors, and rests the animation while another app is in front. */
