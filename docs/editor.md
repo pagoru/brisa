@@ -20,6 +20,10 @@ Gaps: shell function names, Rust doc comments, and no inlay type hints.
 
 Code: `app/client/editor/syntax.ts` (per language), `jsTokens.ts`, `yamlTokens.ts`, `typeColors.ts`, and `app/core/types/colors.ts`. Tests: `editor/highlight.test.ts` and `jsTokens.test.ts`.
 
+## Env files
+
+See [env-files.md](env-files.md).
+
 ## Color values
 
 Color values are painted with their own color in every file:
