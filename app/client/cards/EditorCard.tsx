@@ -1,4 +1,3 @@
-import { setUnsaved } from "../editor/unsavedStore";
 import { ask } from "@tauri-apps/plugin-dialog";
 import type { IDockviewPanelProps } from "dockview-react";
 import { useEffect, useRef, useState } from "react";
@@ -85,10 +84,7 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
       let queue = Promise.resolve();
 
       const dirty = () => editor.text() !== saved;
-      const retitle = () => {
-        api.setTitle(dirty() ? `${baseName(path)} •` : baseName(path));
-        setUnsaved(root, path, dirty());
-      };
+      const retitle = () => api.setTitle(dirty() ? `${baseName(path)} •` : baseName(path));
       const keepDraft = () => {
         try {
           if (dirty() && setting("files.autoSave") === "off") {
@@ -289,7 +285,6 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
         jump.dispose();
         cancelAnimationFrame(frame);
         buffers.delete(path);
-        setUnsaved(root, path, false);
         closeTypes(root, path);
         save();
         editor.destroy();
