@@ -2,6 +2,7 @@
 import { Prec, StateField, type EditorState } from "@codemirror/state";
 import { EditorView, gutter, GutterMarker, keymap } from "@codemirror/view";
 import { parseHttp, requestAt } from "./parse";
+import { K } from "../keys";
 
 export type RequestActions = {
   /** `line` is any line of the request, from 1. */
@@ -20,7 +21,7 @@ class Run extends GutterMarker {
   toDOM() {
     const button = document.createElement("div");
     button.className = "cm-http-run";
-    button.title = "Run Request (⌘⏎)";
+    button.title = K("Run Request (⌘⏎)");
     button.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.5v9l7-4.5z"/></svg>`;
     return button;
   }

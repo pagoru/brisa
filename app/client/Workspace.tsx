@@ -8,7 +8,7 @@ import { EditorCard } from "./cards/EditorCard";
 import { FilesCard } from "./cards/FilesCard";
 import { DevtoolsCard } from "./cards/DevtoolsCard";
 import { PreviewCard } from "./cards/PreviewCard";
-import { MAC, isMod } from "./keys";
+import { K, MAC, isMod } from "./keys";
 import { onDoubleShift } from "./find/doubleShift";
 import type { Tab } from "./find/everywhere";
 import { FindInFiles } from "./find/FindInFiles";
@@ -70,7 +70,7 @@ function CardActions({ activePanel, group, containerApi }: IDockviewHeaderAction
   const maximize = (
     <button
       className="card-action"
-      title={maximized ? "Restore Size (⇧⌘F12)" : "Maximize (⇧⌘F12)"}
+      title={maximized ? K("Restore Size (⇧⌘F12)") : K("Maximize (⇧⌘F12)")}
       aria-label={maximized ? "Restore card size" : "Maximize card"}
       onClick={() => {
         toggleMaximize(containerApi, group);
@@ -83,7 +83,7 @@ function CardActions({ activePanel, group, containerApi }: IDockviewHeaderAction
   const minimize = (
     <button
       className="card-action"
-      title={minimized ? "Restore (⇧⌘M)" : "Minimize (⇧⌘M)"}
+      title={minimized ? K("Restore (⇧⌘M)") : K("Minimize (⇧⌘M)")}
       aria-label={minimized ? "Restore card" : "Minimize card"}
       onClick={() => {
         toggleMinimize(group);
@@ -111,7 +111,7 @@ function CardActions({ activePanel, group, containerApi }: IDockviewHeaderAction
       >
         {ignored.shown ? icons.eye : icons.eyeOff}
       </button>
-      <button className="card-action" title="Select Opened File (⌥F1)" aria-label="Select Opened File" onClick={select}>
+      <button className="card-action" title={K("Select Opened File (⌥F1)")} aria-label="Select Opened File" onClick={select}>
         {icons.target}
       </button>
       {both}

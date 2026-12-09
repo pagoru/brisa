@@ -9,6 +9,7 @@ import { closeTabs } from "../tabs";
 import type { Task } from "../tasks";
 import { isTemp } from "../temp";
 import type { Action } from "./everywhere";
+import { K } from "../keys";
 
 export async function resetLayout(dock: DockviewApi) {
   const sure = await ask("Reset the cards? Open files close and running terminals stop.", { kind: "warning" });
@@ -41,19 +42,19 @@ export function actionList(c: Context): Action[] {
   };
   const projects = [...c.openProjects, ...c.recent.filter((p) => !p.missing).map((p) => p.path)];
   return [
-    { label: "Find in Files", keys: "⇧⌘F", run: c.onFindInFiles },
-    { label: "New Terminal", keys: "⌥F12", run: () => newTerminal(dock) },
-    { label: "Show Project", keys: "⌘1", run: () => showFiles(dock) },
-    { label: "Select Opened File", keys: "⌥F1", run: c.onSelectOpened },
-    { label: "Show Tasks", keys: "⌘2", run: () => showTasks(dock) },
-    { label: "Show Git", keys: "⌘9", run: () => showGit(dock) },
-    { label: "Commit…", keys: "⌘K", run: () => showGit(dock, "changes", true) },
+    { label: "Find in Files", keys: K("⇧⌘F"), run: c.onFindInFiles },
+    { label: "New Terminal", keys: K("⌥F12"), run: () => newTerminal(dock) },
+    { label: "Show Project", keys: K("⌘1"), run: () => showFiles(dock) },
+    { label: "Select Opened File", keys: K("⌥F1"), run: c.onSelectOpened },
+    { label: "Show Tasks", keys: K("⌘2"), run: () => showTasks(dock) },
+    { label: "Show Git", keys: K("⌘9"), run: () => showGit(dock) },
+    { label: "Commit…", keys: K("⌘K"), run: () => showGit(dock, "changes", true) },
     { label: "Branches and Log", run: () => showGit(dock, "log") },
     ...(c.file ? [{ label: `Git History: ${baseName(c.file)}`, run: () => showHistory(dock, c.file) }] : []),
     { label: "Show Web Preview", run: () => showPreview(dock) },
     { label: "Show Statistics", run: () => showStats(dock) },
     { label: "Show HTTP Responses", run: () => showHttp(dock) },
-    { label: "Settings", keys: "⌘,", run: () => showSettings(dock) },
+    { label: "Settings", keys: K("⌘,"), run: () => showSettings(dock) },
     {
       label: "Open settings.json",
       run: () => void settingsFile().then((path) => openEditor(dock, path), (e) => message(String(e), { kind: "error" })),
@@ -65,23 +66,23 @@ export function actionList(c: Context): Action[] {
         run: () => newTerminal(dock, task),
       })),
     ),
-    { label: "Close Tab", keys: "⌘W", run: close("this") },
-    { label: "Close Other Tabs", keys: "⌥⌘W", run: close("others") },
-    { label: "Close All Tabs", keys: "⇧⌘W", run: close("all") },
+    { label: "Close Tab", keys: K("⌘W"), run: close("this") },
+    { label: "Close Other Tabs", keys: K("⌥⌘W"), run: close("others") },
+    { label: "Close All Tabs", keys: K("⇧⌘W"), run: close("all") },
     {
       label: "Maximize or Restore Card",
-      keys: "⇧⌘F12",
+      keys: K("⇧⌘F12"),
       run: () => {
         if (dock.hasMaximizedGroup()) dock.exitMaximizedGroup();
         else if (dock.activePanel) dock.maximizeGroup(dock.activePanel);
       },
     },
-    { label: "Bigger Editor Text", keys: "⌘+", run: zoomIn },
-    { label: "Smaller Editor Text", keys: "⌘-", run: zoomOut },
-    { label: "Normal Editor Text", keys: "⌘0", run: resetZoom },
+    { label: "Bigger Editor Text", keys: K("⌘+"), run: zoomIn },
+    { label: "Smaller Editor Text", keys: K("⌘-"), run: zoomOut },
+    { label: "Normal Editor Text", keys: K("⌘0"), run: resetZoom },
     { label: "Reset Card Layout…", run: () => void resetLayout(dock) },
-    { label: "Open Folder…", keys: "⌘O", run: c.onOpenProject },
-    { label: "New Temp Project", keys: "⇧⌘N", run: c.onNewTemp },
+    { label: "Open Folder…", keys: K("⌘O"), run: c.onOpenProject },
+    { label: "New Temp Project", keys: K("⇧⌘N"), run: c.onNewTemp },
     ...(c.onSaveAs ? [{ label: "Save as Project…", run: c.onSaveAs }] : []),
     ...projects.filter((p) => p !== root).map((path) => ({
       label: `Switch to ${baseName(path)}${isTemp(path) ? " (temporary)" : ""}`,

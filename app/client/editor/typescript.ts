@@ -11,6 +11,7 @@ import { unsaved } from "./buffers";
 import { completion, type Option } from "./completion";
 import { renderInfo, type Info } from "./hover";
 import { typeColors, type TypeColor } from "./typeColors";
+import { K, MAC } from "../keys";
 
 export type Location = { path: string } & Position;
 
@@ -91,7 +92,7 @@ type Options = {
 };
 
 /** On macOS, Ctrl+click is the right click. */
-const MAC = navigator.platform.startsWith("Mac");
+
 export const followKey = (event: MouseEvent | KeyboardEvent) => (MAC ? event.metaKey : event.ctrlKey);
 
 export function typeScript({ root, path, onNavigate, onEnvironment, onSymbol }: Options) {
@@ -223,17 +224,17 @@ export function typeScript({ root, path, onNavigate, onEnvironment, onSymbol }: 
       x: event.clientX,
       y: event.clientY,
       items: [
-        { label: "Go to Definition", hint: "⌘B", run: act(() => follow(view, word.from)) },
-        { label: "Find Usages", hint: "⌥F7", run: act(() => findUsages(view, word.from, true)) },
-        { label: "Rename Symbol…", hint: "⇧F6", run: act(() => rename(view, word.from)) },
+        { label: "Go to Definition", hint: K("⌘B"), run: act(() => follow(view, word.from)) },
+        { label: "Find Usages", hint: K("⌥F7"), run: act(() => findUsages(view, word.from, true)) },
+        { label: "Rename Symbol…", hint: K("⇧F6"), run: act(() => rename(view, word.from)) },
         "separator",
         {
           label: "Cut",
-          hint: "⌘X",
+          hint: K("⌘X"),
           run: act(() => navigator.clipboard.writeText(selected()).then(() => replace(""), failed)),
         },
-        { label: "Copy", hint: "⌘C", run: act(() => navigator.clipboard.writeText(selected()).catch(failed)) },
-        { label: "Paste", hint: "⌘V", run: act(() => navigator.clipboard.readText().then(replace, () => {})) },
+        { label: "Copy", hint: K("⌘C"), run: act(() => navigator.clipboard.writeText(selected()).catch(failed)) },
+        { label: "Paste", hint: K("⌘V"), run: act(() => navigator.clipboard.readText().then(replace, () => {})) },
       ],
     });
     return true;

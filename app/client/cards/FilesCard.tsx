@@ -10,6 +10,7 @@ import { foldersTo } from "../reveal";
 import { setting, useSettings } from "../settings/store";
 import { flushEditors } from "../temp";
 import { isWorkflow, runWorkflow } from "../workflows";
+import { K } from "../keys";
 
 /** Folders that hold installed or generated files, shown apart when git ignores them. */
 const GENERATED = ["node_modules", "dist", "build", "out", "target", "coverage", "vendor", ".next", ".cache"];
@@ -119,7 +120,7 @@ export function FilesCard({ api, containerApi }: IDockviewPanelProps) {
     setSelected(entry.path);
     const history = { label: "Show History", run: () => showHistory(containerApi, entry.path) };
     const trash = { label: "Move to Trash…", run: () => void remove(entry) };
-    const change = [{ label: "Rename…  ⇧F6", run: () => setRenaming(entry.path) }, trash];
+    const change = [{ label: K("Rename…  ⇧F6"), run: () => setRenaming(entry.path) }, trash];
     const run = { label: "Run Workflow", run: () => void runWorkflow(containerApi, root, entry.path) };
     const text = { label: "Open as Text", run: () => openFile(entry.path) };
     const first = isWorkflow(root, entry.path)

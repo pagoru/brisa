@@ -1,3 +1,4 @@
+import { K } from "../keys";
 /**
  * Every setting, in one place. The Settings card, validation, the JSON Schema and the defaults
  * all come from this list. Add a setting here, then read it with `setting("key")`.
@@ -48,7 +49,7 @@ export const settings = {
     "How far the colors lean from the project's own color.")),
 
   "editor.fontFamily": font("Font family", "Font of the code editor."),
-  "editor.fontSize": number("Font size", 13, [8, 32, 1], "Text size in editors. Zooming (⌘+ and ⌘-) steps from this size and ⌘0 returns to it.", { unit: "px" }),
+  "editor.fontSize": number("Font size", 13, [8, 32, 1], K("Text size in editors. Zooming (⌘+ and ⌘-) steps from this size and ⌘0 returns to it."), { unit: "px" }),
   "editor.lineHeight": number("Line height", 1.5, [1, 2.5, 0.05], "Space between lines, as a multiple of the font size.",
     { slider: true }),
   "editor.fontLigatures": toggle("Font ligatures", true, "Join characters like => when the font supports it."),
@@ -68,7 +69,7 @@ export const settings = {
     "Typing ${ inside quotes in TypeScript or JavaScript turns them into backticks."),
 
   "editor.formatOnSave": toggle("Format on save", true,
-    "⌘S formats the file with the Prettier pinned in brisa.json, when it is pinned. ⌥⌘L formats at any time."),
+    K("⌘S formats the file with the Prettier pinned in brisa.json, when it is pinned. ⌥⌘L formats at any time.")),
 
   "files.showIgnored": toggle("Show ignored files", true,
     "List what git ignores, dimmed, in the Project card. The card's eye button overrides this for one project."),
@@ -76,7 +77,7 @@ export const settings = {
     "Show the file of the editor in front in the Project card, opening its folders."),
   "files.autoSave": choice("Auto save", "afterDelay",
     { afterDelay: "After a pause", onFocusChange: "On focus change", off: "Off" },
-    "When edits are written to disk. ⌘S always saves. With Off, unsaved edits are kept for the next time the file opens."),
+    K("When edits are written to disk. ⌘S always saves. With Off, unsaved edits are kept for the next time the file opens.")),
   "files.autoSaveDelay": number("Auto save delay", 1500, [200, 10000, 100],
     "How long to wait after typing, with Auto save set to After a pause.", { unit: "ms" }),
 
