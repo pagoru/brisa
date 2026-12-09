@@ -1078,6 +1078,7 @@ button.primary {
 }
 
 .problems-badge {
+  --mark-size: 12px;
   display: flex;
   gap: 8px;
   margin-left: auto;
@@ -1097,8 +1098,8 @@ button.primary {
 }
 
 .problems-badge svg {
-  width: 12px;
-  height: 12px;
+  width: var(--mark-size);
+  height: var(--mark-size);
 }
 
 .problems .errors,
@@ -1169,8 +1170,8 @@ button.primary {
 /* Files with problems, in the Project card: a dot at the right, as for an unsaved file. */
 .row .problem-dot {
   flex: none;
-  width: 7px;
-  height: 7px;
+  width: 5px;
+  height: 5px;
   margin: 0 8px 0 auto;
   border-radius: 50%;
   background: var(--error);
