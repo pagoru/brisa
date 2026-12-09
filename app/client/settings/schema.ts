@@ -19,7 +19,9 @@ type Numeric = Base & {
 type Choice<T extends string = string> = Base & { type: "choice"; default: T; options: Record<T, string> };
 /** A font family name. Empty means Brisa's default. */
 type Font = Base & { type: "font"; default: string };
-export type Definition = Toggle | Numeric | Choice | Font;
+/** Free text that the Settings card does not list, such as the rail order. */
+type Text = Base & { type: "text"; default: string };
+export type Definition = Toggle | Numeric | Choice | Font | Text;
 
 const toggle = (label: string, value: boolean, description: string): Toggle =>
   ({ type: "boolean", label, default: value, description });
@@ -28,6 +30,8 @@ const number = (label: string, value: number, range: [number, number, number], d
 const choice = <T extends string>(label: string, value: NoInfer<T>, options: Record<T, string>, description: string): Choice<T> =>
   ({ type: "choice", label, default: value, options, description });
 const font = (label: string, description: string): Font => ({ type: "font", label, default: "", description });
+
+const text = (label: string, value: string, description: string): Text => ({ type: "text", label, default: value, description });
 
 const inGroup = <T extends Definition>(group: string, it: T): T => ({ ...it, group });
 
@@ -118,6 +122,8 @@ export const settings = {
   // Read by the `brisa` command (app/brisa.sh), not by the window.
   "update.auto": toggle("Automatic updates", true,
     "The brisa command installs newer versions in the background. They are used the next time Brisa starts."),
+  "rail.order": text("Rail order", "files tasks git terminal preview problems stats http",
+    "The buttons of the rail at the right, in order. Names of cards, with | for a space. Drag the buttons to change it."),
   "update.channel": choice("Channel", "canary", { canary: "Canary (latest master)", stable: "Stable (latest release)" },
     "Which versions to install. Stable follows release tags like v1.0.0."),
 };

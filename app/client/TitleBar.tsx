@@ -50,7 +50,7 @@ type Props = {
   onDismissError: () => void;
 };
 
-type Name = "project" | "branch" | "task" | "add" | "settings";
+type Name = "project" | "branch" | "task" | "settings";
 
 export function TitleBar({ root, shown, recent, dock, file, error, ...props }: Props) {
   const [open, setOpen] = useState<Name>();
@@ -268,23 +268,6 @@ export function TitleBar({ root, shown, recent, dock, file, error, ...props }: P
         {icons.run}
       </button>
 
-      <Dropdown
-        {...toggle("add")}
-        title="Add card"
-        align="right"
-        items={[
-          { label: "Project", hint: K("⌘1"), run: () => dock.current && showFiles(dock.current) },
-          { label: "Tasks", hint: K("⌘2"), run: () => dock.current && showTasks(dock.current) },
-          { label: "Git", hint: K("⌘9"), run: () => dock.current && showGit(dock.current) },
-          { label: "Terminal", hint: K("⌥F12"), run: () => dock.current && newTerminal(dock.current) },
-          { label: "Web Preview", run: () => dock.current && showPreview(dock.current) },
-          { label: "Problems", run: () => dock.current && showProblems(dock.current) },
-          { label: "Statistics", run: () => dock.current && showStats(dock.current) },
-          { label: "HTTP Responses", run: () => dock.current && showHttp(dock.current) },
-        ]}
-      >
-        {icons.plus}
-      </Dropdown>
       <button title="Search everywhere (⇧⇧)" onClick={props.onSearch}>
         {icons.search}
       </button>
