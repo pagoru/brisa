@@ -276,20 +276,21 @@ button.primary {
   text-overflow: ellipsis;
 }
 
-.badge {
+.project-badge {
   display: flex;
+  flex: none;
   align-items: center;
   justify-content: center;
   width: 20px;
   height: 20px;
   border-radius: var(--radius);
-  background: var(--project);
+  background: var(--badge-color, var(--project));
   color: white;
   font-size: 10px;
   font-weight: 700;
 }
 
-.badge.shared {
+.project-badge.shared {
   box-shadow: 0 0 0 2px var(--accent);
 }
 
@@ -590,21 +591,19 @@ button.primary {
   opacity: 0.45;
 }
 
-.menu .item.accent > span:not(.hint) {
-  color: var(--accent);
-}
-
-/* Project cards: the badge and a left bar in the project's hash color, with a soft glow that drifts. */
+/* Project cards: only the background carries the project's colors, with a soft glow that drifts. */
 .menu .item.project {
-  position: relative;
-  overflow: hidden;
   --tint: oklch(0.62 0.14 var(--tone-1, 260));
   --tint-2: oklch(0.62 0.14 var(--tone-2, 260));
-  box-shadow: inset 3px 0 0 var(--tint);
+  --badge-color: oklch(0.58 0.13 var(--tone-1, 260));
   background:
     linear-gradient(110deg, transparent 20%, color-mix(in srgb, var(--tint-2) 22%, transparent) 50%, transparent 80%) 0 0 / 250% 100%,
     color-mix(in srgb, var(--tint) 10%, transparent);
   animation: tint-drift 12s linear infinite;
+}
+
+.menu .item.project + .item.project {
+  margin-top: 4px;
 }
 
 .menu .item.project.active {
@@ -616,20 +615,6 @@ button.primary {
   to { background-position: -150% 0, 0 0; }
 }
 
-.menu .item .tint-badge {
-  display: flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 18px;
-  height: 18px;
-  border-radius: var(--radius);
-  background: linear-gradient(135deg, var(--tint), var(--tint-2));
-  color: white;
-  font-size: 9px;
-  font-weight: 700;
-}
-
 :root[data-glow-motion="off"] .menu .item.project,
 :root[data-glow="false"] .menu .item.project {
   animation: none;
@@ -639,6 +624,12 @@ button.primary {
   .menu .item.project {
     animation: none;
   }
+}
+
+.menu .item .shared-slot {
+  display: flex;
+  flex: none;
+  width: 14px;
 }
 
 .menu .item .shared-mark {
