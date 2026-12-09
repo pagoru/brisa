@@ -6,7 +6,7 @@ The system's web view is WebKit on macOS and Linux, which draws form controls, f
 
 - `app/core/src/chrome.rs` finds, starts and stops it. On Linux it must be on the `PATH` (Flatpak is not found).
 - `app/client/preview/cdp.ts` talks the DevTools protocol over `127.0.0.1`. Chrome only accepts Brisa's window and its own DevTools page as origins.
-- Cookies and storage are kept in Brisa's cache folder, apart from the browser you use. A second Brisa shares the browser of the first; when the first quits, its pages load again.
+- Cookies and storage are kept in Brisa's app data folder (`chrome/`), apart from the browser you use, per site (host and port). Cookies without an expiry are kept too (the profile is set to continue where it left off). Brisa gives Chrome up to 10 seconds to write them when it quits. A profile in the old cache folder is moved once. Settings > Preview > **Clear preview data** stops the browser and deletes the profile. A second Brisa shares the browser of the first; when the first quits, its pages load again.
 - **Devtools** shows Chrome's tools for the last used screen in a card under the preview (the tools page of the preview browser, in a frame). Press it again to close the card. They drop the screen's theme until the pointer is over it again.
 - If Brisa is killed, the headless browser stays running and the next start uses it.
 
