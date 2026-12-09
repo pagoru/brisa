@@ -1447,6 +1447,7 @@ button.status-item:hover {
 .task .status-act svg {
   width: 12px;
   height: 12px;
+}
 
 /* A workflow file: the editor, and the history of its runs at the right. */
 .wf-split {
