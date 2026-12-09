@@ -16,7 +16,7 @@ The `rail.order` setting in `settings.json`, so [settings sync](sync/design.md) 
 
 ## Selected card
 
-The card that has focus has a blue border all around it (`.dv-active-group` in `app.css`).
+The card that has focus has a soft gray border all around it (`.dv-active-group` in `app.css`).
 
 ## Add a card to the rail
 

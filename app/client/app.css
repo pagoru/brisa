@@ -791,7 +791,7 @@ button.primary {
   position: absolute;
   inset: 0;
   z-index: 50;
-  border: 1px solid var(--accent);
+  border: 1px solid #7a7e8566;
   border-radius: var(--radius);
   pointer-events: none;
 }
@@ -886,7 +886,7 @@ button.primary {
   height: 20px;
   padding: 0 4px;
   background: var(--island);
-  border: 1px solid var(--accent);
+  border: 1px solid #7a7e8566;
   border-radius: var(--radius);
   color: var(--text-strong);
   font: inherit;
