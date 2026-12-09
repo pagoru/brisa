@@ -24,7 +24,7 @@ export function whitespace(cols: number, unit: string, tab: number): string {
  * Re-indent pasted text. `target` is the indentation of the line it lands on, `before` the text
  * already in front of the caret on that line. Relative indentation inside the text is kept.
  */
-export function reindent(text: string, before: string, lineIndent: string, unit: string, tab: number): string {
+export function reindent(text: string, before: string, lineIndent: string, unit: string, tab: number, tail = ""): string {
   const lines = text.split(/\r?\n/);
   if (lines.length < 2) return text;
   const cols = lines.map((l) => (isBlank(l) ? -1 : indentColumns(l, tab)));
@@ -32,7 +32,7 @@ export function reindent(text: string, before: string, lineIndent: string, unit:
   const base = cols[0] === 0 && !/^\s/.test(lines[0]) ? (rest.length ? Math.min(...rest) : 0) : Math.min(...cols.filter((c) => c >= 0));
   const target = indentColumns(lineIndent, tab);
   const out = lines.map((l, i) => {
-    if (isBlank(l)) return "";
+    if (isBlank(l)) return i === lines.length - 1 && i > 0 && !isBlank(tail) ? whitespace(target, unit, tab) : "";
     const rel = i === 0 && cols[0] === 0 && base > 0 ? 0 : Math.max(0, cols[i] - base);
     const body = l.replace(/^[ \t]*/, "");
     if (i === 0) {

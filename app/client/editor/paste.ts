@@ -1,5 +1,6 @@
 /** Pasted multi-line text takes the indentation of the line it lands on. Cmd/Ctrl+Shift+V pastes as is. */
 import { indentUnit } from "@codemirror/language";
+import { EditorSelection } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { reindent } from "./indent";
 
@@ -27,10 +28,18 @@ export function reindentPaste(enabled: () => boolean) {
       event.preventDefault();
       const changes = state.changeByRange((range) => {
         const line = state.doc.lineAt(range.from);
-        const before = state.sliceDoc(line.from, range.from);
         const indent = /^[ \t]*/.exec(line.text)![0];
-        const insert = reindent(text, before, indent, unit, tab).replace(/\n/g, state.lineBreak);
-        return { changes: { from: range.from, to: range.to, insert }, range: { anchor: range.from + insert.length, head: range.from + insert.length } as any };
+        let from = range.from;
+        let to = range.to;
+        // Caret inside the leading margin: replace the whole margin so it is not doubled.
+        if (/^[ \t]*$/.test(state.sliceDoc(line.from, from))) {
+          from = line.from;
+          to = Math.max(to, line.from + indent.length);
+        }
+        const before = state.sliceDoc(line.from, from);
+        const tail = state.doc.lineAt(to).text.slice(to - state.doc.lineAt(to).from);
+        const insert = reindent(text, before, indent, unit, tab, tail).replace(/\n/g, state.lineBreak);
+        return { changes: { from, to, insert }, range: EditorSelection.cursor(from + insert.length) };
       });
       view.dispatch(state.update(changes, { scrollIntoView: true, userEvent: "input.paste" }));
       return true;

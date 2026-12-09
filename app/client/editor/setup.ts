@@ -162,9 +162,19 @@ export function createEditor(parent: HTMLElement, options: Options) {
     },
     destroy: () => {
       unfollow();
-      const saved = view.state.toJSON({ history: historyField });
-      histories.set(options.path, { doc: view.state.sliceDoc(), history: saved.history });
-      view.destroy();
+      // Closing must never throw: an error here unmounts the whole UI (black screen).
+      try {
+        const saved = view.state.toJSON({ history: historyField });
+        histories.set(options.path, { doc: view.state.sliceDoc(), history: saved.history });
+      } catch (e) {
+        console.error(e);
+        histories.delete(options.path);
+      }
+      try {
+        view.destroy();
+      } catch (e) {
+        console.error(e);
+      }
     },
   };
 }
