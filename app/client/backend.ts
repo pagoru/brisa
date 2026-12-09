@@ -71,6 +71,9 @@ export const formatText = (root: string, path: string, text: string) =>
 export const writeFile = (path: string, content: string) => invoke<void>("write_file", { path, content });
 export const loadWorkspace = (root: string) => invoke<string | null>("load_workspace", { root });
 export const saveWorkspace = (root: string, json: string) => invoke<void>("save_workspace", { root, json });
+/** Local state in `<project>/.brisa/<name>.json`, which git ignores. `name` is lowercase letters and dashes. */
+export const loadCache = (root: string, name: string) => invoke<string | null>("load_cache", { root, name });
+export const saveCache = (root: string, name: string, json: string) => invoke<void>("save_cache", { root, name, json });
 export const tempCreate = () => invoke<string>("temp_create");
 export const tempDiscard = (root: string) => invoke<void>("temp_discard", { root });
 export const tempSave = (root: string, dest: string) => invoke<void>("temp_save", { root, dest });

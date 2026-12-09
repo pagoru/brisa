@@ -10,7 +10,7 @@ import { takeCommand, useProject } from "../project";
 import { fontStack } from "../settings/apply";
 import { onSettings, setting } from "../settings/store";
 import { apply, finish, newRun, type Run, runStream } from "../workflowRun";
-import { failedJobs, onlyJobs, plans, registerControls, rerunWorkflow, setWorkflowStatus, stopWorkflow } from "../workflows";
+import { closeRun, failedJobs, onlyJobs, plans, registerControls, rerunWorkflow, setRunData, setWorkflowStatus, stopWorkflow } from "../workflows";
 import { RunBar, RunSteps } from "./RunView";
 import { terminalMenu } from "./terminalMenu";
 
@@ -96,7 +96,9 @@ export function TerminalCard({ api, params }: IDockviewPanelProps<{ cwd?: string
     const publish = () =>
       (redraw ??= setTimeout(() => {
         redraw = undefined;
-        if (current?.jobs.some((job) => job.key)) setRun({ ...current });
+        if (!current?.jobs.some((job) => job.key)) return;
+        setRun({ ...current });
+        setRunData(root, api.id, current);
       }, 100));
     const show = runStream({
       start() {
@@ -105,6 +107,7 @@ export function TerminalCard({ api, params }: IDockviewPanelProps<{ cwd?: string
         shown = false;
         setRun(undefined);
         setWorkflowStatus(root, api.id, "running");
+        setRunData(root, api.id, current);
       },
       event(event) {
         apply(current!, event, Date.now());
@@ -117,6 +120,7 @@ export function TerminalCard({ api, params }: IDockviewPanelProps<{ cwd?: string
       end(mark) {
         finish(current!, mark, Date.now());
         setWorkflowStatus(root, api.id, current!.state);
+        setRunData(root, api.id, current!);
         publish();
       },
     });
@@ -172,7 +176,8 @@ export function TerminalCard({ api, params }: IDockviewPanelProps<{ cwd?: string
       setMenu(undefined);
       unwatch();
       unregister();
-      setWorkflowStatus(root, api.id);
+      // The run and its result stay in the history; one still going ends as stopped.
+      closeRun(root, api.id, current);
       clearTimeout(redraw);
       unfollow();
       active.dispose();

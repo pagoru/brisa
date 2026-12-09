@@ -1,6 +1,6 @@
 import { plannedJobs } from "./workflowPlan.ts";
 import { apply, type Event, finish, newRun, runStream } from "./workflowRun.ts";
-import { isWorkflow } from "./workflows.ts";
+import { clearRun, closeRun, isWorkflow, latestRuns, MAX_RUNS, projectRuns, setRunData, setWorkflowStatus } from "./workflows.ts";
 
 const equal = (a: unknown, b: unknown) => {
   if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${JSON.stringify(a)} != ${JSON.stringify(b)}`);
@@ -108,4 +108,34 @@ Deno.test("a pass with a job that could not run is told apart", () => {
   apply(run, event({ msg: "Skipping unsupported platform" }), 0);
   finish(run, "pass", 1);
   equal(run.state, "skipped");
+});
+
+Deno.test("closing a card keeps its run, and running again keeps the earlier one", () => {
+  const root = "/history-test";
+  // Each start is a moment later.
+  let now = 1000;
+  Date.now = () => ++now;
+  const names = () => projectRuns(root).map((r) => [r.status, !!r.stopped]);
+  // A run that is still going when its card closes ends as stopped, with its steps.
+  const run = newRun(plannedJobs(WORKFLOW), 0);
+  setWorkflowStatus(root, "a", "running");
+  setRunData(root, "a", run);
+  closeRun(root, "a", run);
+  equal(names(), [["fail", true]]);
+  equal(run.state, "fail");
+  // Another run in the same card first moves the earlier result into the history.
+  setWorkflowStatus(root, "b", "running");
+  setWorkflowStatus(root, "b", "pass");
+  setWorkflowStatus(root, "b", "running");
+  equal(names(), [["fail", true], ["pass", false], ["running", false]]);
+  // Clearing takes a run off the list.
+  clearRun(root, projectRuns(root)[0].card);
+  equal(projectRuns(root).length, 2);
+  // Only the last runs of each workflow stay.
+  for (let i = 0; i < MAX_RUNS + 5; i++) {
+    setWorkflowStatus(root, "b", "pass");
+    setWorkflowStatus(root, "b", "running");
+  }
+  equal(projectRuns(root).length <= MAX_RUNS + 1, true);
+  equal(latestRuns(projectRuns(root)).length, 1);
 });

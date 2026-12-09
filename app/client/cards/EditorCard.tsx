@@ -17,6 +17,8 @@ import { MarkdownPreview } from "../markdown/MarkdownPreview";
 import { ModeBar, useMode, type Mode } from "../markdown/modes";
 import { isMarkdown } from "../markdown/render";
 import { baseName, pin, useProject, type Position } from "../project";
+import { isWorkflow } from "../workflows";
+import { WorkflowHistory } from "./WorkflowHistory";
 import { within } from "../rename";
 import type { Flush } from "../temp";
 import { onSettings, setting } from "../settings/store";
@@ -334,15 +336,26 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
     );
   }
   if (!markdown) {
+    const editor = (
+      <div className="fill editor-wrap">
+        <div ref={host} className="fill" />
+        <div className="editor-status">
+          {position && <div className="editor-position">{position}</div>}
+        </div>
+      </div>
+    );
+    // A workflow file shares its card with the history of its runs.
     return (
       <>
         {failure}
-        <div className="fill editor-wrap">
-          <div ref={host} className="fill" />
-          <div className="editor-status">
-            {position && <div className="editor-position">{position}</div>}
-          </div>
-        </div>
+        {isWorkflow(root, params.path)
+          ? (
+            <div className="fill wf-split">
+              {editor}
+              <WorkflowHistory root={root} path={params.path} dock={containerApi} />
+            </div>
+          )
+          : editor}
         {popups}
       </>
     );
