@@ -7,10 +7,19 @@ Default order: Project, Tasks, Git, Terminal, Web Preview, Problems, Statistics,
 ## Arrange
 
 - Drag a button to move it. A blue line shows where it lands.
-- Right-click a button or a space: Add Space Above/Below, Remove Space, Reset Order.
+- Right-click a button, space or divider: Add Space Above/Below, Add Divider Above/Below, Remove Space/Divider, Reset Order.
+- A space is a gap. A divider is a thin line across the rail.
 
 ## Where it is kept
 
-The `rail.order` setting in `settings.json`, so [settings sync](sync/design.md) carries it. It is a list of card names with `|` for a space, for example `files tasks | git`. The Settings card does not list it. A card the list lacks comes at the end.
+The `rail.order` setting in `settings.json`, so [settings sync](sync/design.md) carries it. It is a list of card names with `|` for a space and `-` for a divider, for example `files tasks | git - terminal`. The Settings card does not list it. A card the list lacks comes at the end.
 
-Code: `app/client/Rail.tsx`, `railOrder.ts` (with tests).
+## Selected card
+
+The card that has focus has a blue border all around it (`.dv-active-group` in `app.css`).
+
+## Add a card to the rail
+
+Add one entry to `railEntries` in `app/client/railEntries.tsx`: component name, label, optional key hint, icon and an `open` function. The button, its open mark, tooltip and place in the order follow from it. A card the saved order lacks comes at the end.
+
+Code: `app/client/Rail.tsx`, `railEntries.tsx` (the registry), `railOrder.ts` (with tests).
