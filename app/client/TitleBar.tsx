@@ -14,6 +14,8 @@ import { resetLayout } from "./find/actions";
 import { checkout, checkoutOptions } from "./git/branchActions";
 import { forget, togglePin, type Recent } from "./recent";
 import { settingsFile, useSettings } from "./settings/store";
+import { CLONE_PROJECT } from "./sync/SharedProjects";
+import { useShared } from "./sync/shared";
 import { useSync } from "./sync/store";
 import { useTasks, type Task } from "./tasks";
 import { isTemp } from "./temp";
@@ -61,6 +63,10 @@ export function TitleBar({ root, shown, recent, dock, file, error, ...props }: P
   const zoom = useZoom();
   const updated = useUpdateReady();
   const jobs = useJobs();
+  const shared = useShared();
+  const sharedPaths = new Set(shared.flatMap((p) => (p.path ? [p.path] : [])));
+  const notCloned = shared.filter((p) => !p.path);
+  const sharedIcon = <span className="shared-mark" title="Shared between your computers">{icons.shared}</span>;
   const elsewhere = props.openProjects.some((p) => p !== root && jobs.has(p));
   const branches = useBranches(root, open === "branch");
   const tasks = useTaskChoice(root);
@@ -116,7 +122,13 @@ export function TitleBar({ root, shown, recent, dock, file, error, ...props }: P
     label: baseName(path),
     hint: [isTemp(path) ? "temporary" : shortPath(path), path === root && "current"].filter(Boolean).join(", "),
     // The slot is there when idle too, so that the names stay aligned.
-    icon: <span className="job-slot">{jobs.has(path) && <span className="spinner" />}</span>,
+    icon: (
+      <>
+        <span className="job-slot">{jobs.has(path) && <span className="spinner" />}</span>
+        {sharedPaths.has(path) && sharedIcon}
+      </>
+    ),
+    accent: sharedPaths.has(path),
     title: jobs.has(path) ? `Running:\n${jobs.get(path)!.join("\n")}` : undefined,
     actions: [
       {
@@ -141,11 +153,24 @@ export function TitleBar({ root, shown, recent, dock, file, error, ...props }: P
       recent.map(({ path, pinned, missing }) => ({
         label: baseName(path),
         hint: missing ? "missing" : shortPath(path),
+        icon: sharedPaths.has(path) ? sharedIcon : undefined,
+        accent: sharedPaths.has(path),
         actions: [
           { title: pinned ? "Unpin" : "Pin", label: pinned ? "★" : "☆", run: () => togglePin(path) },
           { title: "Remove from history", label: "×", run: () => forget(path) },
         ],
         run: () => !missing && props.onSwitchProject(path),
+      })),
+    ),
+    ...section(
+      "Shared, not on this computer",
+      notCloned.map((project) => ({
+        label: project.name,
+        hint: "clone here",
+        title: `${project.key}: shared from your other computers`,
+        icon: sharedIcon,
+        accent: true,
+        run: () => window.dispatchEvent(new CustomEvent(CLONE_PROJECT, { detail: project })),
       })),
     ),
   ];
@@ -158,7 +183,7 @@ export function TitleBar({ root, shown, recent, dock, file, error, ...props }: P
         title={runningTooltip(isTemp(root) ? "Temporary project" : shortPath(root), root, props.openProjects, jobs)}
         items={projectItems}
       >
-        <span className="badge">{initials(baseName(root))}</span>
+        <span className={sharedPaths.has(root) ? "badge shared" : "badge"} title={sharedPaths.has(root) ? "Shared between your computers" : undefined}>{initials(baseName(root))}</span>
         <strong className="label">{baseName(root)}</strong>
         {jobs.has(root) && <span className="spinner" />}
         {elsewhere && <span className="elsewhere" />}

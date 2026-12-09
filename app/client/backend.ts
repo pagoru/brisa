@@ -92,7 +92,15 @@ export const syncApply = (expected: string | null, merged: string, head: string 
 export const projectsRead = () => invoke<string | null>("projects_read");
 export const projectsWrite = (text: string) => invoke<void>("projects_write", { text });
 export const projectOrigins = (paths: string[]) => invoke<(string | null)[]>("project_origins", { paths });
-export type GithubRepo = { nameWithOwner: string; description: string; isPrivate: boolean; url: string };
+export type GithubRepo = {
+  nameWithOwner: string;
+  owner: string;
+  description: string;
+  isPrivate: boolean;
+  url: string;
+  /** ISO date of the last push. */
+  pushedAt: string;
+};
 export const githubRepos = () => invoke<GithubRepo[]>("github_repos");
 export const projectClone = (address: string, parent: string, name: string) =>
   invoke<string>("project_clone", { address, parent, name });
