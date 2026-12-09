@@ -140,7 +140,7 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
   visible.current = isShown;
   const api = useRef<DockviewApi>(null);
   const timer = useRef<number>(undefined);
-  const [environments, setEnvironments] = useState<Record<string, string>>({});
+  const [, setEnvironments] = useState<Record<string, string>>({});
   /** The editor shown in the title bar: the last one that had focus. */
   const [file, setFile] = useState("");
   const [asked, setAsked] = useState(0);
@@ -381,7 +381,6 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
                 />
               }
               file={file}
-              info={environments[file] ? `${environments[file]} types` : ""}
               error={error}
               onDismissError={() => setError("")}
             />

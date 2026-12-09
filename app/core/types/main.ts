@@ -7,6 +7,7 @@ import { dirname, join, resolve } from "node:path";
 import { statSync } from "node:fs";
 import { type Env, existing, importsOf, isExternal, isRelative, packageName, Project, type Scope } from "./scopes.ts";
 import { Remote } from "./remote.ts";
+import { deprecated } from "./deprecated.ts";
 import { colors } from "./colors.ts";
 import { isDeclaration, renamePlan, usages } from "./usages.ts";
 
@@ -287,6 +288,7 @@ function handle({ method, path, content, offset = 0, name = "", buffers = {} }: 
     };
   }
   if (method === "colors") return colors(service, path);
+  if (method === "deprecated") return deprecated(service, path);
   if (method === "hover") return hover(service, path, offset);
   if (method === "complete") {
     const list = service.getCompletionsAtPosition(path, offset, {});

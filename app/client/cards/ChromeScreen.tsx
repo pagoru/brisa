@@ -1,4 +1,5 @@
 import { DEVTOOLS_CONNECTED } from "./DevtoolsCard";
+import { invoke } from "@tauri-apps/api/core";
 import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { isMod } from "../keys";
 import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
@@ -42,7 +43,13 @@ const SELECTED = `(() => {
   return typeof it?.selectionStart === "number" ? it.value.slice(it.selectionStart, it.selectionEnd) : String(getSelection());
 })()`;
 
+/** Links go to the system browser. Only web and mail links. */
+const openOutside = (url: string) => void invoke("open_url", { url }).catch(() => {});
+
 const dark = () => matchMedia("(prefers-color-scheme: dark)").matches;
+
+/** Headless Chrome is always light, so System is told what this window prefers. */
+const scheme = (theme: string) => (theme === "system" ? (dark() ? "dark" : "light") : theme);
 
 /** A page drawn by the installed Chrome: its frames on a canvas, and input sent back to it. */
 export function ChromeScreen(props: Props) {
@@ -62,6 +69,8 @@ export function ChromeScreen(props: Props) {
   const [software, setSoftware] = useState(false);
   const [answer, setAnswer] = useState("");
   const [menu, setMenu] = useState<MenuAt>();
+  /** The link under the pointer, shown like a browser's status bar. */
+  const [link, setLink] = useState("");
   /** Screencast state, kept out of React so frames never cause a render. */
   const cast = useRef<{ run: boolean; on: boolean; visible: boolean; typing: boolean; size?: { width: number; height: number } }>(
     { run: true, on: false, visible: true, typing: false },
@@ -136,10 +145,14 @@ export function ChromeScreen(props: Props) {
         }
       } else if (method === "Runtime.bindingCalled") {
         const message = JSON.parse(params.payload);
+        if (message.link !== undefined) setLink(message.link);
+        if (message.external) openOutside(message.external);
         if (message.cursor) setCursor(message.cursor);
         if (message.select) setList({ ...message.select, context: params.executionContextId });
         if (message.open) latest.current.openPath(message.open.path, message.open.line, message.open.column);
         if (message.scroll) latest.current.scrolled(message.scroll);
+      } else if (method === "Page.windowOpen") {
+        openOutside(params.url);
       } else if (method === "closed") {
         setPage(undefined);
         setBrowser((n) => n + 1);
@@ -154,6 +167,8 @@ export function ChromeScreen(props: Props) {
       await opened.send("Page.addScriptToEvaluateOnNewDocument", { source: script, worldName: "brisa" });
       // Without it, a page in the background shows no caret and no focus rings.
       await opened.send("Emulation.setFocusEmulationEnabled", { enabled: true });
+      // Set before the first navigation, so the page never paints in the wrong theme.
+      await opened.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: scheme(latest.current.theme) }] });
       if (gone) return;
       const it = opened;
       setPage(it);
@@ -262,8 +277,7 @@ export function ChromeScreen(props: Props) {
   }, [page]);
 
   function showTheme() {
-    // Headless Chrome is always light, so System is told what this window prefers.
-    const value = theme === "system" ? (dark() ? "dark" : "light") : theme;
+    const value = scheme(theme);
     send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value }] });
   }
   useEffect(showTheme, [page, theme]);
@@ -275,6 +289,7 @@ export function ChromeScreen(props: Props) {
 
   useEffect(() => {
     setList(undefined);
+    showTheme();
     send("Page.navigate", { url });
   }, [page, url, load]);
 
@@ -352,12 +367,14 @@ export function ChromeScreen(props: Props) {
     } catch { /* The menu still works without history. */ }
     const entries = target.length;
     const go = (to: number) => target[to] && send("Page.navigateToHistoryEntry", { entryId: target[to].id });
+    const href = link;
     setMenu({
       x: clientX,
       y: clientY,
       items: [
         { label: "Back", disabled: index <= 0, run: () => go(index - 1) },
         { label: "Forward", disabled: index >= entries - 1, run: () => go(index + 1) },
+        ...(href ? [{ label: "Open link in browser", run: () => openOutside(href) }, "separator" as const] : []),
         { label: "Reload", run: () => send("Page.reload") },
         { label: "Hard reload", hint: "Ignores the cache", run: () => send("Page.reload", { ignoreCache: true }) },
         "separator",
@@ -416,6 +433,7 @@ export function ChromeScreen(props: Props) {
         }}
       />
       {menu && <ContextMenu at={menu} onClose={() => setMenu(undefined)} />}
+      {link && <div className="preview-link" title={link}>{link}</div>}
       {software && (
         <div className="preview-software" title="Chrome draws this preview without the GPU, so WebGL, canvas and animations can be slow. See Settings > Preview > Hardware acceleration.">
           Software rendering
