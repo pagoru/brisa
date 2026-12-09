@@ -160,6 +160,7 @@ fn main() {
             temp::temp_save,
             chrome::chrome_start,
             chrome::chrome_devtools,
+            chrome::chrome_clear,
         ])
         .build(tauri::generate_context!())
         .expect("error while running Brisa")

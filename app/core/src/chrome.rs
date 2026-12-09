@@ -154,10 +154,11 @@ pub fn chrome_start(app: tauri::AppHandle, chrome: State<Chrome>, acceleration: 
         quit(&mut child);
     }
     let Some(program) = find() else { return Ok(None) };
-    let cache = app.path().app_cache_dir().map_err(|e| e.to_string())?;
+    let cache = profile_root(&app)?;
     // One profile, so that cookies and storage are kept. Only one browser can hold it: a second
     // Brisa, or one started after a crash, uses the browser that already does.
     let profile = cache.join("chrome");
+    keep_session_cookies(&profile);
     let note = profile.join("brisa-socket");
     let (child, socket) = match launch(&program, &profile, &acceleration) {
         Some((child, socket)) => {
@@ -176,6 +177,55 @@ pub fn chrome_start(app: tauri::AppHandle, chrome: State<Chrome>, acceleration: 
     Ok(Some(socket))
 }
 
+/// Where the profile lives: the app data folder, which the system does not clean like a cache.
+/// A profile left in the old cache folder is moved there once.
+fn profile_root(app: &tauri::AppHandle) -> Result<PathBuf, String> {
+    let data = app.path().app_data_dir().map_err(|e| e.to_string())?;
+    if let Ok(old) = app.path().app_cache_dir() {
+        let (from, to) = (old.join("chrome"), data.join("chrome"));
+        if from.is_dir() && !to.exists() && std::fs::create_dir_all(&data).is_ok() {
+            let _ = std::fs::rename(from, to);
+        }
+    }
+    Ok(data)
+}
+
+/// Chrome drops cookies without an expiry date when it quits, unless it is set to continue where
+/// it left off. Sets that in the profile, keeping what else is there.
+fn keep_session_cookies(profile: &Path) {
+    let file = profile.join("Default").join("Preferences");
+    let mut json = std::fs::read_to_string(&file)
+        .ok()
+        .and_then(|text| serde_json::from_str::<serde_json::Value>(&text).ok())
+        .filter(serde_json::Value::is_object)
+        .unwrap_or_else(|| serde_json::json!({}));
+    if json["session"]["restore_on_startup"] == 1 {
+        return;
+    }
+    json["session"]["restore_on_startup"] = 1.into();
+    if std::fs::create_dir_all(file.parent().unwrap_or(profile)).is_ok() {
+        let _ = std::fs::write(&file, json.to_string());
+    }
+}
+
+/// Forgets cookies and storage of every previewed site: stops the browser and deletes its profile.
+/// The next preview starts a fresh one.
+#[tauri::command(async)]
+pub fn chrome_clear(app: tauri::AppHandle, chrome: State<Chrome>) -> Result<(), String> {
+    let mut running = chrome.0.lock().map_err(|e| e.to_string())?;
+    if running.as_ref().is_some_and(|it| it.child.is_none()) {
+        return Err("Another Brisa window runs the preview browser. Quit it first.".into());
+    }
+    if let Some(mut child) = running.take().and_then(|gone| gone.child) {
+        quit(&mut child);
+    }
+    let profile = profile_root(&app)?.join("chrome");
+    if profile.exists() {
+        std::fs::remove_dir_all(&profile).map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
 /// The address of Chrome's DevTools for one preview page, to show in a card.
 #[tauri::command(async)]
 pub fn chrome_devtools(chrome: State<Chrome>, page: String) -> Result<String, String> {
@@ -190,7 +240,7 @@ fn quit(child: &mut Child) {
     #[cfg(unix)]
     {
         let _ = std::process::Command::new("kill").args(["-TERM", &child.id().to_string()]).status();
-        for _ in 0..30 {
+        for _ in 0..100 {
             if child.try_wait().ok().flatten().is_some() {
                 return;
             }
