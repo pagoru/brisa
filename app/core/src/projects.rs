@@ -109,6 +109,22 @@ pub async fn git_add_origin(root: String, address: String) -> Result<()> {
     .await
 }
 
+/// The `origin` address of each folder, in order; `None` where there is none.
+#[tauri::command]
+pub async fn project_origins(paths: Vec<String>) -> Vec<Option<String>> {
+    let work = move || {
+        paths
+            .iter()
+            .map(|path| {
+                crate::git::run::git(path, &["config", "--get", "remote.origin.url"])
+                    .map(|url| url.trim().to_owned())
+                    .filter(|url| !url.is_empty())
+            })
+            .collect()
+    };
+    tauri::async_runtime::spawn_blocking(work).await.unwrap_or_default()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

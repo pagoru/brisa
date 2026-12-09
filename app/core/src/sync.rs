@@ -15,6 +15,8 @@ use std::{
 type Result<T> = std::result::Result<T, String>;
 
 const FILE: &str = "settings.json";
+/// The other file kept in the same repository: the shared project list.
+const PROJECTS: &str = "projects.json";
 const OURS: &str = "refs/heads/sync";
 const TIMEOUT: Duration = Duration::from_secs(60);
 
@@ -99,12 +101,18 @@ struct Repo {
     /// Brisa's configuration folder.
     config: PathBuf,
     git: PathBuf,
+    /// The file this step reads and writes: `settings.json` or `projects.json`.
+    file: &'static str,
 }
 
 impl Repo {
     fn new(config: PathBuf) -> Self {
+        Self::with_file(config, FILE)
+    }
+
+    fn with_file(config: PathBuf, file: &'static str) -> Self {
         let git = config.join("sync").join("repo.git");
-        Repo { config, git }
+        Repo { config, git, file }
     }
 
     /// Runs git without ever prompting: sign-in comes from the user's own setup.
@@ -175,7 +183,7 @@ impl Repo {
     }
 
     fn file_at(&self, commit: &str) -> Option<String> {
-        let spec = format!("{commit}:{FILE}");
+        let spec = format!("{commit}:{}", self.file);
         self.run(&["cat-file", "blob", &spec], &[], None).ok()
     }
 
@@ -213,10 +221,10 @@ impl Repo {
     }
 
     fn local(&self) -> Result<Option<String>> {
-        match fs::read_to_string(self.config.join(FILE)) {
+        match fs::read_to_string(self.config.join(self.file)) {
             Ok(text) => Ok(Some(text)),
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
-            Err(e) => Err(format!("{FILE}: {e}")),
+            Err(e) => Err(format!("{}: {e}", self.file)),
         }
     }
 
@@ -237,7 +245,7 @@ impl Repo {
         if let Some(from) = from {
             self.run(&["read-tree", from], &envs, None)?;
         }
-        let entry = format!("100644,{},{FILE}", blob.trim());
+        let entry = format!("100644,{},{}", blob.trim(), self.file);
         self.run(
             &["update-index", "--add", "--cacheinfo", &entry],
             &envs,
@@ -245,7 +253,8 @@ impl Repo {
         )?;
         let tree = self.run(&["write-tree"], &envs, None)?;
 
-        let mut args = vec!["commit-tree", tree.trim(), "-m", "Update settings"];
+        let message = format!("Update {}", self.file);
+        let mut args = vec!["commit-tree", tree.trim(), "-m", &message];
         for parent in parents {
             args.extend(["-p", parent]);
         }
@@ -277,7 +286,7 @@ impl Repo {
         if self.file_at(&tip).unwrap_or_default() == text {
             return Ok(());
         }
-        let saved = fs::metadata(self.config.join(FILE))
+        let saved = fs::metadata(self.config.join(self.file))
             .and_then(|m| m.modified())
             .ok()
             .and_then(|time| time.duration_since(UNIX_EPOCH).ok())
@@ -349,10 +358,10 @@ impl Repo {
 
         let first_time = ours.is_none();
         if expected != Some(merged) {
-            if first_time && let Some(text) = expected {
+            if first_time && self.file == FILE && let Some(text) = expected {
                 fs::write(self.config.join("settings.json.before-sync"), text).map_err(err)?;
             }
-            write(&self.config, merged)?;
+            write(&self.config, self.file, merged)?;
         }
         self.git(&["update-ref", OURS, &tip])?;
 
@@ -370,9 +379,9 @@ impl Repo {
 }
 
 /// Through a temporary file, and through a symlink to wherever the file really is.
-fn write(config: &Path, text: &str) -> Result<()> {
+fn write(config: &Path, file: &str, text: &str) -> Result<()> {
     fs::create_dir_all(config).map_err(err)?;
-    let path = config.join(FILE);
+    let path = config.join(file);
     let target = fs::canonicalize(&path).unwrap_or(path);
     let temporary = target.with_extension(format!("json.{}.sync.tmp", std::process::id()));
     fs::write(&temporary, text).map_err(err)?;
@@ -381,9 +390,15 @@ fn write(config: &Path, text: &str) -> Result<()> {
 
 /// Runs a step away from the UI threads.
 async fn step<T: Send + 'static>(
+    file: Option<String>,
     work: impl FnOnce(Repo) -> Result<T> + Send + 'static,
 ) -> Result<T> {
-    let repo = Repo::new(crate::settings::folder()?);
+    let file = match file.as_deref() {
+        None | Some(FILE) => FILE,
+        Some(PROJECTS) => PROJECTS,
+        Some(other) => return Err(format!("{other} is not synced")),
+    };
+    let repo = Repo::with_file(crate::settings::folder()?, file);
     tauri::async_runtime::spawn_blocking(move || {
         // One step at a time, also across windows: two would move the same refs.
         let folder = repo.config.join("sync");
@@ -397,8 +412,8 @@ async fn step<T: Send + 'static>(
 }
 
 #[tauri::command]
-pub async fn sync_fetch(address: String) -> Result<Fetched> {
-    step(move |repo| repo.fetch(&address)).await
+pub async fn sync_fetch(address: String, file: Option<String>) -> Result<Fetched> {
+    step(file, move |repo| repo.fetch(&address)).await
 }
 
 #[tauri::command]
@@ -406,8 +421,9 @@ pub async fn sync_apply(
     expected: Option<String>,
     merged: String,
     head: Option<String>,
+    file: Option<String>,
 ) -> Result<bool> {
-    step(move |repo| repo.apply(expected.as_deref(), &merged, head.as_deref())).await
+    step(file, move |repo| repo.apply(expected.as_deref(), &merged, head.as_deref())).await
 }
 
 const CONFIG: &str = "sync.json";
@@ -427,6 +443,18 @@ pub async fn sync_config_write(text: String) -> Result<()> {
     let folder = crate::settings::folder()?;
     fs::create_dir_all(&folder).map_err(err)?;
     fs::write(folder.join(CONFIG), text).map_err(err)
+}
+
+/// `projects.json`: the project list shared between computers (docs/sync/projects.md).
+#[tauri::command]
+pub async fn projects_read() -> Result<Option<String>> {
+    Repo::with_file(crate::settings::folder()?, PROJECTS).local()
+}
+
+#[tauri::command]
+pub async fn projects_write(text: String) -> Result<()> {
+    check_secrets(&text)?;
+    write(&crate::settings::folder()?, PROJECTS, &text)
 }
 
 #[cfg(test)]

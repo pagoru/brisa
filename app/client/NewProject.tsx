@@ -16,10 +16,11 @@ export function repoName(input: string) {
   return last.replace(/\.git$/, "");
 }
 
-type Props = { onClose: () => void; onCreate: (root: string) => void };
+/** `initial` starts on the GitHub tab with this repository chosen. */
+type Props = { onClose: () => void; onCreate: (root: string) => void; initial?: { address: string; name: string } };
 
-export function NewProject({ onClose, onCreate }: Props) {
-  const [tab, setTab] = useState<"folder" | "github">("folder");
+export function NewProject({ onClose, onCreate, initial }: Props) {
+  const [tab, setTab] = useState<"folder" | "github">(initial ? "github" : "folder");
   const [busy, setBusy] = useState(false);
   const fail = (title: string) => (e: unknown) => message(String(e), { title, kind: "error" });
 
@@ -46,7 +47,7 @@ export function NewProject({ onClose, onCreate }: Props) {
   };
 
   // GitHub
-  const [address, setAddress] = useState("");
+  const [address, setAddress] = useState(initial?.address ?? "");
   const [name, setName] = useState<string>();
   const [parent, setParent] = useState(() => localStorage.getItem(PARENT) ?? "");
   const { repos, why } = useRepos(tab === "github");

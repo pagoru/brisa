@@ -13,6 +13,7 @@ Git must already be able to reach it without asking for a password (for HTTPS, `
 | Doc | What it covers |
 | --- | --- |
 | [design.md](design.md) | What syncs, the repository, sign-in, privacy |
+| [projects.md](projects.md) | Share the project list (GitHub projects) between computers |
 | [merging.md](merging.md) | When it syncs, merging, conflicts, validation |
 
 ## Code

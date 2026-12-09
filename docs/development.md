@@ -25,6 +25,7 @@ First build is slow. UI reloads live, Rust restarts.
 | `app/core/src/files.rs` | Folder listing, read/write, file watcher, workspace state |
 | `app/core/src/git/`, `app/client/git/` | Git: tree colors, title bar branches and the [Git card](git.md) |
 | `app/core/src/sync.rs`, `app/client/sync/` | [Settings sync](sync/README.md): git transport and merge |
+| `app/core/src/projects.rs`, `app/client/NewProject.tsx` | [New project](new-project.md) and [add origin](git-origin.md) |
 | `app/*/archive*` | [Archives](archives.md) |
 | `app/*/http*` | [HTTP](http.md) |
 | `app/core/src/stats.rs`, `app/client/stats/` | [Statistics card](statistics.md) |

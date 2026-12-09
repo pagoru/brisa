@@ -82,8 +82,8 @@ fn reports_both_sides_and_asks_to_retry() {
     let found = two.fetch(&world.address).unwrap();
     two.apply(Some("1"), "1", found.head.as_deref()).unwrap();
 
-    write(&one.config, "one").unwrap();
-    write(&two.config, "two").unwrap();
+    write(&one.config, FILE, "one").unwrap();
+    write(&two.config, FILE, "two").unwrap();
     let stale = one.fetch(&world.address).unwrap();
     let found = two.fetch(&world.address).unwrap();
     assert!(
@@ -136,4 +136,27 @@ fn checks_addresses() {
     ] {
         assert!(check_address(bad).is_err(), "{bad}");
     }
+}
+
+#[test]
+fn shares_the_project_list_beside_settings() {
+    let world = World::new("projects");
+    let one = world.computer("one", Some("{\"a\": 1}"));
+    let found = one.fetch(&world.address).unwrap();
+    assert!(one.apply(Some("{\"a\": 1}"), "{\"a\": 1}", found.head.as_deref()).unwrap());
+
+    // The same computer, now for the project list.
+    let list = Repo::with_file(one.config.clone(), PROJECTS);
+    let found = list.fetch(&world.address).unwrap();
+    assert!(found.theirs.is_none());
+    let text = "{\"github.com/a/b\": {\"name\": \"b\"}}";
+    assert!(list.apply(None, text, found.head.as_deref()).unwrap());
+
+    // Another computer gets both files; neither overwrites the other.
+    let two = world.computer("two", None);
+    let found = two.fetch(&world.address).unwrap();
+    assert_eq!(found.theirs.as_deref(), Some("{\"a\": 1}"));
+    let list = Repo::with_file(two.config.clone(), PROJECTS);
+    let found = list.fetch(&world.address).unwrap();
+    assert_eq!(found.theirs.as_deref(), Some(text));
 }

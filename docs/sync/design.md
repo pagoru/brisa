@@ -2,7 +2,7 @@
 
 ## What syncs
 
-Only `settings.json`, from an allow list. Themes have no files of their own today. Saved [views](../views.md) are never synced.
+`settings.json`, from an allow list, and `projects.json`, the [shared project list](projects.md). Themes have no files of their own today. Saved [views](../views.md) are never synced.
 
 Never synced:
 
@@ -34,6 +34,7 @@ Brisa runs the system `git`, so the existing credential helper, `gh auth setup-g
 ~/.config/brisa/
   settings.json         synced
   settings.local.json   this computer
+  projects.json         synced: shared project list
   sync.json             { "enabled": true, "repository": "..." }
   sync/repo.git/        Brisa's own bare clone
 ```

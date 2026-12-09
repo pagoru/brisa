@@ -6,6 +6,7 @@ import { createRoot } from "react-dom/client";
 import { App } from "./App";
 import { initialProject } from "./backend";
 import { loadSettings } from "./settings/store";
+import { loadShared } from "./sync/shared";
 import { loadSync } from "./sync/store";
 import { migrateViews } from "./views/store";
 
@@ -29,3 +30,4 @@ Promise.all([initialProject(), loadSettings().then(migrateViews).catch(console.e
 
 // In the background: the network never delays startup.
 loadSync().catch(console.error);
+loadShared().catch(console.error);

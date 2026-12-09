@@ -30,9 +30,9 @@ export type Merged =
 
 type Values = Record<string, unknown>;
 
-const valuesOf = (text: string | null): Values => (text && parseJson(text, [], { allowTrailingComma: true })) || {};
+export const valuesOf = (text: string | null): Values => (text && parseJson(text, [], { allowTrailingComma: true })) || {};
 
-const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+export const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
 /** Problems that keep an incoming file from being applied. Unknown names are fine. */
 export function incomingProblems(text: string) {
@@ -40,7 +40,7 @@ export function incomingProblems(text: string) {
   return broken ? problems : problems.filter((problem) => !problem.unknown);
 }
 
-const changedAt = (key: string, changes: Change[]) =>
+export const changedAt = (key: string, changes: Change[]) =>
   Math.max(0, ...changes.filter((c) => !same(valuesOf(c.before)[key], valuesOf(c.after)[key])).map((c) => c.time));
 
 export function merge({ local, base, theirs, first, ourChanges, theirChanges }: Fetched): Merged {

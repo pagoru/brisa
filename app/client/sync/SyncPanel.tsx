@@ -5,6 +5,7 @@ import { syncCreateRepository, syncVisibility } from "../backend";
 import { setShared } from "../settings/store";
 import { definition, keys, type Key } from "../settings/schema";
 import type { Conflict } from "./merge";
+import { SharedProjects } from "./SharedProjects";
 import { configure, dismiss, syncNow, useSync, type Status } from "./store";
 import "./sync.css";
 
@@ -117,6 +118,17 @@ export function SyncPanel() {
           <p>Fix them on the computer that wrote them, or replace them with the settings of this one.</p>
           <button onClick={() => void syncNow(true)}>Keep this computer’s settings</button>
         </div>
+      )}
+
+      {sync.enabled && (
+        <>
+          <h3>Shared projects</h3>
+          <p className="note">
+            Projects with a GitHub origin join this list when you open them, and show on your other computers with
+            Clone here. Only the repository is shared, never a folder path.
+          </p>
+          <SharedProjects />
+        </>
       )}
 
       {sync.conflicts.length > 0 && (
