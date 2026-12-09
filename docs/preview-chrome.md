@@ -12,6 +12,10 @@ The system's web view is WebKit on macOS and Linux, which draws form controls, f
 
 Headless Chrome draws no cursor, dropdown lists or dialogs, so Brisa draws them. The page itself, closed `select` boxes included, is Chrome's.
 
+## Hardware acceleration
+
+Setting `preview.hardwareAcceleration`: `auto` (default, no flags: Chrome uses the GPU when it can), `on` (also `--ignore-gpu-blocklist`, GPU rasterization, zero-copy) or `off` (`--disable-gpu`). It is global, since one browser draws every project. Changing it restarts the browser. Brisa asks Chrome (`SystemInfo.getInfo`) and shows "Software rendering" over the preview when the GPU is not used. Limits: headless Chrome on Linux without a display or working GPU drivers (common over SSH, in containers or on Wayland-only setups) falls back to SwiftShader; VA-API video decoding is not enabled.
+
 ## Limits
 
 Not available: file pickers, date and color popups, right-click menus, sound controls of the browser, and links that open a new window.

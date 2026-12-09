@@ -24,6 +24,8 @@ pub struct Running {
     socket: String,
     /// Where the profiles are.
     cache: PathBuf,
+    /// The hardware acceleration setting it was started with.
+    acceleration: String,
 }
 
 /// The first Chrome, Chromium or Edge found.
@@ -80,12 +82,23 @@ fn origins(port: u16) -> String {
     origins
 }
 
+/// Flags for the `preview.hardwareAcceleration` setting. `auto` adds none: Chrome uses the GPU when it
+/// can. `on` also skips its GPU blocklist. `off` draws in software.
+fn gpu_flags(acceleration: &str) -> Vec<&'static str> {
+    match acceleration {
+        "off" => vec!["--disable-gpu"],
+        "on" => vec!["--ignore-gpu-blocklist", "--enable-gpu-rasterization", "--enable-zero-copy"],
+        _ => vec![],
+    }
+}
+
 /// Starts it and waits for its socket. Nothing when it ends first, as it does when another one
 /// already holds the profile.
-fn launch(program: &Path, profile: &Path) -> Option<(Child, String)> {
+fn launch(program: &Path, profile: &Path, acceleration: &str) -> Option<(Child, String)> {
     let port = TcpListener::bind("127.0.0.1:0").ok()?.local_addr().ok()?.port();
     let mut child = spawn::command(program)
         .args(["--headless=new", "--no-first-run", "--no-default-browser-check"])
+        .args(gpu_flags(acceleration))
         .arg(format!("--remote-debugging-port={port}"))
         .arg(format!("--remote-allow-origins={}", origins(port)))
         .arg(format!("--user-data-dir={}", profile.display()))
@@ -129,16 +142,16 @@ fn listening(socket: &str) -> bool {
 
 /// The socket of the preview browser, started if it is not running. Nothing when none is installed.
 #[tauri::command(async)]
-pub fn chrome_start(app: tauri::AppHandle, chrome: State<Chrome>) -> Result<Option<String>, String> {
+pub fn chrome_start(app: tauri::AppHandle, chrome: State<Chrome>, acceleration: String) -> Result<Option<String>, String> {
     let mut running = chrome.0.lock().map_err(|e| e.to_string())?;
     if let Some(it) = running.as_ref() {
-        if listening(&it.socket) {
+        // A browser another Brisa started cannot be restarted, so it is used as it is.
+        if listening(&it.socket) && (it.acceleration == acceleration || it.child.is_none()) {
             return Ok(Some(it.socket.clone()));
         }
     }
     if let Some(mut child) = running.take().and_then(|gone| gone.child) {
-        let _ = child.kill();
-        let _ = child.wait();
+        quit(&mut child);
     }
     let Some(program) = find() else { return Ok(None) };
     let cache = app.path().app_cache_dir().map_err(|e| e.to_string())?;
@@ -146,7 +159,7 @@ pub fn chrome_start(app: tauri::AppHandle, chrome: State<Chrome>) -> Result<Opti
     // Brisa, or one started after a crash, uses the browser that already does.
     let profile = cache.join("chrome");
     let note = profile.join("brisa-socket");
-    let (child, socket) = match launch(&program, &profile) {
+    let (child, socket) = match launch(&program, &profile, &acceleration) {
         Some((child, socket)) => {
             let _ = std::fs::write(&note, &socket);
             (Some(child), socket)
@@ -159,7 +172,7 @@ pub fn chrome_start(app: tauri::AppHandle, chrome: State<Chrome>) -> Result<Opti
             (None, socket)
         }
     };
-    *running = Some(Running { child, program, socket: socket.clone(), cache });
+    *running = Some(Running { child, program, socket: socket.clone(), cache, acceleration });
     Ok(Some(socket))
 }
 
@@ -199,6 +212,13 @@ pub fn stop(chrome: &Chrome) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn maps_acceleration_to_flags() {
+        assert!(gpu_flags("auto").is_empty());
+        assert_eq!(gpu_flags("off"), ["--disable-gpu"]);
+        assert!(gpu_flags("on").contains(&"--ignore-gpu-blocklist"));
+    }
 
     #[test]
     fn reads_the_socket_from_what_chrome_prints() {

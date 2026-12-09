@@ -93,6 +93,10 @@ export const settings = {
   "git.autoFetchMinutes": number("Fetch every", 5, [0, 120, 1],
     "Fetches and prunes every remote of the open projects in the background. 0 turns it off.", { unit: "min" }),
 
+  "preview.hardwareAcceleration": choice("Hardware acceleration", "auto",
+    { auto: "Auto", on: "On", off: "Off" },
+    "Lets Chrome draw the Web Preview with the GPU. Auto uses it when Chrome allows. On also ignores Chrome's GPU blocklist. Off draws in software. Changing it restarts the preview browser."),
+
   // Read by the `brisa` command (app/brisa.sh), not by the window.
   "update.auto": toggle("Automatic updates", true,
     "The brisa command installs newer versions in the background. They are used the next time Brisa starts."),
@@ -116,6 +120,7 @@ export const categories = [
   { id: "files", label: "Files" },
   { id: "terminal", label: "Terminal" },
   { id: "git", label: "Git" },
+  { id: "preview", label: "Preview" },
   { id: "update", label: "Updates" },
 ] as const;
 

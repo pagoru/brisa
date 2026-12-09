@@ -1,5 +1,6 @@
 /** The DevTools protocol of the preview browser: one socket, one session per screen. */
 import { invoke } from "@tauri-apps/api/core";
+import { onSettings, setting } from "../settings/store";
 
 // deno-lint-ignore no-explicit-any
 type Data = any;
@@ -45,7 +46,7 @@ function connect(url: string): Promise<Browser> {
 
 /** Starts the browser if needed. */
 function chrome(): Promise<Browser> {
-  browser ??= invoke<string | null>("chrome_start").then((url) => {
+  browser ??= invoke<string | null>("chrome_start", { acceleration: setting("preview.hardwareAcceleration") }).then((url) => {
     if (!url) throw new Error("Install Google Chrome, Chromium or Edge to preview pages, then reload");
     return connect(url);
   }).catch((error) => {
@@ -53,6 +54,27 @@ function chrome(): Promise<Browser> {
     throw error;
   });
   return browser;
+}
+
+// A changed setting restarts the browser: its pages close and the screens open new ones.
+let acceleration = setting("preview.hardwareAcceleration");
+onSettings(() => {
+  const next = setting("preview.hardwareAcceleration");
+  if (next === acceleration) return;
+  acceleration = next;
+  if (browser) void invoke("chrome_start", { acceleration: next }).catch(() => {});
+});
+
+/** Whether Chrome draws with the GPU. Unknown (`undefined`) when it cannot say. */
+export async function usesGpu(): Promise<boolean | undefined> {
+  try {
+    const { gpu } = await (await chrome()).send("SystemInfo.getInfo");
+    const status = gpu?.featureStatus ?? {};
+    const software = /swiftshader|software|llvmpipe/i.test(JSON.stringify(gpu?.devices ?? []) + (gpu?.auxAttributes?.glRenderer ?? ""));
+    return status.gpu_compositing === "enabled" && !software;
+  } catch {
+    return undefined;
+  }
 }
 
 export async function openPage(onEvent: (method: string, params: Data) => void): Promise<Page> {

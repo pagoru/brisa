@@ -1,6 +1,6 @@
 import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
-import { openPage, type Page } from "../preview/cdp";
+import { openPage, usesGpu, type Page } from "../preview/cdp";
 import { BUTTONS, keyEvent, modifiers } from "../preview/input";
 import script from "../preview/page.js?raw";
 import type { Theme } from "../preview/screens";
@@ -50,6 +50,7 @@ export function ChromeScreen(props: Props) {
   const [cursor, setCursor] = useState("default");
   const [list, setList] = useState<List>();
   const [dialog, setDialog] = useState<Dialog>();
+  const [software, setSoftware] = useState(false);
   const [answer, setAnswer] = useState("");
   // The page's events arrive outside React, so they read the latest callbacks from here.
   const latest = useRef(props);
@@ -57,6 +58,10 @@ export function ChromeScreen(props: Props) {
 
   const width = props.width || Math.round(measured.width);
   const height = props.height || Math.round(measured.height);
+  useEffect(() => {
+    if (page) void usesGpu().then((gpu) => setSoftware(gpu === false));
+  }, [page]);
+
   const send = (method: string, params?: object) => void page?.send(method, params).catch(() => {});
 
   useEffect(() => {
@@ -263,6 +268,11 @@ export function ChromeScreen(props: Props) {
           insert(e.clipboardData.getData("text"));
         }}
       />
+      {software && (
+        <div className="preview-software" title="Chrome draws this preview without the GPU, so WebGL, canvas and animations can be slow. See Settings > Preview > Hardware acceleration.">
+          Software rendering
+        </div>
+      )}
       {list && (
         <div className="preview-list" role="listbox" style={{ left: list.left * scale, top: list.top * scale, minWidth: list.width * scale }}>
           {list.options.map((option, i) => (
