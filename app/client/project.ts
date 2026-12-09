@@ -57,6 +57,9 @@ export function pin(panel?: IDockviewPanel) {
 /** The file of the editor in front, or empty; `asked` is when Select Opened File was last used. */
 export const OpenFile = createContext({ path: "", asked: 0, select: () => {} });
 
+/** Whether the Project card lists what git ignores, in this project. */
+export const IgnoredFiles = createContext({ shown: true, toggle: () => {} });
+
 export function openEditor(api: DockviewApi, path: string, goto?: Position, preview = false) {
   const existing = api.getPanel(path);
   if (existing) {

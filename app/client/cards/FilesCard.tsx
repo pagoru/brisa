@@ -4,7 +4,7 @@ import { useContext, useEffect, useRef, useState } from "react";
 import { gitStatus, readDir, renamePath, trashPath, type Entry, type GitStatus } from "../backend";
 import { ContextMenu, type MenuAt } from "../git/popups";
 import { chevron, fileIcon, folderIcon } from "../icons";
-import { baseName, OpenFile, shortPath, showHistory, showSettings, useProject } from "../project";
+import { baseName, IgnoredFiles, OpenFile, shortPath, showHistory, showSettings, useProject } from "../project";
 import { renameExpanded, renameStored, renameTabs, type Renamed } from "../rename";
 import { foldersTo } from "../reveal";
 import { setting, useSettings } from "../settings/store";
@@ -152,6 +152,7 @@ export function FilesCard({ api, containerApi }: IDockviewPanelProps) {
         version={version}
         status={status}
         ignored={false}
+        excluded={false}
         selected={selected}
         opened={opened.path}
         target={target}
@@ -173,6 +174,8 @@ type Props = {
   status: GitStatus;
   /** Inside an ignored folder. */
   ignored: boolean;
+  /** Inside a build or dependency folder. */
+  excluded: boolean;
   selected: string;
   /** The file of the editor in front. */
   opened: string;
@@ -192,7 +195,7 @@ function Folder(props: Props) {
     readDir(props.path).then(setEntries, () => setEntries([]));
   }, [props.path, props.version]);
 
-  const all = useSettings().values["files.showIgnored"];
+  const all = useContext(IgnoredFiles).shown;
   // An ignored file that was asked for is listed, with the folders to it.
   const wanted = (path: string) => props.target.path === path || props.target.path.startsWith(`${path}/`);
   const shown = all ? entries : entries.filter((entry) => props.status[entry.path] !== "ignored" || wanted(entry.path));
@@ -207,7 +210,8 @@ function Node({ entry, ...props }: Props & { entry: Entry }) {
   const [, redraw] = useState(0);
   const row = useRef<HTMLDivElement>(null);
   const ignored = props.ignored || props.status[entry.path] === "ignored";
-  const excluded = entry.dir && GENERATED.includes(entry.name) && (ignored || entry.name === "node_modules");
+  const excluded = props.excluded ||
+    (entry.dir && GENERATED.includes(entry.name) && (ignored || entry.name === "node_modules"));
   const status = ignored || excluded ? "ignored" : props.status[entry.path];
 
   const click = () => {
@@ -249,7 +253,7 @@ function Node({ entry, ...props }: Props & { entry: Entry }) {
           ? <NameInput entry={entry} onDone={(name, refocus) => props.onRename(entry.path, name, refocus)} />
           : <span className="name">{entry.name}</span>}
       </div>
-      {entry.dir && open && <Folder {...props} ignored={ignored} path={entry.path} depth={props.depth + 1} />}
+      {entry.dir && open && <Folder {...props} ignored={ignored} excluded={excluded} path={entry.path} depth={props.depth + 1} />}
     </>
   );
 }

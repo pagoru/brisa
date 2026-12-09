@@ -35,7 +35,7 @@ import type { ProjectViews } from "./views/store";
 import { ViewBar } from "./views/ViewBar";
 import { GAP, spaced } from "./views/layout";
 import type { Recent } from "./recent";
-import { baseName, closeTaskTerminals, defaultLayout, newTerminal, OpenFile, openEditor, ProjectContext, showFiles, showGit, showHttp, showPreview, showSettings, showTasks, type Project } from "./project";
+import { baseName, closeTaskTerminals, defaultLayout, IgnoredFiles, newTerminal, OpenFile, openEditor, ProjectContext, showFiles, showGit, showHttp, showPreview, showSettings, showTasks, type Project } from "./project";
 
 const components = {
   files: FilesCard,
@@ -57,6 +57,7 @@ const theme: DockviewTheme = { name: "islands", className: "dockview-theme-islan
 /** Buttons at the end of a card's tab bar. */
 function CardActions({ activePanel, group, containerApi }: IDockviewHeaderActionsProps) {
   const { select } = useContext(OpenFile);
+  const ignored = useContext(IgnoredFiles);
   const [, update] = useState(0);
   // The icon follows however the card was maximized or restored.
   useEffect(() => {
@@ -100,6 +101,15 @@ function CardActions({ activePanel, group, containerApi }: IDockviewHeaderAction
   if (activePanel?.id !== "files") return both;
   return (
     <>
+      <button
+        className="card-action"
+        title={ignored.shown ? "Hide Ignored Files" : "Show Ignored Files"}
+        aria-label="Show Ignored Files"
+        aria-pressed={ignored.shown}
+        onClick={ignored.toggle}
+      >
+        {ignored.shown ? icons.eye : icons.eyeOff}
+      </button>
       <button className="card-action" title="Select Opened File (⌥F1)" aria-label="Select Opened File" onClick={select}>
         {icons.target}
       </button>
@@ -161,6 +171,9 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
   /** This project's saved views, and the view shown last. */
   const [views, setViews] = useState<ProjectViews>({ own: [], current: "", states: {} });
   const latestViews = useRef(views);
+  /** This project's choice for ignored files; unset follows `files.showIgnored`. */
+  const [showIgnored, setShowIgnored] = useState<boolean>();
+  const latestShowIgnored = useRef(showIgnored);
 
   const layout = () =>
     JSON.stringify({
@@ -170,6 +183,7 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
       views: latestViews.current.own,
       view: latestViews.current.current,
       viewStates: latestViews.current.states,
+      showIgnored: latestShowIgnored.current,
     });
 
   const saveAs = () => {
@@ -232,6 +246,8 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
     try {
       const state = JSON.parse(saved!);
       state.expanded.forEach((p: string) => expanded.current.add(p));
+      latestShowIgnored.current = state.showIgnored;
+      setShowIgnored(state.showIgnored);
       event.api.fromJSON(spaced(state.layout) as never);
       latestViews.current = { own: state.views ?? [], current: state.view ?? "", states: state.viewStates ?? {} };
       setViews(latestViews.current);
@@ -261,6 +277,15 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
   useEffect(() => {
     if (isShown) setSettingsProject(root);
   }, [root, isShown]);
+  const ignoredShown = showIgnored ?? values["files.showIgnored"];
+  const ignoredFiles = useMemo(() => ({
+    shown: ignoredShown,
+    toggle: () => {
+      latestShowIgnored.current = !ignoredShown;
+      setShowIgnored(!ignoredShown);
+      project.persist();
+    },
+  }), [ignoredShown, project]);
   const colorScheme = values["appearance.theme"] === "light" ? "light" : "dark";
   useAutoFetch(root);
   const toolchain = useToolchain(root, setError);
@@ -329,65 +354,67 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
   return (
     <ProjectContext.Provider value={project}>
       <OpenFile.Provider value={opened}>
-        <div className="app">
-          <Glow />
-          <TitleBar
-            {...titleBar}
-            root={root}
-            shown={isShown}
-            onSaveAs={temp ? saveAs : undefined}
-            dock={api}
-            searching={!!search}
-            onSearch={() => searchEverywhere("all")}
-            views={
-              <ViewBar
-                dock={api}
-                value={views}
-                onError={setError}
-                onChange={(next) => {
-                  latestViews.current = next;
-                  setViews(next);
-                  project.persist();
-                }}
-              />
-            }
-            file={file}
-            info={[cursors[file], environments[file] && `${environments[file]} types`, toolchain].filter(Boolean).join("  ")}
-            error={error}
-            onDismissError={() => setError("")}
-          />
-          <main className="cards">
-            <DockviewReact
-              theme={{ ...theme, colorScheme }}
-              components={components}
-              defaultTabComponent={PanelTab}
-              rightHeaderActionsComponent={CardActions}
-              onReady={onReady}
-              getTabContextMenuItems={tabMenu(root)}
-              watermarkComponent={() => <div className="center">Use + in the title bar to add a card</div>}
-              defaultRenderer="always"
-              disableFloatingGroups
-            />
-          </main>
-          <FindInFiles root={root} asked={finding} onClose={() => setFinding(0)} onOpen={project.openFile} />
-          {search && api.current && (
-            <SearchEverywhere
-              request={search}
-              onClose={() => setSearch(undefined)}
+        <IgnoredFiles.Provider value={ignoredFiles}>
+          <div className="app">
+            <Glow />
+            <TitleBar
+              {...titleBar}
               root={root}
-              dock={api.current}
-              file={file}
-              openProjects={titleBar.openProjects}
-              recent={titleBar.recent}
-              onSwitchProject={titleBar.onSwitchProject}
-              onOpenProject={titleBar.onOpenProject}
-              onNewTemp={titleBar.onNewTemp}
+              shown={isShown}
               onSaveAs={temp ? saveAs : undefined}
-              onFindInFiles={findText}
-              onSelectOpened={selectOpened}
+              dock={api}
+              searching={!!search}
+              onSearch={() => searchEverywhere("all")}
+              views={
+                <ViewBar
+                  dock={api}
+                  value={views}
+                  onError={setError}
+                  onChange={(next) => {
+                    latestViews.current = next;
+                    setViews(next);
+                    project.persist();
+                  }}
+                />
+              }
+              file={file}
+              info={[cursors[file], environments[file] && `${environments[file]} types`, toolchain].filter(Boolean).join("  ")}
+              error={error}
+              onDismissError={() => setError("")}
             />
-          )}
-        </div>
+            <main className="cards">
+              <DockviewReact
+                theme={{ ...theme, colorScheme }}
+                components={components}
+                defaultTabComponent={PanelTab}
+                rightHeaderActionsComponent={CardActions}
+                onReady={onReady}
+                getTabContextMenuItems={tabMenu(root)}
+                watermarkComponent={() => <div className="center">Use + in the title bar to add a card</div>}
+                defaultRenderer="always"
+                disableFloatingGroups
+              />
+            </main>
+            <FindInFiles root={root} asked={finding} onClose={() => setFinding(0)} onOpen={project.openFile} />
+            {search && api.current && (
+              <SearchEverywhere
+                request={search}
+                onClose={() => setSearch(undefined)}
+                root={root}
+                dock={api.current}
+                file={file}
+                openProjects={titleBar.openProjects}
+                recent={titleBar.recent}
+                onSwitchProject={titleBar.onSwitchProject}
+                onOpenProject={titleBar.onOpenProject}
+                onNewTemp={titleBar.onNewTemp}
+                onSaveAs={temp ? saveAs : undefined}
+                onFindInFiles={findText}
+                onSelectOpened={selectOpened}
+              />
+            )}
+          </div>
+        </IgnoredFiles.Provider>
       </OpenFile.Provider>
     </ProjectContext.Provider>
   );

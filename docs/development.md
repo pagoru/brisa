@@ -51,7 +51,7 @@ First build is slow. UI reloads live, Rust restarts.
 
 - The header menu switches projects, lists history (pin, remove, missing marked), opens a folder or makes a temporary one. Background projects keep their terminals running.
 - Header and glow: [window.md](window.md).
-- `.idea` is always hidden. What a `.gitignore` ignores (nested too) is left out, unless `files.showIgnored` is on.
+- `.idea` is always hidden. [Ignored files](files.md#ignored-files) are dimmed or hidden.
 - Layout, open files, cursor positions and expanded folders are saved in `<project>/.brisa/workspace.json`. The folder ignores itself in git.
 - Files save on Cmd+S, on focus loss and after a pause (see `files.autoSave` in [settings.md](settings.md)). A file changed on disk is reloaded if unedited, and never overwritten without asking.
 - Closing terminals: [window.md](window.md#closing-terminals).
