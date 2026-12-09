@@ -144,12 +144,40 @@
   -webkit-user-select: text;
 }
 
-.git-message .git-bar {
-  padding: 6px 0;
+.git-commit-opts {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+  padding: 6px 0 2px;
+  white-space: nowrap;
 }
 
-.git-message .primary {
-  margin-left: auto;
+.git-commit-buttons {
+  display: flex;
+  justify-content: flex-start;
+  gap: 8px;
+  padding: 4px 0 8px;
+}
+
+.git-commit-buttons button {
+  flex: none;
+  white-space: nowrap;
+  padding: 6px 16px;
+}
+
+button.secondary {
+  background: var(--raised);
+  border: 1px solid var(--border);
+  color: var(--text-strong);
+}
+
+button.secondary:hover:not(:disabled) {
+  background: var(--hover);
+}
+
+button.secondary:disabled {
+  opacity: 0.5;
 }
 
 /* Log */
