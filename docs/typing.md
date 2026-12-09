@@ -16,6 +16,7 @@ Setting: `editor.pauseWhileTyping` (Settings > Editor, default on).
 - Project-wide problem scan: no new file starts while typing, nor within 1.5 s of an editor check.
 - Type check, deprecated strikethrough, type colors: wait for a pause. Syntax errors show first, as they are cheap.
 - File watcher refresh (`brisa:fs`: tree, git status, toolchain, tasks, type service rescan): coalesced until the pause.
+- Saving the problems cache to disk (see [problems-cache.md](problems-cache.md)).
 - Auto fetch, settings sync push, preview auto-reload, preview storage save, terminal job polling.
 - Preview screencast: follows the same signal (and its own setting, `preview.pauseWhileTyping`).
 

@@ -47,6 +47,13 @@ export function setFile(root: string, path: string, problems: Problem[]) {
   publish(root, next);
 }
 
+/** Shows many files at once, such as the cached problems of a project just opened. Files already known are kept. */
+export function setFiles(root: string, found: Map<string, Problem[]>) {
+  const next = new Map(stateOf(root).files);
+  for (const [path, problems] of found) if (problems.length && !next.has(path)) next.set(path, problems);
+  if (next.size !== stateOf(root).files.size) publish(root, next);
+}
+
 /** Forgets files that no longer exist. */
 export function keepOnly(root: string, paths: Set<string>) {
   const { files } = stateOf(root);

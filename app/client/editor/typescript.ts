@@ -11,7 +11,9 @@ import { buffers, unsaved } from "./buffers";
 import { completion, type Option } from "./completion";
 import { renderInfo, type Info } from "./hover";
 import { strikeDeprecated } from "./deprecatedStrike";
-import { clearProblems, keepOnly, setFile, type Problem } from "../problems/store";
+import { clearProblems, keepOnly, setFile, setFiles, type Problem } from "../problems/store";
+import { checkOrder, staleFiles } from "../problems/cache";
+import { adoptFingerprint, clearSaved, countHits, dropCache, flush, forget, loadCache, remember } from "../problems/persist";
 import { typeColors, type TypeColor } from "./typeColors";
 import { K, isMod } from "../keys";
 import { record } from "../latency";
@@ -62,18 +64,24 @@ function scanLater(root: string, delay: number) {
   const run = async () => {
     try {
       const all = await call<string[]>(root, "sources");
-      // Open files first, as they are the ones in sight.
+      const { fingerprint, files: stamps } = await call<{ fingerprint: string; files: Record<string, string> }>(root, "stamps");
+      if (stopped) return;
+      // Only what changed since the last check, and what imports it: the rest keeps its cached problems.
+      const cache = adoptFingerprint(root, fingerprint);
+      forget(root, new Set(all));
       const open = new Set(Object.keys(unsaved(root)));
-      const order = [...all.filter((f) => open.has(f)), ...all.filter((f) => !open.has(f))];
+      const order = checkOrder(all, cache, staleFiles(cache, fingerprint, stamps), open);
+      countHits(all.length - order.length);
       for (const file of order) {
         // Never in the way of typing: not while keys are pressed, and not right after an editor check.
         while (!stopped && (isTyping() || Date.now() - (typed.get(root) ?? 0) < 1500)) await pause(isTyping() ? 200 : 500);
         if (stopped) return;
         if (open.has(file) && buffers.has(file)) continue;
         try {
-          const { diagnostics } = await call<{ diagnostics: Problem[] }>(root, "problems", { path: file });
+          const { diagnostics, deps } = await call<{ diagnostics: Problem[]; deps: Record<string, string> }>(root, "problems", { path: file });
           if (stopped) return;
           setFile(root, file, diagnostics);
+          remember(root, file, { stamp: stamps[file] ?? "", deps, problems: diagnostics });
         } catch {
           // A file that cannot be checked has no problems to show.
         }
@@ -86,6 +94,13 @@ function scanLater(root: string, delay: number) {
   };
   const timer = window.setTimeout(run, delay);
   scans.set(root, { timer, stop: () => ((stopped = true), clearTimeout(timer)) });
+}
+
+/** Settings > Editor > Clear problems cache: forgets what is saved, and checks every open project again. */
+export async function clearProblemsCache() {
+  const freed = await clearSaved();
+  for (const root of services.keys()) scanLater(root, 0);
+  return freed;
 }
 
 export const recheck = StateEffect.define<null>();
@@ -102,6 +117,11 @@ export function startTypeScript(root: string) {
     if (services.get(root) === started) return startTypes(root, onLine);
   });
   services.set(root, started);
+  // The problems of the last run show at once; the scan then replaces what changed.
+  loadCache(root).then((cache) => {
+    if (!cache || services.get(root) !== started) return;
+    setFiles(root, new Map(Object.entries(cache.files).map(([file, entry]) => [file, entry.problems])));
+  });
   started.then(() => scanLater(root, 1500), () => {});
   return started;
 }
@@ -111,6 +131,7 @@ export function stopTypeScript(root: string) {
   scans.get(root)?.stop();
   scans.delete(root);
   clearProblems(root);
+  flush(root).finally(() => dropCache(root));
   services.delete(root);
   return stopTypes(root);
 }

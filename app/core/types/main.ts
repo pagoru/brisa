@@ -5,6 +5,7 @@
 import ts from "typescript";
 import { dirname, join, resolve } from "node:path";
 import { statSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { type Env, existing, importsOf, isExternal, isRelative, packageName, Project, type Scope } from "./scopes.ts";
 import { Remote } from "./remote.ts";
 import { deprecated } from "./deprecated.ts";
@@ -31,6 +32,49 @@ function signature() {
       return [scope, [...(packageDeps ?? [])], ts.sys.getModifiedTime!(tsconfig)?.getTime()];
     }),
   );
+}
+
+/**
+ * What decides how every file is checked, apart from the files themselves: the TypeScript version, the
+ * tsconfig and Deno config of each scope, and the package.json and lock files. The client keeps cached
+ * problems only while this stays the same.
+ */
+function fingerprint() {
+  const hash = createHash("sha1").update(ts.version).update(current);
+  const dirs = new Set([root, ...project.scopes.map((scope) => scope.dir)]);
+  for (const dir of dirs) {
+    for (const name of ["tsconfig.json", "deno.json", "deno.jsonc", "package.json"]) hash.update(ts.sys.readFile(join(dir, name)) ?? "-");
+    for (const name of ["package-lock.json", "deno.lock", "yarn.lock", "pnpm-lock.yaml", "bun.lock"]) {
+      hash.update(String(ts.sys.getModifiedTime!(join(dir, name))?.getTime() ?? "-"));
+    }
+  }
+  return hash.digest("hex");
+}
+
+/** Modified time and size of a file: changes whenever its contents do. */
+function stamp(file: string) {
+  try {
+    const { mtimeMs, size } = statSync(file);
+    return `${Math.round(mtimeMs)}:${size}`;
+  } catch {
+    return "";
+  }
+}
+
+/** The project files a file imports, which its problems depend on. */
+const optionsCache = new Map<string, ts.CompilerOptions>();
+function depsOf(path: string): string[] {
+  const env = project.envOf(path);
+  const scope = project.scopeOf(path);
+  const key = `${env}|${scope?.dir}`;
+  let options = optionsCache.get(key);
+  if (!options) optionsCache.set(key, (options = configFor(env, scope).options));
+  const found = new Set<string>();
+  for (const { fileName: spec } of importsOf(overlays.get(path)?.text ?? ts.sys.readFile(path) ?? "")) {
+    const file = resolveImport(spec, path, options)?.resolvedFileName;
+    if (file && file !== path && inProject(file)) found.add(file);
+  }
+  return [...found];
 }
 
 function scan() {
@@ -271,6 +315,7 @@ function overlay(path: string, content: string) {
 function handle({ method, path, content, offset = 0, name = "", buffers = {} }: Request): unknown {
   if (method === "refresh") {
     project = scan();
+    optionsCache.clear();
     // Language services follow file changes themselves; rebuild them only when the setup changed.
     const next = signature();
     if (next !== current) services.clear();
@@ -286,6 +331,9 @@ function handle({ method, path, content, offset = 0, name = "", buffers = {} }: 
   }
 
   if (method === "sources") return project.sources.filter(inProject);
+  if (method === "stamps") {
+    return { fingerprint: fingerprint(), files: Object.fromEntries(project.sources.filter(inProject).map((f) => [f, stamp(f)])) };
+  }
   if (method === "problems") {
     // Wide services hold the whole project, so scanning it never grows the editors' own.
     const service = serviceFor(path, true);
@@ -293,6 +341,7 @@ function handle({ method, path, content, offset = 0, name = "", buffers = {} }: 
     const found: Problem[] = [...diagnose(service, path), ...crossRuntime(path)];
     return {
       env: project.envOf(path),
+      deps: Object.fromEntries(depsOf(path).map((f) => [f, stamp(f)])),
       diagnostics: found.map((d) => {
         const at = source?.getLineAndCharacterOfPosition(Math.min(d.from, source.end));
         return { ...d, line: (at?.line ?? 0) + 1, column: at?.character ?? 0 };
