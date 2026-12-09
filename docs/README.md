@@ -14,6 +14,7 @@ Start here. Every doc in the project lives under `/docs` and is linked from an i
 | [deprecated.md](deprecated.md) | Strikethrough on `@deprecated` names |
 | [typing.md](typing.md) | Pause background work while typing, request priorities |
 | [problems.md](problems.md) | Errors and warnings: red files, counts, Problems card |
+| [problems-cache.md](problems-cache.md) | Saved problems so a project opens with them at once |
 | [editor-indent.md](editor-indent.md) | Indent guides, paste reindent, move statement |
 | [env-files.md](env-files.md) | Hidden values in .env files |
 | [symbols.md](symbols.md) | Go to definition, find usages, rename |

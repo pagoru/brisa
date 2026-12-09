@@ -8,6 +8,7 @@ mod git;
 mod http;
 mod projects;
 mod open;
+mod problems_cache;
 mod search;
 mod settings;
 mod spawn;
@@ -86,6 +87,9 @@ fn main() {
             files::watch,
             files::list_files,
             search::find_in_files,
+            problems_cache::problems_cache_read,
+            problems_cache::problems_cache_write,
+            problems_cache::problems_cache_clear,
             http::http_send,
             http::http_cancel,
             http::http_history,
