@@ -41,15 +41,13 @@ type Props = {
   views: ReactNode;
   /** Path of the editor in front, or empty. */
   file: string;
-  /** Cursor position and types of that file. */
-  info: string;
   error: string;
   onDismissError: () => void;
 };
 
 type Name = "project" | "branch" | "task" | "add" | "settings";
 
-export function TitleBar({ root, shown, recent, dock, file, info, error, ...props }: Props) {
+export function TitleBar({ root, shown, recent, dock, file, error, ...props }: Props) {
   const [open, setOpen] = useState<Name>();
   useEffect(() => {
     if (!shown || props.searching) setOpen(undefined);
@@ -199,7 +197,6 @@ export function TitleBar({ root, shown, recent, dock, file, info, error, ...prop
               {fileIcon(baseName(file))}
               <span className="file">{baseName(file)}</span>
               <span className="path">[{file}]</span>
-              <span className="info">{info}</span>
             </>
           )}
       </div>

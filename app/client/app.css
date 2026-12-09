@@ -311,12 +311,6 @@ button.primary {
   text-overflow: ellipsis;
 }
 
-.location .info {
-  margin-left: 8px;
-  font-size: 11px;
-  white-space: pre;
-}
-
 .location .error {
   overflow: hidden;
   text-overflow: ellipsis;
