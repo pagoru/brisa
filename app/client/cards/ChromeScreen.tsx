@@ -6,6 +6,7 @@ import { ContextMenu, type MenuAt } from "../git/popups";
 import { useProject } from "../project";
 import { openPage, usesGpu, type Page } from "../preview/cdp";
 import { BUTTONS, keyEvent, modifiers } from "../preview/input";
+import { frameBlob } from "../preview/frame";
 import script from "../preview/page.js?raw";
 import { onSettings, setting } from "../settings/store";
 import type { Theme } from "../preview/screens";
@@ -100,8 +101,7 @@ export function ChromeScreen(props: Props) {
     // Pictures decode off the main thread, in their own time: an older one must not cover a newer one.
     const draw = async (type: string, data: string) => {
       const order = ++drawn;
-      const blob = await (await fetch(`data:image/${type};base64,${data}`)).blob();
-      const image = await createImageBitmap(blob);
+      const image = await createImageBitmap(frameBlob(type, data));
       const to = canvas.current;
       if (to && order === drawn) to.getContext("2d")!.drawImage(image, 0, 0, to.width, to.height);
       image.close();
