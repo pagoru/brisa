@@ -7,6 +7,7 @@ import { useProject } from "../project";
 import { openPage, usesGpu, type Page } from "../preview/cdp";
 import { BUTTONS, keyEvent, modifiers } from "../preview/input";
 import script from "../preview/page.js?raw";
+import { onSettings, setting } from "../settings/store";
 import type { Theme } from "../preview/screens";
 
 /** What the card does with a screen from outside. */
@@ -60,6 +61,10 @@ export function ChromeScreen(props: Props) {
   const [software, setSoftware] = useState(false);
   const [answer, setAnswer] = useState("");
   const [menu, setMenu] = useState<MenuAt>();
+  /** Screencast state, kept out of React so frames never cause a render. */
+  const cast = useRef<{ run: boolean; on: boolean; visible: boolean; typing: boolean; size?: { width: number; height: number } }>(
+    { run: true, on: false, visible: true, typing: false },
+  );
   // The page's events arrive outside React, so they read the latest callbacks from here.
   const latest = useRef(props);
   latest.current = props;
@@ -91,28 +96,34 @@ export function ChromeScreen(props: Props) {
     let last = "";
     let still: number | undefined;
     let drawn = 0;
-    // Pictures decode in their own time: an older one must not cover a newer one.
-    const draw = (type: string, data: string) => {
+    let lastFrame = 0;
+    // Pictures decode off the main thread, in their own time: an older one must not cover a newer one.
+    const draw = async (type: string, data: string) => {
       const order = ++drawn;
-      const image = new Image();
-      image.onload = () => {
-        const to = canvas.current;
-        if (to && order === drawn) to.getContext("2d")!.drawImage(image, 0, 0, to.width, to.height);
-      };
-      image.src = `data:image/${type};base64,${data}`;
+      const blob = await (await fetch(`data:image/${type};base64,${data}`)).blob();
+      const image = await createImageBitmap(blob);
+      const to = canvas.current;
+      if (to && order === drawn) to.getContext("2d")!.drawImage(image, 0, 0, to.width, to.height);
+      image.close();
     };
     const event = (method: string, params: any) => {
       if (method === "Page.screencastFrame") {
-        void opened?.send("Page.screencastFrameAck", { sessionId: params.sessionId }).catch(() => {});
-        if (params.data === last) return;
+        // The next frame is only sent after this ack, so delaying it caps the frame rate.
+        const wait = Math.max(0, 1000 / Math.max(1, setting("preview.maxFps")) - (performance.now() - lastFrame));
+        lastFrame = performance.now() + wait;
+        const ack = () => void opened?.send("Page.screencastFrameAck", { sessionId: params.sessionId }).catch(() => {});
+        if (wait > 1) setTimeout(ack, wait);
+        else ack();
+        if (params.data === last || !cast.current.run) return;
         last = params.data;
-        draw("jpeg", params.data);
+        void draw("jpeg", params.data).catch(() => {});
         // Frames are compressed. Once the page rests, an exact picture replaces the last one.
         clearTimeout(still);
         still = window.setTimeout(() => {
+          if (!cast.current.run) return;
           const order = drawn;
           void opened?.send("Page.captureScreenshot", { format: "png" })
-            .then((shot) => order === drawn && draw("png", shot.data))
+            .then((shot) => order === drawn ? draw("png", shot.data) : undefined)
             .catch(() => {});
         }, 250);
       } else if (method === "Page.domContentEventFired") {
@@ -181,9 +192,74 @@ export function ChromeScreen(props: Props) {
     send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: ratio, mobile: false });
     // The size change can reset the emulated theme, so it is set again.
     showTheme();
-    send("Page.stopScreencast");
-    send("Page.startScreencast", { format: "jpeg", quality: 92, maxWidth: to.width, maxHeight: to.height });
+    cast.current.size = { width: to.width, height: to.height };
+    cast.current.on = false;
+    syncCast();
   }, [page, width, height]);
+
+  /** Runs the screencast only while the preview is on screen and nobody is typing elsewhere. */
+  function syncCast() {
+    const it = cast.current;
+    const run = it.visible && !it.typing;
+    it.run = run;
+    if (!page || !it.size) return;
+    if (run && !it.on) {
+      it.on = true;
+      send("Page.startScreencast", {
+        format: "jpeg",
+        quality: setting("preview.quality"),
+        maxWidth: it.size.width,
+        maxHeight: it.size.height,
+      });
+    } else if (!run && it.on) {
+      it.on = false;
+      send("Page.stopScreencast");
+    }
+  }
+  const syncLatest = useRef(syncCast);
+  syncLatest.current = syncCast;
+  useEffect(() => {
+    const it = cast.current;
+    let idle: number | undefined;
+    const update = () => syncLatest.current();
+    const seen = new IntersectionObserver(([entry]) => {
+      it.visible = entry.isIntersecting && !document.hidden;
+      update();
+    });
+    seen.observe(box.current!);
+    const hidden = () => {
+      it.visible = !document.hidden;
+      update();
+    };
+    // Typing in the editor, a terminal or anywhere else outside this screen pauses the stream.
+    const typing = (e: globalThis.KeyboardEvent) => {
+      if (!setting("preview.pauseWhileTyping") || box.current?.contains(e.target as Node)) return;
+      if (!it.typing) {
+        it.typing = true;
+        update();
+      }
+      clearTimeout(idle);
+      idle = window.setTimeout(() => {
+        it.typing = false;
+        update();
+      }, 600);
+    };
+    // A changed quality or pause setting applies right away.
+    const changed = onSettings(() => {
+      it.on = false;
+      send("Page.stopScreencast");
+      update();
+    });
+    document.addEventListener("visibilitychange", hidden);
+    window.addEventListener("keydown", typing, true);
+    return () => {
+      seen.disconnect();
+      changed();
+      clearTimeout(idle);
+      document.removeEventListener("visibilitychange", hidden);
+      window.removeEventListener("keydown", typing, true);
+    };
+  }, [page]);
 
   function showTheme() {
     // Headless Chrome is always light, so System is told what this window prefers.

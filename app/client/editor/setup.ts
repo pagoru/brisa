@@ -7,6 +7,7 @@ import { backticks } from "./backticks";
 import { blockComments } from "./blockComments";
 import { colorHighlight } from "./colors";
 import { findInFile } from "./find";
+import { envValues, isEnvFile } from "./envValues";
 import { httpEditor, type RequestActions } from "../http/editor";
 import { isHttpFile } from "../http/parse";
 import { followLinks } from "./follow";
@@ -99,6 +100,7 @@ export function createEditor(parent: HTMLElement, options: Options) {
         darcula(options.path),
         isTypeScript(options.path) ? jsColors : [],
         /\.ya?ml$/i.test(options.path) ? yamlColors : [],
+        isEnvFile(options.path) ? envValues : [],
         zoomGestures,
         localLinks(options.onLink),
         followLinks(options),

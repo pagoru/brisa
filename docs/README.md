@@ -11,6 +11,7 @@ Start here. Every doc in the project lives under `/docs` and is linked from an i
 | [window.md](window.md) | Title bar, project glow, corners |
 | [editor.md](editor.md) | Color highlighting, completion and hover popups |
 | [editor-indent.md](editor-indent.md) | Indent guides, paste reindent, move statement |
+| [env-files.md](env-files.md) | Hidden values in .env files |
 | [symbols.md](symbols.md) | Go to definition, find usages, rename |
 | [files.md](files.md) | Project card: ignored files, the opened file |
 | [markdown.md](markdown.md) | Markdown files: editor, split and preview |

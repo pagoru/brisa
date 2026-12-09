@@ -102,6 +102,13 @@ export const settings = {
     { auto: "Auto", on: "On", off: "Off" },
     "Lets Chrome draw the Web Preview with the GPU. Auto uses it when Chrome allows. On also ignores Chrome's GPU blocklist. Off draws in software. Changing it restarts the preview browser."),
 
+  "preview.maxFps": number("Max frame rate", 30, [5, 60, 1],
+    "Most frames per second drawn from the Web Preview. Lower values leave more CPU for typing.", { unit: "fps" }),
+  "preview.quality": number("Frame quality", 80, [30, 100, 5],
+    "JPEG quality of preview frames while the page moves. A sharp picture replaces it once the page rests.", { unit: "%" }),
+  "preview.pauseWhileTyping": toggle("Pause while typing", true,
+    "Stops the preview stream while you type outside it, and resumes a moment after you stop."),
+
   // Read by the `brisa` command (app/brisa.sh), not by the window.
   "update.auto": toggle("Automatic updates", true,
     "The brisa command installs newer versions in the background. They are used the next time Brisa starts."),
