@@ -232,7 +232,7 @@ export function Changes({ root, repo, onOpen, onHistory, focus, active }: Props)
               {busy ? "Committing…" : amend ? "Amend" : "Commit"}
             </button>
             <button disabled={!ready || !!repo.operation || !repo.branch} onClick={() => commit(true)}>
-              and Push…
+              Commit and Push…
             </button>
           </div>
         </div>

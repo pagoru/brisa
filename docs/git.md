@@ -11,7 +11,7 @@ Open it with ⌘9, ⌘K (to commit), the **+** button or the branch menu in the 
 - The message is kept until you commit, even if you close the app.
 - Double-click a file to open it.
 - Right-click a file: **Open Diff**, **Stage**, **Unstage** or **Restore…**. Restore throws away the file's changes, staged ones too, after asking; a new file that was added is deleted. A `staged` mark shows what the index has.
-- **and Push…** commits, then pushes.
+- **Commit and Push…** commits, then pushes.
 - During a merge, rebase, cherry-pick or revert, committing includes everything git staged.
 
 ## Log
