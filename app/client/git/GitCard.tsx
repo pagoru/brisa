@@ -1,7 +1,7 @@
 import type { IDockviewPanelProps } from "dockview-react";
 import { useEffect, useState } from "react";
 import { icons } from "../icons";
-import { showHistory, useProject } from "../project";
+import { showGit, showHistory, useProject } from "../project";
 import * as git from "./api";
 import { Changes } from "./Changes";
 import { OriginDialog } from "./OriginDialog";
@@ -10,11 +10,12 @@ import { useGitData } from "./repo";
 import { Toolbar } from "./Toolbar";
 import "./git.css";
 
-type Params = { view?: "changes" | "log"; focus?: number };
+type Params = { focus?: number };
+type View = "changes" | "log";
 
-export function GitCard({ api, containerApi, params }: IDockviewPanelProps<Params>) {
+/** The Changes and Log cards share this shell: the repository bar and one page. */
+function GitCard({ api, containerApi, params, view }: IDockviewPanelProps<Params> & { view: View }) {
   const { root, openFile } = useProject();
-  const view = params.view ?? "changes";
   const [visible, setVisible] = useState(api.isVisible);
   useEffect(() => {
     const listener = api.onDidVisibilityChange((e) => setVisible(e.isVisible));
@@ -23,11 +24,6 @@ export function GitCard({ api, containerApi, params }: IDockviewPanelProps<Param
 
   const [adding, setAdding] = useState(false);
   const { data: repo, error } = useGitData(root, visible, () => git.overview(root));
-
-  // What stopped is dealt with in Changes.
-  useEffect(() => {
-    if (repo?.operation) api.updateParameters({ view: "changes" });
-  }, [repo?.operation]);
 
   if (repo === null) {
     return (
@@ -40,15 +36,11 @@ export function GitCard({ api, containerApi, params }: IDockviewPanelProps<Param
   }
   if (!repo) return <div className="center error">{error}</div>;
 
-  const tab = (name: Params["view"], label: string) => (
-    <button className={view === name ? "on" : ""} onClick={() => api.updateParameters({ view: name })}>{label}</button>
-  );
-
   return (
     <div className="git">
       <div className="git-bar git-top">
-        {tab("changes", repo.changes.length ? `Changes ${repo.changes.length}` : "Changes")}
-        {tab("log", "Log")}
+        <span className="git-title">{view === "changes" ? "Changes" : "Log"}</span>
+        {view === "changes" && repo.changes.length > 0 && <span className="hint">{repo.changes.length}</span>}
         <span className="git-gap" />
         <Toolbar root={root} />
         <span className="git-head" title={repo.upstream ? `tracks ${repo.upstream}` : "No upstream branch"}>
@@ -65,20 +57,31 @@ export function GitCard({ api, containerApi, params }: IDockviewPanelProps<Param
         </div>
       )}
       {adding && <OriginDialog root={root} isRepo onClose={() => setAdding(false)} />}
-      {/* Both stay mounted, so selections and the message are still there. */}
-      <div className="git-view" hidden={view !== "changes"}>
-        <Changes
-          root={root}
-          repo={repo}
-          onOpen={openFile}
-          onHistory={(file) => showHistory(containerApi, file)}
-          focus={params.focus}
-          active={visible && view === "changes"}
-        />
-      </div>
-      <div className="git-view" hidden={view !== "log"}>
-        <Log root={root} active={visible && view === "log"} current={repo.branch} />
-      </div>
+      {view === "changes" ? (
+        <div className="git-view">
+          <Changes
+            root={root}
+            repo={repo}
+            onOpen={openFile}
+            onHistory={(file) => showHistory(containerApi, file)}
+            focus={params.focus}
+            active={visible}
+          />
+        </div>
+      ) : (
+        <div className="git-view">
+          {repo.operation && (
+            <div className="git-bar">
+              <span className="hint">A {repo.operation} is in progress.</span>
+              <button onClick={() => showGit(containerApi, "changes")}>Open Changes</button>
+            </div>
+          )}
+          <Log root={root} active={visible} current={repo.branch} />
+        </div>
+      )}
     </div>
   );
 }
+
+export const ChangesCard = (props: IDockviewPanelProps<Params>) => <GitCard {...props} view="changes" />;
+export const LogCard = (props: IDockviewPanelProps<Params>) => <GitCard {...props} view="log" />;

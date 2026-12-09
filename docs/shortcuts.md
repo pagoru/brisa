@@ -22,8 +22,9 @@ Listed with macOS names. Brisa shows and handles the ones of the running system:
 | Cmd+1 | Show Project card |
 | Option+F1 | [Select the opened file](files.md) in it |
 | Cmd+2 | Show Tasks card |
-| Cmd+9 | Show Git card |
-| Cmd+K | Commit: Git card with the cursor in the message |
+| Cmd+9 | Show Changes card |
+| Cmd+Shift+9 | Show Log card |
+| Cmd+K | Commit: Changes card with the cursor in the message |
 | Cmd+Enter | Commit, from the message. [Run the request](http.md), in a `.http` file |
 | Option+F12 | New terminal |
 | Cmd+Shift+F12 | Maximize or restore card |

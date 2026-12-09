@@ -212,7 +212,7 @@ export function TitleBar({ root, shown, recent, dock, file, error, ...props }: P
           search="Switch to branch"
           items={[
             { label: "Commit…", hint: K("⌘K"), run: () => dock.current && showGit(dock.current, "changes", true) },
-            { label: "Branches and Log", hint: K("⌘9"), run: () => dock.current && showGit(dock.current, "log") },
+            { label: "Branches and Log", hint: K("⇧⌘9"), run: () => dock.current && showGit(dock.current, "log") },
             "separator",
             ...branchItems("Local", branches.found.local),
             ...branchItems("Remote", branches.found.remote),

@@ -14,9 +14,9 @@
   white-space: nowrap;
 }
 
-.git-top button.on {
-  background: var(--raised);
+.git-title {
   color: var(--text-strong);
+  font-weight: 600;
 }
 
 .git-head {

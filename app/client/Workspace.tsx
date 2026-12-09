@@ -17,7 +17,7 @@ import { SearchEverywhere } from "./find/SearchEverywhere";
 import { stopTypeScript } from "./editor/typescript";
 import { flushHistory, loadHistory } from "./workflows";
 import { resetZoom, zoomIn, zoomOut } from "./editor/zoom";
-import { GitCard } from "./git/GitCard";
+import { ChangesCard, LogCard } from "./git/GitCard";
 import { HistoryCard } from "./git/HistoryCard";
 import { Glow, useProjectGlow } from "./glow";
 import { icons } from "./icons";
@@ -38,7 +38,7 @@ import { TitleBar } from "./TitleBar";
 import { useToolchain } from "./toolchain";
 import type { ProjectViews } from "./views/store";
 import { ViewBar } from "./views/ViewBar";
-import { GAP, spaced } from "./views/layout";
+import { GAP, spaced, splitGit } from "./views/layout";
 import type { Recent } from "./recent";
 import { baseName, closeTaskTerminals, defaultLayout, IgnoredFiles, newTerminal, OpenFile, openEditor, ProjectContext, showFiles, showGit, showHttp, showPreview, showSettings, showTasks, type Project } from "./project";
 
@@ -47,7 +47,8 @@ const components = {
   tasks: TasksCard,
   editor: EditorCard,
   terminal: TerminalCard,
-  git: GitCard,
+  changes: ChangesCard,
+  log: LogCard,
   settings: SettingsCard,
   preview: PreviewCard,
   devtools: DevtoolsCard,
@@ -254,7 +255,7 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
       state.expanded.forEach((p: string) => expanded.current.add(p));
       latestShowIgnored.current = state.showIgnored;
       setShowIgnored(state.showIgnored);
-      event.api.fromJSON(spaced(state.layout) as never);
+      event.api.fromJSON(spaced(splitGit(state.layout)) as never);
       latestViews.current = { own: state.views ?? [], current: state.view ?? "", states: state.viewStates ?? {} };
       setViews(latestViews.current);
       closeTaskTerminals(event.api);
@@ -336,7 +337,8 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
       else if (mod && e.key === ",") showSettings(dock);
       else if (mod && e.code === "Digit1") showFiles(dock);
       else if (mod && e.code === "Digit2") showTasks(dock);
-      else if (mod && e.code === "Digit9") showGit(dock);
+      else if (mod && !e.shiftKey && e.code === "Digit9") showGit(dock, "changes");
+      else if (mod && e.shiftKey && e.code === "Digit9") showGit(dock, "log");
       else if (mod && !e.shiftKey && !e.altKey && e.code === "KeyK") showGit(dock, "changes", true);
       else if (e.altKey && e.code === "F1") selectOpened();
       else if (e.altKey && e.code === "F12") newTerminal(dock);

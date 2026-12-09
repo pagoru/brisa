@@ -19,7 +19,8 @@ const terminal = (api: DockviewApi) => {
 export const railEntries: RailEntry[] = [
   { component: "files", label: "Project", hint: "⌘1", icon: icons.folder, open: showFiles },
   { component: "tasks", label: "Tasks", hint: "⌘2", icon: icons.tasks, open: showTasks },
-  { component: "git", label: "Git", hint: "⌘9", icon: icons.branch, open: (api) => showGit(api) },
+  { component: "changes", label: "Changes", hint: "⌘9", icon: icons.branch, open: (api) => showGit(api, "changes") },
+  { component: "log", label: "Log", hint: "⇧⌘9", icon: icons.log, open: (api) => showGit(api, "log") },
   { component: "terminal", label: "Terminal", hint: "⌥F12", icon: icons.terminal, open: terminal },
   { component: "preview", label: "Web Preview", icon: icons.monitor, open: (api) => showPreview(api) },
   { component: "problems", label: "Problems", icon: icons.warning, open: showProblems },

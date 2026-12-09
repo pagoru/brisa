@@ -6,7 +6,7 @@ What git ignores is listed dimmed in olive, with everything inside an ignored fo
 
 The eye button on the card's tab bar hides or shows them for this project, saved in `.brisa/workspace.json`. Projects without a choice follow the `files.showIgnored` [setting](settings.md), on by default.
 
-`git status` reports an ignored folder as one entry, without reading inside it, and the tree lists a folder only when expanded. [Search](search.md) and the [Git card](git.md) leave ignored files out.
+`git status` reports an ignored folder as one entry, without reading inside it, and the tree lists a folder only when expanded. [Search](search.md) and the [Changes and Log cards](git.md) leave ignored files out.
 
 ## The opened file
 

@@ -1,4 +1,4 @@
-import { applyGrid, arrange, restore, spaced, toGrid, type Layout, type Panel } from "./layout";
+import { applyGrid, arrange, restore, spaced, splitGit, toGrid, type Layout, type Panel } from "./layout";
 
 const same = (a: unknown, b: unknown) => {
   if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${JSON.stringify(a)} != ${JSON.stringify(b)}`);
@@ -28,7 +28,7 @@ Deno.test("applying moves the open editors and terminals into place", () => {
   const view = toGrid(layout([card("git", "git"), card("e", "empty")], leaf("1", "git"), leaf("2", "e")));
   const result = applyGrid(view, coding, terminal);
   // The view has no terminal, so the running one stays as a tab. The file tree closes.
-  same(views(result), [["git", "t1"], ["/p/a.ts", "/p/b.ts"]]);
+  same(views(result), [["changes", "t1"], ["/p/a.ts", "/p/b.ts"]]);
 });
 
 Deno.test("applying to a project with nothing open adds an empty editor and a terminal", () => {
@@ -88,4 +88,21 @@ Deno.test("files stay in their group when the view has it", () => {
   const split = layout([card("a", "editor"), card("b", "editor")], leaf("1", "a"), leaf("2", "b"));
   const now = layout([card("a", "editor"), card("b", "editor"), card("c", "editor")], leaf("1", "a", "c"), leaf("2", "b"));
   same(views(applyGrid(toGrid(split), now, terminal)), [["a", "c"], ["b"]]);
+});
+
+Deno.test("an old layout with the Git card opens as Changes, or Log when it showed the log", () => {
+  const old = layout(
+    [{ ...card("git", "git"), params: { view: "log", focus: 1 } }, card("t1", "terminal")],
+    leaf("1", "git", "t1"),
+  );
+  const result = splitGit(old);
+  same(views(result), [["log", "t1"]]);
+  same(result.panels.log.params, { focus: 1 });
+  same(result.panels.log.contentComponent, "log");
+  same(splitGit(layout([card("git", "git")], leaf("1", "git"))).panels.changes.contentComponent, "changes");
+});
+
+Deno.test("a view saved with the Git card shows Changes", () => {
+  const result = applyGrid(toGrid(layout([card("git", "git")], leaf("1", "git"))), coding, terminal);
+  same(views(result)[0][0], "changes");
 });

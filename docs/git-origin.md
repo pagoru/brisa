@@ -1,6 +1,6 @@
 # Add origin from GitHub
 
-A project folder with no `origin` remote gets **Add origin from GitHub…** in the [Git card](git.md): as a bar above Changes, or, when the folder is not a repository at all, as the only button.
+A project folder with no `origin` remote gets **Add origin from GitHub…** in the [Changes and Log cards](git.md): as a bar above Changes, or, when the folder is not a repository at all, as the only button.
 
 ## Steps
 

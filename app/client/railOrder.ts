@@ -5,7 +5,8 @@ export const DIVIDER = "-";
 /** Unknown names and repeats go, cards the setting lacks (such as new ones) come at the end. */
 export function railOrder(text: string, all: string[]): string[] {
   const seen = new Set<string>();
-  const order = text.split(/\s+/).filter((name) => {
+  // The old Git button became Changes and Log.
+  const order = text.replace(/(^|\s)git(?=\s|$)/, "$1changes log").split(/\s+/).filter((name) => {
     if (name === SPACE || name === DIVIDER) return true;
     if (!all.includes(name) || seen.has(name)) return false;
     seen.add(name);
