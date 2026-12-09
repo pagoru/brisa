@@ -10,28 +10,42 @@ type Result<T> = std::result::Result<T, String>;
 #[serde(rename_all = "camelCase")]
 pub struct Repo {
     name_with_owner: String,
+    owner: String,
     description: String,
     is_private: bool,
     url: String,
+    pushed_at: String,
 }
 
-/// The repositories of the signed-in `gh` account, most recently pushed first.
+/// Every repository the signed-in `gh` account can access (own, collaborator and organization
+/// ones), most recently pushed first.
 #[tauri::command]
 pub async fn github_repos() -> Result<Vec<Repo>> {
     blocking(|| {
-        let json = "nameWithOwner,description,isPrivate,url,pushedAt";
-        let text = gh(&["repo", "list", "--limit", "200", "--json", json])?;
-        let mut found: Vec<serde_json::Value> = serde_json::from_str(&text).map_err(|e| e.to_string())?;
-        let pushed = |v: &serde_json::Value| v["pushedAt"].as_str().unwrap_or_default().to_owned();
-        found.sort_by_key(|v| std::cmp::Reverse(pushed(v)));
+        let pick = ".[] | {nameWithOwner: .full_name, owner: .owner.login, description, isPrivate: .private, url: .html_url, pushedAt: .pushed_at}";
+        let text = gh(&[
+            "api",
+            "--paginate",
+            "user/repos?affiliation=owner,collaborator,organization_member&sort=pushed&per_page=100",
+            "--jq",
+            pick,
+        ])?;
+        let mut found: Vec<serde_json::Value> = text
+            .lines()
+            .filter(|line| !line.trim().is_empty())
+            .map(|line| serde_json::from_str(line).map_err(|e| e.to_string()))
+            .collect::<Result<_>>()?;
         let text = |v: &serde_json::Value, key: &str| v[key].as_str().unwrap_or_default().to_owned();
+        found.sort_by_key(|v| std::cmp::Reverse(text(v, "pushedAt")));
         Ok(found
             .iter()
             .map(|v| Repo {
                 name_with_owner: text(v, "nameWithOwner"),
+                owner: text(v, "owner"),
                 description: text(v, "description"),
                 is_private: v["isPrivate"].as_bool().unwrap_or(false),
                 url: text(v, "url"),
+                pushed_at: text(v, "pushedAt"),
             })
             .collect())
     })

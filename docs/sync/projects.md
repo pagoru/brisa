@@ -19,6 +19,10 @@ Only the repository (any HTTPS or SSH address becomes the same key) and its name
 - **Settings > Sync > Shared projects** lists them: **Open** where the folder is known, **Clone here…** where it is not, and **×** to take the project off every computer (folders and repository stay).
 - The welcome screen shows what this computer is missing under "On your other computers". Clone here opens [New Project](../new-project.md) on the GitHub tab with the repository chosen; you pick the folder.
 
+## In the project menu
+
+Shared projects are drawn in the accent color with a cloud icon: in **Open** and **Recent**, and on the project badge in the header (accent ring). Shared projects this computer does not have yet are listed under **Shared, not on this computer**; choosing one opens [New Project](../new-project.md) to clone it.
+
 ## Merging
 
 Same as settings, per repository: a change on one side wins; on both, the newer wins. Adding on two computers keeps both. Removing wins over an unchanged entry. No conflict notes. A file that is not a JSON object makes the list wait with a status message.
@@ -31,4 +35,4 @@ Same as settings, per repository: a change on one side wins; on both, the newer 
 
 ## Code
 
-`app/client/sync/projects.ts` (key, merge, tests), `shared.ts` (store), `SharedProjects.tsx` (lists). `sync.rs` carries a second file through the same clone: `sync_fetch` and `sync_apply` take the file name.
+`app/client/sync/projects.ts` (key, merge, tests), `shared.ts` (store), `SharedProjects.tsx` (lists), `TitleBar.tsx` (project menu marks). `sync.rs` carries a second file through the same clone: `sync_fetch` and `sync_apply` take the file name.
