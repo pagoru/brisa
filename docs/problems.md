@@ -11,6 +11,10 @@ Errors and warnings of the TypeScript and JavaScript files in the project.
 - Project card, bottom right (workflow status is at the bottom left): an error icon with its count (red) and a warning icon with its count (yellow). A zero is dim. Click opens the Problems card.
 - Problems card (title bar menu > Problems): problems grouped by file, filter All, Errors or Warnings. Click a problem to open the file there.
 
+## Styles and assets
+
+Imports like `./footer.module.scss`, `./app.css`, `./logo.svg` or `?raw` / `?url` / `?inline` are not errors. Brisa adds declarations equal to Vite's `vite/client` (CSS modules give `{ readonly [key: string]: string }`, assets give a string URL), but only when the project has no Vite types of its own (`types: ["vite/client"]` or an included `vite-env.d.ts`). Click-through on such an import opens the file itself. Code: `app/core/types/assets.ts`.
+
 ## How they are found
 
 Open editors report on every edit, after a short pause. The rest of the project is checked in the background, one file at a time, open files first, after the type service starts and after files change on disk. The scan waits while someone is typing, so it never slows typing (see [typing.md](typing.md)).

@@ -597,7 +597,7 @@ button.primary {
 }
 
 /* Project cards: only the background carries the project's colors, with a soft glow that drifts. */
-.menu .item.project {
+.menu .item.project-card {
   /* All of the project's tones across the whole card; the first repeats at the end so the loop is seamless. */
   --c1: oklch(0.6 0.14 var(--tone-1, 260) / 0.2);
   --c2: oklch(0.6 0.14 var(--tone-2, 260) / 0.2);
@@ -607,11 +607,11 @@ button.primary {
   animation: tint-drift 16s linear infinite;
 }
 
-.menu .item.project + .item.project {
+.menu .item.project-card + .item.project-card {
   margin-top: 4px;
 }
 
-.menu .item.project.active {
+.menu .item.project-card.active {
   background-color: var(--selection);
 }
 
@@ -620,13 +620,13 @@ button.primary {
   to { background-position: 200% 0; }
 }
 
-:root[data-glow-motion="off"] .menu .item.project,
-:root[data-glow="false"] .menu .item.project {
+:root[data-glow-motion="off"] .menu .item.project-card,
+:root[data-glow="false"] .menu .item.project-card {
   animation: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .menu .item.project {
+  .menu .item.project-card {
     animation: none;
   }
 }
