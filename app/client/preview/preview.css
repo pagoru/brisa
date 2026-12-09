@@ -265,13 +265,6 @@
   position: absolute;
   right: 6px;
   bottom: 6px;
-  padding: 2px 8px;
-  border-radius: var(--radius);
-  background: var(--raised);
-  color: var(--text-dim);
-  font-size: 11px;
-  pointer-events: none;
-  opacity: 0.85;
 }
 
 .preview-link {
@@ -279,14 +272,7 @@
   left: 6px;
   bottom: 6px;
   max-width: calc(100% - 120px);
-  padding: 2px 8px;
-  border-radius: var(--radius);
-  background: var(--raised);
-  color: var(--text-dim);
-  font-size: 11px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  pointer-events: none;
-  opacity: 0.95;
 }
