@@ -23,6 +23,7 @@ Start here. Every doc in the project lives under `/docs` and is linked from an i
 | [project-settings.md](project-settings.md) | Settings > Project card, Prettier options and ignore files |
 | [preview.md](preview.md) | Web Preview card: design, devtools, dev server detection |
 | [preview-chrome.md](preview-chrome.md) | Web Preview: how Chrome draws it, and its limits |
+| [preview-links.md](preview-links.md) | Web Preview: link hover bubble and click behavior |
 | [preview-storage.md](preview-storage.md) | Preview cookies and localStorage across quits, ports and kills |
 | [views.md](views.md) | Saved card layouts, for one project or all |
 | [statistics.md](statistics.md) | Statistics card: lines by format and growth |

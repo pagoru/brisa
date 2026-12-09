@@ -33,15 +33,34 @@
     return { path: pick[1], line: pick[2] ? Number(pick[2]) : undefined, column: pick[3] ? Number(pick[3]) : undefined };
   };
 
+  const linkOf = (event) => {
+    const target = event.composedPath()[0];
+    const a = target instanceof Element ? target.closest("a[href]") : null;
+    return a && a.href ? a : null;
+  };
+
+  // A new-tab link or Ctrl/Cmd+click opens in the system browser. A plain click stays here.
   addEventListener("click", (event) => {
-    if (event.button !== 0 || String(getSelection())) return;
+    if (event.button !== 0) return;
+    const a = linkOf(event);
+    if (a && (event.ctrlKey || event.metaKey || (a.target === "_blank" && !event.defaultPrevented))) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      send({ external: a.href });
+      return;
+    }
+    if (a && a.target && a.target !== "_self" && a.target !== "_blank") a.target = "_self";
+    if (String(getSelection())) return;
     const found = pathAt(event);
     if (found) send({ open: found });
   }, true);
 
+  let hovered = "";
   addEventListener("mousemove", (event) => {
     const target = event.composedPath()[0];
     if (!(target instanceof Element)) return;
+    const href = linkOf(event)?.href ?? "";
+    if (href !== hovered) send({ link: hovered = href });
     let next = getComputedStyle(target).cursor;
     if (next === "auto") {
       next = target.closest("a[href]") ? "pointer" : target.matches("input, textarea, [contenteditable]") ? "text" : "default";
