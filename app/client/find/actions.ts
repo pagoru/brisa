@@ -30,6 +30,7 @@ type Context = {
   onSwitchProject: (root: string) => void;
   onOpenProject: () => void;
   onNewTemp: () => void;
+  onNewProject: () => void;
   onSaveAs?: () => void;
   onFindInFiles: () => void;
   onSelectOpened: () => void;
@@ -82,6 +83,7 @@ export function actionList(c: Context): Action[] {
     { label: "Normal Editor Text", keys: K("⌘0"), run: resetZoom },
     { label: "Reset Card Layout…", run: () => void resetLayout(dock) },
     { label: "Open Folder…", keys: K("⌘O"), run: c.onOpenProject },
+    { label: "New Project…", run: c.onNewProject },
     { label: "New Temp Project", keys: K("⇧⌘N"), run: c.onNewTemp },
     ...(c.onSaveAs ? [{ label: "Save as Project…", run: c.onSaveAs }] : []),
     ...projects.filter((p) => p !== root).map((path) => ({

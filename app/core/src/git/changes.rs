@@ -29,6 +29,8 @@ pub struct Overview {
     /// Empty before the first commit.
     pub head: String,
     upstream: Option<String>,
+    /// Address of the `origin` remote, if there is one.
+    origin: Option<String>,
     ahead: u32,
     behind: u32,
     /// An unfinished `merge`, `rebase`, `cherry-pick` or `revert`.
@@ -143,6 +145,9 @@ pub fn overview(root: &str) -> Option<Overview> {
         "--untracked-files=all",
     ];
     parse(&git(root, &args)?, &mut overview);
+    overview.origin = git(root, &["config", "--get", "remote.origin.url"])
+        .map(|url| url.trim_end().to_owned())
+        .filter(|url| !url.is_empty());
     // `.idea` stays out of sight, as everywhere in Brisa, unless the repository tracks it.
     overview
         .changes

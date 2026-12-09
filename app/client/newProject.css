@@ -1,0 +1,8 @@
+.new-project .tabs { display: flex; gap: 4px; }
+.new-project .tabs button.on { background: var(--selection, rgba(255, 255, 255, 0.12)); }
+.new-project .field { display: flex; gap: 8px; align-items: center; }
+.new-project .field input { flex: 1; }
+.new-project .repos { max-height: 220px; overflow: auto; display: flex; flex-direction: column; }
+.new-project .repo { display: flex; gap: 8px; align-items: baseline; padding: 4px 6px; cursor: pointer; border-radius: 4px; }
+.new-project .repo:hover { background: rgba(255, 255, 255, 0.08); }
+.new-project .repo .hint:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

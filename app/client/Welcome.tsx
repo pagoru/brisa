@@ -2,11 +2,12 @@
 import { logo } from "./icons";
 import { K } from "./keys";
 import { baseName, shortPath } from "./project";
+import { SharedProjects } from "./sync/SharedProjects";
 import { forget, togglePin, useRecent } from "./recent";
 
-type Props = { onShow: (root: string) => void; onOpen: () => void; onNewTemp: () => void };
+type Props = { onShow: (root: string) => void; onOpen: () => void; onNewTemp: () => void; onNewProject: () => void };
 
-export function Welcome({ onShow, onOpen, onNewTemp }: Props) {
+export function Welcome({ onShow, onOpen, onNewTemp, onNewProject }: Props) {
   const recent = useRecent();
   return (
     <div className="center" data-tauri-drag-region="deep">
@@ -15,7 +16,9 @@ export function Welcome({ onShow, onOpen, onNewTemp }: Props) {
       <button className="primary" onClick={onOpen}>
         Open Folder ({K("⌘O")})
       </button>
+      <button onClick={onNewProject}>New Project…</button>
       <button onClick={onNewTemp}>New Temp Project ({K("⇧⌘N")})</button>
+      <SharedProjects onlyMissing />
       {recent.length > 0 && (
         <div className="history" data-tauri-drag-region="false">
           {recent.map(({ path, pinned, missing }) => (

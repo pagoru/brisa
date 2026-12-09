@@ -29,9 +29,11 @@ Start here. Every doc in the project lives under `/docs` and is linked from an i
 | [views.md](views.md) | Saved card layouts, for one project or all |
 | [statistics.md](statistics.md) | Statistics card: lines by format and growth |
 | [git.md](git.md) | The Git card: commit, log, branches, safety rules |
+| [git-origin.md](git-origin.md) | Add origin from GitHub, init git, create a repository |
 | [git-history.md](git-history.md) | Fetch, pull, push, rebase, reset, conflicts |
 | [logo.md](logo.md) | The logo, its files and app icons |
 | [shortcuts.md](shortcuts.md) | Keyboard shortcuts |
+| [new-project.md](new-project.md) | New Project: from a folder or by cloning from GitHub |
 | [temp-projects.md](temp-projects.md) | Throwaway projects: New Temp Project, Save as Project |
 | [settings.md](settings.md) | User settings, `settings.json`, precedence |
 | [sync/](sync/README.md) | Settings sync between computers |

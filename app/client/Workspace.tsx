@@ -128,6 +128,7 @@ type Props = {
   onCloseProject: (root: string) => void;
   onOpenProject: () => void;
   onNewTemp: () => void;
+  onNewProject: () => void;
   /** A temporary project was moved to a real folder. */
   onSaved: (from: string, to: string) => void;
 };
@@ -409,6 +410,7 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
                 onSwitchProject={titleBar.onSwitchProject}
                 onOpenProject={titleBar.onOpenProject}
                 onNewTemp={titleBar.onNewTemp}
+                onNewProject={titleBar.onNewProject}
                 onSaveAs={temp ? saveAs : undefined}
                 onFindInFiles={findText}
                 onSelectOpened={selectOpened}

@@ -7,6 +7,7 @@ import { useSyncExternalStore } from "react";
 import { readSettings, syncApply, syncConfigRead, syncConfigWrite, syncFetch } from "../backend";
 import type { Problem } from "../settings/parse";
 import { merge, type Conflict } from "./merge";
+import { mergeProjects } from "./projects";
 
 export type Status =
   | { kind: "idle" }
@@ -40,6 +41,7 @@ function set(next: Partial<Sync>) {
 }
 
 const snapshot = () => state;
+export const getSync = () => state;
 export const useSync = () =>
   useSyncExternalStore((listener) => (listeners.add(listener), () => void listeners.delete(listener)), snapshot);
 
@@ -88,6 +90,24 @@ async function cycle(keepMine: boolean): Promise<Status> {
   return { kind: "attention", message: "The settings kept changing. Try again." };
 }
 
+const LIST = "projects.json";
+
+/** The shared project list, which travels in the same repository (docs/sync/projects.md). */
+async function projectsCycle(): Promise<Status> {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const found = await syncFetch(state.repository, LIST);
+    const result = mergeProjects(found);
+    if (result.kind === "broken") {
+      return { kind: "attention", message: "projects.json is not a valid JSON object. Sync of the project list waits." };
+    }
+    if (result.text === null || (await syncApply(found.local, result.text, found.head, LIST))) {
+      window.dispatchEvent(new Event("brisa:projects-synced"));
+      return { kind: "ok", at: Date.now() };
+    }
+  }
+  return { kind: "attention", message: "The project list kept changing. Try again." };
+}
+
 /** Pulls, merges and pushes. Calls made while one runs are answered by one more run. */
 export function syncNow(keepMine = false): Promise<void> {
   if (!state.enabled) return Promise.resolve();
@@ -99,6 +119,7 @@ export function syncNow(keepMine = false): Promise<void> {
   lastRun = Date.now();
   set({ status: { kind: "syncing" } });
   running = cycle(keepMine)
+    .then((status) => (status.kind === "ok" ? projectsCycle() : status))
     .catch((e): Status => {
       const message = String(e);
       return { kind: OFFLINE.test(message) ? "offline" : "attention", message };

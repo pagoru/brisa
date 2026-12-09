@@ -85,9 +85,21 @@ export const watchSettings = () => invoke<void>("settings_watch");
 
 export const syncConfigRead = () => invoke<string | null>("sync_config_read");
 export const syncConfigWrite = (text: string) => invoke<void>("sync_config_write", { text });
-export const syncFetch = (address: string) => invoke<Fetched>("sync_fetch", { address });
-export const syncApply = (expected: string | null, merged: string, head: string | null) =>
-  invoke<boolean>("sync_apply", { expected, merged, head });
+/** `file` is `settings.json` (the default) or `projects.json`. */
+export const syncFetch = (address: string, file?: string) => invoke<Fetched>("sync_fetch", { address, file });
+export const syncApply = (expected: string | null, merged: string, head: string | null, file?: string) =>
+  invoke<boolean>("sync_apply", { expected, merged, head, file });
+export const projectsRead = () => invoke<string | null>("projects_read");
+export const projectsWrite = (text: string) => invoke<void>("projects_write", { text });
+export const projectOrigins = (paths: string[]) => invoke<(string | null)[]>("project_origins", { paths });
+export type GithubRepo = { nameWithOwner: string; description: string; isPrivate: boolean; url: string };
+export const githubRepos = () => invoke<GithubRepo[]>("github_repos");
+export const projectClone = (address: string, parent: string, name: string) =>
+  invoke<string>("project_clone", { address, parent, name });
+export const githubCreateRepo = (name: string, isPrivate: boolean) =>
+  invoke<string>("github_create_repo", { name, private: isPrivate });
+export const gitAddOrigin = (root: string, address: string) => invoke<void>("git_add_origin", { root, address });
+export const projectGitInit = (root: string) => invoke<void>("project_git_init", { root });
 export const syncVisibility = (address: string) => invoke<string | null>("sync_visibility", { address });
 export const syncCreateRepository = () =>
   invoke<{ address: string; visibility: string }>("sync_create_repository");

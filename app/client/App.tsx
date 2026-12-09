@@ -6,6 +6,10 @@ import { tempCreate, tempDiscard } from "./backend";
 import { remember, useRecent } from "./recent";
 import { restartWhenInstalled, setRestartContext, useRestarting } from "./restart";
 import { isTemp, type Flush } from "./temp";
+import { NewProject } from "./NewProject";
+import { CLONE_PROJECT, OPEN_PROJECT } from "./sync/SharedProjects";
+import { track } from "./sync/shared";
+import { useSync } from "./sync/store";
 import { Welcome } from "./Welcome";
 import { Workspace } from "./Workspace";
 
@@ -48,6 +52,9 @@ export function App({ folder }: { folder: string | null }) {
   const restarting = useRestarting() && <div className="restarting" role="status">Restarting…</div>;
 
   const history = useRecent();
+  const [creating, setCreating] = useState<false | { address?: string; name?: string }>(false);
+  const newProject = useCallback(() => setCreating({}), []);
+  const syncing = useSync().enabled;
 
   const show = useCallback((root: string) => {
     // Leaving a project: drop focus so its editor saves and stops taking keys.
@@ -107,10 +114,35 @@ export function App({ folder }: { folder: string | null }) {
     return () => window.removeEventListener("keydown", onKey, true);
   }, [openProject, newTemp, show, projects]);
 
+  // Shared projects (Settings > Sync): a project with a GitHub origin joins the list.
+  useEffect(() => {
+    if (projects.shown && !isTemp(projects.shown)) track(projects.shown).catch(console.error);
+  }, [projects.shown, syncing]);
+
+  useEffect(() => {
+    const open = (e: Event) => show((e as CustomEvent<string>).detail);
+    const clone = (e: Event) => {
+      const { address, name } = (e as CustomEvent<{ address: string; name: string }>).detail;
+      setCreating({ address: address.replace(/^https:\/\/github\.com\//, "").replace(/\.git$/, ""), name });
+    };
+    window.addEventListener(OPEN_PROJECT, open);
+    window.addEventListener(CLONE_PROJECT, clone);
+    return () => (window.removeEventListener(OPEN_PROJECT, open), window.removeEventListener(CLONE_PROJECT, clone));
+  }, [show]);
+
+  const dialog = creating && (
+    <NewProject
+      initial={creating.address ? { address: creating.address, name: creating.name ?? "" } : undefined}
+      onClose={() => setCreating(false)}
+      onCreate={(root) => (setCreating(false), show(root))}
+    />
+  );
+
   if (!projects.open.length) {
     return (
       <>
-        <Welcome onShow={show} onOpen={openProject} onNewTemp={newTemp} />
+        <Welcome onShow={show} onOpen={openProject} onNewTemp={newTemp} onNewProject={newProject} />
+        {dialog}
         {restarting}
       </>
     );
@@ -132,10 +164,12 @@ export function App({ folder }: { folder: string | null }) {
               onCloseProject={close}
               onOpenProject={openProject}
               onNewTemp={newTemp}
+              onNewProject={newProject}
               onSaved={onSaved}
             />
           </div>
         ))}
+      {dialog}
       {restarting}
     </div>
   );

@@ -7,7 +7,7 @@ const NAME: &str = "brisa-settings";
 type Result<T> = std::result::Result<T, String>;
 
 /// Apps started from the Dock do not get the shell's PATH, so Homebrew's folders are tried too.
-fn gh(args: &[&str]) -> Result<String> {
+pub fn gh(args: &[&str]) -> Result<String> {
     for program in ["gh", "/opt/homebrew/bin/gh", "/usr/local/bin/gh"] {
         let output = crate::spawn::command(program)
             .args(args)
@@ -55,14 +55,34 @@ pub async fn sync_create_repository() -> Result<Made> {
         (Ok(visibility), _) => visibility,
         (Err(_), Err(e)) | (Err(e), Ok(_)) => return Err(e),
     };
-    let ssh = gh(&["config", "get", "git_protocol"]).is_ok_and(|protocol| protocol == "ssh");
-    let address = if ssh {
-        view(NAME, "sshUrl")?
-    } else {
-        format!("{}.git", view(NAME, "url")?)
-    };
+    let address = clone_address(NAME)?;
     Ok(Made {
         address,
         visibility,
     })
+}
+
+/// The address to clone `repository` with: SSH when `gh` is set to use it, else HTTPS.
+pub fn clone_address(repository: &str) -> Result<String> {
+    let ssh = gh(&["config", "get", "git_protocol"]).is_ok_and(|protocol| protocol == "ssh");
+    if ssh {
+        view(repository, "sshUrl")
+    } else {
+        Ok(format!("{}.git", view(repository, "url")?))
+    }
+}
+
+/// Creates `name` under the signed-in account, or finds it when it exists already, and returns
+/// its address. Nothing is pushed.
+#[tauri::command]
+pub async fn github_create_repo(name: String, private: bool) -> Result<String> {
+    if name.is_empty() || name.starts_with('-') || name.contains('/') {
+        return Err(format!("\"{name}\" cannot be a repository name"));
+    }
+    crate::git::run::blocking(move || {
+        let visibility = if private { "--private" } else { "--public" };
+        gh(&["repo", "create", &name, visibility])?;
+        clone_address(&name)
+    })
+    .await
 }
