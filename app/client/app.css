@@ -987,3 +987,20 @@ button.primary {
   place-items: center;
   background: color-mix(in srgb, var(--window) 80%, transparent);
 }
+
+.editor-wrap {
+  position: relative;
+}
+
+.editor-position {
+  position: absolute;
+  right: 14px;
+  bottom: 6px;
+  padding: 2px 8px;
+  border-radius: var(--radius);
+  background: var(--raised);
+  color: var(--text-dim);
+  font-size: 11px;
+  pointer-events: none;
+  opacity: 0.85;
+}

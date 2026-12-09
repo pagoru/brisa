@@ -52,7 +52,7 @@ function ImageView({ path, type }: { path: string; type: string }) {
  * A file changed on disk is reloaded if untouched here, and never overwritten without asking.
  */
 function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) {
-  const { root, setCursor, setEnvironment, persist, openFile, openPreview, showResponses } = useProject();
+  const { root, setEnvironment, persist, openFile, openPreview, showResponses } = useProject();
   const host = useRef<HTMLDivElement>(null);
   const [error, setError] = useState("");
   const [symbol, setSymbol] = useState<SymbolPopup>();
@@ -63,6 +63,7 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
   shownMode.current = markdown ? mode : "edit";
   /** The editor's text, as the Markdown preview draws it. */
   const [source, setSource] = useState("");
+  const [position, setPosition] = useState("");
   const actions = useRef<{ focus: () => void; save: (explicit?: boolean) => void }>(null);
 
   useEffect(() => {
@@ -191,8 +192,8 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
         onSymbol: setSymbol,
         onEnvironment: (env) => setEnvironment(path, env),
         onLink: openPreview,
-        onCursor: (line, column, offset) => {
-          setCursor(path, `${line}:${column}`);
+        onCursor: (line, column, offset, selected) => {
+          setPosition(selected ? `${line}:${column} (${selected} selected)` : `${line}:${column}`);
           api.updateParameters({ path, cursor: offset });
           persist();
         },
@@ -336,7 +337,10 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
     return (
       <>
         {failure}
-        <div ref={host} className="fill" />
+        <div className="fill editor-wrap">
+          <div ref={host} className="fill" />
+          {position && <div className="editor-position">{position}</div>}
+        </div>
         {popups}
       </>
     );

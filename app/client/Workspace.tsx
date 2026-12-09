@@ -139,7 +139,6 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
   visible.current = isShown;
   const api = useRef<DockviewApi>(null);
   const timer = useRef<number>(undefined);
-  const [cursors, setCursors] = useState<Record<string, string>>({});
   const [environments, setEnvironments] = useState<Record<string, string>>({});
   /** The editor shown in the title bar: the last one that had focus. */
   const [file, setFile] = useState("");
@@ -209,7 +208,6 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
       runTask: (task) => api.current && newTerminal(api.current, task),
       openPreview: (url) => api.current && showPreview(api.current, url),
       showResponses: () => api.current && showHttp(api.current, true),
-      setCursor: (path, text) => setCursors((all) => ({ ...all, [path]: text })),
       setEnvironment: (path, env) => setEnvironments((all) => ({ ...all, [path]: env })),
     };
   }, [root]);
@@ -289,7 +287,7 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
   }), [ignoredShown, project]);
   const colorScheme = values["appearance.theme"] === "light" ? "light" : "dark";
   useAutoFetch(root);
-  const toolchain = useToolchain(root, setError);
+  useToolchain(root, setError);
 
   useEffect(() => {
     watch(root).catch((e) => setError(String(e)));
@@ -382,7 +380,7 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
                 />
               }
               file={file}
-              info={[cursors[file], environments[file] && `${environments[file]} types`, toolchain].filter(Boolean).join("  ")}
+              info={environments[file] ? `${environments[file]} types` : ""}
               error={error}
               onDismissError={() => setError("")}
             />

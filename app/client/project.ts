@@ -19,7 +19,6 @@ export type Project = {
   showResponses: () => void;
   /** Shows a local address in the Web Preview card. */
   openPreview: (url: string) => void;
-  setCursor: (path: string, text: string) => void;
   /** Which types a file is checked with: deno, web or universal. */
   setEnvironment: (path: string, env: string) => void;
 };
