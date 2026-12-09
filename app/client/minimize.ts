@@ -12,9 +12,10 @@ const MIN = 100;
 
 type Params = { minimized?: boolean; restore?: number };
 
+/** A group is minimized only when all its cards are: one that joined from elsewhere must not shrink it. */
 const read = (group: DockviewGroupPanel): Params => {
-  const found = group.panels.map((p) => p.params as Params | undefined).find((p) => p?.minimized);
-  return found ?? {};
+  const all = group.panels.map((p) => p.params as Params | undefined);
+  return all.length && all.every((p) => p?.minimized) ? all[0]! : {};
 };
 
 const write = (group: DockviewGroupPanel, params: Params) =>
@@ -23,6 +24,10 @@ const write = (group: DockviewGroupPanel, params: Params) =>
 const squeeze = (group: DockviewGroupPanel, on: boolean) => {
   // A card alone in its column cannot shrink, so the card itself is cut to the tab bar (see app.css).
   group.element.toggleAttribute("data-minimized", on);
+  // Card content is drawn in a layer outside the card, sized to the card's real box, so hide it.
+  group.panels.forEach((p) => {
+    p.view.content.element.style.visibility = on ? "hidden" : "";
+  });
   group.api.setConstraints(
     // Dockview ignores undefined, so restoring needs its own defaults.
     on ? { minimumHeight: BAR, maximumHeight: BAR } : { minimumHeight: MIN, maximumHeight: Number.MAX_SAFE_INTEGER },
@@ -59,7 +64,12 @@ export function toggleMaximize(api: DockviewApi, group?: DockviewGroupPanel) {
 /** Constraints are not saved with a layout, so put them back after one loads. */
 export function applyMinimized(api: DockviewApi) {
   api.groups.forEach((group) => {
-    if (!isMinimized(group)) return;
+    if (!isMinimized(group)) {
+      // Cards that were minimized in another group keep nothing of it here.
+      if (group.panels.some((p) => (p.params as Params | undefined)?.minimized)) write(group, {});
+      squeeze(group, false);
+      return;
+    }
     squeeze(group, true);
     group.api.setSize({ height: BAR });
   });
