@@ -126,7 +126,7 @@ export function TerminalCard({ api, params }: IDockviewPanelProps<{ cwd?: string
     const command = takeCommand(api.id);
     let prompted = () => {};
     const prompt = new Promise<void>((done) => (prompted = done));
-    const findServers = watchOutput(root);
+    const findServers = watchOutput(root, api.id);
     const cwd = params?.cwd ?? root;
     let closed = false;
     const note = (text: string) => !closed && term.write(`\x1b[2m${text}\x1b[0m\r\n`);

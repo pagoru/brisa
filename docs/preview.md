@@ -35,6 +35,10 @@ Local addresses in a terminal (task output too) are links: click, or ⌘/Ctrl + 
 
 Output of Brisa terminals is searched for local addresses (`localhost`, `127.0.0.1`, `0.0.0.0`, `[::1]`). The newest ones are offered in the card, and an empty card opens the latest by itself. Nothing is probed on the network.
 
+## Restarts
+
+A page opened from a terminal's server follows that server. When the same terminal prints the page's address again (a restart on the same port), the page reloads. When it prints another port and not the page's own within 1.5 seconds, the page moves to the new port and keeps its path. Pages typed by hand, or from a server in another terminal, are left alone.
+
 ## Limits
 
 The address bar and reload do not follow links clicked inside the page, nor do the other screens. The toolbar has no Back button; use the right-click menu. See also [what Chrome cannot do here](preview-chrome.md#limits).
