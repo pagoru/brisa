@@ -26,11 +26,9 @@ Status marks and the lists follow the same run state, so they change at once.
 
 Open a workflow file: its editor shares the card with **Runs** at the right (drag the corner to resize). Each row has the status icon, start time, result, jobs, duration, and Stop, Run again and ✕ (remove). Click a row to see its jobs, steps and logs below; **Show Terminal** is there while the card is open.
 
-- Kept per project in `.brisa/workflow-runs.json` (not committed), the last 20 runs of each workflow, logs cut to the last 200 lines per step. Restored when the project opens, so icons survive restarts. A run that was going when Brisa quit shows as Stopped.
+- Kept per project in `.brisa/workflow-runs.json` (`.brisa/` ignores itself, so git never sees it), the last 20 runs of each workflow, logs cut to the last 200 lines per step. Restored when the project opens, so icons survive restarts. A run that was going when Brisa quit shows as Stopped.
 - The file's icon and the bottom left status follow each workflow's latest run. Older runs only count in the history.
 - Writes are throttled and wait for a pause in typing ([typing.md](typing.md)).
-
-Problems found in files are cached the same way, in `.brisa/problems.json`: [problems.md](problems.md).
 
 ## Stop
 

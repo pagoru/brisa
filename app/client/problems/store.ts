@@ -54,21 +54,6 @@ export function keepOnly(root: string, paths: Set<string>) {
   if (next.size !== files.size) publish(root, next);
 }
 
-/** Fills a project that has no problems yet, from what was saved last time. Fresh results replace it. */
-export function seed(root: string, files: Map<string, Problem[]>) {
-  const old = stateOf(root).files;
-  const next = new Map(files);
-  for (const [path, list] of old) next.set(path, list);
-  if (next.size) publish(root, next);
-}
-
-/** Calls `listener` with the root and its files after each change. */
-export function onProblems(listener: (root: string, files: Map<string, Problem[]>) => void) {
-  const each = () => states.forEach((state, root) => listener(root, state.files));
-  listeners.add(each);
-  return () => void listeners.delete(each);
-}
-
 export function clearProblems(root: string) {
   if (states.delete(root)) listeners.forEach((l) => l());
 }
