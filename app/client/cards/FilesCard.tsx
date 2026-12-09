@@ -1,4 +1,3 @@
-import { unsavedMarks, useUnsaved } from "../editor/unsavedStore";
 import { ask, message } from "@tauri-apps/plugin-dialog";
 import type { IDockviewPanelProps } from "dockview-react";
 import { useContext, useEffect, useMemo, useRef, useState } from "react";
@@ -35,8 +34,6 @@ export function FilesCard({ api, containerApi }: IDockviewPanelProps) {
   const follow = useSettings().values["files.selectOpened"];
   const problems = useProblems(root);
   const flagged = useMemo(() => marks(root, problems.files), [root, problems]);
-  const unsaved = useUnsaved(root);
-  const unsavedPaths = useMemo(() => unsavedMarks(root, unsaved), [root, unsaved]);
   const [target, setTarget] = useState<Target>({ path: "", scrolled: true });
 
   const reveal = (path: string) => {
@@ -171,7 +168,6 @@ export function FilesCard({ api, containerApi }: IDockviewPanelProps) {
         onRename={rename}
         onSettings={() => showSettings(containerApi, "project")}
         flagged={flagged}
-        unsaved={unsavedPaths}
       />}
       {menu && <ContextMenu at={menu} onClose={() => setMenu(undefined)} />}
     </div>
@@ -201,8 +197,6 @@ type Props = {
   onSettings: () => void;
   /** Paths with errors (true) or only warnings (false), folders included. */
   flagged: Map<string, boolean>;
-  /** Paths with unsaved text, folders included. */
-  unsaved: Set<string>;
 };
 
 function Folder(props: Props) {
@@ -250,7 +244,6 @@ function Node({ entry, ...props }: Props & { entry: Entry }) {
   }, [target]);
 
   const flag = props.flagged.get(entry.path);
-  const unsaved = props.unsaved.has(entry.path);
   const classes = ["row", status, excluded && "excluded", props.selected === entry.path && "selected", props.opened === entry.path && "opened"];
 
   return (
@@ -271,7 +264,6 @@ function Node({ entry, ...props }: Props & { entry: Entry }) {
         {props.renaming === entry.path
           ? <NameInput entry={entry} onDone={(name, refocus) => props.onRename(entry.path, name, refocus)} />
           : <span className="name">{entry.name}</span>}
-        {unsaved && <span className="unsaved-dot" title="Unsaved changes" />}
         {flag !== undefined && <span className="problem-dot" data-warning={flag ? undefined : ""} title={flag ? "Has errors" : "Has warnings"} />}
       </div>
       {entry.dir && open && <Folder {...props} ignored={ignored} excluded={excluded} path={entry.path} depth={props.depth + 1} />}
