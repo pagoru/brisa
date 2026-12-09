@@ -1166,7 +1166,16 @@ button.primary {
   background: currentColor;
 }
 
-/* Files with problems, in the Project card: a dot at the right, as for an unsaved file. */
+/* Dots at the right of a row: unsaved (white) first, then problems. The first one pushes right. */
+.row .unsaved-dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin: 0 8px 0 auto;
+  border-radius: 50%;
+  background: var(--text, #fff);
+}
+
 .row .problem-dot {
   flex: none;
   width: 7px;
@@ -1174,6 +1183,10 @@ button.primary {
   margin: 0 8px 0 auto;
   border-radius: 50%;
   background: var(--error);
+}
+
+.row .unsaved-dot + .problem-dot {
+  margin-left: 0;
 }
 
 .row .problem-dot[data-warning] {
