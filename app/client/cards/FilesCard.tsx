@@ -1,12 +1,13 @@
 import { ask, message } from "@tauri-apps/plugin-dialog";
 import type { IDockviewPanelProps } from "dockview-react";
-import { useContext, useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { gitStatus, readDir, renamePath, trashPath, type Entry, type GitStatus } from "../backend";
 import { ContextMenu, type MenuAt } from "../git/popups";
 import { chevron, fileIcon, folderIcon } from "../icons";
 import { baseName, IgnoredFiles, OpenFile, shortPath, showHistory, showSettings, useProject } from "../project";
 import { renameExpanded, renameStored, renameTabs, type Renamed } from "../rename";
 import { foldersTo } from "../reveal";
+import { marks, useProblems } from "../problems/store";
 import { setting, useSettings } from "../settings/store";
 import { flushEditors } from "../temp";
 import { isWorkflow, runWorkflow } from "../workflows";
@@ -31,6 +32,8 @@ export function FilesCard({ api, containerApi }: IDockviewPanelProps) {
   const [status, setStatus] = useState<GitStatus>();
   const opened = useContext(OpenFile);
   const follow = useSettings().values["files.selectOpened"];
+  const problems = useProblems(root);
+  const flagged = useMemo(() => marks(root, problems.files), [root, problems]);
   const [target, setTarget] = useState<Target>({ path: "", scrolled: true });
 
   const reveal = (path: string) => {
@@ -164,6 +167,7 @@ export function FilesCard({ api, containerApi }: IDockviewPanelProps) {
         renaming={renaming}
         onRename={rename}
         onSettings={() => showSettings(containerApi, "project")}
+        flagged={flagged}
       />}
       {menu && <ContextMenu at={menu} onClose={() => setMenu(undefined)} />}
     </div>
@@ -191,6 +195,8 @@ type Props = {
   onRename: (path: string, name: string | null, refocus: boolean) => void;
   /** The project's brisa.json opens as Settings > Project. */
   onSettings: () => void;
+  /** Paths with errors (true) or only warnings (false), folders included. */
+  flagged: Map<string, boolean>;
 };
 
 function Folder(props: Props) {
@@ -237,7 +243,9 @@ function Node({ entry, ...props }: Props & { entry: Entry }) {
     return () => clearTimeout(timer);
   }, [target]);
 
-  const classes = ["row", status, excluded && "excluded", props.selected === entry.path && "selected", props.opened === entry.path && "opened"];
+  const flag = props.flagged.get(entry.path);
+  const problem = flag === undefined ? undefined : flag ? "has-error" : "has-warning";
+  const classes = ["row", status, problem, excluded && "excluded", props.selected === entry.path && "selected", props.opened === entry.path && "opened"];
 
   return (
     <>

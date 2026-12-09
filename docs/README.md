@@ -11,6 +11,7 @@ Start here. Every doc in the project lives under `/docs` and is linked from an i
 | [window.md](window.md) | Title bar, project glow, corners |
 | [editor.md](editor.md) | Color highlighting, completion and hover popups |
 | [deprecated.md](deprecated.md) | Strikethrough on `@deprecated` names |
+| [problems.md](problems.md) | Errors and warnings: red files, counts, Problems card |
 | [editor-indent.md](editor-indent.md) | Indent guides, paste reindent, move statement |
 | [env-files.md](env-files.md) | Hidden values in .env files |
 | [symbols.md](symbols.md) | Go to definition, find usages, rename |

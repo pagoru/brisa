@@ -7,10 +7,11 @@ import type { Plan, Usages } from "../../core/types/usages.ts";
 import { prepareToolchain, sendTypes, startTypes, stopTypes } from "../backend";
 import type { MenuItem } from "../git/popups";
 import type { Position } from "../project";
-import { unsaved } from "./buffers";
+import { buffers, unsaved } from "./buffers";
 import { completion, type Option } from "./completion";
 import { renderInfo, type Info } from "./hover";
 import { strikeDeprecated } from "./deprecatedStrike";
+import { clearProblems, keepOnly, setFile, type Problem } from "../problems/store";
 import { typeColors, type TypeColor } from "./typeColors";
 import { K, isMod } from "../keys";
 
@@ -37,9 +38,53 @@ const timers = new Map<string, number>();
 window.addEventListener("brisa:fs", (event) => {
   const root = (event as CustomEvent<string>).detail;
   clearTimeout(timers.get(root));
-  const refresh = () => call(root, "refresh").then(() => window.dispatchEvent(new Event("brisa:types")), () => {});
+  const refresh = () =>
+    call(root, "refresh").then(() => {
+      window.dispatchEvent(new Event("brisa:types"));
+      scanLater(root, 2000);
+    }, () => {});
   timers.set(root, window.setTimeout(refresh, 1000));
 });
+
+/** When each project last had an editor check, so the background scan waits while someone types. */
+const typed = new Map<string, number>();
+
+type Scan = { stop: () => void };
+const scans = new Map<string, Scan & { timer: number }>();
+const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
+
+/** Checks every source file of the project, one at a time, leaving the service free while someone types. */
+function scanLater(root: string, delay: number) {
+  scans.get(root)?.stop();
+  let stopped = false;
+  const run = async () => {
+    try {
+      const all = await call<string[]>(root, "sources");
+      // Open files first, as they are the ones in sight.
+      const open = new Set(Object.keys(unsaved(root)));
+      const order = [...all.filter((f) => open.has(f)), ...all.filter((f) => !open.has(f))];
+      for (const file of order) {
+        // Never in the way of typing.
+        while (!stopped && Date.now() - (typed.get(root) ?? 0) < 1500) await pause(500);
+        if (stopped) return;
+        if (open.has(file) && buffers.has(file)) continue;
+        try {
+          const { diagnostics } = await call<{ diagnostics: Problem[] }>(root, "problems", { path: file });
+          if (stopped) return;
+          setFile(root, file, diagnostics);
+        } catch {
+          // A file that cannot be checked has no problems to show.
+        }
+        await pause(30);
+      }
+      if (!stopped) keepOnly(root, new Set(all));
+    } catch {
+      // The service stopped meanwhile.
+    }
+  };
+  const timer = window.setTimeout(run, delay);
+  scans.set(root, { timer, stop: () => ((stopped = true), clearTimeout(timer)) });
+}
 
 export const recheck = StateEffect.define<null>();
 
@@ -55,11 +100,15 @@ export function startTypeScript(root: string) {
     if (services.get(root) === started) return startTypes(root, onLine);
   });
   services.set(root, started);
+  started.then(() => scanLater(root, 1500), () => {});
   return started;
 }
 
 export function stopTypeScript(root: string) {
   clearTimeout(timers.get(root));
+  scans.get(root)?.stop();
+  scans.delete(root);
+  clearProblems(root);
   services.delete(root);
   return stopTypes(root);
 }
@@ -103,10 +152,16 @@ export function typeScript({ root, path, onNavigate, onEnvironment, onSymbol }: 
 
   const diagnostics = linter(
     async (view) => {
-      type Found = { from: number; to: number; error: boolean; message: string };
+      type Found = { from: number; to: number; error: boolean; message: string; code?: number };
+      typed.set(root, Date.now());
       const result = await ask<{ env: string; diagnostics: Found[] }>(view, "diagnostics");
       onEnvironment(result.env);
       const end = view.state.doc.length;
+      const doc = view.state.doc;
+      setFile(root, path, result.diagnostics.map((d) => {
+        const line = doc.lineAt(Math.min(d.from, end));
+        return { ...d, line: line.number, column: Math.min(d.from, end) - line.from };
+      }));
       return result.diagnostics.map<Diagnostic>((d) => ({
         from: Math.min(d.from, end),
         to: Math.min(d.to, end),

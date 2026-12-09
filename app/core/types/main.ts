@@ -9,6 +9,7 @@ import { type Env, existing, importsOf, isExternal, isRelative, packageName, Pro
 import { Remote } from "./remote.ts";
 import { deprecated } from "./deprecated.ts";
 import { colors } from "./colors.ts";
+import { diagnose, type Problem } from "./problems.ts";
 import { isDeclaration, renamePlan, usages } from "./usages.ts";
 
 const root = Deno.args[0];
@@ -271,21 +272,24 @@ function handle({ method, path, content, offset = 0, name = "", buffers = {} }: 
     return null;
   }
 
-  const service = serviceFor(path);
-  if (method === "diagnostics") {
-    const found = [...service.getSyntacticDiagnostics(path), ...service.getSemanticDiagnostics(path)];
+  if (method === "sources") return project.sources.filter(inProject);
+  if (method === "problems") {
+    // Wide services hold the whole project, so scanning it never grows the editors' own.
+    const service = serviceFor(path, true);
+    const source = service.getProgram()?.getSourceFile(path);
+    const found: Problem[] = [...diagnose(service, path), ...crossRuntime(path)];
     return {
       env: project.envOf(path),
-      diagnostics: [
-        ...found.map((d) => ({
-          from: d.start ?? 0,
-          to: (d.start ?? 0) + (d.length ?? 0),
-          error: d.category === ts.DiagnosticCategory.Error,
-          message: ts.flattenDiagnosticMessageText(d.messageText, "\n"),
-        })),
-        ...crossRuntime(path),
-      ],
+      diagnostics: found.map((d) => {
+        const at = source?.getLineAndCharacterOfPosition(Math.min(d.from, source.end));
+        return { ...d, line: (at?.line ?? 0) + 1, column: at?.character ?? 0 };
+      }),
     };
+  }
+
+  const service = serviceFor(path);
+  if (method === "diagnostics") {
+    return { env: project.envOf(path), diagnostics: [...diagnose(service, path), ...crossRuntime(path)] };
   }
   if (method === "colors") return colors(service, path);
   if (method === "deprecated") return deprecated(service, path);

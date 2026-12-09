@@ -24,6 +24,7 @@ import { PanelTab } from "./PanelTab";
 import { renamedLayout, type Renamed } from "./rename";
 import { TasksCard } from "./cards/TasksCard";
 import { TerminalCard } from "./cards/TerminalCard";
+import { ProblemsCard } from "./problems/ProblemsCard";
 import { StatsCard } from "./stats/StatsCard";
 import { HttpCard } from "./http/HttpCard";
 import { SettingsCard } from "./settings/SettingsCard";
@@ -49,6 +50,7 @@ const components = {
   devtools: DevtoolsCard,
   history: HistoryCard,
   stats: StatsCard,
+  problems: ProblemsCard,
   http: HttpCard,
   empty: () => <div className="center">Pick a file in the Project card</div>,
 };
