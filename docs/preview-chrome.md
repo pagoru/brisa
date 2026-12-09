@@ -18,4 +18,4 @@ Setting `preview.hardwareAcceleration`: `auto` (default, no flags: Chrome uses t
 
 ## Limits
 
-Not available: file pickers, date and color popups, right-click menus, sound controls of the browser, and links that open a new window.
+Not available: file pickers, date and color popups, Chrome's own right-click menu (Brisa draws its own), sound controls of the browser, and links that open a new window.

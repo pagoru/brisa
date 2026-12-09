@@ -3,7 +3,7 @@ import type { IDockviewPanelProps } from "dockview-react";
 import { useEffect, useRef, useState } from "react";
 import { addScreen, dimensions, fit, isThemeSplit, MOST, replaceScreen, screensFrom, shared, themeSplit, type Screen } from "../preview/screens";
 import { onServers, servers, toUrl } from "../preview/servers";
-import { toggleDevtools, useProject } from "../project";
+import { showDevtools, toggleDevtools, useProject } from "../project";
 import "../preview/preview.css";
 import { ChromeScreen, type Handle } from "./ChromeScreen";
 import { ScreenControls } from "./PreviewScreen";
@@ -101,6 +101,21 @@ export function PreviewCard({ api, containerApi: dock, params }: IDockviewPanelP
     const url = await invoke<string>("chrome_devtools", { page: shown.page });
     toggleDevtools(dock, url);
   };
+  /** Opens Devtools for this screen if needed, and resolves once its page can take a selection. */
+  const openDevtools = async (screen: number) => {
+    const shown = pages.current.get(screen);
+    if (!shown) return;
+    const url = await invoke<string>("chrome_devtools", { page: shown.page });
+    if (!showDevtools(dock, url)) return;
+    // The tools are a page in a frame: wait for it, and for its own start-up.
+    for (let i = 0; i < 50 && !document.querySelector("iframe.devtools"); i++) await new Promise((r) => setTimeout(r, 100));
+    const frame = document.querySelector<HTMLIFrameElement>("iframe.devtools");
+    await new Promise<void>((done) => {
+      frame?.addEventListener("load", () => done(), { once: true });
+      setTimeout(done, 5000);
+    });
+    await new Promise((r) => setTimeout(r, 800));
+  };
   const toggleSplit = () =>
     change(split
       ? { screens: state.unsplit ?? [{ ...screens[0], theme: undefined }], unsplit: undefined }
@@ -173,6 +188,7 @@ export function PreviewCard({ api, containerApi: dock, params }: IDockviewPanelP
                     theme={screen.theme ?? "system"}
                     handle={(handle) => void (handle ? pages.current.set(screen.id, handle) : pages.current.delete(screen.id))}
                     touched={() => void (used.current = screen.id)}
+                    devtools={() => openDevtools(screen.id)}
                     scrolled={(to) => {
                       if (!sync || used.current !== screen.id) return;
                       for (const [id, other] of pages.current) if (id !== screen.id) other.follow(to);
