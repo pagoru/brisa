@@ -10,7 +10,7 @@ It replaces the system title bar. Empty space drags the window, and double-click
 | Project | Badge and name. Lists recent projects and Open Folder. Marks [running jobs](#running-jobs) |
 | Branch | Local and remote branches, filtered by typing. Picking one does a [Checkout](git.md); ⋯ beside one, or a refusal, offers to stash or discard changes. Also opens the [Git card](git.md) |
 | Views | Saved card layouts, see [views.md](views.md) |
-| File path | Icon, name and full path of the editor in front, with cursor position and types (deno, web or universal). Errors show here; click to dismiss |
+| File path | Icon, name and full path of the editor in front, with types (deno, web or universal). Errors show here; click to dismiss |
 | Zoom | Shows when the editor text is zoomed; click to reset |
 | Task and run | Picks a `package.json` script or `deno.json` task, remembered per project, and runs it in a new terminal |
 | + | Adds a Project, Tasks, Git, Terminal or [Web Preview](preview.md) card |

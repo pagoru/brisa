@@ -40,7 +40,7 @@ type Options = {
   onFormat: () => void;
   onChange: () => void;
   onBlur: () => void;
-  onCursor: (line: number, column: number, offset: number) => void;
+  onCursor: (line: number, column: number, offset: number, selected: number) => void;
   onNavigate: (location: Location) => void;
   onLink: (url: string) => void;
   onEnvironment: (env: string) => void;
@@ -117,9 +117,9 @@ export function createEditor(parent: HTMLElement, options: Options) {
           }
           if (update.focusChanged && !update.view.hasFocus) options.onBlur();
           if (update.selectionSet || update.docChanged || (update.focusChanged && update.view.hasFocus)) {
-            const head = update.state.selection.main.head;
+            const { head, from, to } = update.state.selection.main;
             const line = update.state.doc.lineAt(head);
-            options.onCursor(line.number, head - line.from + 1, head);
+            options.onCursor(line.number, head - line.from + 1, head, to - from);
           }
         }),
       ],
