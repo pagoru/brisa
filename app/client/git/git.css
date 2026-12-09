@@ -238,16 +238,29 @@
 .git-commit .runs {
   flex: none;
   display: flex;
-  gap: 4px;
-  max-width: 120px;
-  overflow: hidden;
+  gap: 3px;
+}
+
+/* Many runs: overlap the circles instead of clipping; hover lifts one. */
+.git-commit .runs.dense {
+  gap: 0;
+}
+
+.git-commit .runs.dense .run + .run {
+  margin-left: -4px;
+}
+
+.git-commit .runs.dense .run:hover {
+  position: relative;
+  z-index: 1;
+  background: var(--bg-elevated, var(--selection));
 }
 
 .git-commit .run {
   flex: none;
   box-sizing: border-box;
-  width: 15px;
-  height: 15px;
+  width: 12px;
+  height: 12px;
   padding: 0;
   display: inline-flex;
   align-items: center;
@@ -259,14 +272,14 @@
 }
 
 .git-commit .run svg {
-  width: 11px;
-  height: 11px;
+  width: 9px;
+  height: 9px;
 }
 
 .git-commit .run .spinner {
-  width: 8px;
-  height: 8px;
-  border-width: 1.5px;
+  width: 6px;
+  height: 6px;
+  border-width: 1.3px;
 }
 
 .git-commit .run:hover {
