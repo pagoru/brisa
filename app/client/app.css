@@ -730,8 +730,15 @@ button.primary {
 }
 
 /* File tree */
-.tree {
+.files {
+  display: flex;
+  flex-direction: column;
   height: 100%;
+}
+
+.tree {
+  flex: 1;
+  min-height: 0;
   overflow: auto;
   padding: 4px;
 }
@@ -1022,4 +1029,95 @@ button.primary {
   position: absolute;
   right: 14px;
   bottom: 6px;
+}
+
+/* The bottom of the Project card: how the workflows went. */
+.status-bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  height: 24px;
+  padding: 0 4px;
+  border-top: 1px solid var(--border);
+  font-size: 11px;
+  color: var(--text-dim);
+}
+
+.status-pop {
+  position: relative;
+}
+
+.status-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 20px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+
+button.status-item:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.status-item[data-empty] {
+  opacity: 0.7;
+}
+
+.status-mark {
+  font-weight: 700;
+  color: var(--ansi-green);
+}
+
+.status-mark[data-status="fail"] {
+  color: var(--ansi-red);
+}
+
+.status-mark[data-status="skipped"] {
+  color: var(--ansi-yellow);
+}
+
+.status-list {
+  position: absolute;
+  bottom: calc(100% + 4px);
+  left: 0;
+  right: auto;
+  z-index: 20;
+  min-width: 240px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--raised);
+  box-shadow: 0 6px 20px #0006;
+}
+
+.status-list button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+}
+
+.status-list button:hover {
+  background: var(--hover);
+}
+
+.status-name {
+  flex: 1;
+}
+
+.status-state {
+  color: var(--text-dim);
 }

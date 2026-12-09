@@ -23,6 +23,12 @@ The terminal's tab shows how the run goes:
 | Yellow ✓ | Passed, but some jobs were skipped |
 | Red ✗ | Failed or stopped (Ctrl+C) |
 
+## Status in the Project card
+
+The bottom left of the Project card shows all runs of this session together: a spinner while any runs, red ✗ when one failed (with "N of M failed"), yellow ✓ when jobs were skipped, otherwise green ✓, plus the number of workflows. Click it for a list; click a run to show its terminal. With no runs it says "No workflow runs".
+
+Only runs started here are counted. GitHub's own runs are not read yet.
+
 ## Requirements
 
 - `act`: `brew install act` on macOS. On Linux see [installation](https://nektosact.com/installation/).
