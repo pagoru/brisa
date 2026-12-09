@@ -74,7 +74,7 @@ class Mask extends WidgetType {
   constructor(readonly name: string) {
     super();
   }
-  eq(other: Mask) {
+  override eq(other: Mask) {
     return other.name === this.name;
   }
   toDOM(view: EditorView) {
@@ -104,7 +104,7 @@ class Hide extends WidgetType {
   constructor(readonly name: string) {
     super();
   }
-  eq(other: Hide) {
+  override eq(other: Hide) {
     return other.name === this.name;
   }
   toDOM(view: EditorView) {
