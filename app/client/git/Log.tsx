@@ -122,7 +122,7 @@ export function Log({ root, active, current }: { root: string; active: boolean; 
                   {c.refs.map((ref) => <RefLabel key={ref} name={ref} />)}
                   {c.subject}
                 </span>
-                <span className="runs">{runs.get(c.hash)?.map((run) => <RunMark key={run.url} run={run} />)}</span>
+                <span className={`runs${(runs.get(c.hash)?.length ?? 0) > 5 ? " dense" : ""}`}>{runs.get(c.hash)?.map((run) => <RunMark key={run.url} run={run} />)}</span>
                 <span className="author">{c.author}</span>
                 <span className="date">{date(c.time)}</span>
               </div>
