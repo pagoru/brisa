@@ -1,6 +1,6 @@
 # Git card
 
-Open it with ⌘9, ⌘K (to commit), the **+** button or the branch menu in the title bar. It has two pages. Everything runs the `git` command line ([why](plan/git.md)), so hooks, credentials and config work as in a terminal.
+Open it with ⌘9, ⌘K (to commit), the rail at the right or the branch menu in the title bar. It has two pages. Everything runs the `git` command line ([why](plan/git.md)), so hooks, credentials and config work as in a terminal.
 
 ## Changes
 

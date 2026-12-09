@@ -42,6 +42,7 @@ function reject(key: Key, value: unknown): string | undefined {
   const got = JSON.stringify(value);
   if (it.type === "boolean") return typeof value === "boolean" ? undefined : `must be true or false, not ${got}`;
   if (it.type === "font") return typeof value === "string" ? undefined : `must be a font name in quotes, not ${got}`;
+  if (it.type === "text") return typeof value === "string" ? undefined : `must be text in quotes, not ${got}`;
   if (it.type === "choice") {
     if (typeof value === "string" && Object.hasOwn(it.options, value)) return;
     return `must be one of ${Object.keys(it.options).map((o) => `"${o}"`).join(", ")}, not ${got}`;
