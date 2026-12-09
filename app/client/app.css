@@ -1245,6 +1245,40 @@ button.status-item:hover {
   box-shadow: 0 6px 20px #0006;
 }
 
+.status-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  border-radius: 6px;
+}
+
+.status-row:hover {
+  background: var(--hover);
+}
+
+.status-row .status-show {
+  flex: 1;
+  min-width: 0;
+  width: auto;
+}
+
+.status-row .status-act {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  justify-content: center;
+  color: var(--text-dim);
+}
+
+.status-row .status-act:hover:not(:disabled) {
+  background: var(--raised);
+  color: var(--text-strong);
+}
+
+.status-row .status-act:disabled {
+  opacity: 0.4;
+}
+
 .status-list button {
   display: flex;
   align-items: center;
@@ -1259,7 +1293,7 @@ button.status-item:hover {
   text-align: left;
 }
 
-.status-list button:hover {
+.status-list button:hover:not(.status-act) {
   background: var(--hover);
 }
 

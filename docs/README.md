@@ -23,6 +23,7 @@ Start here. Every doc in the project lives under `/docs` and is linked from an i
 | [archives.md](archives.md) | Browse and preview zip and tar archives |
 | [search.md](search.md) | Search everywhere, find in file and project |
 | [workflows.md](workflows.md) | Run a GitHub workflow on this computer |
+| [workflow-controls.md](workflow-controls.md) | Rerun, stop and clear workflow runs |
 | [toolchain.md](toolchain.md) | Pinned Deno, Node, TypeScript and Prettier versions |
 | [project-settings.md](project-settings.md) | Settings > Project card, Prettier options and ignore files |
 | [preview.md](preview.md) | Web Preview card: design, devtools, dev server detection |

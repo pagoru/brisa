@@ -13,26 +13,30 @@ fn quote(text: &str) -> String {
 }
 
 /// The line to type into a terminal at the project's root, for the workflow at `path` inside it.
+/// With `jobs`, only those jobs run.
 #[tauri::command]
-pub fn workflow_command(path: String) -> Result<String, String> {
+pub fn workflow_command(path: String, jobs: Option<Vec<String>>) -> Result<String, String> {
+    let jobs = jobs.unwrap_or_default();
     // Control characters would be typed into the shell as keystrokes.
-    if path.chars().any(char::is_control) {
+    if path.chars().chain(jobs.iter().flat_map(|j| j.chars())).any(char::is_control) {
         return Err("The file name has characters a terminal cannot take".into());
     }
     // PowerShell has no `sh`: act runs by itself there, without a pass or fail mark.
     if cfg!(windows) {
-        return Ok(format!("act -W {}", quote(&path)));
+        let only: String = jobs.iter().map(|j| format!(" -j {}", quote(j))).collect();
+        return Ok(format!("act -W {}{only}", quote(&path)));
     }
-    command(&crate::toolchain::cache().join(".shell"), &path)
+    command(&crate::toolchain::cache().join(".shell"), &path, &jobs)
 }
 
-fn command(dir: &Path, path: &str) -> Result<String, String> {
+fn command(dir: &Path, path: &str, jobs: &[String]) -> Result<String, String> {
     let script = dir.join("run-workflow.sh");
     fs::create_dir_all(dir)
         .and_then(|_| fs::write(&script, SCRIPT))
         .map_err(|e| e.to_string())?;
     let script = quote(&script.to_string_lossy());
-    Ok(format!("sh {script} {}", quote(path)))
+    let only: String = jobs.iter().map(|j| format!(" -j {}", quote(j))).collect();
+    Ok(format!("sh {script} {}{only}", quote(path)))
 }
 
 #[cfg(all(test, unix))]
@@ -58,7 +62,7 @@ mod tests {
             fs::write(&file, format!("#!/bin/sh\n{body}\n")).unwrap();
             fs::set_permissions(&file, fs::Permissions::from_mode(0o755)).unwrap();
         }
-        let line = command(&bin, ".github/workflows/o'clock.yml").unwrap();
+        let line = command(&bin, ".github/workflows/o'clock.yml", &[]).unwrap();
         let mut child = Command::new("/bin/sh")
             .args(["-c", &line.replacen("sh ", "/bin/sh ", 1)])
             .env("PATH", &bin)
@@ -106,5 +110,13 @@ mod tests {
         assert!(passed.ends_with("\x1b]7770;pass\x07"));
         let failed = run(&[("act", "exit 2"), ("docker", "exit 0")]);
         assert!(failed.ends_with("\x1b]7770;fail\x07"));
+    }
+
+    #[test]
+    fn limits_a_run_to_some_jobs() {
+        let dir = std::env::temp_dir().join(format!("brisa-workflow-jobs-{}", std::process::id()));
+        let line = command(&dir, "a.yml", &["build".into(), "it's".into()]).unwrap();
+        assert!(line.ends_with("'a.yml' -j 'build' -j 'it'\\''s'"));
+        fs::remove_dir_all(dir).unwrap();
     }
 }

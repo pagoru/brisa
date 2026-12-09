@@ -2,7 +2,23 @@
 import type { DockviewApi } from "dockview-react";
 import { useEffect, useRef, useState } from "react";
 import { ProblemsBadge } from "./problems/Badge";
-import { LABEL, overall, useWorkflowRuns, type Status } from "./workflows";
+import { ContextMenu, type MenuAt } from "./git/popups";
+import { moreIcon, rerunIcon, stopIcon } from "./icons";
+import {
+  canRerun,
+  canStop,
+  clearRun,
+  copyCommand,
+  failedJobs,
+  labelOf,
+  LABEL,
+  overall,
+  rerunWorkflow,
+  stopWorkflow,
+  type Status,
+  useWorkflowRuns,
+  type WorkflowRun,
+} from "./workflows";
 
 function Mark({ status }: { status: Status }) {
   return status === "running" ? (
@@ -17,10 +33,38 @@ function WorkflowStatus({ root, dock }: { root: string; dock: DockviewApi }) {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const state = overall(runs);
+  const [menu, setMenu] = useState<MenuAt>();
+
+  const show = (run: WorkflowRun) => {
+    dock.getPanel(run.card)?.api.setActive();
+    setOpen(false);
+  };
+  const menuFor = (run: WorkflowRun, x: number, y: number) => {
+    const failed = failedJobs(root, run.card);
+    setMenu({
+      x,
+      y,
+      items: [
+        { label: "Show Terminal", run: () => show(run) },
+        "separator",
+        { label: "Rerun", disabled: !canRerun(root, run), run: () => void rerunWorkflow(root, run.card) },
+        {
+          label: "Rerun Failed Jobs",
+          disabled: !canRerun(root, run) || run.status !== "fail" || !failed.length,
+          run: () => void rerunWorkflow(root, run.card, failed),
+        },
+        { label: "Stop", disabled: !canStop(run), run: () => void stopWorkflow(root, run.card) },
+        "separator",
+        { label: "Copy Command", run: () => void copyCommand(root, run.card).catch(() => {}) },
+        { label: "Clear Result", disabled: run.status === "running", run: () => clearRun(root, run.card) },
+      ],
+    });
+  };
 
   useEffect(() => {
     if (!open) return;
-    const close = (e: MouseEvent) => !box.current?.contains(e.target as Node) && setOpen(false);
+    const close = (e: MouseEvent) =>
+      !box.current?.contains(e.target as Node) && !(e.target as Element).closest?.(".menu") && setOpen(false);
     const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
     window.addEventListener("mousedown", close);
     window.addEventListener("keydown", esc);
@@ -46,22 +90,46 @@ function WorkflowStatus({ root, dock }: { root: string; dock: DockviewApi }) {
       {open && (
         <div className="status-list" role="menu">
           {runs.map((run) => (
-            <button
+            <div
               key={run.card}
+              className="status-row"
               role="menuitem"
-              title="Show this run"
-              onClick={() => {
-                dock.getPanel(run.card)?.api.setActive();
-                setOpen(false);
+              onContextMenu={(e) => {
+                e.preventDefault();
+                menuFor(run, e.clientX, e.clientY);
               }}
             >
-              <Mark status={run.status} />
-              <span className="status-name">{run.name}</span>
-              <span className="status-state">{LABEL[run.status]}</span>
-            </button>
+              <button className="status-show" title="Show this run" onClick={() => show(run)}>
+                <Mark status={run.status} />
+                <span className="status-name">{run.name}</span>
+                <span className="status-state">{labelOf(run)}</span>
+              </button>
+              {run.status === "running"
+                ? (
+                  <button className="status-act" title="Stop" disabled={!canStop(run)} onClick={() => void stopWorkflow(root, run.card)}>
+                    {stopIcon}
+                  </button>
+                )
+                : (
+                  <button className="status-act" title="Rerun" disabled={!canRerun(root, run)} onClick={() => void rerunWorkflow(root, run.card)}>
+                    {rerunIcon}
+                  </button>
+                )}
+              <button
+                className="status-act"
+                title="More"
+                onClick={(e) => {
+                  const box = e.currentTarget.getBoundingClientRect();
+                  menuFor(run, box.left, box.bottom);
+                }}
+              >
+                {moreIcon}
+              </button>
+            </div>
           ))}
         </div>
       )}
+      {menu && <ContextMenu at={menu} onClose={() => setMenu(undefined)} />}
     </div>
   );
 }

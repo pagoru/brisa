@@ -1,7 +1,7 @@
 /** The tab menu: a file's history, running a workflow, and closing several tabs at once. */
 import type { GetTabContextMenuItemsParams, IDockviewPanel } from "dockview-react";
-import { showHistory } from "./project";
-import { isWorkflow, runWorkflow } from "./workflows";
+import { baseName, showHistory } from "./project";
+import { canRerun, canStop, isWorkflow, latestRun, projectRuns, rerunWorkflow, runWorkflow, stopWorkflow } from "./workflows";
 import { K } from "./keys";
 
 type Which = "this" | "others" | "left" | "right" | "all";
@@ -21,6 +21,19 @@ export function closeTabs(panel: IDockviewPanel, which: Which) {
   for (const p of pick(panel, which)) p.api.close();
 }
 
+function workflowItems(api: GetTabContextMenuItemsParams["api"], root: string, file: string) {
+  const latest = latestRun(projectRuns(root), baseName(file));
+  return [
+    { label: "Run Workflow", action: () => void runWorkflow(api, root, file) },
+    {
+      label: "Rerun Workflow",
+      disabled: !latest || !canRerun(root, latest),
+      action: () => latest && void rerunWorkflow(root, latest.card),
+    },
+    { label: "Stop Workflow", disabled: !latest || !canStop(latest), action: () => latest && void stopWorkflow(root, latest.card) },
+  ];
+}
+
 export const tabMenu = (root: string) => ({ panel, api }: GetTabContextMenuItemsParams) => {
   const item = (label: string, which: Which) => ({
     label,
@@ -29,7 +42,7 @@ export const tabMenu = (root: string) => ({ panel, api }: GetTabContextMenuItems
   });
   const file: string | undefined = panel.view.contentComponent === "editor" ? panel.params?.path : undefined;
   return [
-    ...(file && isWorkflow(root, file) ? [{ label: "Run Workflow", action: () => void runWorkflow(api, root, file) }] : []),
+    ...(file && isWorkflow(root, file) ? workflowItems(api, root, file) : []),
     ...(file ? [{ label: "Show History", action: () => showHistory(api, file) }, "separator" as const] : []),
     item(K("Close  ⌘W"), "this"),
     item(K("Close Others  ⌥⌘W"), "others"),

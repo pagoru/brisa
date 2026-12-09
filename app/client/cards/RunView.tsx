@@ -34,9 +34,18 @@ function Time({ item }: { item: Run | Job | Step }) {
   return <span className="run-time">{ms === undefined ? "" : duration(ms)}</span>;
 }
 
-type BarProps = { run: Run; steps: boolean; onSteps: (steps: boolean) => void; onStop: () => void };
+type BarProps = {
+  run: Run;
+  steps: boolean;
+  onSteps: (steps: boolean) => void;
+  onStop: () => void;
+  onRerun: () => void;
+  onRerunFailed: () => void;
+  /** Some job failed, so only those can run again. */
+  failed: boolean;
+};
 
-export function RunBar({ run, steps, onSteps, onStop }: BarProps) {
+export function RunBar({ run, steps, onSteps, onStop, onRerun, onRerunFailed, failed }: BarProps) {
   return (
     <div className="run-bar">
       <button aria-pressed={steps} onClick={() => onSteps(true)}>Steps</button>
@@ -46,7 +55,14 @@ export function RunBar({ run, steps, onSteps, onStop }: BarProps) {
         {WORDS[run.state]}
         <Time item={run} />
       </span>
-      {run.state === "running" && <button onClick={onStop}>Stop</button>}
+      {run.state === "running"
+        ? <button onClick={onStop}>Stop</button>
+        : (
+          <>
+            {failed && <button onClick={onRerunFailed} title="Run only the jobs that failed">Rerun failed</button>}
+            <button onClick={onRerun} title="Run it again here">Rerun</button>
+          </>
+        )}
     </div>
   );
 }

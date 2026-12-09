@@ -47,4 +47,6 @@ If `act` is missing, the terminal shows the install command for this computer an
 - Jobs for macOS or Windows runners are skipped.
 - On Windows `act` runs the same way, without the steps view or the pass or fail mark.
 
+Rerun, stop and more: [workflow-controls.md](workflow-controls.md).
+
 Background runs and a tests card are still [planned](plan/background-tests.md).
