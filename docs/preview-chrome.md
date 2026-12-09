@@ -27,7 +27,7 @@ Frames are drawn straight to the canvas through refs (no React state per frame) 
 
 - **Frame rate cap.** The next screencast frame is only sent after an ack, so Brisa delays the ack to hold `preview.maxFps` (default 30). Identical frames are skipped.
 - **Quality.** `preview.quality` (default 80) sets the JPEG quality while the page moves; a sharp PNG replaces it after 250 ms of rest.
-- **Pause while typing.** With `preview.pauseWhileTyping` (default on), the screencast stops when a key is pressed outside the screen and restarts 600 ms after the last key.
+- **Pause while typing.** With `preview.pauseWhileTyping` (default on), the screencast stops when a key is pressed outside the screen and restarts 700 ms after the last key (the shared signal in [typing.md](typing.md)).
 - **Hidden cards.** The screencast also stops when the card is not visible (another tab, minimized) or the window is hidden.
 
 Set in Settings > Preview. Changes apply right away.

@@ -2,6 +2,7 @@
 import { useEffect } from "react";
 import { onSettings, setting } from "../settings/store";
 import * as git from "./api";
+import { isTyping, whenQuiet } from "../typing";
 import { changed } from "./repo";
 
 export function useAutoFetch(root: string) {
@@ -11,6 +12,8 @@ export function useAutoFetch(root: string) {
     let busy = false;
     const run = () => {
       if (busy) return;
+      // Not in the middle of typing: the fetch waits for a pause.
+      if (isTyping()) return whenQuiet(`fetch:${root}`, run);
       busy = true;
       // Failures stay quiet: offline, no repository or no credentials. The Fetch button reports them.
       git.fetch(root, true).then(() => changed(root), () => {}).finally(() => (busy = false));

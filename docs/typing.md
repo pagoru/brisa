@@ -1,0 +1,39 @@
+# Typing comes first
+
+While you type, the editor, completion and type info are the only work that runs. Everything else waits.
+Setting: `editor.pauseWhileTyping` (Settings > Editor, default on).
+
+## The signal
+
+`app/client/typing.ts` watches key presses and text input. Typing is on from the first key until 700 ms after the last one. Jobs use:
+
+- `isTyping()` to check, `whenIdle()` to wait for a pause.
+- `whenQuiet(key, fn)` to run now, or once after the pause. Calls with the same key collapse into the last one.
+- `onTyping(listener)` for views that follow the signal (the preview stream).
+
+## What waits
+
+- Project-wide problem scan: no new file starts while typing, nor within 1.5 s of an editor check.
+- Type check, deprecated strikethrough, type colors: wait for a pause. Syntax errors show first, as they are cheap.
+- File watcher refresh (`brisa:fs`: tree, git status, toolchain, tasks, type service rescan): coalesced until the pause.
+- Auto fetch, settings sync push, preview auto-reload, preview storage save, terminal job polling.
+- Preview screencast: follows the same signal (and its own setting, `preview.pauseWhileTyping`).
+
+User actions (Find, save, format, running a task) are never delayed.
+
+## The type service
+
+One process per project handles one request at a time (`app/core/types/queue.ts`):
+
+1. Completion, completion docs, hover, go to definition, syntax errors first.
+2. Type check, colors, deprecated for the open file.
+3. Usages and rename.
+4. Scan, refresh, sources last, and only 300 ms after the last editing request.
+
+A newer completion or hover for the same file drops the older one (answer `cancelled`).
+A request already running cannot be stopped: TypeScript runs synchronously in that process.
+
+## Measuring
+
+- Settings > Editor > Typing performance shows p50 and p95 round trips of the last 200 requests per kind. Slow ones (over 150 ms) are logged with `console.debug`.
+- `scripts/bench-typing.ts` types into a large file while a scan is queued. See its header for before/after use.

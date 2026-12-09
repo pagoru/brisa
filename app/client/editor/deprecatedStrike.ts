@@ -1,6 +1,7 @@
 /** Draws a line through names the type service reports as deprecated, kept in place while it is asked again. */
 import { StateEffect, StateField } from "@codemirror/state";
 import { Decoration, EditorView, ViewPlugin, type DecorationSet, type ViewUpdate } from "@codemirror/view";
+import { whenIdle } from "../typing";
 
 type Range = { from: number; to: number };
 
@@ -45,7 +46,9 @@ export function strikeDeprecated(ask: (view: EditorView) => Promise<Range[]>, st
     let timer = 0;
     const request = (delay: number) => {
       clearTimeout(timer);
-      timer = window.setTimeout(() => {
+      // Painting waits for a pause in typing, so the type service stays free for completion.
+      timer = window.setTimeout(async () => {
+        await whenIdle();
         const asked = view.state.doc;
         ask(view).then((found) => {
           if (view.state.doc === asked) view.dispatch({ effects: paint.of(found) });

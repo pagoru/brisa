@@ -3,6 +3,7 @@
  * so a hard kill of Brisa and Chrome loses the last seconds, or more. We save what the pages hold
  * every moment and put it back when a page opens with nothing. See docs/preview-chrome.md.
  */
+import { isTyping } from "../typing";
 import { invoke } from "@tauri-apps/api/core";
 import type { Send } from "./cdp";
 import { READ, siteKey, type Snapshots } from "./script";
@@ -41,6 +42,7 @@ function save(key: string, value: string | null) {
 /** Saves the page's localStorage when it changes, until `stop`. `scope` is the project. */
 export function watchStorage(send: Send, scope: string): () => void {
   const timer = setInterval(async () => {
+    if (isTyping()) return;
     try {
       const { result } = await send("Runtime.evaluate", { expression: READ, returnByValue: true });
       if (typeof result?.value !== "string") return;
@@ -69,6 +71,7 @@ export async function restoreCookies(snapshots: Snapshots, browser: Browser) {
 /** Saves the browser's cookies when they change, until the browser closes. Returns the stopper. */
 export function watchCookies(browser: Browser): () => void {
   const timer = setInterval(async () => {
+    if (isTyping()) return;
     try {
       const { cookies } = await browser("Storage.getCookies");
       // Session cookies have no expiry: Chrome keeps them for this run, we keep them across runs.

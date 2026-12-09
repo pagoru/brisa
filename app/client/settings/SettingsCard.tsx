@@ -8,6 +8,7 @@ import { Control } from "./controls";
 import { EditorPreview, TerminalPreview } from "./Preview";
 import { ProjectPanel } from "./ProjectPanel";
 import { PreviewDataPanel } from "./PreviewDataPanel";
+import { TypingPanel } from "./TypingPanel";
 import { UpdatePanel } from "./UpdatePanel";
 import { categories, definition, keys, type Key } from "./schema";
 import { setLocal, settingsFile, update, useSettings, type State } from "./store";
@@ -127,6 +128,7 @@ export function SettingsCard({ params }: IDockviewPanelProps<{ page?: string; as
                   </div>
                 </Fragment>
               ))}
+              {!searching && id === "editor" && <TypingPanel />}
               {!searching && id === "preview" && <PreviewDataPanel />}
             </section>
           ))}

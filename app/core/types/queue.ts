@@ -1,0 +1,73 @@
+/**
+ * Order of work for the type service, which handles one request at a time.
+ * Answers someone is waiting on while typing go first, background checks go last, and a
+ * request that a newer one of the same kind replaces is dropped before it costs anything.
+ */
+
+/** Lower runs first. Methods not listed here run after the editing ones. */
+export const PRIORITY: Record<string, number> = {
+  complete: 0,
+  completionDetails: 0,
+  hover: 0,
+  definition: 0,
+  close: 0,
+  syntax: 0,
+  diagnostics: 1,
+  colors: 1,
+  deprecated: 1,
+  usages: 2,
+  rename: 2,
+  refresh: 3,
+  sources: 3,
+  problems: 3,
+};
+
+/** Only the newest of these per file matters: the editor has moved on from the older ones. */
+const REPLACED = new Set(["complete", "hover"]);
+
+/** How long background work waits after an editing request. */
+export const QUIET_MS = 300;
+
+type Item = { id: number; method: string; path: string };
+
+export const priorityOf = (method: string) => PRIORITY[method] ?? 2;
+
+export class RequestQueue<T extends Item> {
+  private items: T[] = [];
+  /** When the last editing request arrived. */
+  private lastEditing = 0;
+
+  /** Adds a request and returns the older ones it replaces. */
+  push(request: T, now = Date.now()): T[] {
+    if (priorityOf(request.method) === 0) this.lastEditing = now;
+    if (!REPLACED.has(request.method)) {
+      this.items.push(request);
+      return [];
+    }
+    const dropped = this.items.filter((r) => r.method === request.method && r.path === request.path);
+    this.items = this.items.filter((r) => !dropped.includes(r));
+    this.items.push(request);
+    return dropped;
+  }
+
+  get size() {
+    return this.items.length;
+  }
+
+  /**
+   * The next request to run, or the milliseconds to wait before background work may run.
+   * Within one priority the order of arrival is kept.
+   */
+  next(now = Date.now()): T | number | undefined {
+    let best = -1;
+    for (let i = 0; i < this.items.length; i++) {
+      if (best < 0 || priorityOf(this.items[i].method) < priorityOf(this.items[best].method)) best = i;
+    }
+    if (best < 0) return;
+    if (priorityOf(this.items[best].method) >= 3) {
+      const wait = this.lastEditing + QUIET_MS - now;
+      if (wait > 0) return wait;
+    }
+    return this.items.splice(best, 1)[0];
+  }
+}

@@ -1,4 +1,5 @@
 import { listen } from "@tauri-apps/api/event";
+import { whenQuiet } from "./typing";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { DockviewReact, type DockviewApi, type DockviewReadyEvent, type DockviewTheme, type IDockviewHeaderActionsProps, type IDockviewPanel } from "dockview-react";
 import { useContext, useEffect, useMemo, useRef, useState } from "react";
@@ -300,7 +301,8 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
       if (payload !== root) return;
       pending ??= window.setTimeout(() => {
         pending = undefined;
-        window.dispatchEvent(new CustomEvent("brisa:fs", { detail: root }));
+        // Refreshes of the tree, git status and the type service wait for a pause in typing.
+        whenQuiet(`fs:${root}`, () => window.dispatchEvent(new CustomEvent("brisa:fs", { detail: root })));
       }, 250);
     });
 

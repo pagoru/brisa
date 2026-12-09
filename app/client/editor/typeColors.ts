@@ -2,6 +2,7 @@
 import { StateEffect, StateField } from "@codemirror/state";
 import { Decoration, EditorView, ViewPlugin, type ViewUpdate, type DecorationSet } from "@codemirror/view";
 import type { Color } from "../../core/types/colors";
+import { whenIdle } from "../typing";
 
 export type TypeColor = Color;
 
@@ -53,7 +54,9 @@ export function typeColors(ask: (view: EditorView) => Promise<TypeColor[]>, stal
     let timer = 0;
     const request = (delay: number) => {
       clearTimeout(timer);
-      timer = window.setTimeout(() => {
+      // Painting waits for a pause in typing, so the type service stays free for completion.
+      timer = window.setTimeout(async () => {
+        await whenIdle();
         const asked = view.state.doc;
         ask(view).then((found) => {
           // After more typing the offsets are old; the next request is already on its way.

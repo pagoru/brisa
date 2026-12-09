@@ -1,4 +1,5 @@
 import { DEVTOOLS_CONNECTED } from "./DevtoolsCard";
+import { lastTarget, onTyping } from "../typing";
 import { invoke } from "@tauri-apps/api/core";
 import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { isMod } from "../keys";
@@ -235,7 +236,6 @@ export function ChromeScreen(props: Props) {
   syncLatest.current = syncCast;
   useEffect(() => {
     const it = cast.current;
-    let idle: number | undefined;
     const update = () => syncLatest.current();
     const seen = new IntersectionObserver(([entry]) => {
       it.visible = entry.isIntersecting && !document.hidden;
@@ -247,18 +247,14 @@ export function ChromeScreen(props: Props) {
       update();
     };
     // Typing in the editor, a terminal or anywhere else outside this screen pauses the stream.
-    const typing = (e: globalThis.KeyboardEvent) => {
-      if (!setting("preview.pauseWhileTyping") || box.current?.contains(e.target as Node)) return;
-      if (!it.typing) {
-        it.typing = true;
-        update();
-      }
-      clearTimeout(idle);
-      idle = window.setTimeout(() => {
-        it.typing = false;
-        update();
-      }, 600);
-    };
+    // The shared typing signal decides when it starts and stops, see typing.ts.
+    const typing = onTyping((on) => {
+      const outside = on && !box.current?.contains(lastTarget() as Node);
+      const next = outside && setting("preview.pauseWhileTyping");
+      if (it.typing === next) return;
+      it.typing = next;
+      update();
+    });
     // A changed quality or pause setting applies right away.
     const changed = onSettings(() => {
       it.on = false;
@@ -266,13 +262,11 @@ export function ChromeScreen(props: Props) {
       update();
     });
     document.addEventListener("visibilitychange", hidden);
-    window.addEventListener("keydown", typing, true);
     return () => {
       seen.disconnect();
       changed();
-      clearTimeout(idle);
+      typing();
       document.removeEventListener("visibilitychange", hidden);
-      window.removeEventListener("keydown", typing, true);
     };
   }, [page]);
 
