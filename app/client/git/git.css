@@ -147,7 +147,7 @@
 .git-commit-opts {
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 12px;
   padding: 6px 0 2px;
   white-space: nowrap;
@@ -155,7 +155,7 @@
 
 .git-commit-buttons {
   display: flex;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 8px;
   padding: 4px 0 8px;
 }
