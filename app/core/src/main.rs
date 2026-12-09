@@ -164,6 +164,7 @@ fn main() {
             chrome::chrome_clear,
             chrome::preview_store_get,
             chrome::preview_store_set,
+            chrome::preview_debug,
         ])
         .build(tauri::generate_context!())
         .expect("error while running Brisa")
@@ -172,6 +173,7 @@ fn main() {
                 // Terminals first: what runs in them may be writing to a temporary project.
                 terminal::close_all(&app.state());
                 temp::clear(app);
+                chrome::note_exit(app);
                 chrome::stop(&app.state::<chrome::Chrome>());
                 update::relaunch(app);
             }
