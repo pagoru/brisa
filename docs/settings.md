@@ -52,6 +52,7 @@ An unknown name or a wrong value is ignored and reported with its line, in the c
 | `editor.lineNumbers` | `true` |
 | `editor.highlightActiveLine` | `true` |
 | `editor.autoBackticks` | `true` |
+| `editor.strikeDeprecated` | `true` |
 | `editor.colorHighlight` | `true` |
 | `editor.colorPicker` | `true` |
 | `files.showIgnored` | [`true`](files.md#ignored-files) |

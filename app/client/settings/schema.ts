@@ -67,6 +67,8 @@ export const settings = {
   "editor.colorHighlight": toggle("Highlight colors", true, "Paint color values in code with their own color."),
   "editor.colorPicker": toggle("Color picker", true,
     "A square before each highlighted color. Click it to pick another."),
+  "editor.strikeDeprecated": toggle("Strike through deprecated", true,
+    "Draw a line through names tagged @deprecated in TypeScript and JavaScript, where declared and where used."),
   "editor.previewTabs": toggle("Preview on single click", true,
     "A single click in the Project card opens a preview tab that the next click replaces. Double-click, click inside or edit to keep it."),
   "editor.autoBackticks": toggle("Automatic backticks", true,
