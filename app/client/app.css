@@ -986,15 +986,27 @@ button.primary {
   position: relative;
 }
 
+/* Shared style for small floating badges. Fixed dark pill with near-white
+   text (about 15:1 contrast) so it stays legible on every theme. */
+:root {
+  --badge-bg: #2b2d30;
+  --badge-text: #f2f3f5;
+}
+
+.badge,
+.editor-position,
+.preview-software,
+.preview-link {
+  padding: 2px 8px;
+  border-radius: var(--radius);
+  background: var(--badge-bg);
+  color: var(--badge-text);
+  font-size: 11px;
+  pointer-events: none;
+}
+
 .editor-position {
   position: absolute;
   right: 14px;
   bottom: 6px;
-  padding: 2px 8px;
-  border-radius: var(--radius);
-  background: var(--raised);
-  color: var(--text-dim);
-  font-size: 11px;
-  pointer-events: none;
-  opacity: 0.85;
 }
