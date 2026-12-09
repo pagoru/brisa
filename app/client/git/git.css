@@ -246,26 +246,27 @@
 .git-commit .run {
   flex: none;
   box-sizing: border-box;
-  width: 18px;
-  height: 18px;
+  width: 15px;
+  height: 15px;
   padding: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border: 1.5px solid currentColor;
+  border: 1.3px solid currentColor;
   border-radius: 50%;
   background: transparent;
   cursor: pointer;
 }
 
 .git-commit .run svg {
-  width: 12px;
-  height: 12px;
+  width: 11px;
+  height: 11px;
 }
 
 .git-commit .run .spinner {
-  width: 9px;
-  height: 9px;
+  width: 8px;
+  height: 8px;
+  border-width: 1.5px;
 }
 
 .git-commit .run:hover {
