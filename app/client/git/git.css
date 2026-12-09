@@ -235,6 +235,59 @@
   text-overflow: ellipsis;
 }
 
+.git-commit .runs {
+  flex: none;
+  display: flex;
+  gap: 4px;
+  max-width: 120px;
+  overflow: hidden;
+}
+
+.git-commit .run {
+  flex: none;
+  box-sizing: border-box;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+
+.git-commit .run svg {
+  width: 12px;
+  height: 12px;
+}
+
+.git-commit .run .spinner {
+  width: 9px;
+  height: 9px;
+}
+
+.git-commit .run:hover {
+  background: color-mix(in srgb, currentColor 18%, transparent);
+}
+
+.git-commit .run.gray {
+  color: var(--icon-gray);
+}
+
+.git-commit .run.green {
+  color: var(--ansi-green);
+}
+
+.git-commit .run.red {
+  color: var(--ansi-red);
+}
+
+.git-commit .run.yellow {
+  color: var(--ansi-yellow);
+}
+
 .git-commit .author,
 .git-commit .date {
   color: var(--text-dim);
@@ -649,4 +702,8 @@
 .file-history .revision .hint {
   color: var(--text-dim);
   font-size: 11px;
+}
+
+.git-commit .runs:empty {
+  display: none;
 }

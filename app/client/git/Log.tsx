@@ -10,6 +10,8 @@ import { ContextMenu, NameDialog, type MenuAt, type MenuItem, type Question } fr
 import { RebaseDialog, type RebaseTarget } from "./RebaseDialog";
 import { ResetDialog } from "./ResetDialog";
 import { useGitData } from "./repo";
+import { byCommit, markOf, useRuns, wordsOf, type Run } from "./runs";
+import { invoke } from "@tauri-apps/api/core";
 
 const PAGE = 500;
 const COLORS = ["blue", "green", "orange", "purple", "yellow", "react"];
@@ -31,9 +33,11 @@ export function Log({ root, active, current }: { root: string; active: boolean; 
   const refs = useGitData(root, active, () => git.refs(root));
   // A branch that was deleted or renamed stops filtering.
   const shown = refs.data?.some((r) => r.full === from) ? from : null;
+  const runList = useRuns(root, active, limit);
   const log = useGitData(root, active, () => git.log(root, limit, shown), [limit, shown]);
 
   const commits = log.data ?? [];
+  const runs = useMemo(() => byCommit(runList), [runList]);
   const graph = useMemo(() => layoutGraph(log.data ?? []), [log.data]);
   const needle = query.toLowerCase();
   const matches = (c: git.Commit) =>
@@ -118,6 +122,7 @@ export function Log({ root, active, current }: { root: string; active: boolean; 
                   {c.refs.map((ref) => <RefLabel key={ref} name={ref} />)}
                   {c.subject}
                 </span>
+                <span className="runs">{runs.get(c.hash)?.map((run) => <RunMark key={run.url} run={run} />)}</span>
                 <span className="author">{c.author}</span>
                 <span className="date">{date(c.time)}</span>
               </div>
@@ -135,6 +140,35 @@ export function Log({ root, active, current }: { root: string; active: boolean; 
       {rebasing && <RebaseDialog root={root} target={rebasing} onClose={() => setRebasing(undefined)} />}
       {resetting && <ResetDialog root={root} hash={resetting} branch={current} onClose={() => setResetting("")} />}
     </div>
+  );
+}
+
+const line = { fill: "none", stroke: "currentColor", strokeWidth: 1.6, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
+
+/** One workflow run: the workflow icons' check, cross or spinner inside a circle of the same color. */
+function RunMark({ run }: { run: Run }) {
+  const mark = markOf(run);
+  const open = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    invoke("open_url", { url: run.url }).catch(() => {});
+  };
+  return (
+    <button
+      className={`run ${mark}`}
+      title={`${run.name}: ${wordsOf(run)}`}
+      aria-label={`${run.name}: ${wordsOf(run)}`}
+      onClick={open}
+      onDoubleClick={(e) => e.stopPropagation()}
+      onContextMenu={(e) => e.stopPropagation()}
+    >
+      {mark === "yellow"
+        ? <span className="spinner" />
+        : (
+          <svg viewBox="0 0 16 16" aria-hidden>
+            {mark === "red" ? <path {...line} d="M5 5l6 6M11 5l-6 6" /> : mark === "green" ? <path {...line} d="M4 8.5l2.8 2.7L12 5.5" /> : <circle cx="8" cy="8" r="2" fill="currentColor" />}
+          </svg>
+        )}
+    </button>
   );
 }
 

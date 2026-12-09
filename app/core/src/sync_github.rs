@@ -8,8 +8,17 @@ type Result<T> = std::result::Result<T, String>;
 
 /// Apps started from the Dock do not get the shell's PATH, so Homebrew's folders are tried too.
 pub fn gh(args: &[&str]) -> Result<String> {
+    gh_in(None, args)
+}
+
+/// Like `gh`, run inside `dir`, so that it finds the repository of that folder.
+pub fn gh_in(dir: Option<&str>, args: &[&str]) -> Result<String> {
     for program in ["gh", "/opt/homebrew/bin/gh", "/usr/local/bin/gh"] {
-        let output = crate::spawn::command(program)
+        let mut command = crate::spawn::command(program);
+        if let Some(dir) = dir {
+            command.current_dir(dir);
+        }
+        let output = command
             .args(args)
             .env("GH_PROMPT_DISABLED", "1")
             .stdin(Stdio::null())

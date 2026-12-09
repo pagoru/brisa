@@ -139,6 +139,7 @@ fn main() {
             git::diff::git_commit_details,
             git::diff::git_commit_diff,
             git::log::git_log,
+            git::runs::git_runs,
             git::log::git_file_log,
             git::history::git_checkout_commit,
             git::history::git_reset,
