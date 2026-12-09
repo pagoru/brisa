@@ -11,6 +11,8 @@ export type Page = { id: string; send: Send; close: () => void };
 type Browser = { send: (method: string, params?: object, session?: string) => Promise<Data>; events: Map<string, (method: string, params: Data) => void> };
 
 let browser: Promise<Browser> | undefined;
+/** Targets of the preview screens. */
+const ours = new Set<string>();
 
 function connect(url: string): Promise<Browser> {
   return new Promise((resolve, reject) => {
@@ -20,7 +22,7 @@ function connect(url: string): Promise<Browser> {
     let last = 0;
     socket.onmessage = ({ data }) => {
       const message = JSON.parse(data);
-      if (message.id === undefined) return events.get(message.sessionId)?.(message.method, message.params);
+      if (message.id === undefined) return events.get(message.sessionId ?? "")?.(message.method, message.params);
       const [done, failed] = waiting.get(message.id) ?? [];
       waiting.delete(message.id);
       if (message.error) failed?.(new Error(message.error.message));
@@ -57,7 +59,15 @@ function chrome(): Promise<Browser> {
       const { targetInfos } = await it.send("Target.getTargets").catch(() => ({ targetInfos: [] }));
       for (const { targetId, type } of targetInfos) if (type === "page") void it.send("Target.closeTarget", { targetId }).catch(() => {});
       const stop = watchCookies(it.send);
-      it.events.set("", (method) => method === "closed" && stop());
+      // A page opened by another (window.open, target=_blank) goes to the system browser instead.
+      await it.send("Target.setDiscoverTargets", { discover: true }).catch(() => {});
+      it.events.set("", (method, params) => {
+        if (method === "closed") return stop();
+        const info = params?.targetInfo;
+        if (method === "Target.targetCreated" && info?.type === "page" && info.openerId && ours.has(info.openerId)) {
+          void it.send("Target.closeTarget", { targetId: info.targetId }).catch(() => {});
+        }
+      });
       return it;
     });
   }).catch((error) => {
@@ -94,6 +104,7 @@ export async function openPage(onEvent: (method: string, params: Data) => void, 
   // A window each: Chrome does not draw tabs that are behind others.
   const { targetId } = await it.send("Target.createTarget", { url: "about:blank", newWindow: true });
   const { sessionId } = await it.send("Target.attachToTarget", { targetId, flatten: true });
+  ours.add(targetId);
   it.events.set(sessionId, onEvent);
   const send: Send = (method, params) => it.send(method, params, sessionId);
   await send("Page.addScriptToEvaluateOnNewDocument", { source: restoreScript(await loadSnapshots(), scope) }).catch(() => {});
@@ -103,6 +114,7 @@ export async function openPage(onEvent: (method: string, params: Data) => void, 
     send,
     close: () => {
       stopWatching();
+      ours.delete(targetId);
       it.events.delete(sessionId);
       void it.send("Target.closeTarget", { targetId }).catch(() => {});
     },

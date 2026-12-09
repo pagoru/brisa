@@ -6,6 +6,7 @@ mod files;
 mod format;
 mod git;
 mod http;
+mod open;
 mod search;
 mod settings;
 mod spawn;
@@ -159,6 +160,7 @@ fn main() {
             temp::temp_create,
             temp::temp_discard,
             temp::temp_save,
+            open::open_url,
             chrome::chrome_start,
             chrome::chrome_devtools,
             chrome::chrome_clear,
