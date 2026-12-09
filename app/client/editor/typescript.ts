@@ -11,6 +11,7 @@ import { buffers, unsaved } from "./buffers";
 import { completion, type Option } from "./completion";
 import { renderInfo, type Info } from "./hover";
 import { strikeDeprecated } from "./deprecatedStrike";
+import { startTask } from "../background";
 import { clearProblems, keepOnly, setFile, type Problem } from "../problems/store";
 import { typeColors, type TypeColor } from "./typeColors";
 import { K, isMod } from "../keys";
@@ -60,19 +61,22 @@ function scanLater(root: string, delay: number) {
   scans.get(root)?.stop();
   let stopped = false;
   const run = async () => {
+    const task = startTask("Checking problems", { key: `scan:${root}`, cancel: () => (stopped = true) });
     try {
       const all = await call<string[]>(root, "sources");
       // Open files first, as they are the ones in sight.
       const open = new Set(Object.keys(unsaved(root)));
       const order = [...all.filter((f) => open.has(f)), ...all.filter((f) => !open.has(f))];
+      let checked = 0;
       for (const file of order) {
         // Never in the way of typing: not while keys are pressed, and not right after an editor check.
         while (!stopped && (isTyping() || Date.now() - (typed.get(root) ?? 0) < 1500)) await pause(isTyping() ? 200 : 500);
-        if (stopped) return;
+        if (stopped) return task.done();
+        task.update({ done: checked++, total: order.length, detail: file.slice(root.length + 1) });
         if (open.has(file) && buffers.has(file)) continue;
         try {
           const { diagnostics } = await call<{ diagnostics: Problem[] }>(root, "problems", { path: file });
-          if (stopped) return;
+          if (stopped) return task.done();
           setFile(root, file, diagnostics);
         } catch {
           // A file that cannot be checked has no problems to show.
@@ -80,8 +84,10 @@ function scanLater(root: string, delay: number) {
         await pause(30);
       }
       if (!stopped) keepOnly(root, new Set(all));
+      task.done();
     } catch {
       // The service stopped meanwhile.
+      task.done();
     }
   };
   const timer = window.setTimeout(run, delay);

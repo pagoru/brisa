@@ -10,6 +10,7 @@ import { NewProject } from "./NewProject";
 import { CLONE_PROJECT, OPEN_PROJECT } from "./sync/SharedProjects";
 import { track } from "./sync/shared";
 import { useSync } from "./sync/store";
+import { BackgroundTasks } from "./BackgroundTasks";
 import { Welcome } from "./Welcome";
 import { Workspace } from "./Workspace";
 
@@ -144,6 +145,7 @@ export function App({ folder }: { folder: string | null }) {
         <Welcome onShow={show} onOpen={openProject} onNewTemp={newTemp} onNewProject={newProject} />
         {dialog}
         {restarting}
+        <BackgroundTasks />
       </>
     );
   }
@@ -171,6 +173,7 @@ export function App({ folder }: { folder: string | null }) {
         ))}
       {dialog}
       {restarting}
+      <BackgroundTasks />
     </div>
   );
 }

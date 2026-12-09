@@ -13,6 +13,7 @@ Start here. Every doc in the project lives under `/docs` and is linked from an i
 | [editor.md](editor.md) | Color highlighting, completion and hover popups |
 | [deprecated.md](deprecated.md) | Strikethrough on `@deprecated` names |
 | [typing.md](typing.md) | Pause background work while typing, request priorities |
+| [background-tasks.md](background-tasks.md) | Toasts and list for what runs in the background |
 | [problems.md](problems.md) | Errors and warnings: red files, counts, Problems card |
 | [editor-indent.md](editor-indent.md) | Indent guides, paste reindent, move statement |
 | [env-files.md](env-files.md) | Hidden values in .env files |
