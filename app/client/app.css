@@ -704,6 +704,14 @@ button.primary {
   height: 14px;
 }
 
+/* A divider the user added: a thin line across the rail. */
+.rail-divider {
+  flex: none;
+  width: 24px;
+  height: 9px;
+  background: linear-gradient(var(--border, var(--hover)), var(--border, var(--hover))) center / 100% 1px no-repeat;
+}
+
 .rail button {
   position: relative;
   display: flex;
@@ -771,6 +779,21 @@ button.primary {
 .dockview-theme-islands .dv-groupview {
   border-radius: var(--radius);
   overflow: hidden;
+}
+
+/* The selected card gets a border all around it. It is drawn over the content, which dockview renders in its own layer. */
+.dockview-theme-islands .dv-groupview {
+  position: relative;
+}
+
+.dockview-theme-islands .dv-groupview.dv-active-group::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 50;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  pointer-events: none;
 }
 
 /* A minimized card shows only its tab bar, even when nothing can take the space below it. */

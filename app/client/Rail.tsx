@@ -1,33 +1,13 @@
 /** The rail at the right: one button for each card that can be opened from it. */
 import type { DockviewApi } from "dockview-react";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState } from "react";
 import { ContextMenu, type MenuAt } from "./git/popups";
-import { addSpace, moveEntry, railOrder, railText, removeEntry, SPACE } from "./railOrder";
+import { addDivider, addSpace, DIVIDER, moveEntry, railOrder, railText, removeEntry, SPACE } from "./railOrder";
 import { setShared, useSettings } from "./settings/store";
-import { icons } from "./icons";
 import { K } from "./keys";
-import { byComponent, newTerminal, showFiles, showGit, showHttp, showPreview, showProblems, showStats, showTasks } from "./project";
+import { byComponent } from "./project";
 
-type Entry = { component: string; label: string; hint?: string; icon: ReactNode; open: (api: DockviewApi) => void };
-
-/** A terminal button shows a terminal that is open before it starts another. */
-const terminal = (api: DockviewApi) => {
-  const open = byComponent(api, "terminal")[0];
-  if (open) open.api.setActive();
-  else newTerminal(api);
-};
-
-const entries: Entry[] = [
-  { component: "files", label: "Project", hint: "⌘1", icon: icons.folder, open: showFiles },
-  { component: "tasks", label: "Tasks", hint: "⌘2", icon: icons.tasks, open: showTasks },
-  { component: "git", label: "Git", hint: "⌘9", icon: icons.branch, open: (api) => showGit(api) },
-  { component: "terminal", label: "Terminal", hint: "⌥F12", icon: icons.terminal, open: terminal },
-  { component: "preview", label: "Web Preview", icon: icons.monitor, open: (api) => showPreview(api) },
-  { component: "problems", label: "Problems", icon: icons.warning, open: showProblems },
-  { component: "stats", label: "Statistics", icon: icons.chart, open: showStats },
-  { component: "http", label: "HTTP Responses", icon: icons.http, open: (api) => showHttp(api) },
-];
-const names = entries.map((e) => e.component);
+import { railEntries as entries, railNames as names } from "./railEntries";
 
 export function Rail({ dock }: { dock?: DockviewApi }) {
   const [, update] = useState(0);
@@ -61,7 +41,10 @@ export function Rail({ dock }: { dock?: DockviewApi }) {
       items: [
         { label: "Add Space Above", run: () => save(addSpace(order, at)) },
         { label: "Add Space Below", run: () => save(addSpace(order, at + 1)) },
-        ...(order[at] === SPACE ? ["separator" as const, { label: "Remove Space", run: () => save(removeEntry(order, at)) }] : []),
+        "separator" as const,
+        { label: "Add Divider Above", run: () => save(addDivider(order, at)) },
+        { label: "Add Divider Below", run: () => save(addDivider(order, at + 1)) },
+        ...(order[at] === SPACE || order[at] === DIVIDER ? ["separator" as const, { label: order[at] === SPACE ? "Remove Space" : "Remove Divider", run: () => save(removeEntry(order, at)) }] : []),
         "separator" as const,
         { label: "Reset Order", run: () => save(names) },
       ],
@@ -88,6 +71,7 @@ export function Rail({ dock }: { dock?: DockviewApi }) {
           onContextMenu: (e: React.MouseEvent) => menuAt(e, at),
         };
         const line = over === at && dragging !== undefined ? " before" : over === at + 1 && at === order.length - 1 && dragging !== undefined ? " after" : "";
+        if (name === DIVIDER) return <div key={at} className={"rail-divider" + line} {...marks} />;
         if (name === SPACE) return <div key={at} className={"rail-space" + line} {...marks} />;
         const entry = entries.find((e) => e.component === name)!;
         const shown = !!dock && byComponent(dock, entry.component).some((p) => p.api.isActive);

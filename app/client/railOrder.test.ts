@@ -1,5 +1,5 @@
 import { assertEquals } from "jsr:@std/assert";
-import { addSpace, moveEntry, railOrder, railText, removeEntry } from "./railOrder.ts";
+import { addDivider, addSpace, moveEntry, railOrder, railText, removeEntry } from "./railOrder.ts";
 
 const all = ["a", "b", "c"];
 
@@ -17,4 +17,9 @@ Deno.test("moves an entry before another", () => {
 Deno.test("adds and removes a space", () => {
   assertEquals(railText(addSpace(["a", "b"], 1)), "a | b");
   assertEquals(removeEntry(["a", "|", "b"], 1), ["a", "b"]);
+});
+
+Deno.test("keeps and adds dividers", () => {
+  assertEquals(railOrder("a - b | c", all), ["a", "-", "b", "|", "c"]);
+  assertEquals(railText(addDivider(["a", "b"], 1)), "a - b");
 });

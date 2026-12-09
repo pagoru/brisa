@@ -1,11 +1,12 @@
-/** The order of the rail's buttons: card names, and "|" for a space. Kept in the `rail.order` setting. */
+/** The order of the rail's buttons: card names, "|" for a space and "-" for a divider. Kept in the `rail.order` setting. */
 export const SPACE = "|";
+export const DIVIDER = "-";
 
 /** Unknown names and repeats go, cards the setting lacks (such as new ones) come at the end. */
 export function railOrder(text: string, all: string[]): string[] {
   const seen = new Set<string>();
   const order = text.split(/\s+/).filter((name) => {
-    if (name === SPACE) return true;
+    if (name === SPACE || name === DIVIDER) return true;
     if (!all.includes(name) || seen.has(name)) return false;
     seen.add(name);
     return true;
@@ -24,4 +25,5 @@ export function moveEntry(order: string[], from: number, to: number): string[] {
 }
 
 export const addSpace = (order: string[], at: number) => [...order.slice(0, at), SPACE, ...order.slice(at)];
+export const addDivider = (order: string[], at: number) => [...order.slice(0, at), DIVIDER, ...order.slice(at)];
 export const removeEntry = (order: string[], at: number) => order.filter((_, i) => i !== at);
