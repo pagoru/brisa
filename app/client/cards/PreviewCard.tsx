@@ -2,7 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import type { IDockviewPanelProps } from "dockview-react";
 import { useEffect, useRef, useState } from "react";
 import { addScreen, dimensions, fit, isThemeSplit, MOST, replaceScreen, screensFrom, shared, themeSplit, type Screen } from "../preview/screens";
-import { onServers, servers, toUrl } from "../preview/servers";
+import { followRestarts, moveTo, onServers, servers, toUrl } from "../preview/servers";
 import { showDevtools, toggleDevtools, useProject } from "../project";
 import "../preview/preview.css";
 import { ChromeScreen, type Handle } from "./ChromeScreen";
@@ -50,6 +50,9 @@ export function PreviewCard({ api, containerApi: dock, params }: IDockviewPanelP
     api.updateParameters(all);
     persist();
   };
+  // The latest `change`, for listeners made once.
+  const latest = useRef(change);
+  latest.current = change;
   const go = (address: string) => {
     const url = toUrl(address);
     if (!url) return;
@@ -72,6 +75,22 @@ export function PreviewCard({ api, containerApi: dock, params }: IDockviewPanelP
   }, [api]);
 
   useEffect(() => setProblem(""), [load]);
+  // A page from a terminal's process follows that process when it is started again.
+  const now = useRef(state.url);
+  now.current = state.url;
+  useEffect(
+    () =>
+      followRestarts(root, () => now.current, {
+        reload: () => setLoad((n) => n + 1),
+        move: (url) => {
+          const next = moveTo(now.current!, url);
+          setTyped(next);
+          latest.current({ url: next });
+          setLoad((n) => n + 1);
+        },
+      }),
+    [root],
+  );
   useEffect(() => onServers(() => setFound(servers(root))), [root]);
   // An empty card opens the first server it hears of.
   useEffect(() => {

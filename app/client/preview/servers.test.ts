@@ -1,4 +1,4 @@
-import { findServers, linksIn, toUrl, watchOutput, servers } from "./servers.ts";
+import { findServers, followRestarts, linksIn, moveTo, SETTLE, toUrl, watchOutput, servers } from "./servers.ts";
 
 const same = (actual: unknown, expected: unknown) => {
   if (JSON.stringify(actual) !== JSON.stringify(expected)) {
@@ -31,4 +31,32 @@ Deno.test("reads the address bar", () => {
 
 Deno.test("places links in a line", () => {
   same(linksIn("see http://0.0.0.0:80/a."), [{ start: 4, text: "http://0.0.0.0:80/a", url: "http://localhost:80/a" }]);
+});
+
+Deno.test("follows a restarted process", async () => {
+  Object.assign(globalThis, { window: globalThis });
+  const bytes = (text: string) => new TextEncoder().encode(text);
+  const calls: string[] = [];
+  let page = "http://localhost:4000/a";
+  const read = watchOutput("/r", "t1");
+  read(bytes("http://localhost:4000/\n"));
+  const stop = followRestarts("/r", () => page, {
+    reload: () => calls.push("reload"),
+    move: (url) => {
+      calls.push(`move ${url}`);
+      page = moveTo(page, url);
+    },
+  });
+  read(bytes("http://localhost:4000/\n"));
+  same(calls, ["reload"]);
+  // Another port, and the old one is not printed again: the process moved.
+  read(bytes("http://localhost:4001/\n"));
+  await new Promise((r) => setTimeout(r, SETTLE + 100));
+  same(calls, ["reload", "move http://localhost:4001/"]);
+  same(page, "http://localhost:4001/a");
+  // A start that prints two ports, one of them the page's: no move.
+  read(bytes("http://localhost:4002/\nhttp://localhost:4001/\n"));
+  await new Promise((r) => setTimeout(r, SETTLE + 100));
+  same(calls.length, 3);
+  stop();
 });
