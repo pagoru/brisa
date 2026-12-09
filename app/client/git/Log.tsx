@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { isMod } from "../keys";
 import * as git from "./api";
 import { Branches } from "./Branches";
 import { branchMenu, newBranch } from "./branchActions";
@@ -51,7 +52,7 @@ export function Log({ root, active, current }: { root: string; active: boolean; 
       const list = query ? commits.filter(matches) : commits;
       const [from, to] = [selected, hash].map((h) => list.findIndex((c) => c.hash === h)).sort((a, b) => a - b);
       setPicked(new Set(list.slice(from, to + 1).map((c) => c.hash)));
-    } else if (e.metaKey) {
+    } else if (isMod(e)) {
       const next = new Set(picked);
       if (!next.delete(hash)) next.add(hash);
       setPicked(next);

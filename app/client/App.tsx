@@ -1,4 +1,5 @@
 import { listen } from "@tauri-apps/api/event";
+import { MAC, isMod } from "./keys";
 import { message, open } from "@tauri-apps/plugin-dialog";
 import { useCallback, useEffect, useState } from "react";
 import { tempCreate, tempDiscard } from "./backend";
@@ -10,7 +11,7 @@ import { Workspace } from "./Workspace";
 
 const OPEN = "brisa.projects";
 const LAST = "brisa.lastProject";
-const mac = navigator.userAgent.includes("Mac");
+const mac = MAC;
 
 type Projects = { open: string[]; shown: string };
 
@@ -93,10 +94,10 @@ export function App({ folder }: { folder: string | null }) {
     const onKey = (e: KeyboardEvent) => {
       const step = e.code === "BracketRight" ? 1 : e.code === "BracketLeft" ? -1 : 0;
       const { length } = projects.open;
-      if (e.metaKey && !e.shiftKey && e.code === "KeyO") openProject();
+      if (isMod(e) && !e.shiftKey && e.code === "KeyO") openProject();
       // On macOS the File menu item owns the shortcut.
-      else if (!mac && e.metaKey && e.shiftKey && e.code === "KeyN") newTemp();
-      else if (e.metaKey && e.altKey && step && length) {
+      else if (!mac && isMod(e) && e.shiftKey && e.code === "KeyN") newTemp();
+      else if (isMod(e) && e.altKey && step && length) {
         show(projects.open[(projects.open.indexOf(projects.shown) + step + length) % length]);
       } else return;
       e.preventDefault();
