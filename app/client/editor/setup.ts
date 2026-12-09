@@ -13,6 +13,8 @@ import { followLinks } from "./follow";
 import { languageFor } from "./language";
 import { jsColors } from "./jsColors";
 import { webstormKeymap } from "./keymap";
+import { indentGuides } from "./guides";
+import { reindentPaste } from "./paste";
 import { commentKeymap } from "./comments";
 import { localLinks } from "./links";
 import { isTypeScript, typeScript, type Location, type SymbolPopup } from "./typescript";
@@ -75,6 +77,7 @@ export function createEditor(parent: HTMLElement, options: Options) {
       indentUnit.of(own ?? (setting("editor.insertSpaces") ? " ".repeat(size) : "\t")),
       EditorState.tabSize.of(size),
       setting("editor.wordWrap") ? EditorView.lineWrapping : [],
+      setting("editor.indentGuides") ? indentGuides : [],
       setting("editor.colorHighlight") ? colorHighlight(options.path, setting("editor.colorPicker")) : [],
       EditorView.darkTheme.of(setting("appearance.theme") !== "light"),
     ];
@@ -92,6 +95,7 @@ export function createEditor(parent: HTMLElement, options: Options) {
         blockComments(options.path),
         basicSetup,
         findInFile,
+        reindentPaste(() => setting("editor.reindentPaste")),
         darcula(options.path),
         isTypeScript(options.path) ? jsColors : [],
         /\.ya?ml$/i.test(options.path) ? yamlColors : [],

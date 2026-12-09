@@ -30,6 +30,9 @@ Listed with macOS names. Brisa shows and handles the ones of the running system:
 | Cmd+Shift+M | Minimize or restore card (tab bar only) |
 | Cmd+D / Cmd+Backspace | Duplicate / delete line |
 | Option+Shift+Up/Down | Move line |
+| Cmd+Shift+Up/Down | [Move statement](editor-indent.md) |
+| Cmd+Shift+V | Paste without reindenting |
+| Tab / Shift+Tab | Indent / outdent selection |
 | Ctrl+G | Select next occurrence |
 | Cmd+L | Go to line |
 | Cmd+B or Cmd+click | [Go to definition, or usages from it](symbols.md) |
