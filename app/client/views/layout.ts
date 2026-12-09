@@ -10,7 +10,7 @@ export type Grid = { root: Node; width: number; height: number; orientation: str
 export type Panel = { id: string; contentComponent?: string; title?: string; params?: Record<string, unknown> };
 export type Layout = { grid: Grid; panels: Record<string, Panel>; activeGroup?: string };
 
-const TITLES: Record<string, string> = { files: "Project", tasks: "Tasks", git: "Git", settings: "Settings", preview: "Preview", stats: "Statistics" };
+const TITLES: Record<string, string> = { files: "Project", tasks: "Tasks", changes: "Changes", log: "Log", settings: "Settings", preview: "Preview", stats: "Statistics" };
 
 // A file's history is opened and closed like a file, so a view treats it as one.
 const kindOf = (panel: Panel) =>
@@ -58,6 +58,32 @@ function tidy(grid: Grid): Grid {
   return { ...grid, root: root ?? { type: "branch", data: [] } };
 }
 
+/**
+ * Older layouts have one Git card. It becomes the Changes card, or the Log card when it showed the
+ * log, so a saved layout still loads.
+ */
+export function splitGit(layout: Layout): Layout {
+  if (!Object.values(layout.panels).some((p) => p.contentComponent === "git")) return layout;
+  const to = new Map<string, string>();
+  const panels: Record<string, Panel> = {};
+  for (const [id, panel] of Object.entries(layout.panels)) {
+    if (panel.contentComponent !== "git") {
+      panels[id] = panel;
+      continue;
+    }
+    const kind = panel.params?.view === "log" ? "log" : "changes";
+    const { view: _view, ...params } = panel.params ?? {};
+    to.set(id, kind);
+    panels[kind] ??= { ...panel, id: kind, contentComponent: kind, title: kind === "log" ? "Log" : "Changes", params };
+  }
+  const root = map(layout.grid.root, (leaf) => {
+    const views = [...new Set(leaf.data.views.map((id) => to.get(id) ?? id))];
+    const active = leaf.data.activeView && (to.get(leaf.data.activeView) ?? leaf.data.activeView);
+    return { ...leaf, data: { ...leaf.data, views, activeView: active && views.includes(active) ? active : views[0] } };
+  });
+  return { ...layout, grid: { ...layout.grid, root }, panels };
+}
+
 /** The current layout as a view: every group lists kinds of cards. */
 export function toGrid({ grid, panels }: Layout): Grid {
   const root = map(grid.root, (leaf) => {
@@ -70,7 +96,10 @@ export function toGrid({ grid, panels }: Layout): Grid {
 }
 
 /** The layout that shows the cards of `current` the way `grid` places them. */
-export function applyGrid(grid: Grid, current: Layout, newTerminal: () => Panel): Layout {
+export function applyGrid(saved: Grid, current: Layout, newTerminal: () => Panel): Layout {
+  // A view saved with the old Git card shows Changes there.
+  const named = (k?: string) => (k === "git" ? "changes" : k);
+  const grid = { ...saved, root: map(saved.root, (leaf) => ({ ...leaf, data: { ...leaf.data, views: [...new Set(leaf.data.views.map((k) => named(k)!))], activeView: named(leaf.data.activeView) } })) };
   const slots = leaves(grid.root);
   const ordered = leaves(current.grid.root).flatMap((leaf) => leaf.data.views);
   const open = (kind: string) =>

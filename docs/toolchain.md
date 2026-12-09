@@ -19,7 +19,7 @@ Every entry is optional and must be an exact version. Comments and trailing comm
 
 - Terminals and tasks: `deno`, `node`, `npm`, `npx`, `tsc` and `prettier` are the pinned ones. zsh, bash, fish and PowerShell put them first again after your startup files, so nvm or Homebrew do not win.
 - The TypeScript service: runs on the pinned Deno and TypeScript (6 or older).
-- Git hooks run by the Git card.
+- Git hooks run by the Changes and Log cards.
 
 A tool that is not pinned stays the global one. A project without the file is untouched.
 

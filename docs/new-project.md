@@ -4,7 +4,7 @@
 
 ## From folder
 
-Choose a folder on this computer and press **Open**. If it is not a git repository, **Initialize git** runs `git init` first. Add origin from GitHub afterwards in the [Git card](git-origin.md).
+Choose a folder on this computer and press **Open**. If it is not a git repository, **Initialize git** runs `git init` first. Add origin from GitHub afterwards in the [Changes and Log cards](git-origin.md).
 
 (Open Folder, ⌘O, still opens a folder with no questions asked.)
 

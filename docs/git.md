@@ -1,6 +1,6 @@
-# Git card
+# Changes and Log cards
 
-Open it with ⌘9, ⌘K (to commit), the rail at the right or the branch menu in the title bar. It has two pages. Everything runs the `git` command line ([why](plan/git.md)), so hooks, credentials and config work as in a terminal.
+Git is two cards, each opened, moved and closed on its own. **Changes**: ⌘9, ⌘K (to commit), the rail or the title bar branch menu. **Log** (with the branches): ⇧⌘9, the rail or the branch menu. Both show the branch, fetch/pull/push and the origin prompt on top. An older layout with the single Git card opens as Changes (as Log if it showed the log), and a saved view or rail order that lists Git gets Changes. Everything runs the `git` command line ([why](plan/git.md)), so hooks, credentials and config work as in a terminal.
 
 ## Changes
 

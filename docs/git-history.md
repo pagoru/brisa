@@ -1,6 +1,6 @@
 # Git: history, remotes and conflicts
 
-Part of the [Git card](git.md).
+Part of the [Changes and Log cards](git.md).
 
 ## Remotes
 
