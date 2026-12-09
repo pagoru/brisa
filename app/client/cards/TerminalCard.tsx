@@ -10,7 +10,7 @@ import { takeCommand, useProject } from "../project";
 import { fontStack } from "../settings/apply";
 import { onSettings, setting } from "../settings/store";
 import { apply, finish, newRun, type Run, runStream } from "../workflowRun";
-import { plans, setWorkflowStatus } from "../workflows";
+import { failedJobs, onlyJobs, plans, registerControls, rerunWorkflow, setWorkflowStatus, stopWorkflow } from "../workflows";
 import { RunBar, RunSteps } from "./RunView";
 import { terminalMenu } from "./terminalMenu";
 
@@ -49,7 +49,6 @@ export function TerminalCard({ api, params }: IDockviewPanelProps<{ cwd?: string
   const host = useRef<HTMLDivElement>(null);
   const [run, setRun] = useState<Run>();
   const [steps, setSteps] = useState(true);
-  const stop = useRef(() => {});
   const [menu, setMenu] = useState<MenuAt>();
   const focus = useRef(() => {});
 
@@ -101,7 +100,8 @@ export function TerminalCard({ api, params }: IDockviewPanelProps<{ cwd?: string
       }, 100));
     const show = runStream({
       start() {
-        current = newRun(plans.get(api.id) ?? [], Date.now());
+        const only = onlyJobs(api.id);
+        current = newRun((plans.get(api.id) ?? []).filter((p) => !only || only.includes(p.id)), Date.now());
         shown = false;
         setRun(undefined);
         setWorkflowStatus(root, api.id, "running");
@@ -120,7 +120,12 @@ export function TerminalCard({ api, params }: IDockviewPanelProps<{ cwd?: string
         publish();
       },
     });
-    stop.current = () => void writePty(id, "\x03");
+    // Ctrl+C reaches whatever runs in the shell, and the shell stays for another run.
+    const unregister = registerControls(root, api.id, {
+      send: (text) => void writePty(id, `${text}\r`),
+      interrupt: () => void writePty(id, "\x03"),
+      failedJobs: () => [...new Set(current?.jobs.filter((j) => j.state === "failure").map((j) => j.id))],
+    });
 
     // A task is typed into the shell, so Ctrl+C stops it and the shell stays for another run.
     const command = takeCommand(api.id);
@@ -166,6 +171,7 @@ export function TerminalCard({ api, params }: IDockviewPanelProps<{ cwd?: string
       element.removeEventListener("contextmenu", openMenu, true);
       setMenu(undefined);
       unwatch();
+      unregister();
       setWorkflowStatus(root, api.id);
       clearTimeout(redraw);
       unfollow();
@@ -179,7 +185,15 @@ export function TerminalCard({ api, params }: IDockviewPanelProps<{ cwd?: string
   // The terminal stays underneath the steps, so it keeps its size and its output.
   return (
     <div className="fill run-card">
-      {run && <RunBar run={run} steps={steps} onSteps={setSteps} onStop={() => stop.current()} />}
+      {run && <RunBar
+          run={run}
+          steps={steps}
+          onSteps={setSteps}
+          onStop={() => void stopWorkflow(root, api.id)}
+          onRerun={() => void rerunWorkflow(root, api.id)}
+          onRerunFailed={() => void rerunWorkflow(root, api.id, failedJobs(root, api.id))}
+          failed={run.jobs.some((j) => j.state === "failure")}
+        />}
       <div className="run-body">
         <div ref={host} className="fill terminal" />
         {run && steps && <RunSteps key={run.started} run={run} />}

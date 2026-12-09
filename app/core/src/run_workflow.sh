@@ -54,4 +54,7 @@ fi
 
 # Ctrl+C stops act, and the script stays to report it. Brisa turns the JSON lines back into text.
 trap : INT
-if act -W "$1" --json; then mark pass; else mark fail; fi
+# Any more arguments are `-j job` pairs, to run only those jobs.
+file=$1
+shift
+if act -W "$file" "$@" --json; then mark pass; else mark fail; fi

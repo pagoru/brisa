@@ -51,7 +51,8 @@ export type Match = {
 export type Matches = { matches: Match[]; files: number; more: boolean };
 export const findInFiles = (root: string, query: string, options: Options) =>
   invoke<Matches>("find_in_files", { root, query, options });
-export const workflowCommand = (path: string) => invoke<string>("workflow_command", { path });
+/** `jobs` limits the run to those jobs. */
+export const workflowCommand = (path: string, jobs?: string[]) => invoke<string>("workflow_command", { path, jobs });
 export const trashPath = (root: string, path: string) => invoke<void>("trash_path", { root, path });
 /** Returns the new path. What git tracks is renamed in git too. */
 export const renamePath = (root: string, path: string, name: string) =>

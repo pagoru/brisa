@@ -128,6 +128,11 @@ export const themeIcons = {
 /** The switch that pins the shown view. */
 export const pinIcon = glyph("M5.5 2.5h5M6.5 2.5v4L4.5 9.5h7l-2-3v-4M8 9.5v4");
 
+/** Run actions: again, stop, and a menu for the rest. */
+export const rerunIcon = glyph("M13 8a5 5 0 1 1-1.5-3.5M13 2.5v3h-3");
+export const stopIcon = glyph("M4.5 4.5h7v7h-7z");
+export const moreIcon = glyph("M3.5 8h.01M8 8h.01M12.5 8h.01");
+
 /** What a saved view can show in the title bar; `add` is the button that saves one. */
 export const viewIcons: Record<string, ReactNode> = {
   layout: glyph("M2.5 3h11v10h-11zM6.5 3v10M6.5 9h7"),

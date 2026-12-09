@@ -11,7 +11,7 @@ import { marks, useProblems } from "../problems/store";
 import { setting, useSettings } from "../settings/store";
 import { flushEditors } from "../temp";
 import { WorkflowMark } from "../WorkflowMark";
-import { isWorkflow, latestRun, runWorkflow, useWorkflowRuns } from "../workflows";
+import { canRerun, canStop, isWorkflow, latestRun, projectRuns, rerunWorkflow, runWorkflow, stopWorkflow, useWorkflowRuns } from "../workflows";
 import { K } from "../keys";
 import { StatusBar } from "../StatusBar";
 
@@ -126,10 +126,17 @@ export function FilesCard({ api, containerApi }: IDockviewPanelProps) {
     const history = { label: "Show History", run: () => showHistory(containerApi, entry.path) };
     const trash = { label: "Move to Trash…", run: () => void remove(entry) };
     const change = [{ label: K("Rename…  ⇧F6"), run: () => setRenaming(entry.path) }, trash];
+    const latest = latestRun(projectRuns(root), entry.name);
     const run = { label: "Run Workflow", run: () => void runWorkflow(containerApi, root, entry.path) };
+    const again = {
+      label: "Rerun Workflow",
+      disabled: !latest || !canRerun(root, latest),
+      run: () => latest && void rerunWorkflow(root, latest.card),
+    };
+    const stop = { label: "Stop Workflow", disabled: !latest || !canStop(latest), run: () => latest && void stopWorkflow(root, latest.card) };
     const text = { label: "Open as Text", run: () => openFile(entry.path) };
     const first = isWorkflow(root, entry.path)
-      ? [run, "separator" as const]
+      ? [run, again, stop, "separator" as const]
       : entry.path === `${root}/brisa.json`
       ? [text, "separator" as const]
       : [];

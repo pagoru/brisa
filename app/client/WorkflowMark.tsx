@@ -1,12 +1,12 @@
 /** The icon of a workflow file in the tree: how its latest run in this app went. */
-import { LABEL, type WorkflowRun } from "./workflows";
+import { labelOf, type WorkflowRun } from "./workflows";
 
 const line = { fill: "none", stroke: "currentColor", strokeWidth: 1.6, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
 
 /** `run` is null when the workflow has not run here. */
 export function WorkflowMark({ run }: { run: WorkflowRun | null }) {
   const when = run && new Date(run.ended ?? run.at).toLocaleString();
-  const title = run ? `${LABEL[run.status]}${run.status === "running" ? ", started" : ""} ${when}` : "Not run yet";
+  const title = run ? `${labelOf(run)}${run.status === "running" ? ", started" : ""} ${when}` : "Not run yet";
   if (run?.status === "running") return <span className="icon wf-mark" title={title}><span className="spinner" /></span>;
   const color = !run ? "gray" : run.status === "fail" ? "red" : run.status === "skipped" ? "yellow" : "green";
   return (
