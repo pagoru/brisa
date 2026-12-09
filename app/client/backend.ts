@@ -92,6 +92,9 @@ export type GithubRepo = { nameWithOwner: string; description: string; isPrivate
 export const githubRepos = () => invoke<GithubRepo[]>("github_repos");
 export const projectClone = (address: string, parent: string, name: string) =>
   invoke<string>("project_clone", { address, parent, name });
+export const githubCreateRepo = (name: string, isPrivate: boolean) =>
+  invoke<string>("github_create_repo", { name, private: isPrivate });
+export const gitAddOrigin = (root: string, address: string) => invoke<void>("git_add_origin", { root, address });
 export const projectGitInit = (root: string) => invoke<void>("project_git_init", { root });
 export const syncVisibility = (address: string) => invoke<string | null>("sync_visibility", { address });
 export const syncCreateRepository = () =>

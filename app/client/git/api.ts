@@ -11,6 +11,8 @@ export type Overview = {
   /** Empty before the first commit. */
   head: string;
   upstream: string | null;
+  /** Address of the origin remote, if there is one. */
+  origin: string | null;
   ahead: number;
   behind: number;
   operation: "merge" | "rebase" | "cherry-pick" | "revert" | null;

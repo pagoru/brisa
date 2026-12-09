@@ -39,7 +39,7 @@ pub async fn github_repos() -> Result<Vec<Repo>> {
 }
 
 /// `owner/name` becomes a GitHub address; anything else must be a valid HTTPS or SSH address.
-fn address_of(input: &str) -> Result<String> {
+pub fn address_of(input: &str) -> Result<String> {
     let input = input.trim();
     let word = |s: &str| !s.is_empty() && s.chars().all(|c| c.is_ascii_alphanumeric() || "._-".contains(c));
     if let Some((owner, name)) = input.split_once('/')
@@ -90,6 +90,23 @@ pub async fn project_clone(address: String, parent: String, name: String) -> Res
 #[tauri::command]
 pub async fn project_git_init(root: String) -> Result<()> {
     crate::git::run::write(root, vec!["init".into(), "--quiet".into()]).await
+}
+
+/// Adds `origin` to the project, running `git init` first when it is not a repository yet.
+#[tauri::command]
+pub async fn git_add_origin(root: String, address: String) -> Result<()> {
+    let address = address_of(&address)?;
+    blocking(move || {
+        use crate::git::run::{change, git};
+        if git(&root, &["rev-parse", "--git-dir"]).is_none() {
+            change(&root, &["init", "--quiet"], None)?;
+        }
+        if git(&root, &["config", "--get", "remote.origin.url"]).is_some() {
+            return Err("This project already has an origin".into());
+        }
+        change(&root, &["remote", "add", "origin", &address], None).map(|_| ())
+    })
+    .await
 }
 
 #[cfg(test)]

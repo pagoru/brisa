@@ -1,9 +1,10 @@
 /** New Project: from a folder on this computer, or by cloning a GitHub repository. */
 import { message, open } from "@tauri-apps/plugin-dialog";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { createPortal } from "react-dom";
-import { gitBranches, githubRepos, projectClone, projectGitInit, type GithubRepo } from "./backend";
+import { gitBranches, projectClone, projectGitInit, type GithubRepo } from "./backend";
 import { shortPath } from "./project";
+import { RepoList, useRepos } from "./RepoList";
 import "./git/git.css";
 import "./newProject.css";
 
@@ -48,12 +49,7 @@ export function NewProject({ onClose, onCreate }: Props) {
   const [address, setAddress] = useState("");
   const [name, setName] = useState<string>();
   const [parent, setParent] = useState(() => localStorage.getItem(PARENT) ?? "");
-  const [repos, setRepos] = useState<GithubRepo[]>();
-  const [why, setWhy] = useState("");
-  useEffect(() => {
-    if (tab !== "github" || repos) return;
-    githubRepos().then(setRepos, (e) => (setRepos([]), setWhy(String(e))));
-  }, [tab]);
+  const { repos, why } = useRepos(tab === "github");
   const folderName = name ?? repoName(address);
   const chooseParent = async () => {
     const picked = await open({ directory: true, title: "Clone Into Folder" });
@@ -72,7 +68,6 @@ export function NewProject({ onClose, onCreate }: Props) {
       setBusy(false);
     }
   };
-  const shown = (repos ?? []).filter((r) => r.nameWithOwner.toLowerCase().includes(address.trim().toLowerCase()));
 
   return createPortal(
     <div className="scrim" onMouseDown={(e) => e.target === e.currentTarget && !busy && onClose()}>
@@ -110,19 +105,7 @@ export function NewProject({ onClose, onCreate }: Props) {
               placeholder="Search your repositories, or paste owner/name or an address"
               onChange={(e) => (setAddress(e.target.value), setName(undefined))}
             />
-            <div className="repos">
-              {!repos && <div className="hint">Loading your repositories…</div>}
-              {repos && shown.length === 0 && (
-                <div className="hint">{why || "No repository matches. The text above is used as an address."}</div>
-              )}
-              {shown.slice(0, 50).map((repo) => (
-                <div key={repo.url} className="repo" onClick={() => pick(repo)}>
-                  <strong>{repo.nameWithOwner}</strong>
-                  {repo.isPrivate && <span className="hint">private</span>}
-                  <span className="hint">{repo.description}</span>
-                </div>
-              ))}
-            </div>
+            <RepoList repos={repos} why={why} filter={address} onPick={pick} />
             <div className="field">
               <input readOnly value={parent ? shortPath(parent) : ""} placeholder="Folder to clone into" />
               <button onClick={chooseParent} disabled={busy}>Choose…</button>

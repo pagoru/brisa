@@ -107,6 +107,8 @@ fn main() {
             projects::github_repos,
             projects::project_clone,
             projects::project_git_init,
+            projects::git_add_origin,
+            sync_github::github_create_repo,
             stats::stats_files,
             stats::stats_history,
             git::git_status,

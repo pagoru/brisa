@@ -4,6 +4,7 @@ import { icons } from "../icons";
 import { showHistory, useProject } from "../project";
 import * as git from "./api";
 import { Changes } from "./Changes";
+import { OriginDialog } from "./OriginDialog";
 import { Log } from "./Log";
 import { useGitData } from "./repo";
 import { Toolbar } from "./Toolbar";
@@ -20,6 +21,7 @@ export function GitCard({ api, containerApi, params }: IDockviewPanelProps<Param
     return () => listener.dispose();
   }, [api]);
 
+  const [adding, setAdding] = useState(false);
   const { data: repo, error } = useGitData(root, visible, () => git.overview(root));
 
   // What stopped is dealt with in Changes.
@@ -27,7 +29,15 @@ export function GitCard({ api, containerApi, params }: IDockviewPanelProps<Param
     if (repo?.operation) api.updateParameters({ view: "changes" });
   }, [repo?.operation]);
 
-  if (repo === null) return <div className="center">This project is not a git repository</div>;
+  if (repo === null) {
+    return (
+      <div className="center">
+        This project is not a git repository
+        <button className="primary" onClick={() => setAdding(true)}>Add origin from GitHub…</button>
+        {adding && <OriginDialog root={root} isRepo={false} onClose={() => setAdding(false)} />}
+      </div>
+    );
+  }
   if (!repo) return <div className="center error">{error}</div>;
 
   const tab = (name: Params["view"], label: string) => (
@@ -48,6 +58,13 @@ export function GitCard({ api, containerApi, params }: IDockviewPanelProps<Param
           {repo.behind > 0 && <span className="hint">↓{repo.behind}</span>}
         </span>
       </div>
+      {!repo.origin && (
+        <div className="git-bar">
+          <span className="hint">No origin remote.</span>
+          <button onClick={() => setAdding(true)}>Add origin from GitHub…</button>
+        </div>
+      )}
+      {adding && <OriginDialog root={root} isRepo onClose={() => setAdding(false)} />}
       {/* Both stay mounted, so selections and the message are still there. */}
       <div className="git-view" hidden={view !== "changes"}>
         <Changes
