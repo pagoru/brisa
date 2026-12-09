@@ -1,27 +1,46 @@
 /** A file's diff, side by side or in one column. */
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { Diff, Hunk } from "./api";
+import { EditableDiff } from "./EditableDiff";
 
 /** Checkboxes on the hunks, to commit only some of them. */
 export type Selection = { has: (key: string) => boolean; set: (key: string, on: boolean) => void };
 
 const STYLE = "brisa.diffStyle";
 
-export function DiffView({ title, diff, selection }: { title: string; diff?: Diff; selection?: Selection }) {
+/** A file on disk that the side by side view can edit. */
+export type Editable = { root: string; path: string; file: string };
+
+type Props = { title: string; diff?: Diff; selection?: Selection; editable?: Editable };
+
+export function DiffView({ title, diff, selection, editable }: Props) {
+  const [refused, setRefused] = useState(false);
+  useEffect(() => setRefused(false), [title]);
   const [split, setSplit] = useState(() => localStorage.getItem(STYLE) !== "unified");
   const choose = (on: boolean) => {
     localStorage.setItem(STYLE, on ? "split" : "unified");
     setSplit(on);
   };
 
+  const edit = split && editable && !refused;
   return (
     <div className="diff">
       <div className="git-bar">
         <span className="diff-title" title={title}>{title}</span>
         <button className={split ? "on" : ""} onClick={() => choose(true)}>Side by side</button>
+        {edit && selection && <span className="hint">Pick lines to commit in Unified</span>}
         <button className={split ? "" : "on"} onClick={() => choose(false)}>Unified</button>
       </div>
-      <div className="diff-body">
+      {edit && (
+        <EditableDiff
+          key={editable.file}
+          root={editable.root}
+          path={editable.path}
+          file={editable.file}
+          onUnsupported={() => setRefused(true)}
+        />
+      )}
+      {!edit && <div className="diff-body">
         {diff?.binary && <div className="center">Binary file</div>}
         {diff && !diff.binary && diff.hunks.length === 0 && <div className="center">No lines changed</div>}
         {diff?.hunks.map((hunk) => (
@@ -41,7 +60,7 @@ export function DiffView({ title, diff, selection }: { title: string; diff?: Dif
           </section>
         ))}
         {diff?.truncated && <div className="git-note">The rest of this diff is too long to show.</div>}
-      </div>
+      </div>}
     </div>
   );
 }

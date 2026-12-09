@@ -757,3 +757,57 @@
   font-size: 11px;
 }
 
+.git-commit .runs:empty {
+  display: none;
+}
+
+/* The editable side by side: two editors, the right one is the file. */
+.diff-editor {
+  flex: 1;
+  min-height: 0;
+  background: var(--island);
+}
+
+.diff-editor .cm-mergeView,
+.diff-editor .cm-mergeViewEditors,
+.diff-editor .cm-mergeViewEditor {
+  height: 100%;
+}
+
+.diff-editor .cm-mergeViewEditors {
+  display: flex;
+}
+
+.diff-editor .cm-mergeViewEditor {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.diff-editor .cm-mergeViewEditor + .cm-mergeViewEditor {
+  border-left: 1px solid var(--hover);
+}
+
+.diff-editor .cm-changedLine,
+.diff-editor .cm-insertedLine {
+  background: var(--diff-added);
+}
+
+.diff-editor .cm-deletedLine,
+.diff-editor .cm-deletedChunk {
+  background: var(--diff-removed);
+}
+
+.diff-editor .cm-changedLineGutter,
+.diff-editor .cm-insertedLineGutter {
+  background: var(--diff-added);
+}
+
+.diff-editor .cm-deletedLineGutter {
+  background: var(--diff-removed);
+}
+
+.diff-editor .cm-collapsedLines {
+  background: var(--raised);
+  color: var(--text-dim);
+  font: 11px var(--font-ui);
+}
