@@ -235,26 +235,65 @@
   text-overflow: ellipsis;
 }
 
+/* Fixed width (four circles) so the columns beside it never shift; circles never overlap. */
 .git-commit .runs {
   flex: none;
+  box-sizing: border-box;
+  width: 57px;
   display: flex;
+  justify-content: flex-end;
+  align-items: center;
   gap: 3px;
 }
 
-/* Many runs: overlap the circles instead of clipping; hover lifts one. */
-.git-commit .runs.dense {
-  gap: 0;
+.git-commit .runs-more {
+  flex: none;
+  height: 12px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--selection);
+  color: var(--text-dim);
+  font-size: 10px;
+  line-height: 12px;
+  cursor: pointer;
 }
 
-.git-commit .runs.dense .run + .run {
-  margin-left: -4px;
+.git-commit .runs-more:hover {
+  color: var(--text);
 }
 
-.git-commit .runs.dense .run:hover {
-  position: relative;
-  z-index: 1;
-  background: var(--bg-elevated, var(--selection));
+.runs-list .item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
+
+.runs-list .name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.runs-list .hint {
+  color: var(--text-dim);
+  font-size: 11px;
+}
+
+.runs-list .dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.runs-list .dot.gray { color: var(--icon-gray); }
+.runs-list .dot.green { color: var(--ansi-green); }
+.runs-list .dot.red { color: var(--ansi-red); }
+.runs-list .dot.yellow { color: var(--ansi-yellow); }
 
 .git-commit .run {
   flex: none;
@@ -718,6 +757,3 @@
   font-size: 11px;
 }
 
-.git-commit .runs:empty {
-  display: none;
-}

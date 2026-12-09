@@ -1,4 +1,4 @@
-import { byCommit, markOf, type Run } from "./runs.ts";
+import { byCommit, markOf, worstFirst, type Run } from "./runs.ts";
 
 const assertEquals = (a: unknown, b: unknown) => {
   if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${JSON.stringify(a)} != ${JSON.stringify(b)}`);
@@ -17,4 +17,10 @@ Deno.test("marks follow the workflow icons", () => {
 Deno.test("only the newest run of each workflow shows per commit", () => {
   const found = byCommit([run({ at: "2026-01-01", conclusion: "failure" }), run({ at: "2026-01-02" }), run({ name: "Lint" })]);
   assertEquals(found.get("a")?.map((r) => `${r.name}:${r.conclusion}`).sort(), ["CI:success", "Lint:success"]);
+});
+
+Deno.test("failures come first, then running, queued and passed", () => {
+  const r = (status: string, conclusion: string) => ({ status, conclusion });
+  const sorted = worstFirst([r("completed", "success"), r("queued", ""), r("in_progress", ""), r("completed", "failure")]);
+  assertEquals(sorted.map(markOf), ["red", "yellow", "gray", "green"]);
 });
