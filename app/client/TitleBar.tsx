@@ -15,6 +15,7 @@ import { checkout, checkoutOptions } from "./git/branchActions";
 import { forget, togglePin, type Recent } from "./recent";
 import { settingsFile, useSettings } from "./settings/store";
 import { projectTint } from "./glow";
+import { ProjectBadge } from "./ProjectBadge";
 import { CLONE_PROJECT } from "./sync/SharedProjects";
 import { useShared } from "./sync/shared";
 import { useSync } from "./sync/store";
@@ -68,6 +69,8 @@ export function TitleBar({ root, shown, recent, dock, file, error, ...props }: P
   const sharedPaths = new Set(shared.flatMap((p) => (p.path ? [p.path] : [])));
   const notCloned = shared.filter((p) => !p.path);
   const sharedIcon = <span className="shared-mark" title="Shared between your computers">{icons.shared}</span>;
+  // The slot is there for every card, so that the names start at the same place.
+  const sharedSlot = (shared: boolean) => <span className="shared-slot">{shared && sharedIcon}</span>;
   const elsewhere = props.openProjects.some((p) => p !== root && jobs.has(p));
   const branches = useBranches(root, open === "branch");
   const tasks = useTaskChoice(root);
@@ -130,10 +133,9 @@ export function TitleBar({ root, shown, recent, dock, file, error, ...props }: P
     icon: (
       <>
         <span className="job-slot">{jobs.has(path) && <span className="spinner" />}</span>
-        {sharedPaths.has(path) && sharedIcon}
+        {sharedSlot(sharedPaths.has(path))}
       </>
     ),
-    accent: sharedPaths.has(path),
     project: projectOf(baseName(path)),
     title: jobs.has(path) ? `Running:\n${jobs.get(path)!.join("\n")}` : undefined,
     actions: [
@@ -159,8 +161,7 @@ export function TitleBar({ root, shown, recent, dock, file, error, ...props }: P
       recent.map(({ path, pinned, missing }) => ({
         label: baseName(path),
         hint: missing ? "missing" : shortPath(path),
-        icon: sharedPaths.has(path) ? sharedIcon : undefined,
-        accent: sharedPaths.has(path),
+        icon: sharedSlot(sharedPaths.has(path)),
         project: projectOf(baseName(path)),
         actions: [
           { title: pinned ? "Unpin" : "Pin", label: pinned ? "★" : "☆", run: () => togglePin(path) },
@@ -175,8 +176,7 @@ export function TitleBar({ root, shown, recent, dock, file, error, ...props }: P
         label: project.name,
         hint: "clone here",
         title: `${project.key}: shared from your other computers`,
-        icon: sharedIcon,
-        accent: true,
+        icon: sharedSlot(true),
         project: projectOf(project.name),
         run: () => window.dispatchEvent(new CustomEvent(CLONE_PROJECT, { detail: project })),
       })),
@@ -191,7 +191,7 @@ export function TitleBar({ root, shown, recent, dock, file, error, ...props }: P
         title={runningTooltip(isTemp(root) ? "Temporary project" : shortPath(root), root, props.openProjects, jobs)}
         items={projectItems}
       >
-        <span className={sharedPaths.has(root) ? "badge shared" : "badge"} title={sharedPaths.has(root) ? "Shared between your computers" : undefined}>{initials(baseName(root))}</span>
+        <ProjectBadge name={baseName(root)} shared={sharedPaths.has(root)} />
         <strong className="label">{baseName(root)}</strong>
         {jobs.has(root) && <span className="spinner" />}
         {elsewhere && <span className="elsewhere" />}
@@ -330,12 +330,6 @@ function WindowControls() {
     </>
   );
 }
-
-/** The first letter of up to two words, as JetBrains does. */
-const initials = (name: string) => {
-  const words = name.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
-  return words.slice(0, 2).map((word) => word[0]).join("").toUpperCase();
-};
 
 /** The background update of `brisa` replaced the installed app while this one was running. */
 function useUpdateReady() {

@@ -1,4 +1,5 @@
 /** A title bar button with a popup list, optionally filtered by typing. */
+import { ProjectBadge } from "./ProjectBadge";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
 /** A small button at the end of an entry. It leaves the menu open. */
@@ -129,7 +130,7 @@ function Menu({ items, search, align, onClose }: MenuProps) {
               onMouseMove={() => setIndex(choices.indexOf(item))}
               onClick={() => choose(item)}
             >
-              {item.project && <span className="tint-badge">{item.project.name.slice(0, 2).toUpperCase()}</span>}
+              {item.project && <ProjectBadge name={item.project.name} />}
               {item.icon}
               <span>{item.label}</span>
               {item.hint && <span className="hint">{item.hint}</span>}

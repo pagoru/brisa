@@ -276,20 +276,26 @@ button.primary {
   text-overflow: ellipsis;
 }
 
-.badge {
+.project-badge {
   display: flex;
+  flex: none;
   align-items: center;
   justify-content: center;
   width: 20px;
   height: 20px;
   border-radius: var(--radius);
-  background: var(--project);
+  /* All of the project's tones: on a card from its own --tone-N, in the title bar from the window glow. */
+  background: linear-gradient(135deg,
+    oklch(0.6 0.14 var(--tone-1, var(--glow-hue-1, 260))),
+    oklch(0.6 0.14 var(--tone-2, var(--glow-hue-2, 300))),
+    oklch(0.6 0.14 var(--tone-3, var(--glow-hue-3, 220))),
+    oklch(0.6 0.14 var(--tone-4, var(--glow-hue-4, 340))));
   color: white;
   font-size: 10px;
   font-weight: 700;
 }
 
-.badge.shared {
+.project-badge.shared {
   box-shadow: 0 0 0 2px var(--accent);
 }
 
@@ -590,21 +596,19 @@ button.primary {
   opacity: 0.45;
 }
 
-.menu .item.accent > span:not(.hint) {
-  color: var(--accent);
+/* Project cards: only the background carries the project's colors, with a soft glow that drifts. */
+.menu .item.project {
+  /* All of the project's tones across the whole card; the first repeats at the end so the loop is seamless. */
+  --c1: oklch(0.6 0.14 var(--tone-1, 260) / 0.2);
+  --c2: oklch(0.6 0.14 var(--tone-2, 260) / 0.2);
+  --c3: oklch(0.6 0.14 var(--tone-3, 260) / 0.2);
+  --c4: oklch(0.6 0.14 var(--tone-4, 260) / 0.2);
+  background: linear-gradient(90deg, var(--c1), var(--c2), var(--c3), var(--c4), var(--c1)) 0 0 / 200% 100% repeat-x;
+  animation: tint-drift 16s linear infinite;
 }
 
-/* Project cards: the badge and a left bar in the project's hash color, with a soft glow that drifts. */
-.menu .item.project {
-  position: relative;
-  overflow: hidden;
-  --tint: oklch(0.62 0.14 var(--tone-1, 260));
-  --tint-2: oklch(0.62 0.14 var(--tone-2, 260));
-  box-shadow: inset 3px 0 0 var(--tint);
-  background:
-    linear-gradient(110deg, transparent 20%, color-mix(in srgb, var(--tint-2) 22%, transparent) 50%, transparent 80%) 0 0 / 250% 100%,
-    color-mix(in srgb, var(--tint) 10%, transparent);
-  animation: tint-drift 12s linear infinite;
+.menu .item.project + .item.project {
+  margin-top: 4px;
 }
 
 .menu .item.project.active {
@@ -612,22 +616,8 @@ button.primary {
 }
 
 @keyframes tint-drift {
-  from { background-position: 150% 0, 0 0; }
-  to { background-position: -150% 0, 0 0; }
-}
-
-.menu .item .tint-badge {
-  display: flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 18px;
-  height: 18px;
-  border-radius: var(--radius);
-  background: linear-gradient(135deg, var(--tint), var(--tint-2));
-  color: white;
-  font-size: 9px;
-  font-weight: 700;
+  from { background-position: 0 0; }
+  to { background-position: 200% 0; }
 }
 
 :root[data-glow-motion="off"] .menu .item.project,
@@ -639,6 +629,12 @@ button.primary {
   .menu .item.project {
     animation: none;
   }
+}
+
+.menu .item .shared-slot {
+  display: flex;
+  flex: none;
+  width: 14px;
 }
 
 .menu .item .shared-mark {
