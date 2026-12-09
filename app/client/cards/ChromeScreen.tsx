@@ -1,4 +1,5 @@
 import { writeText } from "@tauri-apps/plugin-clipboard-manager";
+import { isMod } from "../keys";
 import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
 import { ContextMenu, type MenuAt } from "../git/popups";
 import { openPage, usesGpu, type Page } from "../preview/cdp";
@@ -218,6 +219,10 @@ export function ChromeScreen(props: Props) {
         await writeText(result.value);
         if (shortcut === "x") send("Runtime.evaluate", { expression: `document.execCommand("delete")` });
       }).catch(() => {});
+      return;
+    }
+    if (type === "keyDown" && !e.repeat && !altGraph && (e.key === "F5" || (isMod(e) && shortcut === "r"))) {
+      send("Page.reload", { ignoreCache: e.shiftKey });
       return;
     }
     send("Input.dispatchKeyEvent", keyEvent(type, e, altGraph));

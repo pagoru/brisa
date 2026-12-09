@@ -22,5 +22,5 @@ Deno.test("only keys that type carry text", () => {
 Deno.test("AltGr types, and macOS shortcuts are commands", () => {
   const at = keyEvent("keyDown", key("@", { ctrlKey: true, altKey: true }), true);
   same([at.text, at.modifiers], ["@", 0]);
-  same(keyEvent("keyDown", key("a", { metaKey: true })).commands, ["selectAll"]);
+  same(keyEvent("keyDown", key("a", { metaKey: true, ctrlKey: true })).commands, ["selectAll"]);
 });
