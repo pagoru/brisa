@@ -1,3 +1,4 @@
+import { DEVTOOLS_CONNECTED } from "./DevtoolsCard";
 import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { isMod } from "../keys";
 import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
@@ -188,6 +189,11 @@ export function ChromeScreen(props: Props) {
     send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value }] });
   }
   useEffect(showTheme, [page, theme]);
+  // Opening Devtools attaches another client that clears the emulated theme.
+  useEffect(() => {
+    window.addEventListener(DEVTOOLS_CONNECTED, showTheme);
+    return () => window.removeEventListener(DEVTOOLS_CONNECTED, showTheme);
+  });
 
   useEffect(() => {
     setList(undefined);
