@@ -3,6 +3,7 @@ import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { isMod } from "../keys";
 import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
 import { ContextMenu, type MenuAt } from "../git/popups";
+import { useProject } from "../project";
 import { openPage, usesGpu, type Page } from "../preview/cdp";
 import { BUTTONS, keyEvent, modifiers } from "../preview/input";
 import script from "../preview/page.js?raw";
@@ -44,6 +45,7 @@ const dark = () => matchMedia("(prefers-color-scheme: dark)").matches;
 /** A page drawn by the installed Chrome: its frames on a canvas, and input sent back to it. */
 export function ChromeScreen(props: Props) {
   const { url, load, theme } = props;
+  const { root } = useProject();
   const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const keys = useRef<HTMLTextAreaElement>(null);
@@ -133,7 +135,7 @@ export function ChromeScreen(props: Props) {
       }
     };
     void (async () => {
-      opened = await openPage(event);
+      opened = await openPage(event, root);
       if (gone) return opened.close();
       await opened.send("Page.enable");
       await opened.send("Runtime.enable");

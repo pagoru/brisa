@@ -1,7 +1,7 @@
 /** The DevTools protocol of the preview browser: one socket, one session per screen. */
 import { invoke } from "@tauri-apps/api/core";
 import { onSettings, setting } from "../settings/store";
-import { loadSnapshots, restoreCookies, restoreScript, watchCookies, watchStorage } from "./persist";
+import { loadSnapshots, restoreCookies, restoreScript, status, watchCookies, watchStorage } from "./persist";
 
 // deno-lint-ignore no-explicit-any
 type Data = any;
@@ -52,6 +52,10 @@ function chrome(): Promise<Browser> {
     return connect(url).then(async (it) => {
       // Chrome may have lost what it had not written yet (a hard kill): put our copy back.
       await restoreCookies(await loadSnapshots(), it.send);
+      // "Continue where you left off" (needed for session cookies) also reopens last run's windows.
+      // They run no restore script, so an app in one could write its defaults first. Close them.
+      const { targetInfos } = await it.send("Target.getTargets").catch(() => ({ targetInfos: [] }));
+      for (const { targetId, type } of targetInfos) if (type === "page") void it.send("Target.closeTarget", { targetId }).catch(() => {});
       const stop = watchCookies(it.send);
       it.events.set("", (method) => method === "closed" && stop());
       return it;
@@ -84,15 +88,16 @@ export async function usesGpu(): Promise<boolean | undefined> {
   }
 }
 
-export async function openPage(onEvent: (method: string, params: Data) => void): Promise<Page> {
+/** `scope` is the project, so a dev server that comes back on another port finds its storage. */
+export async function openPage(onEvent: (method: string, params: Data) => void, scope = ""): Promise<Page> {
   const it = await chrome();
   // A window each: Chrome does not draw tabs that are behind others.
   const { targetId } = await it.send("Target.createTarget", { url: "about:blank", newWindow: true });
   const { sessionId } = await it.send("Target.attachToTarget", { targetId, flatten: true });
   it.events.set(sessionId, onEvent);
   const send: Send = (method, params) => it.send(method, params, sessionId);
-  await send("Page.addScriptToEvaluateOnNewDocument", { source: restoreScript(await loadSnapshots()) }).catch(() => {});
-  const stopWatching = watchStorage(send);
+  await send("Page.addScriptToEvaluateOnNewDocument", { source: restoreScript(await loadSnapshots(), scope) }).catch(() => {});
+  const stopWatching = watchStorage(send, scope);
   return {
     id: targetId,
     send,
@@ -102,4 +107,22 @@ export async function openPage(onEvent: (method: string, params: Data) => void):
       void it.send("Target.closeTarget", { targetId }).catch(() => {});
     },
   };
+}
+
+/** What Settings > Preview shows about where pages and their storage live. */
+export async function storageDebug(): Promise<string[]> {
+  const lines: string[] = [];
+  try {
+    const it = await chrome();
+    const [{ targetInfos }, { browserContextIds }] = await Promise.all([it.send("Target.getTargets"), it.send("Target.getBrowserContexts")]);
+    const pages = targetInfos.filter((t: Data) => t.type === "page" && t.url.startsWith("http"));
+    const isolated = pages.filter((t: Data) => browserContextIds.includes(t.browserContextId)).length;
+    lines.push(`Context: ${isolated ? `${isolated} page(s) in an isolated context (storage not kept)` : "default context (kept on disk)"}; ${pages.length} page(s) open`);
+  } catch (error) {
+    lines.push(`Context: unknown (${String((error as Error).message ?? error)})`);
+  }
+  const at = (time: number) => (time ? new Date(time).toLocaleTimeString() : "never");
+  lines.push(`Saved this run: ${status.saves} write(s), last ${at(status.lastSave)}${status.lastOrigin ? `, origin ${status.lastOrigin}` : ""}`);
+  if (status.lastError) lines.push(`Last save error: ${status.lastError}`);
+  return lines;
 }

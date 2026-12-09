@@ -153,7 +153,7 @@ pub fn chrome_start(app: tauri::AppHandle, chrome: State<Chrome>, acceleration: 
     }
     if let Some(gone) = running.take() {
         if let Some(mut child) = gone.child {
-            quit(&mut child, &gone.socket);
+            quit(&mut child, &gone.socket, &gone.cache);
         }
     }
     let Some(program) = find() else { return Ok(None) };
@@ -176,6 +176,7 @@ pub fn chrome_start(app: tauri::AppHandle, chrome: State<Chrome>, acceleration: 
             (None, socket)
         }
     };
+    log(&cache, &format!("start: {} {}", program.display(), if child.is_some() { "launched" } else { "reusing a running browser" }));
     *running = Some(Running { child, program, socket: socket.clone(), cache, acceleration });
     Ok(Some(socket))
 }
@@ -221,7 +222,7 @@ pub fn chrome_clear(app: tauri::AppHandle, chrome: State<Chrome>) -> Result<(), 
     }
     if let Some(gone) = running.take() {
         if let Some(mut child) = gone.child {
-            quit(&mut child, &gone.socket);
+            quit(&mut child, &gone.socket, &gone.cache);
         }
     }
     let profile = profile_root(&app)?.join("chrome");
@@ -230,6 +231,56 @@ pub fn chrome_clear(app: tauri::AppHandle, chrome: State<Chrome>) -> Result<(), 
     }
     let _ = std::fs::remove_file(store_file(&app)?);
     Ok(())
+}
+
+/// A line in `preview-storage.log` (app data folder), so the Storage debug line in Settings > Preview
+/// can say what happened at the last start and quit. Trimmed when it grows.
+fn log(folder: &Path, line: &str) {
+    use std::io::Write;
+    let file = folder.join("preview-storage.log");
+    if std::fs::metadata(&file).is_ok_and(|m| m.len() > 32_000) {
+        let _ = std::fs::remove_file(&file);
+    }
+    let _ = std::fs::create_dir_all(folder);
+    let time = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
+    if let Ok(mut out) = std::fs::OpenOptions::new().create(true).append(true).open(file) {
+        let _ = writeln!(out, "{time} {line}");
+    }
+}
+
+/// What Settings > Preview shows: where the profile and the copy are, whether Chrome runs, and the log.
+#[tauri::command(async)]
+pub fn preview_debug(app: tauri::AppHandle, chrome: State<Chrome>) -> Result<serde_json::Value, String> {
+    let data = profile_root(&app)?;
+    let age = |file: &Path| {
+        std::fs::metadata(file)
+            .and_then(|m| m.modified())
+            .ok()
+            .and_then(|t| t.elapsed().ok())
+            .map(|d| d.as_secs())
+    };
+    let store = data.join("preview-store.json");
+    let sites = read_store(&store)
+        .iter()
+        .map(|(key, value)| {
+            let count = serde_json::from_str::<serde_json::Value>(value)
+                .map(|v| v.as_object().map_or(v.as_array().map_or(0, Vec::len), serde_json::Map::len))
+                .unwrap_or(0);
+            serde_json::json!([key, count])
+        })
+        .collect::<Vec<_>>();
+    let running = chrome.0.lock().map_err(|e| e.to_string())?;
+    let log_text = std::fs::read_to_string(data.join("preview-storage.log")).unwrap_or_default();
+    let lines: Vec<&str> = log_text.lines().rev().take(8).collect();
+    Ok(serde_json::json!({
+        "profile": data.join("chrome").display().to_string(),
+        "store": store.display().to_string(),
+        "storeAge": age(&store),
+        "storeExists": store.is_file(),
+        "sites": sites,
+        "browser": running.as_ref().map(|it| if it.child.is_some() { "started by this Brisa" } else { "started by another Brisa" }),
+        "log": lines.into_iter().rev().collect::<Vec<_>>(),
+    }))
 }
 
 fn store_file(app: &tauri::AppHandle) -> Result<PathBuf, String> {
@@ -328,14 +379,14 @@ fn wait_for(child: &mut Child, tenths: u32) -> bool {
 }
 
 /// Asks it to close, so that cookies and storage are written, and ends it if it takes too long.
-fn quit(child: &mut Child, socket: &str) {
+fn quit(child: &mut Child, socket: &str, folder: &Path) {
     let asked = close_over_socket(socket);
-    eprintln!("[brisa] preview browser: Browser.close sent: {asked}");
+    log(folder, &format!("quit: Browser.close sent: {asked}"));
     if asked && wait_for(child, 100) {
-        eprintln!("[brisa] preview browser: closed cleanly");
+        log(folder, "quit: closed cleanly");
         return;
     }
-    eprintln!("[brisa] preview browser: did not close, sending a signal (storage may be lost)");
+    log(folder, "quit: did not close in time, sending a signal (storage may be lost)");
     #[cfg(unix)]
     {
         let _ = std::process::Command::new("kill").args(["-TERM", &child.id().to_string()]).status();
@@ -347,12 +398,19 @@ fn quit(child: &mut Child, socket: &str) {
     let _ = child.wait();
 }
 
+/// Notes in the storage log that Brisa is quitting, so a missing "quit" line shows the exit never ran.
+pub fn note_exit(app: &tauri::AppHandle) {
+    if let Ok(data) = app.path().app_data_dir() {
+        log(&data, "exit: Brisa is quitting");
+    }
+}
+
 /// Called as Brisa quits.
 pub fn stop(chrome: &Chrome) {
     let running = chrome.0.lock().ok().and_then(|mut running| running.take());
     if let Some(it) = running {
         if let Some(mut child) = it.child {
-            quit(&mut child, &it.socket);
+            quit(&mut child, &it.socket, &it.cache);
         }
     }
 }

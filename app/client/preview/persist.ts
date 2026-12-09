@@ -5,10 +5,13 @@
  */
 import { invoke } from "@tauri-apps/api/core";
 import type { Send } from "./cdp";
+import { READ, siteKey, type Snapshots } from "./script";
+
+export { restoreScript } from "./script";
 
 // deno-lint-ignore no-explicit-any
 type Data = any;
-export type Snapshots = Record<string, string>;
+export type { Snapshots };
 
 const COOKIES = "cookies";
 const EVERY = 1500;
@@ -17,37 +20,37 @@ const saved = new Map<string, string | null>();
 
 export const loadSnapshots = (): Promise<Snapshots> => invoke<Snapshots>("preview_store_get").catch(() => ({}));
 
+/** What the Settings > Preview "Storage debug" line shows about saving. */
+export const status = { saves: 0, lastSave: 0, lastError: "", lastOrigin: "" };
+
 function save(key: string, value: string | null) {
   if (saved.get(key) === value) return;
   saved.set(key, value);
-  void invoke("preview_store_set", { key, value }).catch(() => saved.delete(key));
+  invoke("preview_store_set", { key, value }).then(
+    () => {
+      status.saves++;
+      status.lastSave = Date.now();
+    },
+    (error) => {
+      saved.delete(key);
+      status.lastError = `${new Date().toLocaleTimeString()} ${String(error)}`;
+    },
+  );
 }
 
-/** Runs in every new document, before the page: fills an empty localStorage from the snapshot. */
-export function restoreScript(snapshots: Snapshots): string {
-  const sites: Snapshots = {};
-  for (const [key, value] of Object.entries(snapshots)) if (key.startsWith("http")) sites[key] = value;
-  return `(() => { try {
-  const saved = ${JSON.stringify(sites)}[location.origin];
-  if (saved && localStorage.length === 0) for (const [k, v] of Object.entries(JSON.parse(saved))) localStorage.setItem(k, v);
-} catch {} })();`;
-}
-
-/** The expression that reads the page's origin and localStorage. */
-export const READ = `(() => { try {
-  if (!location.origin.startsWith("http")) return null;
-  return JSON.stringify({ origin: location.origin, items: Object.fromEntries(Object.entries(localStorage)) });
-} catch { return null; } })()`;
-
-/** Saves the page's localStorage when it changes, until `stop`. */
-export function watchStorage(send: Send): () => void {
+/** Saves the page's localStorage when it changes, until `stop`. `scope` is the project. */
+export function watchStorage(send: Send, scope: string): () => void {
   const timer = setInterval(async () => {
     try {
       const { result } = await send("Runtime.evaluate", { expression: READ, returnByValue: true });
       if (typeof result?.value !== "string") return;
       const { origin, items } = JSON.parse(result.value);
       // An empty storage removes the entry, so that clearing it in the page sticks.
-      save(origin, Object.keys(items).length ? JSON.stringify(items) : null);
+      const has = Object.keys(items).length > 0;
+      save(origin, has ? JSON.stringify(items) : null);
+      // Also the project's last copy for this host, for when the dev server comes back on another port.
+      save(siteKey(scope, new URL(origin).hostname), has ? JSON.stringify(items) : null);
+      status.lastOrigin = origin;
     } catch { /* the page is gone or loading */ }
   }, EVERY);
   return () => clearInterval(timer);
