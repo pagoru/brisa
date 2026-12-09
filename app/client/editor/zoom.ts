@@ -2,6 +2,7 @@
  * Zoom of the editor text: ⌘ + scroll, pinch, ⌘+ / ⌘- and ⌘0. It is a step up or down from the
  * `editor.fontSize` setting, so zooming never rewrites settings.json.
  */
+import { isMod } from "../keys";
 import { ViewPlugin, type EditorView } from "@codemirror/view";
 import { useEffect, useState } from "react";
 
@@ -57,7 +58,7 @@ type Gesture = Event & { scale: number };
 export const zoomGestures = ViewPlugin.define((view: EditorView) => {
   let start = size;
   const wheel = (e: WheelEvent) => {
-    if (!e.metaKey && !e.ctrlKey) return;
+    if (!isMod(e)) return;
     e.preventDefault();
     // Capped, so one notch of a mouse wheel is a small step.
     zoomTo(size * Math.exp(-Math.max(-20, Math.min(20, e.deltaY)) * 0.005));
