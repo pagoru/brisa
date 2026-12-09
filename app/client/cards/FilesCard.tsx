@@ -244,8 +244,7 @@ function Node({ entry, ...props }: Props & { entry: Entry }) {
   }, [target]);
 
   const flag = props.flagged.get(entry.path);
-  const problem = flag === undefined ? undefined : flag ? "has-error" : "has-warning";
-  const classes = ["row", status, problem, excluded && "excluded", props.selected === entry.path && "selected", props.opened === entry.path && "opened"];
+  const classes = ["row", status, excluded && "excluded", props.selected === entry.path && "selected", props.opened === entry.path && "opened"];
 
   return (
     <>
@@ -265,6 +264,7 @@ function Node({ entry, ...props }: Props & { entry: Entry }) {
         {props.renaming === entry.path
           ? <NameInput entry={entry} onDone={(name, refocus) => props.onRename(entry.path, name, refocus)} />
           : <span className="name">{entry.name}</span>}
+        {flag !== undefined && <span className="problem-dot" data-warning={flag ? undefined : ""} title={flag ? "Has errors" : "Has warnings"} />}
       </div>
       {entry.dir && open && <Folder {...props} ignored={ignored} excluded={excluded} path={entry.path} depth={props.depth + 1} />}
     </>

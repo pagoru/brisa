@@ -1170,14 +1170,18 @@ button.primary {
   background: currentColor;
 }
 
-/* Files with problems, in the Project card. */
-/* Over the git colors, also when those are off. */
-:root .row.has-error .name {
-  color: var(--error);
+/* Files with problems, in the Project card: a dot at the right, as for an unsaved file. */
+.row .problem-dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin: 0 8px 0 auto;
+  border-radius: 50%;
+  background: var(--error);
 }
 
-:root .row.has-warning .name {
-  color: var(--warning, #e5b94a);
+.row .problem-dot[data-warning] {
+  background: var(--warning, #e5b94a);
 }
 
 /* The bottom of the Project card: how the workflows went. */
