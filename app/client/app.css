@@ -698,10 +698,20 @@ button.primary {
 }
 
 /* A space the user added: a gap, which shows as a thin line while it is dragged over. */
+.rail.dragging {
+  cursor: grabbing;
+  user-select: none;
+}
+
+.rail.dragging button {
+  cursor: grabbing;
+}
+
 .rail-space {
   flex: none;
   width: 28px;
   height: 14px;
+  touch-action: none;
 }
 
 /* A divider the user added: a thin line across the rail. */
@@ -722,7 +732,7 @@ button.primary {
   padding: 0;
 }
 
-.rail button:disabled {
+.rail button[aria-disabled="true"] {
   opacity: 0.4;
 }
 
