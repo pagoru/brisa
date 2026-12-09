@@ -151,8 +151,10 @@ pub fn chrome_start(app: tauri::AppHandle, chrome: State<Chrome>, acceleration: 
             return Ok(Some(it.socket.clone()));
         }
     }
-    if let Some(mut child) = running.take().and_then(|gone| gone.child) {
-        quit(&mut child);
+    if let Some(gone) = running.take() {
+        if let Some(mut child) = gone.child {
+            quit(&mut child, &gone.socket);
+        }
     }
     let Some(program) = find() else { return Ok(None) };
     let cache = profile_root(&app)?;
@@ -217,8 +219,10 @@ pub fn chrome_clear(app: tauri::AppHandle, chrome: State<Chrome>) -> Result<(), 
     if running.as_ref().is_some_and(|it| it.child.is_none()) {
         return Err("Another Brisa window runs the preview browser. Quit it first.".into());
     }
-    if let Some(mut child) = running.take().and_then(|gone| gone.child) {
-        quit(&mut child);
+    if let Some(gone) = running.take() {
+        if let Some(mut child) = gone.child {
+            quit(&mut child, &gone.socket);
+        }
     }
     let profile = profile_root(&app)?.join("chrome");
     if profile.exists() {
@@ -279,16 +283,64 @@ pub fn chrome_devtools(chrome: State<Chrome>, page: String) -> Result<String, St
     Ok(format!("http://{address}/devtools/devtools_app.html?ws={address}/devtools/page/{page}"))
 }
 
-/// Asks it to end, so that cookies and storage are written, and kills it if it takes too long.
-fn quit(child: &mut Child) {
+/// Asks the browser to close over its DevTools socket (`Browser.close`), with a minimal WebSocket
+/// client: one handshake and one masked text frame. Unlike a signal, this makes headless Chrome
+/// write localStorage and cookies to the profile; a SIGTERM ends it without writing them.
+fn close_over_socket(socket: &str) -> bool {
+    use std::io::{Read, Write};
+    let Some(address) = address_of(socket) else { return false };
+    let path = &socket["ws://".len() + address.len()..];
+    let Ok(mut stream) = TcpStream::connect(address) else { return false };
+    let _ = stream.set_read_timeout(Some(Duration::from_secs(5)));
+    let request = format!(
+        "GET {path} HTTP/1.1\r\nHost: {address}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: YnJpc2EtcHJldmlldy1jbG9zZQ==\r\nSec-WebSocket-Version: 13\r\n\r\n"
+    );
+    if stream.write_all(request.as_bytes()).is_err() {
+        return false;
+    }
+    let mut head = Vec::new();
+    let mut byte = [0u8; 1];
+    while !head.ends_with(b"\r\n\r\n") {
+        if stream.read_exact(&mut byte).is_err() || head.len() > 8192 {
+            return false;
+        }
+        head.push(byte[0]);
+    }
+    if !head.starts_with(b"HTTP/1.1 101") {
+        return false;
+    }
+    let message = br#"{"id":1,"method":"Browser.close"}"#;
+    let mask = [0x42u8, 0x72, 0x69, 0x73];
+    let mut frame = vec![0x81, 0x80 | message.len() as u8];
+    frame.extend_from_slice(&mask);
+    frame.extend(message.iter().enumerate().map(|(i, b)| b ^ mask[i % 4]));
+    stream.write_all(&frame).is_ok()
+}
+
+fn wait_for(child: &mut Child, tenths: u32) -> bool {
+    for _ in 0..tenths {
+        if child.try_wait().ok().flatten().is_some() {
+            return true;
+        }
+        thread::sleep(Duration::from_millis(100));
+    }
+    false
+}
+
+/// Asks it to close, so that cookies and storage are written, and ends it if it takes too long.
+fn quit(child: &mut Child, socket: &str) {
+    let asked = close_over_socket(socket);
+    eprintln!("[brisa] preview browser: Browser.close sent: {asked}");
+    if asked && wait_for(child, 100) {
+        eprintln!("[brisa] preview browser: closed cleanly");
+        return;
+    }
+    eprintln!("[brisa] preview browser: did not close, sending a signal (storage may be lost)");
     #[cfg(unix)]
     {
         let _ = std::process::Command::new("kill").args(["-TERM", &child.id().to_string()]).status();
-        for _ in 0..100 {
-            if child.try_wait().ok().flatten().is_some() {
-                return;
-            }
-            thread::sleep(Duration::from_millis(100));
+        if wait_for(child, 30) {
+            return;
         }
     }
     let _ = child.kill();
@@ -298,8 +350,10 @@ fn quit(child: &mut Child) {
 /// Called as Brisa quits.
 pub fn stop(chrome: &Chrome) {
     let running = chrome.0.lock().ok().and_then(|mut running| running.take());
-    if let Some(mut child) = running.and_then(|it| it.child) {
-        quit(&mut child);
+    if let Some(it) = running {
+        if let Some(mut child) = it.child {
+            quit(&mut child, &it.socket);
+        }
     }
 }
 
