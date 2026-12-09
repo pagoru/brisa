@@ -3,6 +3,7 @@
 
 use crate::spawn;
 use std::{
+    collections::BTreeMap,
     io::{BufRead, BufReader},
     net::{TcpListener, TcpStream},
     path::{Path, PathBuf},
@@ -223,7 +224,50 @@ pub fn chrome_clear(app: tauri::AppHandle, chrome: State<Chrome>) -> Result<(), 
     if profile.exists() {
         std::fs::remove_dir_all(&profile).map_err(|e| e.to_string())?;
     }
+    let _ = std::fs::remove_file(store_file(&app)?);
     Ok(())
+}
+
+fn store_file(app: &tauri::AppHandle) -> Result<PathBuf, String> {
+    Ok(profile_root(app)?.join("preview-store.json"))
+}
+
+/// Our own copy of the previewed sites' localStorage and cookies, kept apart from Chrome's profile.
+/// Chrome only writes those lazily, so a hard kill can lose them. See docs/preview-chrome.md.
+#[derive(Default)]
+pub struct Store(Mutex<()>);
+
+fn read_store(file: &Path) -> BTreeMap<String, String> {
+    std::fs::read_to_string(file).ok().and_then(|text| serde_json::from_str(&text).ok()).unwrap_or_default()
+}
+
+fn write_store(file: &Path, map: &BTreeMap<String, String>) -> Result<(), String> {
+    if let Some(folder) = file.parent() {
+        std::fs::create_dir_all(folder).map_err(|e| e.to_string())?;
+    }
+    // Write beside it and rename, so a kill never leaves a half written file.
+    let temp = file.with_extension("tmp");
+    std::fs::write(&temp, serde_json::to_string(map).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
+    std::fs::rename(temp, file).map_err(|e| e.to_string())
+}
+
+#[tauri::command(async)]
+pub fn preview_store_get(app: tauri::AppHandle, store: State<Store>) -> Result<BTreeMap<String, String>, String> {
+    let _lock = store.0.lock().map_err(|e| e.to_string())?;
+    Ok(read_store(&store_file(&app)?))
+}
+
+/// Sets one entry, or removes it when `value` is nothing.
+#[tauri::command(async)]
+pub fn preview_store_set(app: tauri::AppHandle, store: State<Store>, key: String, value: Option<String>) -> Result<(), String> {
+    let _lock = store.0.lock().map_err(|e| e.to_string())?;
+    let file = store_file(&app)?;
+    let mut map = read_store(&file);
+    match value {
+        Some(value) => map.insert(key, value),
+        None => map.remove(&key),
+    };
+    write_store(&file, &map)
 }
 
 /// The address of Chrome's DevTools for one preview page, to show in a card.
@@ -262,6 +306,17 @@ pub fn stop(chrome: &Chrome) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn store_keeps_entries_across_reads() {
+        let file = std::env::temp_dir().join(format!("brisa-store-{}.json", std::process::id()));
+        assert!(read_store(&file).is_empty());
+        let mut map = BTreeMap::new();
+        map.insert("http://localhost:3000".to_string(), r#"{"a":"1"}"#.to_string());
+        write_store(&file, &map).unwrap();
+        assert_eq!(read_store(&file), map);
+        let _ = std::fs::remove_file(&file);
+    }
 
     #[test]
     fn maps_acceleration_to_flags() {
