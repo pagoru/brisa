@@ -4,7 +4,7 @@ import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { gitStatus, readDir, renamePath, trashPath, type Entry, type GitStatus } from "../backend";
 import { ContextMenu, type MenuAt } from "../git/popups";
 import { chevron, fileIcon, folderIcon } from "../icons";
-import { baseName, IgnoredFiles, OpenFile, shortPath, showHistory, showSettings, useProject } from "../project";
+import { baseName, IgnoredFiles, OpenFile, shortPath, showHistory, showProblems, showSettings, useProject } from "../project";
 import { renameExpanded, renameStored, renameTabs, type Renamed } from "../rename";
 import { foldersTo } from "../reveal";
 import { marks, useProblems } from "../problems/store";
@@ -12,7 +12,7 @@ import { setting, useSettings } from "../settings/store";
 import { flushEditors } from "../temp";
 import { isWorkflow, runWorkflow } from "../workflows";
 import { K } from "../keys";
-import { WorkflowStatus } from "../StatusBar";
+import { StatusBar } from "../StatusBar";
 
 /** Folders that hold installed or generated files, shown apart when git ignores them. */
 const GENERATED = ["node_modules", "dist", "build", "out", "target", "coverage", "vendor", ".next", ".cache"];
@@ -171,7 +171,7 @@ export function FilesCard({ api, containerApi }: IDockviewPanelProps) {
       />}
       {menu && <ContextMenu at={menu} onClose={() => setMenu(undefined)} />}
     </div>
-    <WorkflowStatus root={root} dock={containerApi} />
+    <StatusBar root={root} dock={containerApi} onProblems={() => showProblems(containerApi)} />
     </div>
   );
 }
@@ -244,8 +244,7 @@ function Node({ entry, ...props }: Props & { entry: Entry }) {
   }, [target]);
 
   const flag = props.flagged.get(entry.path);
-  const problem = flag === undefined ? undefined : flag ? "has-error" : "has-warning";
-  const classes = ["row", status, problem, excluded && "excluded", props.selected === entry.path && "selected", props.opened === entry.path && "opened"];
+  const classes = ["row", status, excluded && "excluded", props.selected === entry.path && "selected", props.opened === entry.path && "opened"];
 
   return (
     <>
@@ -265,6 +264,7 @@ function Node({ entry, ...props }: Props & { entry: Entry }) {
         {props.renaming === entry.path
           ? <NameInput entry={entry} onDone={(name, refocus) => props.onRename(entry.path, name, refocus)} />
           : <span className="name">{entry.name}</span>}
+        {flag !== undefined && <span className="problem-dot" data-warning={flag ? undefined : ""} title={flag ? "Has errors" : "Has warnings"} />}
       </div>
       {entry.dir && open && <Folder {...props} ignored={ignored} excluded={excluded} path={entry.path} depth={props.depth + 1} />}
     </>

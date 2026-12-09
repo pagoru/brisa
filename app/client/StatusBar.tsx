@@ -1,6 +1,7 @@
-/** Workflow status, at the bottom left of the Project card. */
+/** The bottom of the Project card: workflow status at the left, problem counts at the right. */
 import type { DockviewApi } from "dockview-react";
 import { useEffect, useRef, useState } from "react";
+import { ProblemsBadge } from "./problems/Badge";
 import { overall, useWorkflowRuns, type Status } from "./workflows";
 
 const LABEL: Record<Status, string> = {
@@ -18,7 +19,7 @@ function Mark({ status }: { status: Status }) {
   );
 }
 
-export function WorkflowStatus({ root, dock }: { root: string; dock: DockviewApi }) {
+function WorkflowStatus({ root, dock }: { root: string; dock: DockviewApi }) {
   const runs = useWorkflowRuns(root);
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
@@ -40,11 +41,11 @@ export function WorkflowStatus({ root, dock }: { root: string; dock: DockviewApi
     if (!runs.length) setOpen(false);
   }, [runs.length]);
 
-  if (!state) return <div className="status-bar"><div className="status-item" data-empty>No workflow runs</div></div>;
+  if (!state) return <div className="status-item" data-empty>No workflow runs</div>;
   const failed = runs.filter((r) => r.status === "fail").length;
   const text = state === "fail" && runs.length > 1 ? `${failed} of ${runs.length} failed` : `${runs.length} workflow${runs.length === 1 ? "" : "s"}`;
   return (
-    <div className="status-bar"><div className="status-pop" ref={box}>
+    <div className="status-pop" ref={box}>
       <button className="status-item" data-status={state} title={`Workflows: ${LABEL[state]}`} onClick={() => setOpen(!open)}>
         <Mark status={state} />
         {text}
@@ -68,6 +69,15 @@ export function WorkflowStatus({ root, dock }: { root: string; dock: DockviewApi
           ))}
         </div>
       )}
-    </div></div>
+    </div>
+  );
+}
+
+export function StatusBar({ root, dock, onProblems }: { root: string; dock: DockviewApi; onProblems: () => void }) {
+  return (
+    <div className="status-bar">
+      <WorkflowStatus root={root} dock={dock} />
+      <ProblemsBadge root={root} onOpen={onProblems} />
+    </div>
   );
 }
