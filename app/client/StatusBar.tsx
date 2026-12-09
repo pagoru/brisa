@@ -1,6 +1,7 @@
 /** The bottom of the Project card: workflow status at the left, problem counts at the right. */
 import type { DockviewApi } from "dockview-react";
 import { useEffect, useRef, useState } from "react";
+import { useProject } from "./project";
 import { ProblemsBadge } from "./problems/Badge";
 import { ContextMenu, type MenuAt } from "./git/popups";
 import { moreIcon, rerunIcon, stopIcon } from "./icons";
@@ -10,8 +11,10 @@ import {
   clearRun,
   copyCommand,
   failedJobs,
+  hasCard,
   labelOf,
   LABEL,
+  latestRuns,
   overall,
   rerunWorkflow,
   stopWorkflow,
@@ -29,14 +32,18 @@ function Mark({ status }: { status: Status }) {
 }
 
 function WorkflowStatus({ root, dock }: { root: string; dock: DockviewApi }) {
-  const runs = useWorkflowRuns(root);
+  // The list and the overall mark follow each workflow's latest run; older ones are in the workflow's own history.
+  const runs = latestRuns(useWorkflowRuns(root));
+  const { openFile } = useProject();
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const state = overall(runs);
   const [menu, setMenu] = useState<MenuAt>();
 
   const show = (run: WorkflowRun) => {
-    dock.getPanel(run.card)?.api.setActive();
+    // Without a card, the workflow file opens with its history beside it.
+    if (hasCard(root, run)) dock.getPanel(run.card)?.api.setActive();
+    else if (run.path) openFile(`${root}/${run.path}`);
     setOpen(false);
   };
   const menuFor = (run: WorkflowRun, x: number, y: number) => {
@@ -45,7 +52,7 @@ function WorkflowStatus({ root, dock }: { root: string; dock: DockviewApi }) {
       x,
       y,
       items: [
-        { label: "Show Terminal", run: () => show(run) },
+        { label: hasCard(root, run) ? "Show Terminal" : "Show History", run: () => show(run) },
         "separator",
         { label: "Rerun", disabled: !canRerun(root, run), run: () => void rerunWorkflow(root, run.card) },
         {

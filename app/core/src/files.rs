@@ -168,23 +168,42 @@ pub async fn list_files(root: String) -> Vec<String> {
 }
 
 /// Layout and open files live in `<project>/.brisa/workspace.json`, which ignores itself.
-#[tauri::command]
-pub async fn load_workspace(root: String) -> Option<String> {
-    fs::read_to_string(Path::new(&root).join(".brisa/workspace.json")).ok()
+/// Other local state (`workflow-runs`, `problems`) lives beside it, one JSON file per name.
+fn cache_file(root: &str, name: &str) -> Result<std::path::PathBuf> {
+    if name.is_empty() || !name.chars().all(|c| c.is_ascii_lowercase() || c == '-') {
+        return Err(format!("Not a cache name: {name}"));
+    }
+    Ok(Path::new(root).join(".brisa").join(format!("{name}.json")))
 }
 
 #[tauri::command]
-pub async fn save_workspace(root: String, json: String) -> Result<()> {
+pub async fn load_cache(root: String, name: String) -> Option<String> {
+    fs::read_to_string(cache_file(&root, &name).ok()?).ok()
+}
+
+#[tauri::command]
+pub async fn save_cache(root: String, name: String, json: String) -> Result<()> {
+    let file = cache_file(&root, &name)?;
     // A late save must not bring back a temporary project that was moved or deleted.
     if !Path::new(&root).is_dir() {
         return Ok(());
     }
-    let dir = Path::new(&root).join(".brisa");
-    fs::create_dir_all(&dir).map_err(err)?;
+    let dir = file.parent().unwrap();
+    fs::create_dir_all(dir).map_err(err)?;
     if !dir.join(".gitignore").exists() {
         fs::write(dir.join(".gitignore"), "*\n").map_err(err)?;
     }
-    fs::write(dir.join("workspace.json"), json).map_err(err)
+    fs::write(file, json).map_err(err)
+}
+
+#[tauri::command]
+pub async fn load_workspace(root: String) -> Option<String> {
+    load_cache(root, "workspace".into()).await
+}
+
+#[tauri::command]
+pub async fn save_workspace(root: String, json: String) -> Result<()> {
+    save_cache(root, "workspace".into(), json).await
 }
 
 /// The project history entries whose folder is gone.

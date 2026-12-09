@@ -15,6 +15,7 @@ import type { Tab } from "./find/everywhere";
 import { FindInFiles } from "./find/FindInFiles";
 import { SearchEverywhere } from "./find/SearchEverywhere";
 import { stopTypeScript } from "./editor/typescript";
+import { flushHistory, loadHistory } from "./workflows";
 import { resetZoom, zoomIn, zoomOut } from "./editor/zoom";
 import { GitCard } from "./git/GitCard";
 import { HistoryCard } from "./git/HistoryCard";
@@ -295,6 +296,8 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
 
   useEffect(() => {
     watch(root).catch((e) => setError(String(e)));
+    // The workflow runs of earlier sessions, with their marks.
+    void loadHistory(root);
     // Coalesce bursts (installs, builds) into one UI refresh.
     let pending: number | undefined;
     const unlisten = listen<string>("fs-changed", ({ payload }) => {
@@ -349,8 +352,11 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
       clearTimeout(pending);
       clearTimeout(timer.current);
       unwatch(root);
-      // After the editors, which tell the service they closed.
-      setTimeout(() => stopTypeScript(root));
+      // After the editors, which tell the service they closed, and the terminals, which end their runs.
+      setTimeout(() => {
+        stopTypeScript(root);
+        flushHistory(root);
+      });
     };
   }, [root]);
 

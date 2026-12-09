@@ -11,6 +11,7 @@ import { buffers, unsaved } from "./buffers";
 import { completion, type Option } from "./completion";
 import { renderInfo, type Info } from "./hover";
 import { strikeDeprecated } from "./deprecatedStrike";
+import { flushProblems, loadProblems } from "../problems/cache";
 import { clearProblems, keepOnly, setFile, type Problem } from "../problems/store";
 import { typeColors, type TypeColor } from "./typeColors";
 import { K, isMod } from "../keys";
@@ -102,6 +103,8 @@ export function startTypeScript(root: string) {
     if (services.get(root) === started) return startTypes(root, onLine);
   });
   services.set(root, started);
+  // What was found last time shows while the scan starts.
+  void loadProblems(root);
   started.then(() => scanLater(root, 1500), () => {});
   return started;
 }
@@ -110,6 +113,7 @@ export function stopTypeScript(root: string) {
   clearTimeout(timers.get(root));
   scans.get(root)?.stop();
   scans.delete(root);
+  flushProblems(root);
   clearProblems(root);
   services.delete(root);
   return stopTypes(root);

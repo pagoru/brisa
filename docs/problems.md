@@ -20,3 +20,7 @@ Imports like `./footer.module.scss`, `./app.css`, `./logo.svg` or `?raw` / `?url
 Open editors report on every edit, after a short pause. The rest of the project is checked in the background, one file at a time, open files first, after the type service starts and after files change on disk. The scan waits while someone is typing, so it never slows typing (see [typing.md](typing.md)).
 
 Code: `app/core/types/problems.ts` (sorting), `app/client/problems/` (store, badge, card), scan in `app/client/editor/typescript.ts`.
+
+## Cache
+
+The last results are saved in `.brisa/problems.json` (not committed), written a few seconds after a change and when the project closes, and not while typing. On open they show at once, until the scan replaces them file by file. Files that no longer exist drop out when a scan ends.

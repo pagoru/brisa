@@ -83,6 +83,8 @@ fn main() {
             files::rename_path,
             files::load_workspace,
             files::save_workspace,
+            files::load_cache,
+            files::save_cache,
             files::watch,
             files::list_files,
             search::find_in_files,
