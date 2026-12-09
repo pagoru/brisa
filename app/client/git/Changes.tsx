@@ -222,16 +222,18 @@ export function Changes({ root, repo, onOpen, onHistory, focus, active }: Props)
               if (e.key === "Enter" && isMod(e)) commit();
             }}
           />
-          <div className="git-bar">
+          <div className="git-commit-opts">
             <label title="Replace the last commit">
               <input type="checkbox" checked={amend} disabled={!repo.head} onChange={(e) => toggleAmend(e.target.checked)} />
               Amend
             </label>
             <span className="hint">{count} {count === 1 ? "file" : "files"} selected</span>
+          </div>
+          <div className="git-commit-buttons">
             <button className="primary" disabled={!ready} title={K("⌘Enter")} onClick={() => commit()}>
               {busy ? "Committing…" : amend ? "Amend" : "Commit"}
             </button>
-            <button disabled={!ready || !!repo.operation || !repo.branch} onClick={() => commit(true)}>
+            <button className="secondary" disabled={!ready || !!repo.operation || !repo.branch} onClick={() => commit(true)}>
               Commit and Push…
             </button>
           </div>
