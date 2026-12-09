@@ -1,4 +1,5 @@
 import { ask } from "@tauri-apps/plugin-dialog";
+import { isMod } from "../keys";
 import { useEffect, useRef, useState } from "react";
 import * as git from "./api";
 import { DiffView, type Selection } from "./DiffView";
@@ -218,7 +219,7 @@ export function Changes({ root, repo, onOpen, onHistory, focus, active }: Props)
             placeholder="Commit message"
             onChange={(e) => setMessage(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === "Enter" && e.metaKey) commit();
+              if (e.key === "Enter" && isMod(e)) commit();
             }}
           />
           <div className="git-bar">

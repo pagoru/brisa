@@ -8,6 +8,7 @@ import { EditorCard } from "./cards/EditorCard";
 import { FilesCard } from "./cards/FilesCard";
 import { DevtoolsCard } from "./cards/DevtoolsCard";
 import { PreviewCard } from "./cards/PreviewCard";
+import { MAC, isMod } from "./keys";
 import { onDoubleShift } from "./find/doubleShift";
 import type { Tab } from "./find/everywhere";
 import { FindInFiles } from "./find/FindInFiles";
@@ -307,27 +308,30 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
       const dock = api.current;
       if (!dock || !visible.current) return;
       const panel = dock.activePanel;
+      const mod = isMod(e);
+      // On Linux and Windows plain Ctrl keys belong to the terminal; Ctrl+Shift ones stay ours.
+      if (!MAC && mod && !e.shiftKey && (e.target as Element).closest?.(".xterm")) return;
       // ⌥⌘W and friends are the switches of the search fields.
-      if (e.metaKey && e.altKey && (e.target as Element).closest?.("[data-find]")) return;
-      if (e.metaKey && e.shiftKey && e.code === "KeyF") findText();
-      else if (e.metaKey && e.shiftKey && e.code === "KeyO") searchEverywhere("files");
-      else if (e.metaKey && e.shiftKey && e.code === "KeyA") searchEverywhere("actions");
-      else if (e.metaKey && e.shiftKey && e.code === "KeyM") toggleMinimize(panel?.group);
-      else if (e.metaKey && e.code === "KeyW") {
+      if (mod && e.altKey && (e.target as Element).closest?.("[data-find]")) return;
+      if (mod && e.shiftKey && e.code === "KeyF") findText();
+      else if (mod && e.shiftKey && e.code === "KeyO") searchEverywhere("files");
+      else if (mod && e.shiftKey && e.code === "KeyA") searchEverywhere("actions");
+      else if (mod && e.shiftKey && e.code === "KeyM") toggleMinimize(panel?.group);
+      else if (mod && e.code === "KeyW") {
         if (panel) closeTabs(panel, e.altKey ? "others" : e.shiftKey ? "all" : "this");
       }
       // By character, so other keyboard layouts work too.
-      else if (e.metaKey && (e.key === "+" || e.key === "=")) zoomIn();
-      else if (e.metaKey && e.key === "-") zoomOut();
-      else if (e.metaKey && e.key === "0") resetZoom();
-      else if (e.metaKey && e.key === ",") showSettings(dock);
-      else if (e.metaKey && e.code === "Digit1") showFiles(dock);
-      else if (e.metaKey && e.code === "Digit2") showTasks(dock);
-      else if (e.metaKey && e.code === "Digit9") showGit(dock);
-      else if (e.metaKey && !e.shiftKey && !e.altKey && e.code === "KeyK") showGit(dock, "changes", true);
+      else if (mod && (e.key === "+" || e.key === "=")) zoomIn();
+      else if (mod && e.key === "-") zoomOut();
+      else if (mod && e.key === "0") resetZoom();
+      else if (mod && e.key === ",") showSettings(dock);
+      else if (mod && e.code === "Digit1") showFiles(dock);
+      else if (mod && e.code === "Digit2") showTasks(dock);
+      else if (mod && e.code === "Digit9") showGit(dock);
+      else if (mod && !e.shiftKey && !e.altKey && e.code === "KeyK") showGit(dock, "changes", true);
       else if (e.altKey && e.code === "F1") selectOpened();
       else if (e.altKey && e.code === "F12") newTerminal(dock);
-      else if (e.metaKey && e.shiftKey && e.code === "F12") {
+      else if (mod && e.shiftKey && e.code === "F12") {
         toggleMaximize(dock, panel?.group);
       } else return;
       e.preventDefault();

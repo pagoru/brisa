@@ -1,3 +1,4 @@
+import { isMod } from "../keys";
 /** What the card's mouse and keyboard events are in the DevTools protocol. */
 
 type Modifiers = { altKey: boolean; ctrlKey: boolean; metaKey: boolean; shiftKey: boolean };
@@ -15,7 +16,7 @@ type Key = Modifiers & { key: string; code: string; keyCode: number; repeat: boo
 export function keyEvent(type: "keyDown" | "keyUp", e: Key, altGraph = false) {
   const typed = type === "keyDown" && (altGraph || (!e.ctrlKey && !e.metaKey));
   const text = !typed ? undefined : e.key === "Enter" ? "\r" : [...e.key].length === 1 ? e.key : undefined;
-  const command = type === "keyDown" && e.metaKey ? COMMANDS[e.key] : undefined;
+  const command = type === "keyDown" && isMod(e) ? COMMANDS[e.key] : undefined;
   return {
     type: type === "keyDown" && !text ? "rawKeyDown" : type,
     key: e.key,

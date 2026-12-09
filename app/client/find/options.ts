@@ -1,3 +1,4 @@
+import { isMod } from "../keys";
 /** The three switches of both searches, with WebStorm's keys (⌥⌘ plus a letter). */
 export type Options = { caseSensitive: boolean; wholeWord: boolean; regexp: boolean };
 
@@ -8,5 +9,5 @@ export const switches: { name: keyof Options; label: string; title: string; code
 ];
 
 /** The switch a key press toggles, if any. */
-export const switchFor = (e: { metaKey: boolean; altKey: boolean; code: string }) =>
-  e.metaKey && e.altKey ? switches.find((s) => s.code === e.code)?.name : undefined;
+export const switchFor = (e: { metaKey: boolean; ctrlKey: boolean; altKey: boolean; code: string }) =>
+  isMod(e) && e.altKey ? switches.find((s) => s.code === e.code)?.name : undefined;
