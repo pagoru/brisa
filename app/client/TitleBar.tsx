@@ -14,6 +14,7 @@ import { resetLayout } from "./find/actions";
 import { checkout, checkoutOptions } from "./git/branchActions";
 import { forget, togglePin, type Recent } from "./recent";
 import { settingsFile, useSettings } from "./settings/store";
+import { projectTint } from "./glow";
 import { CLONE_PROJECT } from "./sync/SharedProjects";
 import { useShared } from "./sync/shared";
 import { useSync } from "./sync/store";
@@ -77,7 +78,11 @@ export function TitleBar({ root, shown, recent, dock, file, error, ...props }: P
     readDir(root).then((entries) => setHasConfig(entries.some((e) => e.name === "brisa.json")), () => {});
   }, [open, root]);
 
-  const { problems, localProblems, projectProblems, error: settingsError } = useSettings();
+  const { problems, localProblems, projectProblems, error: settingsError, values } = useSettings();
+  const projectOf = (name: string) => ({
+    name,
+    tint: projectTint(name, values["appearance.glowColors"], values["appearance.glowSpread"]),
+  });
   const mistakes = problems.length + localProblems.length + projectProblems.length + (settingsError ? 1 : 0);
   const syncFailed = useSync().status.kind === "attention";
 
@@ -129,6 +134,7 @@ export function TitleBar({ root, shown, recent, dock, file, error, ...props }: P
       </>
     ),
     accent: sharedPaths.has(path),
+    project: projectOf(baseName(path)),
     title: jobs.has(path) ? `Running:\n${jobs.get(path)!.join("\n")}` : undefined,
     actions: [
       {
@@ -155,6 +161,7 @@ export function TitleBar({ root, shown, recent, dock, file, error, ...props }: P
         hint: missing ? "missing" : shortPath(path),
         icon: sharedPaths.has(path) ? sharedIcon : undefined,
         accent: sharedPaths.has(path),
+        project: projectOf(baseName(path)),
         actions: [
           { title: pinned ? "Unpin" : "Pin", label: pinned ? "★" : "☆", run: () => togglePin(path) },
           { title: "Remove from history", label: "×", run: () => forget(path) },
@@ -170,6 +177,7 @@ export function TitleBar({ root, shown, recent, dock, file, error, ...props }: P
         title: `${project.key}: shared from your other computers`,
         icon: sharedIcon,
         accent: true,
+        project: projectOf(project.name),
         run: () => window.dispatchEvent(new CustomEvent(CLONE_PROJECT, { detail: project })),
       })),
     ),
