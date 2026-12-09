@@ -58,6 +58,12 @@ export const trashPath = (root: string, path: string) => invoke<void>("trash_pat
 /** Returns the new path. What git tracks is renamed in git too. */
 export const renamePath = (root: string, path: string, name: string) =>
   invoke<string>("rename_path", { root, path, name });
+/** Creates an empty file or folder in `folder` and returns its path. */
+export const createPath = (root: string, folder: string, name: string, dir: boolean) =>
+  invoke<string>("create_path", { root, folder, name, dir });
+/** Copies next to the original, and returns the copy's path. */
+export const duplicatePath = (root: string, path: string) => invoke<string>("duplicate_path", { root, path });
+export const revealPath = (path: string) => invoke<void>("reveal_path", { path });
 export const readFile = (path: string) => invoke<string>("read_file", { path });
 export const readBytes = (path: string) => invoke<ArrayBuffer>("read_bytes", { path });
 export type Listing = { items: Item[]; more: boolean };

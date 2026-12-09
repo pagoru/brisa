@@ -1,7 +1,7 @@
 import { ask, message } from "@tauri-apps/plugin-dialog";
 import type { IDockviewPanelProps } from "dockview-react";
 import { useContext, useEffect, useMemo, useRef, useState } from "react";
-import { gitStatus, readDir, renamePath, trashPath, type Entry, type GitStatus } from "../backend";
+import { createPath, duplicatePath, gitStatus, readDir, renamePath, revealPath, trashPath, type Entry, type GitStatus } from "../backend";
 import { ContextMenu, type MenuAt } from "../git/popups";
 import { chevron, fileIcon, folderIcon } from "../icons";
 import { baseName, IgnoredFiles, OpenFile, shortPath, showHistory, showProblems, showSettings, useProject } from "../project";
@@ -21,12 +21,16 @@ const GENERATED = ["node_modules", "dist", "build", "out", "target", "coverage",
 /** A file to show: its folders are open, and its row scrolls into view once there is one. */
 type Target = { path: string; scrolled: boolean };
 
+/** A new file or folder being named inside `folder`. */
+type Creating = { folder: string; dir: boolean };
+
 export function FilesCard({ api, containerApi }: IDockviewPanelProps) {
   const { root, expanded, persist, openFile } = useProject();
   const tree = useRef<HTMLDivElement>(null);
   /** The path whose name is being typed. */
   const [renaming, setRenaming] = useState("");
   const [menu, setMenu] = useState<MenuAt>();
+  const [creating, setCreating] = useState<Creating>();
   const [selected, setSelected] = useState("");
   const [version, setVersion] = useState(0);
   // Not drawn until known, so ignored files never flash by.
@@ -121,8 +125,72 @@ export function FilesCard({ api, containerApi }: IDockviewPanelProps) {
     window.dispatchEvent(new CustomEvent("brisa:fs", { detail: root }));
   };
 
+  const startCreating = (folder: string, dir: boolean) => {
+    if (folder !== root && !expanded.has(folder)) {
+      expanded.add(folder);
+      persist();
+    }
+    setRenaming("");
+    setCreating({ folder, dir });
+  };
+
+  /** `name` is null when cancelled. */
+  const create = async (name: string | null) => {
+    const made = creating;
+    setCreating(undefined);
+    tree.current?.focus();
+    if (!made || name === null) return;
+    try {
+      const path = await createPath(root, made.folder, name, made.dir);
+      setSelected(path);
+      window.dispatchEvent(new CustomEvent("brisa:fs", { detail: root }));
+      if (!made.dir) openFile(path);
+    } catch (e) {
+      await message(String(e), { title: `Could not create ${name}`, kind: "error" });
+    }
+  };
+
+  const duplicate = async ({ name, path }: Entry) => {
+    try {
+      setSelected(await duplicatePath(root, path));
+      window.dispatchEvent(new CustomEvent("brisa:fs", { detail: root }));
+    } catch (e) {
+      await message(String(e), { title: `Could not duplicate ${name}`, kind: "error" });
+    }
+  };
+
+  const copy = (text: string) => void navigator.clipboard.writeText(text).catch(() => {});
+
+  /** Right click on empty space acts on the project folder. */
+  const openRootMenu = (x: number, y: number) => {
+    setMenu({
+      x,
+      y,
+      items: [
+        { label: "New File…", run: () => startCreating(root, false) },
+        { label: "New Folder…", run: () => startCreating(root, true) },
+        "separator",
+        { label: "Copy Path", run: () => copy(root) },
+        { label: "Reveal in File Manager", run: () => void revealPath(root) },
+      ],
+    });
+  };
+
   const openMenu = (entry: Entry, x: number, y: number) => {
     setSelected(entry.path);
+    const where = entry.dir ? entry.path : entry.path.slice(0, entry.path.lastIndexOf("/"));
+    const fresh = [
+      { label: "New File…", run: () => startCreating(where, false) },
+      { label: "New Folder…", run: () => startCreating(where, true) },
+      "separator" as const,
+    ];
+    const paths = [
+      "separator" as const,
+      { label: "Duplicate", run: () => void duplicate(entry) },
+      { label: "Copy Path", run: () => copy(entry.path) },
+      { label: "Copy Relative Path", run: () => copy(entry.path.slice(root.length + 1)) },
+      { label: "Reveal in File Manager", run: () => void revealPath(entry.path) },
+    ];
     const history = { label: "Show History", run: () => showHistory(containerApi, entry.path) };
     const trash = { label: "Move to Trash…", run: () => void remove(entry) };
     const change = [{ label: K("Rename…  ⇧F6"), run: () => setRenaming(entry.path) }, trash];
@@ -140,7 +208,7 @@ export function FilesCard({ api, containerApi }: IDockviewPanelProps) {
       : entry.path === `${root}/brisa.json`
       ? [text, "separator" as const]
       : [];
-    setMenu({ x, y, items: entry.dir ? change : [...first, history, "separator", ...change] });
+    setMenu({ x, y, items: entry.dir ? [...fresh, ...change, ...paths] : [...fresh, ...first, history, "separator", ...change, ...paths] });
   };
 
   return (
@@ -149,6 +217,10 @@ export function FilesCard({ api, containerApi }: IDockviewPanelProps) {
       ref={tree}
       className="tree"
       tabIndex={-1}
+      onContextMenu={(e) => {
+        e.preventDefault();
+        openRootMenu(e.clientX, e.clientY);
+      }}
       onKeyDown={(e) => {
         if (e.key !== "F6" || !e.shiftKey || !selected) return;
         e.preventDefault();
@@ -174,6 +246,8 @@ export function FilesCard({ api, containerApi }: IDockviewPanelProps) {
         onMenu={openMenu}
         renaming={renaming}
         onRename={rename}
+        creating={creating}
+        onCreate={create}
         onSettings={() => showSettings(containerApi, "project")}
         flagged={flagged}
       />}
@@ -201,6 +275,8 @@ type Props = {
   onMenu: (entry: Entry, x: number, y: number) => void;
   renaming: string;
   onRename: (path: string, name: string | null, refocus: boolean) => void;
+  creating?: Creating;
+  onCreate: (name: string | null) => void;
   /** The project's brisa.json opens as Settings > Project. */
   onSettings: () => void;
   /** Paths with errors (true) or only warnings (false), folders included. */
@@ -219,7 +295,23 @@ function Folder(props: Props) {
   const wanted = (path: string) => props.target.path === path || props.target.path.startsWith(`${path}/`);
   const shown = all ? entries : entries.filter((entry) => props.status[entry.path] !== "ignored" || wanted(entry.path));
 
-  return shown.map((entry) => <Node key={entry.path} entry={entry} {...props} />);
+  const adding = props.creating?.folder === props.path ? props.creating : undefined;
+  return (
+    <>
+      {adding && (
+        <div className="row" style={{ paddingLeft: 4 + props.depth * 14 }}>
+          <span className="chevron" />
+          {adding.dir ? folderIcon(false) : fileIcon("")}
+          <NameInput
+            entry={{ name: "", path: "", dir: adding.dir } as Entry}
+            label={adding.dir ? "New folder name" : "New file name"}
+            onDone={(name) => props.onCreate(name)}
+          />
+        </div>
+      )}
+      {shown.map((entry) => <Node key={entry.path} entry={entry} {...props} />)}
+    </>
+  );
 }
 
 function Node({ entry, ...props }: Props & { entry: Entry }) {
@@ -266,6 +358,7 @@ function Node({ entry, ...props }: Props & { entry: Entry }) {
         onDoubleClick={() => !entry.dir && openFile(entry.path)}
         onContextMenu={(e) => {
           e.preventDefault();
+          e.stopPropagation();
           props.onMenu(entry, e.clientX, e.clientY);
         }}
       >
@@ -292,7 +385,7 @@ function scrollToRow(row: HTMLElement) {
 }
 
 /** The name, edited in its row. Enter renames; Escape or clicking elsewhere does not. */
-function NameInput({ entry, onDone }: { entry: Entry; onDone: (name: string | null, refocus: boolean) => void }) {
+function NameInput({ entry, label, onDone }: { entry: Entry; label?: string; onDone: (name: string | null, refocus: boolean) => void }) {
   const input = useRef<HTMLInputElement>(null);
   const done = useRef(false);
   const finish = (name: string | null, refocus: boolean) => {
@@ -312,7 +405,7 @@ function NameInput({ entry, onDone }: { entry: Entry; onDone: (name: string | nu
     <input
       ref={input}
       className="rename"
-      aria-label={`New name for ${entry.name}`}
+      aria-label={label ?? `New name for ${entry.name}`}
       defaultValue={entry.name}
       spellCheck={false}
       autoCapitalize="off"
