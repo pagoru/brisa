@@ -74,6 +74,101 @@ pub async fn trash_path(root: String, path: String) -> Result<()> {
     context.delete(path).map_err(err)
 }
 
+/// A name that is one plain path component.
+fn valid_name(name: &str) -> Result<()> {
+    if matches!(name, "" | "." | "..") || name.contains(['/', '\\']) {
+        return Err(format!("\"{name}\" is not a valid name"));
+    }
+    Ok(())
+}
+
+/// Creates an empty file or a folder named `name` in `folder`, and returns its path.
+#[tauri::command]
+pub async fn create_path(root: String, folder: String, name: String, dir: bool) -> Result<String> {
+    let folder = Path::new(&folder);
+    if folder != Path::new(&root) && !inside(&root, &folder.to_string_lossy()) {
+        return Err(format!("{} is not inside the project", folder.display()));
+    }
+    valid_name(&name)?;
+    let to = folder.join(&name);
+    if to.symlink_metadata().is_ok() {
+        return Err(format!("{name} already exists"));
+    }
+    if dir { fs::create_dir(&to) } else { fs::write(&to, "") }.map_err(err)?;
+    Ok(to.to_string_lossy().into_owned())
+}
+
+fn copy_all(from: &Path, to: &Path) -> std::io::Result<()> {
+    if from.is_dir() {
+        fs::create_dir(to)?;
+        for entry in fs::read_dir(from)? {
+            let entry = entry?;
+            copy_all(&entry.path(), &to.join(entry.file_name()))?;
+        }
+        Ok(())
+    } else {
+        fs::copy(from, to).map(|_| ())
+    }
+}
+
+/// Copies a file or folder next to itself as `name copy.ext`, and returns the new path.
+#[tauri::command]
+pub async fn duplicate_path(root: String, path: String) -> Result<String> {
+    if !inside(&root, &path) {
+        return Err(format!("{path} is not inside the project"));
+    }
+    let from = Path::new(&path);
+    let (Some(folder), Some(stem)) = (from.parent(), from.file_stem()) else {
+        return Err(format!("{path} cannot be duplicated"));
+    };
+    let stem = stem.to_string_lossy();
+    let ext = if from.is_dir() { None } else { from.extension() };
+    let mut n = 1;
+    let to = loop {
+        let tag = if n == 1 { " copy".to_string() } else { format!(" copy {n}") };
+        let name = match ext {
+            Some(ext) => format!("{stem}{tag}.{}", ext.to_string_lossy()),
+            None => format!("{stem}{tag}"),
+        };
+        let to = folder.join(name);
+        if to.symlink_metadata().is_err() {
+            break to;
+        }
+        n += 1;
+    };
+    copy_all(from, &to).map_err(err)?;
+    Ok(to.to_string_lossy().into_owned())
+}
+
+/// Shows a file in the system's file manager, or opens a folder in it.
+#[tauri::command]
+pub async fn reveal_path(path: String) -> Result<()> {
+    use std::process::Command;
+    let p = Path::new(&path);
+    #[cfg(target_os = "macos")]
+    let mut cmd = {
+        let mut c = Command::new("open");
+        if !p.is_dir() {
+            c.arg("-R");
+        }
+        c.arg(p);
+        c
+    };
+    #[cfg(target_os = "windows")]
+    let mut cmd = {
+        let mut c = Command::new("explorer");
+        if p.is_dir() { c.arg(p) } else { c.arg(format!("/select,{}", p.display())) };
+        c
+    };
+    #[cfg(all(unix, not(target_os = "macos")))]
+    let mut cmd = {
+        let mut c = Command::new("xdg-open");
+        c.arg(if p.is_dir() { p } else { p.parent().unwrap_or(p) });
+        c
+    };
+    cmd.spawn().map(|_| ()).map_err(err)
+}
+
 /// Renames a file or folder where it is, and returns its new path. What git tracks is renamed
 /// in git too, so it shows as a rename and keeps its history.
 #[tauri::command]

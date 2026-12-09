@@ -17,3 +17,11 @@ With "Always select opened file" (`files.selectOpened`, on by default), changing
 The crosshair button on the Project card's tab bar does the same on demand, also with the setting off. So do Option+F1 and the "Select Opened File" [action](search.md), which bring the card back if it was closed.
 
 An ignored file is listed while it is the selected one this way, even with ignored files hidden. A file outside the project has no row.
+
+## Context menu
+
+Right-click any row, or empty space (acts on the project folder), in the Project card:
+
+- New File and New Folder: type the name in a row inside the folder (next to a file's parent). Files open after creation.
+- Rename (Shift+F6), Move to Trash (asks first), Duplicate (`name copy.ext`).
+- Copy Path, Copy Relative Path, Reveal in File Manager.
