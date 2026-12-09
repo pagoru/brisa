@@ -10,6 +10,7 @@ Start here. Every doc in the project lives under `/docs` and is linked from an i
 | [development.md](development.md) | Run the app, code layout, behavior, known gaps |
 | [window.md](window.md) | Title bar, project glow, corners |
 | [editor.md](editor.md) | Color highlighting, completion and hover popups |
+| [deprecated.md](deprecated.md) | Strikethrough on `@deprecated` names |
 | [editor-indent.md](editor-indent.md) | Indent guides, paste reindent, move statement |
 | [env-files.md](env-files.md) | Hidden values in .env files |
 | [symbols.md](symbols.md) | Go to definition, find usages, rename |

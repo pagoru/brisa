@@ -18,7 +18,7 @@ import { indentGuides } from "./guides";
 import { reindentPaste } from "./paste";
 import { commentKeymap } from "./comments";
 import { localLinks } from "./links";
-import { isTypeScript, typeScript, type Location, type SymbolPopup } from "./typescript";
+import { deprecatedStrike, isTypeScript, typeScript, type Location, type SymbolPopup } from "./typescript";
 import { darcula } from "./theme";
 import { yamlColors } from "./yamlColors";
 import { zoomGestures } from "./zoom";
@@ -79,6 +79,7 @@ export function createEditor(parent: HTMLElement, options: Options) {
       EditorState.tabSize.of(size),
       setting("editor.wordWrap") ? EditorView.lineWrapping : [],
       setting("editor.indentGuides") ? indentGuides : [],
+      isTypeScript(options.path) && setting("editor.strikeDeprecated") ? deprecatedStrike(options) : [],
       setting("editor.colorHighlight") ? colorHighlight(options.path, setting("editor.colorPicker")) : [],
       EditorView.darkTheme.of(setting("appearance.theme") !== "light"),
     ];

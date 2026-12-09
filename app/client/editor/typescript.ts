@@ -10,6 +10,7 @@ import type { Position } from "../project";
 import { unsaved } from "./buffers";
 import { completion, type Option } from "./completion";
 import { renderInfo, type Info } from "./hover";
+import { strikeDeprecated } from "./deprecatedStrike";
 import { typeColors, type TypeColor } from "./typeColors";
 import { K, isMod } from "../keys";
 
@@ -40,7 +41,7 @@ window.addEventListener("brisa:fs", (event) => {
   timers.set(root, window.setTimeout(refresh, 1000));
 });
 
-const recheck = StateEffect.define<null>();
+export const recheck = StateEffect.define<null>();
 
 export function startTypeScript(root: string) {
   const onLine = (line: string) => {
@@ -265,3 +266,10 @@ export function typeScript({ root, path, onNavigate, onEnvironment, onSymbol }: 
     }),
   ];
 }
+
+/** A line through names whose declaration says `@deprecated`; the setup adds it while the setting is on. */
+export const deprecatedStrike = ({ root, path }: Pick<Options, "root" | "path">) =>
+  strikeDeprecated(
+    (view) => call<{ from: number; to: number }[]>(root, "deprecated", { path, content: view.state.doc.toString() }),
+    (update) => update.transactions.some((t) => t.effects.some((e) => e.is(recheck))),
+  );
