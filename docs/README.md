@@ -15,6 +15,7 @@ Start here. Every doc in the project lives under `/docs` and is linked from an i
 | [typing.md](typing.md) | Pause background work while typing, request priorities |
 | [background-tasks.md](background-tasks.md) | Toasts and list for what runs in the background |
 | [problems.md](problems.md) | Errors and warnings: red files, counts, Problems card |
+| [problems-cache.md](problems-cache.md) | Saved problems so a project opens with them at once |
 | [editor-indent.md](editor-indent.md) | Indent guides, paste reindent, move statement |
 | [env-files.md](env-files.md) | Hidden values in .env files |
 | [symbols.md](symbols.md) | Go to definition, find usages, rename |
