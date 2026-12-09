@@ -292,7 +292,11 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
 
     return () => {
       disposed = true;
-      cleanup();
+      try {
+        cleanup();
+      } catch (e) {
+        console.error(e);
+      }
     };
   }, [params.path]);
 

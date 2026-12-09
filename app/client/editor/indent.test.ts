@@ -29,3 +29,21 @@ Deno.test("move block up and stop at the parent edge", () => {
 Deno.test("guide run covers the deeper lines around a line", () => {
   assertEquals(guideRun(["a", "  b", "", "  c", "d"], 1, 0, 2), [1, 3]);
 });
+
+Deno.test("trailing newline indents the text that follows the caret", () => {
+  assertEquals(reindent("a\nb\n", "", "  ", "  ", 2, "  x"), "  a\n  b\n  ");
+  assertEquals(reindent("a\nb\n", "  ", "  ", "  ", 2, ""), "a\n  b\n");
+});
+
+Deno.test("mid-line paste does not shift the first line", () => {
+  assertEquals(reindent("foo(\n    a,\n  )", "  x = ", "  ", "  ", 2), "foo(\n    a,\n  )");
+});
+
+Deno.test("tabs are used when the file indents with tabs", () => {
+  assertEquals(reindent("a {\n\tb\n}", "\t", "\t", "\t", 4), "a {\n\t\tb\n\t}");
+});
+
+Deno.test("CRLF and all-blank text do not throw", () => {
+  assertEquals(reindent("a\r\n  b", "", "", "  ", 2), "a\nb");
+  assertEquals(reindent("\n\n", "", "", "  ", 2), "\n\n");
+});
