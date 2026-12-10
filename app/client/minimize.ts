@@ -5,8 +5,6 @@
 import type { DockviewApi, DockviewGroupPanel } from "dockview-react";
 import { GAP } from "./views/layout";
 
-/** The tab bar (--dv-tabs-and-actions-container-height) plus the gap, which a card's size includes. */
-const BAR = 34 + GAP;
 /** Dockview's smallest card height. */
 const MIN = 100;
 
@@ -21,6 +19,28 @@ const read = (group: DockviewGroupPanel): Params => {
 const write = (group: DockviewGroupPanel, params: Params) =>
   group.panels.forEach((p) => p.api.updateParameters({ minimized: params.minimized, restore: params.restore }));
 
+/**
+ * A cell is sized with its share of the gaps, which the card does not show. So the bar's cell is the
+ * bar plus that share: the card keeps its normal height and the neighbors take the rest.
+ */
+const barSize = (group: DockviewGroupPanel) => {
+  const siblings = group.element.parentElement?.parentElement?.children.length ?? 1;
+  return 34 + (GAP * (siblings - 1)) / siblings;
+};
+
+const fit = (group: DockviewGroupPanel) => {
+  const size = barSize(group);
+  // Setting constraints is itself a layout change, so only do it when they differ.
+  if (group.element.dataset.barSize !== String(size)) {
+    group.element.dataset.barSize = String(size);
+    group.api.setConstraints({ minimumHeight: size, maximumHeight: size });
+  }
+  if (Math.abs(group.height - 34) > 1) group.api.setSize({ height: size });
+};
+
+/** Layout changes can add or remove neighbors, so the cut cards follow. */
+export const fitMinimized = (api: DockviewApi) => api.groups.filter(isMinimized).forEach(fit);
+
 const squeeze = (group: DockviewGroupPanel, on: boolean) => {
   // A card alone in its column cannot shrink, so the card itself is cut to the tab bar (see app.css).
   group.element.toggleAttribute("data-minimized", on);
@@ -28,10 +48,12 @@ const squeeze = (group: DockviewGroupPanel, on: boolean) => {
   group.panels.forEach((p) => {
     p.view.content.element.style.visibility = on ? "hidden" : "";
   });
-  group.api.setConstraints(
-    // Dockview ignores undefined, so restoring needs its own defaults.
-    on ? { minimumHeight: BAR, maximumHeight: BAR } : { minimumHeight: MIN, maximumHeight: Number.MAX_SAFE_INTEGER },
-  );
+  // Dockview ignores undefined, so restoring needs its own defaults.
+  if (on) fit(group);
+  else {
+    delete group.element.dataset.barSize;
+    group.api.setConstraints({ minimumHeight: MIN, maximumHeight: Number.MAX_SAFE_INTEGER });
+  }
 };
 
 export const isMinimized = (group?: DockviewGroupPanel) => !!group && !!read(group).minimized;
@@ -48,7 +70,6 @@ export function toggleMinimize(group?: DockviewGroupPanel) {
   } else {
     write(group, { minimized: true, restore: group.height });
     squeeze(group, true);
-    group.api.setSize({ height: BAR });
   }
 }
 
@@ -71,6 +92,5 @@ export function applyMinimized(api: DockviewApi) {
       return;
     }
     squeeze(group, true);
-    group.api.setSize({ height: BAR });
   });
 }

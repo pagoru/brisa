@@ -21,7 +21,7 @@ import { ChangesCard, LogCard } from "./git/GitCard";
 import { HistoryCard } from "./git/HistoryCard";
 import { Glow, useProjectGlow } from "./glow";
 import { icons } from "./icons";
-import { applyMinimized, isMinimized, toggleMaximize, toggleMinimize } from "./minimize";
+import { applyMinimized, fitMinimized, isMinimized, toggleMaximize, toggleMinimize } from "./minimize";
 import { Rail } from "./Rail";
 import { PanelTab } from "./PanelTab";
 import { renamedLayout, type Renamed } from "./rename";
@@ -274,7 +274,10 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
     };
     setFile(shown());
     event.api.onDidLayoutFromJSON(() => applyMinimized(event.api));
-    event.api.onDidLayoutChange(project.persist);
+    event.api.onDidLayoutChange(() => {
+      fitMinimized(event.api);
+      project.persist();
+    });
     event.api.onDidActivePanelChange(({ panel }) => isEditor(panel) && setFile(panel!.id));
     event.api.onDidRemovePanel((panel) => setFile((current) => (current === panel.id ? shown() : current)));
   }
