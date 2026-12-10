@@ -140,18 +140,23 @@ const popups = StateField.define<readonly Tooltip[]>({
 });
 
 const theme = EditorView.baseTheme({
-  ".cm-changes": { width: "6px", marginLeft: "2px", marginRight: "4px", cursor: "pointer" },
-  ".cm-changes .cm-gutterElement": { padding: "0", position: "relative" },
-  ".cm-change": { position: "absolute", inset: "0 1px", borderRadius: "1px" },
+  // No margins: the active line highlight runs unbroken through this column, and the bars are drawn
+  // inside the elements, overlapping by half a pixel so adjacent lines join into one bar.
+  ".cm-changes": { width: "8px", cursor: "pointer" },
+  ".cm-changes .cm-gutterElement": { padding: "0", position: "relative", overflow: "visible" },
+  ".cm-change": { position: "absolute", top: "-0.5px", bottom: "-0.5px", left: "2px", right: "2px" },
   ".cm-change-added": { backgroundColor: "#5b9b4a" },
   ".cm-change-modified": { backgroundColor: "#4f8fd6" },
   ".cm-change-deleted": {
-    inset: "-4px 0 auto 0",
+    top: "-4px",
+    bottom: "auto",
+    left: "2px",
+    right: "0",
     height: "8px",
     background: "#d65353",
     clipPath: "polygon(0 0, 100% 50%, 0 100%)",
   },
-  ".cm-change-tail": { inset: "auto 0 -4px 0" },
+  ".cm-change-tail": { top: "auto", bottom: "-4px" },
   ".cm-change-popup": {
     minWidth: "240px",
     maxWidth: "min(720px, 80vw)",
