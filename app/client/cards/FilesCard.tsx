@@ -248,7 +248,7 @@ export function FilesCard({ api, containerApi }: IDockviewPanelProps) {
         onRename={rename}
         creating={creating}
         onCreate={create}
-        onSettings={() => showSettings(containerApi, "project")}
+        onSettings={() => showSettings("project")}
         flagged={flagged}
       />}
       {menu && <ContextMenu at={menu} onClose={() => setMenu(undefined)} />}

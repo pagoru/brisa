@@ -1,6 +1,7 @@
 {
   "version": "5",
   "specifiers": {
+    "jsr:@std/assert@*": "1.0.19",
     "jsr:@std/assert@1": "1.0.19",
     "jsr:@std/internal@^1.0.12": "1.0.14",
     "npm:@codemirror/autocomplete@6": "6.20.4",
@@ -960,6 +961,7 @@
         "npm:@codemirror/language-data@^6.5.0",
         "npm:@codemirror/language@6",
         "npm:@codemirror/lint@6",
+        "npm:@codemirror/merge@^6.13.0",
         "npm:@codemirror/search@6",
         "npm:@codemirror/state@6",
         "npm:@codemirror/view@6",

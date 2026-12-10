@@ -36,7 +36,7 @@ export const byComponent = (api: DockviewApi, name: string) => api.panels.filter
 /** Where a new editor goes: with the other editors, else above the terminal, else beside the tree. */
 function editorPosition(api: DockviewApi) {
   const active = api.activePanel;
-  const isEditor = (p?: IDockviewPanel) => ["editor", "empty", "settings", "changes", "log", "history", "stats", "problems"].includes(p?.view.contentComponent ?? "");
+  const isEditor = (p?: IDockviewPanel) => ["editor", "empty", "changes", "log", "history", "stats", "problems"].includes(p?.view.contentComponent ?? "");
   const editor = isEditor(active) ? active : api.panels.find(isEditor);
   if (editor) return { referencePanel: editor, direction: "within" as const };
   const terminal = byComponent(api, "terminal")[0];
@@ -136,16 +136,11 @@ export function showTasks(api: DockviewApi) {
   });
 }
 
-/** `page` picks the page the card shows, such as "project". */
-export function showSettings(api: DockviewApi, page?: string) {
-  const params = page ? { page, asked: Date.now() } : {};
-  const open = api.getPanel("settings");
-  if (open) {
-    open.api.updateParameters(params);
-    return open.api.setActive();
-  }
-  api.addPanel({ id: "settings", component: "settings", title: "Settings", params, position: atSelection(api, editorPosition(api)) });
-  byComponent(api, "empty").forEach((p) => p.api.close());
+export const SETTINGS = "brisa:settings";
+
+/** Opens the settings dialog, on `page` when given (such as "project"). */
+export function showSettings(page?: string) {
+  window.dispatchEvent(new CustomEvent(SETTINGS, { detail: { page, asked: Date.now() } }));
 }
 
 /** Opens the Changes card, or the Log card; `focus` also puts the cursor in the commit message. */

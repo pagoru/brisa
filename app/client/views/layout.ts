@@ -10,7 +10,7 @@ export type Grid = { root: Node; width: number; height: number; orientation: str
 export type Panel = { id: string; contentComponent?: string; title?: string; params?: Record<string, unknown> };
 export type Layout = { grid: Grid; panels: Record<string, Panel>; activeGroup?: string };
 
-const TITLES: Record<string, string> = { files: "Project", tasks: "Tasks", changes: "Changes", log: "Log", settings: "Settings", preview: "Preview", stats: "Statistics" };
+const TITLES: Record<string, string> = { files: "Project", tasks: "Tasks", changes: "Changes", log: "Log", preview: "Preview", stats: "Statistics" };
 
 // A file's history is opened and closed like a file, so a view treats it as one.
 const kindOf = (panel: Panel) =>
@@ -82,6 +82,19 @@ export function splitGit(layout: Layout): Layout {
     return { ...leaf, data: { ...leaf.data, views, activeView: active && views.includes(active) ? active : views[0] } };
   });
   return { ...layout, grid: { ...layout.grid, root }, panels };
+}
+
+/** Settings was a card once; it is a dialog now, so a saved layout loses it. */
+export function withoutSettings(layout: Layout): Layout {
+  const gone = new Set(Object.values(layout.panels).filter((p) => p.contentComponent === "settings").map((p) => p.id));
+  if (gone.size === 0) return layout;
+  const panels = Object.fromEntries(Object.entries(layout.panels).filter(([id]) => !gone.has(id)));
+  const root = map(layout.grid.root, (leaf) => {
+    const views = leaf.data.views.filter((id) => !gone.has(id));
+    const active = leaf.data.activeView;
+    return { ...leaf, data: { ...leaf.data, views, activeView: active && views.includes(active) ? active : views[0] } };
+  });
+  return { ...layout, grid: tidy({ ...layout.grid, root }), panels };
 }
 
 /** The current layout as a view: every group lists kinds of cards. */

@@ -266,6 +266,10 @@ button.primary {
   opacity: 0.4;
 }
 
+.titlebar .settings-button {
+  position: relative;
+}
+
 .titlebar button.open {
   background: var(--hover);
 }
