@@ -6,6 +6,7 @@ import { addDivider, addSpace, DIVIDER, moveEntry, railOrder, railText, removeEn
 import { setShared, useSettings } from "./settings/store";
 import { K } from "./keys";
 import { byComponent } from "./project";
+import { RailTasks } from "./RailTasks";
 
 import { useSync } from "./sync/store";
 import { railEntries as entries, railId, railNames as names } from "./railEntries";
@@ -134,6 +135,7 @@ export function Rail({ dock }: { dock?: DockviewApi }) {
           </button>
         );
       })}
+      <RailTasks />
       {menu && <ContextMenu at={menu} onClose={() => setMenu(undefined)} />}
     </nav>
   );

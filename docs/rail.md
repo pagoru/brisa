@@ -2,7 +2,7 @@
 
 A column of buttons at the right of the cards. Each opens a card, or brings it forward if it is open. The open one has a blue mark. Hover shows its name and key.
 
-Default order: Project, Tasks, Changes, Log, Terminal, Web Preview, Problems, Statistics, HTTP Responses, then a divider and Settings and Brisa Settings. Terminal shows an open terminal before it starts another (⌥F12 starts one). The Editor, History and Devtools cards open from files and links.
+Default order: Project, Tasks, Changes, Log, Terminal, Web Preview, Problems, Statistics, HTTP Responses, then a divider and Settings and Brisa Settings. The **Background Tasks** button always sits at the bottom, below its own divider, and is not part of the order ([background-tasks.md](background-tasks.md)). Terminal shows an open terminal before it starts another (⌥F12 starts one). The Editor, History and Devtools cards open from files and links.
 
 ## Settings buttons
 
