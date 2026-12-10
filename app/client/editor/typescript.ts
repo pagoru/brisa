@@ -11,6 +11,7 @@ import { buffers, unsaved } from "./buffers";
 import { completion, type Option } from "./completion";
 import { renderInfo, type Info } from "./hover";
 import { strikeDeprecated } from "./deprecatedStrike";
+import { dim, unusedDim, unusedRanges } from "./unusedDim";
 import { startTask } from "../background";
 import { clearProblems, keepOnly, setFile, setFiles, type Problem } from "../problems/store";
 import { checkOrder, staleFiles } from "../problems/cache";
@@ -214,6 +215,7 @@ export function typeScript({ root, path, onNavigate, onEnvironment, onSymbol }: 
       onEnvironment(result.env);
       const end = view.state.doc.length;
       const doc = view.state.doc;
+      view.dispatch({ effects: dim.of(unusedRanges(result.diagnostics, end)) });
       setFile(root, path, result.diagnostics.map((d) => {
         const line = doc.lineAt(Math.min(d.from, end));
         return { ...d, line: line.number, column: Math.min(d.from, end) - line.from };
@@ -355,6 +357,7 @@ export function typeScript({ root, path, onNavigate, onEnvironment, onSymbol }: 
 
   return [
     diagnostics,
+    unusedDim,
     refresh,
     typeColors((view) => ask<TypeColor[]>(view, "colors"), rechecked),
     completion(complete),
