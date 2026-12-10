@@ -61,7 +61,7 @@ export function actionList(c: Context): Action[] {
     { label: "Show Web Preview", run: () => showPreview(dock) },
     { label: "Show Statistics", run: () => showStats(dock) },
     { label: "Show HTTP Responses", run: () => showHttp(dock) },
-    { label: "Settings", keys: K("⌘,"), run: () => showSettings(dock) },
+    { label: "Settings", keys: K("⌘,"), run: () => showSettings() },
     {
       label: "Open settings.json",
       run: () => void settingsFile().then((path) => openEditor(dock, path), (e) => message(String(e), { kind: "error" })),

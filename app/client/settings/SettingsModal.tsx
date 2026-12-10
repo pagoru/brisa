@@ -1,7 +1,7 @@
-/** Every setting with its control, by category, with search. Changes apply as you make them. */
+/** The settings dialog: every setting with its control, by category, with search. Changes apply as you make them. */
 import { message } from "@tauri-apps/plugin-dialog";
-import type { IDockviewPanelProps } from "dockview-react";
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
+import { icons } from "../icons";
 import { baseName, useProject } from "../project";
 import { SyncPanel } from "../sync/SyncPanel";
 import { Control } from "./controls";
@@ -35,24 +35,30 @@ const subgroups = (names: Key[]) => {
 const SYNC = "sync settings repository github git computers conflict";
 const PROJECT = "project brisa.json toolchain pin version deno node typescript prettier format ignore";
 
-export function SettingsCard({ api, params }: IDockviewPanelProps<{ page?: string; asked?: number }>) {
+type Props = { page?: string; asked: number; onClose: () => void };
+
+export function SettingsModal({ page, asked, onClose }: Props) {
   const state = useSettings();
-  const { openFile } = useProject();
-  const [category, setCategory] = useState<string>(categories[0].id);
+  const { openFile, root } = useProject();
+  const [category, setCategory] = useState<string>(page ?? categories[0].id);
   const [query, setQuery] = useState("");
+  const dialog = useRef<HTMLDivElement>(null);
 
   // Asked for a page from outside, such as a click on brisa.json in the files.
   useEffect(() => {
-    if (!params.page) return;
+    if (!page) return;
     setQuery("");
-    setCategory(params.page);
-  }, [params.page, params.asked]);
+    setCategory(page);
+  }, [page, asked]);
 
-  // The rail lights Settings or Brisa Settings by the page the card is on.
-  const go = (id: string) => {
-    setCategory(id);
-    api.updateParameters({ page: id });
-  };
+  useEffect(() => {
+    dialog.current?.focus();
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  const go = setCategory;
 
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   const searching = words.length > 0;
@@ -64,7 +70,9 @@ export function SettingsCard({ api, params }: IDockviewPanelProps<{ page?: strin
   const openJson = () => void settingsFile().then(openFile, (e) => message(String(e), { kind: "error" }));
 
   return (
-    <div className="settings">
+    <div className="settings-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div className="settings" role="dialog" aria-modal="true" aria-label="Settings" tabIndex={-1} ref={dialog}>
+      <button className="close" title="Close (Esc)" aria-label="Close" onClick={onClose}>{icons.close}</button>
       <nav>
         <input
           type="search"
@@ -74,9 +82,10 @@ export function SettingsCard({ api, params }: IDockviewPanelProps<{ page?: strin
           autoCapitalize="off"
           autoCorrect="off"
           onChange={(e) => setQuery(e.target.value)}
-          onKeyDown={(e) => e.key === "Escape" && setQuery("")}
+          onKeyDown={(e) => e.key === "Escape" && query && (setQuery(""), e.stopPropagation())}
         />
         <div className="categories">
+          <h4>Brisa</h4>
           {categories.map(({ id, label }) => (
             <button
               key={id}
@@ -92,16 +101,6 @@ export function SettingsCard({ api, params }: IDockviewPanelProps<{ page?: strin
             </button>
           ))}
           <button
-            className={!searching && category === "project" ? "current" : ""}
-            disabled={searching && !project}
-            onClick={() => {
-              setQuery("");
-              go("project");
-            }}
-          >
-            Project
-          </button>
-          <button
             className={!searching && category === "sync" ? "current" : ""}
             disabled={searching && !sync}
             onClick={() => {
@@ -110,6 +109,20 @@ export function SettingsCard({ api, params }: IDockviewPanelProps<{ page?: strin
             }}
           >
             Sync
+          </button>
+        </div>
+        <div className="divider" />
+        <div className="categories">
+          <h4>This project · {baseName(root)}</h4>
+          <button
+            className={!searching && category === "project" ? "current" : ""}
+            disabled={searching && !project}
+            onClick={() => {
+              setQuery("");
+              go("project");
+            }}
+          >
+            Project
           </button>
         </div>
         <button className="json" title={state.path} onClick={openJson}>
@@ -154,6 +167,7 @@ export function SettingsCard({ api, params }: IDockviewPanelProps<{ page?: strin
           )}
         </div>
       </div>
+    </div>
     </div>
   );
 }

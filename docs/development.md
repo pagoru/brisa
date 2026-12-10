@@ -46,7 +46,7 @@ First build is slow. UI reloads live, Rust restarts.
 | `app/client/editor/` | CodeMirror setup, theme, keymap, zoom, hover |
 | `app/client/icons.tsx` | File and folder icons |
 | `app/client/tokens.css` | All theme colors and the corner radius |
-| `app/client/settings/`, `app/core/src/settings.rs` | Settings card, schema, `settings.json` |
+| `app/client/settings/`, `app/core/src/settings.rs` | Settings dialog, schema, `settings.json` |
 
 ## Behavior
 

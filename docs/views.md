@@ -31,7 +31,7 @@ Each project also remembers how you left every view: its cards, open files, tabs
 Shown for the first time in a project, reset, or pinned, a view:
 
 - Moves open editors and terminals into place.
-- Opens or closes the Project, Tasks, Changes, Log and Settings cards to match.
+- Opens or closes the Project, Tasks, Changes and Log cards to match.
 - Adds an empty editor or a new terminal where the view has one and none is open.
 
 Terminals and an open [Web Preview](preview.md) are never closed by switching: they keep running, as tabs behind the main content where a view has no place for them.
