@@ -103,11 +103,11 @@ export function Rail({ dock }: { dock?: DockviewApi }) {
         if (name === DIVIDER) return <div key={at} className={"rail-divider" + line} {...marks} />;
         if (name === SPACE) return <div key={at} className={"rail-space" + line} {...marks} />;
         const entry = entries.find((e) => railId(e) === name)!;
-        // Brisa Settings is lit only while the Settings card shows its page.
+        // Settings and Brisa Settings share one card: the one it was opened from is lit.
         const shown =
           !!dock &&
           byComponent(dock, entry.component).some(
-            (p) => p.api.isActive && (!entry.page || (p.params as { page?: string } | undefined)?.page === entry.page),
+            (p) => p.api.isActive && (entry.component !== "settings" || ((p.params as { page?: string } | undefined)?.page === "project") === (entry.page === "project")),
           );
         const appProblems = mistakes - projectProblems.length;
         const attention = entry.component === "settings" && (entry.page ? projectProblems.length > 0 : appProblems > 0 || syncFailed);
