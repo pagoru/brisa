@@ -2,7 +2,14 @@
 
 A column of buttons at the right of the cards. Each opens a card, or brings it forward if it is open. The open one has a blue mark. Hover shows its name and key.
 
-Default order: Project, Tasks, Changes, Log, Terminal, Web Preview, Problems, Statistics, HTTP Responses. Terminal shows an open terminal before it starts another (⌥F12 starts one). Settings stays in the title bar. The Editor, History and Devtools cards open from files and links.
+Default order: Project, Tasks, Changes, Log, Terminal, Web Preview, Problems, Statistics, HTTP Responses, then a divider and Settings and Brisa Settings. Terminal shows an open terminal before it starts another (⌥F12 starts one). The Editor, History and Devtools cards open from files and links.
+
+## Settings buttons
+
+- **Settings** (⌘,) opens the [Settings card](settings.md). `settings.json` opens from the card's own link.
+- **Brisa Settings** opens the same card on its Project page, which edits the project's `brisa.json` ([project-settings.md](project-settings.md)).
+
+A red dot on Settings means a settings file has a problem or sync needs attention. A red dot on Brisa Settings means `brisa.json` has a problem. The old title bar settings menu is gone; its Reset Card Layout moved to the [views](views.md).
 
 ## Arrange
 
@@ -12,7 +19,7 @@ Default order: Project, Tasks, Changes, Log, Terminal, Web Preview, Problems, St
 
 ## Where it is kept
 
-The `rail.order` setting in `settings.json`, so [settings sync](sync/design.md) carries it. It is a list of card names with `|` for a space and `-` for a divider, for example `files tasks | changes log - terminal`. The Settings card does not list it. A card the list lacks comes at the end. An old `git` entry reads as `changes log`.
+The `rail.order` setting in `settings.json`, so [settings sync](sync/design.md) carries it. It is a list of card names with `|` for a space and `-` for a divider, for example `files tasks | changes log - terminal`. The button names are the card names, plus `brisa` for Brisa Settings. The Settings card does not list it. A card the list lacks comes at the end. An old `git` entry reads as `changes log`.
 
 ## Selected card
 

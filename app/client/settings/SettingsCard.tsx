@@ -35,7 +35,7 @@ const subgroups = (names: Key[]) => {
 const SYNC = "sync settings repository github git computers conflict";
 const PROJECT = "project brisa.json toolchain pin version deno node typescript prettier format ignore";
 
-export function SettingsCard({ params }: IDockviewPanelProps<{ page?: string; asked?: number }>) {
+export function SettingsCard({ api, params }: IDockviewPanelProps<{ page?: string; asked?: number }>) {
   const state = useSettings();
   const { openFile } = useProject();
   const [category, setCategory] = useState<string>(categories[0].id);
@@ -47,6 +47,12 @@ export function SettingsCard({ params }: IDockviewPanelProps<{ page?: string; as
     setQuery("");
     setCategory(params.page);
   }, [params.page, params.asked]);
+
+  // The rail lights Settings or Brisa Settings by the page the card is on.
+  const go = (id: string) => {
+    setCategory(id);
+    api.updateParameters({ page: id });
+  };
 
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   const searching = words.length > 0;
@@ -78,7 +84,7 @@ export function SettingsCard({ params }: IDockviewPanelProps<{ page?: string; as
               disabled={searching && found(id).length === 0}
               onClick={() => {
                 setQuery("");
-                setCategory(id);
+                go(id);
               }}
             >
               {label}
@@ -90,7 +96,7 @@ export function SettingsCard({ params }: IDockviewPanelProps<{ page?: string; as
             disabled={searching && !project}
             onClick={() => {
               setQuery("");
-              setCategory("project");
+              go("project");
             }}
           >
             Project
@@ -100,7 +106,7 @@ export function SettingsCard({ params }: IDockviewPanelProps<{ page?: string; as
             disabled={searching && !sync}
             onClick={() => {
               setQuery("");
-              setCategory("sync");
+              go("sync");
             }}
           >
             Sync

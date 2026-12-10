@@ -4,7 +4,8 @@ import type { DockviewApi } from "dockview-react";
 import { useState, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { ContextMenu, type MenuAt } from "../git/popups";
-import { pinIcon, viewIcons } from "../icons";
+import { resetLayout } from "../find/actions";
+import { icons, pinIcon, viewIcons } from "../icons";
 import { arrange, spaced, toGrid, type Layout } from "./layout";
 import { changeGlobal, useGlobalViews, type ProjectViews, type View } from "./store";
 import "./views.css";
@@ -140,6 +141,14 @@ export function ViewBar({ dock, value, onChange, onError }: Props) {
           <button className="add" title={`Reset ${shown.name} to its saved layout`} onClick={() => show(shown)}>↺</button>
         </>
       )}
+      <button
+        className="add"
+        title="Reset the card layout…"
+        aria-label="Reset the card layout"
+        onClick={() => dock.current && void resetLayout(dock.current)}
+      >
+        {icons.resetLayout}
+      </button>
       <button
         className="add"
         title="Save the current layout as a view"

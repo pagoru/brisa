@@ -6,6 +6,7 @@ A view is a saved arrangement of cards. Views sit in the [title bar](window.md).
 | --- | --- |
 | Save the current layout | The button at the end of the views. Give a name, an icon and a scope |
 | Show a view | Click it |
+| Reset all cards to the default layout | The layout-grid button beside the save button. It asks first: open files close and running terminals stop |
 | Reset the shown view to its saved layout | The ↺ button, or right-click it |
 | Always show a view the same way | The pin button, or right-click it: **Pin Layout** |
 | Change it | Right-click: **Update to Current Layout**, **Edit…** or **Delete…** |

@@ -117,6 +117,10 @@ export const icons = {
   target: glyph("M8 3.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9ZM8 1.5v4M8 10.5v4M1.5 8h4M10.5 8h4"),
   search: glyph("M7 2.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9ZM10.3 10.3l3.2 3.2"),
   settings: glyph("M2 4.5h6.5M11.5 4.5H14M2 11.5h2.5M7.5 11.5H14M10 3a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3ZM6 10a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3Z"),
+  /** The project's brisa.json: curly braces. */
+  config: glyph("M6 3H5a1 1 0 0 0-1 1v2a1 1 0 0 1-1 1 1 1 0 0 1 1 1v2a1 1 0 0 0 1 1h1M10 3h1a1 1 0 0 1 1 1v2a1 1 0 0 0 1 1 1 1 0 0 0-1 1v2a1 1 0 0 1-1 1h-1"),
+  /** Reset the card layout. */
+  resetLayout: glyph("M2.5 3.5h11v9h-11zM2.5 7h11M7 7v5.5"),
   minimize: glyph("M3.5 8h9"),
   maximize: glyph("M4 4h8v8H4z"),
   expand: glyph("M3 6V3h3M13 6V3h-3M3 10v3h3M13 10v3h-3"),

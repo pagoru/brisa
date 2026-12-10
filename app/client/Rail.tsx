@@ -7,14 +7,17 @@ import { setShared, useSettings } from "./settings/store";
 import { K } from "./keys";
 import { byComponent } from "./project";
 
-import { railEntries as entries, railNames as names } from "./railEntries";
+import { useSync } from "./sync/store";
+import { railEntries as entries, railId, railNames as names } from "./railEntries";
 
 export function Rail({ dock }: { dock?: DockviewApi }) {
   const [, update] = useState(0);
   const [menu, setMenu] = useState<MenuAt>();
   const [dragging, setDragging] = useState<number>();
   const [over, setOver] = useState<number>();
-  const { values } = useSettings();
+  const { values, problems, localProblems, projectProblems, error: settingsError } = useSettings();
+  const syncFailed = useSync().status.kind === "attention";
+  const mistakes = problems.length + localProblems.length + projectProblems.length + (settingsError ? 1 : 0);
   const order = railOrder(values["rail.order"], names);
   const save = (next: string[]) => setShared("rail.order", railText(next));
 
@@ -99,9 +102,17 @@ export function Rail({ dock }: { dock?: DockviewApi }) {
         const line = over === at && dragging !== undefined ? " before" : over === at + 1 && at === order.length - 1 && dragging !== undefined ? " after" : "";
         if (name === DIVIDER) return <div key={at} className={"rail-divider" + line} {...marks} />;
         if (name === SPACE) return <div key={at} className={"rail-space" + line} {...marks} />;
-        const entry = entries.find((e) => e.component === name)!;
-        const shown = !!dock && byComponent(dock, entry.component).some((p) => p.api.isActive);
-        const tip = entry.hint ? K(`${entry.label} (${entry.hint})`) : entry.label;
+        const entry = entries.find((e) => railId(e) === name)!;
+        // Settings and Brisa Settings share one card: the one it was opened from is lit.
+        const shown =
+          !!dock &&
+          byComponent(dock, entry.component).some(
+            (p) => p.api.isActive && (entry.component !== "settings" || ((p.params as { page?: string } | undefined)?.page === "project") === (entry.page === "project")),
+          );
+        const appProblems = mistakes - projectProblems.length;
+        const attention = entry.component === "settings" && (entry.page ? projectProblems.length > 0 : appProblems > 0 || syncFailed);
+        const label = !attention ? "" : syncFailed && !mistakes ? "sync needs attention" : "there are problems in the settings files";
+        const tip = (entry.hint ? K(`${entry.label} (${entry.hint})`) : entry.label) + (label ? ` (${label})` : "");
         return (
           <button
             key={name}
@@ -110,10 +121,16 @@ export function Rail({ dock }: { dock?: DockviewApi }) {
             aria-label={entry.label}
             aria-pressed={shown}
             aria-disabled={!dock}
-            onClick={() => dock && !moved.current && entry.open(dock)}
+            onClick={() => {
+              if (!dock || moved.current) return;
+              entry.open(dock);
+              // The Settings card changes page after it is shown, which only its parameters say.
+              setTimeout(() => update((n) => n + 1), 0);
+            }}
             {...marks}
           >
             {entry.icon}
+            {attention && <span className="dot" />}
           </button>
         );
       })}
