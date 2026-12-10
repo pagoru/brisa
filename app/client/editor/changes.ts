@@ -19,17 +19,22 @@ const compare = (base: string[] | null, view: EditorView) =>
   base ? lineDiff(base, splitLines(view.state.sliceDoc())) : [];
 
 class Bar extends GutterMarker {
-  constructor(readonly kind: Marker) {
+  /** Where the line sits in its hunk: only the outer ends are rounded, so the bar stays one piece. */
+  constructor(readonly kind: Marker, readonly edge: "" | "top" | "bottom" | "both" = "") {
     super();
   }
   eq(other: Bar) {
-    return other.kind === this.kind;
+    return other.kind === this.kind && other.edge === this.edge;
   }
   toDOM() {
-    return Object.assign(document.createElement("div"), { className: `cm-change cm-change-${this.kind}` });
+    return Object.assign(document.createElement("div"), {
+      className: `cm-change cm-change-${this.kind}${this.edge ? ` cm-change-${this.edge}` : ""}`,
+    });
   }
 }
-const bars = { added: new Bar("added"), modified: new Bar("modified"), deleted: new Bar("deleted") };
+const edges = ["", "top", "bottom", "both"] as const;
+const bar = (kind: "added" | "modified") => edges.map((edge) => new Bar(kind, edge));
+const bars = { added: bar("added"), modified: bar("modified"), deleted: new Bar("deleted") };
 /** A tick under the last line, for lines removed at the very end. */
 const tail = new Bar("deleted");
 tail.toDOM = () => Object.assign(document.createElement("div"), { className: "cm-change cm-change-deleted cm-change-tail" });
@@ -62,7 +67,11 @@ function markers(view: EditorView) {
       else if (!at.has(line)) at.set(line, bars.deleted);
       continue;
     }
-    for (let line = hunk.from + 1; line <= Math.min(hunk.to, doc.lines); line++) at.set(line, bars[kind]);
+    const last = Math.min(hunk.to, doc.lines);
+    for (let line = hunk.from + 1; line <= last; line++) {
+      const edge = (line === hunk.from + 1 ? 1 : 0) + (line === last ? 2 : 0);
+      at.set(line, bars[kind][edge]);
+    }
   }
   return RangeSet.of(
     [...at].sort((a, b) => a[0] - b[0]).map(([line, bar]) => bar.range(doc.line(line).from)),
@@ -140,18 +149,26 @@ const popups = StateField.define<readonly Tooltip[]>({
 });
 
 const theme = EditorView.baseTheme({
-  ".cm-changes": { width: "6px", marginLeft: "2px", marginRight: "4px", cursor: "pointer" },
-  ".cm-changes .cm-gutterElement": { padding: "0", position: "relative" },
-  ".cm-change": { position: "absolute", inset: "0 1px", borderRadius: "1px" },
+  // No margins: the active line highlight runs unbroken through this column, and the bars are drawn
+  // inside the elements, overlapping by half a pixel so adjacent lines join into one bar.
+  ".cm-changes": { width: "8px", cursor: "pointer" },
+  ".cm-changes .cm-gutterElement": { padding: "0", position: "relative", overflow: "visible" },
+  ".cm-change": { position: "absolute", top: "-0.5px", bottom: "-0.5px", left: "2px", right: "2px" },
+  ".cm-change-top": { borderTopLeftRadius: "2px", borderTopRightRadius: "2px", top: "0" },
+  ".cm-change-bottom": { borderBottomLeftRadius: "2px", borderBottomRightRadius: "2px", bottom: "0" },
+  ".cm-change-both": { borderRadius: "2px", top: "0", bottom: "0" },
   ".cm-change-added": { backgroundColor: "#5b9b4a" },
   ".cm-change-modified": { backgroundColor: "#4f8fd6" },
   ".cm-change-deleted": {
-    inset: "-4px 0 auto 0",
+    top: "-4px",
+    bottom: "auto",
+    left: "2px",
+    right: "0",
     height: "8px",
     background: "#d65353",
     clipPath: "polygon(0 0, 100% 50%, 0 100%)",
   },
-  ".cm-change-tail": { inset: "auto 0 -4px 0" },
+  ".cm-change-tail": { top: "auto", bottom: "-4px" },
   ".cm-change-popup": {
     minWidth: "240px",
     maxWidth: "min(720px, 80vw)",
@@ -209,7 +226,7 @@ export function changeMarkers(): { extension: Extension; setBase: (view: EditorV
     gutter({
       class: "cm-changes",
       markers: markers,
-      initialSpacer: () => bars.added,
+      initialSpacer: () => bars.added[0],
       domEventHandlers: {
         mousedown(view, block) {
           const line = view.state.doc.lineAt(block.from).number - 1;
