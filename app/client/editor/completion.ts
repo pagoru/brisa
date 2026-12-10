@@ -29,6 +29,9 @@ const KINDS: Record<string, [string, string]> = {
   "type parameter": ["T", "green"],
   enum: ["E", "yellow"],
   "enum member": ["e", "yellow"],
+  utility: ["u", "blue"],
+  selector: [".", "purple"],
+  variant: ["v", "yellow"],
   module: ["M", "gray"],
   alias: ["a", "gray"],
 };

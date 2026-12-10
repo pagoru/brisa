@@ -14,10 +14,12 @@ import { diagnose, type Problem } from "./problems.ts";
 import { AMBIENT, AMBIENT_NAME, assetAt, assetFile, hasViteTypes } from "./assets.ts";
 import { isDeclaration, renamePlan, usages } from "./usages.ts";
 import { RequestQueue } from "./queue.ts";
+import { Classes } from "./classes.ts";
 
 const root = Deno.args[0];
 const overlays = new Map<string, { text: string; version: number }>();
 const remote = new Remote(join(root, ".brisa/types"));
+const classes = new Classes(root, (file) => overlays.get(file)?.text);
 const registry = ts.createDocumentRegistry();
 const services = new Map<string, { service: ts.LanguageService; open: Set<string> }>();
 let denoTypes: string | undefined;
@@ -303,6 +305,9 @@ type Request = {
   content?: string;
   offset?: number;
   name?: string;
+  /** Stylesheet to read a class's rules from, and the class list the editor already holds. */
+  sheet?: string;
+  known?: string;
   /** Text of every open editor, so unsaved changes count. */
   buffers?: Record<string, string>;
 };
@@ -312,9 +317,10 @@ function overlay(path: string, content: string) {
   if (old?.text !== content) overlays.set(path, { text: content, version: (old?.version ?? 0) + 1 });
 }
 
-function handle({ method, path, content, offset = 0, name = "", buffers = {} }: Request): unknown {
+function handle({ method, path, content, offset = 0, name = "", sheet, known, buffers = {} }: Request): unknown | Promise<unknown> {
   if (method === "refresh") {
     project = scan();
+    classes.refresh();
     optionsCache.clear();
     // Language services follow file changes themselves; rebuild them only when the setup changed.
     const next = signature();
@@ -330,6 +336,8 @@ function handle({ method, path, content, offset = 0, name = "", buffers = {} }: 
     return null;
   }
 
+  if (method === "classes") return classes.list(path, known);
+  if (method === "classCss") return classes.css(path, name, sheet);
   if (method === "sources") return project.sources.filter(inProject);
   if (method === "stamps") {
     return { fingerprint: fingerprint(), files: Object.fromEntries(project.sources.filter(inProject).map((f) => [f, stamp(f)])) };
@@ -436,7 +444,7 @@ async function drain() {
         continue;
       }
       try {
-        reply({ id: next.id, result: handle(next) ?? null });
+        reply({ id: next.id, result: (await handle(next)) ?? null });
       } catch (error) {
         reply({ id: next.id, error: String(error) });
       }

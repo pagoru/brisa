@@ -15,6 +15,9 @@ export const PRIORITY: Record<string, number> = {
   diagnostics: 1,
   colors: 1,
   deprecated: 1,
+  // Class names load a package once; the rows of the popup come after what the typing needs.
+  classes: 1,
+  classCss: 1,
   usages: 2,
   rename: 2,
   refresh: 3,

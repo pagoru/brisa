@@ -1,13 +1,18 @@
 /** Editor side of the TypeScript service: errors, hover, completion, going to a definition, usages and renames. */
 import type { CompletionContext } from "@codemirror/autocomplete";
+import { ensureSyntaxTree } from "@codemirror/language";
 import { linter, setDiagnostics, type Diagnostic } from "@codemirror/lint";
 import { StateEffect } from "@codemirror/state";
 import { EditorView, hoverTooltip, keymap, ViewPlugin, type ViewUpdate } from "@codemirror/view";
+import type { Answer } from "../../core/types/classTypes.ts";
 import type { Plan, Usages } from "../../core/types/usages.ts";
 import { prepareToolchain, sendTypes, startTypes, stopTypes } from "../backend";
 import type { MenuItem } from "../git/popups";
 import type { Position } from "../project";
 import { buffers, unsaved } from "./buffers";
+import { classSource } from "./classNames";
+import { cssInfo } from "./classInfo";
+import { inClassString } from "./classContext";
 import { completion, type Option } from "./completion";
 import { renderInfo, type Info } from "./hover";
 import { strikeDeprecated } from "./deprecatedStrike";
@@ -234,7 +239,15 @@ export function typeScript({ root, path, onNavigate, onEnvironment, onSymbol }: 
     return { destroy: () => window.removeEventListener("brisa:types", changed) };
   });
 
+  /** Class names inside `className` and class helpers; Tailwind and the project's stylesheets. */
+  const classNames = classSource(
+    (known) => call<Answer>(root, "classes", { path, known }),
+    (name, sheet) => call<string | null>(root, "classCss", { path, name, sheet }).then(cssInfo, nothing),
+  );
+
   const complete = async (context: CompletionContext) => {
+    const tree = ensureSyntaxTree(context.state, context.pos, 50);
+    if (tree && inClassString(tree, context.state.doc.toString(), context.pos)) return classNames(context);
     const word = context.matchBefore(/[\w$]*/)!;
     const afterDot = context.matchBefore(/\.[\w$]*/);
     if (!context.explicit && !afterDot && word.from === word.to) return null;
