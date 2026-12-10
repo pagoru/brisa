@@ -1265,18 +1265,18 @@ button.primary {
   background: currentColor;
 }
 
-/* Files with problems, in the Project card: a dot at the right, as for an unsaved file. */
-.row .problem-dot {
-  flex: none;
-  width: 5px;
-  height: 5px;
-  margin: 0 8px 0 auto;
-  border-radius: 50%;
-  background: var(--error);
+/* Files and folders with problems: the name gets a wavy underline, red for errors, yellow for warnings. */
+.row .name[data-problem],
+.dv-default-tab[data-problem] .dv-default-tab-content {
+  text-decoration: underline wavy var(--error);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  text-decoration-skip-ink: none;
 }
 
-.row .problem-dot[data-warning] {
-  background: var(--warning, #e5b94a);
+.row .name[data-problem="warning"],
+.dv-default-tab[data-problem="warning"] .dv-default-tab-content {
+  text-decoration-color: var(--warning, #e5b94a);
 }
 
 /* The bottom of the Project card: how the workflows went. */

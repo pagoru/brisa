@@ -1,9 +1,11 @@
 /**
  * A card's tab. A preview tab reads in italics until double-clicked, edited or clicked into.
+ * A tab of a file with problems has its name underlined with a red or yellow squiggle.
  * A terminal's tab has a spinner while it is running something, and a mark for how a workflow went.
  */
 import { DockviewDefaultTab, type IDockviewPanelHeaderProps } from "dockview-react";
 import { useTerminalJob } from "./jobs";
+import { useProblems } from "./problems/store";
 import { pin, useProject } from "./project";
 import { useWorkflowStatus } from "./workflows";
 
@@ -16,11 +18,14 @@ export function PanelTab(props: IDockviewPanelHeaderProps<{ preview?: boolean }>
   const running = !!job || status === "running";
   const result = running ? undefined : status;
   const preview = props.params.preview;
+  const list = useProblems(root).files.get(props.api.id);
+  const problem = list?.length ? (list.some((p) => p.error) ? "error" : "warning") : undefined;
   return (
     <DockviewDefaultTab
       {...props}
       data-running={running || undefined}
       data-workflow={result}
+      data-problem={problem}
       title={job ? `Running: ${job}` : result && RESULTS[result]}
       style={preview ? { fontStyle: "italic" } : undefined}
       onDoubleClick={() => pin(props.containerApi.getPanel(props.api.id)) && persist()}
