@@ -7,6 +7,8 @@ import { formatText, readBytes, readFile, writeFile } from "../backend";
 import { buffers } from "../editor/buffers";
 import { createEditor } from "../editor/setup";
 import { SymbolPopups } from "../editor/SymbolPopups";
+import * as git from "../git/api";
+import { originalText } from "../git/original";
 import { ContextMenu, type MenuAt } from "../git/popups";
 import { EnvironmentBar } from "../http/EnvironmentBar";
 import { isHttpFile } from "../http/parse";
@@ -209,6 +211,24 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
         if (markdown) setSource(editor.text());
         retitle();
       };
+      // The gutter markers compare with git HEAD. HEAD's text is the file on disk with the diff taken back out,
+      // so no new command is needed; it is read again whenever files change.
+      let marking = 0;
+      const refreshBase = async () => {
+        const turn = ++marking;
+        try {
+          const found = await git.overview(root);
+          const prefix = found ? found.top.replace(/\/$/, "") + "/" : "";
+          if (!found || !path.startsWith(prefix)) return editor.setBase(null);
+          const [disk, diff] = await Promise.all([readFile(path), git.workingDiff(root, path.slice(prefix.length))]);
+          if (turn !== marking) return;
+          editor.setBase(diff.binary || diff.truncated ? null : originalText(disk, diff.hunks));
+        } catch {
+          if (turn === marking) editor.setBase(null);
+        }
+      };
+      void refreshBase();
+      window.addEventListener("brisa:fs", refreshBase);
       if (draft) editor.edit(draft.text);
       if (markdown) setSource(editor.text());
       actions.current = { focus: () => editor.focus(), save };
@@ -280,6 +300,7 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
 
       cleanup = () => {
         window.removeEventListener("brisa:fs", reload);
+        window.removeEventListener("brisa:fs", refreshBase);
         window.removeEventListener("blur", onBlur);
         window.removeEventListener("brisa:flush", onFlush);
         unfollow();

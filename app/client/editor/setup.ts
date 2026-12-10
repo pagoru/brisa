@@ -7,6 +7,7 @@ import { basicSetup } from "codemirror";
 import { pairQuotes } from "./pairQuotes";
 import { backticks } from "./backticks";
 import { blockComments } from "./blockComments";
+import { changeMarkers } from "./changes";
 import { colorHighlight } from "./colors";
 import { findInFile } from "./find";
 import { envValues, isEnvFile } from "./envValues";
@@ -93,6 +94,7 @@ export function createEditor(parent: HTMLElement, options: Options) {
   const preferredQuotes = () => (isTypeScript(options.path) && setting("editor.autoBackticks") ? backticks : []);
 
   const merging = options.original !== undefined;
+  const changes = changeMarkers();
   const selection = { anchor: Math.min(options.cursor ?? 0, options.content.replace(/\r\n/g, "\n").length) };
   const config = {
       extensions: [
@@ -102,6 +104,8 @@ export function createEditor(parent: HTMLElement, options: Options) {
         blockComments(options.path),
         pairQuotes,
         basicSetup,
+        // After the line numbers, next to the text. A side by side diff already shows the changes.
+        merging ? [] : changes.extension,
         findInFile,
         reindentPaste(() => setting("editor.reindentPaste")),
         darcula(options.path),
@@ -185,6 +189,8 @@ export function createEditor(parent: HTMLElement, options: Options) {
 
   return {
     text: () => view.state.sliceDoc(),
+    /** The file as git HEAD has it (null: unknown), for the change markers. */
+    setBase: (text: string | null) => changes.setBase(view, text),
     focus: () => view.focus(),
     /** Move the caret to a 1-based line and 0-based column, selecting `length` characters from there. */
     goTo: (line: number, column: number, length = 0) => {
