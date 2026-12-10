@@ -28,7 +28,11 @@ const write = (group: DockviewGroupPanel, params: Params) =>
 const fit = (group: DockviewGroupPanel) => {
   const siblings = group.element.parentElement?.parentElement?.children.length ?? 1;
   const share = (GAP * (siblings - 1)) / siblings;
-  group.element.style.setProperty("--card-bar", `${BAR - GAP + share}px`);
+  const bar = BAR - GAP + share;
+  group.element.style.setProperty("--card-bar", `${bar}px`);
+  // A cell left taller than the bar would keep space the neighbors should take.
+  const cell = group.element.parentElement?.getBoundingClientRect().height ?? bar;
+  if (siblings > 1 && cell > bar + 1) group.api.setSize({ height: BAR });
 };
 
 /** Layout changes can add or remove neighbors, so the cut cards follow. */
