@@ -4,6 +4,7 @@ import { EditorView, keymap, lineNumbers, tooltips } from "@codemirror/view";
 import { historyField, indentWithTab } from "@codemirror/commands";
 import { MergeView } from "@codemirror/merge";
 import { basicSetup } from "codemirror";
+import { pairQuotes } from "./pairQuotes";
 import { backticks } from "./backticks";
 import { blockComments } from "./blockComments";
 import { colorHighlight } from "./colors";
@@ -99,6 +100,7 @@ export function createEditor(parent: HTMLElement, options: Options) {
         // Before basicSetup, so it sees `{` ahead of the bracket closer.
         quotes.of(preferredQuotes()),
         blockComments(options.path),
+        pairQuotes,
         basicSetup,
         findInFile,
         reindentPaste(() => setting("editor.reindentPaste")),
