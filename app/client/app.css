@@ -1133,6 +1133,18 @@ button.primary {
 
 .editor-wrap {
   position: relative;
+  min-width: 0;
+  overflow: clip;
+}
+
+/* Only the editor's own scroller scrolls: never the card around it. */
+.editor-wrap > .fill {
+  min-width: 0;
+  overflow: clip;
+}
+
+.editor-wrap .cm-editor {
+  max-width: 100%;
 }
 
 /* Shared style for small floating badges. Fixed dark pill with near-white
