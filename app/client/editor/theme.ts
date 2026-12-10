@@ -90,6 +90,15 @@ const ui = EditorView.theme(
     },
     ".cm-webstorm .cm-kind.none": { border: "1px solid transparent", background: "none" },
     ".cm-webstorm .cm-completionLabel": { flex: "none" },
+    ".cm-class-css": {
+      margin: 0,
+      padding: "6px 10px",
+      maxWidth: "380px",
+      overflow: "auto",
+      font: "12px/1.5 var(--font-code)",
+      color: "var(--editor-text)",
+      whiteSpace: "pre",
+    },
     ".cm-webstorm .cm-completionMatchedText": {
       textDecoration: "none",
       fontWeight: "bold",

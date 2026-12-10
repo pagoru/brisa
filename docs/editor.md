@@ -55,6 +55,10 @@ Only the first 40 rows get parameters and a type, to stay fast. There is no auto
 
 Code: `app/client/editor/completion.ts`, and `app/core/types/main.ts` for the service.
 
+## Class names
+
+See [class-names.md](class-names.md).
+
 ## Usages and rename
 
 See [symbols.md](symbols.md).

@@ -12,6 +12,7 @@ Start here. Every doc in the project lives under `/docs` and is linked from an i
 | [rail.md](rail.md) | Right rail of card buttons, drag order, spaces |
 | [project-cards.md](project-cards.md) | Hash color on project menu cards |
 | [editor.md](editor.md) | Color highlighting, completion and hover popups |
+| [class-names.md](class-names.md) | Class name completion in `className`: Tailwind and project stylesheets |
 | [change-markers.md](change-markers.md) | Green/blue/red change markers in the editor gutter, rollback |
 | [deprecated.md](deprecated.md) | Strikethrough on `@deprecated` names |
 | [typing.md](typing.md) | Pause background work while typing, request priorities |

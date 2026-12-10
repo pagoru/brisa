@@ -27,7 +27,7 @@ User actions (Find, save, format, running a task) are never delayed.
 One process per project handles one request at a time (`app/core/types/queue.ts`):
 
 1. Completion, completion docs, hover, go to definition, syntax errors first.
-2. Type check, colors, deprecated for the open file.
+2. Type check, colors, deprecated for the open file, class names (see [class-names.md](class-names.md)).
 3. Usages and rename.
 4. Scan, refresh, sources last, and only 300 ms after the last editing request.
 
