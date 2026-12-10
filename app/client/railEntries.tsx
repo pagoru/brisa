@@ -5,6 +5,7 @@
 import type { DockviewApi } from "dockview-react";
 import type { ReactNode } from "react";
 import { icons } from "./icons";
+import { categories } from "./settings/schema";
 import { byComponent, newTerminal, showFiles, showGit, showHttp, showPreview, showProblems, showSettings, showStats, showTasks } from "./project";
 
 /** `id` names the button in `rail.order` (the component when absent); `page` is the page of the card it opens. */
@@ -28,7 +29,11 @@ export const railEntries: RailEntry[] = [
   { component: "stats", label: "Statistics", icon: icons.chart, open: showStats },
   { component: "http", label: "HTTP Responses", icon: icons.http, open: (api) => showHttp(api) },
   // Both open the Settings card: the app's settings, and the project's brisa.json page.
-  { component: "settings", label: "Settings", hint: "⌘,", icon: icons.settings, open: (api) => showSettings(api) },
+  { component: "settings", label: "Settings", hint: "⌘,", icon: icons.settings, open: (api) => {
+    // From the project page the card goes back to the app settings.
+    const page = (api.getPanel("settings")?.params as { page?: string } | undefined)?.page;
+    showSettings(api, page === "project" ? categories[0].id : undefined);
+  } },
   { id: "brisa", component: "settings", page: "project", label: "Brisa Settings", icon: icons.config, open: (api) => showSettings(api, "project") },
 ];
 

@@ -121,7 +121,12 @@ export function Rail({ dock }: { dock?: DockviewApi }) {
             aria-label={entry.label}
             aria-pressed={shown}
             aria-disabled={!dock}
-            onClick={() => dock && !moved.current && entry.open(dock)}
+            onClick={() => {
+              if (!dock || moved.current) return;
+              entry.open(dock);
+              // The Settings card changes page after it is shown, which only its parameters say.
+              setTimeout(() => update((n) => n + 1), 0);
+            }}
             {...marks}
           >
             {entry.icon}
