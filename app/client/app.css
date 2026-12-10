@@ -808,7 +808,7 @@ button.primary {
 
 /* A minimized card shows only its tab bar, even when nothing can take the space below it. */
 .dockview-theme-islands .dv-groupview[data-minimized] {
-  height: var(--dv-tabs-and-actions-container-height) !important;
+  height: var(--card-bar, var(--dv-tabs-and-actions-container-height)) !important;
 }
 
 .dockview-theme-islands .dv-tabs-container {

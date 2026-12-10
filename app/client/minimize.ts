@@ -21,9 +21,23 @@ const read = (group: DockviewGroupPanel): Params => {
 const write = (group: DockviewGroupPanel, params: Params) =>
   group.panels.forEach((p) => p.api.updateParameters({ minimized: params.minimized, restore: params.restore }));
 
+/**
+ * A card's cell also holds its share of the gaps, which the card shows as space around it. The cut card
+ * must fill that share too, or its bottom edge stops short of the cards beside it.
+ */
+const fit = (group: DockviewGroupPanel) => {
+  const siblings = group.element.parentElement?.parentElement?.children.length ?? 1;
+  const share = (GAP * (siblings - 1)) / siblings;
+  group.element.style.setProperty("--card-bar", `${BAR - GAP + share}px`);
+};
+
+/** Layout changes can add or remove neighbors, so the cut cards follow. */
+export const fitMinimized = (api: DockviewApi) => api.groups.filter(isMinimized).forEach(fit);
+
 const squeeze = (group: DockviewGroupPanel, on: boolean) => {
   // A card alone in its column cannot shrink, so the card itself is cut to the tab bar (see app.css).
   group.element.toggleAttribute("data-minimized", on);
+  if (on) fit(group);
   // Card content is drawn in a layer outside the card, sized to the card's real box, so hide it.
   group.panels.forEach((p) => {
     p.view.content.element.style.visibility = on ? "hidden" : "";
