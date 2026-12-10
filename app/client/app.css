@@ -1548,6 +1548,159 @@ button.status-item:hover {
   height: 12px;
 }
 
+/* Background Tasks: the last rail button, kept at the bottom. Its list opens to the left of it. */
+.rail-tasks {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  margin-top: auto;
+}
+
+.rail-ring {
+  position: absolute;
+  inset: 0;
+  width: 28px;
+  height: 28px;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.rail-ring rect {
+  fill: none;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+
+.rail-ring .track {
+  stroke: var(--hover);
+}
+
+.rail-ring[data-failed] .track {
+  stroke: color-mix(in srgb, var(--error) 35%, transparent);
+}
+
+.rail-ring .arc {
+  stroke: var(--accent);
+  stroke-dasharray: 22 78;
+}
+
+.rail-ring[data-ring="running"] .arc {
+  animation: rail-ring-sweep 1.2s linear infinite;
+}
+
+.rail-ring[data-ring="done"] {
+  animation: rail-ring-fade 1.2s ease-out forwards;
+}
+
+.rail-ring[data-ring="done"] .arc,
+.rail-ring[data-ring="failed"] .arc {
+  animation: rail-ring-close 0.45s cubic-bezier(0.33, 1, 0.68, 1) forwards;
+}
+
+.rail-ring[data-ring="failed"] .arc {
+  stroke: var(--error);
+}
+
+@keyframes rail-ring-sweep {
+  to {
+    stroke-dashoffset: -100;
+  }
+}
+
+@keyframes rail-ring-close {
+  to {
+    stroke-dasharray: 100 0;
+  }
+}
+
+/* DONE_MS in RailTasks.tsx: the closed ring holds, then fades to idle. */
+@keyframes rail-ring-fade {
+  0%, 45% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rail-ring[data-ring="running"] .arc {
+    animation-duration: 3s;
+  }
+}
+
+.rail-tasks-list {
+  position: absolute;
+  right: calc(100% + 10px);
+  bottom: 0;
+  z-index: 900;
+  width: 340px;
+  max-height: 60vh;
+  overflow: auto;
+  padding: 4px;
+  border-radius: var(--radius);
+  background: var(--raised);
+  color: var(--text);
+  font-size: 12px;
+  box-shadow: 0 10px 32px rgb(0 0 0 / 45%);
+}
+
+.rail-tasks-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  font-weight: 600;
+}
+
+.rail-tasks-head .fill {
+  flex: 1;
+}
+
+.rail-tasks-count,
+.rail-tasks-section,
+.rail-tasks-head .tasks-link {
+  color: var(--text-dim);
+  font-weight: 400;
+}
+
+.rail-tasks-head .tasks-link {
+  width: auto;
+  height: auto;
+  text-decoration: none;
+}
+
+.rail-tasks-head .tasks-link:hover {
+  color: var(--text);
+}
+
+.rail-tasks-section {
+  padding: 6px 8px 2px;
+  font-size: 11px;
+}
+
+.rail-tasks-sep {
+  height: 1px;
+  margin: 4px 6px;
+  background: var(--border);
+}
+
+.rail-tasks-list .task {
+  padding: 6px 8px;
+  border-radius: calc(var(--radius) - 2px);
+}
+
+.rail-tasks-list .task:hover {
+  background: var(--hover);
+}
+
+.rail-tasks-list .task-detail,
+.rail-tasks-list .task-count {
+  color: var(--text-dim);
+}
+
 /* A workflow file: the editor, and the history of its runs at the right. */
 .wf-split {
   display: flex;
