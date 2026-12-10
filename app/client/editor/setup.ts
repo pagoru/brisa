@@ -107,6 +107,8 @@ export function createEditor(parent: HTMLElement, options: Options) {
         /\.ya?ml$/i.test(options.path) ? yamlColors : [],
         isEnvFile(options.path) ? envValues : [],
         zoomGestures,
+        // The position badge sits over the bottom right corner: keep the caret clear of it.
+        EditorView.scrollMargins.of(() => ({ right: 110, bottom: 36 })),
         localLinks(options.onLink),
         followLinks(options),
         tooltips({ parent: popups }),
