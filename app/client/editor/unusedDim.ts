@@ -32,8 +32,7 @@ const dimmed = StateField.define<DecorationSet>({
 
 const theme = EditorView.theme({
   ".cm-content .cm-unused, .cm-content .cm-unused *": {
-    color: "#808080 !important",
-    opacity: "0.85",
+    color: "#6f737a !important",
   },
 });
 
