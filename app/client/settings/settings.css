@@ -444,7 +444,10 @@
   text-align: center;
 }
 
-.titlebar .dot {
+.rail .dot {
+  position: absolute;
+  top: 4px;
+  right: 4px;
   width: 7px;
   height: 7px;
   border-radius: 50%;

@@ -1,24 +1,21 @@
 /** The window's header, in place of the system title bar. Everything not clickable drags the window. */
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { message } from "@tauri-apps/plugin-dialog";
 import type { DockviewApi } from "dockview-react";
 import { useEffect, useState, type ReactNode, type RefObject } from "react";
-import { gitBranches, readDir, updateReady, type Branches } from "./backend";
+import { gitBranches, updateReady, type Branches } from "./backend";
 import { Dropdown, type Item } from "./Dropdown";
 import { resetZoom, useZoom } from "./editor/zoom";
 import { fileIcon, folderIcon, icons, logo } from "./icons";
 import { useJobs } from "./jobs";
 import { runningTooltip } from "./runningTooltip";
-import { baseName, newTerminal, openEditor, shortPath, showFiles, showGit, showHttp, showPreview, showProblems, showSettings, showStats, showTasks } from "./project";
-import { resetLayout } from "./find/actions";
+import { baseName, newTerminal, shortPath, showGit } from "./project";
 import { checkout, checkoutOptions } from "./git/branchActions";
 import { forget, togglePin, type Recent } from "./recent";
-import { settingsFile, useSettings } from "./settings/store";
+import { useSettings } from "./settings/store";
 import { projectTint } from "./glow";
 import { ProjectBadge } from "./ProjectBadge";
 import { CLONE_PROJECT } from "./sync/SharedProjects";
 import { useShared } from "./sync/shared";
-import { useSync } from "./sync/store";
 import { useTasks, type Task } from "./tasks";
 import { isTemp } from "./temp";
 import { K, MAC } from "./keys";
@@ -50,7 +47,7 @@ type Props = {
   onDismissError: () => void;
 };
 
-type Name = "project" | "branch" | "task" | "settings";
+type Name = "project" | "branch" | "task";
 
 export function TitleBar({ root, shown, recent, dock, file, error, ...props }: Props) {
   const [open, setOpen] = useState<Name>();
@@ -74,25 +71,16 @@ export function TitleBar({ root, shown, recent, dock, file, error, ...props }: P
   const elsewhere = props.openProjects.some((p) => p !== root && jobs.has(p));
   const branches = useBranches(root, open === "branch");
   const tasks = useTaskChoice(root);
-  const [hasConfig, setHasConfig] = useState(false);
 
-  useEffect(() => {
-    if (open !== "settings") return;
-    readDir(root).then((entries) => setHasConfig(entries.some((e) => e.name === "brisa.json")), () => {});
-  }, [open, root]);
-
-  const { problems, localProblems, projectProblems, error: settingsError, values } = useSettings();
+  const { values } = useSettings();
   const projectOf = (name: string) => ({
     name,
     tint: projectTint(name, values["appearance.glowColors"], values["appearance.glowSpread"]),
   });
-  const mistakes = problems.length + localProblems.length + projectProblems.length + (settingsError ? 1 : 0);
-  const syncFailed = useSync().status.kind === "attention";
 
   const run = () => {
     if (tasks.selected && dock.current) newTerminal(dock.current, tasks.selected);
   };
-  const openFile = (path: string) => dock.current && openEditor(dock.current, path);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -271,32 +259,6 @@ export function TitleBar({ root, shown, recent, dock, file, error, ...props }: P
       <button title="Search everywhere (⇧⇧)" onClick={props.onSearch}>
         {icons.search}
       </button>
-      <Dropdown
-        {...toggle("settings")}
-        title={
-          mistakes
-            ? "Settings (there are problems in the settings files)"
-            : syncFailed
-              ? "Settings (sync needs attention)"
-              : K("Settings (⌘,)")
-        }
-        align="right"
-        items={[
-          { label: "Settings", hint: K("⌘,"), run: () => dock.current && showSettings(dock.current) },
-          {
-            label: "Open settings.json",
-            hint: mistakes ? `${mistakes} ${mistakes === 1 ? "problem" : "problems"}` : undefined,
-            run: () => void settingsFile().then(openFile, (e) => message(String(e), { kind: "error" })),
-          },
-          "separator" as const,
-          ...(hasConfig ? [{ label: "Edit brisa.json", run: () => openFile(`${root}/brisa.json`) }] : []),
-          { label: "Reset Card Layout…", run: () => dock.current && void resetLayout(dock.current) },
-        ]}
-      >
-        {icons.settings}
-        {(mistakes > 0 || syncFailed) && <span className="dot" />}
-      </Dropdown>
-
       {!mac && <WindowControls />}
     </header>
   );

@@ -122,7 +122,7 @@ export const settings = {
   // Read by the `brisa` command (app/brisa.sh), not by the window.
   "update.auto": toggle("Automatic updates", true,
     "The brisa command installs newer versions in the background. They are used the next time Brisa starts."),
-  "rail.order": text("Rail order", "files tasks changes log terminal preview problems stats http",
+  "rail.order": text("Rail order", "files tasks changes log terminal preview problems stats http - settings brisa",
     "The buttons of the rail at the right, in order. Names of cards, with | for a space. Drag the buttons to change it."),
   "update.channel": choice("Channel", "canary", { canary: "Canary (latest master)", stable: "Stable (latest release)" },
     "Which versions to install. Stable follows release tags like v1.0.0."),

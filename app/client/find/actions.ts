@@ -12,7 +12,12 @@ import type { Action } from "./everywhere";
 import { K } from "../keys";
 
 export async function resetLayout(dock: DockviewApi) {
-  const sure = await ask("Reset the cards? Open files close and running terminals stop.", { kind: "warning" });
+  const sure = await ask("Reset the cards? Open files close and running terminals stop.", {
+    title: "Reset card layout",
+    kind: "warning",
+    okLabel: "Reset",
+    cancelLabel: "Cancel",
+  });
   if (!sure) return;
   dock.clear();
   defaultLayout(dock);

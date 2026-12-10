@@ -1,6 +1,6 @@
 # Settings
 
-Preferences of the person using Brisa, for every project. Open the Settings card with Cmd+, or the title bar's settings button. Changes apply at once and each option can be reset.
+Preferences of the person using Brisa, for every project. Open the Settings card with Cmd+, or the Settings button of the [rail](rail.md). Changes apply at once and each option can be reset.
 
 ## The file
 
