@@ -93,13 +93,22 @@ fn gpu_flags(acceleration: &str) -> Vec<&'static str> {
     }
 }
 
+/// The screencast takes its pictures at the browser's own scale, not at the one a page emulates:
+/// without this they are half size on a Retina screen and only the still picture is sharp. The
+/// sharpest screen counts; on the others Chrome scales the frames down.
+fn scale_flag(screens: impl IntoIterator<Item = f64>) -> Option<String> {
+    let sharpest = screens.into_iter().fold(1.0, f64::max);
+    (sharpest > 1.0).then(|| format!("--force-device-scale-factor={sharpest}"))
+}
+
 /// Starts it and waits for its socket. Nothing when it ends first, as it does when another one
 /// already holds the profile.
-fn launch(program: &Path, profile: &Path, acceleration: &str) -> Option<(Child, String)> {
+fn launch(program: &Path, profile: &Path, acceleration: &str, scale: Option<&str>) -> Option<(Child, String)> {
     let port = TcpListener::bind("127.0.0.1:0").ok()?.local_addr().ok()?.port();
     let mut child = spawn::command(program)
         .args(["--headless=new", "--no-first-run", "--no-default-browser-check"])
         .args(gpu_flags(acceleration))
+        .args(scale)
         .arg(format!("--remote-debugging-port={port}"))
         .arg(format!("--remote-allow-origins={}", origins(port)))
         .arg(format!("--user-data-dir={}", profile.display()))
@@ -144,6 +153,9 @@ fn listening(socket: &str) -> bool {
 /// The socket of the preview browser, started if it is not running. Nothing when none is installed.
 #[tauri::command(async)]
 pub fn chrome_start(app: tauri::AppHandle, chrome: State<Chrome>, acceleration: String) -> Result<Option<String>, String> {
+    // Asked before locking: the answer comes from the main thread, which locks this too as it quits.
+    let screens = app.available_monitors().unwrap_or_default();
+    let scale = scale_flag(screens.iter().map(|screen| screen.scale_factor()));
     let mut running = chrome.0.lock().map_err(|e| e.to_string())?;
     if let Some(it) = running.as_ref() {
         // A browser another Brisa started cannot be restarted, so it is used as it is.
@@ -163,7 +175,7 @@ pub fn chrome_start(app: tauri::AppHandle, chrome: State<Chrome>, acceleration: 
     let profile = cache.join("chrome");
     keep_session_cookies(&profile);
     let note = profile.join("brisa-socket");
-    let (child, socket) = match launch(&program, &profile, &acceleration) {
+    let (child, socket) = match launch(&program, &profile, &acceleration, scale.as_deref()) {
         Some((child, socket)) => {
             let _ = std::fs::write(&note, &socket);
             (Some(child), socket)
@@ -435,6 +447,14 @@ mod tests {
         assert!(gpu_flags("auto").is_empty());
         assert_eq!(gpu_flags("off"), ["--disable-gpu"]);
         assert!(gpu_flags("on").contains(&"--ignore-gpu-blocklist"));
+    }
+
+    #[test]
+    fn forces_the_scale_of_the_sharpest_screen() {
+        assert_eq!(scale_flag([]), None);
+        assert_eq!(scale_flag([1.0]), None);
+        assert_eq!(scale_flag([1.0, 2.0]).as_deref(), Some("--force-device-scale-factor=2"));
+        assert_eq!(scale_flag([1.5]).as_deref(), Some("--force-device-scale-factor=1.5"));
     }
 
     #[test]
