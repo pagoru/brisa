@@ -176,12 +176,24 @@ export function createEditor(parent: HTMLElement, options: Options) {
     : undefined;
   const view = merge ? merge.b : new EditorView({ parent, state });
   view.dispatch({ effects: EditorView.scrollIntoView(view.state.selection.main.head, { y: "center" }) });
-  // A hidden card (display: none) loses its scroll offset, so the last visible one is kept to put back.
+  // A hidden card (display: none) loses its scroll offset, and the scroll event that reports the reset must not
+  // overwrite the offset kept here. So nothing is recorded from the moment the card is seen at zero size until
+  // it has been put back.
   let scrolled = { top: 0, left: 0 };
+  let hidden = false;
+  const restoreScroll = () => {
+    const el = view.scrollDOM;
+    if (el.clientHeight === 0) return;
+    hidden = false;
+    if (el.scrollTop !== scrolled.top) el.scrollTop = scrolled.top;
+    if (el.scrollLeft !== scrolled.left) el.scrollLeft = scrolled.left;
+  };
   const remember = () => {
-    if (view.scrollDOM.clientHeight > 0) scrolled = { top: view.scrollDOM.scrollTop, left: view.scrollDOM.scrollLeft };
+    if (!hidden && view.scrollDOM.clientHeight > 0) scrolled = { top: view.scrollDOM.scrollTop, left: view.scrollDOM.scrollLeft };
   };
   view.scrollDOM.addEventListener("scroll", remember, { passive: true });
+  const resized = new ResizeObserver(() => (view.scrollDOM.clientHeight === 0 ? (hidden = true) : hidden && restoreScroll()));
+  resized.observe(view.scrollDOM);
   const unfollow = onSettings(() => {
     view.dispatch({ effects: [preferences.reconfigure(preferred()), quotes.reconfigure(preferredQuotes())] });
     merge?.a.dispatch({ effects: side.reconfigure(sideSettings()) });
@@ -200,12 +212,7 @@ export function createEditor(parent: HTMLElement, options: Options) {
     setBase: (text: string | null) => changes.setBase(view, text),
     focus: () => view.focus(),
     /** Put the scroll position back after the card was hidden and shown again. */
-    restoreScroll: () => {
-      const el = view.scrollDOM;
-      if (el.clientHeight === 0) return;
-      if (el.scrollTop !== scrolled.top) el.scrollTop = scrolled.top;
-      if (el.scrollLeft !== scrolled.left) el.scrollLeft = scrolled.left;
-    },
+    restoreScroll,
     /** Move the caret to a 1-based line and 0-based column, selecting `length` characters from there. */
     goTo: (line: number, column: number, length = 0) => {
       const at = view.state.doc.line(Math.max(1, Math.min(line, view.state.doc.lines)));
@@ -225,6 +232,7 @@ export function createEditor(parent: HTMLElement, options: Options) {
     },
     destroy: () => {
       view.scrollDOM.removeEventListener("scroll", remember);
+      resized.disconnect();
       unfollow();
       // Closing must never throw: an error here unmounts the whole UI (black screen).
       // A diff leaves no history: the file's own card owns it.
