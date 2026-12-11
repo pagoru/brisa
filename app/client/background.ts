@@ -1,6 +1,6 @@
 /**
- * Everything Brisa does in the background, in one place: jobs report in, the toasts at the bottom
- * right and the "Background tasks" list read out. See docs/background-tasks.md.
+ * Everything Brisa does in the background, in one place: jobs report in, the rail's Background
+ * Tasks button (and the toasts on the welcome screen) read out. See docs/background-tasks.md.
  */
 import { useSyncExternalStore } from "react";
 import { isTyping } from "./typing";
@@ -164,6 +164,21 @@ export function dismissTask(id: number) {
   const task = tasks.find((t) => t.id === id);
   if (!task || task.status === "running") return;
   task.dismissed = true;
+  tasks = tasks.slice();
+  schedule();
+}
+
+/** What the rail button shows: a sweep while something runs, a red ring for failures not yet seen in the list. */
+export function railState(list: readonly Task[], seen: ReadonlySet<number>, now: number) {
+  return {
+    running: list.some((t) => t.status === "running" && !t.dismissed && now - t.started >= DELAY_MS),
+    failed: list.some((t) => t.status === "failed" && !t.dismissed && !seen.has(t.id)),
+  };
+}
+
+/** Clears the list's history: finished and failed tasks go, running ones stay. */
+export function dismissFinished() {
+  for (const t of tasks) if (t.status !== "running") t.dismissed = true;
   tasks = tasks.slice();
   schedule();
 }

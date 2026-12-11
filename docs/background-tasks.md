@@ -1,16 +1,25 @@
 # Background tasks
 
-Toasts at the bottom right show what runs in the background. Turn them off in Settings > Appearance > "Background task toasts" (`appearance.backgroundTasks`).
+The **Background Tasks** button at the bottom of the [rail](rail.md) shows what runs in the background. On the welcome screen, where there is no rail, toasts at the bottom right show it instead. Turn both off in Settings > Appearance > "Background tasks" (`appearance.backgroundTasks`).
 
-## Behavior
+## Rail button
 
-- A task shows after 400 ms, so quick jobs never flicker. Finished tasks stay for 1.5 s.
-- A failed task stays until dismissed, with its message, Retry (when the job can run again) and Dismiss.
-- At most 3 toasts show. The rest collapse into "+N more". Failed tasks come first.
-- Click a toast or "+N more" for the **Background tasks** list: running, failed and the last 30 finished tasks. Escape or a click outside closes it. "Clear failed" dismisses all failures.
+- The icon keeps the rail's color. A ring around the button tells the state, drawn as one SVG stroke so it is even on every side.
+- **Running:** an accent arc sweeps over a faint track. It starts after 400 ms, so quick jobs never show.
+- **Done:** when the last running task ends, the arc closes into a full accent ring, then fades to idle (1.2 s).
+- **Failed:** the ring closes in red and stays until the list is opened. While other tasks run, the track turns red under the sweep.
+- Nothing pops up on its own. Click the button for the list; click it again, press Escape or click outside to close.
+
+## List
+
+- Header: "N running" and Clear, which removes finished and failed tasks.
+- Running tasks first, then "Finished": failures first, then the last 30 finished tasks, newest first.
+- Failed rows have Retry (when the job can run again) and Dismiss. Running rows with a Cancel action have a stop button.
 - Determinate tasks show a bar and "X of N". The others show a spinner.
-- Running tasks with a Cancel action show a stop button.
-- Position: fixed, 44 px above the window's bottom edge, so it sits above the Project card's status bar and the editor's badge.
+
+## Welcome screen toasts
+
+A task shows after 400 ms, finished tasks stay 1.5 s, failed ones until dismissed. At most 3 show, failures first; the rest collapse into "+N more", which opens the same kind of list.
 
 ## Typing
 
@@ -18,7 +27,7 @@ Redraws are gathered: one per 120 ms, one per second while a key is pressed (see
 
 ## Reporting a task
 
-`app/client/background.ts` is the registry.
+`app/client/background.ts` is the registry. `RailTasks.tsx` is the rail button and list, `BackgroundTasks.tsx` the welcome screen toasts.
 
 ```ts
 const task = startTask("Label", { detail, key, retry, cancel });

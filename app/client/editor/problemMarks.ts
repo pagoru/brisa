@@ -1,0 +1,141 @@
+import { forEachDiagnostic, type Diagnostic } from "@codemirror/lint";
+import { EditorSelection, Prec } from "@codemirror/state";
+import { EditorView, keymap, ViewPlugin, type ViewUpdate } from "@codemirror/view";
+
+const icon = (paths: string) =>
+  `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden>${paths}</svg>`;
+const errorIcon = icon('<circle cx="8" cy="8" r="6"/><path d="M5.8 5.8l4.4 4.4M10.2 5.8l-4.4 4.4"/>');
+const warningIcon = icon('<path d="M8 2.2l6.2 11H1.8z"/><path d="M8 6.6v3M8 11.6v.1"/>');
+const up = icon('<path d="M3.5 10l4.5-4.5 4.5 4.5"/>');
+const down = icon('<path d="M3.5 6l4.5 4.5L12.5 6"/>');
+
+type Found = Diagnostic & { error: boolean };
+
+const found = (view: EditorView) => {
+  const list: Found[] = [];
+  forEachDiagnostic(view.state, (d, from, to) => list.push({ ...d, from, to, error: d.severity === "error" }));
+  return list.sort((a, b) => a.from - b.from);
+};
+
+/** Moves to the next (or previous) problem after the caret, wrapping around. */
+function jump(view: EditorView, step: 1 | -1) {
+  const list = found(view);
+  if (!list.length) return false;
+  const head = view.state.selection.main.head;
+  const target =
+    step === 1
+      ? (list.find((d) => d.from > head) ?? list[0])
+      : ([...list].reverse().find((d) => d.from < head) ?? list[list.length - 1]);
+  go(view, target);
+  return true;
+}
+
+function go(view: EditorView, d: Diagnostic) {
+  view.dispatch({ selection: EditorSelection.cursor(d.from), effects: EditorView.scrollIntoView(d.from, { y: "center" }), userEvent: "select" });
+  view.focus();
+}
+
+/**
+ * Where the problems of the open file are: a small chip in the top right corner with the counts and arrows,
+ * and a lane next to the scrollbar with a tick for each one. F2 and Shift-F2 jump to the next and previous.
+ */
+const marks = ViewPlugin.fromClass(
+  class {
+    chip = document.createElement("div");
+    lane = document.createElement("div");
+    key = "";
+
+    constructor(readonly view: EditorView) {
+      this.chip.className = "cm-problems-chip";
+      this.lane.className = "cm-problems-lane";
+      this.chip.addEventListener("mousedown", (e) => e.preventDefault());
+      this.chip.addEventListener("click", (e) => {
+        const button = (e.target as HTMLElement).closest("button");
+        if (button) jump(view, button.dataset.step === "prev" ? -1 : 1);
+      });
+      view.dom.append(this.chip, this.lane);
+      this.draw();
+    }
+
+    update(update: ViewUpdate) {
+      // Diagnostics arrive as effects, so check on every update: it only redraws when something differs.
+      this.draw(update);
+    }
+
+    draw(_update?: ViewUpdate) {
+      const view = this.view;
+      const list = found(view);
+      const height = view.dom.clientHeight;
+      const total = Math.max(view.contentHeight, 1);
+      const caret = view.lineBlockAt(view.state.selection.main.head).top;
+      const ticks = list.map((d) => ({ d, top: view.lineBlockAt(d.from).top }));
+      const key = JSON.stringify([ticks.map((t) => [t.d.from, t.d.severity, t.d.message]), height, Math.round(total), Math.round(caret)]);
+      if (key === this.key) return;
+      this.key = key;
+      const errors = list.filter((d) => d.error).length;
+      const warnings = list.length - errors;
+      this.chip.hidden = !list.length;
+      this.lane.hidden = !list.length;
+      this.chip.innerHTML =
+        `<span class="errors${errors ? "" : " none"}">${errorIcon}${errors}</span>` +
+        `<span class="warnings${warnings ? "" : " none"}">${warningIcon}${warnings}</span>` +
+        `<button data-step="prev" title="Previous problem (⇧F2)">${up}</button><button data-step="next" title="Next problem (F2)">${down}</button>`;
+      this.lane.replaceChildren();
+      const place = (el: HTMLElement, top: number) => (el.style.top = `${(top / total) * height}px`);
+      // Errors last, so a warning never hides one on the same line.
+      for (const { d, top } of [...ticks].sort((a, b) => Number(a.d.error) - Number(b.d.error))) {
+        const tick = document.createElement("button");
+        tick.className = d.error ? "tick error" : "tick warning";
+        tick.title = d.message;
+        place(tick, top);
+        tick.addEventListener("mousedown", (e) => e.preventDefault());
+        tick.addEventListener("click", () => go(view, d));
+        this.lane.append(tick);
+      }
+      const here = document.createElement("div");
+      here.className = "here";
+      place(here, caret);
+      this.lane.append(here);
+    }
+
+    destroy() {
+      this.chip.remove();
+      this.lane.remove();
+    }
+  },
+);
+
+export const problemMarks = [
+  marks,
+  Prec.high(keymap.of([{ key: "F2", run: (v) => jump(v, 1) }, { key: "Shift-F2", run: (v) => jump(v, -1) }])),
+  EditorView.theme({
+    ".cm-problems-chip": {
+      position: "absolute",
+      top: "6px",
+      right: "26px",
+      zIndex: 5,
+      display: "flex",
+      alignItems: "center",
+      gap: "10px",
+      padding: "2px 4px 2px 10px",
+      borderRadius: "var(--radius)",
+      backgroundColor: "var(--glass, var(--raised))",
+      backdropFilter: "blur(6px)",
+      boxShadow: "0 2px 10px #0006",
+      font: "13px var(--font-ui)",
+    },
+    ".cm-problems-chip[hidden], .cm-problems-lane[hidden]": { display: "none" },
+    ".cm-problems-chip span": { display: "flex", alignItems: "center", gap: "5px" },
+    ".cm-problems-chip svg": { width: "15px", height: "15px" },
+    ".cm-problems-chip .errors": { color: "var(--error)" },
+    ".cm-problems-chip .warnings": { color: "var(--warning, #e5b94a)" },
+    ".cm-problems-chip .none": { color: "#9a9da3" },
+    ".cm-problems-chip button": { display: "grid", placeItems: "center", width: "22px", height: "22px", padding: 0, border: 0, borderRadius: "6px", background: "none", color: "var(--text-dim)", cursor: "pointer" },
+    ".cm-problems-chip button:hover": { backgroundColor: "var(--hover)", color: "var(--text)" },
+    ".cm-problems-lane": { position: "absolute", top: 0, right: 0, bottom: 0, width: "16px", zIndex: 4, pointerEvents: "none", borderLeft: "1px solid #ffffff0a" },
+    ".cm-problems-lane .tick": { position: "absolute", left: "3px", right: "3px", height: "8px", padding: 0, border: 0, borderRadius: "3px", boxShadow: "0 0 0 1px #0006", pointerEvents: "auto", cursor: "pointer" },
+    ".cm-problems-lane .tick.error": { backgroundColor: "var(--error)" },
+    ".cm-problems-lane .tick.warning": { backgroundColor: "var(--warning, #e5b94a)" },
+    ".cm-problems-lane .here": { position: "absolute", left: 0, right: 0, height: "2px", backgroundColor: "#ffffff55" },
+  }),
+];

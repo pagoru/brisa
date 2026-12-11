@@ -9,10 +9,11 @@ import { fileIcon, folderIcon, icons, logo, stopIcon } from "./icons";
 import { cardRunning, useJobs } from "./jobs";
 import { interruptCard } from "./workflows";
 import { runningTooltip } from "./runningTooltip";
-import { baseName, cardOfTask, newTerminal, shortPath, showGit } from "./project";
+import { baseName, cardOfTask, newTerminal, shortPath, showGit, showSettings } from "./project";
 import { checkout, checkoutOptions } from "./git/branchActions";
 import { forget, togglePin, type Recent } from "./recent";
 import { useSettings } from "./settings/store";
+import { useSync } from "./sync/store";
 import { projectTint } from "./glow";
 import { ProjectBadge } from "./ProjectBadge";
 import { CLONE_PROJECT } from "./sync/SharedProjects";
@@ -73,7 +74,9 @@ export function TitleBar({ root, shown, recent, dock, file, error, ...props }: P
   const branches = useBranches(root, open === "branch");
   const tasks = useTaskChoice(root);
 
-  const { values } = useSettings();
+  const { values, problems, localProblems, projectProblems, error: settingsError } = useSettings();
+  const syncFailed = useSync().status.kind === "attention";
+  const mistakes = problems.length + localProblems.length + projectProblems.length + (settingsError ? 1 : 0);
   const projectOf = (name: string) => ({
     name,
     tint: projectTint(name, values["appearance.glowColors"], values["appearance.glowSpread"]),
@@ -281,6 +284,15 @@ export function TitleBar({ root, shown, recent, dock, file, error, ...props }: P
 
       <button title="Search everywhere (⇧⇧)" onClick={props.onSearch}>
         {icons.search}
+      </button>
+      <button
+        className="settings-button"
+        title={K("Settings (⌘,)") + (mistakes ? " (there are problems in the settings files)" : syncFailed ? " (sync needs attention)" : "")}
+        aria-label="Settings"
+        onClick={() => showSettings()}
+      >
+        {icons.settings}
+        {(mistakes > 0 || syncFailed) && <span className="dot" />}
       </button>
       {!mac && <WindowControls />}
     </header>

@@ -9,7 +9,7 @@ It replaces the system title bar. Empty space drags the window, and double-click
 | Logo | The Brisa mark, left of the project, see [logo.md](logo.md). It drags the window like empty space |
 | Project | Badge and name. Lists recent projects and Open Folder. Marks [running jobs](#running-jobs) |
 | Branch | Local and remote branches, filtered by typing. Picking one does a [Checkout](git.md); ⋯ beside one, or a refusal, offers to stash or discard changes. Also opens the [Changes and Log cards](git.md) |
-| Views | Saved card layouts and the reset-layout button (asks first), see [views.md](views.md). Settings and Brisa Settings are on the [rail](rail.md) |
+| Views | Saved card layouts and the reset-layout button (asks first), see [views.md](views.md). The settings gear is at the right end, see [settings.md](settings.md) |
 | File path | Icon, name and full path of the editor in front, with types (deno, web or universal). Errors show here; click to dismiss |
 | Zoom | Shows when the editor text is zoomed; click to reset |
 | Task and run | Picks a `package.json` script or `deno.json` task, remembered per project, and runs it in a new terminal |

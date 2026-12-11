@@ -1,4 +1,4 @@
-/** Toasts at the bottom right for what runs in the background, and the list behind them. */
+/** Toasts at the bottom right for what runs in the background, on the welcome screen only (projects use RailTasks). */
 import { useEffect, useRef, useState } from "react";
 import { dismissFailed, dismissTask, type Task, useTasks, visible } from "./background";
 import { rerunIcon, stopIcon } from "./icons";
@@ -12,7 +12,7 @@ function Mark({ task }: { task: Task }) {
     : <span className="status-mark" data-status={task.status === "failed" ? "fail" : "pass"}>{task.status === "failed" ? "✗" : "✓"}</span>;
 }
 
-function Row({ task, list }: { task: Task; list?: boolean }) {
+export function Row({ task, list }: { task: Task; list?: boolean }) {
   const { progress } = task;
   const text = task.status === "failed" ? task.error : task.detail;
   return (

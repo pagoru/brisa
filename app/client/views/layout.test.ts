@@ -1,4 +1,4 @@
-import { applyGrid, arrange, restore, spaced, splitGit, toGrid, type Layout, type Panel } from "./layout";
+import { applyGrid, arrange, restore, spaced, splitGit, toGrid, withoutSettings, type Layout, type Panel } from "./layout";
 
 const same = (a: unknown, b: unknown) => {
   if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${JSON.stringify(a)} != ${JSON.stringify(b)}`);
@@ -105,4 +105,12 @@ Deno.test("an old layout with the Git card opens as Changes, or Log when it show
 Deno.test("a view saved with the Git card shows Changes", () => {
   const result = applyGrid(toGrid(layout([card("git", "git")], leaf("1", "git"))), coding, terminal);
   same(views(result)[0][0], "changes");
+});
+
+Deno.test("a saved Settings card is dropped, with the group it leaves empty", () => {
+  const saved = layout([card("settings", "settings"), card("a", "editor")], leaf("1", "settings"), leaf("2", "a"));
+  const result = withoutSettings(saved);
+  same(views(result), [["a"]]);
+  same(Object.keys(result.panels), ["a"]);
+  same(withoutSettings(coding), coding);
 });
