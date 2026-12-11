@@ -5,10 +5,11 @@ import { useEffect, useState, type ReactNode, type RefObject } from "react";
 import { gitBranches, updateReady, type Branches } from "./backend";
 import { Dropdown, type Item } from "./Dropdown";
 import { resetZoom, useZoom } from "./editor/zoom";
-import { fileIcon, folderIcon, icons, logo } from "./icons";
-import { useJobs } from "./jobs";
+import { fileIcon, folderIcon, icons, logo, stopIcon } from "./icons";
+import { cardRunning, useJobs } from "./jobs";
+import { interruptCard } from "./workflows";
 import { runningTooltip } from "./runningTooltip";
-import { baseName, newTerminal, shortPath, showGit } from "./project";
+import { baseName, cardOfTask, newTerminal, shortPath, showGit } from "./project";
 import { checkout, checkoutOptions } from "./git/branchActions";
 import { forget, togglePin, type Recent } from "./recent";
 import { useSettings } from "./settings/store";
@@ -78,6 +79,13 @@ export function TitleBar({ root, shown, recent, dock, file, error, ...props }: P
     tint: projectTint(name, values["appearance.glowColors"], values["appearance.glowSpread"]),
   });
 
+  const running = (task: Task) => cardRunning(root, cardOfTask(task));
+  const selectedRunning = !!tasks.selected && running(tasks.selected);
+  const stop = () => {
+    const card = tasks.selected && cardOfTask(tasks.selected);
+    if (card) interruptCard(root, card);
+  };
+
   const run = () => {
     if (tasks.selected && dock.current) newTerminal(dock.current, tasks.selected);
   };
@@ -85,7 +93,7 @@ export function TitleBar({ root, shown, recent, dock, file, error, ...props }: P
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (!shown) return;
-      if (e.shiftKey && e.code === "F10") run();
+      if (e.shiftKey && e.code === "F10") selectedRunning ? stop() : run();
       else return;
       e.preventDefault();
       e.stopPropagation();
@@ -246,15 +254,30 @@ export function TitleBar({ root, shown, recent, dock, file, error, ...props }: P
         disabled={!tasks.selected}
         items={tasks.groups.flatMap(({ dir, tasks: found }): Item[] => [
           { heading: dir === root ? baseName(root) : dir.slice(root.length + 1) },
-          ...found.map((task) => ({ label: task.name, hint: task.detail, run: () => tasks.select(task) })),
+          ...found.map((task) => ({
+            label: task.name,
+            hint: task.detail,
+            title: running(task) ? "Running" : undefined,
+            // The slot is there when idle too, so that the names stay aligned.
+            icon: <span className="stop-slot">{running(task) && stopIcon}</span>,
+            run: () => tasks.select(task),
+          })),
         ])}
       >
         <span className="label">{tasks.selected?.name ?? "No tasks"}</span>
         {icons.down}
       </Dropdown>
-      <button className="run" title={K("Run task (⇧F10)")} disabled={!tasks.selected} onClick={run}>
-        {icons.run}
-      </button>
+      {selectedRunning
+        ? (
+          <button className="stop" title={K("Stop task (⇧F10)")} onClick={stop}>
+            {stopIcon}
+          </button>
+        )
+        : (
+          <button className="run" title={K("Run task (⇧F10)")} disabled={!tasks.selected} onClick={run}>
+            {icons.run}
+          </button>
+        )}
 
       <button title="Search everywhere (⇧⇧)" onClick={props.onSearch}>
         {icons.search}
