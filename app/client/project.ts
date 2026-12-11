@@ -136,7 +136,7 @@ export function showTasks(api: DockviewApi) {
   });
 }
 
-export const SETTINGS = "brisa:settings";
+export const SETTINGS = "brisa:open-settings";
 
 /** Opens the settings dialog, on `page` when given (such as "project"). */
 export function showSettings(page?: string) {
