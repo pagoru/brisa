@@ -23,6 +23,7 @@ import { commentKeymap } from "./comments";
 import { localLinks } from "./links";
 import { deprecatedStrike, isTypeScript, typeScript, type Location, type SymbolPopup } from "./typescript";
 import { darcula } from "./theme";
+import { problemMarks } from "./problemMarks";
 import { yamlColors } from "./yamlColors";
 import { zoomGestures } from "./zoom";
 import { settingsLint } from "../settings/lint";
@@ -118,7 +119,7 @@ export function createEditor(parent: HTMLElement, options: Options) {
         localLinks(options.onLink),
         followLinks(options),
         tooltips({ parent: popups }),
-        isTypeScript(options.path) ? typeScript(options) : [],
+        isTypeScript(options.path) ? [typeScript(options), problemMarks] : [],
         language.of([]),
         isHttpFile(options.path) ? httpEditor(options.requests) : [],
         preferences.of(preferred()),
