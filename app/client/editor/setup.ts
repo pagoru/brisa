@@ -26,6 +26,7 @@ import { darcula } from "./theme";
 import { problemMarks } from "./problemMarks";
 import { yamlColors } from "./yamlColors";
 import { zoomGestures } from "./zoom";
+import { stuckMouse } from "./stuckMouse";
 import { settingsLint } from "../settings/lint";
 import { onSettings, setting } from "../settings/store";
 
@@ -114,6 +115,7 @@ export function createEditor(parent: HTMLElement, options: Options) {
         /\.ya?ml$/i.test(options.path) ? yamlColors : [],
         isEnvFile(options.path) ? envValues : [],
         zoomGestures,
+        stuckMouse,
         // The position badge sits over the bottom right corner: keep the caret clear of it.
         EditorView.scrollMargins.of(() => ({ right: 110, bottom: 36 })),
         localLinks(options.onLink),
