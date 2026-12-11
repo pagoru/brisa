@@ -873,7 +873,7 @@ button.primary {
   flex: 1;
   min-height: 0;
   overflow: auto;
-  padding: 4px;
+  padding: 4px 0;
 }
 
 .row {
@@ -913,9 +913,10 @@ button.primary {
   background: var(--selection);
 }
 
-/* The file of the editor in front: a bar, so it shows apart from the selection, hover and git colors. */
+/* Selected and open rows are square, with no edge bar. */
+.row.selected,
 .row.opened {
-  box-shadow: inset 2px 0 0 var(--accent);
+  border-radius: 0;
 }
 
 .tree .row.opened:not(.selected) {
