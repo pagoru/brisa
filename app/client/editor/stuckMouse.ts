@@ -14,7 +14,7 @@ export const stuckMouse = ViewPlugin.define((view: EditorView) => {
   const release = () => {
     if (!down) return;
     down = false;
-    view.root.dispatchEvent(new MouseEvent("mouseup", { bubbles: true, clientX: last.x, clientY: last.y, button: 0, buttons: 0 }));
+    (view.root as unknown as EventTarget).dispatchEvent(new MouseEvent("mouseup", { bubbles: true, clientX: last.x, clientY: last.y, button: 0, buttons: 0 }));
   };
   const ended = () => (down = false);
   const elsewhere = (e: Event) => {
