@@ -111,6 +111,28 @@ pub async fn pty_jobs(state: State<'_, Terminals>) -> Result<HashMap<String, Str
     Ok(jobs(&state))
 }
 
+/// The ports that each terminal's processes listen on, by terminal id.
+/// Async so that `ps` and `lsof` do not hold up the window.
+#[tauri::command]
+pub async fn pty_ports(state: State<'_, Terminals>) -> Result<HashMap<String, Vec<u16>>> {
+    #[cfg(unix)]
+    {
+        let shells: Vec<(String, u32)> = state
+            .0
+            .lock()
+            .unwrap()
+            .iter()
+            .filter_map(|(id, pty)| Some((id.clone(), pty.child.process_id()?)))
+            .collect();
+        Ok(crate::ports::by_shell(&shells))
+    }
+    #[cfg(not(unix))]
+    {
+        let _ = state;
+        Ok(HashMap::new())
+    }
+}
+
 /// The process group of what was typed into the shell, while it has the terminal.
 #[cfg(unix)]
 fn foreground(pty: &Pty) -> Option<i32> {

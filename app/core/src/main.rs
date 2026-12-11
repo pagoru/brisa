@@ -8,6 +8,7 @@ mod git;
 mod http;
 mod projects;
 mod open;
+mod ports;
 mod problems_cache;
 mod search;
 mod settings;
@@ -163,6 +164,7 @@ fn main() {
             terminal::pty_resize,
             terminal::pty_kill,
             terminal::pty_jobs,
+            terminal::pty_ports,
             workflows::workflow_command,
             toolchain::toolchain_prepare,
             toolchain::toolchain_pins,

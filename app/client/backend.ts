@@ -155,3 +155,6 @@ export const resizePty = (id: string, cols: number, rows: number) => invoke<void
 export const killPty = (id: string) => invoke<void>("pty_kill", { id });
 /** What each busy terminal is running, by terminal id. */
 export const ptyJobs = () => invoke<Record<string, string>>("pty_jobs");
+
+/** The ports each terminal's processes listen on, by terminal id. */
+export const ptyPorts = () => invoke<Record<string, number[]>>("pty_ports");
