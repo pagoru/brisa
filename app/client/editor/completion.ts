@@ -1,5 +1,5 @@
 /** The completion popup, after WebStorm: kind icon, name, parameters, type, and docs beside it. */
-import { acceptCompletion, autocompletion, type Completion, type CompletionSource } from "@codemirror/autocomplete";
+import { acceptCompletion, autocompletion, startCompletion, type Completion, type CompletionSource } from "@codemirror/autocomplete";
 import { Prec } from "@codemirror/state";
 import { keymap } from "@codemirror/view";
 
@@ -64,5 +64,11 @@ export const completion = (source: CompletionSource) => [
     ],
   }),
   // Tab takes the suggestion, as in WebStorm; without a popup it still indents.
-  Prec.highest(keymap.of([{ key: "Tab", run: acceptCompletion }])),
+  Prec.highest(keymap.of([
+    { key: "Tab", run: acceptCompletion },
+    // Asks for suggestions at an unfinished name. Ctrl+Space on every system; Cmd+Space too where the
+    // system leaves it free (macOS gives it to Spotlight unless that is turned off).
+    { key: "Ctrl-Space", run: startCompletion, preventDefault: true },
+    { key: "Mod-Space", run: startCompletion, preventDefault: true },
+  ])),
 ];
