@@ -347,7 +347,9 @@ button.primary {
 .stop-slot {
   display: flex;
   flex: none;
-  width: 16px;
+  align-items: center;
+  gap: 6px;
+  width: 36px;
 }
 
 .dropdown {
