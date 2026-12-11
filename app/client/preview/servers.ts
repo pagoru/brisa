@@ -14,7 +14,7 @@ export function linksIn(line: string) {
 /** The addresses in a piece of terminal output. */
 export const findServers = (output: string) => linksIn(output.replace(COLORS, "")).map((link) => link.url);
 
-type Found = { url: string; source?: string };
+type Found = { url: string; source?: string; port?: boolean };
 const found = new Map<string, Found[]>();
 const CHANGED = "brisa:servers";
 const ANNOUNCED = "brisa:announced";
@@ -65,6 +65,23 @@ export function watchOutput(root: string, source?: string) {
       if (source) window.dispatchEvent(new CustomEvent<Announce>(ANNOUNCED, { detail: { root, source, url } }));
     }
   };
+}
+
+/**
+ * Ports that a terminal's processes listen on. A port nothing printed is offered as `localhost`,
+ * after the addresses that were printed. Ports that stop listening are dropped.
+ */
+export function setPorts(root: string, source: string, ports: number[]) {
+  const list = found.get(root) ?? [];
+  const open = new Set(ports.map((port) => `http:${port}`));
+  const keep = list.filter((entry) => !entry.port || entry.source !== source || open.has(keyOf(entry.url)));
+  const known = new Set(keep.map((entry) => keyOf(entry.url)));
+  const added = ports
+    .filter((port) => !known.has(`http:${port}`) && !known.has(`https:${port}`))
+    .map((port): Found => ({ url: `http://localhost:${port}`, source, port: true }));
+  if (!added.length && keep.length === list.length) return;
+  found.set(root, [...keep, ...added].slice(0, 5));
+  window.dispatchEvent(new Event(CHANGED));
 }
 
 /** How long a start may take to print all its addresses before a port change is believed. */
