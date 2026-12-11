@@ -47,7 +47,7 @@ async function poll() {
     return;
   }
   asking = true;
-  const [running, ports] = await Promise.all([ptyJobs().catch(() => ({})), ptyPorts().catch(() => ({}))]);
+  const [running, ports] = await Promise.all([ptyJobs().catch(() => ({})), ptyPorts().catch((): Record<string, number[]> => ({}))]);
   last = running;
   // A terminal that listens on nothing is told so, to drop the ports it had.
   for (const [key, id] of cards) {
