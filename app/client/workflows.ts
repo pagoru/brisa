@@ -32,6 +32,9 @@ export function registerControls(root: string, card: string, c: Controls) {
   return () => void controls.delete(key(root, card));
 }
 
+/** Presses Ctrl+C in a terminal card, which stops what it runs and keeps the shell. */
+export const interruptCard = (root: string, card: string) => controls.get(key(root, card))?.interrupt();
+
 /** The jobs a run was limited to, if it was. */
 export const onlyJobs = (card: string) => sources.get(card)?.jobs;
 

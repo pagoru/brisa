@@ -339,6 +339,19 @@ button.primary {
   color: var(--icon-green);
 }
 
+.titlebar .stop .icon,
+.stop-slot .icon {
+  color: var(--icon-red);
+}
+
+.stop-slot {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  width: 36px;
+}
+
 .dropdown {
   position: relative;
 }
