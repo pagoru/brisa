@@ -40,7 +40,7 @@ import type { ProjectViews } from "./views/store";
 import { ViewBar } from "./views/ViewBar";
 import { GAP, spaced, splitGit, withoutSettings } from "./views/layout";
 import type { Recent } from "./recent";
-import { SETTINGS, baseName, closeTaskTerminals, defaultLayout, IgnoredFiles, newTerminal, OpenFile, openEditor, ProjectContext, showFiles, showGit, showHttp, showPreview, showSettings, showTasks, type Project } from "./project";
+import { SETTINGS, baseName, hideStash, closeTaskTerminals, defaultLayout, IgnoredFiles, newTerminal, OpenFile, openEditor, ProjectContext, showFiles, showGit, showHttp, showPreview, showSettings, showTasks, type Project } from "./project";
 
 const components = {
   files: FilesCard,
@@ -272,9 +272,11 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
       return panels.find(isEditor)?.id ?? "";
     };
     setFile(shown());
-    event.api.onDidLayoutFromJSON(() => applyMinimized(event.api));
+    hideStash(event.api);
+    event.api.onDidLayoutFromJSON(() => (applyMinimized(event.api), hideStash(event.api)));
     event.api.onDidLayoutChange(() => {
       fitMinimized(event.api);
+      hideStash(event.api);
       project.persist();
     });
     event.api.onDidActivePanelChange(({ panel }) => isEditor(panel) && setFile(panel!.id));

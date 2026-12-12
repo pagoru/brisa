@@ -1,4 +1,4 @@
-import { applyGrid, arrange, restore, spaced, splitGit, toGrid, withoutSettings, type Layout, type Panel } from "./layout";
+import { applyGrid, arrange, restore, spaced, splitGit, toGrid, visible as visibleOf, withoutSettings, type Layout, type Panel } from "./layout";
 
 const same = (a: unknown, b: unknown) => {
   if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${JSON.stringify(a)} != ${JSON.stringify(b)}`);
@@ -119,4 +119,21 @@ Deno.test("a card a view lists in two groups is open once, in the first", () => 
   const twice = toGrid(layout([card("tasks", "tasks"), card("e", "empty")], leaf("1", "tasks"), leaf("2", "e", "tasks")));
   const result = applyGrid(twice, coding, terminal);
   same(views(result).flat().filter((id) => id === "tasks"), ["tasks"]);
+});
+
+Deno.test("a terminal stays in the stash while another view is shown, and comes back with its view", () => {
+  const a = layout([card("files", "files"), card("t1", "terminal")], leaf("1", "files"), leaf("2", "t1"));
+  const b = toGrid(layout([card("files", "files"), card("e", "empty"), card("x", "terminal")], leaf("1", "files"), leaf("2", "e"), leaf("3", "x")));
+  // From view A to view B: A's terminal is not shown in B but is kept, mounted.
+  const inB = arrange({ grid: b }, undefined, a, terminal, [a]);
+  same(views(inB).flat().includes("t1"), false);
+  same(inB.floatingGroups?.[0].data.views, ["t1"]);
+  // B has its own terminal, which is not A's.
+  same(views(inB).flat().includes("new"), true);
+  // Back to A: its terminal returns from the stash and B's goes in.
+  const live: Layout = { ...inB, panels: { ...inB.panels, new: card("new", "terminal") } };
+  const back = arrange({ grid: toGrid(a) }, a, live, terminal, [visibleOf(live)]);
+  same(views(back).flat().includes("t1"), true);
+  same(views(back).flat().includes("new"), false);
+  same(back.floatingGroups?.[0].data.views, ["new"]);
 });

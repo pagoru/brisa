@@ -6,7 +6,7 @@ import { createPortal } from "react-dom";
 import { ContextMenu, type MenuAt } from "../git/popups";
 import { resetLayout } from "../find/actions";
 import { icons, pinIcon, viewIcons } from "../icons";
-import { arrange, spaced, toGrid, type Layout } from "./layout";
+import { arrange, spaced, toGrid, visible, type Layout } from "./layout";
 import { changeGlobal, useGlobalViews, type ProjectViews, type View } from "./store";
 import "./views.css";
 
@@ -27,11 +27,13 @@ export function ViewBar({ dock, value, onChange, onError }: Props) {
   const fail = (e: unknown) => message(String(e), { title: "Views", kind: "error" });
 
   /** The layout as it is, without a maximized card hiding the others. */
-  const snapshot = () => {
+  const live = () => {
     const api = dock.current!;
     if (api.hasMaximizedGroup()) api.exitMaximizedGroup();
     return api.toJSON() as unknown as Layout;
   };
+  /** What the shown view has on screen: the cards of the other views are in the stash. */
+  const snapshot = () => visible(live());
 
   /** How each view was left, once the live layout becomes the one of `id`. */
   const leaving = (id: string) => {
@@ -45,14 +47,14 @@ export function ViewBar({ dock, value, onChange, onError }: Props) {
   const show = (view: View) => {
     const api = dock.current;
     if (!api) return;
-    const before = snapshot();
+    const before = live();
     const terminal = () => ({ id: `terminal-${crypto.randomUUID()}`, contentComponent: "terminal", title: "Terminal", params: {} });
     // `reuseExistingPanels` moves open cards instead of starting them again.
     const load = (layout: Layout) => api.fromJSON(spaced(layout) as never, { reuseExistingPanels: true });
     const left = view.id === current ? undefined : states[view.id];
     const next = leaving(view.id);
     try {
-      load(arrange(view, left, before, terminal));
+      load(arrange(view, left, before, terminal, Object.values(next)));
       onChange({ own, current: view.id, states: next });
     } catch (e) {
       load(before);

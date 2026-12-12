@@ -8,7 +8,36 @@ type Branch = { type: "branch"; size?: number; data: Node[] };
 type Node = Leaf | Branch;
 export type Grid = { root: Node; width: number; height: number; orientation: string };
 export type Panel = { id: string; contentComponent?: string; title?: string; params?: Record<string, unknown> };
-export type Layout = { grid: Grid; panels: Record<string, Panel>; activeGroup?: string };
+/** A group floating over the cards; the stash is the one that holds the other views' cards. */
+export type Float = { data: Leaf["data"]; position: Record<string, number> };
+export type Layout = { grid: Grid; panels: Record<string, Panel>; activeGroup?: string; floatingGroups?: Float[] };
+
+/** The floating group that keeps the cards of the other views mounted, out of sight. */
+export const STASH = "stash";
+
+/** Cards that belong to the view that opened them: terminals keep running there, so does a preview. */
+const LOCAL = new Set(["terminal", "preview", "devtools"]);
+const isLocal = (panel?: Panel) => !!panel && LOCAL.has(panel.contentComponent ?? "");
+
+const ids = (grid: Grid) => leaves(grid.root).flatMap((leaf) => leaf.data.views);
+
+/** What a view shows: its grid, with none of the stash. */
+export function visible(layout: Layout): Layout {
+  const shown = new Set(ids(layout.grid));
+  const { floatingGroups: _, ...rest } = layout;
+  return { ...rest, panels: Object.fromEntries(Object.entries(layout.panels).filter(([id]) => shown.has(id))) };
+}
+
+/** The layout without the cards `drop` names. */
+function without(layout: Layout, drop: Set<string>): Layout {
+  const panels = Object.fromEntries(Object.entries(layout.panels).filter(([id]) => !drop.has(id)));
+  const root = map(layout.grid.root, (leaf) => {
+    const views = leaf.data.views.filter((id) => !drop.has(id));
+    const active = leaf.data.activeView;
+    return { ...leaf, data: { ...leaf.data, views, activeView: active && views.includes(active) ? active : views[0] } };
+  });
+  return { ...layout, grid: tidy({ ...layout.grid, root }), panels };
+}
 
 const TITLES: Record<string, string> = { files: "Project", tasks: "Tasks", changes: "Changes", log: "Log", preview: "Preview", stats: "Statistics" };
 
@@ -220,14 +249,45 @@ export function restore(saved: Layout, current: Layout): Layout | null {
 /**
  * What showing a view puts on screen. It comes back as it was left (`left`), unless it is pinned:
  * then it always has its saved arrangement, holding the files that were open in it.
+ *
+ * Terminals and previews live in the view that opened them (`others` are the other views as they
+ * were left). Theirs are not shown here but not closed either: they wait in the stash, mounted.
  */
 export function arrange(
   view: { grid: Grid; pinned?: boolean },
   left: Layout | undefined,
-  current: Layout,
+  live: Layout,
   newTerminal: () => Panel,
+  others: Layout[] = [],
 ): Layout {
-  const back = left && restore(left, current);
-  if (back && !view.pinned) return back;
-  return applyGrid(view.grid, back || current, newTerminal);
+  const theirs = new Set(others.flatMap((layout) => ids(layout.grid)));
+  const stash = (live.floatingGroups ?? []).find((float) => float.data.id === STASH);
+  const parked = stash?.data.views ?? [];
+  const foreign = new Set(
+    Object.values(live.panels).filter((panel) => isLocal(panel) && theirs.has(panel.id)).map((panel) => panel.id),
+  );
+  // What was parked and is not another view's comes back to the group that has the code.
+  const back = parked.filter((id) => !foreign.has(id) && live.panels[id]);
+  const { floatingGroups: _, ...rest } = live;
+  let current: Layout = without(rest, foreign);
+  if (back.length) {
+    const home = leaves(current.grid.root)[0];
+    if (home) {
+      const root = map(current.grid.root, (leaf) =>
+        leaf === home ? { ...leaf, data: { ...leaf.data, views: [...leaf.data.views, ...back] } } : leaf);
+      current = { ...current, grid: { ...current.grid, root } };
+    }
+  }
+  const saved = left && restore(left, current);
+  const result = saved && !view.pinned ? saved : applyGrid(view.grid, saved || current, newTerminal);
+  // Whatever the result does not show stays open, in the stash.
+  const shown = new Set(ids(result.grid));
+  const hidden = [...foreign, ...Object.keys(live.panels).filter((id) => isLocal(live.panels[id]) && !shown.has(id) && !foreign.has(id))];
+  const keep = [...new Set(hidden)].filter((id) => !shown.has(id));
+  if (!keep.length) return result;
+  return {
+    ...result,
+    panels: { ...result.panels, ...Object.fromEntries(keep.map((id) => [id, live.panels[id]])) },
+    floatingGroups: [{ data: { id: STASH, views: keep, activeView: keep[0] }, position: { left: 0, top: 0, width: 480, height: 320 } }],
+  };
 }
