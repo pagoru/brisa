@@ -196,6 +196,9 @@
   /* Transparent, so any part the picture does not cover shows the card, never a white bar. Frames
      are opaque, so a page without a background of its own still draws its white. */
   background: transparent;
+  /* Never smaller than the card: a page that lags behind a larger card is stretched for a moment instead of leaving a strip. */
+  min-width: 100%;
+  min-height: 100%;
 }
 
 .preview-chrome textarea {
@@ -256,12 +259,6 @@
   display: flex;
   justify-content: flex-end;
   gap: 4px;
-}
-
-.preview-software {
-  position: absolute;
-  right: 6px;
-  bottom: 6px;
 }
 
 .preview-link {
