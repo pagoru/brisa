@@ -40,7 +40,7 @@ import type { ProjectViews } from "./views/store";
 import { ViewBar } from "./views/ViewBar";
 import { GAP, spaced, splitGit, withoutSettings } from "./views/layout";
 import type { Recent } from "./recent";
-import { loading, SETTINGS, baseName, hideStash, closeTaskTerminals, defaultLayout, IgnoredFiles, newTerminal, OpenFile, openEditor, ProjectContext, showFiles, showGit, showHttp, showPreview, showSettings, showTasks, type Project } from "./project";
+import { activeCard, leaveStash, stashed, loading, SETTINGS, baseName, hideStash, closeTaskTerminals, defaultLayout, IgnoredFiles, newTerminal, OpenFile, openEditor, ProjectContext, showFiles, showGit, showHttp, showPreview, showSettings, showTasks, type Project } from "./project";
 import { showLayersAtOnce } from "./showNow";
 
 const components = {
@@ -270,7 +270,7 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
     setDockApi(event.api);
     const isEditor = (panel?: IDockviewPanel) => panel?.view.contentComponent === "editor";
     const shown = () => {
-      const panels = [event.api.activePanel, ...event.api.groups.map((g) => g.activePanel)];
+      const panels = [activeCard(event.api), ...event.api.groups.filter((g) => g.activePanel && !stashed(g.activePanel)).map((g) => g.activePanel)];
       return panels.find(isEditor)?.id ?? "";
     };
     setFile(shown());
@@ -283,7 +283,11 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
       project.persist();
     });
     event.api.onDidActivePanelChange(({ panel }) => isEditor(panel) && setFile(panel!.id));
-    event.api.onDidRemovePanel((panel) => setFile((current) => (current === panel.id ? shown() : current)));
+    event.api.onDidRemovePanel((panel) => {
+      setFile((current) => (current === panel.id ? shown() : current));
+      // Closing the last tab of a group can leave the focus on a card in the stash.
+      if (!loading.on) leaveStash(event.api);
+    });
   }
 
   // Once opened, Settings stays mounted (hidden) so its page, search and scroll are there when it opens again.

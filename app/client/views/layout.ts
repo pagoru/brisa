@@ -10,7 +10,11 @@ export type Grid = { root: Node; width: number; height: number; orientation: str
 export type Panel = { id: string; contentComponent?: string; title?: string; params?: Record<string, unknown> };
 /** A group floating over the cards; the stash is the one that holds the other views' cards. */
 export type Float = { data: Leaf["data"]; position: Record<string, number> };
+/** What dockview saves for a floating group: a lone group, or a grid when the group was split. */
+type SavedFloat = Float | { grid: Grid; position: Record<string, number>; data?: undefined };
 export type Layout = { grid: Grid; panels: Record<string, Panel>; activeGroup?: string; floatingGroups?: Float[] };
+/** A layout as dockview saves it. */
+export type Saved = Omit<Layout, "floatingGroups"> & { floatingGroups?: SavedFloat[] };
 
 /** The floating groups that keep the cards of the other views mounted, out of sight: one for each card. */
 export const STASH = "stash";
@@ -27,6 +31,19 @@ const isLocal = (panel?: Panel) => !!panel && LOCAL.has(panel.contentComponent ?
 /** Cards a view that has no place for them still keeps open, in the stash, so they return as they were. */
 const KEPT = new Set(["files", "tasks", "changes", "log", "stats", "problems", "http"]);
 const isKept = (panel?: Panel) => !!panel && KEPT.has(panel.contentComponent ?? "");
+
+/**
+ * The floating groups as one lone group each. A floating group that was split is saved as a grid with
+ * no `data`, and an empty one has nothing to keep, so neither can be read as a stash group as it is.
+ */
+export function floats(layout: Saved): Float[] {
+  return (layout.floatingGroups ?? []).flatMap((float) => {
+    const groups = float.data ? [float.data] : float.grid ? leaves(float.grid.root).map((leaf) => leaf.data) : [];
+    return groups
+      .filter((data) => data?.views?.length)
+      .map((data) => ({ data: { ...data, id: data.id?.startsWith(STASH) ? data.id : `${STASH}:${data.views[0]}` }, position: float.position }));
+  });
+}
 
 const ids = (grid: Grid) => leaves(grid.root).flatMap((leaf) => leaf.data.views);
 
@@ -272,14 +289,14 @@ export function restore(saved: Layout, current: Layout): Layout | null {
 export function arrange(
   view: { grid: Grid; pinned?: boolean },
   left: Layout | undefined,
-  live: Layout,
+  live: Saved,
   newTerminal: () => Panel,
   others: Layout[] = [],
   /** How big each open card is, so a parked one keeps its size and its page does not reflow. */
   sizes: Record<string, { width: number; height: number }> = {},
 ): Layout {
   const theirs = new Set(others.flatMap((layout) => ids(layout.grid)));
-  const parked = (live.floatingGroups ?? []).filter((float) => float.data.id.startsWith(STASH)).flatMap((float) => float.data.views);
+  const parked = floats(live).filter((float) => float.data.id.startsWith(STASH)).flatMap((float) => float.data.views);
   const foreign = new Set(
     Object.values(live.panels).filter((panel) => isLocal(panel) && theirs.has(panel.id)).map((panel) => panel.id),
   );

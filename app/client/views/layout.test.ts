@@ -1,4 +1,4 @@
-import { applyGrid, arrange, restore, spaced, splitGit, toGrid, visible as visibleOf, withoutSettings, type Layout, type Panel } from "./layout";
+import { applyGrid, arrange, restore, spaced, splitGit, toGrid, visible as visibleOf, withoutSettings, type Layout, type Panel, type Saved } from "./layout";
 
 const same = (a: unknown, b: unknown) => {
   if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${JSON.stringify(a)} != ${JSON.stringify(b)}`);
@@ -164,4 +164,18 @@ Deno.test("Changes and the Project card stay in the stash when a view has no pla
   same(views(back).flat().includes("changes"), true);
   same(views(back).flat().includes("files"), true);
   same(back.floatingGroups, undefined);
+});
+
+Deno.test("a split or empty floating group is read like the others, not as a crash", () => {
+  const a = layout([card("files", "files"), card("e", "empty")], leaf("1", "files"), leaf("2", "e"));
+  const live: Saved = {
+    ...a,
+    panels: { ...a.panels, t1: card("t1", "terminal"), t2: card("t2", "terminal") },
+    floatingGroups: [
+      { grid: { root: { type: "branch", data: [leaf("g1", "t1"), leaf("g2", "t2")] }, width: 1, height: 1, orientation: "HORIZONTAL" }, position: { left: 0, top: 0, width: 10, height: 10 } },
+      { grid: { root: { type: "branch", data: [] }, width: 1, height: 1, orientation: "HORIZONTAL" }, position: {} },
+    ],
+  };
+  const back = arrange({ grid: toGrid(a) }, undefined, live, terminal, []);
+  same(views(back).flat().includes("t1") && views(back).flat().includes("t2"), true);
 });
