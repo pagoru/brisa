@@ -182,23 +182,20 @@
   width: 52px;
 }
 
-/* The page, and what headless Chrome cannot draw itself over it. A page without a background of
-   its own expects white, and stays hidden until it arrives, so nothing flashes. */
+/* The page, and what headless Chrome cannot draw itself over it. The card's color shows until the first frame, so nothing flashes. */
 .preview-chrome {
   position: relative;
   overflow: hidden;
+  background: var(--island);
 }
 
 .preview-chrome canvas {
   display: block;
   width: 100%;
   height: 100%;
-  background: white;
-  opacity: 0;
-}
-
-.preview-chrome canvas.ready {
-  opacity: 1;
+  /* Transparent, so any part the picture does not cover shows the card, never a white bar. Frames
+     are opaque, so a page without a background of its own still draws its white. */
+  background: transparent;
 }
 
 .preview-chrome textarea {

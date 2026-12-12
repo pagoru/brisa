@@ -45,6 +45,9 @@ export function bring(api: DockviewApi, panel: IDockviewPanel) {
 /** The open cards of a kind in the shown view. */
 export const byComponent = (api: DockviewApi, name: string) => api.panels.filter((p) => p.view.contentComponent === name && !stashed(p));
 
+/** True while a whole layout is loaded: its many layout events are skipped, and handled once after. */
+export const loading = { on: false };
+
 /** Hides the stash group. Its cards stay laid out, so terminals keep their size and previews their page. */
 export function hideStash(api: DockviewApi) {
   // Cards that left the stash show again.
@@ -61,17 +64,18 @@ export function hideStash(api: DockviewApi) {
 function hideGroup(group: DockviewGroupPanel) {
   const box = group.element.closest<HTMLElement>(".dv-resize-container");
   if (box) {
-    box.style.visibility = "hidden";
-    box.style.pointerEvents = "none";
-    box.inert = true;
+    // Only written when different: every write is a DOM mutation, and layout events call this again.
+    if (box.style.visibility !== "hidden") box.style.visibility = "hidden";
+    if (box.style.pointerEvents !== "none") box.style.pointerEvents = "none";
+    if (!box.inert) box.inert = true;
   }
   // Card content is drawn in a layer outside the group, so it is hidden itself (as minimize does).
   group.panels.forEach((p) => {
     const content = p.view.content.element;
-    content.dataset.stashed = "1";
-    content.style.visibility = "hidden";
-    content.style.pointerEvents = "none";
-    content.inert = true;
+    if (content.dataset.stashed !== "1") content.dataset.stashed = "1";
+    if (content.style.visibility !== "hidden") content.style.visibility = "hidden";
+    if (content.style.pointerEvents !== "none") content.style.pointerEvents = "none";
+    if (!content.inert) content.inert = true;
   });
 }
 

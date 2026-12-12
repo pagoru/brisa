@@ -5,7 +5,7 @@ import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { isMod } from "../keys";
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
 import { ContextMenu, type MenuAt } from "../git/popups";
-import { useProject } from "../project";
+import { loading, useProject } from "../project";
 import { openPage, usesGpu, type Page } from "../preview/cdp";
 import { BUTTONS, keyEvent, modifiers } from "../preview/input";
 import { frameBlob } from "../preview/frame";
@@ -89,7 +89,13 @@ export function ChromeScreen(props: Props) {
   // While a card is dragged larger or smaller, the page keeps its size until the drag rests.
   const [size, setSize] = useState({ width: wantedWidth, height: wantedHeight });
   useEffect(() => {
-    const timer = window.setTimeout(() => setSize({ width: wantedWidth, height: wantedHeight }), size.width ? 150 : 0);
+    let timer = 0;
+    const apply = () => {
+      // Parked in the stash or in the middle of a view switch the box is not its real size: wait for it to settle.
+      if (size.width && (box.current?.closest("[data-stashed]") || loading.on)) timer = window.setTimeout(apply, 150);
+      else setSize({ width: wantedWidth, height: wantedHeight });
+    };
+    timer = window.setTimeout(apply, size.width ? 150 : 0);
     return () => clearTimeout(timer);
   }, [wantedWidth, wantedHeight]);
   const { width, height } = size;
