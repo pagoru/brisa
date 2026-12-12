@@ -45,6 +45,9 @@ export function bring(api: DockviewApi, panel: IDockviewPanel) {
 /** The open cards of a kind in the shown view. */
 export const byComponent = (api: DockviewApi, name: string) => api.panels.filter((p) => p.view.contentComponent === name && !stashed(p));
 
+/** True while a whole layout is loaded: its many layout events are skipped, and handled once after. */
+export const loading = { on: false };
+
 /** Hides the stash group. Its cards stay laid out, so terminals keep their size and previews their page. */
 export function hideStash(api: DockviewApi) {
   // Cards that left the stash show again.
