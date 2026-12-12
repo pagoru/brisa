@@ -847,6 +847,11 @@ button.primary {
   visibility: hidden !important;
 }
 
+/* The box of a parked card: dockview forces the active tab's close button visible, so hide every part. */
+.dockview-theme-islands .dv-resize-container[data-stash] * {
+  visibility: hidden !important;
+}
+
 /* Tab menu: above the cards' content, which dockview renders in its own layers. */
 .dockview-theme-islands .dv-popover-anchor {
   z-index: 1000;
