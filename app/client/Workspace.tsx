@@ -41,6 +41,7 @@ import { ViewBar } from "./views/ViewBar";
 import { GAP, spaced, splitGit, withoutSettings } from "./views/layout";
 import type { Recent } from "./recent";
 import { loading, SETTINGS, baseName, hideStash, closeTaskTerminals, defaultLayout, IgnoredFiles, newTerminal, OpenFile, openEditor, ProjectContext, showFiles, showGit, showHttp, showPreview, showSettings, showTasks, type Project } from "./project";
+import { showLayersAtOnce } from "./showNow";
 
 const components = {
   files: FilesCard,
@@ -265,6 +266,7 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
       if (temp) openEditor(event.api, `${root}/main.ts`);
     }
     api.current = event.api;
+    showLayersAtOnce(event.api);
     setDockApi(event.api);
     const isEditor = (panel?: IDockviewPanel) => panel?.view.contentComponent === "editor";
     const shown = () => {
