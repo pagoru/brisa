@@ -33,12 +33,23 @@ export const baseName = (path: string) => path.split("/").filter(Boolean).pop() 
 export const shortPath = (path: string) => path.replace(/^\/(Users|home)\/[^/]+/, "~");
 
 /** The cards of the other views wait in this floating group, mounted and out of sight. */
-export const stashed = (p: IDockviewPanel) => p.group.id.startsWith(STASH);
+const inStash = (g: DockviewGroupPanel) => g.id.startsWith(STASH) || g.api.location.type === "floating";
+export const stashed = (p: IDockviewPanel) => inStash(p.group);
+
+/** The card in front, never one that waits in the stash: it is out of sight and out of reach. */
+export const activeCard = (api: DockviewApi) => (api.activePanel && !stashed(api.activePanel) ? api.activePanel : undefined);
+
+/** Gives the focus back to a card in sight when the stash has it, as after the last tab of a group closes. */
+export function leaveStash(api: DockviewApi) {
+  if (!api.activePanel || !stashed(api.activePanel)) return;
+  const next = api.groups.find((g) => !inStash(g) && g.activePanel)?.activePanel;
+  next?.api.setActive();
+}
 
 /** A card that waits in the stash comes to the shown view: there is one Preview, and the last to ask has it. */
 export function bring(api: DockviewApi, panel: IDockviewPanel) {
   if (!stashed(panel)) return;
-  const home = api.activeGroup && !api.activeGroup.id.startsWith(STASH) ? api.activeGroup : api.groups.find((g) => !g.id.startsWith(STASH));
+  const home = api.activeGroup && !inStash(api.activeGroup) ? api.activeGroup : api.groups.find((g) => !inStash(g));
   if (home) panel.api.moveTo({ group: home });
 }
 
@@ -58,7 +69,7 @@ export function hideStash(api: DockviewApi) {
     content.style.pointerEvents = "";
     content.inert = false;
   });
-  for (const group of api.groups.filter((g) => g.id.startsWith(STASH))) hideGroup(group);
+  for (const group of api.groups.filter(inStash)) hideGroup(group);
 }
 
 function hideGroup(group: DockviewGroupPanel) {
@@ -83,7 +94,7 @@ function hideGroup(group: DockviewGroupPanel) {
 
 /** Where a new editor goes: with the other editors, else above the terminal, else beside the tree. */
 function editorPosition(api: DockviewApi) {
-  const active = api.activePanel;
+  const active = activeCard(api);
   const isEditor = (p?: IDockviewPanel) => !!p && !stashed(p) && ["editor", "empty", "changes", "log", "history", "stats", "problems"].includes(p?.view.contentComponent ?? "");
   const editor = isEditor(active) ? active : api.panels.find(isEditor);
   if (editor) return { referencePanel: editor, direction: "within" as const };
@@ -95,7 +106,7 @@ function editorPosition(api: DockviewApi) {
 
 /** Where a card opened from the rail goes: as a tab in the selected card, else `fallback`. */
 function atSelection<T>(api: DockviewApi, fallback: T) {
-  const active = api.activePanel;
+  const active = activeCard(api);
   return active ? { referencePanel: active, direction: "within" as const } : fallback;
 }
 
@@ -279,7 +290,7 @@ export function showHttp(api: DockviewApi, inactive = false) {
     return;
   }
   // Beside the code, so both are in sight.
-  const editor = api.activePanel ?? api.panels.find((p) => ["editor", "empty"].includes(p.view.contentComponent));
+  const editor = activeCard(api) ?? api.panels.find((p) => !stashed(p) && ["editor", "empty"].includes(p.view.contentComponent));
   api.addPanel({
     id: "http",
     component: "http",

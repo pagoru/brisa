@@ -8,7 +8,7 @@ import { resetLayout } from "../find/actions";
 import { fitMinimized } from "../minimize";
 import { hideStash, loading } from "../project";
 import { icons, pinIcon, viewIcons } from "../icons";
-import { arrange, spaced, toGrid, visible, type Layout } from "./layout";
+import { arrange, floats, type Saved, spaced, toGrid, visible, type Layout } from "./layout";
 import { changeGlobal, useGlobalViews, type ProjectViews, type View } from "./store";
 import "./views.css";
 
@@ -32,7 +32,9 @@ export function ViewBar({ dock, value, onChange, onError }: Props) {
   const live = () => {
     const api = dock.current!;
     if (api.hasMaximizedGroup()) api.exitMaximizedGroup();
-    return api.toJSON() as unknown as Layout;
+    const layout = api.toJSON() as unknown as Saved;
+    const { floatingGroups: _, ...rest } = layout;
+    return layout.floatingGroups ? { ...rest, floatingGroups: floats(layout) } : rest;
   };
   /** What the shown view has on screen: the cards of the other views are in the stash. */
   const snapshot = () => visible(live());
