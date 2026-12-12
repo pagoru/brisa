@@ -16,18 +16,18 @@ const no = (source: string) => {
   if (at(source)) throw new Error(`should not wrap: ${source}`);
 };
 
-Deno.test("component attributes", () => {
+Deno.test("tag attributes", () => {
   yes(`<Card ke| />`);
   yes(`<Card a="1" ke| />`);
   yes(`<Card ke|>x</Card>`);
   yes(`<ui.Card ke| />`);
+  yes(`<div ke| />`);
+  yes(`<div | />`);
   yes(`<Card | />`);
   yes(`<Card a={1} | />`);
 });
 
-Deno.test("not component attributes", () => {
-  no(`<div ke| />`);
-  no(`<div | />`);
+Deno.test("not tag attributes", () => {
   no(`<Card a=|"x" />`);
   no(`<Card a={x|} />`);
   no(`const x = ke|`);

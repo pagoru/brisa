@@ -261,7 +261,7 @@ export function typeScript({ root, path, onNavigate, onEnvironment, onSymbol }: 
     const afterDot = context.matchBefore(/\.[\w$]*/);
     if (!context.explicit && !afterDot && word.from === word.to) return null;
     const content = context.state.doc.toString();
-    // A prop of a component takes an expression: `key={}`, with the cursor between the braces.
+    // An attribute of a tag takes an expression: `key={}`, with the cursor between the braces.
     const prop = !!tree && componentAttribute(tree, content, context.pos) && content[word.to] !== "=";
     type Entry = { label: string; kind: string; params?: string; type?: string };
     // A newer keystroke replaces this request in the service, which then answers "cancelled".
