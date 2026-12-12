@@ -84,7 +84,7 @@ function hideGroup(group: DockviewGroupPanel) {
 /** Where a new editor goes: with the other editors, else above the terminal, else beside the tree. */
 function editorPosition(api: DockviewApi) {
   const active = api.activePanel;
-  const isEditor = (p?: IDockviewPanel) => ["editor", "empty", "changes", "log", "history", "stats", "problems"].includes(p?.view.contentComponent ?? "");
+  const isEditor = (p?: IDockviewPanel) => !!p && !stashed(p) && ["editor", "empty", "changes", "log", "history", "stats", "problems"].includes(p?.view.contentComponent ?? "");
   const editor = isEditor(active) ? active : api.panels.find(isEditor);
   if (editor) return { referencePanel: editor, direction: "within" as const };
   const terminal = byComponent(api, "terminal")[0];
@@ -116,6 +116,7 @@ export const IgnoredFiles = createContext({ shown: true, toggle: () => {} });
 export function openEditor(api: DockviewApi, path: string, goto?: Position, preview = false) {
   const existing = api.getPanel(path);
   if (existing) {
+    bring(api, existing);
     existing.api.setActive();
     if (!preview) pin(existing);
     if (goto) existing.api.updateParameters({ goto });
