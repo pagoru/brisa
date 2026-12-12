@@ -46,6 +46,7 @@ jobs:
       - name: Linux libraries
         if: matrix.os == 'linux'
         run: |
+          sudo apt-get update
           sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
       - uses: denoland/setup-deno@v2
         with:
