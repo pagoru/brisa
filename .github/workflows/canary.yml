@@ -1,0 +1,99 @@
+# Builds every master commit for macOS and Linux and publishes it as the "canary" release, so the
+# canary channel downloads it instead of building on the user's computer. See docs/releases.md.
+name: Canary
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: canary
+  cancel-in-progress: true
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos
+            runner: macos-latest
+            args: --bundles app
+          - os: linux
+            runner: ubuntu-22.04
+            args: --bundles appimage
+    runs-on: ${{ matrix.runner }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - name: Linux libraries
+        if: matrix.os == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Rust
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: app/core
+          key: canary
+      - name: Build
+        run: |
+          deno install
+          printf '{ "build": { "beforeBuildCommand": "deno task build:fast" }, "bundle": { "macOS": { "signingIdentity": "-" } } }' > canary.json
+          deno task tauri build ${{ matrix.args }} --config "$PWD/canary.json" -- --profile local
+      - name: Package
+        run: |
+          mkdir -p package dist-release
+          echo "https://github.com/$GITHUB_REPOSITORY.git" > package/origin
+          echo "canary" > package/version
+          out=app/core/target/local/bundle
+          if [ "${{ matrix.os }}" = macos ]; then
+            cp -R "$out/macos/Brisa.app" package/
+            cp app/release/install.sh package/
+            cp app/brisa.sh package/brisa
+            tar -czf dist-release/brisa-macos.tar.gz -C package .
+          else
+            cp "$out"/appimage/*.AppImage package/Brisa.AppImage
+            cp app/release/install.sh app/release/desktop.sh package/
+            cp app/core/icons/128x128@2x.png package/brisa.png
+            cp app/brisa.sh package/brisa
+            tar -czf dist-release/brisa-linux-x64.tar.gz -C package .
+          fi
+      - uses: actions/upload-artifact@v7
+        with:
+          name: canary-${{ matrix.os }}
+          path: dist-release/
+          retention-days: 1
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: files
+          merge-multiple: true
+      # The commit file is what `brisa` compares with master before it downloads.
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "$GITHUB_SHA" > files/canary-commit.txt
+          gh release delete canary --cleanup-tag --yes --repo "$GITHUB_REPOSITORY" || true
+          gh release create canary files/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
+            --title "Canary" --notes "Latest master, $GITHUB_SHA. Used by the canary update channel."
