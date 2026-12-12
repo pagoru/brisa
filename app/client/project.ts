@@ -47,11 +47,30 @@ export const byComponent = (api: DockviewApi, name: string) => api.panels.filter
 
 /** Hides the stash group. Its cards stay laid out, so terminals keep their size and previews their page. */
 export function hideStash(api: DockviewApi) {
-  const box = api.groups.find((g) => g.id === STASH)?.element.closest<HTMLElement>(".dv-resize-container");
-  if (!box) return;
-  box.style.visibility = "hidden";
-  box.style.pointerEvents = "none";
-  box.inert = true;
+  // Cards that left the stash show again.
+  api.panels.filter((p) => !stashed(p) && p.view.content.element.dataset.stashed).forEach((p) => {
+    const content = p.view.content.element;
+    delete content.dataset.stashed;
+    content.style.visibility = "";
+    content.style.pointerEvents = "";
+    content.inert = false;
+  });
+  const group = api.groups.find((g) => g.id === STASH);
+  if (!group) return;
+  const box = group.element.closest<HTMLElement>(".dv-resize-container");
+  if (box) {
+    box.style.visibility = "hidden";
+    box.style.pointerEvents = "none";
+    box.inert = true;
+  }
+  // Card content is drawn in a layer outside the group, so it is hidden itself (as minimize does).
+  group.panels.forEach((p) => {
+    const content = p.view.content.element;
+    content.dataset.stashed = "1";
+    content.style.visibility = "hidden";
+    content.style.pointerEvents = "none";
+    content.inert = true;
+  });
 }
 
 /** Where a new editor goes: with the other editors, else above the terminal, else beside the tree. */
