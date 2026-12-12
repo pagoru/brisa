@@ -840,6 +840,13 @@ button.primary {
   border-radius: 0 0 var(--radius) var(--radius);
 }
 
+/* The layer of a parked (stashed) card: dockview shows it and gives it a high z-index, so it
+   would catch every click over its box. It never takes the pointer or shows. */
+.dockview-theme-islands .dv-render-overlay:has(> [data-stashed]) {
+  pointer-events: none !important;
+  visibility: hidden !important;
+}
+
 /* Tab menu: above the cards' content, which dockview renders in its own layers. */
 .dockview-theme-islands .dv-popover-anchor {
   z-index: 1000;
