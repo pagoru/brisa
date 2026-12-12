@@ -9,10 +9,10 @@ mkdir -p "$state" "$share" "$HOME/.local/bin"
 export CARGO_TARGET_DIR="$state/target"
 
 deno install
-rm -rf "$CARGO_TARGET_DIR/release/bundle/appimage"
-deno task tauri build --bundles appimage
+rm -rf "$CARGO_TARGET_DIR/local/bundle/appimage"
+deno task tauri build --bundles appimage --config '{"build":{"beforeBuildCommand":"deno task build:fast"}}' -- --profile local
 
-cp "$CARGO_TARGET_DIR"/release/bundle/appimage/*.AppImage "$share/Brisa.AppImage.new"
+cp "$CARGO_TARGET_DIR"/local/bundle/appimage/*.AppImage "$share/Brisa.AppImage.new"
 chmod +x "$share/Brisa.AppImage.new"
 mv "$share/Brisa.AppImage.new" "$share/Brisa.AppImage"
 
