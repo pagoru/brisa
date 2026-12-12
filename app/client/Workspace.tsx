@@ -40,7 +40,7 @@ import type { ProjectViews } from "./views/store";
 import { ViewBar } from "./views/ViewBar";
 import { GAP, spaced, splitGit, withoutSettings } from "./views/layout";
 import type { Recent } from "./recent";
-import { SETTINGS, baseName, closeTaskTerminals, defaultLayout, IgnoredFiles, newTerminal, OpenFile, openEditor, ProjectContext, showFiles, showGit, showHttp, showPreview, showSettings, showTasks, type Project } from "./project";
+import { SETTINGS, baseName, hideStash, closeTaskTerminals, defaultLayout, IgnoredFiles, newTerminal, OpenFile, openEditor, ProjectContext, showFiles, showGit, showHttp, showPreview, showSettings, showTasks, type Project } from "./project";
 
 const components = {
   files: FilesCard,
@@ -272,19 +272,26 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
       return panels.find(isEditor)?.id ?? "";
     };
     setFile(shown());
-    event.api.onDidLayoutFromJSON(() => applyMinimized(event.api));
+    hideStash(event.api);
+    event.api.onDidLayoutFromJSON(() => (applyMinimized(event.api), hideStash(event.api)));
     event.api.onDidLayoutChange(() => {
       fitMinimized(event.api);
+      hideStash(event.api);
       project.persist();
     });
     event.api.onDidActivePanelChange(({ panel }) => isEditor(panel) && setFile(panel!.id));
     event.api.onDidRemovePanel((panel) => setFile((current) => (current === panel.id ? shown() : current)));
   }
 
+  // Once opened, Settings stays mounted (hidden) so its page, search and scroll are there when it opens again.
   const [settingsAt, setSettingsAt] = useState<{ page?: string; asked: number }>();
+  const [settingsOpen, setSettingsOpen] = useState(false);
   useEffect(() => {
-    if (!isShown) return setSettingsAt(undefined);
-    const open = (e: Event) => setSettingsAt((e as CustomEvent).detail);
+    if (!isShown) return setSettingsOpen(false);
+    const open = (e: Event) => {
+      setSettingsAt((e as CustomEvent).detail);
+      setSettingsOpen(true);
+    };
     window.addEventListener(SETTINGS, open);
     return () => window.removeEventListener(SETTINGS, open);
   }, [isShown]);
@@ -425,7 +432,9 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
             </main>
             <Rail dock={dockApi} />
             </div>
-            {settingsAt && <SettingsModal page={settingsAt.page} asked={settingsAt.asked} onClose={() => setSettingsAt(undefined)} />}
+            {settingsAt && (
+              <SettingsModal page={settingsAt.page} asked={settingsAt.asked} open={settingsOpen} onClose={() => setSettingsOpen(false)} />
+            )}
             <FindInFiles root={root} asked={finding} onClose={() => setFinding(0)} onOpen={project.openFile} />
             {search && api.current && (
               <SearchEverywhere

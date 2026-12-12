@@ -2,6 +2,7 @@
 import { createContext, useContext } from "react";
 import type { DockviewApi, IDockviewPanel } from "dockview-react";
 import type { Task } from "./tasks";
+import { STASH } from "./views/layout";
 
 /** Line from 1, column from 0. `length` selects that many characters. */
 export type Position = { line: number; column: number; length?: number };
@@ -31,7 +32,27 @@ export const baseName = (path: string) => path.split("/").filter(Boolean).pop() 
 /** `/Users/me/code` as `~/code`. */
 export const shortPath = (path: string) => path.replace(/^\/(Users|home)\/[^/]+/, "~");
 
-export const byComponent = (api: DockviewApi, name: string) => api.panels.filter((p) => p.view.contentComponent === name);
+/** The cards of the other views wait in this floating group, mounted and out of sight. */
+export const stashed = (p: IDockviewPanel) => p.group.id === STASH;
+
+/** A card that waits in the stash comes to the shown view: there is one Preview, and the last to ask has it. */
+function bring(api: DockviewApi, panel: IDockviewPanel) {
+  if (!stashed(panel)) return;
+  const home = api.activeGroup && api.activeGroup.id !== STASH ? api.activeGroup : api.groups.find((g) => g.id !== STASH);
+  if (home) panel.api.moveTo({ group: home });
+}
+
+/** The open cards of a kind in the shown view. */
+export const byComponent = (api: DockviewApi, name: string) => api.panels.filter((p) => p.view.contentComponent === name && !stashed(p));
+
+/** Hides the stash group. Its cards stay laid out, so terminals keep their size and previews their page. */
+export function hideStash(api: DockviewApi) {
+  const box = api.groups.find((g) => g.id === STASH)?.element.closest<HTMLElement>(".dv-resize-container");
+  if (!box) return;
+  box.style.visibility = "hidden";
+  box.style.pointerEvents = "none";
+  box.inert = true;
+}
 
 /** Where a new editor goes: with the other editors, else above the terminal, else beside the tree. */
 function editorPosition(api: DockviewApi) {
@@ -182,6 +203,7 @@ export function showPreview(api: DockviewApi, url?: string) {
   const params = url ? { url, asked: Date.now() } : {};
   const open = api.getPanel("preview");
   if (open) {
+    bring(api, open);
     if (url) open.api.updateParameters(params);
     return open.api.setActive();
   }
@@ -199,6 +221,7 @@ export function showPreview(api: DockviewApi, url?: string) {
 /** Chrome's developer tools for a preview page, in a card under the preview. Shown again closes it. */
 export function toggleDevtools(api: DockviewApi, url: string) {
   const open = api.getPanel("devtools");
+  if (open && stashed(open)) return bring(api, open);
   if (open) return open.api.close();
   showDevtools(api, url);
 }
