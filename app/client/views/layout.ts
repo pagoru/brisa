@@ -21,6 +21,10 @@ const BAR = 34;
 const LOCAL = new Set(["terminal", "preview", "devtools"]);
 const isLocal = (panel?: Panel) => !!panel && LOCAL.has(panel.contentComponent ?? "");
 
+/** Cards a view that has no place for them still keeps open, in the stash, so they return as they were. */
+const KEPT = new Set(["files", "tasks", "changes", "log", "stats", "problems", "http"]);
+const isKept = (panel?: Panel) => !!panel && KEPT.has(panel.contentComponent ?? "");
+
 const ids = (grid: Grid) => leaves(grid.root).flatMap((leaf) => leaf.data.views);
 
 /** What a view shows: its grid, with none of the stash. */
@@ -252,7 +256,7 @@ export function restore(saved: Layout, current: Layout): Layout | null {
  * What showing a view puts on screen. It comes back as it was left (`left`), unless it is pinned:
  * then it always has its saved arrangement, holding the files that were open in it.
  *
- * Terminals and previews live in the view that opened them (`others` are the other views as they
+ * Terminals and previews live in the view that opened them. The Project, Tasks, Changes, Log, Statistics, Problems and HTTP cards are kept too, when a view has no place for them (`others` are the other views as they
  * were left). Theirs are not shown here but not closed either: they wait in the stash, mounted.
  */
 export function arrange(
@@ -285,7 +289,10 @@ export function arrange(
   const result = saved && !view.pinned ? saved : applyGrid(view.grid, saved || current, newTerminal);
   // Whatever the result does not show stays open, in the stash.
   const shown = new Set(ids(result.grid));
-  const hidden = [...foreign, ...Object.keys(live.panels).filter((id) => isLocal(live.panels[id]) && !shown.has(id) && !foreign.has(id))];
+  const hidden = [
+    ...foreign,
+    ...Object.keys(live.panels).filter((id) => (isLocal(live.panels[id]) || isKept(live.panels[id])) && !shown.has(id) && !foreign.has(id)),
+  ];
   const keep = [...new Set(hidden)].filter((id) => !shown.has(id));
   if (!keep.length) return result;
   return {
