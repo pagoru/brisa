@@ -358,7 +358,7 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
       else if (mod && e.shiftKey && e.code === "KeyA") searchEverywhere("actions");
       else if (mod && e.shiftKey && e.code === "KeyM") toggleMinimize(panel?.group);
       else if (mod && e.code === "KeyW") {
-        if (panel) closeTabs(panel, e.altKey ? "others" : e.shiftKey ? "all" : "this");
+        if (panel) closeTabs(dock, panel, e.altKey ? "others" : e.shiftKey ? "all" : "this");
       }
       // By character, so other keyboard layouts work too.
       else if (mod && (e.key === "+" || e.key === "=")) zoomIn();

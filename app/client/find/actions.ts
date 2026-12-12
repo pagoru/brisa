@@ -44,7 +44,7 @@ type Context = {
 export function actionList(c: Context): Action[] {
   const { dock, root } = c;
   const close = (which: "this" | "others" | "all") => () => {
-    if (dock.activePanel) closeTabs(dock.activePanel, which);
+    if (dock.activePanel) closeTabs(dock, dock.activePanel, which);
   };
   const projects = [...c.openProjects, ...c.recent.filter((p) => !p.missing).map((p) => p.path)];
   return [
