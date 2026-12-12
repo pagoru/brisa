@@ -36,6 +36,8 @@ Shown for the first time in a project, reset, or pinned, a view:
 
 Terminals and an open [Web Preview](preview.md) are never closed by switching: they keep running, as tabs behind the main content where a view has no place for them.
 
+The Project, Tasks, Changes, Log, Statistics, Problems and HTTP cards are kept too. A view with no place for one parks it, mounted and hidden, so coming back shows it at once with its data, scroll and open items, with no reload or empty state. Closing a card still closes it.
+
 On a narrow window only the view in front shows its name.
 
 Sizes are shares of the window, so cards scale with it.

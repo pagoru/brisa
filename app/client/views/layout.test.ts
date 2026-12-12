@@ -137,3 +137,15 @@ Deno.test("a terminal stays in the stash while another view is shown, and comes 
   same(views(back).flat().includes("new"), false);
   same(back.floatingGroups?.[0].data.views, ["new"]);
 });
+
+Deno.test("Changes and the Project card stay in the stash when a view has no place for them, and come back", () => {
+  const a = layout([card("files", "files"), card("changes", "changes"), card("e", "empty")], leaf("1", "files"), leaf("2", "changes", "e"));
+  const b = toGrid(layout([card("e", "empty")], leaf("1", "e")));
+  const inB = arrange({ grid: b }, undefined, a, terminal, [a]);
+  same(views(inB).flat().includes("changes"), false);
+  same(inB.floatingGroups?.map((f) => f.data.views[0]).sort(), ["changes", "files"]);
+  const back = arrange({ grid: toGrid(a) }, a, { ...inB }, terminal, [visibleOf(inB)]);
+  same(views(back).flat().includes("changes"), true);
+  same(views(back).flat().includes("files"), true);
+  same(back.floatingGroups, undefined);
+});
