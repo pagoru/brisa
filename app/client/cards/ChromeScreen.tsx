@@ -62,6 +62,8 @@ export function ChromeScreen(props: Props) {
   const [page, setPage] = useState<Page>();
   /** Counts browsers: a new page is opened if Chrome goes away. */
   const [browser, setBrowser] = useState(0);
+  /** The screen's pixel ratio: it changes when the window moves to another display or the app is zoomed. */
+  const [ratio, setRatio] = useState(devicePixelRatio);
   const [measured, setMeasured] = useState({ width: 0, height: 0 });
   const [ready, setReady] = useState(false);
   const [cursor, setCursor] = useState("default");
@@ -73,7 +75,7 @@ export function ChromeScreen(props: Props) {
   /** The link under the pointer, shown like a browser's status bar. */
   const [link, setLink] = useState("");
   /** Screencast state, kept out of React so frames never cause a render. */
-  const cast = useRef<{ run: boolean; on: boolean; visible: boolean; typing: boolean; size?: { width: number; height: number } }>(
+  const cast = useRef<{ run: boolean; on: boolean; visible: boolean; typing: boolean; size?: { width: number; height: number }; settle?: () => void }>(
     { run: true, on: false, visible: true, typing: false },
   );
   // The page's events arrive outside React, so they read the latest callbacks from here.
@@ -92,6 +94,13 @@ export function ChromeScreen(props: Props) {
   useEffect(() => {
     if (page) void usesGpu().then((gpu) => setSoftware(gpu === false));
   }, [page]);
+
+  useEffect(() => {
+    const query = matchMedia(`(resolution: ${ratio}dppx)`);
+    const changed = () => setRatio(devicePixelRatio);
+    query.addEventListener("change", changed, { once: true });
+    return () => query.removeEventListener("change", changed);
+  }, [ratio]);
 
   const send = (method: string, params?: object) => void page?.send(method, params).catch(() => {});
 
@@ -116,6 +125,18 @@ export function ChromeScreen(props: Props) {
       if (to && order === drawn) to.getContext("2d")!.drawImage(image, 0, 0, to.width, to.height);
       image.close();
     };
+    /** Once the page rests, an exact picture replaces the last compressed one. */
+    const settle = () => {
+      clearTimeout(still);
+      still = window.setTimeout(() => {
+        if (!cast.current.run) return;
+        const order = drawn;
+        void opened?.send("Page.captureScreenshot", { format: "png" })
+          .then((shot) => order === drawn ? draw("png", shot.data) : undefined)
+          .catch(() => {});
+      }, 250);
+    };
+    cast.current.settle = settle;
     const event = (method: string, params: any) => {
       if (method === "Page.screencastFrame") {
         // The next frame is only sent after this ack, so delaying it caps the frame rate.
@@ -128,14 +149,7 @@ export function ChromeScreen(props: Props) {
         last = params.data;
         void draw("jpeg", params.data).catch(() => {});
         // Frames are compressed. Once the page rests, an exact picture replaces the last one.
-        clearTimeout(still);
-        still = window.setTimeout(() => {
-          if (!cast.current.run) return;
-          const order = drawn;
-          void opened?.send("Page.captureScreenshot", { format: "png" })
-            .then((shot) => order === drawn ? draw("png", shot.data) : undefined)
-            .catch(() => {});
-        }, 250);
+        settle();
       } else if (method === "Page.domContentEventFired") {
         setReady(true);
       } else if (method === "Page.javascriptDialogOpening") {
@@ -195,7 +209,6 @@ export function ChromeScreen(props: Props) {
   // These run in this order, so the size and theme are set before the page is asked for.
   useEffect(() => {
     if (!page || !width || !height) return;
-    const ratio = devicePixelRatio;
     const to = canvas.current!;
     // Resizing a canvas wipes it, so the last picture is kept and put back until a new frame arrives.
     const keep = document.createElement("canvas");
@@ -211,7 +224,9 @@ export function ChromeScreen(props: Props) {
     cast.current.size = { width: to.width, height: to.height };
     cast.current.on = false;
     syncCast();
-  }, [page, width, height]);
+    // The kept picture is stretched until now: replace it with a sharp one even if the page sends nothing.
+    cast.current.settle?.();
+  }, [page, width, height, ratio]);
 
   /** Runs the screencast only while the preview is on screen and nobody is typing elsewhere. */
   function syncCast() {
@@ -238,8 +253,10 @@ export function ChromeScreen(props: Props) {
     const it = cast.current;
     const update = () => syncLatest.current();
     const seen = new IntersectionObserver(([entry]) => {
+      const wasVisible = it.visible;
       it.visible = entry.isIntersecting && !document.hidden;
       update();
+      if (it.visible && !wasVisible) it.settle?.();
     });
     seen.observe(box.current!);
     const hidden = () => {
