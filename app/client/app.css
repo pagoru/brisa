@@ -339,8 +339,7 @@ button.primary {
   color: var(--icon-green);
 }
 
-.titlebar .stop .icon,
-.stop-slot .icon {
+.titlebar .stop .icon {
   color: var(--icon-red);
 }
 
@@ -348,8 +347,7 @@ button.primary {
   display: flex;
   flex: none;
   align-items: center;
-  gap: 6px;
-  width: 36px;
+  width: 12px;
 }
 
 .dropdown {
