@@ -34,6 +34,9 @@ const keyOf = (url: string) => {
   }
 };
 
+/** Whether two addresses are the same server: same scheme and port, whatever the host spelling or path. */
+export const sameServer = (a?: string, b?: string) => !!a && !!b && keyOf(a) !== "" && keyOf(a) === keyOf(b);
+
 /** `page` moved to the server at `to`, keeping its path. */
 export const moveTo = (page: string, to: string) => {
   try {

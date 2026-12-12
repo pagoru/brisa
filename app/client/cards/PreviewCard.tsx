@@ -3,7 +3,7 @@ import { whenQuiet } from "../typing";
 import type { IDockviewPanelProps } from "dockview-react";
 import { useEffect, useRef, useState } from "react";
 import { addScreen, dimensions, fit, isThemeSplit, MOST, replaceScreen, screensFrom, shared, themeSplit, type Screen } from "../preview/screens";
-import { followRestarts, moveTo, onServers, servers, toUrl } from "../preview/servers";
+import { followRestarts, moveTo, onServers, sameServer, servers, toUrl } from "../preview/servers";
 import { showDevtools, toggleDevtools, useProject } from "../project";
 import "../preview/preview.css";
 import { ChromeScreen, type Handle } from "./ChromeScreen";
@@ -178,11 +178,11 @@ export function PreviewCard({ api, containerApi: dock, params }: IDockviewPanelP
         )}
         <button type="button" title="Show the developer tools in a card" onClick={() => void devtools()}>Devtools</button>
       </form>
-      {found.some((url) => url !== state.url) && (
+      {found.some((url) => !sameServer(url, state.url)) && (
         <div className="preview-servers">
           Running:
           {found.map((url) => (
-            <button key={url} className={url === state.url ? "on" : ""} onClick={() => go(url)}>{url}</button>
+            <button key={url} type="button" className={sameServer(url, state.url) ? "on" : ""} onClick={() => go(url)}>{url}</button>
           ))}
         </div>
       )}
