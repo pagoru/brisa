@@ -40,7 +40,7 @@ import type { ProjectViews } from "./views/store";
 import { ViewBar } from "./views/ViewBar";
 import { GAP, spaced, splitGit, withoutSettings } from "./views/layout";
 import type { Recent } from "./recent";
-import { activeCard, leaveStash, stashed, loading, SETTINGS, baseName, hideStash, closeTaskTerminals, defaultLayout, IgnoredFiles, newTerminal, OpenFile, openEditor, ProjectContext, showFiles, showGit, showHttp, showPreview, showSettings, showTasks, type Project } from "./project";
+import { keepEditor, activeCard, leaveStash, stashed, loading, SETTINGS, baseName, hideStash, closeTaskTerminals, defaultLayout, IgnoredFiles, newTerminal, OpenFile, openEditor, ProjectContext, showFiles, showGit, showHttp, showPreview, showSettings, showTasks, type Project } from "./project";
 import { showLayersAtOnce } from "./showNow";
 
 const components = {
@@ -285,8 +285,14 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
     event.api.onDidActivePanelChange(({ panel }) => isEditor(panel) && setFile(panel!.id));
     event.api.onDidRemovePanel((panel) => {
       setFile((current) => (current === panel.id ? shown() : current));
-      // Closing the last tab of a group can leave the focus on a card in the stash.
-      if (!loading.on) leaveStash(event.api);
+      if (loading.on) return;
+      // After dockview has finished removing the card, not in the middle of it: the empty editor takes
+      // the place of the last file, and the focus leaves the stash it can be left in.
+      setTimeout(() => {
+        if (loading.on) return;
+        if (["editor", "history"].includes(panel.view.contentComponent ?? "")) keepEditor(event.api);
+        leaveStash(event.api);
+      }, 0);
     });
   }
 

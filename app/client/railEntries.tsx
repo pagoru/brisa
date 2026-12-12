@@ -5,7 +5,7 @@
 import type { DockviewApi } from "dockview-react";
 import type { ReactNode } from "react";
 import { icons } from "./icons";
-import { byComponent, newTerminal, showFiles, showGit, showHttp, showPreview, showProblems, showStats, showTasks } from "./project";
+import { byComponent, newTerminal, showFiles, showGit, showHttp, showPreview, showEditor, showProblems, showStats, showTasks } from "./project";
 
 /** `id` names the button in `rail.order` (the component when absent); */
 export type RailEntry = { id?: string; component: string; label: string; hint?: string; icon: ReactNode; open: (api: DockviewApi) => void };
@@ -22,6 +22,7 @@ export const railEntries: RailEntry[] = [
   { component: "tasks", label: "Tasks", hint: "⌘2", icon: icons.tasks, open: showTasks },
   { component: "changes", label: "Changes", hint: "⌘9", icon: icons.branch, open: (api) => showGit(api, "changes") },
   { component: "log", label: "Log", hint: "⇧⌘9", icon: icons.log, open: (api) => showGit(api, "log") },
+  { component: "empty", label: "Editor", icon: icons.editor, open: showEditor },
   { component: "terminal", label: "Terminal", hint: "⌥F12", icon: icons.terminal, open: terminal },
   { component: "preview", label: "Web Preview", icon: icons.monitor, open: (api) => showPreview(api) },
   { component: "problems", label: "Problems", icon: icons.warning, open: showProblems },
