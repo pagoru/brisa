@@ -48,13 +48,14 @@ export function ViewBar({ dock, value, onChange, onError }: Props) {
     const api = dock.current;
     if (!api) return;
     const before = live();
+    const sizes = Object.fromEntries(api.panels.map((p) => [p.id, { width: p.api.width, height: p.api.height }]));
     const terminal = () => ({ id: `terminal-${crypto.randomUUID()}`, contentComponent: "terminal", title: "Terminal", params: {} });
     // `reuseExistingPanels` moves open cards instead of starting them again.
     const load = (layout: Layout) => api.fromJSON(spaced(layout) as never, { reuseExistingPanels: true });
     const left = view.id === current ? undefined : states[view.id];
     const next = leaving(view.id);
     try {
-      load(arrange(view, left, before, terminal, Object.values(next)));
+      load(arrange(view, left, before, terminal, Object.values(next), sizes));
       onChange({ own, current: view.id, states: next });
     } catch (e) {
       load(before);

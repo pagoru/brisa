@@ -12,8 +12,10 @@ export type Panel = { id: string; contentComponent?: string; title?: string; par
 export type Float = { data: Leaf["data"]; position: Record<string, number> };
 export type Layout = { grid: Grid; panels: Record<string, Panel>; activeGroup?: string; floatingGroups?: Float[] };
 
-/** The floating group that keeps the cards of the other views mounted, out of sight. */
+/** The floating groups that keep the cards of the other views mounted, out of sight: one for each card. */
 export const STASH = "stash";
+/** The height of a group's tab bar. */
+const BAR = 34;
 
 /** Cards that belong to the view that opened them: terminals keep running there, so does a preview. */
 const LOCAL = new Set(["terminal", "preview", "devtools"]);
@@ -259,10 +261,11 @@ export function arrange(
   live: Layout,
   newTerminal: () => Panel,
   others: Layout[] = [],
+  /** How big each open card is, so a parked one keeps its size and its page does not reflow. */
+  sizes: Record<string, { width: number; height: number }> = {},
 ): Layout {
   const theirs = new Set(others.flatMap((layout) => ids(layout.grid)));
-  const stash = (live.floatingGroups ?? []).find((float) => float.data.id === STASH);
-  const parked = stash?.data.views ?? [];
+  const parked = (live.floatingGroups ?? []).filter((float) => float.data.id.startsWith(STASH)).flatMap((float) => float.data.views);
   const foreign = new Set(
     Object.values(live.panels).filter((panel) => isLocal(panel) && theirs.has(panel.id)).map((panel) => panel.id),
   );
@@ -288,6 +291,12 @@ export function arrange(
   return {
     ...result,
     panels: { ...result.panels, ...Object.fromEntries(keep.map((id) => [id, live.panels[id]])) },
-    floatingGroups: [{ data: { id: STASH, views: keep, activeView: keep[0] }, position: { left: 0, top: 0, width: 480, height: 320 } }],
+    floatingGroups: keep.map((id) => {
+      const size = sizes[id] ?? { width: 480, height: 320 };
+      return {
+        data: { id: `${STASH}:${id}`, views: [id], activeView: id },
+        position: { left: 0, top: 0, width: size.width, height: size.height + BAR },
+      };
+    }),
   };
 }
