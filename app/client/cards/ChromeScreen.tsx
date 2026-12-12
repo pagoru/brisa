@@ -93,7 +93,10 @@ export function ChromeScreen(props: Props) {
     let timer = 0;
     const apply = () => {
       // Parked in the stash or in the middle of a view switch the box is not its real size: wait for it to settle.
-      if (size.width && (box.current?.closest("[data-stashed]") || loading.on)) timer = window.setTimeout(apply, 150);
+      const el = box.current;
+      // Back from the stash the box may still have the parked size for a moment: the page only follows a size the box has.
+      const unsettled = !props.width && !!el && size.width > 0 && (Math.abs(el.clientWidth - wantedWidth) > 1 || Math.abs(el.clientHeight - wantedHeight) > 1);
+      if (size.width && (el?.closest("[data-stashed]") || loading.on || unsettled)) timer = window.setTimeout(apply, 40);
       else setSize({ width: wantedWidth, height: wantedHeight });
     };
     timer = window.setTimeout(apply, size.width ? 150 : 0);
@@ -124,7 +127,8 @@ export function ChromeScreen(props: Props) {
   const send = (method: string, params?: object) => void page?.send(method, params).catch(() => {});
 
   useEffect(() => {
-    const resize = new ResizeObserver(([entry]) => entry.contentRect.width && setMeasured(entry.contentRect));
+    // A box parked in the stash has another size than the shown card: the page never follows it, so nothing resizes on return.
+    const resize = new ResizeObserver(([entry]) => entry.contentRect.width && !box.current?.closest("[data-stashed]") && setMeasured(entry.contentRect));
     resize.observe(box.current!);
     return () => resize.disconnect();
   }, []);
@@ -282,7 +286,15 @@ export function ChromeScreen(props: Props) {
     // A preview parked in the stash is hidden by style, which the observer does not see: it stops the stream there.
     const parked = () => !!box.current?.closest("[data-stashed]");
     let inView = true;
+    let wasParked = parked();
+    // Back from the stash the box is laid out again a moment later: measure it then, as no size event is taken while parked.
+    const measure = () => {
+      const el = box.current;
+      if (el?.clientWidth && !parked()) setMeasured({ width: el.clientWidth, height: el.clientHeight });
+    };
     const apply = () => {
+      if (wasParked && !parked()) [0, 50, 150, 400].forEach((ms) => setTimeout(measure, ms));
+      wasParked = parked();
       const wasVisible = it.visible;
       it.visible = inView && !document.hidden && !parked();
       update();
