@@ -262,17 +262,23 @@ export function ChromeScreen(props: Props) {
   useEffect(() => {
     const it = cast.current;
     const update = () => syncLatest.current();
-    const seen = new IntersectionObserver(([entry]) => {
+    // A preview parked in the stash is hidden by style, which the observer does not see: it stops the stream there.
+    const parked = () => !!box.current?.closest("[data-stashed]");
+    let inView = true;
+    const apply = () => {
       const wasVisible = it.visible;
-      it.visible = entry.isIntersecting && !document.hidden;
+      it.visible = inView && !document.hidden && !parked();
       update();
       if (it.visible && !wasVisible) it.settle?.();
+    };
+    const seen = new IntersectionObserver(([entry]) => {
+      inView = entry.isIntersecting;
+      apply();
     });
     seen.observe(box.current!);
-    const hidden = () => {
-      it.visible = !document.hidden;
-      update();
-    };
+    const stash = new MutationObserver(apply);
+    stash.observe(document.body, { attributes: true, attributeFilter: ["data-stashed"], subtree: true });
+    const hidden = apply;
     // Typing in the editor, a terminal or anywhere else outside this screen pauses the stream.
     // The shared typing signal decides when it starts and stops, see typing.ts.
     const typing = onTyping((on) => {
@@ -291,6 +297,7 @@ export function ChromeScreen(props: Props) {
     document.addEventListener("visibilitychange", hidden);
     return () => {
       seen.disconnect();
+      stash.disconnect();
       changed();
       typing();
       document.removeEventListener("visibilitychange", hidden);
