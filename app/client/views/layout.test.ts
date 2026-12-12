@@ -52,6 +52,11 @@ Deno.test("an open web preview stays, behind the main content", () => {
   same(views(restore(coding, now)!), [["files"], ["/p/a.ts", "/p/b.ts", "preview"]]);
 });
 
+Deno.test("a file opened in another view joins a view that comes back", () => {
+  const now = layout([card("/p/a.ts", "editor"), card("/p/z.ts", "editor")], leaf("1", "/p/a.ts", "/p/z.ts"));
+  same(views(restore(coding, now)!), [["files"], ["/p/a.ts", "/p/b.ts", "/p/z.ts"]]);
+});
+
 const sized = <T>(size: number, node: T) => ({ ...node, size });
 const sizes = (result: Layout) => (result.grid.root as { data: { size: number }[] }).data.map((n) => n.size);
 
