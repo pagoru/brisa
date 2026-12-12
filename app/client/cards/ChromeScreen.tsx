@@ -65,6 +65,8 @@ export function ChromeScreen(props: Props) {
   /** The screen's pixel ratio: it changes when the window moves to another display or the app is zoomed. */
   const [ratio, setRatio] = useState(devicePixelRatio);
   const [measured, setMeasured] = useState({ width: 0, height: 0 });
+  /** The box size seen at the last safety check: it must be the same twice before the page follows it. */
+  const measuredLive = useRef({ width: 0, height: 0 });
   const [ready, setReady] = useState(false);
   const [cursor, setCursor] = useState("default");
   const [list, setList] = useState<List>();
@@ -98,6 +100,19 @@ export function ChromeScreen(props: Props) {
     timer = window.setTimeout(apply, size.width ? 150 : 0);
     return () => clearTimeout(timer);
   }, [wantedWidth, wantedHeight]);
+  // Safety net: if the box rests at a size other than the page's (a missed layout event), match it, so no strip stays uncovered.
+  useEffect(() => {
+    if (props.width) return;
+    const timer = window.setInterval(() => {
+      const el = box.current;
+      if (!el || !el.clientWidth || el.closest("[data-stashed]") || loading.on) return;
+      const next = { width: el.clientWidth, height: el.clientHeight };
+      if (next.width === size.width && next.height === size.height) return;
+      if (next.width === measuredLive.current.width && next.height === measuredLive.current.height) setSize(next);
+      measuredLive.current = next;
+    }, 300);
+    return () => clearInterval(timer);
+  }, [size.width, size.height, props.width]);
   const { width, height } = size;
   useEffect(() => {
     if (page) void usesGpu().then((gpu) => setSoftware(gpu === false));
