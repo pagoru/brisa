@@ -3,7 +3,7 @@ import { lastTarget, onTyping } from "../typing";
 import { invoke } from "@tauri-apps/api/core";
 import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { isMod } from "../keys";
-import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
 import { ContextMenu, type MenuAt } from "../git/popups";
 import { useProject } from "../project";
 import { openPage, usesGpu, type Page } from "../preview/cdp";
@@ -69,6 +69,8 @@ export function ChromeScreen(props: Props) {
   const [cursor, setCursor] = useState("default");
   const [list, setList] = useState<List>();
   const [dialog, setDialog] = useState<Dialog>();
+  /** The pixel ratio of the picture on the canvas. */
+  const shown = useRef<{ ratio: number }>(undefined);
   const [software, setSoftware] = useState(false);
   const [answer, setAnswer] = useState("");
   const [menu, setMenu] = useState<MenuAt>();
@@ -207,7 +209,8 @@ export function ChromeScreen(props: Props) {
   }, [browser]);
 
   // These run in this order, so the size and theme are set before the page is asked for.
-  useEffect(() => {
+  // A layout effect, so the canvas never shows its old bitmap stretched to a new size for even one paint.
+  useLayoutEffect(() => {
     if (!page || !width || !height) return;
     const to = canvas.current!;
     // Resizing a canvas wipes it, so the last picture is kept and put back until a new frame arrives.
@@ -215,9 +218,16 @@ export function ChromeScreen(props: Props) {
     keep.width = to.width;
     keep.height = to.height;
     if (to.width && to.height) keep.getContext("2d")!.drawImage(to, 0, 0);
+    const old = shown.current;
     to.width = Math.round(width * ratio);
     to.height = Math.round(height * ratio);
-    if (keep.width && keep.height) to.getContext("2d")!.drawImage(keep, 0, 0, to.width, to.height);
+    // The old picture keeps its own size and place instead of being stretched to the new size,
+    // so nothing moves or rescales until the page's frame at the new size arrives.
+    if (keep.width && keep.height) {
+      const k = old ? ratio / old.ratio : 1;
+      to.getContext("2d")!.drawImage(keep, 0, 0, keep.width * k, keep.height * k);
+    }
+    shown.current = { ratio };
     send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: ratio, mobile: false });
     // The size change can reset the emulated theme, so it is set again.
     showTheme();
@@ -414,7 +424,8 @@ export function ChromeScreen(props: Props) {
       <canvas
         ref={canvas}
         className={ready ? "ready" : ""}
-        style={{ cursor }}
+        // Filling the box, the canvas keeps the page's size, so a box that changes first never stretches the picture.
+        style={props.width || !width ? { cursor } : { cursor, width, height }}
         onMouseDown={down}
         // Opening Chrome's DevTools drops the theme: it is set again when the pointer returns.
         onMouseEnter={showTheme}
