@@ -190,6 +190,21 @@ export function showFiles(api: DockviewApi) {
   api.addPanel({ id: "files", component: "files", title: "Project", position: { direction: "left" }, initialWidth: 260 });
 }
 
+/** The empty editor: where files open from. It is what a view shows when its last file is closed. */
+export function showEditor(api: DockviewApi) {
+  const empty = byComponent(api, "empty")[0];
+  if (empty) return empty.api.setActive();
+  api.addPanel({ id: "empty", component: "empty", title: "Editor", position: editorPosition(api) });
+}
+
+/** After a file closes: with no editor left in sight, the empty one takes its place, so no group is left bare. */
+export function keepEditor(api: DockviewApi) {
+  const shown = api.panels.filter((p) => !stashed(p));
+  if (shown.some((p) => ["editor", "empty", "history"].includes(p.view.contentComponent ?? ""))) return;
+  if (api.getPanel("empty")) return;
+  showEditor(api);
+}
+
 export function showTasks(api: DockviewApi) {
   const tasks = api.getPanel("tasks");
   if (tasks) return bring(api, tasks), tasks.api.setActive();
