@@ -96,7 +96,7 @@ export function ChromeScreen(props: Props) {
       const el = box.current;
       // Back from the stash the box may still have the parked size for a moment: the page only follows a size the box has.
       const unsettled = !props.width && !!el && size.width > 0 && (el.clientWidth !== wantedWidth || el.clientHeight !== wantedHeight);
-      if (size.width && (el?.closest("[data-stashed]") || loading.on || unsettled)) timer = window.setTimeout(apply, 150);
+      if (size.width && (el?.closest("[data-stashed]") || loading.on || unsettled)) timer = window.setTimeout(apply, 40);
       else setSize({ width: wantedWidth, height: wantedHeight });
     };
     timer = window.setTimeout(apply, size.width ? 150 : 0);
