@@ -32,10 +32,12 @@ mv "$HOME/.local/bin/brisa.new" "$HOME/.local/bin/brisa"
 
 # What `brisa` compares against to find updates.
 cp origin "$state/origin"
-GIT_TERMINAL_PROMPT=0 git ls-remote --refs "$(cat origin)" "refs/tags/$(cat version)" 2>/dev/null |
-  cut -f1 >"$state/master" || true
+[ -n "${BRISA_CANARY:-}" ] ||
+  GIT_TERMINAL_PROMPT=0 git ls-remote --refs "$(cat origin)" "refs/tags/$(cat version)" 2>/dev/null |
+    cut -f1 >"$state/master" || true
 
-# A release install follows releases, unless you already have settings.
-[ -f "$config/settings.json" ] || printf '{\n  "update.channel": "stable"\n}\n' >"$config/settings.json"
+# A release install follows releases, unless you already have settings. A canary one (BRISA_CANARY, set by
+# `brisa`) changes neither the settings nor the commit it records.
+[ -n "${BRISA_CANARY:-}" ] || [ -f "$config/settings.json" ] || printf '{\n  "update.channel": "stable"\n}\n' >"$config/settings.json"
 
 echo "Installed. Run: brisa ."

@@ -143,20 +143,31 @@ update() {
     source="$state/release"
     installer=install.sh
   else
-    needs=
-    command -v deno >/dev/null 2>&1 || needs="Deno (deno.com)"
-    command -v cargo >/dev/null 2>&1 || needs="${needs:+$needs and }Rust (rustup.rs)"
-    if [ -n "$needs" ]; then
-      stop "Canary builds Brisa on this computer and needs $needs. Install it, or choose the Stable channel."
-      return
-    fi
-    source="$state/source"
-    installer=$build
-    if ! { { [ -d "$source/.git" ] || git clone -q "$origin" "$source"; } &&
-      git -C "$source" fetch -q origin "$ref" &&
-      git -C "$source" checkout -qf --detach FETCH_HEAD; }; then
-      stop "Could not get the source of Brisa."
-      return
+    # Canary: use the build CI made of this commit, if it is ready. Else build here.
+    source="$state/release"
+    rm -rf "$source"
+    mkdir -p "$source"
+    if download canary canary-commit.txt "$source" && [ "$(tr -d '[:space:]' <"$source/canary-commit.txt")" = "$latest" ] &&
+      download canary "$package" "$source" && tar -xzf "$source/$package" -C "$source"; then
+      installer=install.sh
+      export BRISA_CANARY=1
+    else
+      unset BRISA_CANARY
+      needs=
+      command -v deno >/dev/null 2>&1 || needs="Deno (deno.com)"
+      command -v cargo >/dev/null 2>&1 || needs="${needs:+$needs and }Rust (rustup.rs)"
+      if [ -n "$needs" ]; then
+        stop "Canary builds Brisa on this computer and needs $needs. Install it, or choose the Stable channel."
+        return
+      fi
+      source="$state/source"
+      installer=$build
+      if ! { { [ -d "$source/.git" ] || git clone -q "$origin" "$source"; } &&
+        git -C "$source" fetch -q origin "$ref" &&
+        git -C "$source" checkout -qf --detach FETCH_HEAD; }; then
+        stop "Could not get the source of Brisa."
+        return
+      fi
     fi
   fi
   # Versions from before updating in place only know ~/Applications.
