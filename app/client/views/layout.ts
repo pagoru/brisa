@@ -228,19 +228,26 @@ function keepPreview(result: Layout, current: Layout): Layout {
  * nothing of it is left.
  */
 export function restore(saved: Layout, current: Layout): Layout | null {
+  // Terminals are shared by all views, so closed ones are dropped. Files opened meanwhile join the view, so
+  // none is unmounted and loaded again from scratch; files left in the view open again.
+  const shared = (panel?: Panel) => ["terminal", "editor", "history"].includes(panel?.contentComponent ?? "");
   const isTerminal = (panel?: Panel) => panel?.contentComponent === "terminal";
-  const live = Object.values(current.panels).filter(isTerminal);
+  const live = Object.values(current.panels).filter(shared);
   const known = new Set(leaves(saved.grid.root).flatMap((leaf) => leaf.data.views));
   const added = live.filter((panel) => !known.has(panel.id));
-  const home = leaves(saved.grid.root).find((leaf) => leaf.data.views.some((id) => isTerminal(saved.panels[id])))
-    ?? leaves(saved.grid.root).find((leaf) => !leaf.data.views.some((id) => id === "files" || id === "tasks"))
-    ?? leaves(saved.grid.root)[0];
+  const holds = (test: (panel?: Panel) => boolean) => (leaf: Leaf) => leaf.data.views.some((id) => test(saved.panels[id]));
+  const notSide = (leaf: Leaf) => !leaf.data.views.some((id) => id === "files" || id === "tasks");
+  const homes = (test: (panel?: Panel) => boolean) =>
+    leaves(saved.grid.root).find(holds(test)) ?? leaves(saved.grid.root).find(notSide) ?? leaves(saved.grid.root)[0];
+  const home = homes(isTerminal);
+  const editors = homes((panel) => !!panel && shared(panel) && !isTerminal(panel));
   const panels: Record<string, Panel> = {};
 
   const keep = (node: Node): Node => {
     if (node.type === "branch") return { ...node, data: node.data.map(keep) };
     const kept = node.data.views.filter((id) => !isTerminal(saved.panels[id]) || live.some((p) => p.id === id));
-    const views = node === home ? [...kept, ...added.map((p) => p.id)] : kept;
+    const mine = added.filter((p) => (isTerminal(p) ? node === home : node === editors));
+    const views = [...kept, ...mine.map((p) => p.id)];
     for (const id of views) panels[id] = saved.panels[id] ?? current.panels[id];
     const front = node.data.activeView;
     return { ...node, data: { ...node.data, views, activeView: front && views.includes(front) ? front : views[0] } };
