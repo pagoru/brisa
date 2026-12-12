@@ -281,10 +281,15 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
     event.api.onDidRemovePanel((panel) => setFile((current) => (current === panel.id ? shown() : current)));
   }
 
+  // Once opened, Settings stays mounted (hidden) so its page, search and scroll are there when it opens again.
   const [settingsAt, setSettingsAt] = useState<{ page?: string; asked: number }>();
+  const [settingsOpen, setSettingsOpen] = useState(false);
   useEffect(() => {
-    if (!isShown) return setSettingsAt(undefined);
-    const open = (e: Event) => setSettingsAt((e as CustomEvent).detail);
+    if (!isShown) return setSettingsOpen(false);
+    const open = (e: Event) => {
+      setSettingsAt((e as CustomEvent).detail);
+      setSettingsOpen(true);
+    };
     window.addEventListener(SETTINGS, open);
     return () => window.removeEventListener(SETTINGS, open);
   }, [isShown]);
@@ -425,7 +430,9 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
             </main>
             <Rail dock={dockApi} />
             </div>
-            {settingsAt && <SettingsModal page={settingsAt.page} asked={settingsAt.asked} onClose={() => setSettingsAt(undefined)} />}
+            {settingsAt && (
+              <SettingsModal page={settingsAt.page} asked={settingsAt.asked} open={settingsOpen} onClose={() => setSettingsOpen(false)} />
+            )}
             <FindInFiles root={root} asked={finding} onClose={() => setFinding(0)} onOpen={project.openFile} />
             {search && api.current && (
               <SearchEverywhere

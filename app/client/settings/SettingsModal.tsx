@@ -1,6 +1,6 @@
 /** The settings dialog: every setting with its control, by category, with search. Changes apply as you make them. */
 import { message } from "@tauri-apps/plugin-dialog";
-import { Fragment, useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { icons } from "../icons";
 import { baseName, useProject } from "../project";
 import { SyncPanel } from "../sync/SyncPanel";
@@ -35,9 +35,9 @@ const subgroups = (names: Key[]) => {
 const SYNC = "sync settings repository github git computers conflict";
 const PROJECT = "project brisa.json toolchain pin version deno node typescript prettier format ignore";
 
-type Props = { page?: string; asked: number; onClose: () => void };
+type Props = { page?: string; asked: number; open: boolean; onClose: () => void };
 
-export function SettingsModal({ page, asked, onClose }: Props) {
+export function SettingsModal({ page, asked, open, onClose }: Props) {
   const state = useSettings();
   const { openFile, root } = useProject();
   const [category, setCategory] = useState<string>(page ?? categories[0].id);
@@ -51,14 +51,27 @@ export function SettingsModal({ page, asked, onClose }: Props) {
     setCategory(page);
   }, [page, asked]);
 
+  const pageBox = useRef<HTMLDivElement>(null);
+  /** Where each page was scrolled to, so coming back to it finds the same place. */
+  const scrolls = useRef(new Map<string, number>());
+  const lastCategory = useRef(category);
+
   useEffect(() => {
+    if (!open) return;
     dialog.current?.focus();
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  }, [open]);
 
   const go = setCategory;
+  const key = query ? `search:${query}` : category;
+  useLayoutEffect(() => {
+    const box = pageBox.current;
+    if (!box) return;
+    lastCategory.current = key;
+    box.scrollTop = scrolls.current.get(key) ?? 0;
+  }, [key]);
 
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   const searching = words.length > 0;
@@ -70,7 +83,7 @@ export function SettingsModal({ page, asked, onClose }: Props) {
   const openJson = () => void settingsFile().then(openFile, (e) => message(String(e), { kind: "error" }));
 
   return (
-    <div className="settings-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div className="settings-backdrop" hidden={!open} inert={!open} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
     <div className="settings" role="dialog" aria-modal="true" aria-label="Settings" tabIndex={-1} ref={dialog}>
       <button className="close" title="Close (Esc)" aria-label="Close" onClick={onClose}>{icons.close}</button>
       <nav>
@@ -130,7 +143,7 @@ export function SettingsModal({ page, asked, onClose }: Props) {
         </button>
       </nav>
 
-      <div className="page">
+      <div className="page" ref={pageBox} onScroll={(e) => open && scrolls.current.set(lastCategory.current, e.currentTarget.scrollTop)}>
         <div className="column">
           <Problems state={state} openJson={openJson} />
           {shown.length === 0 && !sync && !project && <div className="none">No settings match “{query}”</div>}
