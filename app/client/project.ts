@@ -36,7 +36,7 @@ export const shortPath = (path: string) => path.replace(/^\/(Users|home)\/[^/]+/
 export const stashed = (p: IDockviewPanel) => p.group.id.startsWith(STASH);
 
 /** A card that waits in the stash comes to the shown view: there is one Preview, and the last to ask has it. */
-export function bring(api: DockviewApi, panel: IDockviewPanel) {
+function bring(api: DockviewApi, panel: IDockviewPanel) {
   if (!stashed(panel)) return;
   const home = api.activeGroup && !api.activeGroup.id.startsWith(STASH) ? api.activeGroup : api.groups.find((g) => !g.id.startsWith(STASH));
   if (home) panel.api.moveTo({ group: home });
@@ -168,13 +168,13 @@ export function closeTaskTerminals(api: DockviewApi) {
 
 export function showFiles(api: DockviewApi) {
   const files = api.getPanel("files");
-  if (files) return bring(api, files), files.api.setActive();
+  if (files) return files.api.setActive();
   api.addPanel({ id: "files", component: "files", title: "Project", position: { direction: "left" }, initialWidth: 260 });
 }
 
 export function showTasks(api: DockviewApi) {
   const tasks = api.getPanel("tasks");
-  if (tasks) return bring(api, tasks), tasks.api.setActive();
+  if (tasks) return tasks.api.setActive();
   const files = api.getPanel("files");
   api.addPanel({
     id: "tasks",
@@ -198,7 +198,6 @@ export function showGit(api: DockviewApi, view: "changes" | "log" = "changes", f
   const params = focus ? { focus: Date.now() } : {};
   const open = api.getPanel(view);
   if (open) {
-    bring(api, open);
     open.api.updateParameters(params);
     return open.api.setActive();
   }
@@ -208,14 +207,14 @@ export function showGit(api: DockviewApi, view: "changes" | "log" = "changes", f
 
 export function showProblems(api: DockviewApi) {
   const open = api.getPanel("problems");
-  if (open) return bring(api, open), open.api.setActive();
+  if (open) return open.api.setActive();
   api.addPanel({ id: "problems", component: "problems", title: "Problems", position: atSelection(api, editorPosition(api)) });
   byComponent(api, "empty").forEach((p) => p.api.close());
 }
 
 export function showStats(api: DockviewApi) {
   const open = api.getPanel("stats");
-  if (open) return bring(api, open), open.api.setActive();
+  if (open) return open.api.setActive();
   api.addPanel({ id: "stats", component: "stats", title: "Statistics", position: atSelection(api, editorPosition(api)) });
   byComponent(api, "empty").forEach((p) => p.api.close());
 }
@@ -267,7 +266,6 @@ export function showHttp(api: DockviewApi, inactive = false) {
   const open = api.getPanel("http");
   // A hidden tab comes to the front of its card.
   if (open) {
-    bring(api, open);
     if (!inactive || !open.api.isVisible) open.api.setActive();
     return;
   }
