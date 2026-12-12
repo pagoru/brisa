@@ -114,3 +114,9 @@ Deno.test("a saved Settings card is dropped, with the group it leaves empty", ()
   same(Object.keys(result.panels), ["a"]);
   same(withoutSettings(coding), coding);
 });
+
+Deno.test("a card a view lists in two groups is open once, in the first", () => {
+  const twice = toGrid(layout([card("tasks", "tasks"), card("e", "empty")], leaf("1", "tasks"), leaf("2", "e", "tasks")));
+  const result = applyGrid(twice, coding, terminal);
+  same(views(result).flat().filter((id) => id === "tasks"), ["tasks"]);
+});

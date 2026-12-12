@@ -152,9 +152,10 @@ export function applyGrid(saved: Grid, current: Layout, newTerminal: () => Panel
     ids.forEach((id) => add(home, current.panels[id]));
   };
 
+  // These cards are open once: a view that lists one in several groups gets it in the first.
   for (const leaf of slots) {
     for (const kind of leaf.data.views) {
-      if (kind in TITLES) add(leaf, current.panels[kind] ?? { id: kind, contentComponent: kind, title: TITLES[kind] });
+      if (kind in TITLES && !panels[kind]) add(leaf, current.panels[kind] ?? { id: kind, contentComponent: kind, title: TITLES[kind] });
     }
   }
   spread("editor", emptyEditor);
