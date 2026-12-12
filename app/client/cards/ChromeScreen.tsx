@@ -286,7 +286,15 @@ export function ChromeScreen(props: Props) {
     // A preview parked in the stash is hidden by style, which the observer does not see: it stops the stream there.
     const parked = () => !!box.current?.closest("[data-stashed]");
     let inView = true;
+    let wasParked = parked();
+    // Back from the stash the box is laid out again a moment later: measure it then, as no size event is taken while parked.
+    const measure = () => {
+      const el = box.current;
+      if (el?.clientWidth && !parked()) setMeasured({ width: el.clientWidth, height: el.clientHeight });
+    };
     const apply = () => {
+      if (wasParked && !parked()) [0, 50, 150, 400].forEach((ms) => setTimeout(measure, ms));
+      wasParked = parked();
       const wasVisible = it.visible;
       it.visible = inView && !document.hidden && !parked();
       update();
