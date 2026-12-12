@@ -13,6 +13,7 @@ import { buffers, unsaved } from "./buffers";
 import { classSource } from "./classNames";
 import { cssInfo } from "./classInfo";
 import { inClassString } from "./classContext";
+import { componentAttribute } from "./jsxAttribute";
 import { completion, type Option } from "./completion";
 import { renderInfo, type Info } from "./hover";
 import { strikeDeprecated } from "./deprecatedStrike";
@@ -191,6 +192,14 @@ type Options = {
 /** ⌘ on macOS (Ctrl+click is the right click there), Ctrl elsewhere. */
 export const followKey = (event: MouseEvent | KeyboardEvent) => isMod(event);
 
+/** Inserts `name={}` and puts the cursor between the braces. */
+const braces = (name: string) => (view: EditorView, _: unknown, from: number, to: number) =>
+  view.dispatch({
+    changes: { from, to, insert: `${name}={}` },
+    selection: { anchor: from + name.length + 2 },
+    userEvent: "input.complete",
+  });
+
 export function typeScript({ root, path, onNavigate, onEnvironment, onSymbol }: Options) {
   const ask = <T>(view: EditorView, method: string, offset?: number) =>
     call<T>(root, method, { path, content: view.state.doc.toString(), offset });
@@ -252,6 +261,8 @@ export function typeScript({ root, path, onNavigate, onEnvironment, onSymbol }: 
     const afterDot = context.matchBefore(/\.[\w$]*/);
     if (!context.explicit && !afterDot && word.from === word.to) return null;
     const content = context.state.doc.toString();
+    // An attribute of a tag takes an expression: `key={}`, with the cursor between the braces.
+    const prop = !!tree && componentAttribute(tree, content, context.pos) && content[word.to] !== "=";
     type Entry = { label: string; kind: string; params?: string; type?: string };
     // A newer keystroke replaces this request in the service, which then answers "cancelled".
     const entries = await call<Entry[] | null>(root, "complete", { path, content, offset: context.pos }).catch(nothing);
@@ -271,6 +282,8 @@ export function typeScript({ root, path, onNavigate, onEnvironment, onSymbol }: 
         // Keeps TypeScript's order among equally good matches.
         boost: -i / 1000,
         info: e.kind === "keyword" ? undefined : () => docs(e.label),
+        // Booleans stay bare (`disabled`), like other flags.
+        apply: prop && e.kind === "property" && e.type !== "boolean" ? braces(e.label) : undefined,
       })),
     };
   };
