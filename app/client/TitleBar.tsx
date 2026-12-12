@@ -262,7 +262,7 @@ export function TitleBar({ root, shown, recent, dock, file, error, ...props }: P
             hint: task.detail,
             title: running(task) ? "Running" : undefined,
             // The slot is there when idle too, so that the names stay aligned.
-            icon: <span className="stop-slot">{running(task) && <><span className="spinner" />{stopIcon}</>}</span>,
+            icon: <span className="stop-slot">{running(task) && <span className="spinner" />}</span>,
             run: () => tasks.select(task),
           })),
         ])}
