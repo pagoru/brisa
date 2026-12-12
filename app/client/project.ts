@@ -68,6 +68,8 @@ function hideGroup(group: DockviewGroupPanel) {
     if (box.style.visibility !== "hidden") box.style.visibility = "hidden";
     if (box.style.pointerEvents !== "none") box.style.pointerEvents = "none";
     if (!box.inert) box.inert = true;
+    // Dockview shows an active tab's close button with its own "visibility: visible", which beats the box's hidden.
+    if (box.dataset.stash !== "1") box.dataset.stash = "1";
   }
   // Card content is drawn in a layer outside the group, so it is hidden itself (as minimize does).
   group.panels.forEach((p) => {
