@@ -1,6 +1,6 @@
 /** The tab menu: a file's history, running a workflow, and closing several tabs at once. */
-import type { GetTabContextMenuItemsParams, IDockviewPanel } from "dockview-react";
-import { baseName, showHistory } from "./project";
+import type { DockviewApi, GetTabContextMenuItemsParams, IDockviewPanel } from "dockview-react";
+import { baseName, closeCards, showHistory } from "./project";
 import { canRerun, canStop, isWorkflow, latestRun, projectRuns, rerunWorkflow, runWorkflow, stopWorkflow } from "./workflows";
 import { K } from "./keys";
 
@@ -15,10 +15,10 @@ function pick(panel: IDockviewPanel, which: Which) {
   return which === "all" ? all : all.filter((p) => p !== panel);
 }
 
-export function closeTabs(panel: IDockviewPanel, which: Which) {
+export function closeTabs(api: DockviewApi, panel: IDockviewPanel, which: Which) {
   // The tab that stays comes to the front first.
   if (which !== "all" && which !== "this") panel.api.setActive();
-  for (const p of pick(panel, which)) p.api.close();
+  closeCards(api, pick(panel, which));
 }
 
 function workflowItems(api: GetTabContextMenuItemsParams["api"], root: string, file: string) {
@@ -38,7 +38,7 @@ export const tabMenu = (root: string) => ({ panel, api }: GetTabContextMenuItems
   const item = (label: string, which: Which) => ({
     label,
     disabled: pick(panel, which).length === 0,
-    action: () => closeTabs(panel, which),
+    action: () => closeTabs(api, panel, which),
   });
   const file: string | undefined = panel.view.contentComponent === "editor" ? panel.params?.path : undefined;
   return [

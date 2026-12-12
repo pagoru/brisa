@@ -205,6 +205,21 @@ export function keepEditor(api: DockviewApi) {
   showEditor(api);
 }
 
+/**
+ * Closes cards. When that would empty a group of files, the empty editor takes its place first, in the
+ * same group, so the group keeps its size instead of giving it to the neighbors.
+ */
+export function closeCards(api: DockviewApi, panels: IDockviewPanel[]) {
+  const group = panels[0]?.group;
+  const files = ["editor", "history"];
+  const emptied = group && !stashed(panels[0]) && group.panels.every((p) => panels.includes(p))
+    && panels.every((p) => p.group === group) && panels.some((p) => files.includes(p.view.contentComponent ?? ""));
+  if (emptied && !api.getPanel("empty")) {
+    api.addPanel({ id: "empty", component: "empty", title: "Editor", position: { referenceGroup: group }, inactive: true });
+  }
+  panels.forEach((p) => p.api.close());
+}
+
 export function showTasks(api: DockviewApi) {
   const tasks = api.getPanel("tasks");
   if (tasks) return bring(api, tasks), tasks.api.setActive();

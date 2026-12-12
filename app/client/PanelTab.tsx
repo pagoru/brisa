@@ -6,7 +6,7 @@
 import { DockviewDefaultTab, type IDockviewPanelHeaderProps } from "dockview-react";
 import { useTerminalJob } from "./jobs";
 import { useProblems } from "./problems/store";
-import { pin, useProject } from "./project";
+import { closeCards, pin, useProject } from "./project";
 import { useWorkflowStatus } from "./workflows";
 
 const RESULTS = { pass: "Workflow passed", fail: "Workflow failed", skipped: "Workflow passed, with jobs skipped" };
@@ -27,6 +27,7 @@ export function PanelTab(props: IDockviewPanelHeaderProps<{ preview?: boolean }>
       data-workflow={result}
       data-problem={problem}
       title={job ? `Running: ${job}` : result && RESULTS[result]}
+      closeActionOverride={() => closeCards(props.containerApi, [props.containerApi.getPanel(props.api.id)!])}
       style={preview ? { fontStyle: "italic" } : undefined}
       onDoubleClick={() => pin(props.containerApi.getPanel(props.api.id)) && persist()}
     />
