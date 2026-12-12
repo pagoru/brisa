@@ -5,6 +5,9 @@ name: Canary
 on:
   push:
     branches: [master]
+    paths-ignore:
+      - "docs/**"
+      - "**/*.md"
   workflow_dispatch:
 
 permissions:
@@ -14,8 +17,16 @@ concurrency:
   group: canary
   cancel-in-progress: true
 
+# CI builds start from a clean checkout, so incremental compilation only costs time and cache space.
+env:
+  CARGO_INCREMENTAL: "0"
+  CARGO_PROFILE_LOCAL_INCREMENTAL: "false"
+  CARGO_TERM_COLOR: never
+  NO_STRIP: "true"
+
 jobs:
   build:
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
@@ -35,11 +46,11 @@ jobs:
       - name: Linux libraries
         if: matrix.os == 'linux'
         run: |
-          sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+          sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
+          cache: true
       - name: Rust
         run: |
           rustup toolchain install stable --profile minimal
@@ -48,6 +59,7 @@ jobs:
         with:
           workspaces: app/core
           key: canary
+          cache-on-failure: true
       - name: Build
         run: |
           deno install
