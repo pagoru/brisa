@@ -6,7 +6,7 @@ import { isMod } from "../keys";
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
 import { ContextMenu, type MenuAt } from "../git/popups";
 import { loading, useProject } from "../project";
-import { openPage, usesGpu, type Page } from "../preview/cdp";
+import { openPage, type Page } from "../preview/cdp";
 import { BUTTONS, keyEvent, modifiers } from "../preview/input";
 import { frameBlob } from "../preview/frame";
 import script from "../preview/page.js?raw";
@@ -73,7 +73,6 @@ export function ChromeScreen(props: Props) {
   const [dialog, setDialog] = useState<Dialog>();
   /** The pixel ratio of the picture on the canvas. */
   const shown = useRef<{ ratio: number }>(undefined);
-  const [software, setSoftware] = useState(false);
   const [answer, setAnswer] = useState("");
   const [menu, setMenu] = useState<MenuAt>();
   /** The link under the pointer, shown like a browser's status bar. */
@@ -114,9 +113,6 @@ export function ChromeScreen(props: Props) {
     return () => clearInterval(timer);
   }, [size.width, size.height, props.width]);
   const { width, height } = size;
-  useEffect(() => {
-    if (page) void usesGpu().then((gpu) => setSoftware(gpu === false));
-  }, [page]);
 
   useEffect(() => {
     const query = matchMedia(`(resolution: ${ratio}dppx)`);
@@ -484,11 +480,6 @@ export function ChromeScreen(props: Props) {
       />
       {menu && <ContextMenu at={menu} onClose={() => setMenu(undefined)} />}
       {link && <div className="preview-link" title={link}>{link}</div>}
-      {software && (
-        <div className="preview-software" title="Chrome draws this preview without the GPU, so WebGL, canvas and animations can be slow. See Settings > Preview > Hardware acceleration.">
-          Software rendering
-        </div>
-      )}
       {list && (
         <div className="preview-list" role="listbox" style={{ left: list.left * scale, top: list.top * scale, minWidth: list.width * scale }}>
           {list.options.map((option, i) => (

@@ -19,7 +19,7 @@ Hover status, click behavior and the system browser: [preview-links.md](preview-
 
 ## Hardware acceleration
 
-Setting `preview.hardwareAcceleration`: `auto` (default, no flags: Chrome uses the GPU when it can), `on` (also `--ignore-gpu-blocklist`, GPU rasterization, zero-copy) or `off` (`--disable-gpu`). It is global, since one browser draws every project. Changing it restarts the browser. Brisa asks Chrome (`SystemInfo.getInfo`) and shows "Software rendering" over the preview when the GPU is not used. Limits: headless Chrome on Linux without a display or working GPU drivers (common over SSH, in containers or on Wayland-only setups) falls back to SwiftShader; VA-API video decoding is not enabled.
+Setting `preview.hardwareAcceleration`: `auto` (default, no flags: Chrome uses the GPU when it can), `on` (also `--ignore-gpu-blocklist`, GPU rasterization, zero-copy) or `off` (`--disable-gpu`). It is global, since one browser draws every project. Changing it restarts the browser. Limits: headless Chrome on Linux without a display or working GPU drivers (common over SSH, in containers or on Wayland-only setups) falls back to SwiftShader; VA-API video decoding is not enabled.
 
 ## Performance
 
