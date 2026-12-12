@@ -57,6 +57,17 @@ Deno.test("a file opened in another view joins a view that comes back", () => {
   same(views(restore(coding, now)!), [["files"], ["/p/a.ts", "/p/b.ts", "/p/z.ts"]]);
 });
 
+Deno.test("files stay in the view that opened them and wait in the stash", () => {
+  const a = layout([card("/p/a.ts", "editor"), card("/p/z.ts", "editor")], leaf("1", "/p/a.ts", "/p/z.ts"));
+  // The other view was left with a.ts; z.ts was opened here, in the shown view.
+  const other = layout([card("/p/a.ts", "editor")], leaf("1", "/p/a.ts"));
+  const view = { grid: toGrid(layout([card("e", "empty")], leaf("1", "e"))) };
+  const result = arrange(view, undefined, a, terminal, [other]);
+  same(views(result).flat().includes("/p/a.ts"), false);
+  same(views(result).flat().includes("/p/z.ts"), true);
+  same(result.floatingGroups?.map((f) => f.data.views), [["/p/a.ts"]]);
+});
+
 const sized = <T>(size: number, node: T) => ({ ...node, size });
 const sizes = (result: Layout) => (result.grid.root as { data: { size: number }[] }).data.map((n) => n.size);
 
