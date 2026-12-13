@@ -72,6 +72,7 @@ export function ViewBar({ dock, value, onChange, onError }: Props) {
       HTMLElement.prototype.focus = function (this: HTMLElement, ...args: Parameters<typeof focus>) {
         if (!loading.on) focus.apply(this, args);
       };
+      const undoTabReads = skipTabReads();
       try {
         timing?.mark("arrange");
         api.fromJSON(spaced(layout) as never, { reuseExistingPanels: true });
@@ -79,7 +80,9 @@ export function ViewBar({ dock, value, onChange, onError }: Props) {
       } finally {
         loading.on = false;
         HTMLElement.prototype.focus = focus;
+        undoTabReads();
       }
+      showActiveTabs();
       api.activePanel?.focus();
       fitMinimized(api);
       hideStash(api);
@@ -199,6 +202,39 @@ export function ViewBar({ dock, value, onChange, onError }: Props) {
       {draft && <ViewDialog draft={draft} onChange={setDraft} onSave={save} onClose={() => setDraft(undefined)} />}
     </div>
   );
+}
+
+/**
+ * Dockview scrolls each tab it activates into view by reading its position, and each read forces a layout of the
+ * whole page: 13 cards cost 1.3 s on a Linux web view. While a view loads those reads answer 0 (the scroll is
+ * done once afterwards, in `showActiveTabs`).
+ */
+function skipTabReads() {
+  const undo: (() => void)[] = [];
+  const skip = (proto: object, name: string) => {
+    const d = Object.getOwnPropertyDescriptor(proto, name);
+    const read = d?.get;
+    if (!read) return;
+    Object.defineProperty(proto, name, {
+      ...d,
+      get(this: HTMLElement) {
+        return this.classList?.contains("dv-tab") || this.classList?.contains("dv-tabs-container") ? 0 : read.call(this);
+      },
+    });
+    undo.push(() => Object.defineProperty(proto, name, d));
+  };
+  for (const name of ["offsetLeft", "offsetTop", "offsetWidth", "offsetHeight"]) skip(HTMLElement.prototype, name);
+  for (const name of ["clientWidth", "clientHeight"]) skip(Element.prototype, name);
+  return () => undo.forEach((restore) => restore());
+}
+
+/** Brings each card group's active tab into view, once the layout is final. */
+function showActiveTabs() {
+  document.querySelectorAll<HTMLElement>(".dv-tab.dv-active-tab").forEach((tab) => {
+    const bar = tab.parentElement;
+    if (!bar) return;
+    if (tab.offsetLeft < bar.scrollLeft || tab.offsetLeft + tab.offsetWidth > bar.scrollLeft + bar.clientWidth) bar.scrollLeft = tab.offsetLeft;
+  });
 }
 
 /**
