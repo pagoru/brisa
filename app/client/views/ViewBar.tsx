@@ -73,6 +73,7 @@ export function ViewBar({ dock, value, onChange, onError }: Props) {
         if (!loading.on) focus.apply(this, args);
       };
       const undoTabReads = skipTabReads();
+      const undoHide = hideWhileLoading();
       try {
         timing?.mark("arrange");
         api.fromJSON(spaced(layout) as never, { reuseExistingPanels: true });
@@ -81,7 +82,9 @@ export function ViewBar({ dock, value, onChange, onError }: Props) {
         loading.on = false;
         HTMLElement.prototype.focus = focus;
         undoTabReads();
+        undoHide();
       }
+      api.layout(api.width, api.height, true);
       showActiveTabs();
       api.activePanel?.focus();
       fitMinimized(api);
@@ -209,6 +212,28 @@ export function ViewBar({ dock, value, onChange, onError }: Props) {
  * whole page: 13 cards cost 1.3 s on a Linux web view. While a view loads those reads answer 0 (the scroll is
  * done once afterwards, in `showActiveTabs`).
  */
+/**
+ * Takes the card area out of layout while a layout loads: dockview measures after every step, and each
+ * measure forces a full layout of the page (about 130 ms on some Linux web views, 15 times per switch).
+ * Scroll positions do not survive display: none, so they are saved and put back.
+ */
+function hideWhileLoading() {
+  const root = document.querySelector<HTMLElement>(".dv-dockview");
+  if (!root) return () => {};
+  const scrolled: [HTMLElement, number, number][] = [];
+  root.querySelectorAll<HTMLElement>("*").forEach((el) => {
+    if (el.scrollTop || el.scrollLeft) scrolled.push([el, el.scrollLeft, el.scrollTop]);
+  });
+  root.style.display = "none";
+  return () => {
+    root.style.display = "";
+    for (const [el, left, top] of scrolled) {
+      el.scrollLeft = left;
+      el.scrollTop = top;
+    }
+  };
+}
+
 function skipTabReads() {
   const undo: (() => void)[] = [];
   const skip = (proto: object, name: string) => {
