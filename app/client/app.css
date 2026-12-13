@@ -1868,3 +1868,8 @@ button.status-item:hover {
 .rail .after {
   box-shadow: 0 3px 0 -1px var(--accent);
 }
+
+/* Right after a view switch dockview repositions each card layer; skipping their contents until then keeps it cheap. */
+.dockview-theme-islands.settling .dv-render-overlay {
+  content-visibility: hidden;
+}

@@ -229,6 +229,10 @@ function hideWhileLoading() {
   root.style.display = "none";
   return () => {
     root.style.display = "";
+    // Dockview then moves every card layer on the next frame, measuring after each one. The card contents
+    // are skipped until it is done, so each measure only lays out the layer boxes.
+    root.classList.add("settling");
+    requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove("settling")));
     for (const [el, left, top] of scrolled) {
       el.scrollLeft = left;
       el.scrollTop = top;
