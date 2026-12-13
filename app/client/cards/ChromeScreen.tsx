@@ -160,7 +160,7 @@ export function ChromeScreen(props: Props) {
         void opened?.send("Page.captureScreenshot", { format: "png" })
           .then((shot) => order === drawn ? draw("png", shot.data) : again())
           .catch(again);
-      }, tries ? 400 : 250);
+      }, tries ? 400 : 150);
     };
     cast.current.settle = () => settle();
     const event = (method: string, params: any) => {

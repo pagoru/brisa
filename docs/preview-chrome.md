@@ -27,7 +27,7 @@ Frames are drawn straight to the canvas through refs (no React state per frame) 
 
 - **Frame rate cap.** The next screencast frame is only sent after an ack, so Brisa delays the ack to hold `preview.maxFps` (default 30). Identical frames are skipped.
 - **Sharpness.** Chrome takes screencast frames at its own scale, not at the one set for a page, so it starts with `--force-device-scale-factor` of the sharpest connected screen. A sharper screen connected later gets soft moving frames until Brisa restarts.
-- **Quality.** `preview.quality` (default 80) sets the JPEG quality while the page moves; a sharp PNG replaces it after 250 ms of rest, also after a page change (including routes inside a single-page app). A failed or overtaken screenshot is retried, since a still page sends no more frames.
+- **Quality.** `preview.quality` (default 95) sets the JPEG quality while the page moves; a sharp PNG replaces it after 150 ms of rest, also after a page change (including routes inside a single-page app). A failed or overtaken screenshot is retried, since a still page sends no more frames.
 - **Pause while typing.** With `preview.pauseWhileTyping` (default on), the screencast stops when a key is pressed outside the screen and restarts 700 ms after the last key (the shared signal in [typing.md](typing.md)).
 - **Hidden cards.** The screencast also stops when the card is not visible (another tab, minimized) or the window is hidden.
 
