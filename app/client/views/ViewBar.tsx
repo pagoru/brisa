@@ -60,12 +60,15 @@ export function ViewBar({ dock, value, onChange, onError }: Props) {
       // One pass after loading, not one per layout event.
       loading.on = true;
       try {
+        timing?.mark("arrange");
         api.fromJSON(spaced(layout) as never, { reuseExistingPanels: true });
+        timing?.mark("fromJSON");
       } finally {
         loading.on = false;
       }
       fitMinimized(api);
       hideStash(api);
+      timing?.mark("fit+stash");
     };
     const timing = setting("debug.viewTiming") ? startTiming(view.name, api.panels.length, onError) : undefined;
     const left = view.id === current ? undefined : states[view.id];
@@ -186,13 +189,21 @@ export function ViewBar({ dock, value, onChange, onError }: Props) {
 /** Setting `debug.viewTiming`: what a switch cost, shown in the title bar. */
 function startTiming(name: string, cards: number, show: (text: string) => void) {
   const t0 = performance.now();
+  let last = t0;
+  const phases: string[] = [];
   const long: number[] = [];
   const watch = new PerformanceObserver((list) => list.getEntries().forEach((e) => long.push(Math.round(e.duration))));
   try {
     watch.observe({ entryTypes: ["longtask"] });
   } catch { /* Not every web view reports long tasks. */ }
   return {
+    mark(phase: string) {
+      const now = performance.now();
+      phases.push(`${phase} ${Math.round(now - last)}`);
+      last = now;
+    },
     loaded() {
+      this.mark("onChange");
       const sync = Math.round(performance.now() - t0);
       requestAnimationFrame(() => requestAnimationFrame(() => {
         const frames = Math.round(performance.now() - t0);
@@ -201,7 +212,7 @@ function startTiming(name: string, cards: number, show: (text: string) => void) 
           const gl = document.createElement("canvas").getContext("webgl");
           const renderer = gl?.getExtension("WEBGL_debug_renderer_info");
           const gpu = gl && renderer ? String(gl.getParameter(renderer.UNMASKED_RENDERER_WEBGL)) : "no webgl";
-          show(`${name}: handler ${sync} ms, 2 frames ${frames} ms, long tasks [${long.join(", ")}] ms, ${cards} cards, dpr ${devicePixelRatio}, ${gpu}`);
+          show(`${name}: handler ${sync} ms (${phases.join(", ")}), 2 frames ${frames} ms, long tasks [${long.join(", ")}] ms, ${cards} cards, dpr ${devicePixelRatio}, ${gpu}`);
         }, 3000);
       }));
     },

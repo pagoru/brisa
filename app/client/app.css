@@ -1863,12 +1863,3 @@ button.status-item:hover {
 .rail .after {
   box-shadow: 0 3px 0 -1px var(--accent);
 }
-
-/*
- * An editor in a hidden tab, in another view's stash or in a minimized card is not drawn, but it kept its
- * full size, so CodeMirror measured every one of them on each view switch or resize (a freeze with many
- * open files). Taking it out of layout stops that; its scroll comes back when it is shown (editor/setup.ts).
- */
-.dv-render-overlay[style*="visibility: hidden"]:has(.cm-editor) {
-  display: none;
-}
