@@ -15,6 +15,7 @@ import { cssInfo } from "./classInfo";
 import { inClassString } from "./classContext";
 import { componentAttribute } from "./jsxAttribute";
 import { completion, type Option } from "./completion";
+import { dismissHovers } from "./hoverGuard";
 import { renderInfo, type Info } from "./hover";
 import { strikeDeprecated } from "./deprecatedStrike";
 import { dim, unusedDim, unusedRanges } from "./unusedDim";
@@ -296,25 +297,12 @@ export function typeScript({ root, path, onNavigate, onEnvironment, onSymbol }: 
     return { pos: info.from, end: info.to, above: false, create: () => ({ dom: renderInfo(info) }) };
   });
 
-  /**
-   * A hover is dismissed when the window hides or loses focus, and when the document changes under it (a jump to
-   * another file), since no mouse move arrives to dismiss it then.
-   */
-  const dismissHover = [
-    ViewPlugin.define((view) => {
-      const close = () => view.dispatch({ effects: closeHoverTooltips });
-      const hidden = () => document.hidden && close();
-      window.addEventListener("blur", close);
-      document.addEventListener("visibilitychange", hidden);
-      return {
-        update: (u: ViewUpdate) => u.docChanged && close(),
-        destroy: () => {
-          window.removeEventListener("blur", close);
-          document.removeEventListener("visibilitychange", hidden);
-        },
-      };
-    }),
-  ];
+  /** A jump to another file changes the document under the hover, with no mouse move to dismiss it. */
+  const dismissHover = ViewPlugin.define((view) => ({
+    update: (u: ViewUpdate) => {
+      if (u.docChanged) view.dispatch({ effects: closeHoverTooltips });
+    },
+  }));
 
   /** Only the latest request may show its result. */
   let asked = 0;
@@ -360,7 +348,7 @@ export function typeScript({ root, path, onNavigate, onEnvironment, onSymbol }: 
   const follow = (view: EditorView, offset: number) => {
     ask<Location | { declaration: true } | null>(view, "definition", offset).then((to) => {
       if (!to) return;
-      view.dispatch({ effects: closeHoverTooltips });
+      dismissHovers();
       if ("declaration" in to) findUsages(view, offset, false);
       else onNavigate(to);
     }, () => {});
