@@ -245,7 +245,26 @@ pub fn track(window: &Window, event: &WindowEvent) {
     } else if !window.state::<State>().pending.swap(true, Ordering::SeqCst) {
         let window = window.clone();
         std::thread::spawn(move || {
-            std::thread::sleep(SETTLE);
+            // Maximizing and full screen change the size and the flag at different moments, so
+            // save only once two looks in a row agree.
+            let look = |w: &Window| {
+                (
+                    w.outer_position().ok(),
+                    w.inner_size().ok(),
+                    w.is_maximized().ok(),
+                    w.is_fullscreen().ok(),
+                )
+            };
+            let mut before = look(&window);
+            for _ in 0..10 {
+                std::thread::sleep(SETTLE);
+                let now = look(&window);
+                let same = now == before;
+                before = now;
+                if same {
+                    break;
+                }
+            }
             window
                 .state::<State>()
                 .pending
