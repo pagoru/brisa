@@ -13,7 +13,11 @@ const FILE_LIMIT: usize = 8_000_000;
 const TOTAL_LIMIT: u64 = 64_000_000;
 
 fn folder(app: &tauri::AppHandle) -> Result<PathBuf, String> {
-    Ok(app.path().app_data_dir().map_err(|e| e.to_string())?.join("problems-cache"))
+    Ok(app
+        .path()
+        .app_data_dir()
+        .map_err(|e| e.to_string())?
+        .join("problems-cache"))
 }
 
 /// A stable file name for a project folder (FNV-1a, so it does not change between versions).
@@ -68,7 +72,11 @@ pub fn problems_cache_read(app: tauri::AppHandle, root: String) -> Option<String
 }
 
 #[tauri::command(async)]
-pub fn problems_cache_write(app: tauri::AppHandle, root: String, data: String) -> Result<(), String> {
+pub fn problems_cache_write(
+    app: tauri::AppHandle,
+    root: String,
+    data: String,
+) -> Result<(), String> {
     write_in(&folder(&app)?, &root, &data)
 }
 
@@ -76,7 +84,13 @@ pub fn problems_cache_write(app: tauri::AppHandle, root: String, data: String) -
 #[tauri::command(async)]
 pub fn problems_cache_clear(app: tauri::AppHandle) -> u64 {
     let Ok(dir) = folder(&app) else { return 0 };
-    let size = fs::read_dir(&dir).into_iter().flatten().flatten().filter_map(|e| e.metadata().ok()).map(|m| m.len()).sum();
+    let size = fs::read_dir(&dir)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter_map(|e| e.metadata().ok())
+        .map(|m| m.len())
+        .sum();
     let _ = fs::remove_dir_all(&dir);
     size
 }

@@ -20,6 +20,10 @@ macOS keeps its own close, minimize and zoom buttons over the header. Linux and 
 
 There is no status bar: cards reach the bottom of the window.
 
+## Window spot
+
+Brisa remembers the screen, size, position, maximized and full screen state of the window you last moved or resized (`window.json` in the config folder, per computer). A new window opens there, even when the cursor is on another screen. If another open window is at that spot, it opens a little down and right. A screen that is gone sends it to the main screen, and it is always kept on a visible screen.
+
 ## Running jobs
 
 A spinner beside the project name means a terminal of this project is running something (a task, a server, tests or any command). That terminal's tab has the same spinner, with the command as its tooltip. A dot means another open project is. The tooltip lists the commands. In the menu, each busy open project has its own spinner and tooltip.

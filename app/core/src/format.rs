@@ -30,7 +30,9 @@ pub fn flags(text: &str) -> Vec<String> {
         let text = match (kind, value) {
             ("number", serde_json::Value::Number(n)) if n.as_u64().is_some() => n.to_string(),
             ("bool", serde_json::Value::Bool(b)) => b.to_string(),
-            ("text", serde_json::Value::String(s)) if s.chars().all(|c| c.is_ascii_alphabetic()) => {
+            ("text", serde_json::Value::String(s))
+                if s.chars().all(|c| c.is_ascii_alphabetic()) =>
+            {
                 s.clone()
             }
             _ => continue,
@@ -74,7 +76,12 @@ fn run(root: &str, path: &str, text: &str) -> Result<Option<String>, String> {
     toolchain::apply(&mut command, root);
     let config = std::fs::read_to_string(root.join(toolchain::FILE)).unwrap_or_default();
     let mut child = command
-        .args(["--config-precedence", "prefer-file", "--stdin-filepath", path])
+        .args([
+            "--config-precedence",
+            "prefer-file",
+            "--stdin-filepath",
+            path,
+        ])
         .args(flags(&config))
         .current_dir(root)
         .stdin(Stdio::piped())
@@ -119,7 +126,11 @@ mod tests {
         }"#;
         assert_eq!(
             flags(text),
-            ["--print-width=100", "--single-quote=true", "--trailing-comma=all"]
+            [
+                "--print-width=100",
+                "--single-quote=true",
+                "--trailing-comma=all"
+            ]
         );
     }
 }

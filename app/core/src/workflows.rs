@@ -18,7 +18,11 @@ fn quote(text: &str) -> String {
 pub fn workflow_command(path: String, jobs: Option<Vec<String>>) -> Result<String, String> {
     let jobs = jobs.unwrap_or_default();
     // Control characters would be typed into the shell as keystrokes.
-    if path.chars().chain(jobs.iter().flat_map(|j| j.chars())).any(char::is_control) {
+    if path
+        .chars()
+        .chain(jobs.iter().flat_map(|j| j.chars()))
+        .any(char::is_control)
+    {
         return Err("The file name has characters a terminal cannot take".into());
     }
     // PowerShell has no `sh`: act runs by itself there, without a pass or fail mark.

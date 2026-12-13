@@ -419,7 +419,10 @@ mod tests {
         let command = reopening(exe, None, Some("/code/a b"));
         assert_eq!(command.get_program(), "open");
         let args: Vec<_> = command.get_args().collect();
-        assert_eq!(args, ["-n", "/Applications/Brisa.app", "--args", "/code/a b"]);
+        assert_eq!(
+            args,
+            ["-n", "/Applications/Brisa.app", "--args", "/code/a b"]
+        );
     }
 
     #[cfg(target_os = "linux")]
