@@ -6,6 +6,7 @@ import { MergeView } from "@codemirror/merge";
 import { basicSetup } from "codemirror";
 import { pairQuotes } from "./pairQuotes";
 import { backticks } from "./backticks";
+import { isJsonFile, jsonKeys } from "./jsonKeys";
 import { blockComments } from "./blockComments";
 import { changeMarkers } from "./changes";
 import { colorHighlight } from "./colors";
@@ -104,6 +105,7 @@ export function createEditor(parent: HTMLElement, options: Options) {
         keymap.of([{ key: "Mod-s", run: () => (options.onSave(), true) }, { key: "Mod-Alt-l", run: () => (options.onFormat(), true), preventDefault: true }, { key: "Ctrl-Alt-l", run: () => (options.onFormat(), true), preventDefault: true }, ...webstormKeymap, ...commentKeymap, indentWithTab]),
         // Before basicSetup, so it sees `{` ahead of the bracket closer.
         quotes.of(preferredQuotes()),
+        isJsonFile(options.path) ? jsonKeys : [],
         blockComments(options.path),
         pairQuotes,
         basicSetup,
