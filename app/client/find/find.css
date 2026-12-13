@@ -147,6 +147,11 @@
 
 .find-files mark {
   background: var(--match);
+  color: inherit;
+}
+
+/* Uncolored text keeps the strong color; colored pieces keep the editor's. */
+.find-files mark:not([class]) {
   color: var(--text-strong);
 }
 

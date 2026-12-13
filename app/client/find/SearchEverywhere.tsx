@@ -8,6 +8,7 @@ import { searchFiles } from "../search";
 import { useTasks } from "../tasks";
 import { actionList } from "./actions";
 import { nextTab, searchActions, tabs, textQuery, type Tab } from "./everywhere";
+import { Snippet } from "./Snippet";
 import "./find.css";
 
 type Props = Omit<Parameters<typeof actionList>[0], "dock" | "tasks" | "hasConfig"> & {
@@ -115,13 +116,7 @@ export function SearchEverywhere({ request, onClose, ...context }: Props) {
     const rows: Row[] = matches.slice(0, limit).map((match) => ({
       key: `text:${match.path}:${match.line}:${match.column}`,
       icon: fileIcon(baseName(match.path)),
-      label: (
-        <>
-          {match.before.trimStart()}
-          <mark>{match.found}</mark>
-          {match.after}
-        </>
-      ),
+      label: <Snippet match={match} trim />,
       code: true,
       hint: `${baseName(match.path)}:${match.line}`,
       run: () => openEditor(dock, `${root}/${match.path}`, { line: match.line, column: match.column, length: match.length }),

@@ -1,5 +1,6 @@
 /** Find in Files (⇧⌘F): text across the project, in a popup. It keeps its query between uses. */
 import { useEffect, useRef, useState } from "react";
+import { Snippet } from "./Snippet";
 import { findInFiles, type Matches } from "../backend";
 import { fileIcon } from "../icons";
 import { baseName, type Position } from "../project";
@@ -153,11 +154,7 @@ export function FindInFiles({ root, asked, onClose, onOpen }: Props) {
               )}
               <div className={i === index ? "match active" : "match"} onClick={() => choose(i)}>
                 <span className="line">{match.line}</span>
-                <code>
-                  {match.before}
-                  <mark>{match.found}</mark>
-                  {match.after}
-                </code>
+                <Snippet match={match} />
               </div>
             </div>
           ))}
