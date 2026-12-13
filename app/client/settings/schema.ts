@@ -119,7 +119,7 @@ export const settings = {
 
   // Read by the `brisa` command (app/brisa.sh), not by the window.
   "debug.viewTiming": toggle("Show view switch timings", false,
-    "After switching views, the title bar shows how long loading, the first frames and long tasks took, to find what is slow."),
+    "After switching views, a file opens in a tab with how long loading, the first frames and long tasks took, to find what is slow."),
 
   "update.auto": toggle("Automatic updates", true,
     "The brisa command installs newer versions in the background. They are used the next time Brisa starts."),
