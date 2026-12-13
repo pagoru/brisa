@@ -23,7 +23,7 @@ const remote = new Remote(join(root, ".brisa/types"));
 const classes = new Classes(root, (file) => overlays.get(file)?.text);
 const registry = ts.createDocumentRegistry();
 const usageCache = new UsageCache();
-const services = new Map<string, { service: ts.LanguageService; open: Set<string> }>();
+const services = new Map<string, { service: ts.LanguageService; open: Set<string>; latest: { file: string } }>();
 let denoTypes: string | undefined;
 let project = scan();
 let current = signature();
@@ -161,19 +161,33 @@ function resolveImport(spec: string, from: string, options: ts.CompilerOptions):
   }
 }
 
-/** The entry files of the libraries a scope can import, so their exports can be offered as imports. */
+/** Names a package.json lists, in every folder from the file up to the project root. */
+function declaredBy(file: string): Set<string> {
+  const names = new Set<string>();
+  for (let dir = dirname(file); dir.length >= root.length; dir = dirname(dir)) {
+    try {
+      const pkg = JSON.parse(ts.sys.readFile(join(dir, "package.json")) ?? "{}");
+      for (const key of ["dependencies", "devDependencies", "peerDependencies", "optionalDependencies"]) {
+        for (const name of Object.keys(pkg[key] ?? {})) names.add(name);
+      }
+    } catch { /* A broken package.json lists nothing. */ }
+    if (dir === root) break;
+  }
+  return names;
+}
+
+/** The entry files of the libraries a file can import, so their exports can be offered as imports. */
 const libraryRoots = new Map<string, string[]>();
-function libraries(scope: Scope | undefined, options: ts.CompilerOptions): string[] {
-  const dir = scope?.dir ?? root;
-  const key = `${dir}|${current}`;
+function libraries(scope: Scope | undefined, options: ts.CompilerOptions, file: string): string[] {
+  const dir = dirname(file);
+  const key = `${scope?.dir}|${dir}|${current}`;
   let found = libraryRoots.get(key);
   if (!found) {
-    const names = new Set<string>(scope?.packageDeps ?? []);
+    const names = new Set<string>([...(scope?.packageDeps ?? []), ...declaredBy(file)]);
     for (const spec of Object.keys(scope?.imports ?? {})) if (!spec.endsWith("/")) names.add(spec);
-    const from = join(dir, "_.ts");
     found = [...new Set([...names].flatMap((name) => {
       if (name.startsWith("@types/") || name.startsWith("node:")) return [];
-      const entry = resolveImport(name, from, options)?.resolvedFileName;
+      const entry = resolveImport(name, join(dir, "_.ts"), options)?.resolvedFileName;
       return entry && /\.(d\.)?[mc]?[tj]sx?$/.test(entry) ? [entry] : [];
     }))];
     libraryRoots.set(key, found);
@@ -190,9 +204,11 @@ function serviceFor(file: string, wide = false, libs = false) {
   if (!entry) {
     const { options, roots, ambient = [] } = configFor(env, scope);
     const open = new Set<string>();
+    // The file asking, which decides what libraries it can import.
+    const latest = { file };
     const host: ts.LanguageServiceHost = {
       getCompilationSettings: () => options,
-      getScriptFileNames: () => [...roots, ...ambient, ...(libs ? libraries(scope, options) : []), ...open],
+      getScriptFileNames: () => [...roots, ...ambient, ...(libs ? libraries(scope, options, latest.file) : []), ...open],
       getScriptVersion: (f) => {
         if (ambient.includes(f)) return "1";
         const overlay = overlays.get(f);
@@ -218,10 +234,11 @@ function serviceFor(file: string, wide = false, libs = false) {
       resolveModuleNameLiterals: (literals, from) =>
         literals.map((literal) => ({ resolvedModule: resolveImport(literal.text, from, options) })),
     };
-    entry = { service: ts.createLanguageService(host, registry), open };
+    entry = { service: ts.createLanguageService(host, registry), open, latest };
     services.set(key, entry);
   }
   entry.open.add(file);
+  entry.latest.file = file;
   return entry.service;
 }
 
