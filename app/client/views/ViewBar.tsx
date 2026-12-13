@@ -6,7 +6,8 @@ import { createPortal } from "react-dom";
 import { ContextMenu, type MenuAt } from "../git/popups";
 import { resetLayout } from "../find/actions";
 import { fitMinimized } from "../minimize";
-import { hideStash, loading } from "../project";
+import { writeFile } from "../backend";
+import { hideStash, loading, useProject } from "../project";
 import { icons, pinIcon, viewIcons } from "../icons";
 import { arrange, floats, type Saved, spaced, toGrid, visible, type Layout } from "./layout";
 import { setting } from "../settings/store";
@@ -25,6 +26,12 @@ type Draft = { view?: View; name: string; icon: string; global: boolean };
 export function ViewBar({ dock, value, onChange, onError }: Props) {
   const { own, current, states } = value;
   const global = useGlobalViews(onError);
+  const { root, openFile } = useProject();
+  /** The timings of a switch go to a file that opens as a tab: they are too long for the title bar. */
+  const report = (text: string) => {
+    const path = `${root}/.brisa/view-timing-${new Date().toISOString().replace(/[:.]/g, "-")}.txt`;
+    writeFile(path, `${text}\n`).then(() => openFile(path), (e) => onError(String(e)));
+  };
   const [draft, setDraft] = useState<Draft>();
   const [menu, setMenu] = useState<MenuAt>();
   const fail = (e: unknown) => message(String(e), { title: "Views", kind: "error" });
@@ -78,7 +85,7 @@ export function ViewBar({ dock, value, onChange, onError }: Props) {
       hideStash(api);
       timing?.mark("fit+stash");
     };
-    const timing = setting("debug.viewTiming") ? startTiming(view.name, api, onError) : undefined;
+    const timing = setting("debug.viewTiming") ? startTiming(view.name, api, report) : undefined;
     const left = view.id === current ? undefined : states[view.id];
     const next = leaving(view.id, visible(before));
     try {
@@ -240,7 +247,16 @@ function startTiming(name: string, api: DockviewApi, show: (text: string) => voi
           const gl = document.createElement("canvas").getContext("webgl");
           const renderer = gl?.getExtension("WEBGL_debug_renderer_info");
           const gpu = gl && renderer ? String(gl.getParameter(renderer.UNMASKED_RENDERER_WEBGL)) : "no webgl";
-          show(`${name}: handler ${sync} ms (${phases.join(", ")}), 2 frames ${frames} ms, long tasks [${long.join(", ")}] ms, ${cards} cards, slowest [${slow}], dpr ${devicePixelRatio}, ${gpu}`);
+          show([
+            `View: ${name}`,
+            `Handler: ${sync} ms (${phases.join(", ")})`,
+            `Two frames: ${frames} ms`,
+            `Long tasks: [${long.join(", ")}] ms`,
+            `Cards: ${cards}`,
+            `Slowest steps: ${slow || "none over 20 ms"}`,
+            `Pixel ratio: ${devicePixelRatio}`,
+            `GPU: ${gpu}`,
+          ].join("\n"));
         }, 3000);
       }));
     },
