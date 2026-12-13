@@ -29,6 +29,9 @@ struct Rect {
 struct Saved {
     /// The normal rectangle, kept while the window is maximized or full screen.
     rect: Rect,
+    /// The window as it was while maximized. Put back as it is when the system ignores maximize.
+    #[serde(default)]
+    full: Option<Rect>,
     #[serde(default)]
     maximized: bool,
     #[serde(default)]
@@ -38,6 +41,8 @@ struct Saved {
 #[derive(Default)]
 pub struct State {
     pending: AtomicBool,
+    /// Set while the window was put back maximized by size alone, to keep the flag.
+    stand_in: Mutex<Option<Saved>>,
     /// Until then, the window is still being put back and its events are not the user's.
     settling: Mutex<Option<std::time::Instant>>,
     rect: Mutex<Option<Rect>>,
@@ -208,18 +213,30 @@ pub fn restore(app: &AppHandle) {
             let _ = window.maximize();
             // Maximizing right after the first show can be dropped (seen on Wayland): ask again
             // until the window reports it, for up to 3 seconds.
+            // If it never does (Wayland), the maximized size and place stand in for it.
             let window = window.clone();
+            let app = app.clone();
             std::thread::spawn(move || {
                 for attempt in 1..=10 {
                     std::thread::sleep(Duration::from_millis(300));
                     let now = window.is_maximized();
                     eprintln!("window_state: maximized after {attempt} tries: {now:?}");
                     if now.unwrap_or(false) {
-                        break;
+                        return;
                     }
                     let _ = window.unmaximize();
                     let _ = window.maximize();
                 }
+                let Some(full) = saved.full else { return };
+                let full = fit(full, &areas, primary);
+                eprintln!("window_state: using the maximized size");
+                *app.state::<State>().stand_in.lock().unwrap() = Some(Saved {
+                    full: Some(full),
+                    ..saved
+                });
+                let _ = window.set_position(PhysicalPosition::new(full.x, full.y));
+                let _ = window.set_size(PhysicalSize::new(full.width, full.height));
+                let _ = window.set_position(PhysicalPosition::new(full.x, full.y));
             });
         }
         return;
@@ -288,23 +305,41 @@ fn save(window: &Window) {
     }
     let maximized = window.is_maximized().unwrap_or(false);
     let fullscreen = window.is_fullscreen().unwrap_or(false);
+    let current = match (window.outer_position(), window.inner_size()) {
+        (Ok(p), Ok(s)) if s.width > 0 && s.height > 0 => Some(Rect {
+            x: p.x,
+            y: p.y,
+            width: s.width,
+            height: s.height,
+        }),
+        _ => None,
+    };
+    // Put back by size alone: while it keeps that size, it is still the maximized window.
+    let mut stand_in = state.stand_in.lock().unwrap();
+    if let Some(kept) = *stand_in {
+        let same = current.is_some_and(|c| {
+            kept.full
+                .is_some_and(|f| c.width == f.width && c.height == f.height)
+        });
+        if !maximized && !fullscreen && same {
+            return;
+        }
+        *stand_in = None;
+    }
     let mut rect = state.rect.lock().unwrap();
-    // The size of a maximized or full screen window is not the one to come back to.
-    if !maximized && !fullscreen {
-        if let (Ok(p), Ok(s)) = (window.outer_position(), window.inner_size()) {
-            if s.width > 0 && s.height > 0 {
-                *rect = Some(Rect {
-                    x: p.x,
-                    y: p.y,
-                    width: s.width,
-                    height: s.height,
-                });
-            }
+    let mut full = None;
+    if maximized {
+        full = current;
+    } else if !fullscreen {
+        // The size of a maximized or full screen window is not the one to come back to.
+        if current.is_some() {
+            *rect = current;
         }
     }
     let Some(rect) = *rect else { return };
     let saved = Saved {
         rect,
+        full,
         maximized,
         fullscreen,
     };
