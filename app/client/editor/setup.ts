@@ -26,6 +26,7 @@ import { darcula } from "./theme";
 import { problemMarks } from "./problemMarks";
 import { yamlColors } from "./yamlColors";
 import { zoomGestures } from "./zoom";
+import { guardHovers } from "./hoverGuard";
 import { stuckMouse } from "./stuckMouse";
 import { settingsLint } from "../settings/lint";
 import { onSettings, setting } from "../settings/store";
@@ -177,6 +178,7 @@ export function createEditor(parent: HTMLElement, options: Options) {
     })
     : undefined;
   const view = merge ? merge.b : new EditorView({ parent, state });
+  const unguard = guardHovers(view);
   view.dispatch({ effects: EditorView.scrollIntoView(view.state.selection.main.head, { y: "center" }) });
   // A hidden card (display: none) loses its scroll offset, and the scroll event that reports the reset must not
   // overwrite the offset kept here. So nothing is recorded from the moment the card is seen at zero size until
@@ -247,6 +249,7 @@ export function createEditor(parent: HTMLElement, options: Options) {
           histories.delete(options.path);
         }
       }
+      unguard();
       try {
         if (merge) merge.destroy();
         else view.destroy();
