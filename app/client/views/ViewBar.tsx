@@ -248,6 +248,31 @@ function startTiming(name: string, api: DockviewApi, show: (text: string) => voi
     gaps.push({ at: what, ms: Math.round(now - last) });
     last = now;
   };
+  // Reads that force a layout, with the time each took and who asked.
+  const reads = { calls: 0, ms: 0, by: new Map<string, number>() };
+  const restore: (() => void)[] = [];
+  const spy = (proto: object, name: string, kind: "method" | "getter") => {
+    const d = Object.getOwnPropertyDescriptor(proto, name);
+    const original = kind === "method" ? d?.value : d?.get;
+    if (!original) return;
+    const wrapped = function (this: unknown, ...args: unknown[]) {
+      const t = performance.now();
+      const result = original.apply(this, args);
+      const took = performance.now() - t;
+      reads.calls++;
+      reads.ms += took;
+      if (took > 1) {
+        const where = (new Error().stack ?? "").split("\n")[2]?.replace(/^\s*at\s+/, "").replace(/\(?https?:\/\/[^/]+\//, "(").slice(0, 70) ?? "?";
+        reads.by.set(`${name} ${where}`, (reads.by.get(`${name} ${where}`) ?? 0) + took);
+      }
+      return result;
+    };
+    Object.defineProperty(proto, name, kind === "method" ? { ...d, value: wrapped } : { ...d, get: wrapped });
+    restore.push(() => Object.defineProperty(proto, name, d!));
+  };
+  spy(Element.prototype, "getBoundingClientRect", "method");
+  for (const name of ["clientWidth", "clientHeight", "scrollWidth", "scrollHeight", "clientTop"]) spy(Element.prototype, name, "getter");
+  for (const name of ["offsetWidth", "offsetHeight", "offsetTop", "offsetLeft"]) spy(HTMLElement.prototype, name, "getter");
   const listeners = [
     api.onDidAddPanel((p) => note(`add ${kind(p)}`)),
     api.onDidRemovePanel((p) => note(`remove ${kind(p)}`)),
@@ -270,6 +295,8 @@ function startTiming(name: string, api: DockviewApi, show: (text: string) => voi
     loaded() {
       this.mark("onChange");
       listeners.forEach((l) => l.dispose());
+      restore.forEach((undo) => undo());
+      const top = [...reads.by].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([who, ms]) => `${who} ${Math.round(ms)}`).join("; ");
       const slow = gaps.filter((g) => g.ms >= 20).sort((a, b) => b.ms - a.ms).slice(0, 5).map((g) => `${g.at} ${g.ms}`).join("; ");
       const sync = Math.round(performance.now() - t0);
       requestAnimationFrame(() => requestAnimationFrame(() => {
@@ -285,6 +312,7 @@ function startTiming(name: string, api: DockviewApi, show: (text: string) => voi
             `Two frames: ${frames} ms`,
             `Long tasks: [${long.join(", ")}] ms`,
             `Cards: ${cards}`,
+            `Layout reads during the switch: ${reads.calls} calls, ${Math.round(reads.ms)} ms. Slowest askers: ${top || "none over 1 ms"}`,
             `Slowest steps: ${slow || "none over 20 ms"}`,
             `Pixel ratio: ${devicePixelRatio}`,
             `GPU: ${gpu}`,
