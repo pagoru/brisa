@@ -9,6 +9,7 @@ import { fitMinimized } from "../minimize";
 import { hideStash, loading } from "../project";
 import { icons, pinIcon, viewIcons } from "../icons";
 import { arrange, floats, type Saved, spaced, toGrid, visible, type Layout } from "./layout";
+import { setting } from "../settings/store";
 import { changeGlobal, useGlobalViews, type ProjectViews, type View } from "./store";
 import "./views.css";
 
@@ -66,11 +67,13 @@ export function ViewBar({ dock, value, onChange, onError }: Props) {
       fitMinimized(api);
       hideStash(api);
     };
+    const timing = setting("debug.viewTiming") ? startTiming(view.name, api.panels.length, onError) : undefined;
     const left = view.id === current ? undefined : states[view.id];
     const next = leaving(view.id, visible(before));
     try {
       load(arrange(view, left, before, terminal, Object.values(next), sizes));
       onChange({ own, current: view.id, states: next });
+      timing?.loaded();
     } catch (e) {
       load(before);
       void fail(`${view.name} could not be shown. ${e}`);
@@ -178,6 +181,31 @@ export function ViewBar({ dock, value, onChange, onError }: Props) {
       {draft && <ViewDialog draft={draft} onChange={setDraft} onSave={save} onClose={() => setDraft(undefined)} />}
     </div>
   );
+}
+
+/** Setting `debug.viewTiming`: what a switch cost, shown in the title bar. */
+function startTiming(name: string, cards: number, show: (text: string) => void) {
+  const t0 = performance.now();
+  const long: number[] = [];
+  const watch = new PerformanceObserver((list) => list.getEntries().forEach((e) => long.push(Math.round(e.duration))));
+  try {
+    watch.observe({ entryTypes: ["longtask"] });
+  } catch { /* Not every web view reports long tasks. */ }
+  return {
+    loaded() {
+      const sync = Math.round(performance.now() - t0);
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        const frames = Math.round(performance.now() - t0);
+        setTimeout(() => {
+          watch.disconnect();
+          const gl = document.createElement("canvas").getContext("webgl");
+          const renderer = gl?.getExtension("WEBGL_debug_renderer_info");
+          const gpu = gl && renderer ? String(gl.getParameter(renderer.UNMASKED_RENDERER_WEBGL)) : "no webgl";
+          show(`${name}: handler ${sync} ms, 2 frames ${frames} ms, long tasks [${long.join(", ")}] ms, ${cards} cards, dpr ${devicePixelRatio}, ${gpu}`);
+        }, 3000);
+      }));
+    },
+  };
 }
 
 type DialogProps = { draft: Draft; onChange: (d: Draft) => void; onSave: (d: Draft) => void; onClose: () => void };

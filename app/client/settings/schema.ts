@@ -118,6 +118,9 @@ export const settings = {
     "Stops the preview stream while you type outside it, and resumes a moment after you stop."),
 
   // Read by the `brisa` command (app/brisa.sh), not by the window.
+  "debug.viewTiming": toggle("Show view switch timings", false,
+    "After switching views, the title bar shows how long loading, the first frames and long tasks took, to find what is slow."),
+
   "update.auto": toggle("Automatic updates", true,
     "The brisa command installs newer versions in the background. They are used the next time Brisa starts."),
   "rail.order": text("Rail order", "files tasks changes log terminal preview problems stats http",
