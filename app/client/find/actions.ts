@@ -12,7 +12,12 @@ import type { Action } from "./everywhere";
 import { K } from "../keys";
 
 export async function resetLayout(dock: DockviewApi) {
-  const sure = await ask("Reset the cards? Open files close and running terminals stop.", { kind: "warning" });
+  const sure = await ask("Reset the cards? Open files close and running terminals stop.", {
+    title: "Reset card layout",
+    kind: "warning",
+    okLabel: "Reset",
+    cancelLabel: "Cancel",
+  });
   if (!sure) return;
   dock.clear();
   defaultLayout(dock);
@@ -39,7 +44,7 @@ type Context = {
 export function actionList(c: Context): Action[] {
   const { dock, root } = c;
   const close = (which: "this" | "others" | "all") => () => {
-    if (dock.activePanel) closeTabs(dock.activePanel, which);
+    if (dock.activePanel) closeTabs(dock, dock.activePanel, which);
   };
   const projects = [...c.openProjects, ...c.recent.filter((p) => !p.missing).map((p) => p.path)];
   return [
@@ -56,7 +61,7 @@ export function actionList(c: Context): Action[] {
     { label: "Show Web Preview", run: () => showPreview(dock) },
     { label: "Show Statistics", run: () => showStats(dock) },
     { label: "Show HTTP Responses", run: () => showHttp(dock) },
-    { label: "Settings", keys: K("⌘,"), run: () => showSettings(dock) },
+    { label: "Settings", keys: K("⌘,"), run: () => showSettings() },
     {
       label: "Open settings.json",
       run: () => void settingsFile().then((path) => openEditor(dock, path), (e) => message(String(e), { kind: "error" })),

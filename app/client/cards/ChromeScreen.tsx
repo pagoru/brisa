@@ -3,10 +3,10 @@ import { lastTarget, onTyping } from "../typing";
 import { invoke } from "@tauri-apps/api/core";
 import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { isMod } from "../keys";
-import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
 import { ContextMenu, type MenuAt } from "../git/popups";
-import { useProject } from "../project";
-import { openPage, usesGpu, type Page } from "../preview/cdp";
+import { loading, useProject } from "../project";
+import { openPage, type Page } from "../preview/cdp";
 import { BUTTONS, keyEvent, modifiers } from "../preview/input";
 import { frameBlob } from "../preview/frame";
 import script from "../preview/page.js?raw";
@@ -62,18 +62,23 @@ export function ChromeScreen(props: Props) {
   const [page, setPage] = useState<Page>();
   /** Counts browsers: a new page is opened if Chrome goes away. */
   const [browser, setBrowser] = useState(0);
+  /** The screen's pixel ratio: it changes when the window moves to another display or the app is zoomed. */
+  const [ratio, setRatio] = useState(devicePixelRatio);
   const [measured, setMeasured] = useState({ width: 0, height: 0 });
+  /** The box size seen at the last safety check: it must be the same twice before the page follows it. */
+  const measuredLive = useRef({ width: 0, height: 0 });
   const [ready, setReady] = useState(false);
   const [cursor, setCursor] = useState("default");
   const [list, setList] = useState<List>();
   const [dialog, setDialog] = useState<Dialog>();
-  const [software, setSoftware] = useState(false);
+  /** The pixel ratio of the picture on the canvas. */
+  const shown = useRef<{ ratio: number }>(undefined);
   const [answer, setAnswer] = useState("");
   const [menu, setMenu] = useState<MenuAt>();
   /** The link under the pointer, shown like a browser's status bar. */
   const [link, setLink] = useState("");
   /** Screencast state, kept out of React so frames never cause a render. */
-  const cast = useRef<{ run: boolean; on: boolean; visible: boolean; typing: boolean; size?: { width: number; height: number } }>(
+  const cast = useRef<{ run: boolean; on: boolean; visible: boolean; typing: boolean; size?: { width: number; height: number }; settle?: () => void }>(
     { run: true, on: false, visible: true, typing: false },
   );
   // The page's events arrive outside React, so they read the latest callbacks from here.
@@ -85,18 +90,45 @@ export function ChromeScreen(props: Props) {
   // While a card is dragged larger or smaller, the page keeps its size until the drag rests.
   const [size, setSize] = useState({ width: wantedWidth, height: wantedHeight });
   useEffect(() => {
-    const timer = window.setTimeout(() => setSize({ width: wantedWidth, height: wantedHeight }), size.width ? 150 : 0);
+    let timer = 0;
+    const apply = () => {
+      // Parked in the stash or in the middle of a view switch the box is not its real size: wait for it to settle.
+      const el = box.current;
+      // Back from the stash the box may still have the parked size for a moment: the page only follows a size the box has.
+      const unsettled = !props.width && !!el && size.width > 0 && (Math.abs(el.clientWidth - wantedWidth) > 1 || Math.abs(el.clientHeight - wantedHeight) > 1);
+      if (size.width && (el?.closest("[data-stashed]") || loading.on || unsettled)) timer = window.setTimeout(apply, 40);
+      else setSize({ width: wantedWidth, height: wantedHeight });
+    };
+    timer = window.setTimeout(apply, size.width ? 150 : 0);
     return () => clearTimeout(timer);
   }, [wantedWidth, wantedHeight]);
-  const { width, height } = size;
+  // Safety net: if the box rests at a size other than the page's (a missed layout event), match it, so no strip stays uncovered.
   useEffect(() => {
-    if (page) void usesGpu().then((gpu) => setSoftware(gpu === false));
-  }, [page]);
+    if (props.width) return;
+    const timer = window.setInterval(() => {
+      const el = box.current;
+      if (!el || !el.clientWidth || el.closest("[data-stashed]") || loading.on) return;
+      const next = { width: el.clientWidth, height: el.clientHeight };
+      if (next.width === size.width && next.height === size.height) return;
+      if (next.width === measuredLive.current.width && next.height === measuredLive.current.height) setSize(next);
+      measuredLive.current = next;
+    }, 300);
+    return () => clearInterval(timer);
+  }, [size.width, size.height, props.width]);
+  const { width, height } = size;
+
+  useEffect(() => {
+    const query = matchMedia(`(resolution: ${ratio}dppx)`);
+    const changed = () => setRatio(devicePixelRatio);
+    query.addEventListener("change", changed, { once: true });
+    return () => query.removeEventListener("change", changed);
+  }, [ratio]);
 
   const send = (method: string, params?: object) => void page?.send(method, params).catch(() => {});
 
   useEffect(() => {
-    const resize = new ResizeObserver(([entry]) => entry.contentRect.width && setMeasured(entry.contentRect));
+    // A box parked in the stash has another size than the shown card: the page never follows it, so nothing resizes on return.
+    const resize = new ResizeObserver(([entry]) => entry.contentRect.width && !box.current?.closest("[data-stashed]") && setMeasured(entry.contentRect));
     resize.observe(box.current!);
     return () => resize.disconnect();
   }, []);
@@ -116,6 +148,21 @@ export function ChromeScreen(props: Props) {
       if (to && order === drawn) to.getContext("2d")!.drawImage(image, 0, 0, to.width, to.height);
       image.close();
     };
+    /** Once the page rests, an exact picture replaces the last compressed one. */
+    const settle = (tries = 0) => {
+      clearTimeout(still);
+      still = window.setTimeout(() => {
+        if (!cast.current.run) return;
+        const order = drawn;
+        // During a page change the screenshot can fail or be overtaken by a frame, and a still page sends no more frames:
+        // try again, or the last compressed picture stays on screen.
+        const again = () => { if (!gone && tries < 6) settle(tries + 1); };
+        void opened?.send("Page.captureScreenshot", { format: "png" })
+          .then((shot) => order === drawn ? draw("png", shot.data) : again())
+          .catch(again);
+      }, tries ? 400 : 250);
+    };
+    cast.current.settle = () => settle();
     const event = (method: string, params: any) => {
       if (method === "Page.screencastFrame") {
         // The next frame is only sent after this ack, so delaying it caps the frame rate.
@@ -126,18 +173,14 @@ export function ChromeScreen(props: Props) {
         else ack();
         if (params.data === last || !cast.current.run) return;
         last = params.data;
-        void draw("jpeg", params.data).catch(() => {});
+        void draw(setting("preview.quality") >= 100 ? "png" : "jpeg", params.data).catch(() => {});
         // Frames are compressed. Once the page rests, an exact picture replaces the last one.
-        clearTimeout(still);
-        still = window.setTimeout(() => {
-          if (!cast.current.run) return;
-          const order = drawn;
-          void opened?.send("Page.captureScreenshot", { format: "png" })
-            .then((shot) => order === drawn ? draw("png", shot.data) : undefined)
-            .catch(() => {});
-        }, 250);
+        settle();
       } else if (method === "Page.domContentEventFired") {
         setReady(true);
+      } else if (method === "Page.frameNavigated" || method === "Page.navigatedWithinDocument" || method === "Page.loadEventFired") {
+        // Moving between pages (also inside a single-page app) ends with a compressed frame: replace it once the page rests.
+        settle();
       } else if (method === "Page.javascriptDialogOpening") {
         if (params.type === "beforeunload") void opened?.send("Page.handleJavaScriptDialog", { accept: true }).catch(() => {});
         else {
@@ -193,25 +236,34 @@ export function ChromeScreen(props: Props) {
   }, [browser]);
 
   // These run in this order, so the size and theme are set before the page is asked for.
-  useEffect(() => {
+  // A layout effect, so the canvas never shows its old bitmap stretched to a new size for even one paint.
+  useLayoutEffect(() => {
     if (!page || !width || !height) return;
-    const ratio = devicePixelRatio;
     const to = canvas.current!;
     // Resizing a canvas wipes it, so the last picture is kept and put back until a new frame arrives.
     const keep = document.createElement("canvas");
     keep.width = to.width;
     keep.height = to.height;
     if (to.width && to.height) keep.getContext("2d")!.drawImage(to, 0, 0);
+    const old = shown.current;
     to.width = Math.round(width * ratio);
     to.height = Math.round(height * ratio);
-    if (keep.width && keep.height) to.getContext("2d")!.drawImage(keep, 0, 0, to.width, to.height);
+    // The old picture keeps its own size and place instead of being stretched to the new size,
+    // so nothing moves or rescales until the page's frame at the new size arrives.
+    if (keep.width && keep.height) {
+      const k = old ? ratio / old.ratio : 1;
+      to.getContext("2d")!.drawImage(keep, 0, 0, keep.width * k, keep.height * k);
+    }
+    shown.current = { ratio };
     send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: ratio, mobile: false });
     // The size change can reset the emulated theme, so it is set again.
     showTheme();
     cast.current.size = { width: to.width, height: to.height };
     cast.current.on = false;
     syncCast();
-  }, [page, width, height]);
+    // The kept picture is stretched until now: replace it with a sharp one even if the page sends nothing.
+    cast.current.settle?.();
+  }, [page, width, height, ratio]);
 
   /** Runs the screencast only while the preview is on screen and nobody is typing elsewhere. */
   function syncCast() {
@@ -222,7 +274,8 @@ export function ChromeScreen(props: Props) {
     if (run && !it.on) {
       it.on = true;
       send("Page.startScreencast", {
-        format: "jpeg",
+        // At 100% the frames are lossless PNG, so nothing is compressed (heavier to send).
+        format: setting("preview.quality") >= 100 ? "png" : "jpeg",
         quality: setting("preview.quality"),
         maxWidth: it.size.width,
         maxHeight: it.size.height,
@@ -237,15 +290,31 @@ export function ChromeScreen(props: Props) {
   useEffect(() => {
     const it = cast.current;
     const update = () => syncLatest.current();
-    const seen = new IntersectionObserver(([entry]) => {
-      it.visible = entry.isIntersecting && !document.hidden;
+    // A preview parked in the stash is hidden by style, which the observer does not see: it stops the stream there.
+    const parked = () => !!box.current?.closest("[data-stashed]");
+    let inView = true;
+    let wasParked = parked();
+    // Back from the stash the box is laid out again a moment later: measure it then, as no size event is taken while parked.
+    const measure = () => {
+      const el = box.current;
+      if (el?.clientWidth && !parked()) setMeasured({ width: el.clientWidth, height: el.clientHeight });
+    };
+    const apply = () => {
+      if (wasParked && !parked()) [0, 50, 150, 400].forEach((ms) => setTimeout(measure, ms));
+      wasParked = parked();
+      const wasVisible = it.visible;
+      it.visible = inView && !document.hidden && !parked();
       update();
+      if (it.visible && !wasVisible) it.settle?.();
+    };
+    const seen = new IntersectionObserver(([entry]) => {
+      inView = entry.isIntersecting;
+      apply();
     });
     seen.observe(box.current!);
-    const hidden = () => {
-      it.visible = !document.hidden;
-      update();
-    };
+    const stash = new MutationObserver(apply);
+    stash.observe(document.body, { attributes: true, attributeFilter: ["data-stashed"], subtree: true });
+    const hidden = apply;
     // Typing in the editor, a terminal or anywhere else outside this screen pauses the stream.
     // The shared typing signal decides when it starts and stops, see typing.ts.
     const typing = onTyping((on) => {
@@ -264,6 +333,7 @@ export function ChromeScreen(props: Props) {
     document.addEventListener("visibilitychange", hidden);
     return () => {
       seen.disconnect();
+      stash.disconnect();
       changed();
       typing();
       document.removeEventListener("visibilitychange", hidden);
@@ -397,7 +467,8 @@ export function ChromeScreen(props: Props) {
       <canvas
         ref={canvas}
         className={ready ? "ready" : ""}
-        style={{ cursor }}
+        // Filling the box, the canvas keeps the page's size, so a box that changes first never stretches the picture.
+        style={props.width || !width ? { cursor } : { cursor, width, height }}
         onMouseDown={down}
         // Opening Chrome's DevTools drops the theme: it is set again when the pointer returns.
         onMouseEnter={showTheme}
@@ -428,11 +499,6 @@ export function ChromeScreen(props: Props) {
       />
       {menu && <ContextMenu at={menu} onClose={() => setMenu(undefined)} />}
       {link && <div className="preview-link" title={link}>{link}</div>}
-      {software && (
-        <div className="preview-software" title="Chrome draws this preview without the GPU, so WebGL, canvas and animations can be slow. See Settings > Preview > Hardware acceleration.">
-          Software rendering
-        </div>
-      )}
       {list && (
         <div className="preview-list" role="listbox" style={{ left: list.left * scale, top: list.top * scale, minWidth: list.width * scale }}>
           {list.options.map((option, i) => (

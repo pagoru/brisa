@@ -1,6 +1,6 @@
 # Problems cache
 
-Part of [problems.md](problems.md). Saved problems let a project open with its counts, dots and Problems card at once.
+Part of [problems.md](problems.md). Saved problems let a project open with its counts, squiggles and Problems card at once.
 
 ## What is saved
 

@@ -1,6 +1,7 @@
 /** Which projects are running something in their terminals, shown or not. */
 import { useSyncExternalStore } from "react";
-import { ptyJobs } from "./backend";
+import { ptyJobs, ptyPorts } from "./backend";
+import { setPorts } from "./preview/servers";
 import { isTyping } from "./typing";
 
 /** Commands by project folder. A project with nothing running is left out. */
@@ -46,7 +47,13 @@ async function poll() {
     return;
   }
   asking = true;
-  last = await ptyJobs().catch(() => ({}));
+  const [running, ports] = await Promise.all([ptyJobs().catch(() => ({})), ptyPorts().catch((): Record<string, number[]> => ({}))]);
+  last = running;
+  // A terminal that listens on nothing is told so, to drop the ports it had.
+  for (const [key, id] of cards) {
+    const [root, card] = key.split("\n");
+    if (terminals.has(id)) setPorts(root, card, ports[id] ?? []);
+  }
   asking = false;
   publish();
   if (terminals.size) timer = setTimeout(poll, EVERY);
@@ -58,6 +65,7 @@ export function watchJobs(id: string, root: string, card: string) {
   cards.set(cardKey(root, card), id);
   if (!timer && !asking) timer = setTimeout(poll, EVERY);
   return () => {
+    setPorts(root, card, []);
     terminals.delete(id);
     if (cards.get(cardKey(root, card)) === id) cards.delete(cardKey(root, card));
     // Closing a terminal or a project clears its mark at once.
@@ -71,6 +79,10 @@ const subscribe = (listener: () => void) => {
 };
 
 export const useJobs = () => useSyncExternalStore(subscribe, () => jobs);
+
+/** Whether the terminal in a card is running something now. Read while rendering with `useJobs`. */
+export const cardRunning = (root: string, card: string | undefined) =>
+  !!card && !!last[cards.get(cardKey(root, card)) ?? ""];
 
 /** What the terminal in a card is running, if it is a terminal and busy. */
 export const useTerminalJob = (root: string, card: string) =>

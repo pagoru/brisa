@@ -1,6 +1,8 @@
 # Settings
 
-Preferences of the person using Brisa, for every project. Open the Settings card with Cmd+, or the title bar's settings button. Changes apply at once and each option can be reset.
+Preferences of the person using Brisa, for every project. Open Settings with Cmd+, or the gear permanently at the top right of the header. It is a dialog on top of the app, closed with Esc, a click outside or its × button. Changes apply at once and each option can be reset.
+
+The sidebar has two groups. **Brisa** (Appearance, Editor, Sync and the other app settings) is yours, for every project. **This project**, below a divider, is the [Project page](project-settings.md): the `brisa.json` of the open project. Search looks in both.
 
 ## The file
 
@@ -29,7 +31,7 @@ Later wins:
 
 ## Mistakes
 
-An unknown name or a wrong value is ignored and reported with its line, in the card, as marks in the editor and as a red dot on the settings button. While the file is not valid JSON, the last good settings stay in use and the card does not write.
+An unknown name or a wrong value is ignored and reported with its line, in the card, as marks in the editor and as a red dot on the gear. While the file is not valid JSON, the last good settings stay in use and the card does not write.
 
 ## Keys
 

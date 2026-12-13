@@ -21,7 +21,7 @@ import { ChangesCard, LogCard } from "./git/GitCard";
 import { HistoryCard } from "./git/HistoryCard";
 import { Glow, useProjectGlow } from "./glow";
 import { icons } from "./icons";
-import { applyMinimized, isMinimized, toggleMaximize, toggleMinimize } from "./minimize";
+import { applyMinimized, fitMinimized, isMinimized, toggleMaximize, toggleMinimize } from "./minimize";
 import { Rail } from "./Rail";
 import { PanelTab } from "./PanelTab";
 import { renamedLayout, type Renamed } from "./rename";
@@ -30,7 +30,7 @@ import { TerminalCard } from "./cards/TerminalCard";
 import { ProblemsCard } from "./problems/ProblemsCard";
 import { StatsCard } from "./stats/StatsCard";
 import { HttpCard } from "./http/HttpCard";
-import { SettingsCard } from "./settings/SettingsCard";
+import { SettingsModal } from "./settings/SettingsModal";
 import { setSettingsProject, useSettings } from "./settings/store";
 import { closeTabs, tabMenu } from "./tabs";
 import { isTemp, saveAsProject, type Flush } from "./temp";
@@ -38,9 +38,10 @@ import { TitleBar } from "./TitleBar";
 import { useToolchain } from "./toolchain";
 import type { ProjectViews } from "./views/store";
 import { ViewBar } from "./views/ViewBar";
-import { GAP, spaced, splitGit } from "./views/layout";
+import { GAP, spaced, splitGit, withoutSettings } from "./views/layout";
 import type { Recent } from "./recent";
-import { baseName, closeTaskTerminals, defaultLayout, IgnoredFiles, newTerminal, OpenFile, openEditor, ProjectContext, showFiles, showGit, showHttp, showPreview, showSettings, showTasks, type Project } from "./project";
+import { keepEditor, activeCard, leaveStash, stashed, loading, SETTINGS, baseName, hideStash, closeTaskTerminals, defaultLayout, IgnoredFiles, newTerminal, OpenFile, openEditor, ProjectContext, showFiles, showGit, showHttp, showPreview, showSettings, showTasks, type Project } from "./project";
+import { showLayersAtOnce } from "./showNow";
 
 const components = {
   files: FilesCard,
@@ -49,7 +50,6 @@ const components = {
   terminal: TerminalCard,
   changes: ChangesCard,
   log: LogCard,
-  settings: SettingsCard,
   preview: PreviewCard,
   devtools: DevtoolsCard,
   history: HistoryCard,
@@ -255,7 +255,7 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
       state.expanded.forEach((p: string) => expanded.current.add(p));
       latestShowIgnored.current = state.showIgnored;
       setShowIgnored(state.showIgnored);
-      event.api.fromJSON(spaced(splitGit(state.layout)) as never);
+      event.api.fromJSON(spaced(withoutSettings(splitGit(state.layout))) as never);
       latestViews.current = { own: state.views ?? [], current: state.view ?? "", states: state.viewStates ?? {} };
       setViews(latestViews.current);
       closeTaskTerminals(event.api);
@@ -266,18 +266,48 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
       if (temp) openEditor(event.api, `${root}/main.ts`);
     }
     api.current = event.api;
+    showLayersAtOnce(event.api);
     setDockApi(event.api);
     const isEditor = (panel?: IDockviewPanel) => panel?.view.contentComponent === "editor";
     const shown = () => {
-      const panels = [event.api.activePanel, ...event.api.groups.map((g) => g.activePanel)];
+      const panels = [activeCard(event.api), ...event.api.groups.filter((g) => g.activePanel && !stashed(g.activePanel)).map((g) => g.activePanel)];
       return panels.find(isEditor)?.id ?? "";
     };
     setFile(shown());
-    event.api.onDidLayoutFromJSON(() => applyMinimized(event.api));
-    event.api.onDidLayoutChange(project.persist);
+    hideStash(event.api);
+    event.api.onDidLayoutFromJSON(() => (applyMinimized(event.api), hideStash(event.api)));
+    event.api.onDidLayoutChange(() => {
+      if (loading.on) return;
+      fitMinimized(event.api);
+      hideStash(event.api);
+      project.persist();
+    });
     event.api.onDidActivePanelChange(({ panel }) => isEditor(panel) && setFile(panel!.id));
-    event.api.onDidRemovePanel((panel) => setFile((current) => (current === panel.id ? shown() : current)));
+    event.api.onDidRemovePanel((panel) => {
+      setFile((current) => (current === panel.id ? shown() : current));
+      if (loading.on) return;
+      // After dockview has finished removing the card, not in the middle of it: the empty editor takes
+      // the place of the last file, and the focus leaves the stash it can be left in.
+      setTimeout(() => {
+        if (loading.on) return;
+        if (["editor", "history"].includes(panel.view.contentComponent ?? "")) keepEditor(event.api);
+        leaveStash(event.api);
+      }, 0);
+    });
   }
+
+  // Once opened, Settings stays mounted (hidden) so its page, search and scroll are there when it opens again.
+  const [settingsAt, setSettingsAt] = useState<{ page?: string; asked: number }>();
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  useEffect(() => {
+    if (!isShown) return setSettingsOpen(false);
+    const open = (e: Event) => {
+      setSettingsAt((e as CustomEvent).detail);
+      setSettingsOpen(true);
+    };
+    window.addEventListener(SETTINGS, open);
+    return () => window.removeEventListener(SETTINGS, open);
+  }, [isShown]);
 
   const { values } = useSettings();
   useProjectGlow(isShown ? baseName(root) : "", values["appearance.glowColors"], values["appearance.glowSpread"]);
@@ -328,13 +358,13 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
       else if (mod && e.shiftKey && e.code === "KeyA") searchEverywhere("actions");
       else if (mod && e.shiftKey && e.code === "KeyM") toggleMinimize(panel?.group);
       else if (mod && e.code === "KeyW") {
-        if (panel) closeTabs(panel, e.altKey ? "others" : e.shiftKey ? "all" : "this");
+        if (panel) closeTabs(dock, panel, e.altKey ? "others" : e.shiftKey ? "all" : "this");
       }
       // By character, so other keyboard layouts work too.
       else if (mod && (e.key === "+" || e.key === "=")) zoomIn();
       else if (mod && e.key === "-") zoomOut();
       else if (mod && e.key === "0") resetZoom();
-      else if (mod && e.key === ",") showSettings(dock);
+      else if (mod && e.key === ",") showSettings();
       else if (mod && e.code === "Digit1") showFiles(dock);
       else if (mod && e.code === "Digit2") showTasks(dock);
       else if (mod && !e.shiftKey && e.code === "Digit9") showGit(dock, "changes");
@@ -415,6 +445,9 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
             </main>
             <Rail dock={dockApi} />
             </div>
+            {settingsAt && (
+              <SettingsModal page={settingsAt.page} asked={settingsAt.asked} open={settingsOpen} onClose={() => setSettingsOpen(false)} />
+            )}
             <FindInFiles root={root} asked={finding} onClose={() => setFinding(0)} onOpen={project.openFile} />
             {search && api.current && (
               <SearchEverywhere

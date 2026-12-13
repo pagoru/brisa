@@ -53,7 +53,12 @@ fn find() -> Option<PathBuf> {
     ];
     let folders = ["ProgramFiles", "ProgramFiles(x86)", "LOCALAPPDATA"].map(std::env::var_os);
     apps.iter()
-        .flat_map(|app| folders.iter().flatten().map(move |folder| Path::new(folder).join(app)))
+        .flat_map(|app| {
+            folders
+                .iter()
+                .flatten()
+                .map(move |folder| Path::new(folder).join(app))
+        })
         .find(|path| path.is_file())
 }
 
@@ -88,7 +93,11 @@ fn origins(port: u16) -> String {
 fn gpu_flags(acceleration: &str) -> Vec<&'static str> {
     match acceleration {
         "off" => vec!["--disable-gpu"],
-        "on" => vec!["--ignore-gpu-blocklist", "--enable-gpu-rasterization", "--enable-zero-copy"],
+        "on" => vec![
+            "--ignore-gpu-blocklist",
+            "--enable-gpu-rasterization",
+            "--enable-zero-copy",
+        ],
         _ => vec![],
     }
 }
@@ -103,10 +112,23 @@ fn scale_flag(screens: impl IntoIterator<Item = f64>) -> Option<String> {
 
 /// Starts it and waits for its socket. Nothing when it ends first, as it does when another one
 /// already holds the profile.
-fn launch(program: &Path, profile: &Path, acceleration: &str, scale: Option<&str>) -> Option<(Child, String)> {
-    let port = TcpListener::bind("127.0.0.1:0").ok()?.local_addr().ok()?.port();
+fn launch(
+    program: &Path,
+    profile: &Path,
+    acceleration: &str,
+    scale: Option<&str>,
+) -> Option<(Child, String)> {
+    let port = TcpListener::bind("127.0.0.1:0")
+        .ok()?
+        .local_addr()
+        .ok()?
+        .port();
     let mut child = spawn::command(program)
-        .args(["--headless=new", "--no-first-run", "--no-default-browser-check"])
+        .args([
+            "--headless=new",
+            "--no-first-run",
+            "--no-default-browser-check",
+        ])
         .args(gpu_flags(acceleration))
         .args(scale)
         .arg(format!("--remote-debugging-port={port}"))
@@ -138,7 +160,9 @@ fn launch(program: &Path, profile: &Path, acceleration: &str, scale: Option<&str
 }
 
 fn socket_in(line: &str) -> Option<String> {
-    line.trim().strip_prefix("DevTools listening on ").map(str::to_owned)
+    line.trim()
+        .strip_prefix("DevTools listening on ")
+        .map(str::to_owned)
 }
 
 /// Where a socket listens, as `host:port`.
@@ -152,7 +176,11 @@ fn listening(socket: &str) -> bool {
 
 /// The socket of the preview browser, started if it is not running. Nothing when none is installed.
 #[tauri::command(async)]
-pub fn chrome_start(app: tauri::AppHandle, chrome: State<Chrome>, acceleration: String) -> Result<Option<String>, String> {
+pub fn chrome_start(
+    app: tauri::AppHandle,
+    chrome: State<Chrome>,
+    acceleration: String,
+) -> Result<Option<String>, String> {
     // Asked before locking: the answer comes from the main thread, which locks this too as it quits.
     let screens = app.available_monitors().unwrap_or_default();
     let scale = scale_flag(screens.iter().map(|screen| screen.scale_factor()));
@@ -168,7 +196,9 @@ pub fn chrome_start(app: tauri::AppHandle, chrome: State<Chrome>, acceleration: 
             quit(&mut child, &gone.socket, &gone.cache);
         }
     }
-    let Some(program) = find() else { return Ok(None) };
+    let Some(program) = find() else {
+        return Ok(None);
+    };
     let cache = profile_root(&app)?;
     // One profile, so that cookies and storage are kept. Only one browser can hold it: a second
     // Brisa, or one started after a crash, uses the browser that already does.
@@ -188,8 +218,25 @@ pub fn chrome_start(app: tauri::AppHandle, chrome: State<Chrome>, acceleration: 
             (None, socket)
         }
     };
-    log(&cache, &format!("start: {} {}", program.display(), if child.is_some() { "launched" } else { "reusing a running browser" }));
-    *running = Some(Running { child, program, socket: socket.clone(), cache, acceleration });
+    log(
+        &cache,
+        &format!(
+            "start: {} {}",
+            program.display(),
+            if child.is_some() {
+                "launched"
+            } else {
+                "reusing a running browser"
+            }
+        ),
+    );
+    *running = Some(Running {
+        child,
+        program,
+        socket: socket.clone(),
+        cache,
+        acceleration,
+    });
     Ok(Some(socket))
 }
 
@@ -254,15 +301,24 @@ fn log(folder: &Path, line: &str) {
         let _ = std::fs::remove_file(&file);
     }
     let _ = std::fs::create_dir_all(folder);
-    let time = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
-    if let Ok(mut out) = std::fs::OpenOptions::new().create(true).append(true).open(file) {
+    let time = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs());
+    if let Ok(mut out) = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(file)
+    {
         let _ = writeln!(out, "{time} {line}");
     }
 }
 
 /// What Settings > Preview shows: where the profile and the copy are, whether Chrome runs, and the log.
 #[tauri::command(async)]
-pub fn preview_debug(app: tauri::AppHandle, chrome: State<Chrome>) -> Result<serde_json::Value, String> {
+pub fn preview_debug(
+    app: tauri::AppHandle,
+    chrome: State<Chrome>,
+) -> Result<serde_json::Value, String> {
     let data = profile_root(&app)?;
     let age = |file: &Path| {
         std::fs::metadata(file)
@@ -276,7 +332,10 @@ pub fn preview_debug(app: tauri::AppHandle, chrome: State<Chrome>) -> Result<ser
         .iter()
         .map(|(key, value)| {
             let count = serde_json::from_str::<serde_json::Value>(value)
-                .map(|v| v.as_object().map_or(v.as_array().map_or(0, Vec::len), serde_json::Map::len))
+                .map(|v| {
+                    v.as_object()
+                        .map_or(v.as_array().map_or(0, Vec::len), serde_json::Map::len)
+                })
                 .unwrap_or(0);
             serde_json::json!([key, count])
         })
@@ -305,7 +364,10 @@ fn store_file(app: &tauri::AppHandle) -> Result<PathBuf, String> {
 pub struct Store(Mutex<()>);
 
 fn read_store(file: &Path) -> BTreeMap<String, String> {
-    std::fs::read_to_string(file).ok().and_then(|text| serde_json::from_str(&text).ok()).unwrap_or_default()
+    std::fs::read_to_string(file)
+        .ok()
+        .and_then(|text| serde_json::from_str(&text).ok())
+        .unwrap_or_default()
 }
 
 fn write_store(file: &Path, map: &BTreeMap<String, String>) -> Result<(), String> {
@@ -314,19 +376,31 @@ fn write_store(file: &Path, map: &BTreeMap<String, String>) -> Result<(), String
     }
     // Write beside it and rename, so a kill never leaves a half written file.
     let temp = file.with_extension("tmp");
-    std::fs::write(&temp, serde_json::to_string(map).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
+    std::fs::write(
+        &temp,
+        serde_json::to_string(map).map_err(|e| e.to_string())?,
+    )
+    .map_err(|e| e.to_string())?;
     std::fs::rename(temp, file).map_err(|e| e.to_string())
 }
 
 #[tauri::command(async)]
-pub fn preview_store_get(app: tauri::AppHandle, store: State<Store>) -> Result<BTreeMap<String, String>, String> {
+pub fn preview_store_get(
+    app: tauri::AppHandle,
+    store: State<Store>,
+) -> Result<BTreeMap<String, String>, String> {
     let _lock = store.0.lock().map_err(|e| e.to_string())?;
     Ok(read_store(&store_file(&app)?))
 }
 
 /// Sets one entry, or removes it when `value` is nothing.
 #[tauri::command(async)]
-pub fn preview_store_set(app: tauri::AppHandle, store: State<Store>, key: String, value: Option<String>) -> Result<(), String> {
+pub fn preview_store_set(
+    app: tauri::AppHandle,
+    store: State<Store>,
+    key: String,
+    value: Option<String>,
+) -> Result<(), String> {
     let _lock = store.0.lock().map_err(|e| e.to_string())?;
     let file = store_file(&app)?;
     let mut map = read_store(&file);
@@ -343,7 +417,9 @@ pub fn chrome_devtools(chrome: State<Chrome>, page: String) -> Result<String, St
     let running = chrome.0.lock().map_err(|e| e.to_string())?;
     let it = running.as_ref().ok_or("Chrome is not running")?;
     let address = address_of(&it.socket).ok_or("Unknown socket")?;
-    Ok(format!("http://{address}/devtools/devtools_app.html?ws={address}/devtools/page/{page}"))
+    Ok(format!(
+        "http://{address}/devtools/devtools_app.html?ws={address}/devtools/page/{page}"
+    ))
 }
 
 /// Asks the browser to close over its DevTools socket (`Browser.close`), with a minimal WebSocket
@@ -351,9 +427,13 @@ pub fn chrome_devtools(chrome: State<Chrome>, page: String) -> Result<String, St
 /// write localStorage and cookies to the profile; a SIGTERM ends it without writing them.
 fn close_over_socket(socket: &str) -> bool {
     use std::io::{Read, Write};
-    let Some(address) = address_of(socket) else { return false };
+    let Some(address) = address_of(socket) else {
+        return false;
+    };
     let path = &socket["ws://".len() + address.len()..];
-    let Ok(mut stream) = TcpStream::connect(address) else { return false };
+    let Ok(mut stream) = TcpStream::connect(address) else {
+        return false;
+    };
     let _ = stream.set_read_timeout(Some(Duration::from_secs(5)));
     let request = format!(
         "GET {path} HTTP/1.1\r\nHost: {address}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: YnJpc2EtcHJldmlldy1jbG9zZQ==\r\nSec-WebSocket-Version: 13\r\n\r\n"
@@ -398,10 +478,15 @@ fn quit(child: &mut Child, socket: &str, folder: &Path) {
         log(folder, "quit: closed cleanly");
         return;
     }
-    log(folder, "quit: did not close in time, sending a signal (storage may be lost)");
+    log(
+        folder,
+        "quit: did not close in time, sending a signal (storage may be lost)",
+    );
     #[cfg(unix)]
     {
-        let _ = std::process::Command::new("kill").args(["-TERM", &child.id().to_string()]).status();
+        let _ = std::process::Command::new("kill")
+            .args(["-TERM", &child.id().to_string()])
+            .status();
         if wait_for(child, 30) {
             return;
         }
@@ -436,7 +521,10 @@ mod tests {
         let file = std::env::temp_dir().join(format!("brisa-store-{}.json", std::process::id()));
         assert!(read_store(&file).is_empty());
         let mut map = BTreeMap::new();
-        map.insert("http://localhost:3000".to_string(), r#"{"a":"1"}"#.to_string());
+        map.insert(
+            "http://localhost:3000".to_string(),
+            r#"{"a":"1"}"#.to_string(),
+        );
         write_store(&file, &map).unwrap();
         assert_eq!(read_store(&file), map);
         let _ = std::fs::remove_file(&file);
@@ -453,15 +541,27 @@ mod tests {
     fn forces_the_scale_of_the_sharpest_screen() {
         assert_eq!(scale_flag([]), None);
         assert_eq!(scale_flag([1.0]), None);
-        assert_eq!(scale_flag([1.0, 2.0]).as_deref(), Some("--force-device-scale-factor=2"));
-        assert_eq!(scale_flag([1.5]).as_deref(), Some("--force-device-scale-factor=1.5"));
+        assert_eq!(
+            scale_flag([1.0, 2.0]).as_deref(),
+            Some("--force-device-scale-factor=2")
+        );
+        assert_eq!(
+            scale_flag([1.5]).as_deref(),
+            Some("--force-device-scale-factor=1.5")
+        );
     }
 
     #[test]
     fn reads_the_socket_from_what_chrome_prints() {
         let line = "DevTools listening on ws://127.0.0.1:9222/devtools/browser/abc\r";
-        assert_eq!(socket_in(line).as_deref(), Some("ws://127.0.0.1:9222/devtools/browser/abc"));
+        assert_eq!(
+            socket_in(line).as_deref(),
+            Some("ws://127.0.0.1:9222/devtools/browser/abc")
+        );
         assert_eq!(socket_in("[1:2:ERROR] something else"), None);
-        assert_eq!(address_of("ws://127.0.0.1:9222/devtools/browser/abc"), Some("127.0.0.1:9222"));
+        assert_eq!(
+            address_of("ws://127.0.0.1:9222/devtools/browser/abc"),
+            Some("127.0.0.1:9222")
+        );
     }
 }

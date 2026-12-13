@@ -44,9 +44,12 @@ pub async fn git_runs(root: String, limit: u32) -> Vec<Run> {
     let limit = limit.clamp(1, 300).to_string();
     blocking(move || {
         let fields = "headSha,workflowName,status,conclusion,url,createdAt";
-        Ok(gh_in(Some(root.as_str()), &["run", "list", "--limit", &limit, "--json", fields])
-            .map(|text| parse(&text))
-            .unwrap_or_default())
+        Ok(gh_in(
+            Some(root.as_str()),
+            &["run", "list", "--limit", &limit, "--json", fields],
+        )
+        .map(|text| parse(&text))
+        .unwrap_or_default())
     })
     .await
     .unwrap_or_default()

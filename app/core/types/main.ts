@@ -14,12 +14,16 @@ import { diagnose, type Problem } from "./problems.ts";
 import { AMBIENT, AMBIENT_NAME, assetAt, assetFile, hasViteTypes } from "./assets.ts";
 import { isDeclaration, renamePlan, usages } from "./usages.ts";
 import { RequestQueue } from "./queue.ts";
+import { Classes } from "./classes.ts";
+import { UsageCache } from "./usageCache.ts";
 
 const root = Deno.args[0];
 const overlays = new Map<string, { text: string; version: number }>();
 const remote = new Remote(join(root, ".brisa/types"));
+const classes = new Classes(root, (file) => overlays.get(file)?.text);
 const registry = ts.createDocumentRegistry();
-const services = new Map<string, { service: ts.LanguageService; open: Set<string> }>();
+const usageCache = new UsageCache();
+const services = new Map<string, { service: ts.LanguageService; open: Set<string>; latest: { file: string } }>();
 let denoTypes: string | undefined;
 let project = scan();
 let current = signature();
@@ -157,18 +161,58 @@ function resolveImport(spec: string, from: string, options: ts.CompilerOptions):
   }
 }
 
+/** Names the nearest package.json above the file lists. */
+function declaredBy(file: string): Set<string> {
+  const names = new Set<string>();
+  for (let dir = dirname(file); dir.length >= root.length; dir = dirname(dir)) {
+    const text = ts.sys.readFile(join(dir, "package.json"));
+    if (text !== undefined) {
+      try {
+        const pkg = JSON.parse(text);
+        for (const key of ["dependencies", "devDependencies", "peerDependencies", "optionalDependencies"]) {
+          for (const name of Object.keys(pkg[key] ?? {})) names.add(name);
+        }
+      } catch { /* A broken package.json lists nothing. */ }
+      break;
+    }
+    if (dir === root) break;
+  }
+  return names;
+}
+
+/** The entry files of the libraries a file can import, so their exports can be offered as imports. */
+const libraryRoots = new Map<string, string[]>();
+function libraries(scope: Scope | undefined, options: ts.CompilerOptions, file: string): string[] {
+  const dir = dirname(file);
+  const key = `${scope?.dir}|${dir}|${current}`;
+  let found = libraryRoots.get(key);
+  if (!found) {
+    const names = new Set<string>([...(scope?.packageDeps ?? []), ...declaredBy(file)]);
+    for (const spec of Object.keys(scope?.imports ?? {})) if (!spec.endsWith("/")) names.add(spec);
+    found = [...new Set([...names].flatMap((name) => {
+      if (name.startsWith("@types/") || name.startsWith("node:")) return [];
+      const entry = resolveImport(name, join(dir, "_.ts"), options)?.resolvedFileName;
+      return entry && /\.(d\.)?[mc]?[tj]sx?$/.test(entry) ? [entry] : [];
+    }))];
+    libraryRoots.set(key, found);
+  }
+  return found;
+}
+
 /** `wide` services hold every file of their kind, to find who uses a symbol; the others only what is open. */
-function serviceFor(file: string, wide = false) {
+function serviceFor(file: string, wide = false, libs = false) {
   const env = project.envOf(file);
   const scope = project.scopeOf(file);
-  const key = `${wide ? "wide:" : ""}${env}:${scope?.dir ?? ""}`;
+  const key = `${wide ? "wide:" : libs ? "libs:" : ""}${env}:${scope?.dir ?? ""}`;
   let entry = services.get(key);
   if (!entry) {
     const { options, roots, ambient = [] } = configFor(env, scope);
     const open = new Set<string>();
+    // The file asking, which decides what libraries it can import.
+    const latest = { file };
     const host: ts.LanguageServiceHost = {
       getCompilationSettings: () => options,
-      getScriptFileNames: () => [...roots, ...ambient, ...open],
+      getScriptFileNames: () => [...roots, ...ambient, ...(libs ? libraries(scope, options, latest.file) : []), ...open],
       getScriptVersion: (f) => {
         if (ambient.includes(f)) return "1";
         const overlay = overlays.get(f);
@@ -194,10 +238,11 @@ function serviceFor(file: string, wide = false) {
       resolveModuleNameLiterals: (literals, from) =>
         literals.map((literal) => ({ resolvedModule: resolveImport(literal.text, from, options) })),
     };
-    entry = { service: ts.createLanguageService(host, registry), open };
+    entry = { service: ts.createLanguageService(host, registry), open, latest };
     services.set(key, entry);
   }
   entry.open.add(file);
+  entry.latest.file = file;
   return entry.service;
 }
 
@@ -206,6 +251,12 @@ function everyService() {
   // Filled again each time, so deleted and moved files drop out.
   for (const [key, { open }] of services) if (key.startsWith("wide:")) open.clear();
   return [...new Set(project.sources.map((file) => serviceFor(file, true)))];
+}
+
+/** Drops remembered usages that changed files can alter; run before every answer from the cache. */
+function syncUsages() {
+  const stamps = new Map(project.sources.filter(inProject).map((f) => [f, overlays.has(f) ? `o${overlays.get(f)!.version}` : stamp(f)]));
+  usageCache.update(stamps, (f) => overlays.get(f)?.text ?? ts.sys.readFile(f));
 }
 
 const inProject = (file: string) => file.startsWith(`${root}/`) && !/\/(node_modules|\.brisa)\//.test(file);
@@ -274,6 +325,38 @@ function hover(service: ts.LanguageService, path: string, offset: number) {
   };
 }
 
+const IMPORTS: ts.UserPreferences = {
+  includeCompletionsForModuleExports: true,
+  includeCompletionsWithInsertText: true,
+  quotePreference: "auto",
+  importModuleSpecifierPreference: "non-relative",
+};
+
+function importDetails(path: string, offset: number, name: string, source: string) {
+  const service = serviceFor(path, false, true);
+  const entry = service.getCompletionsAtPosition(path, offset, IMPORTS)?.entries
+    .find((e) => e.name === name && e.source === source);
+  return service.getCompletionEntryDetails(path, offset, name, {}, source, IMPORTS, entry?.data);
+}
+
+/**
+ * The text changes that import `name` from `source`. A name from a module the file already imports joins
+ * that import. A new import goes on a line of its own after the last one, in the file's own quote style.
+ */
+function importEdit(path: string, offset: number, name: string, source = "") {
+  const action = importDetails(path, offset, name, source)?.codeActions?.[0];
+  const text = overlays.get(path)?.text ?? "";
+  const found = action?.changes.find((c) => c.fileName === path)?.textChanges;
+  if (!found) return null;
+  const file = ts.createSourceFile(path, text, ts.ScriptTarget.ESNext);
+  const last = file.statements.filter(ts.isImportDeclaration).at(-1);
+  return found.map(({ span, newText }) => {
+    const fresh = span.length === 0 && /^\s*import\b/.test(newText);
+    if (!fresh || !last) return { from: span.start, to: span.start + span.length, insert: newText };
+    return { from: last.end, to: last.end, insert: `\n${newText.trim()}` };
+  });
+}
+
 /** The parameter names and the type of a completion, short enough for its row. */
 function summary(service: ts.LanguageService, path: string, offset: number, name: string) {
   const details = service.getCompletionEntryDetails(path, offset, name, {}, undefined, {}, undefined);
@@ -303,6 +386,12 @@ type Request = {
   content?: string;
   offset?: number;
   name?: string;
+  /** Stylesheet to read a class's rules from, and the class list the editor already holds. */
+  sheet?: string;
+  known?: string;
+  /** The module an auto-import completion takes its name from, and whether to offer such names at all. */
+  source?: string;
+  imports?: boolean;
   /** Text of every open editor, so unsaved changes count. */
   buffers?: Record<string, string>;
 };
@@ -312,13 +401,15 @@ function overlay(path: string, content: string) {
   if (old?.text !== content) overlays.set(path, { text: content, version: (old?.version ?? 0) + 1 });
 }
 
-function handle({ method, path, content, offset = 0, name = "", buffers = {} }: Request): unknown {
+function handle({ method, path, content, offset = 0, name = "", sheet, known, buffers = {}, source, imports }: Request): unknown | Promise<unknown> {
   if (method === "refresh") {
     project = scan();
+    classes.refresh();
     optionsCache.clear();
+    libraryRoots.clear();
     // Language services follow file changes themselves; rebuild them only when the setup changed.
     const next = signature();
-    if (next !== current) services.clear();
+    if (next !== current) (services.clear(), usageCache.clear());
     current = next;
     return null;
   }
@@ -330,6 +421,8 @@ function handle({ method, path, content, offset = 0, name = "", buffers = {} }: 
     return null;
   }
 
+  if (method === "classes") return classes.list(path, known);
+  if (method === "classCss") return classes.css(path, name, sheet);
   if (method === "sources") return project.sources.filter(inProject);
   if (method === "stamps") {
     return { fingerprint: fingerprint(), files: Object.fromEntries(project.sources.filter(inProject).map((f) => [f, stamp(f)])) };
@@ -361,8 +454,14 @@ function handle({ method, path, content, offset = 0, name = "", buffers = {} }: 
   if (method === "deprecated") return deprecated(service, path);
   if (method === "hover") return hover(service, path, offset);
   if (method === "complete") {
-    const list = service.getCompletionsAtPosition(path, offset, {});
     const typed = /[\w$]*$/.exec((overlays.get(path)?.text ?? "").slice(0, offset))![0].toLowerCase();
+    // Names no file imports yet come from the libraries, only when asked for and once a letter is typed.
+    const offered = imports && typed !== "";
+    const list = (offered ? serviceFor(path, false, true) : service).getCompletionsAtPosition(
+      path,
+      offset,
+      offered ? IMPORTS : {},
+    );
     // The first letter, then the others in order, so `gEBI` finds getElementById.
     const matches = (word: string) => {
       if (typed && word[0] !== typed[0]) return false;
@@ -377,11 +476,15 @@ function handle({ method, path, content, offset = 0, name = "", buffers = {} }: 
       .map((e, i) => ({
         label: e.name,
         kind: e.kind,
-        ...(i < DETAILED && e.kind !== "keyword" ? summary(service, path, offset, e.name) : {}),
+        ...(e.source ? { source: e.source } : {}),
+        ...(i < DETAILED && e.kind !== "keyword" && !e.source ? summary(service, path, offset, e.name) : {}),
       }));
   }
+  if (method === "importEdit") return importEdit(path, offset, name, source);
   if (method === "completionDetails") {
-    const details = service.getCompletionEntryDetails(path, offset, name, {}, undefined, {}, undefined);
+    const details = source
+      ? importDetails(path, offset, name, source)
+      : service.getCompletionEntryDetails(path, offset, name, {}, undefined, {}, undefined);
     if (!details) return null;
     const code = ts.displayPartsToString(details.displayParts);
     return {
@@ -393,7 +496,16 @@ function handle({ method, path, content, offset = 0, name = "", buffers = {} }: 
       tags: details.tags?.map((tag) => ({ name: tag.name, text: ts.displayPartsToString(tag.text) })),
     };
   }
-  if (method === "usages") return usages(service, everyService(), path, offset, inProject);
+  if (method === "index") {
+    // In the background: build every program and its checker, so the first search has nothing to load.
+    syncUsages();
+    for (const wide of everyService()) wide.getProgram()?.getTypeChecker();
+    return null;
+  }
+  if (method === "usages") {
+    syncUsages();
+    return usages(service, everyService(), path, offset, inProject, usageCache);
+  }
   if (method === "rename") return renamePlan(service, everyService(), path, offset, inProject);
   if (method === "definition") {
     // A style or an asset stands for its own file: open it.
@@ -436,7 +548,7 @@ async function drain() {
         continue;
       }
       try {
-        reply({ id: next.id, result: handle(next) ?? null });
+        reply({ id: next.id, result: (await handle(next)) ?? null });
       } catch (error) {
         reply({ id: next.id, error: String(error) });
       }

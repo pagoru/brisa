@@ -173,7 +173,6 @@ export function App({ folder }: { folder: string | null }) {
         ))}
       {dialog}
       {restarting}
-      <BackgroundTasks />
     </div>
   );
 }

@@ -8,9 +8,64 @@ type Branch = { type: "branch"; size?: number; data: Node[] };
 type Node = Leaf | Branch;
 export type Grid = { root: Node; width: number; height: number; orientation: string };
 export type Panel = { id: string; contentComponent?: string; title?: string; params?: Record<string, unknown> };
-export type Layout = { grid: Grid; panels: Record<string, Panel>; activeGroup?: string };
+/** A group floating over the cards; the stash is the one that holds the other views' cards. */
+export type Float = { data: Leaf["data"]; position: Record<string, number> };
+/** What dockview saves for a floating group: a lone group, or a grid when the group was split. */
+type SavedFloat = Float | { grid: Grid; position: Record<string, number>; data?: undefined };
+export type Layout = { grid: Grid; panels: Record<string, Panel>; activeGroup?: string; floatingGroups?: Float[] };
+/** A layout as dockview saves it. */
+export type Saved = Omit<Layout, "floatingGroups"> & { floatingGroups?: SavedFloat[] };
 
-const TITLES: Record<string, string> = { files: "Project", tasks: "Tasks", changes: "Changes", log: "Log", settings: "Settings", preview: "Preview", stats: "Statistics" };
+/** The floating groups that keep the cards of the other views mounted, out of sight: one for each card. */
+export const STASH = "stash";
+/** The height of a group's tab bar. */
+const BAR = 34;
+
+/**
+ * Cards that belong to the view that opened them: terminals keep running there, so does a preview, and
+ * a file keeps its text, undo history and scroll. They wait in the stash while another view is shown.
+ */
+const LOCAL = new Set(["terminal", "preview", "devtools", "editor", "history"]);
+const isLocal = (panel?: Panel) => !!panel && LOCAL.has(panel.contentComponent ?? "");
+
+/** Cards a view that has no place for them still keeps open, in the stash, so they return as they were. */
+const KEPT = new Set(["files", "tasks", "changes", "log", "stats", "problems", "http"]);
+const isKept = (panel?: Panel) => !!panel && KEPT.has(panel.contentComponent ?? "");
+
+/**
+ * The floating groups as one lone group each. A floating group that was split is saved as a grid with
+ * no `data`, and an empty one has nothing to keep, so neither can be read as a stash group as it is.
+ */
+export function floats(layout: Saved): Float[] {
+  return (layout.floatingGroups ?? []).flatMap((float) => {
+    const groups = float.data ? [float.data] : float.grid ? leaves(float.grid.root).map((leaf) => leaf.data) : [];
+    return groups
+      .filter((data) => data?.views?.length)
+      .map((data) => ({ data: { ...data, id: data.id?.startsWith(STASH) ? data.id : `${STASH}:${data.views[0]}` }, position: float.position }));
+  });
+}
+
+const ids = (grid: Grid) => leaves(grid.root).flatMap((leaf) => leaf.data.views);
+
+/** What a view shows: its grid, with none of the stash. */
+export function visible(layout: Layout): Layout {
+  const shown = new Set(ids(layout.grid));
+  const { floatingGroups: _, ...rest } = layout;
+  return { ...rest, panels: Object.fromEntries(Object.entries(layout.panels).filter(([id]) => shown.has(id))) };
+}
+
+/** The layout without the cards `drop` names. */
+function without(layout: Layout, drop: Set<string>): Layout {
+  const panels = Object.fromEntries(Object.entries(layout.panels).filter(([id]) => !drop.has(id)));
+  const root = map(layout.grid.root, (leaf) => {
+    const views = leaf.data.views.filter((id) => !drop.has(id));
+    const active = leaf.data.activeView;
+    return { ...leaf, data: { ...leaf.data, views, activeView: active && views.includes(active) ? active : views[0] } };
+  });
+  return { ...layout, grid: tidy({ ...layout.grid, root }), panels };
+}
+
+const TITLES: Record<string, string> = { files: "Project", tasks: "Tasks", changes: "Changes", log: "Log", preview: "Preview", stats: "Statistics" };
 
 // A file's history is opened and closed like a file, so a view treats it as one.
 const kindOf = (panel: Panel) =>
@@ -84,6 +139,19 @@ export function splitGit(layout: Layout): Layout {
   return { ...layout, grid: { ...layout.grid, root }, panels };
 }
 
+/** Settings was a card once; it is a dialog now, so a saved layout loses it. */
+export function withoutSettings(layout: Layout): Layout {
+  const gone = new Set(Object.values(layout.panels).filter((p) => p.contentComponent === "settings").map((p) => p.id));
+  if (gone.size === 0) return layout;
+  const panels = Object.fromEntries(Object.entries(layout.panels).filter(([id]) => !gone.has(id)));
+  const root = map(layout.grid.root, (leaf) => {
+    const views = leaf.data.views.filter((id) => !gone.has(id));
+    const active = leaf.data.activeView;
+    return { ...leaf, data: { ...leaf.data, views, activeView: active && views.includes(active) ? active : views[0] } };
+  });
+  return { ...layout, grid: tidy({ ...layout.grid, root }), panels };
+}
+
 /** The current layout as a view: every group lists kinds of cards. */
 export function toGrid({ grid, panels }: Layout): Grid {
   const root = map(grid.root, (leaf) => {
@@ -139,9 +207,10 @@ export function applyGrid(saved: Grid, current: Layout, newTerminal: () => Panel
     ids.forEach((id) => add(home, current.panels[id]));
   };
 
+  // These cards are open once: a view that lists one in several groups gets it in the first.
   for (const leaf of slots) {
     for (const kind of leaf.data.views) {
-      if (kind in TITLES) add(leaf, current.panels[kind] ?? { id: kind, contentComponent: kind, title: TITLES[kind] });
+      if (kind in TITLES && !panels[kind]) add(leaf, current.panels[kind] ?? { id: kind, contentComponent: kind, title: TITLES[kind] });
     }
   }
   spread("editor", emptyEditor);
@@ -179,19 +248,26 @@ function keepPreview(result: Layout, current: Layout): Layout {
  * nothing of it is left.
  */
 export function restore(saved: Layout, current: Layout): Layout | null {
+  // Terminals are shared by all views, so closed ones are dropped. Files opened meanwhile join the view, so
+  // none is unmounted and loaded again from scratch; files left in the view open again.
+  const shared = (panel?: Panel) => ["terminal", "editor", "history"].includes(panel?.contentComponent ?? "");
   const isTerminal = (panel?: Panel) => panel?.contentComponent === "terminal";
-  const live = Object.values(current.panels).filter(isTerminal);
+  const live = Object.values(current.panels).filter(shared);
   const known = new Set(leaves(saved.grid.root).flatMap((leaf) => leaf.data.views));
   const added = live.filter((panel) => !known.has(panel.id));
-  const home = leaves(saved.grid.root).find((leaf) => leaf.data.views.some((id) => isTerminal(saved.panels[id])))
-    ?? leaves(saved.grid.root).find((leaf) => !leaf.data.views.some((id) => id === "files" || id === "tasks"))
-    ?? leaves(saved.grid.root)[0];
+  const holds = (test: (panel?: Panel) => boolean) => (leaf: Leaf) => leaf.data.views.some((id) => test(saved.panels[id]));
+  const notSide = (leaf: Leaf) => !leaf.data.views.some((id) => id === "files" || id === "tasks");
+  const homes = (test: (panel?: Panel) => boolean) =>
+    leaves(saved.grid.root).find(holds(test)) ?? leaves(saved.grid.root).find(notSide) ?? leaves(saved.grid.root)[0];
+  const home = homes(isTerminal);
+  const editors = homes((panel) => !!panel && shared(panel) && !isTerminal(panel));
   const panels: Record<string, Panel> = {};
 
   const keep = (node: Node): Node => {
     if (node.type === "branch") return { ...node, data: node.data.map(keep) };
     const kept = node.data.views.filter((id) => !isTerminal(saved.panels[id]) || live.some((p) => p.id === id));
-    const views = node === home ? [...kept, ...added.map((p) => p.id)] : kept;
+    const mine = added.filter((p) => (isTerminal(p) ? node === home : node === editors));
+    const views = [...kept, ...mine.map((p) => p.id)];
     for (const id of views) panels[id] = saved.panels[id] ?? current.panels[id];
     const front = node.data.activeView;
     return { ...node, data: { ...node.data, views, activeView: front && views.includes(front) ? front : views[0] } };
@@ -206,14 +282,55 @@ export function restore(saved: Layout, current: Layout): Layout | null {
 /**
  * What showing a view puts on screen. It comes back as it was left (`left`), unless it is pinned:
  * then it always has its saved arrangement, holding the files that were open in it.
+ *
+ * Terminals and previews live in the view that opened them. The Project, Tasks, Changes, Log, Statistics, Problems and HTTP cards are kept too, when a view has no place for them (`others` are the other views as they
+ * were left). Theirs are not shown here but not closed either: they wait in the stash, mounted.
  */
 export function arrange(
   view: { grid: Grid; pinned?: boolean },
   left: Layout | undefined,
-  current: Layout,
+  live: Saved,
   newTerminal: () => Panel,
+  others: Layout[] = [],
+  /** How big each open card is, so a parked one keeps its size and its page does not reflow. */
+  sizes: Record<string, { width: number; height: number }> = {},
 ): Layout {
-  const back = left && restore(left, current);
-  if (back && !view.pinned) return back;
-  return applyGrid(view.grid, back || current, newTerminal);
+  const theirs = new Set(others.flatMap((layout) => ids(layout.grid)));
+  const parked = floats(live).filter((float) => float.data.id.startsWith(STASH)).flatMap((float) => float.data.views);
+  const foreign = new Set(
+    Object.values(live.panels).filter((panel) => isLocal(panel) && theirs.has(panel.id)).map((panel) => panel.id),
+  );
+  // What was parked and is not another view's comes back to the group that has the code.
+  const back = parked.filter((id) => !foreign.has(id) && live.panels[id]);
+  const { floatingGroups: _, ...rest } = live;
+  let current: Layout = without(rest, foreign);
+  if (back.length) {
+    const home = leaves(current.grid.root)[0];
+    if (home) {
+      const root = map(current.grid.root, (leaf) =>
+        leaf === home ? { ...leaf, data: { ...leaf.data, views: [...leaf.data.views, ...back] } } : leaf);
+      current = { ...current, grid: { ...current.grid, root } };
+    }
+  }
+  const saved = left && restore(left, current);
+  const result = saved && !view.pinned ? saved : applyGrid(view.grid, saved || current, newTerminal);
+  // Whatever the result does not show stays open, in the stash.
+  const shown = new Set(ids(result.grid));
+  const hidden = [
+    ...foreign,
+    ...Object.keys(live.panels).filter((id) => (isLocal(live.panels[id]) || isKept(live.panels[id])) && !shown.has(id) && !foreign.has(id)),
+  ];
+  const keep = [...new Set(hidden)].filter((id) => !shown.has(id));
+  if (!keep.length) return result;
+  return {
+    ...result,
+    panels: { ...result.panels, ...Object.fromEntries(keep.map((id) => [id, live.panels[id]])) },
+    floatingGroups: keep.map((id) => {
+      const size = sizes[id] ?? { width: 480, height: 320 };
+      return {
+        data: { id: `${STASH}:${id}`, views: [id], activeView: id },
+        position: { left: 0, top: 0, width: size.width, height: size.height + BAR },
+      };
+    }),
+  };
 }

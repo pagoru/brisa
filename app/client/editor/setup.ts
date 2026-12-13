@@ -4,8 +4,11 @@ import { EditorView, keymap, lineNumbers, tooltips } from "@codemirror/view";
 import { historyField, indentWithTab } from "@codemirror/commands";
 import { MergeView } from "@codemirror/merge";
 import { basicSetup } from "codemirror";
+import { pairQuotes } from "./pairQuotes";
 import { backticks } from "./backticks";
+import { isJsonFile, jsonKeys } from "./jsonKeys";
 import { blockComments } from "./blockComments";
+import { changeMarkers } from "./changes";
 import { colorHighlight } from "./colors";
 import { findInFile } from "./find";
 import { envValues, isEnvFile } from "./envValues";
@@ -21,9 +24,13 @@ import { commentKeymap } from "./comments";
 import { localLinks } from "./links";
 import { deprecatedStrike, isTypeScript, typeScript, type Location, type SymbolPopup } from "./typescript";
 import { darcula } from "./theme";
+import { problemMarks } from "./problemMarks";
 import { yamlColors } from "./yamlColors";
 import { zoomGestures } from "./zoom";
-import { settingsLint } from "../settings/lint";
+import { guardHovers } from "./hoverGuard";
+import { stuckMouse } from "./stuckMouse";
+import { isSettingsFile, settingsLint } from "../settings/lint";
+import { isJson, jsonLint } from "./jsonProblems";
 import { onSettings, setting } from "../settings/store";
 
 /**
@@ -92,14 +99,19 @@ export function createEditor(parent: HTMLElement, options: Options) {
   const preferredQuotes = () => (isTypeScript(options.path) && setting("editor.autoBackticks") ? backticks : []);
 
   const merging = options.original !== undefined;
+  const changes = changeMarkers();
   const selection = { anchor: Math.min(options.cursor ?? 0, options.content.replace(/\r\n/g, "\n").length) };
   const config = {
       extensions: [
         keymap.of([{ key: "Mod-s", run: () => (options.onSave(), true) }, { key: "Mod-Alt-l", run: () => (options.onFormat(), true), preventDefault: true }, { key: "Ctrl-Alt-l", run: () => (options.onFormat(), true), preventDefault: true }, ...webstormKeymap, ...commentKeymap, indentWithTab]),
         // Before basicSetup, so it sees `{` ahead of the bracket closer.
         quotes.of(preferredQuotes()),
+        isJsonFile(options.path) ? jsonKeys : [],
         blockComments(options.path),
+        pairQuotes,
         basicSetup,
+        // After the line numbers, next to the text. A side by side diff already shows the changes.
+        merging ? [] : changes.extension,
         findInFile,
         reindentPaste(() => setting("editor.reindentPaste")),
         darcula(options.path),
@@ -107,10 +119,15 @@ export function createEditor(parent: HTMLElement, options: Options) {
         /\.ya?ml$/i.test(options.path) ? yamlColors : [],
         isEnvFile(options.path) ? envValues : [],
         zoomGestures,
+        stuckMouse,
+        // The position badge sits over the bottom right corner: keep the caret clear of it.
+        EditorView.scrollMargins.of(() => ({ right: 110, bottom: 36 })),
         localLinks(options.onLink),
         followLinks(options),
         tooltips({ parent: popups }),
-        isTypeScript(options.path) ? typeScript(options) : [],
+        isTypeScript(options.path) ? [typeScript(options), problemMarks] : [],
+        // Settings files have their own linter.
+        isJson(options.path) && !isSettingsFile(options.path) ? [jsonLint(options.root, options.path), problemMarks] : [],
         language.of([]),
         isHttpFile(options.path) ? httpEditor(options.requests) : [],
         preferences.of(preferred()),
@@ -166,7 +183,26 @@ export function createEditor(parent: HTMLElement, options: Options) {
     })
     : undefined;
   const view = merge ? merge.b : new EditorView({ parent, state });
+  const unguard = guardHovers(view);
   view.dispatch({ effects: EditorView.scrollIntoView(view.state.selection.main.head, { y: "center" }) });
+  // A hidden card (display: none) loses its scroll offset, and the scroll event that reports the reset must not
+  // overwrite the offset kept here. So nothing is recorded from the moment the card is seen at zero size until
+  // it has been put back.
+  let scrolled = { top: 0, left: 0 };
+  let hidden = false;
+  const restoreScroll = () => {
+    const el = view.scrollDOM;
+    if (el.clientHeight === 0) return;
+    hidden = false;
+    if (el.scrollTop !== scrolled.top) el.scrollTop = scrolled.top;
+    if (el.scrollLeft !== scrolled.left) el.scrollLeft = scrolled.left;
+  };
+  const remember = () => {
+    if (!hidden && view.scrollDOM.clientHeight > 0) scrolled = { top: view.scrollDOM.scrollTop, left: view.scrollDOM.scrollLeft };
+  };
+  view.scrollDOM.addEventListener("scroll", remember, { passive: true });
+  const resized = new ResizeObserver(() => (view.scrollDOM.clientHeight === 0 ? (hidden = true) : hidden && restoreScroll()));
+  resized.observe(view.scrollDOM);
   const unfollow = onSettings(() => {
     view.dispatch({ effects: [preferences.reconfigure(preferred()), quotes.reconfigure(preferredQuotes())] });
     merge?.a.dispatch({ effects: side.reconfigure(sideSettings()) });
@@ -181,7 +217,11 @@ export function createEditor(parent: HTMLElement, options: Options) {
 
   return {
     text: () => view.state.sliceDoc(),
+    /** The file as git HEAD has it (null: unknown), for the change markers. */
+    setBase: (text: string | null) => changes.setBase(view, text),
     focus: () => view.focus(),
+    /** Put the scroll position back after the card was hidden and shown again. */
+    restoreScroll,
     /** Move the caret to a 1-based line and 0-based column, selecting `length` characters from there. */
     goTo: (line: number, column: number, length = 0) => {
       const at = view.state.doc.line(Math.max(1, Math.min(line, view.state.doc.lines)));
@@ -200,6 +240,8 @@ export function createEditor(parent: HTMLElement, options: Options) {
       view.dispatch({ changes: difference(view, content), annotations: [Transaction.remote.of(true), Transaction.addToHistory.of(false)] });
     },
     destroy: () => {
+      view.scrollDOM.removeEventListener("scroll", remember);
+      resized.disconnect();
       unfollow();
       // Closing must never throw: an error here unmounts the whole UI (black screen).
       // A diff leaves no history: the file's own card owns it.
@@ -212,6 +254,7 @@ export function createEditor(parent: HTMLElement, options: Options) {
           histories.delete(options.path);
         }
       }
+      unguard();
       try {
         if (merge) merge.destroy();
         else view.destroy();

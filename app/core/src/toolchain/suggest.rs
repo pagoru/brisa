@@ -27,7 +27,9 @@ pub fn base_version(text: &str) -> Option<String> {
 /// The first exact version in the output of `--version`: `deno 2.9.6 (...)`, `v22.11.0`, `Version 5.9.3`.
 fn in_output(text: &str) -> Option<String> {
     text.split(|c: char| c.is_whitespace() || c == '(')
-        .find_map(|word| base_version(word).filter(|_| !word.starts_with(['^', '~', '>', '<', '='])))
+        .find_map(|word| {
+            base_version(word).filter(|_| !word.starts_with(['^', '~', '>', '<', '=']))
+        })
 }
 
 fn global(tool: Tool) -> Option<String> {
@@ -51,7 +53,11 @@ fn global(tool: Tool) -> Option<String> {
     }
     let path: OsString = std::env::join_paths(dirs).ok()?;
     command.env("PATH", path);
-    let out = command.arg("--version").stdin(std::process::Stdio::null()).output().ok()?;
+    let out = command
+        .arg("--version")
+        .stdin(std::process::Stdio::null())
+        .output()
+        .ok()?;
     out.status.success().then_some(())?;
     in_output(&String::from_utf8_lossy(&out.stdout))
 }
@@ -73,7 +79,8 @@ fn downloaded(tool: Tool) -> Vec<String> {
 /// The version of a package installed in the closest `node_modules` at or above `dir`.
 fn installed(dir: &Path, package: &str) -> Option<String> {
     dir.ancestors().find_map(|d| {
-        let text = fs::read_to_string(d.join("node_modules").join(package).join("package.json")).ok()?;
+        let text =
+            fs::read_to_string(d.join("node_modules").join(package).join("package.json")).ok()?;
         let json: Value = serde_json::from_str(&text).ok()?;
         base_version(json["version"].as_str()?)
     })
@@ -106,7 +113,10 @@ fn from_package(cwd: &Path, tool: Tool) -> Option<(String, &'static str)> {
         }
         if tool == Tool::Node {
             for file in [".nvmrc", ".node-version"] {
-                if let Some(v) = fs::read_to_string(dir.join(file)).ok().and_then(|t| base_version(&t)) {
+                if let Some(v) = fs::read_to_string(dir.join(file))
+                    .ok()
+                    .and_then(|t| base_version(&t))
+                {
                     return Some((v, ".nvmrc"));
                 }
             }
@@ -122,8 +132,15 @@ pub fn suggestions(cwd: &Path) -> Vec<Suggestion> {
     let mut all = Vec::new();
     for tool in Tool::ALL {
         let mut add = |version: String, source| {
-            if !all.iter().any(|s: &Suggestion| s.tool == tool.key() && s.version == version) {
-                all.push(Suggestion { tool: tool.key(), version, source });
+            if !all
+                .iter()
+                .any(|s: &Suggestion| s.tool == tool.key() && s.version == version)
+            {
+                all.push(Suggestion {
+                    tool: tool.key(),
+                    version,
+                    source,
+                });
             }
         };
         if let Some((version, source)) = from_package(cwd, tool) {
@@ -157,7 +174,10 @@ mod tests {
         assert_eq!(base_version(">=18.0.0 <21").as_deref(), Some("18.0.0"));
         assert_eq!(base_version("^5"), None);
         assert_eq!(base_version("lts/*"), None);
-        assert_eq!(in_output("deno 2.9.6 (stable, release, x86_64)\nv8 13.0\n").as_deref(), Some("2.9.6"));
+        assert_eq!(
+            in_output("deno 2.9.6 (stable, release, x86_64)\nv8 13.0\n").as_deref(),
+            Some("2.9.6")
+        );
         assert_eq!(in_output("Version 5.9.3").as_deref(), Some("5.9.3"));
     }
 
@@ -168,12 +188,29 @@ mod tests {
         let sub = root.join("web");
         fs::create_dir_all(root.join(".git")).unwrap();
         fs::create_dir_all(&sub).unwrap();
-        fs::write(root.join("package.json"), r#"{"devDependencies":{"prettier":"^3.0.0","typescript":"~5.4.0"}}"#).unwrap();
-        fs::write(sub.join("package.json"), r#"{"devDependencies":{"typescript":"^5.9.3"},"engines":{"node":">=20.1.0"}}"#).unwrap();
+        fs::write(
+            root.join("package.json"),
+            r#"{"devDependencies":{"prettier":"^3.0.0","typescript":"~5.4.0"}}"#,
+        )
+        .unwrap();
+        fs::write(
+            sub.join("package.json"),
+            r#"{"devDependencies":{"typescript":"^5.9.3"},"engines":{"node":">=20.1.0"}}"#,
+        )
+        .unwrap();
         fs::write(sub.join(".nvmrc"), "v22.0.0").unwrap();
-        assert_eq!(from_package(&sub, Tool::Typescript), Some(("5.9.3".into(), "package.json")));
-        assert_eq!(from_package(&sub, Tool::Prettier), Some(("3.0.0".into(), "package.json")));
-        assert_eq!(from_package(&sub, Tool::Node), Some(("20.1.0".into(), "package.json")));
+        assert_eq!(
+            from_package(&sub, Tool::Typescript),
+            Some(("5.9.3".into(), "package.json"))
+        );
+        assert_eq!(
+            from_package(&sub, Tool::Prettier),
+            Some(("3.0.0".into(), "package.json"))
+        );
+        assert_eq!(
+            from_package(&sub, Tool::Node),
+            Some(("20.1.0".into(), "package.json"))
+        );
         fs::remove_dir_all(&root).unwrap();
     }
 }

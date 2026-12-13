@@ -1,4 +1,4 @@
-import { DELAY_MS, LINGER_MS, nextChange, type Task, visible } from "./background.ts";
+import { DELAY_MS, LINGER_MS, nextChange, railState, type Task, visible } from "./background.ts";
 
 const equal = (actual: unknown, expected: unknown) => {
   if (JSON.stringify(actual) !== JSON.stringify(expected)) {
@@ -33,4 +33,16 @@ Deno.test("the next redraw is when something changes", () => {
   equal(nextChange([task({})], 1100), 300);
   equal(nextChange([task({ status: "done", started: 0, ended: 3000 })], 3500), LINGER_MS - 500);
   equal(nextChange([task({ status: "failed", ended: 1100 })], 5000), Infinity);
+});
+
+Deno.test("the rail button sweeps only once a running task would show", () => {
+  equal(railState([task({})], new Set(), 1000 + DELAY_MS - 1), { running: false, failed: false });
+  equal(railState([task({})], new Set(), 1000 + DELAY_MS), { running: true, failed: false });
+});
+
+Deno.test("the rail button stays red until the failure is seen or dismissed", () => {
+  const failed = task({ status: "failed", ended: 2000 });
+  equal(railState([failed], new Set(), 5000).failed, true);
+  equal(railState([failed], new Set([1]), 5000).failed, false);
+  equal(railState([{ ...failed, dismissed: true }], new Set(), 5000).failed, false);
 });

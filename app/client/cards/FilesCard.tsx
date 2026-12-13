@@ -248,7 +248,7 @@ export function FilesCard({ api, containerApi }: IDockviewPanelProps) {
         onRename={rename}
         creating={creating}
         onCreate={create}
-        onSettings={() => showSettings(containerApi, "project")}
+        onSettings={() => showSettings("project")}
         flagged={flagged}
       />}
       {menu && <ContextMenu at={menu} onClose={() => setMenu(undefined)} />}
@@ -366,8 +366,7 @@ function Node({ entry, ...props }: Props & { entry: Entry }) {
         {entry.dir ? folderIcon(excluded) : workflow !== undefined ? <WorkflowMark run={workflow} /> : fileIcon(entry.name)}
         {props.renaming === entry.path
           ? <NameInput entry={entry} onDone={(name, refocus) => props.onRename(entry.path, name, refocus)} />
-          : <span className="name">{entry.name}</span>}
-        {flag !== undefined && <span className="problem-dot" data-warning={flag ? undefined : ""} title={flag ? "Has errors" : "Has warnings"} />}
+          : <span className="name" data-problem={flag === undefined ? undefined : flag ? "error" : "warning"}>{entry.name}</span>}
       </div>
       {entry.dir && open && <Folder {...props} ignored={ignored} excluded={excluded} path={entry.path} depth={props.depth + 1} />}
     </>

@@ -1,14 +1,43 @@
 /** The completion popup, after WebStorm: kind icon, name, parameters, type, and docs beside it. */
-import { acceptCompletion, autocompletion, type Completion, type CompletionSource } from "@codemirror/autocomplete";
+import { acceptCompletion, autocompletion, startCompletion, type Completion, type CompletionSource } from "@codemirror/autocomplete";
 import { Prec } from "@codemirror/state";
-import { keymap } from "@codemirror/view";
+import { type EditorView, keymap, ViewPlugin } from "@codemirror/view";
 
 export type Option = Completion & {
   /** The kind TypeScript names, such as `method` or `const`. */
   kind?: string;
   /** Shown at the right edge of the row. */
   returns?: string;
+  /** The library a name comes from when it is not imported yet; accepting it adds the import. */
+  module?: string;
 };
+
+/** Every editor with the completion popup, to find the one a request came from. */
+const editors = new Set<EditorView>();
+const track = ViewPlugin.define((view) => {
+  editors.add(view);
+  return { destroy: () => editors.delete(view) };
+});
+
+/** A name that only one library exports needs no choosing: it is taken at once. */
+function wrap(source: CompletionSource): CompletionSource {
+  return async (context) => {
+    const result = await source(context);
+    if (!result || context.aborted || !context.explicit) return result;
+    // Only Ctrl+Space and Cmd+Space ask explicitly.
+    const same = [...editors].filter((v) => v.state.doc === context.state.doc);
+    const view = same.find((v) => v.hasFocus) ?? same[0];
+    if (!view) return result;
+    const word = context.state.sliceDoc(result.from, context.pos);
+    const exact = result.options.filter((o) => o.label === word) as Option[];
+    const [only] = exact;
+    if (exact.length !== 1 || !only.module || view.state.doc !== context.state.doc || typeof only.apply !== "function") {
+      return result;
+    }
+    setTimeout(() => (only.apply as Function)(view, only, result.from, context.pos));
+    return null;
+  };
+}
 
 /** A letter and a color per kind, as in WebStorm's round icons. */
 const KINDS: Record<string, [string, string]> = {
@@ -29,6 +58,9 @@ const KINDS: Record<string, [string, string]> = {
   "type parameter": ["T", "green"],
   enum: ["E", "yellow"],
   "enum member": ["e", "yellow"],
+  utility: ["u", "blue"],
+  selector: [".", "purple"],
+  variant: ["v", "yellow"],
   module: ["M", "gray"],
   alias: ["a", "gray"],
 };
@@ -49,8 +81,9 @@ function icon(completion: Completion) {
 }
 
 export const completion = (source: CompletionSource) => [
+  track,
   autocompletion({
-    override: [source],
+    override: [wrap(source)],
     icons: false,
     maxRenderedOptions: 100,
     tooltipClass: () => "cm-webstorm",
@@ -61,5 +94,10 @@ export const completion = (source: CompletionSource) => [
     ],
   }),
   // Tab takes the suggestion, as in WebStorm; without a popup it still indents.
-  Prec.highest(keymap.of([{ key: "Tab", run: acceptCompletion }])),
+  Prec.highest(keymap.of([
+    { key: "Tab", run: acceptCompletion },
+    // Ctrl+Space asks for suggestions at an unfinished name, bound by the popup itself. Cmd+Space too, where the
+    // system leaves it free (macOS gives it to Spotlight unless that is turned off).
+    { key: "Mod-Space", run: startCompletion, preventDefault: true },
+  ])),
 ];

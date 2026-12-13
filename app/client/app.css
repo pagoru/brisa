@@ -266,6 +266,10 @@ button.primary {
   opacity: 0.4;
 }
 
+.titlebar .settings-button {
+  position: relative;
+}
+
 .titlebar button.open {
   background: var(--hover);
 }
@@ -333,6 +337,17 @@ button.primary {
 
 .titlebar .run .icon {
   color: var(--icon-green);
+}
+
+.titlebar .stop .icon {
+  color: var(--icon-red);
+}
+
+.stop-slot {
+  display: flex;
+  flex: none;
+  align-items: center;
+  width: 12px;
 }
 
 .dropdown {
@@ -825,6 +840,18 @@ button.primary {
   border-radius: 0 0 var(--radius) var(--radius);
 }
 
+/* The layer of a parked (stashed) card: dockview shows it and gives it a high z-index, so it
+   would catch every click over its box. It never takes the pointer or shows. */
+.dockview-theme-islands .dv-render-overlay:has(> [data-stashed]) {
+  pointer-events: none !important;
+  visibility: hidden !important;
+}
+
+/* The box of a parked card: dockview forces the active tab's close button visible, so hide every part. */
+.dockview-theme-islands .dv-resize-container[data-stash] * {
+  visibility: hidden !important;
+}
+
 /* Tab menu: above the cards' content, which dockview renders in its own layers. */
 .dockview-theme-islands .dv-popover-anchor {
   z-index: 1000;
@@ -869,7 +896,12 @@ button.primary {
   flex: 1;
   min-height: 0;
   overflow: auto;
-  padding: 4px;
+  padding: 4px 0;
+  /* One column as wide as the widest row, so every row (and its selected or
+     hover background) reaches the full width when the tree scrolls sideways. */
+  display: grid;
+  grid-template-columns: minmax(max-content, 1fr);
+  align-content: start;
 }
 
 .row {
@@ -877,7 +909,6 @@ button.primary {
   align-items: center;
   gap: 4px;
   height: 22px;
-  border-radius: var(--radius);
   white-space: nowrap;
   min-width: max-content;
   padding-right: 8px;
@@ -907,11 +938,6 @@ button.primary {
 
 .row.selected {
   background: var(--selection);
-}
-
-/* The file of the editor in front: a bar, so it shows apart from the selection, hover and git colors. */
-.row.opened {
-  box-shadow: inset 2px 0 0 var(--accent);
 }
 
 .tree .row.opened:not(.selected) {
@@ -1133,6 +1159,18 @@ button.primary {
 
 .editor-wrap {
   position: relative;
+  min-width: 0;
+  overflow: clip;
+}
+
+/* Only the editor's own scroller scrolls: never the card around it. */
+.editor-wrap > .fill {
+  min-width: 0;
+  overflow: clip;
+}
+
+.editor-wrap .cm-editor {
+  max-width: 100%;
 }
 
 /* Shared style for small floating badges. Fixed dark pill with near-white
@@ -1253,18 +1291,18 @@ button.primary {
   background: currentColor;
 }
 
-/* Files with problems, in the Project card: a dot at the right, as for an unsaved file. */
-.row .problem-dot {
-  flex: none;
-  width: 5px;
-  height: 5px;
-  margin: 0 8px 0 auto;
-  border-radius: 50%;
-  background: var(--error);
+/* Files and folders with problems: the name gets a wavy underline, red for errors, yellow for warnings. */
+.row .name[data-problem],
+.dv-default-tab[data-problem] .dv-default-tab-content {
+  text-decoration: underline wavy var(--error);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  text-decoration-skip-ink: none;
 }
 
-.row .problem-dot[data-warning] {
-  background: var(--warning, #e5b94a);
+.row .name[data-problem="warning"],
+.dv-default-tab[data-problem="warning"] .dv-default-tab-content {
+  text-decoration-color: var(--warning, #e5b94a);
 }
 
 /* The bottom of the Project card: how the workflows went. */
@@ -1435,6 +1473,10 @@ button.status-item:hover {
   max-height: 50vh;
   overflow: auto;
   padding: 4px 0;
+  /* One column as wide as the longest row, and at least the tree: every row spans it, so none stops short when the tree scrolls sideways. */
+  display: grid;
+  grid-template-columns: minmax(100%, max-content);
+  align-content: start;
 }
 
 .tasks-head {
@@ -1534,6 +1576,159 @@ button.status-item:hover {
 .task .status-act svg {
   width: 12px;
   height: 12px;
+}
+
+/* Background Tasks: the last rail button, kept at the bottom. Its list opens to the left of it. */
+.rail-tasks {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  margin-top: auto;
+}
+
+.rail-ring {
+  position: absolute;
+  inset: 0;
+  width: 28px;
+  height: 28px;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.rail-ring rect {
+  fill: none;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+
+.rail-ring .track {
+  stroke: var(--hover);
+}
+
+.rail-ring[data-failed] .track {
+  stroke: color-mix(in srgb, var(--error) 35%, transparent);
+}
+
+.rail-ring .arc {
+  stroke: var(--accent);
+  stroke-dasharray: 22 78;
+}
+
+.rail-ring[data-ring="running"] .arc {
+  animation: rail-ring-sweep 1.2s linear infinite;
+}
+
+.rail-ring[data-ring="done"] {
+  animation: rail-ring-fade 1.2s ease-out forwards;
+}
+
+.rail-ring[data-ring="done"] .arc,
+.rail-ring[data-ring="failed"] .arc {
+  animation: rail-ring-close 0.45s cubic-bezier(0.33, 1, 0.68, 1) forwards;
+}
+
+.rail-ring[data-ring="failed"] .arc {
+  stroke: var(--error);
+}
+
+@keyframes rail-ring-sweep {
+  to {
+    stroke-dashoffset: -100;
+  }
+}
+
+@keyframes rail-ring-close {
+  to {
+    stroke-dasharray: 100 0;
+  }
+}
+
+/* DONE_MS in RailTasks.tsx: the closed ring holds, then fades to idle. */
+@keyframes rail-ring-fade {
+  0%, 45% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rail-ring[data-ring="running"] .arc {
+    animation-duration: 3s;
+  }
+}
+
+.rail-tasks-list {
+  position: absolute;
+  right: calc(100% + 10px);
+  bottom: 0;
+  z-index: 900;
+  width: 340px;
+  max-height: 60vh;
+  overflow: auto;
+  padding: 4px;
+  border-radius: var(--radius);
+  background: var(--raised);
+  color: var(--text);
+  font-size: 12px;
+  box-shadow: 0 10px 32px rgb(0 0 0 / 45%);
+}
+
+.rail-tasks-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  font-weight: 600;
+}
+
+.rail-tasks-head .fill {
+  flex: 1;
+}
+
+.rail-tasks-count,
+.rail-tasks-section,
+.rail-tasks-head .tasks-link {
+  color: var(--text-dim);
+  font-weight: 400;
+}
+
+.rail-tasks-head .tasks-link {
+  width: auto;
+  height: auto;
+  text-decoration: none;
+}
+
+.rail-tasks-head .tasks-link:hover {
+  color: var(--text);
+}
+
+.rail-tasks-section {
+  padding: 6px 8px 2px;
+  font-size: 11px;
+}
+
+.rail-tasks-sep {
+  height: 1px;
+  margin: 4px 6px;
+  background: var(--border);
+}
+
+.rail-tasks-list .task {
+  padding: 6px 8px;
+  border-radius: calc(var(--radius) - 2px);
+}
+
+.rail-tasks-list .task:hover {
+  background: var(--hover);
+}
+
+.rail-tasks-list .task-detail,
+.rail-tasks-list .task-count {
+  color: var(--text-dim);
 }
 
 /* A workflow file: the editor, and the history of its runs at the right. */

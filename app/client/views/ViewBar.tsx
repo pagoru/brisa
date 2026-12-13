@@ -4,8 +4,11 @@ import type { DockviewApi } from "dockview-react";
 import { useState, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { ContextMenu, type MenuAt } from "../git/popups";
-import { pinIcon, viewIcons } from "../icons";
-import { arrange, spaced, toGrid, type Layout } from "./layout";
+import { resetLayout } from "../find/actions";
+import { fitMinimized } from "../minimize";
+import { hideStash, loading } from "../project";
+import { icons, pinIcon, viewIcons } from "../icons";
+import { arrange, floats, type Saved, spaced, toGrid, visible, type Layout } from "./layout";
 import { changeGlobal, useGlobalViews, type ProjectViews, type View } from "./store";
 import "./views.css";
 
@@ -26,16 +29,20 @@ export function ViewBar({ dock, value, onChange, onError }: Props) {
   const fail = (e: unknown) => message(String(e), { title: "Views", kind: "error" });
 
   /** The layout as it is, without a maximized card hiding the others. */
-  const snapshot = () => {
+  const live = () => {
     const api = dock.current!;
     if (api.hasMaximizedGroup()) api.exitMaximizedGroup();
-    return api.toJSON() as unknown as Layout;
+    const layout = api.toJSON() as unknown as Saved;
+    const { floatingGroups: _, ...rest } = layout;
+    return layout.floatingGroups ? { ...rest, floatingGroups: floats(layout) } : rest;
   };
+  /** What the shown view has on screen: the cards of the other views are in the stash. */
+  const snapshot = () => visible(live());
 
   /** How each view was left, once the live layout becomes the one of `id`. */
-  const leaving = (id: string) => {
+  const leaving = (id: string, shown = snapshot()) => {
     const next = { ...states };
-    if (current && current !== id) next[current] = snapshot();
+    if (current && current !== id) next[current] = shown;
     delete next[id];
     return next;
   };
@@ -44,14 +51,25 @@ export function ViewBar({ dock, value, onChange, onError }: Props) {
   const show = (view: View) => {
     const api = dock.current;
     if (!api) return;
-    const before = snapshot();
+    const before = live();
+    const sizes = Object.fromEntries(api.panels.map((p) => [p.id, { width: p.api.width, height: p.api.height }]));
     const terminal = () => ({ id: `terminal-${crypto.randomUUID()}`, contentComponent: "terminal", title: "Terminal", params: {} });
     // `reuseExistingPanels` moves open cards instead of starting them again.
-    const load = (layout: Layout) => api.fromJSON(spaced(layout) as never, { reuseExistingPanels: true });
+    const load = (layout: Layout) => {
+      // One pass after loading, not one per layout event.
+      loading.on = true;
+      try {
+        api.fromJSON(spaced(layout) as never, { reuseExistingPanels: true });
+      } finally {
+        loading.on = false;
+      }
+      fitMinimized(api);
+      hideStash(api);
+    };
     const left = view.id === current ? undefined : states[view.id];
-    const next = leaving(view.id);
+    const next = leaving(view.id, visible(before));
     try {
-      load(arrange(view, left, before, terminal));
+      load(arrange(view, left, before, terminal, Object.values(next), sizes));
       onChange({ own, current: view.id, states: next });
     } catch (e) {
       load(before);
@@ -140,6 +158,14 @@ export function ViewBar({ dock, value, onChange, onError }: Props) {
           <button className="add" title={`Reset ${shown.name} to its saved layout`} onClick={() => show(shown)}>↺</button>
         </>
       )}
+      <button
+        className="add"
+        title="Reset the card layout…"
+        aria-label="Reset the card layout"
+        onClick={() => dock.current && void resetLayout(dock.current)}
+      >
+        {icons.resetLayout}
+      </button>
       <button
         className="add"
         title="Save the current layout as a view"

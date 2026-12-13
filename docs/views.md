@@ -6,6 +6,7 @@ A view is a saved arrangement of cards. Views sit in the [title bar](window.md).
 | --- | --- |
 | Save the current layout | The button at the end of the views. Give a name, an icon and a scope |
 | Show a view | Click it |
+| Reset all cards to the default layout | The layout-grid button beside the save button. It asks first: open files close and running terminals stop |
 | Reset the shown view to its saved layout | The ↺ button, or right-click it |
 | Always show a view the same way | The pin button, or right-click it: **Pin Layout** |
 | Change it | Right-click: **Update to Current Layout**, **Edit…** or **Delete…** |
@@ -30,10 +31,12 @@ Each project also remembers how you left every view: its cards, open files, tabs
 Shown for the first time in a project, reset, or pinned, a view:
 
 - Moves open editors and terminals into place.
-- Opens or closes the Project, Tasks, Changes, Log and Settings cards to match.
+- Opens or closes the Project, Tasks, Changes and Log cards to match.
 - Adds an empty editor or a new terminal where the view has one and none is open.
 
 Terminals and an open [Web Preview](preview.md) are never closed by switching: they keep running, as tabs behind the main content where a view has no place for them.
+
+The Project, Tasks, Changes, Log, Statistics, Problems and HTTP cards are kept too. A view with no place for one parks it, mounted and hidden, so coming back shows it at once with its data, scroll and open items, with no reload or empty state. Closing a card still closes it.
 
 On a narrow window only the view in front shows its name.
 

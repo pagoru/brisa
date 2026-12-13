@@ -7,6 +7,7 @@
     "dev": "vite --config app/client/vite.config.ts",
     "build": "tsc && vite build --config app/client/vite.config.ts",
     "test": "deno test --sloppy-imports --allow-env --allow-read app/client",
+    "build:fast": "vite build --config app/client/vite.config.ts",
     "tauri": "tauri",
     "install-app": "sh app/install-mac.sh"
   },
@@ -14,6 +15,7 @@
     "@codemirror/autocomplete": "^6",
     "@codemirror/commands": "^6",
     "@codemirror/lang-javascript": "^6",
+    "@codemirror/lang-json": "^6.0.2",
     "@codemirror/lang-markdown": "^6",
     "@codemirror/language": "^6",
     "@codemirror/language-data": "^6.5",
@@ -22,6 +24,7 @@
     "@codemirror/search": "^6",
     "@codemirror/state": "^6",
     "@codemirror/view": "^6",
+    "@lezer/common": "^1",
     "@lezer/highlight": "^1",
     "@lezer/yaml": "^1",
     "@tauri-apps/api": "~2.12",

@@ -12,11 +12,12 @@ mkdir -p "$state" "$(dirname "$app")" "$HOME/.local/bin"
 export CARGO_TARGET_DIR="$state/target"
 
 deno install
-deno task tauri build --bundles app
+# The "local" profile skips LTO and builds in parallel, and the type check runs in CI, not here.
+deno task tauri build --bundles app --config '{"build":{"beforeBuildCommand":"deno task build:fast"}}' -- --profile local
 
 # Copy first, then swap, so the app is only missing for an instant.
 rm -rf "$app.new"
-cp -R "$CARGO_TARGET_DIR/release/bundle/macos/Brisa.app" "$app.new"
+cp -R "$CARGO_TARGET_DIR/local/bundle/macos/Brisa.app" "$app.new"
 rm -rf "$app"
 mv "$app.new" "$app"
 

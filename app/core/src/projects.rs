@@ -55,7 +55,11 @@ pub async fn github_repos() -> Result<Vec<Repo>> {
 /// `owner/name` becomes a GitHub address; anything else must be a valid HTTPS or SSH address.
 pub fn address_of(input: &str) -> Result<String> {
     let input = input.trim();
-    let word = |s: &str| !s.is_empty() && s.chars().all(|c| c.is_ascii_alphanumeric() || "._-".contains(c));
+    let word = |s: &str| {
+        !s.is_empty()
+            && s.chars()
+                .all(|c| c.is_ascii_alphanumeric() || "._-".contains(c))
+    };
     if let Some((owner, name)) = input.split_once('/')
         && word(owner)
         && word(name)
@@ -81,7 +85,10 @@ pub async fn project_clone(address: String, parent: String, name: String) -> Res
     blocking(move || {
         let target = Path::new(&parent).join(&name);
         if target.is_file() || fs::read_dir(&target).is_ok_and(|mut d| d.next().is_some()) {
-            return Err(format!("{} already exists and is not empty", target.display()));
+            return Err(format!(
+                "{} already exists and is not empty",
+                target.display()
+            ));
         }
         let output = crate::spawn::command("git")
             .args(["clone", "--quiet", "--", &address])
@@ -136,7 +143,9 @@ pub async fn project_origins(paths: Vec<String>) -> Vec<Option<String>> {
             })
             .collect()
     };
-    tauri::async_runtime::spawn_blocking(work).await.unwrap_or_default()
+    tauri::async_runtime::spawn_blocking(work)
+        .await
+        .unwrap_or_default()
 }
 
 #[cfg(test)]
@@ -145,8 +154,14 @@ mod tests {
 
     #[test]
     fn short_names_become_github_addresses() {
-        assert_eq!(address_of("pagoru/brisa").unwrap(), "https://github.com/pagoru/brisa.git");
-        assert_eq!(address_of("https://github.com/a/b").unwrap(), "https://github.com/a/b");
+        assert_eq!(
+            address_of("pagoru/brisa").unwrap(),
+            "https://github.com/pagoru/brisa.git"
+        );
+        assert_eq!(
+            address_of("https://github.com/a/b").unwrap(),
+            "https://github.com/a/b"
+        );
         assert!(address_of("--upload-pack=x").is_err());
         assert!(address_of("a/b c").is_err());
     }

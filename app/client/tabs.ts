@@ -1,6 +1,6 @@
 /** The tab menu: a file's history, running a workflow, and closing several tabs at once. */
-import type { GetTabContextMenuItemsParams, IDockviewPanel } from "dockview-react";
-import { baseName, showHistory } from "./project";
+import type { DockviewApi, GetTabContextMenuItemsParams, IDockviewPanel } from "dockview-react";
+import { baseName, closeCards, showHistory } from "./project";
 import { canRerun, canStop, isWorkflow, latestRun, projectRuns, rerunWorkflow, runWorkflow, stopWorkflow } from "./workflows";
 import { K } from "./keys";
 
@@ -15,10 +15,10 @@ function pick(panel: IDockviewPanel, which: Which) {
   return which === "all" ? all : all.filter((p) => p !== panel);
 }
 
-export function closeTabs(panel: IDockviewPanel, which: Which) {
+export function closeTabs(api: DockviewApi, panel: IDockviewPanel, which: Which) {
   // The tab that stays comes to the front first.
   if (which !== "all" && which !== "this") panel.api.setActive();
-  for (const p of pick(panel, which)) p.api.close();
+  closeCards(api, pick(panel, which));
 }
 
 function workflowItems(api: GetTabContextMenuItemsParams["api"], root: string, file: string) {
@@ -38,17 +38,19 @@ export const tabMenu = (root: string) => ({ panel, api }: GetTabContextMenuItems
   const item = (label: string, which: Which) => ({
     label,
     disabled: pick(panel, which).length === 0,
-    action: () => closeTabs(panel, which),
+    action: () => closeTabs(api, panel, which),
   });
   const file: string | undefined = panel.view.contentComponent === "editor" ? panel.params?.path : undefined;
+  const history = file ? [{ label: "Show History", action: () => showHistory(api, file) }] : [];
+  const workflow = file && isWorkflow(root, file) ? workflowItems(api, root, file) : [];
+  const extra = [...workflow, ...history];
   return [
-    ...(file && isWorkflow(root, file) ? workflowItems(api, root, file) : []),
-    ...(file ? [{ label: "Show History", action: () => showHistory(api, file) }, "separator" as const] : []),
     item(K("Close  ⌘W"), "this"),
-    item(K("Close Others  ⌥⌘W"), "others"),
-    item(K("Close All  ⇧⌘W"), "all"),
+    item(K("Close Other Tabs  ⌥⌘W"), "others"),
+    item(K("Close All Tabs  ⇧⌘W"), "all"),
     "separator" as const,
     item("Close Tabs to the Left", "left"),
     item("Close Tabs to the Right", "right"),
+    ...(extra.length ? ["separator" as const, ...extra] : []),
   ];
 };

@@ -143,7 +143,10 @@ fn shares_the_project_list_beside_settings() {
     let world = World::new("projects");
     let one = world.computer("one", Some("{\"a\": 1}"));
     let found = one.fetch(&world.address).unwrap();
-    assert!(one.apply(Some("{\"a\": 1}"), "{\"a\": 1}", found.head.as_deref()).unwrap());
+    assert!(
+        one.apply(Some("{\"a\": 1}"), "{\"a\": 1}", found.head.as_deref())
+            .unwrap()
+    );
 
     // The same computer, now for the project list.
     let list = Repo::with_file(one.config.clone(), PROJECTS);

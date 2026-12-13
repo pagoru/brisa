@@ -1,7 +1,8 @@
 /** The open project, shared with every card, plus the card placement rules. */
 import { createContext, useContext } from "react";
-import type { DockviewApi, IDockviewPanel } from "dockview-react";
+import type { DockviewApi, DockviewGroupPanel, IDockviewPanel } from "dockview-react";
 import type { Task } from "./tasks";
+import { STASH } from "./views/layout";
 
 /** Line from 1, column from 0. `length` selects that many characters. */
 export type Position = { line: number; column: number; length?: number };
@@ -31,12 +32,70 @@ export const baseName = (path: string) => path.split("/").filter(Boolean).pop() 
 /** `/Users/me/code` as `~/code`. */
 export const shortPath = (path: string) => path.replace(/^\/(Users|home)\/[^/]+/, "~");
 
-export const byComponent = (api: DockviewApi, name: string) => api.panels.filter((p) => p.view.contentComponent === name);
+/** The cards of the other views wait in this floating group, mounted and out of sight. */
+const inStash = (g: DockviewGroupPanel) => g.id.startsWith(STASH) || g.api.location.type === "floating";
+export const stashed = (p: IDockviewPanel) => inStash(p.group);
+
+/** The card in front, never one that waits in the stash: it is out of sight and out of reach. */
+export const activeCard = (api: DockviewApi) => (api.activePanel && !stashed(api.activePanel) ? api.activePanel : undefined);
+
+/** Gives the focus back to a card in sight when the stash has it, as after the last tab of a group closes. */
+export function leaveStash(api: DockviewApi) {
+  if (!api.activePanel || !stashed(api.activePanel)) return;
+  const next = api.groups.find((g) => !inStash(g) && g.activePanel)?.activePanel;
+  next?.api.setActive();
+}
+
+/** A card that waits in the stash comes to the shown view: there is one Preview, and the last to ask has it. */
+export function bring(api: DockviewApi, panel: IDockviewPanel) {
+  if (!stashed(panel)) return;
+  const home = api.activeGroup && !inStash(api.activeGroup) ? api.activeGroup : api.groups.find((g) => !inStash(g));
+  if (home) panel.api.moveTo({ group: home });
+}
+
+/** The open cards of a kind in the shown view. */
+export const byComponent = (api: DockviewApi, name: string) => api.panels.filter((p) => p.view.contentComponent === name && !stashed(p));
+
+/** True while a whole layout is loaded: its many layout events are skipped, and handled once after. */
+export const loading = { on: false };
+
+/** Hides the stash group. Its cards stay laid out, so terminals keep their size and previews their page. */
+export function hideStash(api: DockviewApi) {
+  // Cards that left the stash show again.
+  api.panels.filter((p) => !stashed(p) && p.view.content.element.dataset.stashed).forEach((p) => {
+    const content = p.view.content.element;
+    delete content.dataset.stashed;
+    content.style.visibility = "";
+    content.style.pointerEvents = "";
+    content.inert = false;
+  });
+  for (const group of api.groups.filter(inStash)) hideGroup(group);
+}
+
+function hideGroup(group: DockviewGroupPanel) {
+  const box = group.element.closest<HTMLElement>(".dv-resize-container");
+  if (box) {
+    // Only written when different: every write is a DOM mutation, and layout events call this again.
+    if (box.style.visibility !== "hidden") box.style.visibility = "hidden";
+    if (box.style.pointerEvents !== "none") box.style.pointerEvents = "none";
+    if (!box.inert) box.inert = true;
+    // Dockview shows an active tab's close button with its own "visibility: visible", which beats the box's hidden.
+    if (box.dataset.stash !== "1") box.dataset.stash = "1";
+  }
+  // Card content is drawn in a layer outside the group, so it is hidden itself (as minimize does).
+  group.panels.forEach((p) => {
+    const content = p.view.content.element;
+    if (content.dataset.stashed !== "1") content.dataset.stashed = "1";
+    if (content.style.visibility !== "hidden") content.style.visibility = "hidden";
+    if (content.style.pointerEvents !== "none") content.style.pointerEvents = "none";
+    if (!content.inert) content.inert = true;
+  });
+}
 
 /** Where a new editor goes: with the other editors, else above the terminal, else beside the tree. */
 function editorPosition(api: DockviewApi) {
-  const active = api.activePanel;
-  const isEditor = (p?: IDockviewPanel) => ["editor", "empty", "settings", "changes", "log", "history", "stats", "problems"].includes(p?.view.contentComponent ?? "");
+  const active = activeCard(api);
+  const isEditor = (p?: IDockviewPanel) => !!p && !stashed(p) && ["editor", "empty", "changes", "log", "history", "stats", "problems"].includes(p?.view.contentComponent ?? "");
   const editor = isEditor(active) ? active : api.panels.find(isEditor);
   if (editor) return { referencePanel: editor, direction: "within" as const };
   const terminal = byComponent(api, "terminal")[0];
@@ -47,7 +106,7 @@ function editorPosition(api: DockviewApi) {
 
 /** Where a card opened from the rail goes: as a tab in the selected card, else `fallback`. */
 function atSelection<T>(api: DockviewApi, fallback: T) {
-  const active = api.activePanel;
+  const active = activeCard(api);
   return active ? { referencePanel: active, direction: "within" as const } : fallback;
 }
 
@@ -68,6 +127,7 @@ export const IgnoredFiles = createContext({ shown: true, toggle: () => {} });
 export function openEditor(api: DockviewApi, path: string, goto?: Position, preview = false) {
   const existing = api.getPanel(path);
   if (existing) {
+    bring(api, existing);
     existing.api.setActive();
     if (!preview) pin(existing);
     if (goto) existing.api.updateParameters({ goto });
@@ -86,6 +146,11 @@ export function openEditor(api: DockviewApi, path: string, goto?: Position, prev
 /** Commands waiting for their terminal. Not saved with the layout, so reopening a project runs nothing. */
 const pending = new Map<string, string>();
 
+/** The terminal card each task was last started in. */
+const taskCards = new Map<string, string>();
+const taskKey = (task: Pick<Task, "name" | "cwd">) => `${task.cwd}\n${task.name}`;
+export const cardOfTask = (task: Pick<Task, "name" | "cwd">) => taskCards.get(taskKey(task));
+
 export function takeCommand(id: string) {
   const command = pending.get(id);
   pending.delete(id);
@@ -96,7 +161,10 @@ export function newTerminal(api: DockviewApi, task?: Pick<Task, "name" | "comman
   const terminal = byComponent(api, "terminal")[0];
   const editor = api.panels.find((p) => ["editor", "empty"].includes(p.view.contentComponent));
   const id = `terminal-${crypto.randomUUID()}`;
-  if (task) pending.set(id, task.command);
+  if (task) {
+    pending.set(id, task.command);
+    taskCards.set(taskKey(task), id);
+  }
   api.addPanel({
     id,
     component: "terminal",
@@ -118,13 +186,43 @@ export function closeTaskTerminals(api: DockviewApi) {
 
 export function showFiles(api: DockviewApi) {
   const files = api.getPanel("files");
-  if (files) return files.api.setActive();
+  if (files) return bring(api, files), files.api.setActive();
   api.addPanel({ id: "files", component: "files", title: "Project", position: { direction: "left" }, initialWidth: 260 });
+}
+
+/** The empty editor: where files open from. It is what a view shows when its last file is closed. */
+export function showEditor(api: DockviewApi) {
+  const empty = byComponent(api, "empty")[0];
+  if (empty) return empty.api.setActive();
+  api.addPanel({ id: "empty", component: "empty", title: "Editor", position: editorPosition(api) });
+}
+
+/** After a file closes: with no editor left in sight, the empty one takes its place, so no group is left bare. */
+export function keepEditor(api: DockviewApi) {
+  const shown = api.panels.filter((p) => !stashed(p));
+  if (shown.some((p) => ["editor", "empty", "history"].includes(p.view.contentComponent ?? ""))) return;
+  if (api.getPanel("empty")) return;
+  showEditor(api);
+}
+
+/**
+ * Closes cards. When that would empty a group of files, the empty editor takes its place first, in the
+ * same group, so the group keeps its size instead of giving it to the neighbors.
+ */
+export function closeCards(api: DockviewApi, panels: IDockviewPanel[]) {
+  const group = panels[0]?.group;
+  const files = ["editor", "history"];
+  const emptied = group && !stashed(panels[0]) && group.panels.every((p) => panels.includes(p))
+    && panels.every((p) => p.group === group) && panels.some((p) => files.includes(p.view.contentComponent ?? ""));
+  if (emptied && !api.getPanel("empty")) {
+    api.addPanel({ id: "empty", component: "empty", title: "Editor", position: { referenceGroup: group }, inactive: true });
+  }
+  panels.forEach((p) => p.api.close());
 }
 
 export function showTasks(api: DockviewApi) {
   const tasks = api.getPanel("tasks");
-  if (tasks) return tasks.api.setActive();
+  if (tasks) return bring(api, tasks), tasks.api.setActive();
   const files = api.getPanel("files");
   api.addPanel({
     id: "tasks",
@@ -136,16 +234,11 @@ export function showTasks(api: DockviewApi) {
   });
 }
 
-/** `page` picks the page the card shows, such as "project". */
-export function showSettings(api: DockviewApi, page?: string) {
-  const params = page ? { page, asked: Date.now() } : {};
-  const open = api.getPanel("settings");
-  if (open) {
-    open.api.updateParameters(params);
-    return open.api.setActive();
-  }
-  api.addPanel({ id: "settings", component: "settings", title: "Settings", params, position: atSelection(api, editorPosition(api)) });
-  byComponent(api, "empty").forEach((p) => p.api.close());
+export const SETTINGS = "brisa:open-settings";
+
+/** Opens the settings dialog, on `page` when given (such as "project"). */
+export function showSettings(page?: string) {
+  window.dispatchEvent(new CustomEvent(SETTINGS, { detail: { page, asked: Date.now() } }));
 }
 
 /** Opens the Changes card, or the Log card; `focus` also puts the cursor in the commit message. */
@@ -153,6 +246,7 @@ export function showGit(api: DockviewApi, view: "changes" | "log" = "changes", f
   const params = focus ? { focus: Date.now() } : {};
   const open = api.getPanel(view);
   if (open) {
+    bring(api, open);
     open.api.updateParameters(params);
     return open.api.setActive();
   }
@@ -162,14 +256,14 @@ export function showGit(api: DockviewApi, view: "changes" | "log" = "changes", f
 
 export function showProblems(api: DockviewApi) {
   const open = api.getPanel("problems");
-  if (open) return open.api.setActive();
+  if (open) return bring(api, open), open.api.setActive();
   api.addPanel({ id: "problems", component: "problems", title: "Problems", position: atSelection(api, editorPosition(api)) });
   byComponent(api, "empty").forEach((p) => p.api.close());
 }
 
 export function showStats(api: DockviewApi) {
   const open = api.getPanel("stats");
-  if (open) return open.api.setActive();
+  if (open) return bring(api, open), open.api.setActive();
   api.addPanel({ id: "stats", component: "stats", title: "Statistics", position: atSelection(api, editorPosition(api)) });
   byComponent(api, "empty").forEach((p) => p.api.close());
 }
@@ -179,6 +273,7 @@ export function showPreview(api: DockviewApi, url?: string) {
   const params = url ? { url, asked: Date.now() } : {};
   const open = api.getPanel("preview");
   if (open) {
+    bring(api, open);
     if (url) open.api.updateParameters(params);
     return open.api.setActive();
   }
@@ -196,6 +291,7 @@ export function showPreview(api: DockviewApi, url?: string) {
 /** Chrome's developer tools for a preview page, in a card under the preview. Shown again closes it. */
 export function toggleDevtools(api: DockviewApi, url: string) {
   const open = api.getPanel("devtools");
+  if (open && stashed(open)) return bring(api, open);
   if (open) return open.api.close();
   showDevtools(api, url);
 }
@@ -219,11 +315,12 @@ export function showHttp(api: DockviewApi, inactive = false) {
   const open = api.getPanel("http");
   // A hidden tab comes to the front of its card.
   if (open) {
+    bring(api, open);
     if (!inactive || !open.api.isVisible) open.api.setActive();
     return;
   }
   // Beside the code, so both are in sight.
-  const editor = api.activePanel ?? api.panels.find((p) => ["editor", "empty"].includes(p.view.contentComponent));
+  const editor = activeCard(api) ?? api.panels.find((p) => !stashed(p) && ["editor", "empty"].includes(p.view.contentComponent));
   api.addPanel({
     id: "http",
     component: "http",

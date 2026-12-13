@@ -1,4 +1,4 @@
-import { applyGrid, arrange, restore, spaced, splitGit, toGrid, type Layout, type Panel } from "./layout";
+import { applyGrid, arrange, restore, spaced, splitGit, toGrid, visible as visibleOf, withoutSettings, type Layout, type Panel, type Saved } from "./layout";
 
 const same = (a: unknown, b: unknown) => {
   if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${JSON.stringify(a)} != ${JSON.stringify(b)}`);
@@ -50,6 +50,22 @@ Deno.test("an open web preview stays, behind the main content", () => {
   const view = toGrid(layout([card("files", "files"), card("e", "empty")], leaf("1", "files"), leaf("2", "e")));
   same(views(applyGrid(view, now, terminal)), [["files"], ["a", "preview"]]);
   same(views(restore(coding, now)!), [["files"], ["/p/a.ts", "/p/b.ts", "preview"]]);
+});
+
+Deno.test("a file opened in another view joins a view that comes back", () => {
+  const now = layout([card("/p/a.ts", "editor"), card("/p/z.ts", "editor")], leaf("1", "/p/a.ts", "/p/z.ts"));
+  same(views(restore(coding, now)!), [["files"], ["/p/a.ts", "/p/b.ts", "/p/z.ts"]]);
+});
+
+Deno.test("files stay in the view that opened them and wait in the stash", () => {
+  const a = layout([card("/p/a.ts", "editor"), card("/p/z.ts", "editor")], leaf("1", "/p/a.ts", "/p/z.ts"));
+  // The other view was left with a.ts; z.ts was opened here, in the shown view.
+  const other = layout([card("/p/a.ts", "editor")], leaf("1", "/p/a.ts"));
+  const view = { grid: toGrid(layout([card("e", "empty")], leaf("1", "e"))) };
+  const result = arrange(view, undefined, a, terminal, [other]);
+  same(views(result).flat().includes("/p/a.ts"), false);
+  same(views(result).flat().includes("/p/z.ts"), true);
+  same(result.floatingGroups?.map((f) => f.data.views), [["/p/a.ts"]]);
 });
 
 const sized = <T>(size: number, node: T) => ({ ...node, size });
@@ -105,4 +121,61 @@ Deno.test("an old layout with the Git card opens as Changes, or Log when it show
 Deno.test("a view saved with the Git card shows Changes", () => {
   const result = applyGrid(toGrid(layout([card("git", "git")], leaf("1", "git"))), coding, terminal);
   same(views(result)[0][0], "changes");
+});
+
+Deno.test("a saved Settings card is dropped, with the group it leaves empty", () => {
+  const saved = layout([card("settings", "settings"), card("a", "editor")], leaf("1", "settings"), leaf("2", "a"));
+  const result = withoutSettings(saved);
+  same(views(result), [["a"]]);
+  same(Object.keys(result.panels), ["a"]);
+  same(withoutSettings(coding), coding);
+});
+
+Deno.test("a card a view lists in two groups is open once, in the first", () => {
+  const twice = toGrid(layout([card("tasks", "tasks"), card("e", "empty")], leaf("1", "tasks"), leaf("2", "e", "tasks")));
+  const result = applyGrid(twice, coding, terminal);
+  same(views(result).flat().filter((id) => id === "tasks"), ["tasks"]);
+});
+
+Deno.test("a terminal stays in the stash while another view is shown, and comes back with its view", () => {
+  const a = layout([card("files", "files"), card("t1", "terminal")], leaf("1", "files"), leaf("2", "t1"));
+  const b = toGrid(layout([card("files", "files"), card("e", "empty"), card("x", "terminal")], leaf("1", "files"), leaf("2", "e"), leaf("3", "x")));
+  // From view A to view B: A's terminal is not shown in B but is kept, mounted.
+  const inB = arrange({ grid: b }, undefined, a, terminal, [a]);
+  same(views(inB).flat().includes("t1"), false);
+  same(inB.floatingGroups?.[0].data.views, ["t1"]);
+  // B has its own terminal, which is not A's.
+  same(views(inB).flat().includes("new"), true);
+  // Back to A: its terminal returns from the stash and B's goes in.
+  const live: Layout = { ...inB, panels: { ...inB.panels, new: card("new", "terminal") } };
+  const back = arrange({ grid: toGrid(a) }, a, live, terminal, [visibleOf(live)]);
+  same(views(back).flat().includes("t1"), true);
+  same(views(back).flat().includes("new"), false);
+  same(back.floatingGroups?.[0].data.views, ["new"]);
+});
+
+Deno.test("Changes and the Project card stay in the stash when a view has no place for them, and come back", () => {
+  const a = layout([card("files", "files"), card("changes", "changes"), card("e", "empty")], leaf("1", "files"), leaf("2", "changes", "e"));
+  const b = toGrid(layout([card("e", "empty")], leaf("1", "e")));
+  const inB = arrange({ grid: b }, undefined, a, terminal, [a]);
+  same(views(inB).flat().includes("changes"), false);
+  same(inB.floatingGroups?.map((f) => f.data.views[0]).sort(), ["changes", "files"]);
+  const back = arrange({ grid: toGrid(a) }, a, { ...inB }, terminal, [visibleOf(inB)]);
+  same(views(back).flat().includes("changes"), true);
+  same(views(back).flat().includes("files"), true);
+  same(back.floatingGroups, undefined);
+});
+
+Deno.test("a split or empty floating group is read like the others, not as a crash", () => {
+  const a = layout([card("files", "files"), card("e", "empty")], leaf("1", "files"), leaf("2", "e"));
+  const live: Saved = {
+    ...a,
+    panels: { ...a.panels, t1: card("t1", "terminal"), t2: card("t2", "terminal") },
+    floatingGroups: [
+      { grid: { root: { type: "branch", data: [leaf("g1", "t1"), leaf("g2", "t2")] }, width: 1, height: 1, orientation: "HORIZONTAL" }, position: { left: 0, top: 0, width: 10, height: 10 } },
+      { grid: { root: { type: "branch", data: [] }, width: 1, height: 1, orientation: "HORIZONTAL" }, position: {} },
+    ],
+  };
+  const back = arrange({ grid: toGrid(a) }, undefined, live, terminal, []);
+  same(views(back).flat().includes("t1") && views(back).flat().includes("t2"), true);
 });

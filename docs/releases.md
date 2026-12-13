@@ -34,7 +34,7 @@ A `.dmg` installs the app alone; it [updates itself](install.md#updates). `insta
 | `update.channel` | macOS, Linux | Windows |
 | --- | --- | --- |
 | `stable` | Downloads the files of the highest `v*` release | The same; installed on a later start with no window open |
-| `canary` | Builds the latest `master` (needs Deno and Rust) | Does not update |
+| `canary` | Downloads the CI build of the latest `master` (the `canary` prerelease from `.github/workflows/canary.yml`); until it is ready, builds it on this computer (needs Deno and Rust) | Does not update |
 
 ## Limits
 

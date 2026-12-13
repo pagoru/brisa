@@ -102,6 +102,8 @@ export const logo = <span className="logo" title="Brisa" aria-hidden dangerously
 export const icons = {
   branch: glyph("M5 5.3v5.4M5 2.7a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 0 0 0-2.6ZM5 10.7a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 0 0 0-2.6ZM11 4.2a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 0 0 0-2.6ZM11 6.8c0 2.6-6 1.4-6 3.9"),
   log: glyph("M3 4h10M3 8h10M3 12h6"),
+  editor: glyph("M5.5 4.5 2 8l3.5 3.5M10.5 4.5 14 8l-3.5 3.5"),
+  inbox: glyph("M2.5 9.5l1.5-6h8l1.5 6v3.5h-11zM2.5 9.5h3.2l.8 1.5h3l.8-1.5h3.2"),
   /** A project shared between computers. */
   shared: glyph("M4.5 12a3 3 0 0 1-.3-6 4 4 0 0 1 7.6 1A2.6 2.6 0 0 1 11.5 12Z"),
   down: glyph("M5 6.5l3 3 3-3"),
@@ -116,7 +118,11 @@ export const icons = {
   http: glyph("M3 5.5h9l-2-2M13 10.5H4l2 2"),
   target: glyph("M8 3.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9ZM8 1.5v4M8 10.5v4M1.5 8h4M10.5 8h4"),
   search: glyph("M7 2.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9ZM10.3 10.3l3.2 3.2"),
-  settings: glyph("M2 4.5h6.5M11.5 4.5H14M2 11.5h2.5M7.5 11.5H14M10 3a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3ZM6 10a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3Z"),
+  settings: glyph("M12.88 6.93L14.55 7.22L14.55 8.78L12.88 9.07L12.21 10.70L13.18 12.09L12.09 13.18L10.70 12.21L9.07 12.88L8.78 14.55L7.22 14.55L6.93 12.88L5.30 12.21L3.91 13.18L2.82 12.09L3.79 10.70L3.12 9.07L1.45 8.78L1.45 7.22L3.12 6.93L3.79 5.30L2.82 3.91L3.91 2.82L5.30 3.79L6.93 3.12L7.22 1.45L8.78 1.45L9.07 3.12L10.70 3.79L12.09 2.82L13.18 3.91L12.21 5.30ZM10.1 8a2.1 2.1 0 1 0 -4.2 0a2.1 2.1 0 1 0 4.2 0"),
+  /** The project's brisa.json: curly braces. */
+  config: glyph("M6 3H5a1 1 0 0 0-1 1v2a1 1 0 0 1-1 1 1 1 0 0 1 1 1v2a1 1 0 0 0 1 1h1M10 3h1a1 1 0 0 1 1 1v2a1 1 0 0 0 1 1 1 1 0 0 0-1 1v2a1 1 0 0 1-1 1h-1"),
+  /** Reset the card layout. */
+  resetLayout: glyph("M2.5 3.5h11v9h-11zM2.5 7h11M7 7v5.5"),
   minimize: glyph("M3.5 8h9"),
   maximize: glyph("M4 4h8v8H4z"),
   expand: glyph("M3 6V3h3M13 6V3h-3M3 10v3h3M13 10v3h-3"),

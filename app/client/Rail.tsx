@@ -6,8 +6,9 @@ import { addDivider, addSpace, DIVIDER, moveEntry, railOrder, railText, removeEn
 import { setShared, useSettings } from "./settings/store";
 import { K } from "./keys";
 import { byComponent } from "./project";
+import { RailTasks } from "./RailTasks";
 
-import { railEntries as entries, railNames as names } from "./railEntries";
+import { railEntries as entries, railId, railNames as names } from "./railEntries";
 
 export function Rail({ dock }: { dock?: DockviewApi }) {
   const [, update] = useState(0);
@@ -99,7 +100,7 @@ export function Rail({ dock }: { dock?: DockviewApi }) {
         const line = over === at && dragging !== undefined ? " before" : over === at + 1 && at === order.length - 1 && dragging !== undefined ? " after" : "";
         if (name === DIVIDER) return <div key={at} className={"rail-divider" + line} {...marks} />;
         if (name === SPACE) return <div key={at} className={"rail-space" + line} {...marks} />;
-        const entry = entries.find((e) => e.component === name)!;
+        const entry = entries.find((e) => railId(e) === name)!;
         const shown = !!dock && byComponent(dock, entry.component).some((p) => p.api.isActive);
         const tip = entry.hint ? K(`${entry.label} (${entry.hint})`) : entry.label;
         return (
@@ -110,13 +111,17 @@ export function Rail({ dock }: { dock?: DockviewApi }) {
             aria-label={entry.label}
             aria-pressed={shown}
             aria-disabled={!dock}
-            onClick={() => dock && !moved.current && entry.open(dock)}
+            onClick={() => {
+              if (!dock || moved.current) return;
+              entry.open(dock);
+            }}
             {...marks}
           >
             {entry.icon}
           </button>
         );
       })}
+      <RailTasks />
       {menu && <ContextMenu at={menu} onClose={() => setMenu(undefined)} />}
     </nav>
   );

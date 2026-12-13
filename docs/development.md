@@ -46,7 +46,7 @@ First build is slow. UI reloads live, Rust restarts.
 | `app/client/editor/` | CodeMirror setup, theme, keymap, zoom, hover |
 | `app/client/icons.tsx` | File and folder icons |
 | `app/client/tokens.css` | All theme colors and the corner radius |
-| `app/client/settings/`, `app/core/src/settings.rs` | Settings card, schema, `settings.json` |
+| `app/client/settings/`, `app/core/src/settings.rs` | Settings dialog, schema, `settings.json` |
 
 ## Behavior
 
@@ -63,6 +63,7 @@ First build is slow. UI reloads live, Rust restarts.
 - Right-click a tab to close it, the others, all, or one side. In the tree it offers Rename (Shift+F6, typed in place) and Move to Trash. Tracked files are renamed with `git mv`; open tabs follow.
 - Editor features: [editor.md](editor.md).
 - Typing `${` inside `"..."` or `'...'` in TypeScript or JavaScript turns the quotes into backticks. Cmd+Z undoes.
+- Typing `:` after an unquoted key in a JSON file (`.json`, `.jsonc`) wraps the key in double quotes: `name:` becomes `"name":`.
 
 ## Known gaps
 

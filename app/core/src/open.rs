@@ -3,7 +3,9 @@
 /// Only web and mail links: anything else could start a program.
 fn allowed(url: &str) -> bool {
     let lower = url.to_ascii_lowercase();
-    ["http://", "https://", "mailto:"].iter().any(|scheme| lower.starts_with(scheme))
+    ["http://", "https://", "mailto:"]
+        .iter()
+        .any(|scheme| lower.starts_with(scheme))
 }
 
 #[tauri::command]
@@ -20,7 +22,11 @@ pub fn open_url(url: String) -> Result<(), String> {
     } else {
         crate::spawn::command("xdg-open")
     };
-    command.arg(&url).spawn().map(|_| ()).map_err(|e| e.to_string())
+    command
+        .arg(&url)
+        .spawn()
+        .map(|_| ())
+        .map_err(|e| e.to_string())
 }
 
 #[cfg(test)]

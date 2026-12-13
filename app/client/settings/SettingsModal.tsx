@@ -1,7 +1,7 @@
-/** Every setting with its control, by category, with search. Changes apply as you make them. */
+/** The settings dialog: every setting with its control, by category, with search. Changes apply as you make them. */
 import { message } from "@tauri-apps/plugin-dialog";
-import type { IDockviewPanelProps } from "dockview-react";
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { icons } from "../icons";
 import { baseName, useProject } from "../project";
 import { SyncPanel } from "../sync/SyncPanel";
 import { Control } from "./controls";
@@ -35,18 +35,43 @@ const subgroups = (names: Key[]) => {
 const SYNC = "sync settings repository github git computers conflict";
 const PROJECT = "project brisa.json toolchain pin version deno node typescript prettier format ignore";
 
-export function SettingsCard({ params }: IDockviewPanelProps<{ page?: string; asked?: number }>) {
+type Props = { page?: string; asked: number; open: boolean; onClose: () => void };
+
+export function SettingsModal({ page, asked, open, onClose }: Props) {
   const state = useSettings();
-  const { openFile } = useProject();
-  const [category, setCategory] = useState<string>(categories[0].id);
+  const { openFile, root } = useProject();
+  const [category, setCategory] = useState<string>(page ?? categories[0].id);
   const [query, setQuery] = useState("");
+  const dialog = useRef<HTMLDivElement>(null);
 
   // Asked for a page from outside, such as a click on brisa.json in the files.
   useEffect(() => {
-    if (!params.page) return;
+    if (!page) return;
     setQuery("");
-    setCategory(params.page);
-  }, [params.page, params.asked]);
+    setCategory(page);
+  }, [page, asked]);
+
+  const pageBox = useRef<HTMLDivElement>(null);
+  /** Where each page was scrolled to, so coming back to it finds the same place. */
+  const scrolls = useRef(new Map<string, number>());
+  const lastCategory = useRef(category);
+
+  useEffect(() => {
+    if (!open) return;
+    dialog.current?.focus();
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
+
+  const go = setCategory;
+  const key = query ? `search:${query}` : category;
+  useLayoutEffect(() => {
+    const box = pageBox.current;
+    if (!box) return;
+    lastCategory.current = key;
+    box.scrollTop = scrolls.current.get(key) ?? 0;
+  }, [key]);
 
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   const searching = words.length > 0;
@@ -58,7 +83,9 @@ export function SettingsCard({ params }: IDockviewPanelProps<{ page?: string; as
   const openJson = () => void settingsFile().then(openFile, (e) => message(String(e), { kind: "error" }));
 
   return (
-    <div className="settings">
+    <div className="settings-backdrop" hidden={!open} inert={!open} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div className="settings" role="dialog" aria-modal="true" aria-label="Settings" tabIndex={-1} ref={dialog}>
+      <button className="close" title="Close (Esc)" aria-label="Close" onClick={onClose}>{icons.close}</button>
       <nav>
         <input
           type="search"
@@ -68,9 +95,10 @@ export function SettingsCard({ params }: IDockviewPanelProps<{ page?: string; as
           autoCapitalize="off"
           autoCorrect="off"
           onChange={(e) => setQuery(e.target.value)}
-          onKeyDown={(e) => e.key === "Escape" && setQuery("")}
+          onKeyDown={(e) => e.key === "Escape" && query && (setQuery(""), e.stopPropagation())}
         />
         <div className="categories">
+          <h4>Brisa</h4>
           {categories.map(({ id, label }) => (
             <button
               key={id}
@@ -78,7 +106,7 @@ export function SettingsCard({ params }: IDockviewPanelProps<{ page?: string; as
               disabled={searching && found(id).length === 0}
               onClick={() => {
                 setQuery("");
-                setCategory(id);
+                go(id);
               }}
             >
               {label}
@@ -86,24 +114,28 @@ export function SettingsCard({ params }: IDockviewPanelProps<{ page?: string; as
             </button>
           ))}
           <button
-            className={!searching && category === "project" ? "current" : ""}
-            disabled={searching && !project}
-            onClick={() => {
-              setQuery("");
-              setCategory("project");
-            }}
-          >
-            Project
-          </button>
-          <button
             className={!searching && category === "sync" ? "current" : ""}
             disabled={searching && !sync}
             onClick={() => {
               setQuery("");
-              setCategory("sync");
+              go("sync");
             }}
           >
             Sync
+          </button>
+        </div>
+        <div className="divider" />
+        <div className="categories">
+          <h4>This project · {baseName(root)}</h4>
+          <button
+            className={!searching && category === "project" ? "current" : ""}
+            disabled={searching && !project}
+            onClick={() => {
+              setQuery("");
+              go("project");
+            }}
+          >
+            Project
           </button>
         </div>
         <button className="json" title={state.path} onClick={openJson}>
@@ -111,7 +143,7 @@ export function SettingsCard({ params }: IDockviewPanelProps<{ page?: string; as
         </button>
       </nav>
 
-      <div className="page">
+      <div className="page" ref={pageBox} onScroll={(e) => open && scrolls.current.set(lastCategory.current, e.currentTarget.scrollTop)}>
         <div className="column">
           <Problems state={state} openJson={openJson} />
           {shown.length === 0 && !sync && !project && <div className="none">No settings match “{query}”</div>}
@@ -148,6 +180,7 @@ export function SettingsCard({ params }: IDockviewPanelProps<{ page?: string; as
           )}
         </div>
       </div>
+    </div>
     </div>
   );
 }

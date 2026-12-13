@@ -7,6 +7,7 @@
 /** Lower runs first. Methods not listed here run after the editing ones. */
 export const PRIORITY: Record<string, number> = {
   complete: 0,
+  importEdit: 0,
   completionDetails: 0,
   hover: 0,
   definition: 0,
@@ -15,11 +16,15 @@ export const PRIORITY: Record<string, number> = {
   diagnostics: 1,
   colors: 1,
   deprecated: 1,
+  // Class names load a package once; the rows of the popup come after what the typing needs.
+  classes: 1,
+  classCss: 1,
   usages: 2,
   rename: 2,
   refresh: 3,
   sources: 3,
   problems: 3,
+  index: 3,
 };
 
 /** Only the newest of these per file matters: the editor has moved on from the older ones. */

@@ -358,7 +358,10 @@ impl Repo {
 
         let first_time = ours.is_none();
         if expected != Some(merged) {
-            if first_time && self.file == FILE && let Some(text) = expected {
+            if first_time
+                && self.file == FILE
+                && let Some(text) = expected
+            {
                 fs::write(self.config.join("settings.json.before-sync"), text).map_err(err)?;
             }
             write(&self.config, self.file, merged)?;
@@ -423,7 +426,10 @@ pub async fn sync_apply(
     head: Option<String>,
     file: Option<String>,
 ) -> Result<bool> {
-    step(file, move |repo| repo.apply(expected.as_deref(), &merged, head.as_deref())).await
+    step(file, move |repo| {
+        repo.apply(expected.as_deref(), &merged, head.as_deref())
+    })
+    .await
 }
 
 const CONFIG: &str = "sync.json";

@@ -1,4 +1,4 @@
-import { findServers, followRestarts, linksIn, moveTo, SETTLE, toUrl, watchOutput, servers } from "./servers.ts";
+import { findServers, followRestarts, linksIn, moveTo, sameServer, SETTLE, toUrl, watchOutput, servers, setPorts } from "./servers.ts";
 
 const same = (actual: unknown, expected: unknown) => {
   if (JSON.stringify(actual) !== JSON.stringify(expected)) {
@@ -59,4 +59,21 @@ Deno.test("follows a restarted process", async () => {
   await new Promise((r) => setTimeout(r, SETTLE + 100));
   same(calls.length, 3);
   stop();
+});
+
+Deno.test("offers a port nothing printed, then drops it when it closes", () => {
+  Object.assign(globalThis, { window: globalThis });
+  setPorts("/ports", "t", [5173]);
+  same(servers("/ports"), ["http://localhost:5173"]);
+  setPorts("/ports", "t", [5173, 3000]);
+  same(servers("/ports"), ["http://localhost:5173", "http://localhost:3000"]);
+  setPorts("/ports", "t", []);
+  same(servers("/ports"), []);
+});
+
+Deno.test("the same server is told by scheme and port", () => {
+  same(sameServer("http://localhost:2026", "http://localhost:2026/"), true);
+  same(sameServer("http://localhost:2026", "http://127.0.0.1:2026/app"), true);
+  same(sameServer("http://localhost:2026", "http://localhost:2027/"), false);
+  same(sameServer("http://localhost:2026", undefined), false);
 });

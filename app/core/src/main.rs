@@ -6,9 +6,10 @@ mod files;
 mod format;
 mod git;
 mod http;
-mod projects;
 mod open;
+mod ports;
 mod problems_cache;
+mod projects;
 mod search;
 mod settings;
 mod spawn;
@@ -21,6 +22,7 @@ mod terminal;
 mod toolchain;
 mod types;
 mod update;
+mod window_state;
 mod workflows;
 
 use tauri::{Emitter, Manager};
@@ -58,7 +60,10 @@ fn main() {
         .manage(http::Running::default())
         .manage(chrome::Chrome::default())
         .manage(chrome::Store::default())
+        .manage(window_state::State::default())
+        .on_window_event(window_state::track)
         .setup(|app| {
+            window_state::restore(app.handle());
             temp::sweep(app.handle());
             update::auto(app.handle());
             #[cfg(target_os = "macos")]
@@ -163,6 +168,7 @@ fn main() {
             terminal::pty_resize,
             terminal::pty_kill,
             terminal::pty_jobs,
+            terminal::pty_ports,
             workflows::workflow_command,
             toolchain::toolchain_prepare,
             toolchain::toolchain_pins,
@@ -193,6 +199,7 @@ fn main() {
             if let tauri::RunEvent::Exit = event {
                 // Terminals first: what runs in them may be writing to a temporary project.
                 terminal::close_all(&app.state());
+                window_state::forget();
                 temp::clear(app);
                 chrome::note_exit(app);
                 chrome::stop(&app.state::<chrome::Chrome>());
