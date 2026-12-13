@@ -147,6 +147,7 @@ export const categories = [
   { id: "git", label: "Git" },
   { id: "preview", label: "Preview" },
   { id: "update", label: "Updates" },
+  { id: "debug", label: "Debug" },
 ] as const;
 
 export function jsonSchema() {
