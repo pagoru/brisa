@@ -1473,6 +1473,10 @@ button.status-item:hover {
   max-height: 50vh;
   overflow: auto;
   padding: 4px 0;
+  /* One column as wide as the longest row, and at least the tree: every row spans it, so none stops short when the tree scrolls sideways. */
+  display: grid;
+  grid-template-columns: minmax(100%, max-content);
+  align-content: start;
 }
 
 .tasks-head {
