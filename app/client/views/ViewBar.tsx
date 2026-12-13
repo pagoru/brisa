@@ -298,7 +298,7 @@ function startTiming(name: string, api: DockviewApi, show: (text: string) => voi
       reads.calls++;
       reads.ms += took;
       if (took > 1) {
-        const where = (new Error().stack ?? "").split("\n")[2]?.replace(/^\s*at\s+/, "").replace(/\(?https?:\/\/[^/]+\//, "(").slice(0, 70) ?? "?";
+        const where = (new Error().stack ?? "").split("\n").slice(2, 4).map((l) => l.replace(/^\s*at\s+/, "").replace(/\(?(https?|tauri):\/\/[^/]+\//, "(").slice(0, 60)).join(" < ");
         reads.by.set(`${name} ${where}`, (reads.by.get(`${name} ${where}`) ?? 0) + took);
       }
       return result;
@@ -308,7 +308,13 @@ function startTiming(name: string, api: DockviewApi, show: (text: string) => voi
   };
   spy(Element.prototype, "getBoundingClientRect", "method");
   for (const name of ["clientWidth", "clientHeight", "scrollWidth", "scrollHeight", "clientTop"]) spy(Element.prototype, name, "getter");
-  for (const name of ["offsetWidth", "offsetHeight", "offsetTop", "offsetLeft"]) spy(HTMLElement.prototype, name, "getter");
+  for (const name of ["offsetWidth", "offsetHeight", "offsetTop", "offsetLeft", "innerText"]) spy(HTMLElement.prototype, name, "getter");
+  for (const name of ["scrollTop", "scrollLeft"]) spy(Element.prototype, name, "getter");
+  spy(Element.prototype, "getClientRects", "method");
+  spy(Element.prototype, "scrollIntoView", "method");
+  spy(Document.prototype, "elementFromPoint", "method");
+  spy(CSSStyleDeclaration.prototype, "getPropertyValue", "method");
+  spy(window, "getComputedStyle", "method");
   const listeners = [
     api.onDidAddPanel((p) => note(`add ${kind(p)}`)),
     api.onDidRemovePanel((p) => note(`remove ${kind(p)}`)),
