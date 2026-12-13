@@ -206,11 +206,18 @@ pub fn restore(app: &AppHandle) {
             let _ = window.set_fullscreen(true);
         } else if saved.maximized {
             let _ = window.maximize();
-            // Zooming right after the first show can be dropped: ask again once the window settled.
+            // Maximizing right after the first show can be dropped (seen on Wayland): ask again
+            // until the window reports it, for up to 3 seconds.
             let window = window.clone();
             std::thread::spawn(move || {
-                std::thread::sleep(Duration::from_millis(400));
-                if !window.is_maximized().unwrap_or(true) {
+                for attempt in 1..=10 {
+                    std::thread::sleep(Duration::from_millis(300));
+                    let now = window.is_maximized();
+                    eprintln!("window_state: maximized after {attempt} tries: {now:?}");
+                    if now.unwrap_or(false) {
+                        break;
+                    }
+                    let _ = window.unmaximize();
                     let _ = window.maximize();
                 }
             });
