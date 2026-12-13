@@ -847,7 +847,7 @@ button.primary {
 
 /* The layer of a parked (stashed) card: dockview shows it and gives it a high z-index, so it
    would catch every click over its box. It never takes the pointer or shows. */
-.dockview-theme-islands .dv-render-overlay:has(> [data-stashed]) {
+.dockview-theme-islands .dv-render-overlay.parked {
   pointer-events: none !important;
   visibility: hidden !important;
 }
