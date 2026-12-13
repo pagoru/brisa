@@ -3,9 +3,13 @@ import { linter } from "@codemirror/lint";
 import { parse } from "./parse";
 import { getSettings } from "./store";
 
+/** Files `settingsLint` checks. */
+export const isSettingsFile = (path: string) =>
+  path === getSettings().path || path === getSettings().localPath || path.endsWith("/brisa.json");
+
 export function settingsLint(path: string) {
   const own = path === getSettings().path || path === getSettings().localPath;
-  if (!own && !path.endsWith("/brisa.json")) return [];
+  if (!isSettingsFile(path)) return [];
   return linter(
     (view) => {
       const end = view.state.doc.length;

@@ -1,6 +1,6 @@
 # Problems
 
-Errors and warnings of the TypeScript and JavaScript files in the project.
+Errors and warnings of the TypeScript, JavaScript and JSON files in the project.
 
 - **Errors** are code problems: syntax errors, type errors, unresolved imports, browser code importing Deno-only modules.
 - **Warnings** are missing types and setup checks: implicit `any` and other strictness rules (TypeScript 7xxx), unused names, deprecated uses.
@@ -10,6 +10,17 @@ Errors and warnings of the TypeScript and JavaScript files in the project.
 - Project card and tabs: a file with errors has its name underlined with a red squiggle, one with only warnings a yellow squiggle (worst wins). Its folders in the tree get the same squiggle. No dots. The name keeps its git color.
 - Project card, bottom right (workflow status is at the bottom left): an error icon with its count (red) and a warning icon with its count (yellow). A zero is dim. Click opens the Problems card.
 - Problems card (rail at the right): problems grouped by file, filter All, Errors or Warnings. Click a problem to open the file there.
+
+## JSON files
+
+`.json` and `.jsonc` files are checked in the client (no type service), both while editing and in the background scan (files under 1 MB).
+
+- **Errors:** syntax errors (missing colon, quote or comma, unclosed brace or bracket) and trailing commas.
+- **Warnings:** duplicate keys in one object, and comments.
+- `.jsonc`, `tsconfig*.json`, `jsconfig.json`, `deno.json` and `brisa.json` allow comments and trailing commas.
+- Settings files and `brisa.json` keep their own checks, see [settings.md](settings.md).
+
+Code: `app/client/editor/jsonProblems.ts` (checks, tested), `jsonScan.ts` (background).
 
 ## Styles and assets
 

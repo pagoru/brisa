@@ -29,7 +29,8 @@ import { yamlColors } from "./yamlColors";
 import { zoomGestures } from "./zoom";
 import { guardHovers } from "./hoverGuard";
 import { stuckMouse } from "./stuckMouse";
-import { settingsLint } from "../settings/lint";
+import { isSettingsFile, settingsLint } from "../settings/lint";
+import { isJson, jsonLint } from "./jsonProblems";
 import { onSettings, setting } from "../settings/store";
 
 /**
@@ -125,6 +126,8 @@ export function createEditor(parent: HTMLElement, options: Options) {
         followLinks(options),
         tooltips({ parent: popups }),
         isTypeScript(options.path) ? [typeScript(options), problemMarks] : [],
+        // Settings files have their own linter.
+        isJson(options.path) && !isSettingsFile(options.path) ? [jsonLint(options.root, options.path), problemMarks] : [],
         language.of([]),
         isHttpFile(options.path) ? httpEditor(options.requests) : [],
         preferences.of(preferred()),
