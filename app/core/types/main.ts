@@ -161,18 +161,38 @@ function resolveImport(spec: string, from: string, options: ts.CompilerOptions):
   }
 }
 
+/** The entry files of the libraries a scope can import, so their exports can be offered as imports. */
+const libraryRoots = new Map<string, string[]>();
+function libraries(scope: Scope | undefined, options: ts.CompilerOptions): string[] {
+  const dir = scope?.dir ?? root;
+  const key = `${dir}|${current}`;
+  let found = libraryRoots.get(key);
+  if (!found) {
+    const names = new Set<string>(scope?.packageDeps ?? []);
+    for (const spec of Object.keys(scope?.imports ?? {})) if (!spec.endsWith("/")) names.add(spec);
+    const from = join(dir, "_.ts");
+    found = [...new Set([...names].flatMap((name) => {
+      if (name.startsWith("@types/") || name.startsWith("node:")) return [];
+      const entry = resolveImport(name, from, options)?.resolvedFileName;
+      return entry && /\.(d\.)?[mc]?[tj]sx?$/.test(entry) ? [entry] : [];
+    }))];
+    libraryRoots.set(key, found);
+  }
+  return found;
+}
+
 /** `wide` services hold every file of their kind, to find who uses a symbol; the others only what is open. */
-function serviceFor(file: string, wide = false) {
+function serviceFor(file: string, wide = false, libs = false) {
   const env = project.envOf(file);
   const scope = project.scopeOf(file);
-  const key = `${wide ? "wide:" : ""}${env}:${scope?.dir ?? ""}`;
+  const key = `${wide ? "wide:" : libs ? "libs:" : ""}${env}:${scope?.dir ?? ""}`;
   let entry = services.get(key);
   if (!entry) {
     const { options, roots, ambient = [] } = configFor(env, scope);
     const open = new Set<string>();
     const host: ts.LanguageServiceHost = {
       getCompilationSettings: () => options,
-      getScriptFileNames: () => [...roots, ...ambient, ...open],
+      getScriptFileNames: () => [...roots, ...ambient, ...(libs ? libraries(scope, options) : []), ...open],
       getScriptVersion: (f) => {
         if (ambient.includes(f)) return "1";
         const overlay = overlays.get(f);
@@ -284,6 +304,38 @@ function hover(service: ts.LanguageService, path: string, offset: number) {
   };
 }
 
+const IMPORTS: ts.UserPreferences = {
+  includeCompletionsForModuleExports: true,
+  includeCompletionsWithInsertText: true,
+  quotePreference: "auto",
+  importModuleSpecifierPreference: "non-relative",
+};
+
+function importDetails(path: string, offset: number, name: string, source: string) {
+  const service = serviceFor(path, false, true);
+  const entry = service.getCompletionsAtPosition(path, offset, IMPORTS)?.entries
+    .find((e) => e.name === name && e.source === source);
+  return service.getCompletionEntryDetails(path, offset, name, {}, source, IMPORTS, entry?.data);
+}
+
+/**
+ * The text changes that import `name` from `source`. A name from a module the file already imports joins
+ * that import. A new import goes on a line of its own after the last one, in the file's own quote style.
+ */
+function importEdit(path: string, offset: number, name: string, source = "") {
+  const action = importDetails(path, offset, name, source)?.codeActions?.[0];
+  const text = overlays.get(path)?.text ?? "";
+  const found = action?.changes.find((c) => c.fileName === path)?.textChanges;
+  if (!found) return null;
+  const file = ts.createSourceFile(path, text, ts.ScriptTarget.ESNext);
+  const last = file.statements.filter(ts.isImportDeclaration).at(-1);
+  return found.map(({ span, newText }) => {
+    const fresh = span.length === 0 && /^\s*import\b/.test(newText);
+    if (!fresh || !last) return { from: span.start, to: span.start + span.length, insert: newText };
+    return { from: last.end, to: last.end, insert: `\n${newText.trim()}` };
+  });
+}
+
 /** The parameter names and the type of a completion, short enough for its row. */
 function summary(service: ts.LanguageService, path: string, offset: number, name: string) {
   const details = service.getCompletionEntryDetails(path, offset, name, {}, undefined, {}, undefined);
@@ -316,6 +368,9 @@ type Request = {
   /** Stylesheet to read a class's rules from, and the class list the editor already holds. */
   sheet?: string;
   known?: string;
+  /** The module an auto-import completion takes its name from, and whether to offer such names at all. */
+  source?: string;
+  imports?: boolean;
   /** Text of every open editor, so unsaved changes count. */
   buffers?: Record<string, string>;
 };
@@ -325,11 +380,12 @@ function overlay(path: string, content: string) {
   if (old?.text !== content) overlays.set(path, { text: content, version: (old?.version ?? 0) + 1 });
 }
 
-function handle({ method, path, content, offset = 0, name = "", sheet, known, buffers = {} }: Request): unknown | Promise<unknown> {
+function handle({ method, path, content, offset = 0, name = "", sheet, known, buffers = {}, source, imports }: Request): unknown | Promise<unknown> {
   if (method === "refresh") {
     project = scan();
     classes.refresh();
     optionsCache.clear();
+    libraryRoots.clear();
     // Language services follow file changes themselves; rebuild them only when the setup changed.
     const next = signature();
     if (next !== current) (services.clear(), usageCache.clear());
@@ -377,8 +433,14 @@ function handle({ method, path, content, offset = 0, name = "", sheet, known, bu
   if (method === "deprecated") return deprecated(service, path);
   if (method === "hover") return hover(service, path, offset);
   if (method === "complete") {
-    const list = service.getCompletionsAtPosition(path, offset, {});
     const typed = /[\w$]*$/.exec((overlays.get(path)?.text ?? "").slice(0, offset))![0].toLowerCase();
+    // Names no file imports yet come from the libraries, only when asked for and once a letter is typed.
+    const offered = imports && typed !== "";
+    const list = (offered ? serviceFor(path, false, true) : service).getCompletionsAtPosition(
+      path,
+      offset,
+      offered ? IMPORTS : {},
+    );
     // The first letter, then the others in order, so `gEBI` finds getElementById.
     const matches = (word: string) => {
       if (typed && word[0] !== typed[0]) return false;
@@ -393,11 +455,15 @@ function handle({ method, path, content, offset = 0, name = "", sheet, known, bu
       .map((e, i) => ({
         label: e.name,
         kind: e.kind,
-        ...(i < DETAILED && e.kind !== "keyword" ? summary(service, path, offset, e.name) : {}),
+        ...(e.source ? { source: e.source } : {}),
+        ...(i < DETAILED && e.kind !== "keyword" && !e.source ? summary(service, path, offset, e.name) : {}),
       }));
   }
+  if (method === "importEdit") return importEdit(path, offset, name, source);
   if (method === "completionDetails") {
-    const details = service.getCompletionEntryDetails(path, offset, name, {}, undefined, {}, undefined);
+    const details = source
+      ? importDetails(path, offset, name, source)
+      : service.getCompletionEntryDetails(path, offset, name, {}, undefined, {}, undefined);
     if (!details) return null;
     const code = ts.displayPartsToString(details.displayParts);
     return {

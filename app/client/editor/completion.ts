@@ -1,14 +1,42 @@
 /** The completion popup, after WebStorm: kind icon, name, parameters, type, and docs beside it. */
 import { acceptCompletion, autocompletion, startCompletion, type Completion, type CompletionSource } from "@codemirror/autocomplete";
 import { Prec } from "@codemirror/state";
-import { keymap } from "@codemirror/view";
+import { type EditorView, keymap } from "@codemirror/view";
 
 export type Option = Completion & {
   /** The kind TypeScript names, such as `method` or `const`. */
   kind?: string;
   /** Shown at the right edge of the row. */
   returns?: string;
+  /** The library a name comes from when it is not imported yet; accepting it adds the import. */
+  module?: string;
 };
+
+/** The editor that asked for suggestions with Ctrl+Space, until the answer arrives. */
+let asking: EditorView | null = null;
+
+const ask = (view: EditorView) => {
+  asking = view;
+  return startCompletion(view);
+};
+
+/** A name that only one library exports needs no choosing: it is taken at once. */
+function wrap(source: CompletionSource): CompletionSource {
+  return async (context) => {
+    const view = asking;
+    asking = null;
+    const result = await source(context);
+    if (!view || !result || context.aborted || !context.explicit) return result;
+    const word = context.state.sliceDoc(result.from, context.pos);
+    const exact = result.options.filter((o) => o.label === word) as Option[];
+    const [only] = exact;
+    if (exact.length !== 1 || !only.module || view.state.doc !== context.state.doc || typeof only.apply !== "function") {
+      return result;
+    }
+    queueMicrotask(() => (only.apply as Function)(view, only, result.from, context.pos));
+    return null;
+  };
+}
 
 /** A letter and a color per kind, as in WebStorm's round icons. */
 const KINDS: Record<string, [string, string]> = {
@@ -53,7 +81,7 @@ function icon(completion: Completion) {
 
 export const completion = (source: CompletionSource) => [
   autocompletion({
-    override: [source],
+    override: [wrap(source)],
     icons: false,
     maxRenderedOptions: 100,
     tooltipClass: () => "cm-webstorm",
@@ -68,7 +96,7 @@ export const completion = (source: CompletionSource) => [
     { key: "Tab", run: acceptCompletion },
     // Asks for suggestions at an unfinished name. Ctrl+Space on every system; Cmd+Space too where the
     // system leaves it free (macOS gives it to Spotlight unless that is turned off).
-    { key: "Ctrl-Space", run: startCompletion, preventDefault: true },
-    { key: "Mod-Space", run: startCompletion, preventDefault: true },
+    { key: "Ctrl-Space", run: ask, preventDefault: true },
+    { key: "Mod-Space", run: ask, preventDefault: true },
   ])),
 ];

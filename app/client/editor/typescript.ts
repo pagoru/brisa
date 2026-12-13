@@ -257,6 +257,26 @@ export function typeScript({ root, path, onNavigate, onEnvironment, onSymbol }: 
     (name, sheet) => call<string | null>(root, "classCss", { path, name, sheet }).then(cssInfo, nothing),
   );
 
+  /** Takes the name, then adds its import: to the file's import of that library, or on a new line after the last one. */
+  const importing = (name: string, source: string) => (view: EditorView, _: unknown, from: number, to: number) => {
+    view.dispatch({
+      changes: { from, to, insert: name },
+      selection: { anchor: from + name.length },
+      userEvent: "input.complete",
+    });
+    const content = view.state.doc.toString();
+    call<{ from: number; to: number; insert: string }[] | null>(root, "importEdit", {
+      path,
+      content,
+      offset: from + name.length,
+      name,
+      source,
+    }).then((edits) => {
+      // Typing on in the meantime would move what the edit points at.
+      if (edits && view.state.doc.toString() === content) view.dispatch({ changes: edits, userEvent: "input.complete" });
+    }, nothing);
+  };
+
   const complete = async (context: CompletionContext) => {
     const tree = ensureSyntaxTree(context.state, context.pos, 50);
     if (tree && inClassString(tree, context.state.doc.toString(), context.pos)) return classNames(context);
@@ -266,13 +286,13 @@ export function typeScript({ root, path, onNavigate, onEnvironment, onSymbol }: 
     const content = context.state.doc.toString();
     // An attribute of a tag takes an expression: `key={}`, with the cursor between the braces.
     const prop = !!tree && componentAttribute(tree, content, context.pos) && content[word.to] !== "=";
-    type Entry = { label: string; kind: string; params?: string; type?: string };
+    type Entry = { label: string; kind: string; params?: string; type?: string; source?: string };
     // A newer keystroke replaces this request in the service, which then answers "cancelled".
-    const entries = await call<Entry[] | null>(root, "complete", { path, content, offset: context.pos }).catch(nothing);
+    const entries = await call<Entry[] | null>(root, "complete", { path, content, offset: context.pos, imports: context.explicit }).catch(nothing);
     if (!entries || context.aborted) return null;
     /** The docs of the selected row, fetched when it is selected. */
-    const docs = async (name: string) => {
-      const found = await call<Info | null>(root, "completionDetails", { path, content, offset: context.pos, name });
+    const docs = async (name: string, source?: string) => {
+      const found = await call<Info | null>(root, "completionDetails", { path, content, offset: context.pos, name, source });
       return found && renderInfo(found);
     };
     return {
@@ -281,12 +301,13 @@ export function typeScript({ root, path, onNavigate, onEnvironment, onSymbol }: 
         label: e.label,
         kind: e.kind,
         detail: e.params,
-        returns: e.type,
+        returns: e.source ?? e.type,
+        module: e.source,
         // Keeps TypeScript's order among equally good matches.
         boost: -i / 1000,
-        info: e.kind === "keyword" ? undefined : () => docs(e.label),
+        info: e.kind === "keyword" ? undefined : () => docs(e.label, e.source),
         // Booleans stay bare (`disabled`), like other flags.
-        apply: prop && e.kind === "property" && e.type !== "boolean" ? braces(e.label) : undefined,
+        apply: e.source ? importing(e.label, e.source) : prop && e.kind === "property" && e.type !== "boolean" ? braces(e.label) : undefined,
       })),
     };
   };
