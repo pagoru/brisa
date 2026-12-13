@@ -1,5 +1,6 @@
 /** Typing `:` after an unquoted key in a JSON file wraps the key in double quotes: `name:` becomes `"name":`. */
 import { syntaxTree } from "@codemirror/language";
+import type { SyntaxNode } from "@lezer/common";
 import { EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 
@@ -27,7 +28,7 @@ export function unquotedKey(state: EditorState, pos: number): { from: number; to
   if (i > 0 && prev !== "{" && prev !== ",") return null;
   if (i === 0) return null;
   if (prev === ",") {
-    for (let n: { name: string; parent: unknown } | null = syntaxTree(state).resolveInner(from, -1) as never; n; n = n.parent as never) {
+    for (let n: SyntaxNode | null = syntaxTree(state).resolveInner(from, -1); n; n = n.parent) {
       if (n.name === "Array") return null;
       if (n.name === "Object") break;
     }
