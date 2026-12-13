@@ -218,7 +218,8 @@ export function ViewBar({ dock, value, onChange, onError }: Props) {
  * Scroll positions do not survive display: none, so they are saved and put back.
  */
 function hideWhileLoading() {
-  const root = document.querySelector<HTMLElement>(".dv-dockview");
+  // The shell holds the grid and the layer every card is drawn in, which is a sibling of the grid.
+  const root = document.querySelector<HTMLElement>(".dv-dockview")?.closest<HTMLElement>(".dockview-theme-islands");
   if (!root) return () => {};
   const scrolled: [HTMLElement, number, number][] = [];
   root.querySelectorAll<HTMLElement>("*").forEach((el) => {
