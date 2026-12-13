@@ -224,7 +224,18 @@ function skipTabReads() {
     undo.push(() => Object.defineProperty(proto, name, d));
   };
   for (const name of ["offsetLeft", "offsetTop", "offsetWidth", "offsetHeight"]) skip(HTMLElement.prototype, name);
-  for (const name of ["clientWidth", "clientHeight"]) skip(Element.prototype, name);
+  for (const name of ["clientWidth", "clientHeight", "scrollLeft", "scrollTop"]) skip(Element.prototype, name);
+  // Floating cards clamp themselves into the window by measuring after every add; the saved layout is already in bounds.
+  const rect = Object.getOwnPropertyDescriptor(Element.prototype, "getBoundingClientRect");
+  if (rect?.value) {
+    Object.defineProperty(Element.prototype, "getBoundingClientRect", {
+      ...rect,
+      value(this: Element) {
+        return this.classList?.contains("dv-resize-container") ? new DOMRect() : rect.value.call(this);
+      },
+    });
+    undo.push(() => Object.defineProperty(Element.prototype, "getBoundingClientRect", rect));
+  }
   return () => undo.forEach((restore) => restore());
 }
 
