@@ -1,6 +1,6 @@
 import { ask, message } from "@tauri-apps/plugin-dialog";
 import type { IDockviewPanelProps } from "dockview-react";
-import { useContext, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { createPath, duplicatePath, gitStatus, readDir, renamePath, revealPath, trashPath, type Entry, type GitStatus } from "../backend";
 import { ContextMenu, type MenuAt } from "../git/popups";
 import { chevron, fileIcon, folderIcon } from "../icons";
@@ -211,6 +211,16 @@ export function FilesCard({ api, containerApi }: IDockviewPanelProps) {
     setMenu({ x, y, items: entry.dir ? [...fresh, ...change, ...paths] : [...fresh, ...first, history, "separator", ...change, ...paths] });
   };
 
+  // Rows are memoized, so the callbacks they get must keep their identity between renders.
+  const latest = useRef({ openMenu, rename, create });
+  latest.current = { openMenu, rename, create };
+  const stable = useMemo(() => ({
+    onMenu: (entry: Entry, x: number, y: number) => latest.current.openMenu(entry, x, y),
+    onRename: (path: string, name: string | null, refocus: boolean) => latest.current.rename(path, name, refocus),
+    onCreate: (name: string | null) => latest.current.create(name),
+    onSettings: () => showSettings("project"),
+  }), []);
+
   return (
     <div className="files">
     <div
@@ -243,12 +253,12 @@ export function FilesCard({ api, containerApi }: IDockviewPanelProps) {
         opened={opened.path}
         target={target}
         onSelect={setSelected}
-        onMenu={openMenu}
+        onMenu={stable.onMenu}
         renaming={renaming}
-        onRename={rename}
+        onRename={stable.onRename}
         creating={creating}
-        onCreate={create}
-        onSettings={() => showSettings("project")}
+        onCreate={stable.onCreate}
+        onSettings={stable.onSettings}
         flagged={flagged}
       />}
       {menu && <ContextMenu at={menu} onClose={() => setMenu(undefined)} />}
@@ -314,7 +324,27 @@ function Folder(props: Props) {
   );
 }
 
-function Node({ entry, ...props }: Props & { entry: Entry }) {
+/** Whether `path` is this row or lies inside it, when it is a folder. */
+const within = (row: string, path: string) => path === row || path.startsWith(`${row}/`);
+
+/**
+ * A row is drawn again only when something about it changed. Without this every row of a big tree was drawn
+ * again each time the file in front changed, which is on every view switch (seconds with thousands of rows).
+ * The selected, opened and wanted paths matter to a row (and the folders above it) only when they touch it.
+ */
+function sameRow(a: Props & { entry: Entry }, b: Props & { entry: Entry }) {
+  const path = a.entry.path;
+  const touches = (x: string, y: string) => x !== y && (within(path, x) || within(path, y));
+  if (touches(a.opened, b.opened) || touches(a.selected, b.selected) || touches(a.renaming, b.renaming)) return false;
+  if (touches(a.target.path, b.target.path) || (within(path, b.target.path) && a.target !== b.target)) return false;
+  if (a.creating !== b.creating && (within(path, a.creating?.folder ?? "\0") || within(path, b.creating?.folder ?? "\0"))) return false;
+  const keys = Object.keys(b);
+  return keys.length === Object.keys(a).length && keys.every((key) => IGNORE.has(key) || (a as never)[key] === (b as never)[key]);
+}
+
+const IGNORE = new Set(["opened", "selected", "target", "creating", "renaming"]);
+
+const Node = memo(function Node({ entry, ...props }: Props & { entry: Entry }) {
   const { expanded, persist, openFile, root } = useProject();
   // Read on each draw, as showing a file opens folders from outside.
   const open = expanded.has(entry.path);
@@ -371,7 +401,7 @@ function Node({ entry, ...props }: Props & { entry: Entry }) {
       {entry.dir && open && <Folder {...props} ignored={ignored} excluded={excluded} path={entry.path} depth={props.depth + 1} />}
     </>
   );
-}
+}, sameRow);
 
 /** Centers a row that is out of sight. False while the tree is not on screen. */
 function scrollToRow(row: HTMLElement) {
