@@ -258,10 +258,12 @@ export function typeScript({ root, path, onNavigate, onEnvironment, onSymbol }: 
   );
 
   /** Takes the name, then adds its import: to the file's import of that library, or on a new line after the last one. */
-  const importing = (name: string, source: string) => (view: EditorView, _: unknown, from: number, to: number) => {
+  const importing = (name: string, source: string, kind: string) => (view: EditorView, _: unknown, from: number, to: number) => {
+    // A function gets its call, with the cursor inside; not in a tag, and not where a call already follows.
+    const callable = kind === "function" && view.state.sliceDoc(from - 1, from) !== "<" && view.state.sliceDoc(to, to + 1) !== "(";
     view.dispatch({
-      changes: { from, to, insert: name },
-      selection: { anchor: from + name.length },
+      changes: { from, to, insert: callable ? `${name}()` : name },
+      selection: { anchor: from + name.length + (callable ? 1 : 0) },
       userEvent: "input.complete",
     });
     const content = view.state.doc.toString();
@@ -307,7 +309,7 @@ export function typeScript({ root, path, onNavigate, onEnvironment, onSymbol }: 
         boost: -i / 1000,
         info: e.kind === "keyword" ? undefined : () => docs(e.label, e.source),
         // Booleans stay bare (`disabled`), like other flags.
-        apply: e.source ? importing(e.label, e.source) : prop && e.kind === "property" && e.type !== "boolean" ? braces(e.label) : undefined,
+        apply: e.source ? importing(e.label, e.source, e.kind) : prop && e.kind === "property" && e.type !== "boolean" ? braces(e.label) : undefined,
       })),
     };
   };
