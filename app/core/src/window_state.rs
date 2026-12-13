@@ -212,13 +212,13 @@ pub fn restore(app: &AppHandle) {
         } else if saved.maximized {
             let _ = window.maximize();
             // Maximizing right after the first show can be dropped (seen on Wayland): ask again
-            // until the window reports it, for up to 3 seconds.
+            // until the window reports it, for under half a second.
             // If it never does (Wayland), the maximized size and place stand in for it.
             let window = window.clone();
             let app = app.clone();
             std::thread::spawn(move || {
-                for attempt in 1..=10 {
-                    std::thread::sleep(Duration::from_millis(300));
+                for attempt in 1..=3 {
+                    std::thread::sleep(Duration::from_millis(150));
                     let now = window.is_maximized();
                     eprintln!("window_state: maximized after {attempt} tries: {now:?}");
                     if now.unwrap_or(false) {
