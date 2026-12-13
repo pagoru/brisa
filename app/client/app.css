@@ -904,7 +904,6 @@ button.primary {
   align-items: center;
   gap: 4px;
   height: 22px;
-  border-radius: var(--radius);
   white-space: nowrap;
   min-width: max-content;
   padding-right: 8px;
@@ -934,12 +933,6 @@ button.primary {
 
 .row.selected {
   background: var(--selection);
-}
-
-/* Selected and open rows are square, with no edge bar. */
-.row.selected,
-.row.opened {
-  border-radius: 0;
 }
 
 .tree .row.opened:not(.selected) {
