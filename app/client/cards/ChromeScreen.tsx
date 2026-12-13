@@ -173,7 +173,7 @@ export function ChromeScreen(props: Props) {
         else ack();
         if (params.data === last || !cast.current.run) return;
         last = params.data;
-        void draw("jpeg", params.data).catch(() => {});
+        void draw(setting("preview.quality") >= 100 ? "png" : "jpeg", params.data).catch(() => {});
         // Frames are compressed. Once the page rests, an exact picture replaces the last one.
         settle();
       } else if (method === "Page.domContentEventFired") {
@@ -274,7 +274,8 @@ export function ChromeScreen(props: Props) {
     if (run && !it.on) {
       it.on = true;
       send("Page.startScreencast", {
-        format: "jpeg",
+        // At 100% the frames are lossless PNG, so nothing is compressed (heavier to send).
+        format: setting("preview.quality") >= 100 ? "png" : "jpeg",
         quality: setting("preview.quality"),
         maxWidth: it.size.width,
         maxHeight: it.size.height,
