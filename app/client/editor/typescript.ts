@@ -20,6 +20,7 @@ import { renderInfo, type Info } from "./hover";
 import { strikeDeprecated } from "./deprecatedStrike";
 import { dim, unusedDim, unusedRanges } from "./unusedDim";
 import { startTask } from "../background";
+import { jsonFiles } from "./jsonScan";
 import { clearProblems, keepOnly, setFile, setFiles, type Problem } from "../problems/store";
 import { checkOrder, staleFiles } from "../problems/cache";
 import { adoptFingerprint, clearSaved, countHits, dropCache, flush, forget, loadCache, remember } from "../problems/persist";
@@ -99,7 +100,9 @@ function scanLater(root: string, delay: number) {
         }
         await pause(30);
       }
-      if (!stopped) keepOnly(root, new Set(all));
+      // JSON files are checked here, not by the type service.
+      const json = stopped ? [] : await jsonFiles(root, open, () => stopped, pause);
+      if (!stopped) keepOnly(root, new Set([...all, ...json]));
       // Last, so searching for usages finds the whole project loaded.
       if (!stopped) await call(root, "index");
     } catch {
