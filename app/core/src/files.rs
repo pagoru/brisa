@@ -94,7 +94,12 @@ pub async fn create_path(root: String, folder: String, name: String, dir: bool) 
     if to.symlink_metadata().is_ok() {
         return Err(format!("{name} already exists"));
     }
-    if dir { fs::create_dir(&to) } else { fs::write(&to, "") }.map_err(err)?;
+    if dir {
+        fs::create_dir(&to)
+    } else {
+        fs::write(&to, "")
+    }
+    .map_err(err)?;
     Ok(to.to_string_lossy().into_owned())
 }
 
@@ -122,10 +127,18 @@ pub async fn duplicate_path(root: String, path: String) -> Result<String> {
         return Err(format!("{path} cannot be duplicated"));
     };
     let stem = stem.to_string_lossy();
-    let ext = if from.is_dir() { None } else { from.extension() };
+    let ext = if from.is_dir() {
+        None
+    } else {
+        from.extension()
+    };
     let mut n = 1;
     let to = loop {
-        let tag = if n == 1 { " copy".to_string() } else { format!(" copy {n}") };
+        let tag = if n == 1 {
+            " copy".to_string()
+        } else {
+            format!(" copy {n}")
+        };
         let name = match ext {
             Some(ext) => format!("{stem}{tag}.{}", ext.to_string_lossy()),
             None => format!("{stem}{tag}"),
@@ -157,13 +170,21 @@ pub async fn reveal_path(path: String) -> Result<()> {
     #[cfg(target_os = "windows")]
     let mut cmd = {
         let mut c = Command::new("explorer");
-        if p.is_dir() { c.arg(p) } else { c.arg(format!("/select,{}", p.display())) };
+        if p.is_dir() {
+            c.arg(p)
+        } else {
+            c.arg(format!("/select,{}", p.display()))
+        };
         c
     };
     #[cfg(all(unix, not(target_os = "macos")))]
     let mut cmd = {
         let mut c = Command::new("xdg-open");
-        c.arg(if p.is_dir() { p } else { p.parent().unwrap_or(p) });
+        c.arg(if p.is_dir() {
+            p
+        } else {
+            p.parent().unwrap_or(p)
+        });
         c
     };
     cmd.spawn().map(|_| ()).map_err(err)

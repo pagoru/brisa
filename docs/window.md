@@ -20,6 +20,10 @@ macOS keeps its own close, minimize and zoom buttons over the header. Linux and 
 
 There is no status bar: cards reach the bottom of the window.
 
+## Window spot
+
+The window reopens where you left it, see [window-state.md](window-state.md).
+
 ## Running jobs
 
 A spinner beside the project name means a terminal of this project is running something (a task, a server, tests or any command). That terminal's tab has the same spinner, with the command as its tooltip. A dot means another open project is. The tooltip lists the commands. In the menu, each busy open project has its own spinner and tooltip.
