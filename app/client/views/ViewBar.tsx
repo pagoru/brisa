@@ -81,11 +81,9 @@ export function ViewBar({ dock, value, onChange, onError }: Props) {
       } finally {
         loading.on = false;
         HTMLElement.prototype.focus = focus;
-        undoTabReads();
         undoHide();
+        undoTabReads();
       }
-      api.layout(api.width, api.height, true);
-      timing?.mark("relayout");
       showActiveTabs();
       api.activePanel?.focus();
       fitMinimized(api);
@@ -226,8 +224,28 @@ function hideWhileLoading() {
   root.querySelectorAll<HTMLElement>("*").forEach((el) => {
     if (el.scrollTop || el.scrollLeft) scrolled.push([el, el.scrollLeft, el.scrollTop]);
   });
+  // A hidden header measures 0, and dockview keeps that. Hand it the size the headers had instead.
+  const header = (vertical: boolean) => {
+    const el = root.querySelector<HTMLElement>(`.dv-tabs-and-actions-container${vertical ? "" : ":not(.dv-groupview-header-vertical)"}`);
+    return vertical ? el?.offsetWidth ?? 0 : el?.offsetHeight ?? 0;
+  };
+  const sizes = { offsetHeight: header(false), offsetWidth: root.querySelector(".dv-groupview-header-vertical") ? header(true) : 0 };
+  const undo: (() => void)[] = [];
+  for (const name of ["offsetHeight", "offsetWidth"] as const) {
+    const d = Object.getOwnPropertyDescriptor(HTMLElement.prototype, name);
+    const read = d?.get;
+    if (!read) continue;
+    Object.defineProperty(HTMLElement.prototype, name, {
+      ...d,
+      get(this: HTMLElement) {
+        return this.classList?.contains("dv-tabs-and-actions-container") ? sizes[name] : read.call(this);
+      },
+    });
+    undo.push(() => Object.defineProperty(HTMLElement.prototype, name, d));
+  }
   root.style.display = "none";
   return () => {
+    undo.forEach((restore) => restore());
     root.style.display = "";
     // Dockview then moves every card layer on the next frame, measuring after each one. The card contents
     // are skipped until it is done, so each measure only lays out the layer boxes.
