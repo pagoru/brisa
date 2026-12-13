@@ -10,9 +10,13 @@ export function showLayersAtOnce(dock: DockviewApi) {
   const watch = (panel: IDockviewPanel) => {
     if (seen.has(panel)) return;
     seen.add(panel);
+    const editor = () => panel.view.contentComponent === "editor";
     panel.api.onDidVisibilityChange(({ isVisible }) => {
-      if (!isVisible) return;
       const layer = panel.view.content.element.closest<HTMLElement>(".dv-render-overlay");
+      // An editor behind another tab is not drawn, but its thousands of elements were still laid out on every
+      // step of every view switch (300 ms each on a Linux web view). Out of layout it costs nothing.
+      if (layer && editor()) layer.style.display = isVisible ? "" : "none";
+      if (!isVisible) return;
       // No box yet: showing it would cover the whole dock.
       if (layer && layer.style.width && layer.style.height) {
         layer.style.visibility = "";

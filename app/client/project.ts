@@ -68,6 +68,7 @@ export function hideStash(api: DockviewApi) {
     content.style.visibility = "";
     content.style.pointerEvents = "";
     content.inert = false;
+    if (p.view.contentComponent === "editor") content.closest<HTMLElement>(".dv-render-overlay")?.style.removeProperty("display");
   });
   for (const group of api.groups.filter(inStash)) hideGroup(group);
 }
@@ -89,6 +90,11 @@ function hideGroup(group: DockviewGroupPanel) {
     if (content.style.visibility !== "hidden") content.style.visibility = "hidden";
     if (content.style.pointerEvents !== "none") content.style.pointerEvents = "none";
     if (!content.inert) content.inert = true;
+    // A parked editor stays out of layout (see showNow.ts).
+    if (p.view.contentComponent === "editor") {
+      const layer = content.closest<HTMLElement>(".dv-render-overlay");
+      if (layer && layer.style.display !== "none") layer.style.display = "none";
+    }
   });
 }
 
