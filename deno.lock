@@ -11,7 +11,6 @@
     "npm:@codemirror/language-data@^6.5.0": "6.5.2",
     "npm:@codemirror/language@6": "6.13.1",
     "npm:@codemirror/lint@6": "6.9.8",
-    "npm:@codemirror/merge@^6.13.0": "6.13.0",
     "npm:@codemirror/search@6": "6.7.3",
     "npm:@codemirror/state@6": "6.7.6",
     "npm:@codemirror/view@6": "6.44.2",
@@ -335,16 +334,6 @@
         "@codemirror/state",
         "@codemirror/view",
         "crelt"
-      ]
-    },
-    "@codemirror/merge@6.13.0": {
-      "integrity": "sha512-JiGYUH7C3o+dDNdc3k8Rcn3aCkczWn3RgonF7n8Psy2S5YRlPFx60NRgcCoO69SVP9lxqDiedqHWt9dNP1dUWw==",
-      "dependencies": [
-        "@codemirror/language",
-        "@codemirror/state",
-        "@codemirror/view",
-        "@lezer/highlight",
-        "style-mod"
       ]
     },
     "@codemirror/search@6.7.3": {
