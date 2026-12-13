@@ -195,12 +195,23 @@ pub fn restore(app: &AppHandle) {
         let _ = window.set_position(PhysicalPosition::new(rect.x, rect.y));
         let _ = window.set_size(PhysicalSize::new(rect.width, rect.height));
         let _ = window.set_position(PhysicalPosition::new(rect.x, rect.y));
+        *app.state::<State>().rect.lock().unwrap() = Some(rect);
+        // Maximizing (zooming on macOS) and full screen only work on a visible window.
+        let _ = window.show();
         if saved.fullscreen {
             let _ = window.set_fullscreen(true);
         } else if saved.maximized {
             let _ = window.maximize();
+            // Zooming right after the first show can be dropped: ask again once the window settled.
+            let window = window.clone();
+            std::thread::spawn(move || {
+                std::thread::sleep(Duration::from_millis(400));
+                if !window.is_maximized().unwrap_or(true) {
+                    let _ = window.maximize();
+                }
+            });
         }
-        *app.state::<State>().rect.lock().unwrap() = Some(rect);
+        return;
     }
     let _ = window.show();
 }
