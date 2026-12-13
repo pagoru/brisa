@@ -149,17 +149,20 @@ export function ChromeScreen(props: Props) {
       image.close();
     };
     /** Once the page rests, an exact picture replaces the last compressed one. */
-    const settle = () => {
+    const settle = (tries = 0) => {
       clearTimeout(still);
       still = window.setTimeout(() => {
         if (!cast.current.run) return;
         const order = drawn;
+        // During a page change the screenshot can fail or be overtaken by a frame, and a still page sends no more frames:
+        // try again, or the last compressed picture stays on screen.
+        const again = () => { if (!gone && tries < 6) settle(tries + 1); };
         void opened?.send("Page.captureScreenshot", { format: "png" })
-          .then((shot) => order === drawn ? draw("png", shot.data) : undefined)
-          .catch(() => {});
-      }, 250);
+          .then((shot) => order === drawn ? draw("png", shot.data) : again())
+          .catch(again);
+      }, tries ? 400 : 250);
     };
-    cast.current.settle = settle;
+    cast.current.settle = () => settle();
     const event = (method: string, params: any) => {
       if (method === "Page.screencastFrame") {
         // The next frame is only sent after this ack, so delaying it caps the frame rate.
@@ -175,6 +178,9 @@ export function ChromeScreen(props: Props) {
         settle();
       } else if (method === "Page.domContentEventFired") {
         setReady(true);
+      } else if (method === "Page.frameNavigated" || method === "Page.navigatedWithinDocument" || method === "Page.loadEventFired") {
+        // Moving between pages (also inside a single-page app) ends with a compressed frame: replace it once the page rests.
+        settle();
       } else if (method === "Page.javascriptDialogOpening") {
         if (params.type === "beforeunload") void opened?.send("Page.handleJavaScriptDialog", { accept: true }).catch(() => {});
         else {
