@@ -161,16 +161,20 @@ function resolveImport(spec: string, from: string, options: ts.CompilerOptions):
   }
 }
 
-/** Names a package.json lists, in every folder from the file up to the project root. */
+/** Names the nearest package.json above the file lists. */
 function declaredBy(file: string): Set<string> {
   const names = new Set<string>();
   for (let dir = dirname(file); dir.length >= root.length; dir = dirname(dir)) {
-    try {
-      const pkg = JSON.parse(ts.sys.readFile(join(dir, "package.json")) ?? "{}");
-      for (const key of ["dependencies", "devDependencies", "peerDependencies", "optionalDependencies"]) {
-        for (const name of Object.keys(pkg[key] ?? {})) names.add(name);
-      }
-    } catch { /* A broken package.json lists nothing. */ }
+    const text = ts.sys.readFile(join(dir, "package.json"));
+    if (text !== undefined) {
+      try {
+        const pkg = JSON.parse(text);
+        for (const key of ["dependencies", "devDependencies", "peerDependencies", "optionalDependencies"]) {
+          for (const name of Object.keys(pkg[key] ?? {})) names.add(name);
+        }
+      } catch { /* A broken package.json lists nothing. */ }
+      break;
+    }
     if (dir === root) break;
   }
   return names;
