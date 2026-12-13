@@ -15,12 +15,14 @@ import { AMBIENT, AMBIENT_NAME, assetAt, assetFile, hasViteTypes } from "./asset
 import { isDeclaration, renamePlan, usages } from "./usages.ts";
 import { RequestQueue } from "./queue.ts";
 import { Classes } from "./classes.ts";
+import { UsageCache } from "./usageCache.ts";
 
 const root = Deno.args[0];
 const overlays = new Map<string, { text: string; version: number }>();
 const remote = new Remote(join(root, ".brisa/types"));
 const classes = new Classes(root, (file) => overlays.get(file)?.text);
 const registry = ts.createDocumentRegistry();
+const usageCache = new UsageCache();
 const services = new Map<string, { service: ts.LanguageService; open: Set<string> }>();
 let denoTypes: string | undefined;
 let project = scan();
@@ -210,6 +212,12 @@ function everyService() {
   return [...new Set(project.sources.map((file) => serviceFor(file, true)))];
 }
 
+/** Drops remembered usages that changed files can alter; run before every answer from the cache. */
+function syncUsages() {
+  const stamps = new Map(project.sources.filter(inProject).map((f) => [f, overlays.has(f) ? `o${overlays.get(f)!.version}` : stamp(f)]));
+  usageCache.update(stamps, (f) => overlays.get(f)?.text ?? ts.sys.readFile(f));
+}
+
 const inProject = (file: string) => file.startsWith(`${root}/`) && !/\/(node_modules|\.brisa)\//.test(file);
 
 /** Imports that type check but would break at runtime. */
@@ -324,7 +332,7 @@ function handle({ method, path, content, offset = 0, name = "", sheet, known, bu
     optionsCache.clear();
     // Language services follow file changes themselves; rebuild them only when the setup changed.
     const next = signature();
-    if (next !== current) services.clear();
+    if (next !== current) (services.clear(), usageCache.clear());
     current = next;
     return null;
   }
@@ -401,7 +409,16 @@ function handle({ method, path, content, offset = 0, name = "", sheet, known, bu
       tags: details.tags?.map((tag) => ({ name: tag.name, text: ts.displayPartsToString(tag.text) })),
     };
   }
-  if (method === "usages") return usages(service, everyService(), path, offset, inProject);
+  if (method === "index") {
+    // In the background: build every program and its checker, so the first search has nothing to load.
+    syncUsages();
+    for (const wide of everyService()) wide.getProgram()?.getTypeChecker();
+    return null;
+  }
+  if (method === "usages") {
+    syncUsages();
+    return usages(service, everyService(), path, offset, inProject, usageCache);
+  }
   if (method === "rename") return renamePlan(service, everyService(), path, offset, inProject);
   if (method === "definition") {
     // A style or an asset stands for its own file: open it.

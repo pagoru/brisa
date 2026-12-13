@@ -23,6 +23,7 @@ export const PRIORITY: Record<string, number> = {
   refresh: 3,
   sources: 3,
   problems: 3,
+  index: 3,
 };
 
 /** Only the newest of these per file matters: the editor has moved on from the older ones. */
