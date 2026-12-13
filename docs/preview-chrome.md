@@ -29,6 +29,7 @@ Frames are drawn straight to the canvas through refs (no React state per frame) 
 - **Sharpness.** Chrome takes screencast frames at its own scale, not at the one set for a page, so it starts with `--force-device-scale-factor` of the sharpest connected screen. A sharper screen connected later gets soft moving frames until Brisa restarts.
 - **Low-res tiles.** Chrome starts with `--disable-low-res-tiling`: otherwise moving content (a page change) is first drawn from coarse tiles and the screencast captures them as a brief blur.
 - **Lossless.** Frames are always PNG, never compressed or scaled down. A sharp screenshot still refreshes the picture after 250 ms of rest and after a page change (including routes inside a single-page app); a failed or overtaken one is retried, since a still page sends no more frames.
+- **Frame log.** Settings > Debug > Log Preview frames records frame sizes, canvas sizes, clicks and page changes (last 400 lines, shown and copyable below the setting).
 - **Pause while typing.** With `preview.pauseWhileTyping` (default on), the screencast stops when a key is pressed outside the screen and restarts 700 ms after the last key (the shared signal in [typing.md](typing.md)).
 - **Hidden cards.** The screencast also stops when the card is not visible (another tab, minimized) or the window is hidden.
 

@@ -11,6 +11,7 @@ import { BUTTONS, keyEvent, modifiers } from "../preview/input";
 import { frameBlob } from "../preview/frame";
 import script from "../preview/page.js?raw";
 import { onSettings, setting } from "../settings/store";
+import { frameLog, frameLogOn } from "../preview/frameLog";
 import type { Theme } from "../preview/screens";
 
 /** What the card does with a screen from outside. */
@@ -145,6 +146,10 @@ export function ChromeScreen(props: Props) {
       const order = ++drawn;
       const image = await createImageBitmap(frameBlob(type, data));
       const to = canvas.current;
+      if (frameLogOn() && to) {
+        const css = to.getBoundingClientRect();
+        frameLog(`${type} bitmap ${image.width}x${image.height} canvas ${to.width}x${to.height} css ${css.width.toFixed(1)}x${css.height.toFixed(1)} dpr ${devicePixelRatio} ${order === drawn ? "drawn" : "skipped (older)"}`);
+      }
       if (to && order === drawn) to.getContext("2d")!.drawImage(image, 0, 0, to.width, to.height);
       image.close();
     };
@@ -171,6 +176,7 @@ export function ChromeScreen(props: Props) {
         const ack = () => void opened?.send("Page.screencastFrameAck", { sessionId: params.sessionId }).catch(() => {});
         if (wait > 1) setTimeout(ack, wait);
         else ack();
+        if (frameLogOn()) frameLog(`screencast frame page ${params.metadata?.deviceWidth}x${params.metadata?.deviceHeight} scale ${params.metadata?.pageScaleFactor}${params.data === last ? " (same)" : ""}`);
         if (params.data === last || !cast.current.run) return;
         last = params.data;
         void draw("png", params.data).catch(() => {});
@@ -179,6 +185,7 @@ export function ChromeScreen(props: Props) {
       } else if (method === "Page.domContentEventFired") {
         setReady(true);
       } else if (method === "Page.frameNavigated" || method === "Page.navigatedWithinDocument" || method === "Page.loadEventFired") {
+        frameLog(method);
         // Moving between pages (also inside a single-page app) ends with a compressed frame: replace it once the page rests.
         settle();
       } else if (method === "Page.javascriptDialogOpening") {
@@ -255,6 +262,7 @@ export function ChromeScreen(props: Props) {
       to.getContext("2d")!.drawImage(keep, 0, 0, keep.width * k, keep.height * k);
     }
     shown.current = { ratio };
+    frameLog(`resize: page ${width}x${height} dpr ${ratio}, canvas ${to.width}x${to.height}`);
     send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: ratio, mobile: false });
     // The size change can reset the emulated theme, so it is set again.
     showTheme();
@@ -379,6 +387,7 @@ export function ChromeScreen(props: Props) {
     keys.current!.focus({ preventScroll: true });
     props.touched();
     setList(undefined);
+    frameLog("mouse down");
     mouse("mousePressed", e);
     // Released anywhere, so that a drag can end outside the screen.
     addEventListener("mouseup", (up) => mouse("mouseReleased", up), { once: true });
