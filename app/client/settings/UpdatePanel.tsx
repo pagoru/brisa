@@ -15,6 +15,7 @@ export function UpdatePanel({ channel }: { channel: string }) {
   const [latest, setLatest] = useState<Latest>();
   const [problem, setProblem] = useState("");
   const [checking, setChecking] = useState(false);
+  const [commit, setCommit] = useState("");
   const restarting = useRestarting();
 
   const refresh = () => {
@@ -38,6 +39,7 @@ export function UpdatePanel({ channel }: { channel: string }) {
   }, [status?.running]);
 
   const start = () => updateStart(channel).then(refresh, fail);
+  const install = () => updateStart(channel, commit).then(refresh, fail);
   const askRestart = async () => {
     const sure = await ask("Restart Brisa? Running terminals stop and temporary projects are discarded.", {
       title: "Restart to update",
@@ -106,6 +108,27 @@ export function UpdatePanel({ channel }: { channel: string }) {
                   {status.running ? "Updating…" : latest?.available ? "Update now" : "Reinstall"}
                 </button>
               )}
+          </div>
+        </div>
+      </div>
+
+      <div className="group">
+        <div className="option">
+          <div className="about">
+            <div className="title">Install a commit</div>
+            <p>Installs the CI build of any commit, such as a pull request. Without a build, the log says how to make one.</p>
+          </div>
+          <div className="update-actions">
+            <input
+              value={commit}
+              placeholder="Commit hash"
+              spellCheck={false}
+              onChange={(e) => setCommit(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && commit.trim() && void install()}
+            />
+            <button className="action" disabled={status.running || !status.can_update || !commit.trim()} onClick={() => void install()}>
+              Install
+            </button>
           </div>
         </div>
       </div>

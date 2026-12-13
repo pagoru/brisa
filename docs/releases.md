@@ -36,6 +36,10 @@ A `.dmg` installs the app alone; it [updates itself](install.md#updates). `insta
 | `stable` | Downloads the files of the highest `v*` release | The same; installed on a later start with no window open |
 | `canary` | Downloads the CI build of the latest `master` (the `canary` prerelease from `.github/workflows/canary.yml`); until it is ready, builds it on this computer (needs Deno and Rust) | Does not update |
 
+## Install any commit
+
+To try a pull request, install the CI build of its commit: **Settings > Updates > Install a commit** with a short or full hash, or `brisa --install <hash>`. It needs `gh`. Builds come from **Actions > Canary > Run workflow** with the hash in `commit` (or `gh workflow run canary.yml -f commit=<hash>`), about 15 minutes, published as the `build-<hash>` prerelease. The newest 10 are kept. With no build for the hash, the update log says so and shows that command. Automatic updates later move back to the channel's newest version.
+
 ## Limits
 
 - Nothing is signed with a developer certificate. macOS `.dmg` and Windows downloads show a warning; `install.sh` clears it on macOS.
