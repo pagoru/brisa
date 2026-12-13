@@ -325,6 +325,10 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
     },
   }), [ignoredShown, project]);
   const colorScheme = values["appearance.theme"] === "light" ? "light" : "dark";
+  // Dockview lays everything out again when these props change. New objects on every render did that
+  // on every view switch, file change and setting, so they are kept.
+  const dockTheme = useMemo<DockviewTheme>(() => ({ ...theme, colorScheme }), [colorScheme]);
+  const tabItems = useMemo(() => tabMenu(root), [root]);
   useAutoFetch(root);
   useToolchain(root, setError);
 
@@ -432,12 +436,12 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
             <div className="body">
             <main className="cards">
               <DockviewReact
-                theme={{ ...theme, colorScheme }}
+                theme={dockTheme}
                 components={components}
                 defaultTabComponent={PanelTab}
                 rightHeaderActionsComponent={CardActions}
                 onReady={onReady}
-                getTabContextMenuItems={tabMenu(root)}
+                getTabContextMenuItems={tabItems}
                 watermarkComponent={() => <div className="center">Open a card from the rail on the right</div>}
                 defaultRenderer="always"
                 disableFloatingGroups
