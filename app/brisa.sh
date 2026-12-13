@@ -1,6 +1,6 @@
 #!/bin/sh
 # brisa [--no-update] [folder | --temp]
-# brisa --install <commit hash>   installs the CI build of that commit, then exits
+# brisa --install <commit hash>   builds that commit here and installs it, then exits
 # Opens a new Brisa window at once, and installs a newer version in the background for next time.
 state="$HOME/.cache/brisa"
 if [ "$(uname -s)" = Darwin ]; then
@@ -43,17 +43,25 @@ download() {
   curl -fsSL -o "$3/$2" "https://github.com/$repo/releases/download/$1/$2"
 }
 
-# Sets $ref to the release tag of the CI build of the commit "$1" (a hash prefix), or says why not.
-build_tag() {
-  repo=$(sed -e 's#.*github\.com[:/]##' -e 's#\.git$##' "$state/origin")
-  if ! command -v gh >/dev/null 2>&1; then
-    stop "Installing a commit needs gh (cli.github.com). Run: gh auth login"
+# Builds the commit "$1" (a hash prefix, also from a pull request) in a clone of its own: sets $latest
+# and $source, or says why not.
+get_commit() {
+  needs=
+  command -v deno >/dev/null 2>&1 || needs="Deno (deno.com)"
+  command -v cargo >/dev/null 2>&1 || needs="${needs:+$needs and }Rust (rustup.rs)"
+  if [ -n "$needs" ]; then
+    stop "Installing a commit builds Brisa on this computer and needs $needs."
     return 1
   fi
-  ref=$(gh release list -R "$repo" --limit 100 --json tagName -q '.[].tagName' 2>/dev/null |
-    grep "^build-$(echo "$1" | tr 'A-F' 'a-f')" | head -n 1)
-  [ -n "$ref" ] || stop "No build of $1. Make one with: gh workflow run canary.yml -R $repo -f commit=$1 (about 15 minutes), then try again."
-  [ -n "$ref" ]
+  source="$state/source"
+  if ! { [ -d "$source/.git" ] || git clone -q "$origin" "$source"; } ||
+    ! git -C "$source" fetch -q --force --tags origin '+refs/heads/*:refs/remotes/origin/*' '+refs/pull/*/head:refs/remotes/pull/*'; then
+    stop "Cannot read $origin. Check the connection; for a private repository, run: gh auth login"
+    return 1
+  fi
+  latest=$(git -C "$source" rev-parse --verify -q "$1^{commit}") ||
+    { stop "No commit $1 in $origin. Push it first, then try again."; return 1; }
+  git -C "$source" checkout -qf --detach "$latest" || { stop "Could not check out $latest."; return 1; }
 }
 
 # One update at a time. A lock this old was left by a build that was killed.
@@ -113,10 +121,10 @@ update() {
   pattern=refs/heads/master
   [ $channel = stable ] && pattern='refs/tags/v*'
   if [ -n "${BRISA_TARGET:-}" ]; then
-    # A commit hash (short or full): install the CI build of exactly that commit.
+    # A commit hash (short or full): fetch it and build it here.
     channel=build
-    lock && build_tag "$BRISA_TARGET" || return
-    latest=${ref#build-}
+    lock && get_commit "$BRISA_TARGET" || return
+    ref=$latest
   elif ! found=$(GIT_TERMINAL_PROMPT=0 git ls-remote --refs --sort=-v:refname "$origin" "$pattern" 2>&1); then
     # Offline is no news in the background.
     [ $force = yes ] && lock && echo "$found" &&
@@ -152,10 +160,12 @@ update() {
     fi
   fi
   cp "$0" "$state/launcher"
-  if [ $channel != canary ]; then
+  if [ $channel = build ]; then
+    unset BRISA_CANARY
+    installer=$build
+  elif [ $channel = stable ]; then
     rm -rf "$state/release"
     mkdir -p "$state/release"
-    [ $channel = build ] && export BRISA_CANARY=1
     # The release appears a while after its tag. Until then, try again next time.
     if ! { download "${ref#refs/tags/}" "$package" "$state/release" &&
       tar -xzf "$state/release/$package" -C "$state/release"; }; then
