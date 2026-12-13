@@ -897,6 +897,11 @@ button.primary {
   min-height: 0;
   overflow: auto;
   padding: 4px 0;
+  /* One column as wide as the widest row, so every row (and its selected or
+     hover background) reaches the full width when the tree scrolls sideways. */
+  display: grid;
+  grid-template-columns: minmax(max-content, 1fr);
+  align-content: start;
 }
 
 .row {
