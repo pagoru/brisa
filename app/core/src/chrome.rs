@@ -128,6 +128,9 @@ fn launch(
             "--headless=new",
             "--no-first-run",
             "--no-default-browser-check",
+            // Chrome draws moving content from coarse low-resolution tiles until the sharp ones are ready, and the screencast
+            // captures them: pages looked blurry for a moment after navigating.
+            "--disable-low-res-tiling",
         ])
         .args(gpu_flags(acceleration))
         .args(scale)

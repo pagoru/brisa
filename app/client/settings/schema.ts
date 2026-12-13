@@ -114,8 +114,6 @@ export const settings = {
 
   "preview.maxFps": number("Max frame rate", 30, [5, 60, 1],
     "Most frames per second drawn from the Web Preview. Lower values leave more CPU for typing.", { unit: "fps" }),
-  "preview.quality": number("Frame quality", 80, [30, 100, 5],
-    "JPEG quality of preview frames while the page moves. At 100% frames are lossless PNG: no compression, but heavier. A sharp picture replaces it once the page rests.", { unit: "%" }),
   "preview.pauseWhileTyping": toggle("Pause while typing", true,
     "Stops the preview stream while you type outside it, and resumes a moment after you stop."),
 
