@@ -838,11 +838,16 @@ button.primary {
 /* Card content is drawn in a layer over its card, so it needs the card's corners too. */
 .dockview-theme-islands .dv-render-overlay {
   border-radius: 0 0 var(--radius) var(--radius);
+  /* Dockview makes every card layer its own GPU layer. On Linux (WebKitGTK) each one costs about 4 ms on every
+     layout, so a view switch of 14 layers paid it on every step. One shared layer is enough. */
+  will-change: auto;
+  transform: none;
+  backface-visibility: visible;
 }
 
 /* The layer of a parked (stashed) card: dockview shows it and gives it a high z-index, so it
    would catch every click over its box. It never takes the pointer or shows. */
-.dockview-theme-islands .dv-render-overlay:has(> [data-stashed]) {
+.dockview-theme-islands .dv-render-overlay.parked {
   pointer-events: none !important;
   visibility: hidden !important;
 }
@@ -1864,11 +1869,7 @@ button.status-item:hover {
   box-shadow: 0 3px 0 -1px var(--accent);
 }
 
-/*
- * An editor in a hidden tab, in another view's stash or in a minimized card is not drawn, but it kept its
- * full size, so CodeMirror measured every one of them on each view switch or resize (a freeze with many
- * open files). Taking it out of layout stops that; its scroll comes back when it is shown (editor/setup.ts).
- */
-.dv-render-overlay[style*="visibility: hidden"]:has(.cm-editor) {
-  display: none;
+/* Right after a view switch dockview repositions each card layer; skipping their contents until then keeps it cheap. */
+.dockview-theme-islands.settling .dv-render-overlay {
+  content-visibility: hidden;
 }

@@ -6,7 +6,8 @@ import { createPortal } from "react-dom";
 import { ContextMenu, type MenuAt } from "../git/popups";
 import { resetLayout } from "../find/actions";
 import { fitMinimized } from "../minimize";
-import { hideStash, loading } from "../project";
+import { writeFile } from "../backend";
+import { hideStash, loading, useProject } from "../project";
 import { icons, pinIcon, viewIcons } from "../icons";
 import { arrange, floats, type Saved, spaced, toGrid, visible, type Layout } from "./layout";
 import { setting } from "../settings/store";
@@ -25,6 +26,12 @@ type Draft = { view?: View; name: string; icon: string; global: boolean };
 export function ViewBar({ dock, value, onChange, onError }: Props) {
   const { own, current, states } = value;
   const global = useGlobalViews(onError);
+  const { root, openFile } = useProject();
+  /** The timings of a switch go to a file that opens as a tab: they are too long for the title bar. */
+  const report = (text: string) => {
+    const path = `${root}/.brisa/view-timing-${new Date().toISOString().replace(/[:.]/g, "-")}.txt`;
+    writeFile(path, `${text}\n`).then(() => openFile(path), (e) => onError(String(e)));
+  };
   const [draft, setDraft] = useState<Draft>();
   const [menu, setMenu] = useState<MenuAt>();
   const fail = (e: unknown) => message(String(e), { title: "Views", kind: "error" });
@@ -59,15 +66,31 @@ export function ViewBar({ dock, value, onChange, onError }: Props) {
     const load = (layout: Layout) => {
       // One pass after loading, not one per layout event.
       loading.on = true;
+      // Each card that becomes active during a load asks for the focus, and on some Linux web views every
+      // focus call costs 300 ms or more (input method). Only the card in front gets it, once, after.
+      const focus = HTMLElement.prototype.focus;
+      HTMLElement.prototype.focus = function (this: HTMLElement, ...args: Parameters<typeof focus>) {
+        if (!loading.on) focus.apply(this, args);
+      };
+      const undoTabReads = skipTabReads();
+      const undoHide = hideWhileLoading();
       try {
+        timing?.mark("arrange");
         api.fromJSON(spaced(layout) as never, { reuseExistingPanels: true });
+        timing?.mark("fromJSON");
       } finally {
         loading.on = false;
+        HTMLElement.prototype.focus = focus;
+        undoHide();
+        undoTabReads();
       }
+      showActiveTabs();
+      api.activePanel?.focus();
       fitMinimized(api);
       hideStash(api);
+      timing?.mark("fit+stash");
     };
-    const timing = setting("debug.viewTiming") ? startTiming(view.name, api.panels.length, onError) : undefined;
+    const timing = setting("debug.viewTiming") ? startTiming(view.name, api, report) : undefined;
     const left = view.id === current ? undefined : states[view.id];
     const next = leaving(view.id, visible(before));
     try {
@@ -183,16 +206,200 @@ export function ViewBar({ dock, value, onChange, onError }: Props) {
   );
 }
 
+/**
+ * Dockview scrolls each tab it activates into view by reading its position, and each read forces a layout of the
+ * whole page: 13 cards cost 1.3 s on a Linux web view. While a view loads those reads answer 0 (the scroll is
+ * done once afterwards, in `showActiveTabs`).
+ */
+/**
+ * Takes the card area out of layout while a layout loads: dockview measures after every step, and each
+ * measure forces a full layout of the page (about 130 ms on some Linux web views, 15 times per switch).
+ * Scroll positions do not survive display: none, so they are saved and put back.
+ */
+function hideWhileLoading() {
+  // The shell holds the grid and the layer every card is drawn in, which is a sibling of the grid.
+  const root = document.querySelector<HTMLElement>(".dv-dockview")?.closest<HTMLElement>(".dockview-theme-islands");
+  if (!root) return () => {};
+  const scrolled: [HTMLElement, number, number][] = [];
+  root.querySelectorAll<HTMLElement>("*").forEach((el) => {
+    if (el.scrollTop || el.scrollLeft) scrolled.push([el, el.scrollLeft, el.scrollTop]);
+  });
+  // A hidden header measures 0, and dockview keeps that. Hand it the size the headers had instead.
+  const header = (vertical: boolean) => {
+    const el = root.querySelector<HTMLElement>(`.dv-tabs-and-actions-container${vertical ? "" : ":not(.dv-groupview-header-vertical)"}`);
+    return vertical ? el?.offsetWidth ?? 0 : el?.offsetHeight ?? 0;
+  };
+  const sizes = { offsetHeight: header(false), offsetWidth: root.querySelector(".dv-groupview-header-vertical") ? header(true) : 0 };
+  const undo: (() => void)[] = [];
+  for (const name of ["offsetHeight", "offsetWidth"] as const) {
+    const d = Object.getOwnPropertyDescriptor(HTMLElement.prototype, name);
+    const read = d?.get;
+    if (!read) continue;
+    Object.defineProperty(HTMLElement.prototype, name, {
+      ...d,
+      get(this: HTMLElement) {
+        return this.classList?.contains("dv-tabs-and-actions-container") ? sizes[name] : read.call(this);
+      },
+    });
+    undo.push(() => Object.defineProperty(HTMLElement.prototype, name, d));
+  }
+  root.style.display = "none";
+  return () => {
+    undo.forEach((restore) => restore());
+    root.style.display = "";
+    // Dockview then moves every card layer on the next frame, measuring after each one. The card contents
+    // are skipped until it is done, so each measure only lays out the layer boxes.
+    root.classList.add("settling");
+    requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove("settling")));
+    for (const [el, left, top] of scrolled) {
+      el.scrollLeft = left;
+      el.scrollTop = top;
+    }
+  };
+}
+
+function skipTabReads() {
+  const undo: (() => void)[] = [];
+  const skip = (proto: object, name: string) => {
+    const d = Object.getOwnPropertyDescriptor(proto, name);
+    const read = d?.get;
+    if (!read) return;
+    Object.defineProperty(proto, name, {
+      ...d,
+      get(this: HTMLElement) {
+        return this.classList?.contains("dv-tab") || this.classList?.contains("dv-tabs-container") ? 0 : read.call(this);
+      },
+    });
+    undo.push(() => Object.defineProperty(proto, name, d));
+  };
+  for (const name of ["offsetLeft", "offsetTop", "offsetWidth", "offsetHeight"]) skip(HTMLElement.prototype, name);
+  for (const name of ["clientWidth", "clientHeight", "scrollLeft", "scrollTop"]) skip(Element.prototype, name);
+  // Floating cards clamp themselves into the window by measuring after every add; the saved layout is already in bounds.
+  const rect = Object.getOwnPropertyDescriptor(Element.prototype, "getBoundingClientRect");
+  if (rect?.value) {
+    Object.defineProperty(Element.prototype, "getBoundingClientRect", {
+      ...rect,
+      value(this: Element) {
+        return this.classList?.contains("dv-resize-container") ? new DOMRect() : rect.value.call(this);
+      },
+    });
+    undo.push(() => Object.defineProperty(Element.prototype, "getBoundingClientRect", rect));
+  }
+  return () => undo.forEach((restore) => restore());
+}
+
+/** Brings each card group's active tab into view, once the layout is final. */
+function showActiveTabs() {
+  document.querySelectorAll<HTMLElement>(".dv-tab.dv-active-tab").forEach((tab) => {
+    const bar = tab.parentElement;
+    if (!bar) return;
+    if (tab.offsetLeft < bar.scrollLeft || tab.offsetLeft + tab.offsetWidth > bar.scrollLeft + bar.clientWidth) bar.scrollLeft = tab.offsetLeft;
+  });
+}
+
+/**
+ * What one full layout costs now, and what it costs with each big part of the window left out: where the
+ * time of every dockview step goes. The parts blink for a moment.
+ */
+function layoutProbe() {
+  let flip = 0;
+  const cost = () => {
+    document.body.style.paddingLeft = `${++flip % 2}px`;
+    const t = performance.now();
+    void document.body.offsetHeight;
+    return Math.round(performance.now() - t);
+  };
+  const lines = [
+    `Elements: ${document.querySelectorAll("*").length}, running animations: ${document.getAnimations().length}`,
+    `Layout probe, everything: ${cost()} ms (again ${cost()} ms)`,
+  ];
+  // Each card's own layer: how many elements it has, whether it is drawn, and what laying it out costs alone.
+  document.querySelectorAll<HTMLElement>(".dv-render-overlay").forEach((layer) => {
+    const inner = layer.firstElementChild as HTMLElement | null;
+    const name = (inner?.firstElementChild?.className || inner?.className || "-").toString().split(" ")[0];
+    const t = performance.now();
+    layer.style.paddingLeft = "1px";
+    void layer.offsetHeight;
+    layer.style.paddingLeft = "";
+    const ms = Math.round(performance.now() - t);
+    const shown = layer.style.display === "none" ? "out of layout" : layer.style.visibility === "hidden" ? "hidden" : "shown";
+    lines.push(`  ${name}: ${layer.querySelectorAll("*").length} elements, ${shown}, ${ms} ms`);
+  });
+  document.body.style.paddingLeft = "";
+  return lines;
+}
+
 /** Setting `debug.viewTiming`: what a switch cost, shown in the title bar. */
-function startTiming(name: string, cards: number, show: (text: string) => void) {
+function startTiming(name: string, api: DockviewApi, show: (text: string) => void) {
+  const cards = api.panels.length;
   const t0 = performance.now();
+  let last = t0;
+  const phases: string[] = [];
   const long: number[] = [];
+  // Every dockview event during the load, with the time since the one before: the slow step is the gap before the event.
+  const gaps: { at: string; ms: number }[] = [];
+  const kind = (p?: { view?: { contentComponent?: string } } | null) => p?.view?.contentComponent ?? "";
+  const note = (what: string) => {
+    const now = performance.now();
+    gaps.push({ at: what, ms: Math.round(now - last) });
+    last = now;
+  };
+  // Reads that force a layout, with the time each took and who asked.
+  const reads = { calls: 0, ms: 0, by: new Map<string, number>() };
+  const restore: (() => void)[] = [];
+  const spy = (proto: object, name: string, kind: "method" | "getter") => {
+    const d = Object.getOwnPropertyDescriptor(proto, name);
+    const original = kind === "method" ? d?.value : d?.get;
+    if (!original) return;
+    const wrapped = function (this: unknown, ...args: unknown[]) {
+      const t = performance.now();
+      const result = original.apply(this, args);
+      const took = performance.now() - t;
+      reads.calls++;
+      reads.ms += took;
+      if (took > 1) {
+        const where = (new Error().stack ?? "").split("\n").slice(2, 4).map((l) => l.replace(/^\s*at\s+/, "").replace(/\(?(https?|tauri):\/\/[^/]+\//, "(").slice(0, 60)).join(" < ");
+        reads.by.set(`${name} ${where}`, (reads.by.get(`${name} ${where}`) ?? 0) + took);
+      }
+      return result;
+    };
+    Object.defineProperty(proto, name, kind === "method" ? { ...d, value: wrapped } : { ...d, get: wrapped });
+    restore.push(() => Object.defineProperty(proto, name, d!));
+  };
+  spy(Element.prototype, "getBoundingClientRect", "method");
+  for (const name of ["clientWidth", "clientHeight", "scrollWidth", "scrollHeight", "clientTop"]) spy(Element.prototype, name, "getter");
+  for (const name of ["offsetWidth", "offsetHeight", "offsetTop", "offsetLeft", "innerText"]) spy(HTMLElement.prototype, name, "getter");
+  for (const name of ["scrollTop", "scrollLeft"]) spy(Element.prototype, name, "getter");
+  spy(Element.prototype, "getClientRects", "method");
+  spy(Element.prototype, "scrollIntoView", "method");
+  spy(Document.prototype, "elementFromPoint", "method");
+  spy(CSSStyleDeclaration.prototype, "getPropertyValue", "method");
+  spy(window, "getComputedStyle", "method");
+  const listeners = [
+    api.onDidAddPanel((p) => note(`add ${kind(p)}`)),
+    api.onDidRemovePanel((p) => note(`remove ${kind(p)}`)),
+    api.onDidMovePanel((e) => note(`move ${kind(e.panel)}`)),
+    api.onDidAddGroup(() => note("add group")),
+    api.onDidRemoveGroup(() => note("remove group")),
+    api.onDidActivePanelChange((e) => note(`active ${kind(e.panel)}`)),
+    api.onDidLayoutChange(() => note("layout")),
+  ];
   const watch = new PerformanceObserver((list) => list.getEntries().forEach((e) => long.push(Math.round(e.duration))));
   try {
     watch.observe({ entryTypes: ["longtask"] });
   } catch { /* Not every web view reports long tasks. */ }
   return {
+    mark(phase: string) {
+      const now = performance.now();
+      phases.push(`${phase} ${Math.round(now - last)}`);
+      last = now;
+    },
     loaded() {
+      this.mark("onChange");
+      listeners.forEach((l) => l.dispose());
+      restore.forEach((undo) => undo());
+      const top = [...reads.by].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([who, ms]) => `${who} ${Math.round(ms)}`).join("; ");
+      const slow = gaps.filter((g) => g.ms >= 20).sort((a, b) => b.ms - a.ms).slice(0, 5).map((g) => `${g.at} ${g.ms}`).join("; ");
       const sync = Math.round(performance.now() - t0);
       requestAnimationFrame(() => requestAnimationFrame(() => {
         const frames = Math.round(performance.now() - t0);
@@ -201,7 +408,18 @@ function startTiming(name: string, cards: number, show: (text: string) => void) 
           const gl = document.createElement("canvas").getContext("webgl");
           const renderer = gl?.getExtension("WEBGL_debug_renderer_info");
           const gpu = gl && renderer ? String(gl.getParameter(renderer.UNMASKED_RENDERER_WEBGL)) : "no webgl";
-          show(`${name}: handler ${sync} ms, 2 frames ${frames} ms, long tasks [${long.join(", ")}] ms, ${cards} cards, dpr ${devicePixelRatio}, ${gpu}`);
+          show([
+            `View: ${name}`,
+            `Handler: ${sync} ms (${phases.join(", ")})`,
+            `Two frames: ${frames} ms`,
+            `Long tasks: [${long.join(", ")}] ms`,
+            `Cards: ${cards}`,
+            `Layout reads during the switch: ${reads.calls} calls, ${Math.round(reads.ms)} ms. Slowest askers: ${top || "none over 1 ms"}`,
+            `Slowest steps: ${slow || "none over 20 ms"}`,
+            `Pixel ratio: ${devicePixelRatio}`,
+            `GPU: ${gpu}`,
+            ...layoutProbe(),
+          ].join("\n"));
         }, 3000);
       }));
     },
