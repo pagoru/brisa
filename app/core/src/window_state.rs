@@ -38,6 +38,8 @@ struct Saved {
 #[derive(Default)]
 pub struct State {
     pending: AtomicBool,
+    /// Until then, the window is still being put back and its events are not the user's.
+    settling: Mutex<Option<std::time::Instant>>,
     rect: Mutex<Option<Rect>>,
 }
 
@@ -195,12 +197,25 @@ pub fn restore(app: &AppHandle) {
         let _ = window.set_position(PhysicalPosition::new(rect.x, rect.y));
         let _ = window.set_size(PhysicalSize::new(rect.width, rect.height));
         let _ = window.set_position(PhysicalPosition::new(rect.x, rect.y));
+        *app.state::<State>().rect.lock().unwrap() = Some(rect);
+        *app.state::<State>().settling.lock().unwrap() =
+            Some(std::time::Instant::now() + Duration::from_millis(1500));
+        // Maximizing (zooming on macOS) and full screen only work on a visible window.
+        let _ = window.show();
         if saved.fullscreen {
             let _ = window.set_fullscreen(true);
         } else if saved.maximized {
             let _ = window.maximize();
+            // Zooming right after the first show can be dropped: ask again once the window settled.
+            let window = window.clone();
+            std::thread::spawn(move || {
+                std::thread::sleep(Duration::from_millis(400));
+                if !window.is_maximized().unwrap_or(true) {
+                    let _ = window.maximize();
+                }
+            });
         }
-        *app.state::<State>().rect.lock().unwrap() = Some(rect);
+        return;
     }
     let _ = window.show();
 }
@@ -217,12 +232,39 @@ pub fn track(window: &Window, event: &WindowEvent) {
     if !closing && !matches!(event, WindowEvent::Moved(_) | WindowEvent::Resized(_)) {
         return;
     }
+    let settling = window
+        .state::<State>()
+        .settling
+        .lock()
+        .unwrap()
+        .is_some_and(|until| std::time::Instant::now() < until);
     if closing {
         save(window);
+    } else if settling {
+        return;
     } else if !window.state::<State>().pending.swap(true, Ordering::SeqCst) {
         let window = window.clone();
         std::thread::spawn(move || {
-            std::thread::sleep(SETTLE);
+            // Maximizing and full screen change the size and the flag at different moments, so
+            // save only once two looks in a row agree.
+            let look = |w: &Window| {
+                (
+                    w.outer_position().ok(),
+                    w.inner_size().ok(),
+                    w.is_maximized().ok(),
+                    w.is_fullscreen().ok(),
+                )
+            };
+            let mut before = look(&window);
+            for _ in 0..10 {
+                std::thread::sleep(SETTLE);
+                let now = look(&window);
+                let same = now == before;
+                before = now;
+                if same {
+                    break;
+                }
+            }
             window
                 .state::<State>()
                 .pending
