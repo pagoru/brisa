@@ -31,7 +31,7 @@ export type Latest = {
 };
 export const updateStatus = () => invoke<UpdateStatus>("update_status");
 export const updateCheck = (channel: string) => track("Checking for updates", () => invoke<Latest>("update_check", { channel }), { key: "update-check" });
-export const updateStart = (channel: string) => invoke<void>("update_start", { channel });
+export const updateStart = (channel: string, commit?: string) => invoke<void>("update_start", { channel, commit });
 export const updateRestart = (folder: string | null) => invoke<void>("update_restart", { folder });
 export const initialProject = () => invoke<string | null>("initial_project");
 export const readDir = (path: string) => invoke<Entry[]>("read_dir", { path });

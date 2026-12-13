@@ -1,5 +1,6 @@
 #!/bin/sh
 # brisa [--no-update] [folder | --temp]
+# brisa --install <commit hash>   installs the CI build of that commit, then exits
 # Opens a new Brisa window at once, and installs a newer version in the background for next time.
 state="$HOME/.cache/brisa"
 if [ "$(uname -s)" = Darwin ]; then
@@ -40,6 +41,19 @@ download() {
     return 0
   fi
   curl -fsSL -o "$3/$2" "https://github.com/$repo/releases/download/$1/$2"
+}
+
+# Sets $ref to the release tag of the CI build of the commit "$1" (a hash prefix), or says why not.
+build_tag() {
+  repo=$(sed -e 's#.*github\.com[:/]##' -e 's#\.git$##' "$state/origin")
+  if ! command -v gh >/dev/null 2>&1; then
+    stop "Installing a commit needs gh (cli.github.com). Run: gh auth login"
+    return 1
+  fi
+  ref=$(gh release list -R "$repo" --limit 100 --json tagName -q '.[].tagName' 2>/dev/null |
+    grep "^build-$(echo "$1" | tr 'A-F' 'a-f')" | head -n 1)
+  [ -n "$ref" ] || stop "No build of $1. Make one with: gh workflow run canary.yml -R $repo -f commit=$1 (about 15 minutes), then try again."
+  [ -n "$ref" ]
 }
 
 # One update at a time. A lock this old was left by a build that was killed.
@@ -98,22 +112,29 @@ update() {
   fi
   pattern=refs/heads/master
   [ $channel = stable ] && pattern='refs/tags/v*'
-  if ! found=$(GIT_TERMINAL_PROMPT=0 git ls-remote --refs --sort=-v:refname "$origin" "$pattern" 2>&1); then
+  if [ -n "${BRISA_TARGET:-}" ]; then
+    # A commit hash (short or full): install the CI build of exactly that commit.
+    channel=build
+    lock && build_tag "$BRISA_TARGET" || return
+    latest=${ref#build-}
+  elif ! found=$(GIT_TERMINAL_PROMPT=0 git ls-remote --refs --sort=-v:refname "$origin" "$pattern" 2>&1); then
     # Offline is no news in the background.
     [ $force = yes ] && lock && echo "$found" &&
       stop "Cannot read $origin. Check the connection; for a private repository, run: gh auth login"
     return
   fi
-  found=$(echo "$found" | grep 'refs/' | head -n 1)
-  latest=$(echo "$found" | cut -f1)
-  ref=$(echo "$found" | cut -f2)
+  if [ $channel != build ]; then
+    found=$(echo "$found" | grep 'refs/' | head -n 1)
+    latest=$(echo "$found" | cut -f1)
+    ref=$(echo "$found" | cut -f2)
+  fi
   [ -n "$latest" ] || return
   # Not what is installed, nor what the running app was built from.
   [ $force = yes ] || [ "$latest" != "$(cat "$state/master" 2>/dev/null)" ] || return
   [ $force = yes ] || [ "$latest" != "${BRISA_COMMIT:-}" ] || return
   # A version that did not build is not retried on every launch.
   [ $force = yes ] || [ "$latest" != "$(cat "$state/failed" 2>/dev/null)" ] || return
-  lock || return
+  [ $channel = build ] || lock || return
 
   echo "$(date): updating to $ref ($latest)"
   if [ "$(uname -s)" = Darwin ]; then
@@ -131,9 +152,10 @@ update() {
     fi
   fi
   cp "$0" "$state/launcher"
-  if [ $channel = stable ]; then
+  if [ $channel != canary ]; then
     rm -rf "$state/release"
     mkdir -p "$state/release"
+    [ $channel = build ] && export BRISA_CANARY=1
     # The release appears a while after its tag. Until then, try again next time.
     if ! { download "${ref#refs/tags/}" "$package" "$state/release" &&
       tar -xzf "$state/release/$package" -C "$state/release"; }; then
@@ -179,7 +201,7 @@ update() {
   if (cd "$source" && sh "$installer"); then
     # Keep this launcher if the version just installed has an older one.
     grep -q BRISA_APP "$HOME/.local/bin/brisa" || cp "$state/launcher" "$HOME/.local/bin/brisa"
-    echo "$latest" >"$state/master"
+    [ $channel = build ] || echo "$latest" >"$state/master"
     echo "$(date): updated"
   else
     echo "$latest" >"$state/failed"
@@ -192,8 +214,10 @@ for arg in "$@"; do
     --no-update) check=no ;;
     --update-now) update; exit ;; # what the background check runs
     --force-update) force=yes; update; exit ;; # Settings > Updates > Update now
+    --install) install=yes ;;
     --temp) folder=--temp ;;
-    *) folder=$(cd "$arg" && pwd) || exit 1 ;;
+    *) [ "${install:-}" = yes ] && { BRISA_TARGET=$arg; export BRISA_TARGET; force=yes; update; exit; }
+      folder=$(cd "$arg" && pwd) || exit 1 ;;
   esac
 done
 

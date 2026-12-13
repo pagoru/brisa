@@ -8,13 +8,18 @@ on:
     paths-ignore:
       - "docs/**"
       - "**/*.md"
+  # With a commit (any hash, also from a pull request branch) it builds that commit as "build-<hash>".
   workflow_dispatch:
+    inputs:
+      commit:
+        description: Commit hash to build; empty builds the branch you run it on
+        required: false
 
 permissions:
   contents: read
 
 concurrency:
-  group: canary
+  group: canary-${{ inputs.commit || 'master' }}
   cancel-in-progress: true
 
 # CI builds start from a clean checkout, so incremental compilation only costs time and cache space.
@@ -43,6 +48,8 @@ jobs:
         shell: bash
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.commit || github.sha }}
       - name: Linux libraries
         if: matrix.os == 'linux'
         run: |
@@ -105,8 +112,22 @@ jobs:
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
+          COMMIT: ${{ inputs.commit }}
         run: |
-          echo "$GITHUB_SHA" > files/canary-commit.txt
-          gh release delete canary --cleanup-tag --yes --repo "$GITHUB_REPOSITORY" || true
-          gh release create canary files/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
-            --title "Canary" --notes "Latest master, $GITHUB_SHA. Used by the canary update channel."
+          repo="$GITHUB_REPOSITORY"
+          sha="$GITHUB_SHA"
+          [ -z "$COMMIT" ] || sha=$(gh api "repos/$repo/commits/$COMMIT" --jq .sha)
+          echo "$sha" > files/canary-commit.txt
+          if [ -z "$COMMIT" ]; then
+            gh release delete canary --cleanup-tag --yes --repo "$repo" || true
+            gh release create canary files/* --repo "$repo" --target "$sha" --prerelease \
+              --title "Canary" --notes "Latest master, $sha. Used by the canary update channel."
+            exit 0
+          fi
+          gh release delete "build-$sha" --cleanup-tag --yes --repo "$repo" || true
+          gh release create "build-$sha" files/* --repo "$repo" --target "$sha" --prerelease \
+            --title "Build ${sha:0:8}" --notes "Build of $sha, installed by hash from Settings > Updates."
+          # Keep the newest 10 builds.
+          gh release list --repo "$repo" --limit 100 --json tagName,createdAt \
+            --jq '[.[] | select(.tagName | startswith("build-"))] | sort_by(.createdAt) | reverse | .[10:][].tagName' |
+            while read -r tag; do gh release delete "$tag" --cleanup-tag --yes --repo "$repo" || true; done

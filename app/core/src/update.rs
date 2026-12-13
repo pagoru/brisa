@@ -310,7 +310,18 @@ pub fn update_start(
     app: AppHandle,
     updater: State<Updater>,
     channel: String,
+    commit: Option<String>,
 ) -> Result<(), String> {
+    // Only a hash, so nothing else reaches the script.
+    let commit = commit
+        .map(|c| c.trim().to_owned())
+        .filter(|c| !c.is_empty());
+    if commit
+        .as_ref()
+        .is_some_and(|c| c.len() < 7 || !c.chars().all(|c| c.is_ascii_hexdigit()))
+    {
+        return Err("A commit hash has 7 to 40 letters a-f and digits.".into());
+    }
     let mut command = updating(&app).ok_or("This build cannot update itself")?;
     if updater.running.swap(true, Ordering::Relaxed) {
         return Ok(());
@@ -319,6 +330,7 @@ pub fn update_start(
     let child = command
         .arg("--force-update")
         .env("BRISA_CHANNEL", channel)
+        .envs(commit.map(|c| ("BRISA_TARGET", c)))
         .spawn();
     let running = updater.running.clone();
     match child {
