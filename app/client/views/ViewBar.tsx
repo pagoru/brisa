@@ -70,7 +70,7 @@ export function ViewBar({ dock, value, onChange, onError }: Props) {
       hideStash(api);
       timing?.mark("fit+stash");
     };
-    const timing = setting("debug.viewTiming") ? startTiming(view.name, api.panels.length, onError) : undefined;
+    const timing = setting("debug.viewTiming") ? startTiming(view.name, api, onError) : undefined;
     const left = view.id === current ? undefined : states[view.id];
     const next = leaving(view.id, visible(before));
     try {
@@ -187,11 +187,29 @@ export function ViewBar({ dock, value, onChange, onError }: Props) {
 }
 
 /** Setting `debug.viewTiming`: what a switch cost, shown in the title bar. */
-function startTiming(name: string, cards: number, show: (text: string) => void) {
+function startTiming(name: string, api: DockviewApi, show: (text: string) => void) {
+  const cards = api.panels.length;
   const t0 = performance.now();
   let last = t0;
   const phases: string[] = [];
   const long: number[] = [];
+  // Every dockview event during the load, with the time since the one before: the slow step is the gap before the event.
+  const gaps: { at: string; ms: number }[] = [];
+  const kind = (p?: { view?: { contentComponent?: string } } | null) => p?.view?.contentComponent ?? "";
+  const note = (what: string) => {
+    const now = performance.now();
+    gaps.push({ at: what, ms: Math.round(now - last) });
+    last = now;
+  };
+  const listeners = [
+    api.onDidAddPanel((p) => note(`add ${kind(p)}`)),
+    api.onDidRemovePanel((p) => note(`remove ${kind(p)}`)),
+    api.onDidMovePanel((e) => note(`move ${kind(e.panel)}`)),
+    api.onDidAddGroup(() => note("add group")),
+    api.onDidRemoveGroup(() => note("remove group")),
+    api.onDidActivePanelChange((e) => note(`active ${kind(e.panel)}`)),
+    api.onDidLayoutChange(() => note("layout")),
+  ];
   const watch = new PerformanceObserver((list) => list.getEntries().forEach((e) => long.push(Math.round(e.duration))));
   try {
     watch.observe({ entryTypes: ["longtask"] });
@@ -204,6 +222,8 @@ function startTiming(name: string, cards: number, show: (text: string) => void) 
     },
     loaded() {
       this.mark("onChange");
+      listeners.forEach((l) => l.dispose());
+      const slow = gaps.filter((g) => g.ms >= 20).sort((a, b) => b.ms - a.ms).slice(0, 5).map((g) => `${g.at} ${g.ms}`).join("; ");
       const sync = Math.round(performance.now() - t0);
       requestAnimationFrame(() => requestAnimationFrame(() => {
         const frames = Math.round(performance.now() - t0);
@@ -212,7 +232,7 @@ function startTiming(name: string, cards: number, show: (text: string) => void) 
           const gl = document.createElement("canvas").getContext("webgl");
           const renderer = gl?.getExtension("WEBGL_debug_renderer_info");
           const gpu = gl && renderer ? String(gl.getParameter(renderer.UNMASKED_RENDERER_WEBGL)) : "no webgl";
-          show(`${name}: handler ${sync} ms (${phases.join(", ")}), 2 frames ${frames} ms, long tasks [${long.join(", ")}] ms, ${cards} cards, dpr ${devicePixelRatio}, ${gpu}`);
+          show(`${name}: handler ${sync} ms (${phases.join(", ")}), 2 frames ${frames} ms, long tasks [${long.join(", ")}] ms, ${cards} cards, slowest [${slow}], dpr ${devicePixelRatio}, ${gpu}`);
         }, 3000);
       }));
     },
