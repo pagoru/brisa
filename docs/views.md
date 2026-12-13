@@ -42,4 +42,6 @@ On a narrow window only the view in front shows its name.
 
 Sizes are shares of the window, so cards scale with it.
 
+Switching is kept cheap: dockview's `theme` and tab menu props are memoized (a new object each render relaid out every card), and editors wait for the loaded layout before restoring scroll and focus.
+
 Code: `app/client/views/`.

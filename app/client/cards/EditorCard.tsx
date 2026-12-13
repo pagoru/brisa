@@ -18,7 +18,7 @@ import { imageType } from "../images";
 import { MarkdownPreview } from "../markdown/MarkdownPreview";
 import { ModeBar, useMode, type Mode } from "../markdown/modes";
 import { isMarkdown } from "../markdown/render";
-import { baseName, pin, useProject, type Position } from "../project";
+import { baseName, loading, pin, useProject, type Position } from "../project";
 import { isWorkflow } from "../workflows";
 import { WorkflowHistory } from "./WorkflowHistory";
 import { within } from "../rename";
@@ -282,6 +282,13 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
       };
       const active = api.onDidActiveChange((e) => {
         if (!e.isActive) return;
+        // While a view loads, many cards are active for a moment. Reading the layout or focusing now
+        // forces it again each time (it was most of a switch), so it waits for the final state.
+        if (loading.on) {
+          focusSoon();
+          requestAnimationFrame(() => editor.restoreScroll());
+          return;
+        }
         editor.restoreScroll();
         editor.focus();
         focusSoon();
