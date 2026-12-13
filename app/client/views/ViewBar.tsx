@@ -201,6 +201,33 @@ export function ViewBar({ dock, value, onChange, onError }: Props) {
   );
 }
 
+/**
+ * What one full layout costs now, and what it costs with each big part of the window left out: where the
+ * time of every dockview step goes. The parts blink for a moment.
+ */
+function layoutProbe() {
+  let flip = 0;
+  const cost = () => {
+    document.body.style.paddingLeft = `${++flip % 2}px`;
+    const t = performance.now();
+    void document.body.offsetHeight;
+    return Math.round(performance.now() - t);
+  };
+  const lines = [
+    `Elements: ${document.querySelectorAll("*").length}, running animations: ${document.getAnimations().length}`,
+    `Layout probe, everything: ${cost()} ms (again ${cost()} ms)`,
+  ];
+  const parts = [...document.querySelectorAll<HTMLElement>(".app > *, .body > *, .cards > *")];
+  for (const el of parts) {
+    const was = el.style.display;
+    el.style.display = "none";
+    lines.push(`  without ${el.tagName.toLowerCase()}.${String(el.className).split(" ")[0] || "-"}: ${cost()} ms`);
+    el.style.display = was;
+  }
+  document.body.style.paddingLeft = "";
+  return lines;
+}
+
 /** Setting `debug.viewTiming`: what a switch cost, shown in the title bar. */
 function startTiming(name: string, api: DockviewApi, show: (text: string) => void) {
   const cards = api.panels.length;
@@ -256,6 +283,7 @@ function startTiming(name: string, api: DockviewApi, show: (text: string) => voi
             `Slowest steps: ${slow || "none over 20 ms"}`,
             `Pixel ratio: ${devicePixelRatio}`,
             `GPU: ${gpu}`,
+            ...layoutProbe(),
           ].join("\n"));
         }, 3000);
       }));
