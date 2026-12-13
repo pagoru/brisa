@@ -116,7 +116,7 @@ export function UpdatePanel({ channel }: { channel: string }) {
         <div className="option">
           <div className="about">
             <div className="title">Install a commit</div>
-            <p>Installs the CI build of any commit, such as a pull request. Without a build, the log says how to make one.</p>
+            <p>Fetches and builds any commit on this computer, such as a pull request, and installs it. Takes a few minutes.</p>
           </div>
           <div className="update-actions">
             <input
