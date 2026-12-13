@@ -59,13 +59,21 @@ export function ViewBar({ dock, value, onChange, onError }: Props) {
     const load = (layout: Layout) => {
       // One pass after loading, not one per layout event.
       loading.on = true;
+      // Each card that becomes active during a load asks for the focus, and on some Linux web views every
+      // focus call costs 300 ms or more (input method). Only the card in front gets it, once, after.
+      const focus = HTMLElement.prototype.focus;
+      HTMLElement.prototype.focus = function (this: HTMLElement, ...args: Parameters<typeof focus>) {
+        if (!loading.on) focus.apply(this, args);
+      };
       try {
         timing?.mark("arrange");
         api.fromJSON(spaced(layout) as never, { reuseExistingPanels: true });
         timing?.mark("fromJSON");
       } finally {
         loading.on = false;
+        HTMLElement.prototype.focus = focus;
       }
+      api.activePanel?.focus();
       fitMinimized(api);
       hideStash(api);
       timing?.mark("fit+stash");
