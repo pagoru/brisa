@@ -99,6 +99,8 @@ function scanLater(root: string, delay: number) {
         await pause(30);
       }
       if (!stopped) keepOnly(root, new Set(all));
+      // Last, so searching for usages finds the whole project loaded.
+      if (!stopped) await call(root, "index");
     } catch {
       // The service stopped meanwhile.
     } finally {

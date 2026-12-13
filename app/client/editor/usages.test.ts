@@ -95,3 +95,25 @@ Deno.test("an edit that no longer matches the file changes nothing", () => {
   }
   assert(message.includes("changed"));
 });
+
+Deno.test("remembered usages drop only when a changed file can alter them", async () => {
+  const { UsageCache } = await import("../../core/types/usageCache.ts");
+  const cache = new UsageCache();
+  const offset = at("/p/math.ts", "area");
+  const stamps = (v: string) => new Map(Object.keys(files).map((f) => [f, v]));
+  cache.update(stamps("1"), (f) => files[f]);
+  const first = usages(own, all, "/p/math.ts", offset, inProject, cache)!;
+  assert(cache.size === 1);
+  // Answered from memory: the same object comes back.
+  assert(usages(own, all, "/p/math.ts", offset, inProject, cache) === first);
+  // A file that never mentions the name leaves it alone.
+  files["/p/unrelated.ts"] = "export const x = 1;\n";
+  cache.update(new Map([...stamps("1"), ["/p/unrelated.ts", "1"]]), (f) => files[f]);
+  assert(cache.size === 1);
+  // A new file that mentions it, or a changed file that had it, drops it.
+  files["/p/new.ts"] = `import { area } from "./math.ts";\narea(3);\n`;
+  cache.update(new Map([...stamps("1"), ["/p/new.ts", "1"]]), (f) => files[f]);
+  assert(cache.size === 0);
+  delete files["/p/new.ts"];
+  delete files["/p/unrelated.ts"];
+});
