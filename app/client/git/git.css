@@ -240,6 +240,9 @@ button.secondary:disabled {
   padding: 0 8px;
   border-radius: var(--radius);
   white-space: nowrap;
+  /* Rows out of sight are not laid out: the log of 500 commits was 12,000 elements, and every step of a view switch laid them all out. */
+  content-visibility: auto;
+  contain-intrinsic-size: auto 24px;
 }
 
 .git-commit:hover {

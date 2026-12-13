@@ -14,7 +14,7 @@ import { useGitData } from "./repo";
 import { byCommit, markOf, worstFirst, useRuns, wordsOf, type Run } from "./runs";
 import { invoke } from "@tauri-apps/api/core";
 
-const PAGE = 500;
+const PAGE = 100;
 const COLORS = ["blue", "green", "orange", "purple", "yellow", "react"];
 const LANE = 12;
 const ROW = 24;
