@@ -145,6 +145,13 @@ export function ChromeScreen(props: Props) {
       const order = ++drawn;
       const image = await createImageBitmap(frameBlob(type, data));
       const to = canvas.current;
+      // Chrome sometimes sends moving frames smaller than asked (seen on Linux); stretched, they look blurry.
+      // Keep the picture on screen and fetch an exact one instead.
+      if (type === "jpeg" && to && image.width < to.width * 0.9) {
+        image.close();
+        settle();
+        return;
+      }
       if (to && order === drawn) to.getContext("2d")!.drawImage(image, 0, 0, to.width, to.height);
       image.close();
     };
