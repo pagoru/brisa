@@ -7,6 +7,7 @@
 /** Lower runs first. Methods not listed here run after the editing ones. */
 export const PRIORITY: Record<string, number> = {
   complete: 0,
+  importEdit: 0,
   completionDetails: 0,
   hover: 0,
   definition: 0,
