@@ -85,6 +85,7 @@ export function ViewBar({ dock, value, onChange, onError }: Props) {
         undoHide();
       }
       api.layout(api.width, api.height, true);
+      timing?.mark("relayout");
       showActiveTabs();
       api.activePanel?.focus();
       fitMinimized(api);
