@@ -217,13 +217,18 @@ function layoutProbe() {
     `Elements: ${document.querySelectorAll("*").length}, running animations: ${document.getAnimations().length}`,
     `Layout probe, everything: ${cost()} ms (again ${cost()} ms)`,
   ];
-  const parts = [...document.querySelectorAll<HTMLElement>(".app > *, .body > *, .cards > *")];
-  for (const el of parts) {
-    const was = el.style.display;
-    el.style.display = "none";
-    lines.push(`  without ${el.tagName.toLowerCase()}.${String(el.className).split(" ")[0] || "-"}: ${cost()} ms`);
-    el.style.display = was;
-  }
+  // Each card's own layer: how many elements it has, whether it is drawn, and what laying it out costs alone.
+  document.querySelectorAll<HTMLElement>(".dv-render-overlay").forEach((layer) => {
+    const inner = layer.firstElementChild as HTMLElement | null;
+    const name = (inner?.firstElementChild?.className || inner?.className || "-").toString().split(" ")[0];
+    const t = performance.now();
+    layer.style.paddingLeft = "1px";
+    void layer.offsetHeight;
+    layer.style.paddingLeft = "";
+    const ms = Math.round(performance.now() - t);
+    const shown = layer.style.display === "none" ? "out of layout" : layer.style.visibility === "hidden" ? "hidden" : "shown";
+    lines.push(`  ${name}: ${layer.querySelectorAll("*").length} elements, ${shown}, ${ms} ms`);
+  });
   document.body.style.paddingLeft = "";
   return lines;
 }
