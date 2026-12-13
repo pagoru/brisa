@@ -157,7 +157,11 @@ export function ChromeScreen(props: Props) {
         // During a page change the screenshot can fail or be overtaken by a frame, and a still page sends no more frames:
         // try again, or the last compressed picture stays on screen.
         const again = () => { if (!gone && tries < 6) settle(tries + 1); };
-        void opened?.send("Page.captureScreenshot", { format: "png" })
+        // An explicit clip with a scale fixes the picture's pixel size at the canvas's: without it Chrome can answer at one pixel per CSS pixel, and that soft picture is then stretched.
+        const px = cast.current.size;
+        const k = shown.current?.ratio ?? 1;
+        const clip = px ? { x: 0, y: 0, width: px.width / k, height: px.height / k, scale: k } : undefined;
+        void opened?.send("Page.captureScreenshot", { format: "png", ...(clip && { clip, captureBeyondViewport: false }) })
           .then((shot) => order === drawn ? draw("png", shot.data) : again())
           .catch(again);
       }, tries ? 400 : 250);
