@@ -3,7 +3,7 @@ import type { CompletionContext } from "@codemirror/autocomplete";
 import { ensureSyntaxTree } from "@codemirror/language";
 import { linter, setDiagnostics, type Diagnostic } from "@codemirror/lint";
 import { StateEffect } from "@codemirror/state";
-import { EditorView, hoverTooltip, keymap, ViewPlugin, type ViewUpdate } from "@codemirror/view";
+import { closeHoverTooltips, EditorView, hoverTooltip, keymap, ViewPlugin, type ViewUpdate } from "@codemirror/view";
 import type { Answer } from "../../core/types/classTypes.ts";
 import type { Plan, Usages } from "../../core/types/usages.ts";
 import { prepareToolchain, sendTypes, startTypes, stopTypes } from "../backend";
@@ -99,6 +99,8 @@ function scanLater(root: string, delay: number) {
         await pause(30);
       }
       if (!stopped) keepOnly(root, new Set(all));
+      // Last, so searching for usages finds the whole project loaded.
+      if (!stopped) await call(root, "index");
     } catch {
       // The service stopped meanwhile.
     } finally {
@@ -294,6 +296,26 @@ export function typeScript({ root, path, onNavigate, onEnvironment, onSymbol }: 
     return { pos: info.from, end: info.to, above: false, create: () => ({ dom: renderInfo(info) }) };
   });
 
+  /**
+   * A hover is dismissed when the window hides or loses focus, and when the document changes under it (a jump to
+   * another file), since no mouse move arrives to dismiss it then.
+   */
+  const dismissHover = [
+    ViewPlugin.define((view) => {
+      const close = () => view.dispatch({ effects: closeHoverTooltips });
+      const hidden = () => document.hidden && close();
+      window.addEventListener("blur", close);
+      document.addEventListener("visibilitychange", hidden);
+      return {
+        update: (u: ViewUpdate) => u.docChanged && close(),
+        destroy: () => {
+          window.removeEventListener("blur", close);
+          document.removeEventListener("visibilitychange", hidden);
+        },
+      };
+    }),
+  ];
+
   /** Only the latest request may show its result. */
   let asked = 0;
 
@@ -338,6 +360,7 @@ export function typeScript({ root, path, onNavigate, onEnvironment, onSymbol }: 
   const follow = (view: EditorView, offset: number) => {
     ask<Location | { declaration: true } | null>(view, "definition", offset).then((to) => {
       if (!to) return;
+      view.dispatch({ effects: closeHoverTooltips });
       if ("declaration" in to) findUsages(view, offset, false);
       else onNavigate(to);
     }, () => {});
@@ -388,6 +411,7 @@ export function typeScript({ root, path, onNavigate, onEnvironment, onSymbol }: 
     typeColors((view) => ask<TypeColor[]>(view, "colors"), rechecked),
     completion(complete),
     hover,
+    dismissHover,
     keymap.of([
       { key: "Mod-b", run: (view) => follow(view, head(view)) },
       { key: "Alt-F7", run: (view) => findUsages(view, head(view), true) },

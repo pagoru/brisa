@@ -3,6 +3,7 @@
  * Each environment of a project is its own language service, so every one of them is asked.
  */
 import ts from "typescript";
+import type { UsageCache } from "./usageCache.ts";
 
 /** A place in a file. Line from 1, column from 0, so line endings do not matter. */
 export type Spot = { path: string; line: number; column: number; length: number; text: string };
@@ -73,29 +74,39 @@ export function usages(
   path: string,
   offset: number,
   inProject: (file: string) => boolean,
+  cache?: UsageCache,
 ): Usages | null {
   const name = nameAt(own, path, offset);
   if (!name) return null;
   const declared = declarations(own, path, offset);
   const targets = declared.length ? declared : [{ file: path, start: name.start, length: name.text.length }];
+  const symbolKey = targets.map((t) => `${t.file}:${t.start}`).join("|");
+  const cached = cache?.get(symbolKey);
+  if (cached) return cached.result;
   const found = new Map<string, Spot>();
+  const files = new Set(targets.map((t) => t.file));
+  const names = new Set([name.text]);
   for (const service of [own, ...all]) {
     for (const target of targets) {
       if (!has(service, target.file)) continue;
       for (const symbol of service.findReferences(target.file, target.start) ?? []) {
         for (const { fileName, textSpan } of symbol.references) {
+          files.add(fileName);
+          const used = nameAt(service, fileName, textSpan.start);
+          if (used) names.add(used.text);
           const key = `${fileName}:${textSpan.start}`;
           if (found.has(key) || !inProject(fileName) || targets.some((t) => covers(t, fileName, textSpan.start))) {
             continue;
           }
-          const used = nameAt(service, fileName, textSpan.start);
           if (used && isPlumbing(used.node)) continue;
           found.set(key, spot(service, fileName, textSpan.start, textSpan.length));
         }
       }
     }
   }
-  return { name: name.text, usages: [...found.values()].sort(order) };
+  const result = { name: name.text, usages: [...found.values()].sort(order) };
+  cache?.set(symbolKey, { result, files, names });
+  return result;
 }
 
 export function renamePlan(

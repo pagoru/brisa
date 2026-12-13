@@ -22,6 +22,7 @@ Start here. Every doc in the project lives under `/docs` and is linked from an i
 | [editor-indent.md](editor-indent.md) | Indent guides, paste reindent, move statement |
 | [env-files.md](env-files.md) | Hidden values in .env files |
 | [symbols.md](symbols.md) | Go to definition, find usages, rename |
+| [usages-cache.md](usages-cache.md) | Background index and remembered answers for Find Usages |
 | [files.md](files.md) | Project card: ignored files, the opened file |
 | [markdown.md](markdown.md) | Markdown files: editor, split and preview |
 | [http.md](http.md) | Run requests from `.http` files, responses and history |

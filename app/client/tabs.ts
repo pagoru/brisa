@@ -41,14 +41,16 @@ export const tabMenu = (root: string) => ({ panel, api }: GetTabContextMenuItems
     action: () => closeTabs(api, panel, which),
   });
   const file: string | undefined = panel.view.contentComponent === "editor" ? panel.params?.path : undefined;
+  const history = file ? [{ label: "Show History", action: () => showHistory(api, file) }] : [];
+  const workflow = file && isWorkflow(root, file) ? workflowItems(api, root, file) : [];
+  const extra = [...workflow, ...history];
   return [
-    ...(file && isWorkflow(root, file) ? workflowItems(api, root, file) : []),
-    ...(file ? [{ label: "Show History", action: () => showHistory(api, file) }, "separator" as const] : []),
     item(K("Close  ⌘W"), "this"),
-    item(K("Close Others  ⌥⌘W"), "others"),
-    item(K("Close All  ⇧⌘W"), "all"),
+    item(K("Close Other Tabs  ⌥⌘W"), "others"),
+    item(K("Close All Tabs  ⇧⌘W"), "all"),
     "separator" as const,
     item("Close Tabs to the Left", "left"),
     item("Close Tabs to the Right", "right"),
+    ...(extra.length ? ["separator" as const, ...extra] : []),
   ];
 };

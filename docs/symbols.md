@@ -38,7 +38,7 @@ Cmd+Z undoes one file at a time. A new name that is already taken is not detecte
 ## Limits
 
 - Values typed `any` have no known origin, so they are not found.
-- The first search of a project reads all its sources and can take a few seconds.
+- Searches are remembered and the project loads in the background, see [usages-cache.md](usages-cache.md). A search right after opening a large project can still take a few seconds.
 - Folders the type service skips (`dist`, `build`, `vendor` and such) are only searched where imported.
 - Other languages have no usages or rename.
 

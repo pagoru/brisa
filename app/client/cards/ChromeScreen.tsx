@@ -246,7 +246,12 @@ export function ChromeScreen(props: Props) {
     // so nothing moves or rescales until the page's frame at the new size arrives.
     if (keep.width && keep.height) {
       const k = old ? ratio / old.ratio : 1;
-      to.getContext("2d")!.drawImage(keep, 0, 0, keep.width * k, keep.height * k);
+      const g = to.getContext("2d")!;
+      const [w, h] = [keep.width * k, keep.height * k];
+      // A card that grew is larger than the old picture: the part it does not reach shows a stretched copy
+      // underneath, never the card's own color as a strip at the bottom or the side.
+      if (w < to.width || h < to.height) g.drawImage(keep, 0, 0, to.width, to.height);
+      g.drawImage(keep, 0, 0, w, h);
     }
     shown.current = { ratio };
     send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: ratio, mobile: false });
