@@ -259,6 +259,9 @@ export function ChromeScreen(props: Props) {
     // The size change can reset the emulated theme, so it is set again.
     showTheme();
     cast.current.size = { width: to.width, height: to.height };
+    // A screencast that is already running keeps the size it started with, and sends frames at that old size, which are
+    // stretched to the new one (the blur after a resize). Stop it, so the start below takes the new size.
+    if (cast.current.on) send("Page.stopScreencast");
     cast.current.on = false;
     syncCast();
     // The kept picture is stretched until now: replace it with a sharp one even if the page sends nothing.
