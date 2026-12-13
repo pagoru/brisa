@@ -838,6 +838,11 @@ button.primary {
 /* Card content is drawn in a layer over its card, so it needs the card's corners too. */
 .dockview-theme-islands .dv-render-overlay {
   border-radius: 0 0 var(--radius) var(--radius);
+  /* Dockview makes every card layer its own GPU layer. On Linux (WebKitGTK) each one costs about 4 ms on every
+     layout, so a view switch of 14 layers paid it on every step. One shared layer is enough. */
+  will-change: auto;
+  transform: none;
+  backface-visibility: visible;
 }
 
 /* The layer of a parked (stashed) card: dockview shows it and gives it a high z-index, so it
