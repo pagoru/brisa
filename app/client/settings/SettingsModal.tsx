@@ -8,6 +8,7 @@ import { Control } from "./controls";
 import { EditorPreview, TerminalPreview } from "./Preview";
 import { ProjectPanel } from "./ProjectPanel";
 import { PreviewDataPanel } from "./PreviewDataPanel";
+import { FrameLogPanel } from "./FrameLogPanel";
 import { TypingPanel } from "./TypingPanel";
 import { ProblemsCachePanel } from "./ProblemsCachePanel";
 import { UpdatePanel } from "./UpdatePanel";
@@ -164,6 +165,7 @@ export function SettingsModal({ page, asked, open, onClose }: Props) {
               {!searching && id === "editor" && <TypingPanel />}
               {!searching && id === "editor" && <ProblemsCachePanel />}
               {!searching && id === "preview" && <PreviewDataPanel />}
+              {!searching && id === "debug" && <FrameLogPanel />}
             </section>
           ))}
           {project && (

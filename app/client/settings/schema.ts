@@ -121,6 +121,9 @@ export const settings = {
   "debug.viewTiming": toggle("Show view switch timings", false,
     "After switching views, a file opens in a tab with how long loading, the first frames and long tasks took, to find what is slow."),
 
+  "debug.previewFrames": toggle("Log Preview frames", false,
+    "Records what Chrome sends to the Preview and what the canvas shows (sizes, clicks, page changes). Read it below, turn off when done."),
+
   "update.auto": toggle("Automatic updates", true,
     "The brisa command installs newer versions in the background. They are used the next time Brisa starts."),
   "rail.order": text("Rail order", "files tasks changes log terminal preview problems stats http",
