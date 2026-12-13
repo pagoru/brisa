@@ -344,17 +344,22 @@ function importDetails(path: string, offset: number, name: string, source: strin
  * that import. A new import goes on a line of its own after the last one, in the file's own quote style.
  */
 function importEdit(path: string, offset: number, name: string, source = "") {
-  const action = importDetails(path, offset, name, source)?.codeActions?.[0];
+  const details = importDetails(path, offset, name, source);
+  const action = details?.codeActions?.[0];
   const text = overlays.get(path)?.text ?? "";
   const found = action?.changes.find((c) => c.fileName === path)?.textChanges;
   if (!found) return null;
   const file = ts.createSourceFile(path, text, ts.ScriptTarget.ESNext);
   const last = file.statements.filter(ts.isImportDeclaration).at(-1);
-  return found.map(({ span, newText }) => {
+  const edits = found.map(({ span, newText }) => {
     const fresh = span.length === 0 && /^\s*import\b/.test(newText);
     if (!fresh || !last) return { from: span.start, to: span.start + span.length, insert: newText };
     return { from: last.end, to: last.end, insert: `\n${newText.trim()}` };
   });
+  // Functions, and constants holding one, are called.
+  const callable = !!details && (details.kind === "function" || (["const", "let", "var"].includes(details.kind)
+    && details.displayParts.some((p) => p.kind === "punctuation" && p.text === "(")));
+  return { edits, callable };
 }
 
 /** The parameter names and the type of a completion, short enough for its row. */

@@ -258,24 +258,32 @@ export function typeScript({ root, path, onNavigate, onEnvironment, onSymbol }: 
   );
 
   /** Takes the name, then adds its import: to the file's import of that library, or on a new line after the last one. */
-  const importing = (name: string, source: string, kind: string) => (view: EditorView, _: unknown, from: number, to: number) => {
-    // A function gets its call, with the cursor inside; not in a tag, and not where a call already follows.
-    const callable = kind === "function" && view.state.sliceDoc(from - 1, from) !== "<" && view.state.sliceDoc(to, to + 1) !== "(";
+  const importing = (name: string, source: string) => (view: EditorView, _: unknown, from: number, to: number) => {
     view.dispatch({
-      changes: { from, to, insert: callable ? `${name}()` : name },
-      selection: { anchor: from + name.length + (callable ? 1 : 0) },
+      changes: { from, to, insert: name },
+      selection: { anchor: from + name.length },
       userEvent: "input.complete",
     });
     const content = view.state.doc.toString();
-    call<{ from: number; to: number; insert: string }[] | null>(root, "importEdit", {
+    const end = from + name.length;
+    call<{ edits: { from: number; to: number; insert: string }[]; callable: boolean } | null>(root, "importEdit", {
       path,
       content,
-      offset: from + name.length,
+      offset: end,
       name,
       source,
-    }).then((edits) => {
+    }).then((found) => {
       // Typing on in the meantime would move what the edit points at.
-      if (edits && view.state.doc.toString() === content) view.dispatch({ changes: edits, userEvent: "input.complete" });
+      if (!found || view.state.doc.toString() !== content) return;
+      // A function gets its call, with the cursor inside; not in a tag, and not where a call already follows.
+      const call = found.callable && view.state.sliceDoc(from - 1, from) !== "<" && view.state.sliceDoc(end, end + 1) !== "(";
+      const moved = found.edits.reduce((sum, e) => (e.to <= end ? sum + e.insert.length - (e.to - e.from) : sum), 0);
+      const inside = view.state.selection.main.head === end;
+      view.dispatch({
+        changes: call ? [...found.edits, { from: end, insert: "()" }] : found.edits,
+        selection: call && inside ? { anchor: end + moved + 1 } : undefined,
+        userEvent: "input.complete",
+      });
     }, nothing);
   };
 
@@ -309,7 +317,7 @@ export function typeScript({ root, path, onNavigate, onEnvironment, onSymbol }: 
         boost: -i / 1000,
         info: e.kind === "keyword" ? undefined : () => docs(e.label, e.source),
         // Booleans stay bare (`disabled`), like other flags.
-        apply: e.source ? importing(e.label, e.source, e.kind) : prop && e.kind === "property" && e.type !== "boolean" ? braces(e.label) : undefined,
+        apply: e.source ? importing(e.label, e.source) : prop && e.kind === "property" && e.type !== "boolean" ? braces(e.label) : undefined,
       })),
     };
   };
