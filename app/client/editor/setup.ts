@@ -6,6 +6,7 @@ import { MergeView } from "@codemirror/merge";
 import { basicSetup } from "codemirror";
 import { pairQuotes } from "./pairQuotes";
 import { backticks } from "./backticks";
+import { selfCloseTags } from "./selfClose";
 import { isJsonFile, jsonKeys } from "./jsonKeys";
 import { blockComments } from "./blockComments";
 import { changeMarkers } from "./changes";
@@ -109,6 +110,7 @@ export function createEditor(parent: HTMLElement, options: Options) {
         isJsonFile(options.path) ? jsonKeys : [],
         blockComments(options.path),
         pairQuotes,
+        selfCloseTags,
         basicSetup,
         // After the line numbers, next to the text. A side by side diff already shows the changes.
         merging ? [] : changes.extension,
