@@ -45,7 +45,7 @@ export function ProjectPanel() {
     };
   }, [file]);
 
-  const change = (path: ["toolchain" | "prettier", string], value: unknown) => {
+  const change = (path: ["toolchain" | "prettier" | "preview", string], value: unknown) => {
     if (config.broken) return;
     const next = edit(text.current, path, value);
     text.current = next;
@@ -76,6 +76,30 @@ export function ProjectPanel() {
         ))}
       </div>
       <p className="note">Exact versions. They download when set, and new terminals use them. Empty means the global one. Suggestions come from the nearest <code>package.json</code>, the global install and earlier downloads.</p>
+      <h3>Web Preview</h3>
+      <div className="group">
+        <div className={`option${config.preview.detect ? "" : " modified"}`}>
+          <div className="about">
+            <div className="title">
+              Detect servers and render
+              {!config.preview.detect && (
+                <button className="reset" disabled={config.broken} onClick={() => change(["preview", "detect"], undefined)}>
+                  ↺ Reset
+                </button>
+              )}
+            </div>
+            <p>Reads the ports this project's terminals listen on, and renders pages in the background. Off stops both for this project.</p>
+            <code>preview.detect</code>
+          </div>
+          <Control
+            key={config.preview.detect ? "on" : "off"}
+            definition={{ type: "boolean", label: "Detect servers and render", default: true, description: "" }}
+            value={config.preview.detect}
+            disabled={config.broken}
+            onChange={(value) => change(["preview", "detect"], value === false ? false : undefined)}
+          />
+        </div>
+      </div>
       <h3>Prettier</h3>
       <div className="group">
         {(Object.keys(PRETTIER) as PrettierKey[]).map((key) => {
