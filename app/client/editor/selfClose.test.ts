@@ -28,6 +28,12 @@ Deno.test("JSX tags self-close", () => {
   eq(run(tsx, "f(<Foo|)"), "f(<Foo | />)");
 });
 
+Deno.test("code after the tag", () => {
+  eq(run(tsx, "function A() {\n  return (\n    <div>\n      <Button|\n    </div>\n  );\n}\n"), "function A() {\n  return (\n    <div>\n      <Button | />\n    </div>\n  );\n}\n");
+  eq(run(tsx, "function A() {\n  return <Button|\n}\n"), "function A() {\n  return <Button | />\n}\n");
+  eq(run(tsx, 'const a = <Button |a="x">hi</Button>'), null);
+});
+
 Deno.test("plain slashes stay plain", () => {
   eq(run(tsx, "const a = b |"), null);
   eq(run(tsx, "const a = 1 < b|"), null);

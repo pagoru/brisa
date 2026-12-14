@@ -16,8 +16,10 @@ export function selfClose(state: EditorState, pos: number): SelfClose | null {
   const node = syntaxTree(state).resolveInner(pos, -1);
   const jsx = jsxTag(node);
   const tag = jsx ?? htmlTag(node);
-  if (!tag || pos < tag.to || state.sliceDoc(tag.from, tag.to).endsWith(">")) return null;
+  if (!tag || pos < tag.from) return null;
   const text = state.sliceDoc(tag.from, pos);
+  // Unfinished tags swallow the lines below them: only blank space may follow the cursor inside the tag.
+  if (text.endsWith(">") || /\S/.test(state.sliceDoc(pos, Math.max(pos, tag.to)))) return null;
   const name = /^<([\p{L}_$][\p{L}\p{N}_$.:-]*)/u.exec(text)?.[1];
   if (!name || !closed(text) || (!jsx && !VOID.has(name.toLowerCase()))) return null;
   // Only a bare name gets the gap for attributes: `<Button | />`.
