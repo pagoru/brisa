@@ -199,6 +199,22 @@ function libraries(scope: Scope | undefined, options: ts.CompilerOptions, file: 
   return found;
 }
 
+/**
+ * The source files of the project that share the file's environment, so the names they export can be offered
+ * as imports. Remembered until the next scan, which is when files come and go.
+ */
+const projectRoots = new Map<string, string[]>();
+function projectFiles(env: Env, scope: Scope | undefined): string[] {
+  const key = `${env}|${scope?.dir ?? ""}`;
+  let found = projectRoots.get(key);
+  if (!found) {
+    // Sources outside the scope count too: shared code that tsconfig paths point to lives there.
+    found = project.sources.filter((f) => inProject(f) && !/\.d\.[mc]?ts$/.test(f) && project.envOf(f) === env);
+    projectRoots.set(key, found);
+  }
+  return found;
+}
+
 /** `wide` services hold every file of their kind, to find who uses a symbol; the others only what is open. */
 function serviceFor(file: string, wide = false, libs = false) {
   const env = project.envOf(file);
@@ -212,7 +228,7 @@ function serviceFor(file: string, wide = false, libs = false) {
     const latest = { file };
     const host: ts.LanguageServiceHost = {
       getCompilationSettings: () => options,
-      getScriptFileNames: () => [...roots, ...ambient, ...(libs ? libraries(scope, options, latest.file) : []), ...open],
+      getScriptFileNames: () => [...roots, ...ambient, ...(libs ? [...libraries(scope, options, latest.file), ...projectFiles(env, scope)] : []), ...open],
       getScriptVersion: (f) => {
         if (ambient.includes(f)) return "1";
         const overlay = overlays.get(f);
@@ -329,7 +345,7 @@ const IMPORTS: ts.UserPreferences = {
   includeCompletionsForModuleExports: true,
   includeCompletionsWithInsertText: true,
   quotePreference: "auto",
-  importModuleSpecifierPreference: "non-relative",
+  importModuleSpecifierPreference: "shortest",
 };
 
 function importDetails(path: string, offset: number, name: string, source: string) {
@@ -407,6 +423,7 @@ function handle({ method, path, content, offset = 0, name = "", sheet, known, bu
     classes.refresh();
     optionsCache.clear();
     libraryRoots.clear();
+    projectRoots.clear();
     // Language services follow file changes themselves; rebuild them only when the setup changed.
     const next = signature();
     if (next !== current) (services.clear(), usageCache.clear());
