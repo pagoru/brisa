@@ -42,6 +42,7 @@ import { GAP, spaced, splitGit, withoutSettings } from "./views/layout";
 import type { Recent } from "./recent";
 import { keepEditor, noteEditor, activeCard, leaveStash, stashed, loading, SETTINGS, baseName, hideStash, closeTaskTerminals, defaultLayout, IgnoredFiles, newTerminal, OpenFile, openEditor, ProjectContext, showFiles, showGit, showHttp, showPreview, showSettings, showTasks, type Project } from "./project";
 import { showLayersAtOnce } from "./showNow";
+import { reportPresence } from "./presence";
 
 const components = {
   files: FilesCard,
@@ -284,6 +285,7 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
     });
     event.api.onDidActivePanelChange(({ panel }) => {
       noteEditor(panel);
+      if (visible.current) reportPresence(event.api, root);
       if (isEditor(panel)) setFile(panel!.id);
     });
     event.api.onDidRemovePanel((panel) => {
@@ -401,6 +403,11 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
       });
     };
   }, [root]);
+
+  // The project in front tells Discord, and again when a setting changes. `api` is the dock.
+  useEffect(() => {
+    if (isShown) reportPresence(api.current ?? undefined, root);
+  }, [root, isShown, values["discord.enabled"], values["discord.hideProject"]]);
 
   useEffect(() => {
     if (isShown) getCurrentWindow().setTitle(`${baseName(root)}${temp ? " (temporary)" : ""} - Brisa`);

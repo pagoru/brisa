@@ -158,3 +158,7 @@ export const ptyJobs = () => invoke<Record<string, string>>("pty_jobs");
 
 /** The ports each terminal's processes listen on, by terminal id. */
 export const ptyPorts = () => invoke<Record<string, number[]>>("pty_ports");
+
+export type Presence = { project: string | null; card: string };
+/** Discord Rich Presence. `null` clears it. Silent when Discord is not running. */
+export const presenceSet = (presence: Presence | null) => invoke<void>("presence_set", { presence }).catch(() => {});

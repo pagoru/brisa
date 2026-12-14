@@ -8,6 +8,7 @@ mod git;
 mod http;
 mod open;
 mod ports;
+mod presence;
 mod problems_cache;
 mod projects;
 mod search;
@@ -61,6 +62,7 @@ fn main() {
         .manage(chrome::Chrome::default())
         .manage(chrome::Store::default())
         .manage(window_state::State::default())
+        .manage(presence::Sender::default())
         .on_window_event(window_state::track)
         .setup(|app| {
             window_state::restore(app.handle());
@@ -111,6 +113,7 @@ fn main() {
             settings::settings_write,
             settings::settings_write_schema,
             settings::settings_watch,
+            presence::presence_set,
             settings::views_read,
             settings::views_write,
             sync::sync_fetch,
