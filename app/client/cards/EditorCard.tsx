@@ -86,6 +86,9 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
       let conflict = false;
       let timer: number | undefined;
       let queue = Promise.resolve();
+      let changed: number | undefined;
+      let moved: number | undefined;
+      let shown = 0;
 
       const dirty = () => editor.text() !== saved;
       const retitle = () => api.setTitle(dirty() ? `${baseName(path)} •` : baseName(path));
@@ -183,12 +186,16 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
         cursor: params.cursor,
         onSave: () => save(true),
         onFormat: () => void queue.then(() => format(true)),
+        // Each of these turns the whole document into a string, so they wait for a short pause in the typing.
         onChange: () => {
-          if (markdown) setSource(editor.text());
-          // A reload from disk also changes the text, and leaves a preview as it is.
-          if (dirty() && pin(containerApi.getPanel(api.id))) persist();
-          retitle();
-          keepDraft();
+          clearTimeout(changed);
+          changed = window.setTimeout(() => {
+            if (markdown) setSource(editor.text());
+            // A reload from disk also changes the text, and leaves a preview as it is.
+            if (dirty() && pin(containerApi.getPanel(api.id))) persist();
+            retitle();
+            keepDraft();
+          }, 150);
           schedule();
         },
         onBlur: () => save(),
@@ -196,10 +203,15 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
         onSymbol: setSymbol,
         onEnvironment: (env) => setEnvironment(path, env),
         onLink: openPreview,
+        // Every arrow key reports here: the badge and the saved position follow one frame or a pause later.
         onCursor: (line, column, offset, selected) => {
-          setPosition(selected ? `${line}:${column} (${selected} selected)` : `${line}:${column}`);
-          api.updateParameters({ path, cursor: offset });
-          persist();
+          cancelAnimationFrame(shown);
+          shown = requestAnimationFrame(() => setPosition(selected ? `${line}:${column} (${selected} selected)` : `${line}:${column}`));
+          clearTimeout(moved);
+          moved = window.setTimeout(() => {
+            api.updateParameters({ path, cursor: offset });
+            persist();
+          }, 300);
         },
       });
 
@@ -323,6 +335,13 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
         visible.dispose();
         jump.dispose();
         cancelAnimationFrame(frame);
+        cancelAnimationFrame(shown);
+        clearTimeout(moved);
+        // The draft of the last keys still has to be kept.
+        if (changed !== undefined) {
+          clearTimeout(changed);
+          keepDraft();
+        }
         buffers.delete(path);
         closeTypes(root, path);
         save();

@@ -49,15 +49,21 @@ const services = new Map<string, Promise<void>>();
 
 /** Config or source files changed on disk: rescan that project's scopes once, then editors check again. */
 const timers = new Map<string, number>();
+/** When each project was last rescanned: a busy folder (installs, builds) must not keep the scan running. */
+const rescanned = new Map<string, number>();
+const RESCAN_EVERY = 15_000;
 window.addEventListener("brisa:fs", (event) => {
   const root = (event as CustomEvent<string>).detail;
   clearTimeout(timers.get(root));
-  const refresh = () =>
-    call(root, "refresh").then(() => {
+  const refresh = () => {
+    rescanned.set(root, Date.now());
+    return call(root, "refresh").then(() => {
       window.dispatchEvent(new Event("brisa:types"));
       scanLater(root, 2000);
     }, () => {});
-  timers.set(root, window.setTimeout(refresh, 1000));
+  };
+  const wait = Math.max(1500, RESCAN_EVERY - (Date.now() - (rescanned.get(root) ?? 0)));
+  timers.set(root, window.setTimeout(refresh, wait));
 });
 
 /** When each project last had an editor check, so the background scan waits while someone types. */

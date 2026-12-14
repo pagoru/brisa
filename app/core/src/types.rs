@@ -83,6 +83,22 @@ pub fn types_start(
     });
     let mut command = crate::spawn::command(deno);
     toolchain::apply(&mut command, project);
+    #[cfg(unix)]
+    {
+        use std::os::unix::process::CommandExt;
+        // The service only works in the background: it takes what the machine has left over, in CPU and disk.
+        // SAFETY: only calls that are safe between fork and exec (no allocation, no locks).
+        unsafe {
+            command.pre_exec(|| {
+                libc::nice(10);
+                #[cfg(target_os = "linux")]
+                libc::syscall(libc::SYS_ioprio_set, 1, 0, (3 << 13) as libc::c_long);
+                #[cfg(target_os = "macos")]
+                libc::setpriority(libc::PRIO_DARWIN_PROCESS, 0, libc::PRIO_DARWIN_BG);
+                Ok(())
+            });
+        }
+    }
     let mut child = command
         .args(["run", "-A", "--no-config", "--no-lock", "--import-map"])
         .arg(import_map(&app, project)?)

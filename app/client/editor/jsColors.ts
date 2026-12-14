@@ -1,5 +1,5 @@
 import { syntaxTree } from "@codemirror/language";
-import type { EditorState } from "@codemirror/state";
+import { StateEffect, type EditorState } from "@codemirror/state";
 import { Decoration, EditorView, ViewPlugin, type ViewUpdate } from "@codemirror/view";
 import { jsTokens, type Token } from "./jsTokens";
 import { regexHover } from "./regexHover";
@@ -31,15 +31,32 @@ const decorate = (state: EditorState) =>
     true,
   );
 
+/** Asks the colors to be worked out again once typing pauses. */
+const refresh = StateEffect.define<null>();
+
 const plugin = ViewPlugin.fromClass(
   class {
     decorations;
-    constructor(view: EditorView) {
+    timer: ReturnType<typeof setTimeout> | undefined;
+    constructor(readonly view: EditorView) {
       this.decorations = decorate(view.state);
     }
-    update({ state, startState }: ViewUpdate) {
-      // The tree also changes without an edit: the grammar arrives late and parses in steps.
-      if (syntaxTree(state) !== syntaxTree(startState)) this.decorations = decorate(state);
+    update({ state, startState, changes, docChanged, transactions }: ViewUpdate) {
+      if (transactions.some((t) => t.effects.some((e) => e.is(refresh)))) {
+        this.decorations = decorate(state);
+      } else if (docChanged) {
+        // Walking the whole tree on every key is what makes a big file feel slow: keep the old colors where
+        // they were and work out the new ones after a short pause.
+        this.decorations = this.decorations.map(changes);
+        clearTimeout(this.timer);
+        this.timer = setTimeout(() => this.view.dispatch({ effects: refresh.of(null) }), 200);
+      } else if (syntaxTree(state) !== syntaxTree(startState)) {
+        // The grammar arrives late and parses in steps.
+        this.decorations = decorate(state);
+      }
+    }
+    destroy() {
+      clearTimeout(this.timer);
     }
   },
   { decorations: (value) => value.decorations },
