@@ -342,6 +342,23 @@ pub fn initial_project(app: AppHandle) -> Option<String> {
     Some(path.to_string_lossy().into_owned())
 }
 
+/// Changes nobody looks at: the app's own folder, installed packages and build output, and the inside of
+/// `.git` apart from what a commit, a checkout or staging touches. They come in thousands during an install
+/// or a build, and each one would make every card ask again.
+fn noise(path: &Path) -> bool {
+    let names: Vec<&std::ffi::OsStr> = path.components().map(|c| c.as_os_str()).collect();
+    if names.iter().any(|n| *n == ".brisa" || *n == "node_modules" || *n == "target") {
+        return true;
+    }
+    let Some(at) = names.iter().position(|n| *n == ".git") else {
+        return false;
+    };
+    let inside = &names[at + 1..];
+    let first = inside.first().and_then(|n| n.to_str()).unwrap_or("");
+    let last = inside.last().and_then(|n| n.to_str()).unwrap_or("");
+    !(matches!(first, "HEAD" | "index" | "packed-refs" | "refs") && !last.ends_with(".lock"))
+}
+
 #[derive(Default)]
 pub struct Watcher(Mutex<HashMap<String, RecommendedWatcher>>);
 
@@ -351,12 +368,7 @@ pub fn watch(root: String, app: AppHandle, state: State<Watcher>) -> Result<()> 
     let changed = root.clone();
     let mut watcher = notify::recommended_watcher(move |event: notify::Result<notify::Event>| {
         let Ok(event) = event else { return };
-        if event.kind.is_access()
-            || event
-                .paths
-                .iter()
-                .all(|p| p.components().any(|c| c.as_os_str() == ".brisa"))
-        {
+        if event.kind.is_access() || event.paths.iter().all(|p| noise(p)) {
             return;
         }
         let _ = app.emit("fs-changed", &changed);
@@ -376,6 +388,17 @@ pub fn unwatch(root: String, state: State<Watcher>) {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn skips_noise() {
+        let noise = |p: &str| super::noise(std::path::Path::new(p));
+        for path in ["/p/.brisa/x", "/p/node_modules/a/b.js", "/p/target/debug/x", "/p/.git/objects/ab/cd", "/p/.git/FETCH_HEAD", "/p/.git/index.lock", "/p/.git/refs/heads/x.lock"] {
+            assert!(noise(path), "{path}");
+        }
+        for path in ["/p/src/a.ts", "/p/.git/HEAD", "/p/.git/index", "/p/.git/refs/heads/main", "/p/.git/packed-refs", "/p/.gitignore"] {
+            assert!(!noise(path), "{path}");
+        }
+    }
+
     #[test]
     fn only_deletes_inside_the_project() {
         assert!(super::inside("/a/p", "/a/p/src/x.ts"));
