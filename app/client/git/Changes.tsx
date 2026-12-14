@@ -22,7 +22,7 @@ type Props = {
 
 /** Changed files and their lines with checkboxes: only what is checked gets committed. */
 export function Changes({ root, repo, onOpen, onHistory, focus, active }: Props) {
-  // The message survives closing the card or the app.
+  // The message survives closing the card or the app, and after a commit it stays as the last one.
   const key = `brisa.commit:${root}`;
   const [message, setMessage] = useState(() => localStorage.getItem(key) ?? "");
   /** Files whose checkbox differs from the default: tracked files in, new files out. */
@@ -120,14 +120,17 @@ export function Changes({ root, repo, onOpen, onHistory, focus, active }: Props)
     setBusy(true);
     const done = await attempt(root, "Commit failed", async () => {
       await git.commit(root, chosen.map((c) => c.path), parts, message, amend);
-      setMessage("");
+      // The message stays, per project, until a new one replaces it.
       setAmend(false);
       setFlipped(new Set());
       setPartial(new Map());
     });
     if (done && andPush) await push(root);
     setBusy(false);
-    if (done) box.current?.focus();
+    if (done) {
+      box.current?.focus();
+      box.current?.select(); // typing replaces the kept message
+    }
   };
 
   const restore = async (change: git.Change) => {
