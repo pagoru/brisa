@@ -1,6 +1,7 @@
 /** Which projects are running something in their terminals, shown or not. */
 import { useSyncExternalStore } from "react";
 import { ptyJobs, ptyPorts } from "./backend";
+import { previewEnabled, trackPreview } from "./preview/enabled";
 import { setPorts } from "./preview/servers";
 import { isTyping } from "./typing";
 
@@ -47,12 +48,17 @@ async function poll() {
     return;
   }
   asking = true;
-  const [running, ports] = await Promise.all([ptyJobs().catch(() => ({})), ptyPorts().catch((): Record<string, number[]> => ({}))]);
+  // Ports are only read while some open project has the preview on.
+  const reading = [...terminals.values()].some(previewEnabled);
+  const [running, ports] = await Promise.all([
+    ptyJobs().catch(() => ({})),
+    reading ? ptyPorts().catch((): Record<string, number[]> => ({})) : Promise.resolve<Record<string, number[]>>({}),
+  ]);
   last = running;
   // A terminal that listens on nothing is told so, to drop the ports it had.
   for (const [key, id] of cards) {
     const [root, card] = key.split("\n");
-    if (terminals.has(id)) setPorts(root, card, ports[id] ?? []);
+    if (terminals.has(id)) setPorts(root, card, previewEnabled(root) ? ports[id] ?? [] : []);
   }
   asking = false;
   publish();
@@ -62,9 +68,11 @@ async function poll() {
 /** Follows a terminal of `root`, shown in `card`, until the returned function is called. */
 export function watchJobs(id: string, root: string, card: string) {
   terminals.set(id, root);
+  const untrack = trackPreview(root);
   cards.set(cardKey(root, card), id);
   if (!timer && !asking) timer = setTimeout(poll, EVERY);
   return () => {
+    untrack();
     setPorts(root, card, []);
     terminals.delete(id);
     if (cards.get(cardKey(root, card)) === id) cards.delete(cardKey(root, card));

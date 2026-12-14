@@ -38,6 +38,8 @@ export type PrettierKey = keyof typeof PRETTIER;
 export type Config = {
   toolchain: Partial<Record<ToolKey, string>>;
   prettier: Partial<Record<PrettierKey, string | number | boolean>>;
+  /** `detect`: read listening ports and render pages in the Web Preview. On unless false. */
+  preview: { detect: boolean };
   /** The text is not valid JSON, so nothing may be written. */
   broken: boolean;
 };
@@ -55,8 +57,9 @@ const fits = (key: PrettierKey, value: unknown) => {
 export function read(text: string): Config {
   const errors: ParseError[] = [];
   const json = text.trim() ? parse(text, errors, { allowTrailingComma: true }) : {};
-  const config: Config = { toolchain: {}, prettier: {}, broken: errors.length > 0 || typeof json !== "object" || json === null };
+  const config: Config = { toolchain: {}, prettier: {}, preview: { detect: true }, broken: errors.length > 0 || typeof json !== "object" || json === null };
   if (config.broken) return config;
+  if (json.preview?.detect === false) config.preview.detect = false;
   for (const { key } of TOOLS) {
     const value = json.toolchain?.[key];
     if (typeof value === "string") config.toolchain[key] = value;
@@ -83,7 +86,7 @@ function addSection(source: string, section: string, key: string, value: unknown
 }
 
 /** Sets or removes (`undefined`) one value, keeping comments, other keys and the file's layout. */
-export function edit(text: string, path: [section: "toolchain" | "prettier", key: string], value: unknown) {
+export function edit(text: string, path: [section: "toolchain" | "prettier" | "preview", key: string], value: unknown) {
   const source = text.trim() ? text : "{}\n";
   const indent = /^\n?([ \t]+)"/m.exec(source)?.[1] ?? "  ";
   const eol = source.includes("\r\n") ? "\r\n" : "\n";

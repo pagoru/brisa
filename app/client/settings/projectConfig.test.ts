@@ -22,3 +22,11 @@ Deno.test("creates the file content, ignores wrong values, detects broken text",
   assertEquals(read(`{ "toolchain": `).broken, true);
   assertEquals([isVersion("2.9.6"), isVersion("^2.9"), isVersion("23.0.0-rc.1")], [true, false, true]);
 });
+
+Deno.test("preview detection is on unless brisa.json turns it off", () => {
+  assertEquals(read("").preview.detect, true);
+  const off = edit("{}", ["preview", "detect"], false);
+  assertEquals(JSON.parse(off), { preview: { detect: false } });
+  assertEquals(read(off).preview.detect, false);
+  assertEquals(JSON.parse(edit(off, ["preview", "detect"], undefined)), {});
+});

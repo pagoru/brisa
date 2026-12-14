@@ -3,6 +3,7 @@ import { whenQuiet } from "../typing";
 import type { IDockviewPanelProps } from "dockview-react";
 import { useEffect, useRef, useState } from "react";
 import { addScreen, dimensions, fit, isThemeSplit, MOST, replaceScreen, screensFrom, shared, themeSplit, type Screen } from "../preview/screens";
+import { usePreviewEnabled } from "../preview/enabled";
 import { followRestarts, moveTo, onServers, sameServer, servers, toUrl } from "../preview/servers";
 import { showDevtools, toggleDevtools, useProject } from "../project";
 import "../preview/preview.css";
@@ -33,6 +34,7 @@ export function PreviewCard({ api, containerApi: dock, params }: IDockviewPanelP
   const { root, persist, openFile } = useProject();
   const [state, setState] = useState<Params>(params ?? {});
   const [typed, setTyped] = useState(state.url ?? "");
+  const detect = usePreviewEnabled(root);
   const [found, setFound] = useState(() => servers(root));
   /** Counts reloads: each one loads the address again. */
   const [load, setLoad] = useState(0);
@@ -95,8 +97,8 @@ export function PreviewCard({ api, containerApi: dock, params }: IDockviewPanelP
   useEffect(() => onServers(() => setFound(servers(root))), [root]);
   // An empty card opens the first server it hears of.
   useEffect(() => {
-    if (!state.url && found[0]) go(found[0]);
-  }, [found]);
+    if (detect && !state.url && found[0]) go(found[0]);
+  }, [found, detect]);
 
   useEffect(() => {
     // A card behind another tab has no size; keeping the last one avoids a jump when it returns.
@@ -178,7 +180,7 @@ export function PreviewCard({ api, containerApi: dock, params }: IDockviewPanelP
         )}
         <button type="button" title="Show the developer tools in a card" onClick={() => void devtools()}>Devtools</button>
       </form>
-      {found.some((url) => !sameServer(url, state.url)) && (
+      {detect && found.some((url) => !sameServer(url, state.url)) && (
         <div className="preview-servers">
           Running:
           {found.map((url) => (
@@ -187,7 +189,9 @@ export function PreviewCard({ api, containerApi: dock, params }: IDockviewPanelP
         </div>
       )}
       <div ref={stage} className={`preview-stage${device ? " device" : ""}${many ? " many" : ""}${halves ? " halves" : ""}`}>
-        {problem
+        {!detect
+          ? <div className="center">The preview is off for this project. Turn it on in Settings &gt; Project.</div>
+          : problem
           ? <div className="center">{problem}</div>
           : state.url
           ? screens.map((screen, i) => {
