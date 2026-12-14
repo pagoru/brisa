@@ -34,7 +34,7 @@ export const quoteAction = (state: EditorState, from: number, text: string, comp
 const composedQuotes = EditorView.domEventHandlers({
   // The dead key itself (US International): it would wait for the next key, so write the quote right away.
   keydown(event, view) {
-    if (event.key !== "Dead" || event.ctrlKey || event.metaKey || event.altKey || view.composing) return false;
+    if (!(event.key === "Dead" || event.key === "Unidentified" || event.keyCode === 229) || event.ctrlKey || event.metaKey || event.altKey || view.composing) return false;
     const text = event.code === "Quote" ? (event.shiftKey ? '"' : "'") : event.code === "Backquote" && !event.shiftKey ? "`" : "";
     const { state } = view;
     const { head, empty } = state.selection.main;

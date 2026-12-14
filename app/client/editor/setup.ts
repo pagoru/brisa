@@ -7,6 +7,7 @@ import { basicSetup } from "codemirror";
 import { pairQuotes } from "./pairQuotes";
 import { backticks } from "./backticks";
 import { selfCloseTags } from "./selfClose";
+import { attrValues } from "./attrEquals";
 import { isJsonFile, jsonKeys } from "./jsonKeys";
 import { blockComments } from "./blockComments";
 import { changeMarkers } from "./changes";
@@ -111,6 +112,7 @@ export function createEditor(parent: HTMLElement, options: Options) {
         blockComments(options.path),
         pairQuotes,
         selfCloseTags,
+        attrValues,
         basicSetup,
         // After the line numbers, next to the text. A side by side diff already shows the changes.
         merging ? [] : changes.extension,
