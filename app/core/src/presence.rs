@@ -9,7 +9,7 @@ use std::{
 use tauri::State;
 
 /// The Application ID of the "Brisa" app in the Discord developer portal. Replace it, see docs/discord.md.
-const APP_ID: &str = "REPLACE_WITH_DISCORD_APPLICATION_ID";
+const APP_ID: &str = "1582076545474892010";
 
 /// Discord accepts about one update per 15 seconds.
 const EVERY: Duration = Duration::from_secs(15);
