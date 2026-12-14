@@ -40,7 +40,7 @@ import type { ProjectViews } from "./views/store";
 import { ViewBar } from "./views/ViewBar";
 import { GAP, spaced, splitGit, withoutSettings } from "./views/layout";
 import type { Recent } from "./recent";
-import { keepEditor, activeCard, leaveStash, stashed, loading, SETTINGS, baseName, hideStash, closeTaskTerminals, defaultLayout, IgnoredFiles, newTerminal, OpenFile, openEditor, ProjectContext, showFiles, showGit, showHttp, showPreview, showSettings, showTasks, type Project } from "./project";
+import { keepEditor, noteEditor, activeCard, leaveStash, stashed, loading, SETTINGS, baseName, hideStash, closeTaskTerminals, defaultLayout, IgnoredFiles, newTerminal, OpenFile, openEditor, ProjectContext, showFiles, showGit, showHttp, showPreview, showSettings, showTasks, type Project } from "./project";
 import { showLayersAtOnce } from "./showNow";
 
 const components = {
@@ -282,7 +282,10 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
       hideStash(event.api);
       project.persist();
     });
-    event.api.onDidActivePanelChange(({ panel }) => isEditor(panel) && setFile(panel!.id));
+    event.api.onDidActivePanelChange(({ panel }) => {
+      noteEditor(panel);
+      if (isEditor(panel)) setFile(panel!.id);
+    });
     event.api.onDidRemovePanel((panel) => {
       setFile((current) => (current === panel.id ? shown() : current));
       if (loading.on) return;
