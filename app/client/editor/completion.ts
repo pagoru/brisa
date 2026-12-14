@@ -131,13 +131,14 @@ export const completion = (source: CompletionSource) => [
     { key: "Tab", run: acceptCompletion },
     // Ctrl+Space asks for suggestions at an unfinished name, bound by the popup itself. Cmd+Space too, where the
     // system leaves it free (macOS gives it to Spotlight unless that is turned off).
-    {
-      key: "Mod-Space",
-      run: (view) => {
+    // Ctrl is not Mod on a Mac, so both are bound.
+    ...["Ctrl-Space", "Mod-Space"].map((key) => ({
+      key,
+      run: (view: EditorView) => {
         setHintOn(view, "Loading…");
         return startCompletion(view);
       },
       preventDefault: true,
-    },
+    })),
   ])),
 ];
