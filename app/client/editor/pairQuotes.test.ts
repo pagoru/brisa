@@ -30,3 +30,14 @@ Deno.test("json pairs double quotes only", () => {
   assertEquals(act('{ |, "b": 1 }', '"', json()), "pair");
   assertEquals(act("{ |, 1 }", "'", json()), null);
 });
+
+Deno.test("composed (dead key) quotes also pair at the end of the file and before whitespace", () => {
+  const js = javascript({ typescript: true });
+  const act2 = (doc: string, text: string) => {
+    const at = doc.indexOf("|");
+    return quoteAction(EditorState.create({ doc: doc.replace("|", ""), extensions: [js] }), at, text, true);
+  };
+  assertEquals(act2("const a = |", '"'), "pair");
+  assertEquals(act2("f(|)", "'"), "pair");
+  assertEquals(act2("don|", "'"), null);
+});
