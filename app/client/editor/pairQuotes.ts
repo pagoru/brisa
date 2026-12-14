@@ -32,6 +32,18 @@ export const quoteAction = (state: EditorState, from: number, text: string, comp
  * the handler below sees. When the composition ends, add the closing quote after it.
  */
 const composedQuotes = EditorView.domEventHandlers({
+  // The dead key itself (US International): it would wait for the next key, so write the quote right away.
+  keydown(event, view) {
+    if (event.key !== "Dead" || event.ctrlKey || event.metaKey || event.altKey || view.composing) return false;
+    const text = event.code === "Quote" ? (event.shiftKey ? '"' : "'") : event.code === "Backquote" && !event.shiftKey ? "`" : "";
+    const { state } = view;
+    const { head, empty } = state.selection.main;
+    // In strings and comments the dead key keeps making accents.
+    if (!text || !empty || state.selection.ranges.length > 1 || quoteAction(state, head, text, true) !== "pair") return false;
+    event.preventDefault();
+    view.dispatch({ changes: { from: head, insert: text + text }, selection: { anchor: head + 1 }, userEvent: "input.type" });
+    return true;
+  },
   compositionend(event, view) {
     const text = event.data;
     if (!QUOTES.includes(text)) return;
