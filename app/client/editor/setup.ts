@@ -20,6 +20,7 @@ import { jsColors } from "./jsColors";
 import { webstormKeymap } from "./keymap";
 import { indentGuides } from "./guides";
 import { reindentPaste } from "./paste";
+import { selfClosing } from "./selfClose";
 import { commentKeymap } from "./comments";
 import { localLinks } from "./links";
 import { deprecatedStrike, isTypeScript, typeScript, type Location, type SymbolPopup } from "./typescript";
@@ -109,6 +110,8 @@ export function createEditor(parent: HTMLElement, options: Options) {
         isJsonFile(options.path) ? jsonKeys : [],
         blockComments(options.path),
         pairQuotes,
+        // Before the language, so it sees `/` and `>` ahead of its tag closer.
+        selfClosing,
         basicSetup,
         // After the line numbers, next to the text. A side by side diff already shows the changes.
         merging ? [] : changes.extension,

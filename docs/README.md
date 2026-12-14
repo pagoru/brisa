@@ -21,6 +21,7 @@ Start here. Every doc in the project lives under `/docs` and is linked from an i
 | [problems.md](problems.md) | Errors and warnings: red files, counts, Problems card |
 | [problems-cache.md](problems-cache.md) | Saved problems so a project opens with them at once |
 | [editor-indent.md](editor-indent.md) | Indent guides, paste reindent, move statement |
+| [auto-close-tags.md](auto-close-tags.md) | `/` completes ` />`, `>` adds the closing tag |
 | [env-files.md](env-files.md) | Hidden values in .env files |
 | [symbols.md](symbols.md) | Go to definition, find usages, rename |
 | [usages-cache.md](usages-cache.md) | Background index and remembered answers for Find Usages |
