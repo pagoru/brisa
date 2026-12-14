@@ -81,10 +81,4 @@ Code: `app/client/editor/regex.ts` and `regexHover.ts`.
 
 ## Auto-close tags
 
-In HTML, JSX and TSX (including components like `<Button`):
-
-- Typing `>` after an opening tag adds the closing tag, with the cursor between: `<div>|</div>`. Typing `/` after `</` completes the name. HTML skips void elements. This comes from CodeMirror's `autoCloseTags`.
-- Typing `/` right after `<Button` makes `<Button | />`, cursor in the gap for attributes. After attributes it just closes: `<Button a="1" />`. In plain HTML only void elements (`<br`, `<img`) do this.
-- Nothing happens inside strings, comments, attribute values or `{}` expressions.
-
-Plain `.js` files have no JSX grammar yet, so they get none of this. Code: `editor/selfClose.ts`, test `selfClose.test.ts`.
+See [editor-tags.md](editor-tags.md).
