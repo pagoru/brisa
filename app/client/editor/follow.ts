@@ -7,6 +7,8 @@ import { Decoration, EditorView, ViewPlugin, type DecorationSet } from "@codemir
 import { readDir } from "../backend";
 import { linksIn } from "../preview/servers";
 import { candidates, isAsset, isStylesheet, referenceAt } from "./references";
+import { isJsonFile } from "./jsonKeys";
+import { jsonReference } from "./jsonRefs";
 import { followKey, isTypeScript, resolves, type Location } from "./typescript";
 
 type Options = { root: string; path: string; onNavigate: (to: Location) => void };
@@ -18,9 +20,11 @@ const isFile = (path: string) =>
 export function followLinks({ root, path, onNavigate }: Options) {
   const stylesheet = isStylesheet(path);
   const script = isTypeScript(path);
+  const json = isJsonFile(path);
 
   /** The reference at a position that is opened by its path. */
   const fileAt = (view: EditorView, offset: number) => {
+    if (json) return jsonReference(view.state.doc, offset);
     if (!stylesheet && !script) return;
     const line = view.state.doc.lineAt(offset);
     const found = referenceAt(line.text, offset - line.from, stylesheet);
@@ -137,5 +141,5 @@ export function followLinks({ root, path, onNavigate }: Options) {
     },
   }));
 
-  return [underline, open, EditorView.theme({ ".cm-follow, .cm-follow *": { textDecoration: "underline", cursor: "pointer" } })];
+  return [underline, open, EditorView.theme({ ".cm-follow, .cm-follow *": { textDecoration: "underline", cursor: "pointer", color: "var(--syn-link)" } })];
 }

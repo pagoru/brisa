@@ -26,6 +26,7 @@ import { checkOrder, staleFiles } from "../problems/cache";
 import { adoptFingerprint, clearSaved, countHits, dropCache, flush, forget, loadCache, remember } from "../problems/persist";
 import { typeColors, type TypeColor } from "./typeColors";
 import { K, isMod } from "../keys";
+import { symbolMarks } from "./symbolMarks";
 import { record } from "../latency";
 import { isTyping, whenIdle } from "../typing";
 
@@ -426,6 +427,7 @@ export function typeScript({ root, path, onNavigate, onEnvironment, onSymbol }: 
     diagnostics,
     unusedDim,
     refresh,
+    symbolMarks((view, offset) => ask<{ from: number; to: number }[] | null>(view, "highlights", offset)),
     typeColors((view) => ask<TypeColor[]>(view, "colors"), rechecked),
     completion(complete),
     hover,
@@ -448,6 +450,10 @@ export function typeScript({ root, path, onNavigate, onEnvironment, onSymbol }: 
     }),
   ];
 }
+
+/** The signature and docs of a component named by a tag, for the popup over it. */
+export const componentInfo = ({ root, path }: Pick<Options, "root" | "path">) => (view: EditorView, offset: number) =>
+  call<Info | null>(root, "hover", { path, content: view.state.doc.toString(), offset }).catch(() => null);
 
 /** A line through names whose declaration says `@deprecated`; the setup adds it while the setting is on. */
 export const deprecatedStrike = ({ root, path }: Pick<Options, "root" | "path">) =>

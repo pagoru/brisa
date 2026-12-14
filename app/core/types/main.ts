@@ -470,6 +470,11 @@ function handle({ method, path, content, offset = 0, name = "", sheet, known, bu
   if (method === "colors") return colors(service, path);
   if (method === "deprecated") return deprecated(service, path);
   if (method === "hover") return hover(service, path, offset);
+  if (method === "highlights") {
+    // Every use of the name under the caret in this file, the import that brings it in included.
+    const found = service.getDocumentHighlights(path, offset, [path]) ?? [];
+    return found.flatMap((f) => f.fileName === path ? f.highlightSpans.map((h) => ({ from: h.textSpan.start, to: h.textSpan.start + h.textSpan.length })) : []);
+  }
   if (method === "complete") {
     const typed = /[\w$]*$/.exec((overlays.get(path)?.text ?? "").slice(0, offset))![0].toLowerCase();
     // Names no file imports yet come from the libraries, only when asked for and once a letter is typed.

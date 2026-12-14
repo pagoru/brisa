@@ -23,7 +23,9 @@ import { indentGuides } from "./guides";
 import { reindentPaste } from "./paste";
 import { commentKeymap } from "./comments";
 import { localLinks } from "./links";
-import { deprecatedStrike, isTypeScript, typeScript, type Location, type SymbolPopup } from "./typescript";
+import { tagMarks } from "./tagMarks";
+import { tagInfo } from "./tagInfo";
+import { componentInfo, deprecatedStrike, isTypeScript, typeScript, type Location, type SymbolPopup } from "./typescript";
 import { darcula } from "./theme";
 import { problemMarks } from "./problemMarks";
 import { yamlColors } from "./yamlColors";
@@ -126,6 +128,7 @@ export function createEditor(parent: HTMLElement, options: Options) {
         EditorView.scrollMargins.of(() => ({ right: 110, bottom: 36 })),
         localLinks(options.onLink),
         followLinks(options),
+        /\.(html?|[jt]sx|vue|svelte|xml|svg)$/i.test(options.path) ? [tagMarks, tagInfo(isTypeScript(options.path) ? componentInfo(options) : undefined)] : [],
         tooltips({ parent: popups }),
         isTypeScript(options.path) ? [typeScript(options), problemMarks] : [],
         // Settings files have their own linter.

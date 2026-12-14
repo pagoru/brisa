@@ -1,0 +1,57 @@
+/** With the caret in a start or end tag, both tags get a soft background (HTML, JSX, Vue, XML). */
+import { syntaxTree } from "@codemirror/language";
+import type { EditorState } from "@codemirror/state";
+import { Decoration, EditorView } from "@codemirror/view";
+import { StateField } from "@codemirror/state";
+import type { SyntaxNode } from "@lezer/common";
+
+const OPEN = new Set(["OpenTag", "JSXOpenTag", "SelfClosingTag", "JSXSelfClosingTag"]);
+const CLOSE = new Set(["CloseTag", "JSXCloseTag", "MismatchedCloseTag"]);
+const ELEMENT = new Set(["Element", "JSXElement"]);
+
+export type TagPair = { name: string; open: { from: number; to: number }; close?: { from: number; to: number } };
+
+/** The tag the caret is in, and the one that goes with it. */
+export function tagAt(state: EditorState, pos: number): TagPair | undefined {
+  const tree = syntaxTree(state);
+  for (const side of [-1, 1] as const) {
+    for (let node: SyntaxNode | null = tree.resolveInner(pos, side); node; node = node.parent) {
+      if (!OPEN.has(node.name) && !CLOSE.has(node.name)) continue;
+      if (pos < node.from || pos > node.to) break;
+      const parent = node.parent;
+      const element = parent && ELEMENT.has(parent.name) ? parent : undefined;
+      const first = element?.firstChild;
+      const last = element?.lastChild;
+      const open = element && first && OPEN.has(first.name) ? first : OPEN.has(node.name) ? node : undefined;
+      if (!open) return;
+      const close = last && CLOSE.has(last.name) && last !== open ? last : undefined;
+      const name = state.sliceDoc(open.from, open.to).match(/^<\s*([^\s>/]*)/)?.[1] ?? "";
+      return {
+        name,
+        open: { from: open.from, to: open.to },
+        close: close ? { from: close.from, to: close.to } : undefined,
+      };
+    }
+  }
+}
+
+const mark = Decoration.mark({ class: "cm-tag-match" });
+
+const marks = StateField.define({
+  create: () => Decoration.none,
+  update(set, tr) {
+    if (!tr.docChanged && !tr.selection && syntaxTree(tr.state) === syntaxTree(tr.startState)) return set;
+    if (!tr.state.selection.main.empty) return Decoration.none;
+    const pair = tagAt(tr.state, tr.state.selection.main.head);
+    if (!pair?.close) return Decoration.none;
+    return Decoration.set([mark.range(pair.open.from, pair.open.to), mark.range(pair.close.from, pair.close.to)], true);
+  },
+  provide: (field) => EditorView.decorations.from(field),
+});
+
+export const tagMarks = [
+  marks,
+  EditorView.theme({
+    ".cm-tag-match": { backgroundColor: "var(--symbol-use, color-mix(in srgb, var(--syn-link) 22%, transparent))", borderRadius: "2px" },
+  }),
+];
