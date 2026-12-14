@@ -16,17 +16,12 @@ const EVERY: Duration = Duration::from_secs(15);
 const RETRY_FIRST: Duration = Duration::from_secs(5);
 const RETRY_LAST: Duration = Duration::from_secs(300);
 
-/// Names of the small images uploaded to the Discord app.
-const SMALL: [&str; 4] = ["code", "git", "preview", "terminal"];
-
 #[derive(serde::Deserialize, Clone, PartialEq)]
 pub struct Presence {
     /// The project, left out when the user hides it.
     project: Option<String>,
     /// Name of the card in front.
     card: String,
-    /// `code`, `git`, `preview` or `terminal`, anything else shows no small image.
-    kind: String,
 }
 
 #[derive(Default)]
@@ -49,10 +44,7 @@ pub fn presence_set(presence: Option<Presence>, state: State<Sender>) {
 }
 
 fn activity<'a>(p: &'a Presence, started: i64) -> activity::Activity<'a> {
-    let mut assets = activity::Assets::new().large_image("brisa").large_text("Brisa");
-    if SMALL.contains(&p.kind.as_str()) {
-        assets = assets.small_image(&p.kind).small_text(&p.card);
-    }
+    let assets = activity::Assets::new().large_image("brisa").large_text("Brisa");
     let mut a = activity::Activity::new()
         .state(&p.card)
         .assets(assets)
