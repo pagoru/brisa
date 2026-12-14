@@ -78,3 +78,7 @@ Resting on a literal explains it in plain words, one row per part, indented insi
 Patterns passed as strings to `new RegExp` and the find bar are not colored or explained.
 
 Code: `app/client/editor/regex.ts` and `regexHover.ts`.
+
+## Auto-close tags
+
+See [editor-tags.md](editor-tags.md).
