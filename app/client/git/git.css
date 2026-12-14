@@ -189,9 +189,23 @@ button.secondary:disabled {
 .git-branches {
   display: flex;
   flex-direction: column;
-  width: 220px;
+  width: var(--branches-w, 220px);
   flex: none;
-  border-right: 1px solid var(--hover);
+}
+
+.git-splitter {
+  flex: none;
+  width: 5px;
+  margin: 0 -2px;
+  z-index: 1;
+  cursor: col-resize;
+  background: linear-gradient(var(--hover), var(--hover)) center / 1px 100% no-repeat;
+  touch-action: none;
+}
+
+.git-splitter:hover,
+.git-splitter.dragging {
+  background: linear-gradient(var(--accent, var(--hover)), var(--accent, var(--hover))) center / 2px 100% no-repeat;
 }
 
 .git-branches input {
@@ -537,9 +551,6 @@ button.secondary:disabled {
 
 /* Narrow cards keep the history. */
 @container (max-width: 640px) {
-  .git-branches {
-    width: 160px;
-  }
   .git-commit .author {
     display: none;
   }
@@ -568,6 +579,7 @@ button.secondary:disabled {
 
 @container (max-width: 420px) {
   .git-branches,
+  .git-splitter,
   .git-commit .date {
     display: none;
   }
