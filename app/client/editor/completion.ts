@@ -1,7 +1,7 @@
 /** The completion popup, after WebStorm: kind icon, name, parameters, type, and docs beside it. */
 import { acceptCompletion, autocompletion, startCompletion, type Completion, type CompletionSource } from "@codemirror/autocomplete";
-import { Prec } from "@codemirror/state";
-import { type EditorView, keymap, ViewPlugin } from "@codemirror/view";
+import { Prec, StateEffect, StateField } from "@codemirror/state";
+import { type EditorView, keymap, showTooltip, type Tooltip, ViewPlugin } from "@codemirror/view";
 
 export type Option = Completion & {
   /** The kind TypeScript names, such as `method` or `const`. */
@@ -19,15 +19,47 @@ const track = ViewPlugin.define((view) => {
   return { destroy: () => editors.delete(view) };
 });
 
+/** The small box under the cursor while Ctrl+Space waits for suggestions: "Loading…", then "No suggestions" if none. */
+const setHint = StateEffect.define<string | null>();
+const hint = StateField.define<{ text: string; pos: number } | null>({
+  create: () => null,
+  update(value, tr) {
+    for (const e of tr.effects) if (e.is(setHint)) return e.value ? { text: e.value, pos: tr.state.selection.main.head } : null;
+    // Typing or moving away dismisses it.
+    return value && (tr.docChanged || tr.selection) ? null : value;
+  },
+  provide: (f) => showTooltip.compute([f], (state): Tooltip | null => {
+    const v = state.field(f);
+    if (!v) return null;
+    return {
+      pos: v.pos,
+      above: false,
+      create: () => {
+        const dom = span("cm-completion-hint", v.text);
+        return { dom };
+      },
+    };
+  }),
+});
+
+const setHintOn = (view: EditorView, text: string | null) => view.dispatch({ effects: setHint.of(text) });
+
 /** A name that only one library exports needs no choosing: it is taken at once. */
 function wrap(source: CompletionSource): CompletionSource {
   return async (context) => {
-    const result = await source(context);
-    if (!result || context.aborted || !context.explicit) return result;
-    // Only Ctrl+Space and Cmd+Space ask explicitly.
-    const same = [...editors].filter((v) => v.state.doc === context.state.doc);
+    const same = context.explicit ? [...editors].filter((v) => v.state.doc === context.state.doc) : [];
     const view = same.find((v) => v.hasFocus) ?? same[0];
-    if (!view) return result;
+    const result = await source(context);
+    if (!context.explicit) return result;
+    // Only Ctrl+Space and Cmd+Space ask explicitly: the loading box ends with the answer.
+    if (view && !context.aborted && view.state.doc === context.state.doc) {
+      if (result?.options.length) setHintOn(view, null);
+      else {
+        setHintOn(view, "No suggestions");
+        setTimeout(() => view.state.field(hint, false)?.text === "No suggestions" && setHintOn(view, null), 1200);
+      }
+    }
+    if (!result || context.aborted || !view) return result;
     const word = context.state.sliceDoc(result.from, context.pos);
     const exact = result.options.filter((o) => o.label === word) as Option[];
     const [only] = exact;
@@ -82,6 +114,7 @@ function icon(completion: Completion) {
 
 export const completion = (source: CompletionSource) => [
   track,
+  hint,
   autocompletion({
     override: [wrap(source)],
     icons: false,
@@ -98,6 +131,13 @@ export const completion = (source: CompletionSource) => [
     { key: "Tab", run: acceptCompletion },
     // Ctrl+Space asks for suggestions at an unfinished name, bound by the popup itself. Cmd+Space too, where the
     // system leaves it free (macOS gives it to Spotlight unless that is turned off).
-    { key: "Mod-Space", run: startCompletion, preventDefault: true },
+    {
+      key: "Mod-Space",
+      run: (view) => {
+        setHintOn(view, "Loading…");
+        return startCompletion(view);
+      },
+      preventDefault: true,
+    },
   ])),
 ];

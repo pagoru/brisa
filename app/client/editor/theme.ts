@@ -55,6 +55,7 @@ const ui = EditorView.theme(
       padding: "0 4px",
     },
     ".cm-type-info .tag p:first-of-type": { display: "inline", marginLeft: "6px" },
+    ".cm-completion-hint": { padding: "4px 10px", color: "var(--text-dim, var(--text))", fontSize: "12px" },
     ".cm-tooltip.cm-webstorm": {
       padding: "4px",
       boxShadow: "0 10px 30px #0007",
