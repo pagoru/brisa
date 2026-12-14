@@ -1,7 +1,7 @@
 /** The DevTools protocol of the preview browser: one socket, one session per screen. */
 import { invoke } from "@tauri-apps/api/core";
 import { onSettings, setting } from "../settings/store";
-import { loadSnapshots, restoreCookies, restoreScript, status, watchCookies, watchStorage } from "./persist";
+import { loadSnapshots, restoreCookies, restoreScript, seen, status, watchCookies, watchStorage } from "./persist";
 
 // deno-lint-ignore no-explicit-any
 type Data = any;
@@ -13,6 +13,8 @@ type Browser = { send: (method: string, params?: object, session?: string) => Pr
 let browser: Promise<Browser> | undefined;
 /** Targets of the preview screens. */
 const ours = new Set<string>();
+/** Puts each open screen's restore script up to date with the origins already restored. */
+const refreshers = new Set<() => Promise<void>>();
 
 function connect(url: string): Promise<Browser> {
   return new Promise((resolve, reject) => {
@@ -52,6 +54,7 @@ function chrome(): Promise<Browser> {
   browser ??= invoke<string | null>("chrome_start", { acceleration: setting("preview.hardwareAcceleration") }).then((url) => {
     if (!url) throw new Error("Install Google Chrome, Chromium or Edge to preview pages, then reload");
     return connect(url).then(async (it) => {
+      seen.clear();
       // Chrome may have lost what it had not written yet (a hard kill): put our copy back.
       await restoreCookies(await loadSnapshots(), it.send);
       // "Continue where you left off" (needed for session cookies) also reopens last run's windows.
@@ -107,13 +110,23 @@ export async function openPage(onEvent: (method: string, params: Data) => void, 
   ours.add(targetId);
   it.events.set(sessionId, onEvent);
   const send: Send = (method, params) => it.send(method, params, sessionId);
-  await send("Page.addScriptToEvaluateOnNewDocument", { source: restoreScript(await loadSnapshots(), scope) }).catch(() => {});
-  const stopWatching = watchStorage(send, scope);
+  // The script restores an origin once per browser run: after that, what the page holds is the truth.
+  let script: string | undefined;
+  const refresh = async () => {
+    const source = restoreScript(await loadSnapshots(), scope, [...seen]);
+    const added = await send("Page.addScriptToEvaluateOnNewDocument", { source }).catch(() => undefined);
+    if (script) await send("Page.removeScriptToEvaluateOnNewDocument", { identifier: script }).catch(() => {});
+    script = added?.identifier;
+  };
+  await refresh();
+  refreshers.add(refresh);
+  const stopWatching = watchStorage(send, scope, () => void Promise.all([...refreshers].map((it) => it())));
   return {
     id: targetId,
     send,
     close: () => {
       stopWatching();
+      refreshers.delete(refresh);
       ours.delete(targetId);
       it.events.delete(sessionId);
       void it.send("Target.closeTarget", { targetId }).catch(() => {});
