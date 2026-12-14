@@ -25,8 +25,8 @@ const hint = StateField.define<{ text: string; pos: number } | null>({
   create: () => null,
   update(value, tr) {
     for (const e of tr.effects) if (e.is(setHint)) return e.value ? { text: e.value, pos: tr.state.selection.main.head } : null;
-    // Typing or moving away dismisses it.
-    return value && (tr.docChanged || tr.selection) ? null : value;
+    // Typing or moving the cursor away dismisses it; a selection set to the same place does not.
+    return value && (tr.docChanged || tr.state.selection.main.head !== value.pos) ? null : value;
   },
   provide: (f) => showTooltip.compute([f], (state): Tooltip | null => {
     const v = state.field(f);
