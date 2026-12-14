@@ -8,7 +8,7 @@ export function TasksCard() {
   if (groups?.length === 0) return <div className="center">No package.json scripts or deno.json tasks</div>;
 
   return (
-    <div className="tree">
+    <div className="tree tasks-tree">
       {groups?.map(({ dir, tasks }) => (
         <section key={dir}>
           <div className="row hint" title="Open the file" onClick={() => openFile(tasks[0].source.path)}>
