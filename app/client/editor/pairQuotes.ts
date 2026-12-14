@@ -1,7 +1,7 @@
 /** closeBrackets only pairs a quote before whitespace or `)]}:;>`. Always pair it, with the cursor in the middle. */
 import { syntaxTree } from "@codemirror/language";
 import { EditorState } from "@codemirror/state";
-import { EditorView } from "@codemirror/view";
+import { EditorView, ViewPlugin } from "@codemirror/view";
 
 const QUOTES = ["\"", "'", "`"];
 const word = /[\p{L}\p{N}_$]/u;
@@ -31,6 +31,45 @@ export const quoteAction = (state: EditorState, from: number, text: string, comp
  * Dead keys (US International, Spanish...) deliver the quote as composition text, which neither closeBrackets nor
  * the handler below sees. When the composition ends, add the closing quote after it.
  */
+/** Where the last typed quote went in without a partner, so that → can add it. */
+let lone: number | null = null;
+const loneQuote = EditorView.updateListener.of((update) => {
+  if (!update.docChanged) return;
+  lone = null;
+  if (update.state.selection.ranges.length > 1) return;
+  let count = 0;
+  let at = -1;
+  update.changes.iterChanges((fromA, toA, fromB, _toB, inserted) => {
+    count++;
+    if (fromA === toA && QUOTES.includes(inserted.toString())) at = fromB;
+  });
+  if (count === 1 && at >= 0) lone = at;
+});
+
+// A lone quote (typed, or waiting on a dead key) becomes a pair when → is pressed.
+const rightArrow = (event: KeyboardEvent, view: EditorView) => {
+    if ((event.key !== "ArrowRight" && event.code !== "ArrowRight") || event.shiftKey || event.ctrlKey || event.metaKey || event.altKey) return false;
+    const { state } = view;
+    const { head, empty } = state.selection.main;
+    if (lone === null || !empty || head !== lone + 1 || state.selection.ranges.length > 1) return false;
+    const text = state.sliceDoc(lone, lone + 1);
+    if (!QUOTES.includes(text) || state.sliceDoc(head, head + 1) === text) return false;
+    const without = state.update({ changes: { from: lone, to: head } }).state;
+    if (quoteAction(without, lone, text, true) !== "pair") return false;
+    event.preventDefault();
+    event.stopPropagation();
+    lone = null;
+    view.dispatch({ changes: { from: head, insert: text }, selection: { anchor: head }, userEvent: "input.type" });
+    return true;
+};
+
+// CodeMirror hands no key events to its handlers while a composition is open, which is where a dead key waits.
+const arrowListener = ViewPlugin.define((view) => {
+  const listener = (event: KeyboardEvent) => void rightArrow(event, view);
+  view.dom.addEventListener("keydown", listener, true);
+  return { destroy: () => view.dom.removeEventListener("keydown", listener, true) };
+});
+
 const composedQuotes = EditorView.domEventHandlers({
   // The dead key itself (US International): it would wait for the next key, so write the quote right away.
   keydown(event, view) {
@@ -68,4 +107,4 @@ const typedQuotes = EditorView.inputHandler.of((view, from, to, text) => {
   return true;
 });
 
-export const pairQuotes = [typedQuotes, composedQuotes];
+export const pairQuotes = [typedQuotes, loneQuote, arrowListener, composedQuotes];
