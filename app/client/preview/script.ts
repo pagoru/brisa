@@ -12,8 +12,10 @@ export const siteKey = (scope: string, hostname: string) => `site:${scope}|${hos
  * Runs in every new document, before the page. Puts back the keys the page does not have yet, so a
  * default the app writes on load (or another tab of the same site) cannot block the restore. The copy
  * of this exact origin wins; else the last copy of this project's host, which covers a new port.
+ * `seen` are the origins this browser run has already restored: a reload there restores nothing, so a
+ * key the page deleted (or changed) stays that way instead of coming back from the copy.
  */
-export function restoreScript(snapshots: Snapshots, scope = ""): string {
+export function restoreScript(snapshots: Snapshots, scope = "", seen: string[] = []): string {
   const sites: Snapshots = {};
   const last: Snapshots = {};
   const prefix = `site:${scope}|`;
@@ -22,6 +24,7 @@ export function restoreScript(snapshots: Snapshots, scope = ""): string {
     else if (scope && key.startsWith(prefix)) last[key.slice(prefix.length)] = value;
   }
   return `(() => { try {
+  if (${JSON.stringify(seen)}.includes(location.origin)) return;
   const host = /^(localhost|127\\.0\\.0\\.1|\\[::1\\]|::1)$/.test(location.hostname) ? "localhost" : location.hostname;
   const saved = ${JSON.stringify(sites)}[location.origin] ?? ${JSON.stringify(last)}[host];
   if (saved) for (const [k, v] of Object.entries(JSON.parse(saved))) if (localStorage.getItem(k) === null) localStorage.setItem(k, v);

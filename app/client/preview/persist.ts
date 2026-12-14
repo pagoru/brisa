@@ -19,6 +19,9 @@ const EVERY = 1500;
 /** What was last written for each key, so that only changes are written. */
 const saved = new Map<string, string | null>();
 
+/** Origins this browser run has restored and watched. Cleared when the browser starts. */
+export const seen = new Set<string>();
+
 export const loadSnapshots = (): Promise<Snapshots> => invoke<Snapshots>("preview_store_get").catch(() => ({}));
 
 /** What the Settings > Preview "Storage debug" line shows about saving. */
@@ -40,13 +43,17 @@ function save(key: string, value: string | null) {
 }
 
 /** Saves the page's localStorage when it changes, until `stop`. `scope` is the project. */
-export function watchStorage(send: Send, scope: string): () => void {
+export function watchStorage(send: Send, scope: string, onFirst: () => void = () => {}): () => void {
   const timer = setInterval(async () => {
     if (isTyping()) return;
     try {
       const { result } = await send("Runtime.evaluate", { expression: READ, returnByValue: true });
       if (typeof result?.value !== "string") return;
       const { origin, items } = JSON.parse(result.value);
+      if (!seen.has(origin)) {
+        seen.add(origin);
+        onFirst();
+      }
       // An empty storage removes the entry, so that clearing it in the page sticks.
       const has = Object.keys(items).length > 0;
       save(origin, has ? JSON.stringify(items) : null);
