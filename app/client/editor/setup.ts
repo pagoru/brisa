@@ -24,6 +24,7 @@ import { selfClosing } from "./selfClose";
 import { commentKeymap } from "./comments";
 import { localLinks } from "./links";
 import { deprecatedStrike, isTypeScript, typeScript, type Location, type SymbolPopup } from "./typescript";
+import { completionKeys } from "./completion";
 import { darcula } from "./theme";
 import { problemMarks } from "./problemMarks";
 import { yamlColors } from "./yamlColors";
@@ -106,6 +107,7 @@ export function createEditor(parent: HTMLElement, options: Options) {
       extensions: [
         keymap.of([{ key: "Mod-s", run: () => (options.onSave(), true) }, { key: "Mod-Alt-l", run: () => (options.onFormat(), true), preventDefault: true }, { key: "Ctrl-Alt-l", run: () => (options.onFormat(), true), preventDefault: true }, ...webstormKeymap, ...commentKeymap, indentWithTab]),
         // Before basicSetup, so it sees `{` ahead of the bracket closer.
+        completionKeys,
         quotes.of(preferredQuotes()),
         isJsonFile(options.path) ? jsonKeys : [],
         blockComments(options.path),

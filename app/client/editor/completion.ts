@@ -112,9 +112,23 @@ function icon(completion: Completion) {
   return node;
 }
 
+/** Ctrl+Space asks for suggestions at an unfinished name, and shows the loading box. Cmd+Space too, where the
+ * system leaves it free (macOS gives it to Spotlight unless that is turned off). Ctrl is not Mod on a Mac, so both
+ * are bound. It has to come before basicSetup, whose own popup binds Ctrl+Space and would win. */
+export const completionKeys = Prec.highest(keymap.of(["Ctrl-Space", "Mod-Space"].map((key) => ({
+  key,
+  run: (view: EditorView) => {
+    setHintOn(view, "Loading…");
+    return startCompletion(view);
+  },
+  preventDefault: true,
+}))));
+
 export const completion = (source: CompletionSource) => [
   track,
   hint,
+  // Tab takes the suggestion, as in WebStorm; without a popup it still indents.
+  Prec.highest(keymap.of([{ key: "Tab", run: acceptCompletion }])),
   autocompletion({
     override: [wrap(source)],
     icons: false,
@@ -126,19 +140,4 @@ export const completion = (source: CompletionSource) => [
       { render: (c) => span("cm-returns", (c as Option).returns ?? ""), position: 90 },
     ],
   }),
-  // Tab takes the suggestion, as in WebStorm; without a popup it still indents.
-  Prec.highest(keymap.of([
-    { key: "Tab", run: acceptCompletion },
-    // Ctrl+Space asks for suggestions at an unfinished name, bound by the popup itself. Cmd+Space too, where the
-    // system leaves it free (macOS gives it to Spotlight unless that is turned off).
-    // Ctrl is not Mod on a Mac, so both are bound.
-    ...["Ctrl-Space", "Mod-Space"].map((key) => ({
-      key,
-      run: (view: EditorView) => {
-        setHintOn(view, "Loading…");
-        return startCompletion(view);
-      },
-      preventDefault: true,
-    })),
-  ])),
 ];
