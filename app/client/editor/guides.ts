@@ -2,7 +2,7 @@
 import { indentUnit } from "@codemirror/language";
 import { EditorState, type Range } from "@codemirror/state";
 import { Decoration, type DecorationSet, EditorView, ViewPlugin, type ViewUpdate } from "@codemirror/view";
-import { guideRun, indentColumns, isBlank, startsWithCloser } from "./indent";
+import { indentColumns, isBlank, startsWithCloser } from "./indent";
 
 const LINE_PADDING = 6;
 
@@ -38,14 +38,14 @@ function build(view: EditorView): DecorationSet {
   const opener = !isBlank(text(caret)) && next <= doc.lines && indentColumns(text(next), tab) > at;
   const column = opener || startsWithCloser(text(caret)) ? Math.floor(at / step) * step : Math.floor((at - 1) / step) * step;
   if (at > 0 && column >= 0) {
-    // Bounded scan over lines so a huge block stays cheap.
+    // Bounded scan over lines so a huge block stays cheap. Reads the lines it needs, no copy of the file.
     const limit = 3000;
-    const lo = Math.max(1, caret - limit);
-    const hi = Math.min(doc.lines, caret + limit);
-    const slice = [] as string[];
-    for (let n = lo; n <= hi; n++) slice.push(text(n));
-    const [a, b] = guideRun(slice, caret - lo, column, tab, limit);
-    active = { column, from: a + lo, to: b + lo };
+    const inside = (n: number) => isBlank(text(n)) || indentColumns(text(n), tab) > column;
+    let a = caret;
+    for (let steps = 0; a > 1 && inside(a - 1) && steps < limit; steps++) a--;
+    let b = caret;
+    for (let steps = 0; b < doc.lines && inside(b + 1) && steps < limit; steps++) b++;
+    active = { column, from: a, to: b };
   }
 
   const out: Range<Decoration>[] = [];
@@ -82,7 +82,10 @@ export const indentGuides = [
         this.decorations = build(view);
       }
       update(update: ViewUpdate) {
-        if (update.docChanged || update.selectionSet || update.viewportChanged || update.geometryChanged) this.decorations = build(update.view);
+        // Moving along a line leaves the caret's block as it is.
+        const line = (state: EditorState) => state.doc.lineAt(state.selection.main.head).number;
+        const moved = update.selectionSet && line(update.state) !== line(update.startState);
+        if (update.docChanged || moved || update.viewportChanged || update.geometryChanged) this.decorations = build(update.view);
       }
     },
     { decorations: (v) => v.decorations },

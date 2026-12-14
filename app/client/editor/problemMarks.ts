@@ -9,6 +9,7 @@ const warningIcon = icon('<path d="M8 2.2l6.2 11H1.8z"/><path d="M8 6.6v3M8 11.6
 const up = icon('<path d="M3.5 10l4.5-4.5 4.5 4.5"/>');
 const down = icon('<path d="M3.5 6l4.5 4.5L12.5 6"/>');
 
+type Reading = { list: Found[]; ticks: { d: Found; top: number }[]; height: number; total: number; caret: number; key: string };
 type Found = Diagnostic & { error: boolean };
 
 const found = (view: EditorView) => {
@@ -54,15 +55,22 @@ const marks = ViewPlugin.fromClass(
         if (button) jump(view, button.dataset.step === "prev" ? -1 : 1);
       });
       view.dom.append(this.chip, this.lane);
-      this.draw();
+      view.requestMeasure(this.measure);
     }
 
     update(update: ViewUpdate) {
       // Diagnostics arrive as effects, so check on every update: it only redraws when something differs.
-      this.draw(update);
+      // The measuring waits for the editor's own measure step, so no update forces a layout.
+      this.view.requestMeasure(this.measure);
     }
 
-    draw(_update?: ViewUpdate) {
+    measure = {
+      key: this,
+      read: () => this.read(),
+      write: (read: Reading) => this.draw(read),
+    };
+
+    read() {
       const view = this.view;
       const list = found(view);
       const height = view.dom.clientHeight;
@@ -70,8 +78,13 @@ const marks = ViewPlugin.fromClass(
       const caret = view.lineBlockAt(view.state.selection.main.head).top;
       const ticks = list.map((d) => ({ d, top: view.lineBlockAt(d.from).top }));
       const key = JSON.stringify([ticks.map((t) => [t.d.from, t.d.severity, t.d.message]), height, Math.round(total), Math.round(caret)]);
+      return { list, ticks, height, total, caret, key };
+    }
+
+    draw({ list, ticks, height, total, caret, key }: Reading) {
       if (key === this.key) return;
       this.key = key;
+      const view = this.view;
       const errors = list.filter((d) => d.error).length;
       const warnings = list.length - errors;
       this.chip.hidden = !list.length;
