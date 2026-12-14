@@ -108,6 +108,11 @@ export const settings = {
   "git.autoFetchMinutes": number("Fetch every", 5, [0, 120, 1],
     "Fetches and prunes every remote of the open projects in the background. 0 turns it off.", { unit: "min" }),
 
+  "discord.enabled": toggle("Discord Rich Presence", true,
+    "Shows \"Playing Brisa\" in Discord with the time open, the project and the card in front. Needs the Discord app running on this computer."),
+  "discord.hideProject": toggle("Hide project name in Discord", false,
+    "Leaves the project name out of the Discord status."),
+
   "preview.hardwareAcceleration": choice("Hardware acceleration", "auto",
     { auto: "Auto", on: "On", off: "Off" },
     "Lets Chrome draw the Web Preview with the GPU. Auto uses it when Chrome allows. On also ignores Chrome's GPU blocklist. Off draws in software. Changing it restarts the preview browser."),
