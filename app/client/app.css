@@ -909,6 +909,10 @@ button.primary {
   align-content: start;
 }
 
+
+.tasks-tree .row {
+  padding-left: 10px;
+}
 .row {
   display: flex;
   align-items: center;
