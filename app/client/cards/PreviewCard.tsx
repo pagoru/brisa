@@ -47,6 +47,21 @@ export function PreviewCard({ api, containerApi: dock, params }: IDockviewPanelP
   /** The screen last used: the others follow its scroll, and Devtools opens for it. */
   const used = useRef<number>(undefined);
 
+  const bar = useRef<HTMLInputElement>(null);
+  const [nav, setNav] = useState({ back: false, forward: false });
+  /** Asks the first screen whether its history has a page before or after this one. */
+  const refreshNav = () => {
+    const first = [...pages.current.values()][0];
+    void first?.history().then(({ url, ...buttons }) => {
+      setNav(buttons);
+      // The address follows the page, also when a single-page app changes its path. Not while typing.
+      if (url.startsWith("http") && document.activeElement !== bar.current) setTyped(url);
+    });
+  };
+  const step = (by: number) => {
+    for (const handle of pages.current.values()) handle.step(by);
+  };
+
   const change = (next: Params) => {
     const all = { ...state, ...next };
     setState(all);
@@ -161,8 +176,11 @@ export function PreviewCard({ api, containerApi: dock, params }: IDockviewPanelP
           go(typed);
         }}
       >
+        <button type="button" title="Back" disabled={!nav.back} onClick={() => step(-1)}>←</button>
+        <button type="button" title="Forward" disabled={!nav.forward} onClick={() => step(1)}>→</button>
         <button type="button" title="Reload" disabled={!state.url} onClick={() => setLoad((n) => n + 1)}>↻</button>
         <input
+          ref={bar}
           value={typed}
           placeholder="localhost:3000"
           spellCheck={false}
@@ -222,6 +240,7 @@ export function PreviewCard({ api, containerApi: dock, params }: IDockviewPanelP
                     handle={(handle) => {
                       if (!handle) return void pages.current.delete(screen.id);
                       pages.current.set(screen.id, handle);
+                      refreshNav();
                       void retarget(screen.id, handle.page);
                     }}
                     touched={() => void (used.current = screen.id)}
@@ -236,6 +255,7 @@ export function PreviewCard({ api, containerApi: dock, params }: IDockviewPanelP
                       openFile(path, line ? { line, column: Math.max(0, (column ?? 1) - 1) } : undefined);
                     }}
                     failed={setProblem}
+                    navigated={refreshNav}
                   />
                 </div>
               </div>
