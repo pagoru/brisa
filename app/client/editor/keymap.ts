@@ -2,12 +2,17 @@
 import { copyLineDown, deleteLine, insertBlankLine, moveLineDown, moveLineUp } from "@codemirror/commands";
 import { gotoLine, selectNextOccurrence } from "@codemirror/search";
 import type { KeyBinding } from "@codemirror/view";
+import { MAC } from "../keys";
 import { openFind } from "./find";
 import { moveStatementDown, moveStatementUp } from "./move";
+import { deleteWordBackward } from "./wordDelete";
 
 export const webstormKeymap: KeyBinding[] = [
   { key: "Mod-d", run: copyLineDown, preventDefault: true },
-  { key: "Mod-Backspace", run: deleteLine },
+  // Word delete takes a whole chunk per press. Ctrl+Backspace is word delete off macOS, so line delete is Ctrl+Y there.
+  { key: "Alt-Backspace", run: deleteWordBackward, preventDefault: true },
+  { key: "Ctrl-Backspace", run: deleteWordBackward, preventDefault: true },
+  { key: MAC ? "Mod-Backspace" : "Ctrl-y", run: deleteLine, preventDefault: true },
   { key: "Shift-Enter", run: insertBlankLine },
   { key: "Shift-Alt-ArrowUp", run: moveLineUp },
   { key: "Shift-Alt-ArrowDown", run: moveLineDown },
