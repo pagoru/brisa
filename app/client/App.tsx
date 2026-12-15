@@ -1,8 +1,8 @@
 import { listen } from "@tauri-apps/api/event";
 import { MAC, isMod } from "./keys";
-import { message, open } from "@tauri-apps/plugin-dialog";
+import { ask, message, open } from "@tauri-apps/plugin-dialog";
 import { useCallback, useEffect, useState } from "react";
-import { tempCreate, tempDiscard } from "./backend";
+import { tempCreate, tempDiscard, updateStart } from "./backend";
 import { remember, useRecent } from "./recent";
 import { restartWhenInstalled, setRestartContext, useRestarting } from "./restart";
 import { isTemp, type Flush } from "./temp";
@@ -97,6 +97,18 @@ export function App({ folder }: { folder: string | null }) {
     const unlisten = listen("new-temp-project", newTemp);
     return () => void unlisten.then((off) => off());
   }, [newTemp]);
+
+  // A `brisa://update?commit=` link: install that commit after asking, see docs/app-links.md.
+  useEffect(() => {
+    const unlisten = listen<string>("install-link", async ({ payload }) => {
+      const yes = await ask(`Build and install commit ${payload.slice(0, 8)} on this computer? It takes a few minutes and replaces the installed Brisa.`, {
+        title: "Install a commit",
+        okLabel: "Install",
+      });
+      if (yes) updateStart("canary", payload).catch((e) => message(String(e), { title: "Update", kind: "error" }));
+    });
+    return () => void unlisten.then((off) => off());
+  }, []);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

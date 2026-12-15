@@ -29,6 +29,9 @@
       "dangerousDisableAssetCspModification": ["style-src"]
     }
   },
+  "plugins": {
+    "deep-link": { "desktop": { "schemes": ["brisa"] } }
+  },
   "bundle": {
     "active": true,
     "resources": { "types/*.ts": "types/", "../brisa.sh": "brisa.sh" },

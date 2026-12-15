@@ -2,6 +2,7 @@
 
 mod archive;
 mod chrome;
+mod deeplink;
 mod files;
 mod format;
 mod git;
@@ -49,7 +50,14 @@ fn menu(app: &tauri::AppHandle) -> tauri::Result<()> {
 const NEW_TEMP: &str = "new-temp-project";
 
 fn main() {
-    tauri::Builder::default()
+    let builder = tauri::Builder::default();
+    // A second launch, such as a `brisa://` link, hands its arguments to the running app (the
+    // deep-link feature forwards the link) and exits. Every `brisa` call opening a new window is
+    // done by the script before this point.
+    #[cfg(any(target_os = "linux", target_os = "macos", windows))]
+    let builder = builder.plugin(tauri_plugin_single_instance::init(|_, _, _| {}));
+    builder
+        .plugin(tauri_plugin_deep_link::init())
         .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_dialog::init())
         .manage(files::Watcher::default())
@@ -68,6 +76,7 @@ fn main() {
             window_state::restore(app.handle());
             temp::sweep(app.handle());
             update::auto(app.handle());
+            deeplink::listen(app.handle());
             #[cfg(target_os = "macos")]
             menu(app.handle())?;
             Ok(())
