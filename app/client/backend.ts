@@ -1,6 +1,6 @@
 /** Typed wrappers for the Rust commands in app/core. */
 import { Channel, invoke } from "@tauri-apps/api/core";
-import { track } from "./background";
+import { startTask, track } from "./background";
 import type { Item } from "./archive/tree";
 import type { Options } from "./find/options";
 import type { Fetched } from "./sync/merge";
@@ -31,7 +31,22 @@ export type Latest = {
 };
 export const updateStatus = () => invoke<UpdateStatus>("update_status");
 export const updateCheck = (channel: string) => track("Checking for updates", () => invoke<Latest>("update_check", { channel }), { key: "update-check" });
-export const updateStart = (channel: string, commit?: string) => invoke<void>("update_start", { channel, commit });
+/** Starts an update and shows it as a background task until the script ends. */
+export async function updateStart(channel: string, commit?: string) {
+  await invoke<void>("update_start", { channel, commit });
+  const task = startTask(commit ? `Installing ${commit.slice(0, 8)}` : "Updating Brisa", { detail: "Building on this computer" });
+  const poll = async () => {
+    for (;;) {
+      await new Promise((done) => setTimeout(done, 2000));
+      const status = await updateStatus().catch(() => undefined);
+      if (!status || status.running) continue;
+      if (status.failed) task.fail(status.reason || "The update failed. See Settings > Updates.");
+      else task.done();
+      return;
+    }
+  };
+  void poll();
+}
 export const updateRestart = (folder: string | null) => invoke<void>("update_restart", { folder });
 export const initialProject = () => invoke<string | null>("initial_project");
 export const readDir = (path: string) => invoke<Entry[]>("read_dir", { path });
