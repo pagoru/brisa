@@ -44,7 +44,10 @@ const marks = StateField.define({
     if (!tr.state.selection.main.empty) return Decoration.none;
     const pair = tagAt(tr.state, tr.state.selection.main.head);
     if (!pair?.close) return Decoration.none;
-    return Decoration.set([mark.range(pair.open.from, pair.open.to), mark.range(pair.close.from, pair.close.to)], true);
+    // Only the tag itself (`<span`), not its attributes; the close tag is short already.
+    const head = tr.state.sliceDoc(pair.open.from, pair.open.to).match(/^<\s*[^\s>/]*/)?.[0].length ?? 0;
+    if (!head) return Decoration.none;
+    return Decoration.set([mark.range(pair.open.from, pair.open.from + head), mark.range(pair.close.from, pair.close.to)], true);
   },
   provide: (field) => EditorView.decorations.from(field),
 });
