@@ -37,6 +37,12 @@ A popup with matches grouped by file. Up and Down choose, Enter or a click opens
 - Shows the first 1000 matches, from at most 20,000 files.
 - A match cannot span lines. There is no project-wide replace or file mask yet.
 
+## Folder limit
+
+Find in Files, and the Files and Text parts of Search Everywhere, can look inside one folder only. Use **Folder: whole project** under the search field: type to filter the project's folders, Enter or a click picks one, **Whole project** or ✕ clears it. While set, the button shows the folder in the accent color.
+
+It is saved per project (in the app's local storage, keyed by the project path) and stays after closing the popup or the project, until cleared. Both popups share it.
+
 ## Options
 
 | Button | Keys | Meaning |
