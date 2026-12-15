@@ -21,7 +21,7 @@ export type Handle = {
   /** Moves through the page's history: -1 goes back, 1 forward. */
   step: (by: number) => void;
   /** Whether there is a page to go back or forward to. */
-  history: () => Promise<{ back: boolean; forward: boolean }>;
+  history: () => Promise<{ back: boolean; forward: boolean; url: string }>;
 };
 
 type List = { left: number; top: number; width: number; selected: number; options: { label: string; disabled: boolean }[]; context: number };
@@ -242,8 +242,12 @@ export function ChromeScreen(props: Props) {
           }).catch(() => {}),
         history: () =>
           it.send("Page.getNavigationHistory").then(
-            (h: { currentIndex: number; entries: unknown[] }) => ({ back: h.currentIndex > 0, forward: h.currentIndex < h.entries.length - 1 }),
-            () => ({ back: false, forward: false }),
+            (h: { currentIndex: number; entries: { url: string }[] }) => ({
+              back: h.currentIndex > 0,
+              forward: h.currentIndex < h.entries.length - 1,
+              url: h.entries[h.currentIndex]?.url ?? "",
+            }),
+            () => ({ back: false, forward: false, url: "" }),
           ),
         follow: ([x, y]) =>
           void it.send("Runtime.evaluate", {
