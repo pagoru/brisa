@@ -13,4 +13,5 @@ Brisa asks "Build and install commit …?" first, then does what **Settings > Up
 - macOS: the scheme is in the app's `Info.plist`, so it works after the first install of a build that has it.
 - Linux: Brisa registers the scheme at startup (a `.desktop` entry in `~/.local/share/applications`).
 - Windows: registered at startup; untested.
-- Chat and GitHub only make `https://` links clickable. `docs/update/index.html` is a redirect page: with GitHub Pages on (Settings > Pages > `master`, `/docs`), `https://pagoru.github.io/brisa/update/?commit=<hash>` opens the `brisa://` link. Pages on a private repository needs a paid GitHub plan.
+- Chat and GitHub do not make `brisa://` clickable. Run `open "brisa://update?commit=<hash>"` (macOS) or `xdg-open` (Linux) in a terminal instead.
+- Not supported: an `https://` redirect page (GitHub Pages on a private repository needs a paid plan).
