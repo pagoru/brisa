@@ -1,5 +1,5 @@
 /** The caret on a tag's name shows what the tag is: its MDN summary, or the component's signature and package. */
-import { StateField, type EditorState } from "@codemirror/state";
+import { StateEffect, StateField, type EditorState } from "@codemirror/state";
 import { EditorView, showTooltip, type Tooltip } from "@codemirror/view";
 import { renderInfo, type Info } from "./hover";
 import { tagDoc, tagLink } from "./tagDocs";
@@ -21,8 +21,12 @@ function tooltipFor(state: EditorState, component?: ComponentInfo): Tooltip | nu
   if (!pair?.name) return null;
   const nameFrom = pair.open.from + 1 + (/^<\s*/.exec(state.sliceDoc(pair.open.from, pair.open.to))![0].length - 1);
   const nameTo = nameFrom + pair.name.length;
-  const inCloseName = pair.close && head > pair.close.from && head <= pair.close.to;
-  if (!inCloseName && (head < nameFrom || head > nameTo)) return null;
+  let onName = head >= nameFrom && head <= nameTo;
+  if (!onName && pair.close) {
+    const lead = /^<\/\s*/.exec(state.sliceDoc(pair.close.from, pair.close.to))?.[0].length ?? 0;
+    onName = head >= pair.close.from + lead && head <= pair.close.from + lead + pair.name.length;
+  }
+  if (!onName) return null;
   const custom = /^[A-Z]/.test(pair.name) || pair.name.includes(".");
   const doc = tagDoc(pair.name);
   if (!custom && !doc) return null;
@@ -47,11 +51,17 @@ function tooltipFor(state: EditorState, component?: ComponentInfo): Tooltip | nu
   };
 }
 
+const hide = StateEffect.define<null>();
+
 export const tagInfo = (component?: ComponentInfo) => [
+  EditorView.domEventHandlers({
+    // Switching files or tabs blurs the editor: the popup must not stay behind.
+    blur: (_, view) => void view.dispatch({ effects: hide.of(null) }),
+  }),
   StateField.define<Tooltip | null>({
     create: () => null,
     update(value, tr) {
-      if (tr.docChanged) return null;
+      if (tr.docChanged || tr.effects.some((e) => e.is(hide))) return null;
       return tr.selection ? tooltipFor(tr.state, component) : value;
     },
     provide: (field) => showTooltip.from(field),
