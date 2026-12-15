@@ -307,16 +307,41 @@
   text-decoration: none;
 }
 
-/* The folder limit of the searches. */
+/* The folder limit of the searches: a chip in the palette's neutral tones. */
 .find-files .folder-filter {
   position: relative;
   display: flex;
-  gap: 4px;
-  padding: 0 2px;
+  align-items: center;
+  align-self: flex-start;
+  margin: 0 2px;
+  background: var(--island);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
 }
 
-.find-files .folder-filter .on {
-  color: var(--accent);
+.find-files .folder-filter.active {
+  background: var(--raised);
+  border-color: var(--text-dim);
+}
+
+.find-files .folder-filter button {
+  color: var(--text-dim);
+  border: 0;
+  background: none;
+}
+
+.find-files .folder-filter button:hover {
+  background: var(--hover);
+  color: var(--text-strong);
+}
+
+.find-files .folder-filter.active button {
+  color: var(--text-strong);
+}
+
+.find-files .folder-filter .clear {
+  min-width: 0;
+  padding: 3px 8px 3px 4px;
 }
 
 .find-files .folder-picker {

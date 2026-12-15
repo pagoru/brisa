@@ -28,7 +28,6 @@ export function FolderFilter({ folder, files, onChange }: Props) {
     <div className={folder ? "folder-filter active" : "folder-filter"} onKeyDown={(e) => e.stopPropagation()}>
       <button
         type="button"
-        className={folder ? "on" : ""}
         title="Only search inside a folder"
         onMouseDown={(e) => e.preventDefault()}
         onClick={() => setPicking(!picking)}
@@ -36,7 +35,7 @@ export function FolderFilter({ folder, files, onChange }: Props) {
         Folder: {folder || "whole project"}
       </button>
       {folder && (
-        <button type="button" title="Search the whole project" onMouseDown={(e) => e.preventDefault()} onClick={() => choose("")}>
+        <button type="button" className="clear" title="Search the whole project" onMouseDown={(e) => e.preventDefault()} onClick={() => choose("")}>
           ✕
         </button>
       )}
