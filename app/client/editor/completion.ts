@@ -10,6 +10,8 @@ export type Option = Completion & {
   returns?: string;
   /** The library a name comes from when it is not imported yet; accepting it adds the import. */
   module?: string;
+  /** An attribute of a tag: Ctrl+Space on its full name writes the value part too. */
+  attribute?: boolean;
 };
 
 /** Every editor with the completion popup, to find the one a request came from. */
@@ -31,7 +33,7 @@ function wrap(source: CompletionSource): CompletionSource {
     const word = context.state.sliceDoc(result.from, context.pos);
     const exact = result.options.filter((o) => o.label === word) as Option[];
     const [only] = exact;
-    if (exact.length !== 1 || !only.module || view.state.doc !== context.state.doc || typeof only.apply !== "function") {
+    if (exact.length !== 1 || (!only.module && !only.attribute) || view.state.doc !== context.state.doc || typeof only.apply !== "function") {
       return result;
     }
     setTimeout(() => (only.apply as Function)(view, only, result.from, context.pos));

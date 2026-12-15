@@ -205,13 +205,16 @@ type Options = {
 /** ⌘ on macOS (Ctrl+click is the right click there), Ctrl elsewhere. */
 export const followKey = (event: MouseEvent | KeyboardEvent) => isMod(event);
 
-/** Inserts `name={}` and puts the cursor between the braces. */
-const braces = (name: string) => (view: EditorView, _: unknown, from: number, to: number) =>
+/** Inserts `name={}` (or `name=""` for text and numbers) and puts the cursor between the brackets. */
+const braces = (name: string, quoted = false) => (view: EditorView, _: unknown, from: number, to: number) =>
   view.dispatch({
-    changes: { from, to, insert: `${name}={}` },
+    changes: { from, to, insert: quoted ? `${name}=""` : `${name}={}` },
     selection: { anchor: from + name.length + 2 },
     userEvent: "input.complete",
   });
+
+/** Types that are written as plain text in markup. */
+const textual = (type?: string) => !!type && /^(string|number)( \| undefined)?$/.test(type);
 
 export function typeScript({ root, path, onNavigate, onEnvironment, onSymbol }: Options) {
   const ask = <T>(view: EditorView, method: string, offset?: number) =>
@@ -297,6 +300,8 @@ export function typeScript({ root, path, onNavigate, onEnvironment, onSymbol }: 
     // An attribute of a tag takes an expression: `key={}`, with the cursor between the braces.
     const prop = !!tree && componentAttribute(tree, content, context.pos) && content[word.to] !== "=";
     type Entry = { label: string; kind: string; params?: string; type?: string; source?: string };
+    // Plain elements report their attributes as "JSX attribute", components as properties. Flags stay bare.
+    const withValue = (e: Entry) => prop && (e.kind === "property" || e.kind === "JSX attribute") && !/^boolean( \| undefined)?$/.test(e.type ?? "");
     // A newer keystroke replaces this request in the service, which then answers "cancelled".
     const entries = await call<Entry[] | null>(root, "complete", { path, content, offset: context.pos, imports: context.explicit }).catch(nothing);
     if (!entries || context.aborted) return null;
@@ -317,7 +322,8 @@ export function typeScript({ root, path, onNavigate, onEnvironment, onSymbol }: 
         boost: -i / 1000,
         info: e.kind === "keyword" ? undefined : () => docs(e.label, e.source),
         // Booleans stay bare (`disabled`), like other flags.
-        apply: e.source ? importing(e.label, e.source) : prop && e.kind === "property" && e.type !== "boolean" ? braces(e.label) : undefined,
+        apply: e.source ? importing(e.label, e.source) : withValue(e) ? braces(e.label, textual(e.type)) : undefined,
+        attribute: withValue(e),
       })),
     };
   };
