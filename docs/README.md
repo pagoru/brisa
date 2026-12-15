@@ -46,6 +46,7 @@ Start here. Every doc in the project lives under `/docs` and is linked from an i
 | [discord.md](discord.md) | Discord Rich Presence: what shows, settings, creating the Discord app |
 | [logo.md](logo.md) | The logo, its files and app icons |
 | [shortcuts.md](shortcuts.md) | Keyboard shortcuts |
+| [editor-word-delete.md](editor-word-delete.md) | Word delete chunks |
 | [new-project.md](new-project.md) | New Project: from a folder or by cloning from GitHub |
 | [temp-projects.md](temp-projects.md) | Throwaway projects: New Temp Project, Save as Project |
 | [settings.md](settings.md) | User settings, `settings.json`, precedence |

@@ -29,7 +29,8 @@ Listed with macOS names. Brisa shows and handles the ones of the running system:
 | Option+F12 | New terminal |
 | Cmd+Shift+F12 | Maximize or restore card |
 | Cmd+Shift+M | Minimize or restore card (tab bar only) |
-| Cmd+D / Cmd+Backspace | Duplicate / delete line |
+| Cmd+D / Cmd+Backspace | Duplicate / delete line (Ctrl+Y deletes a line off macOS) |
+| Option+Backspace / Ctrl+Backspace | [Delete word chunk](editor-word-delete.md) |
 | Option+Shift+Up/Down | Move line |
 | Cmd+Shift+Up/Down | [Move statement](editor-indent.md) |
 | Cmd+Shift+V | Paste without reindenting |
