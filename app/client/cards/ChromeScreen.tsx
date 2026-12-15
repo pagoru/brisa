@@ -15,7 +15,14 @@ import { frameLog, frameLogOn } from "../preview/frameLog";
 import type { Theme } from "../preview/screens";
 
 /** What the card does with a screen from outside. */
-export type Handle = { page: string; follow: (to: [number, number]) => void };
+export type Handle = {
+  page: string;
+  follow: (to: [number, number]) => void;
+  /** Moves through the page's history: -1 goes back, 1 forward. */
+  step: (by: number) => void;
+  /** Whether there is a page to go back or forward to. */
+  history: () => Promise<{ back: boolean; forward: boolean }>;
+};
 
 type List = { left: number; top: number; width: number; selected: number; options: { label: string; disabled: boolean }[]; context: number };
 type Dialog = { type: string; message: string; defaultPrompt?: string };
@@ -36,6 +43,8 @@ type Props = {
   /** A file path in the page was clicked, such as in an error overlay. Column from 1. */
   openPath: (path: string, line?: number, column?: number) => void;
   failed: (reason: string) => void;
+  /** The page moved to another address, so the history changed. */
+  navigated: () => void;
   /** Opens the Devtools card for this screen and resolves when it is ready for a selection. */
   devtools: () => Promise<void>;
 };
@@ -186,6 +195,7 @@ export function ChromeScreen(props: Props) {
         setReady(true);
       } else if (method === "Page.frameNavigated" || method === "Page.navigatedWithinDocument" || method === "Page.loadEventFired") {
         frameLog(method);
+        if (method !== "Page.loadEventFired") latest.current.navigated();
         // Moving between pages (also inside a single-page app) ends with a compressed frame: replace it once the page rests.
         settle();
       } else if (method === "Page.javascriptDialogOpening") {
@@ -225,6 +235,16 @@ export function ChromeScreen(props: Props) {
       setPage(it);
       latest.current.handle({
         page: it.id,
+        step: (by) =>
+          void it.send("Page.getNavigationHistory").then((h: { currentIndex: number; entries: { id: number }[] }) => {
+            const to = h.entries[h.currentIndex + by];
+            return to && it.send("Page.navigateToHistoryEntry", { entryId: to.id });
+          }).catch(() => {}),
+        history: () =>
+          it.send("Page.getNavigationHistory").then(
+            (h: { currentIndex: number; entries: unknown[] }) => ({ back: h.currentIndex > 0, forward: h.currentIndex < h.entries.length - 1 }),
+            () => ({ back: false, forward: false }),
+          ),
         follow: ([x, y]) =>
           void it.send("Runtime.evaluate", {
             expression: `(() => {
