@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Install a Brisa commit</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>body{font:16px system-ui;background:#1e1f22;color:#dfe1e5;display:grid;place-items:center;min-height:100vh;margin:0}a{color:#fff;background:#3574f0;padding:10px 18px;border-radius:8px;text-decoration:none}p{text-align:center}</style>
+</head>
+<body>
+<p id="t">Opening Brisa…</p>
+<script>
+// https://pagoru.github.io/brisa/update/?commit=<hash> opens brisa://update?commit=<hash>
+const hash = new URLSearchParams(location.search).get("commit") || "";
+const t = document.getElementById("t");
+if (/^[0-9a-f]{7,40}$/i.test(hash)) {
+  const link = "brisa://update?commit=" + hash.toLowerCase();
+  t.innerHTML = 'Install commit <code></code> in Brisa<br><br><a id="a">Open Brisa</a>';
+  t.querySelector("code").textContent = hash.slice(0, 8);
+  document.getElementById("a").href = link;
+  location.href = link;
+} else {
+  t.textContent = "Add ?commit=<hash> to the address.";
+}
+</script>
+</body>
+</html>
