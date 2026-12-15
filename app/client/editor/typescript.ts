@@ -299,6 +299,8 @@ export function typeScript({ root, path, onNavigate, onEnvironment, onSymbol }: 
     // An attribute of a tag takes an expression: `key={}`, with the cursor between the braces.
     const prop = !!tree && componentAttribute(tree, content, context.pos) && content[word.to] !== "=";
     type Entry = { label: string; kind: string; params?: string; type?: string; source?: string };
+    // Plain elements report their attributes as "JSX attribute", components as properties. Flags stay bare.
+    const withValue = (e: Entry) => prop && (e.kind === "property" || e.kind === "JSX attribute") && !/^boolean( \| undefined)?$/.test(e.type ?? "");
     // A newer keystroke replaces this request in the service, which then answers "cancelled".
     const entries = await call<Entry[] | null>(root, "complete", { path, content, offset: context.pos, imports: context.explicit }).catch(nothing);
     if (!entries || context.aborted) return null;
@@ -319,8 +321,8 @@ export function typeScript({ root, path, onNavigate, onEnvironment, onSymbol }: 
         boost: -i / 1000,
         info: e.kind === "keyword" ? undefined : () => docs(e.label, e.source),
         // Booleans stay bare (`disabled`), like other flags.
-        apply: e.source ? importing(e.label, e.source) : prop && e.kind === "property" && e.type !== "boolean" ? braces(e.label, textual(e.type)) : undefined,
-        attribute: prop && e.kind === "property" && e.type !== "boolean",
+        apply: e.source ? importing(e.label, e.source) : withValue(e) ? braces(e.label, textual(e.type)) : undefined,
+        attribute: withValue(e),
       })),
     };
   };

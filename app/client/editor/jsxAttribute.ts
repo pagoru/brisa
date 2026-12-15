@@ -11,7 +11,8 @@ export function componentAttribute(tree: Tree, doc: string, pos: number) {
     node = node.parent.parent!;
   } else if (!TAGS.has(node.name)) return false;
   if (!TAGS.has(node.name)) return false;
-  const name = node.getChild("JSXIdentifier") ?? node.getChild("JSXMemberExpression");
+  // Plain elements (`div`) are wrapped in JSXBuiltin.
+  const name = node.getChild("JSXIdentifier") ?? node.getChild("JSXBuiltin") ?? node.getChild("JSXMemberExpression");
   if (!name || name.to > pos) return false;
   return true;
 }
