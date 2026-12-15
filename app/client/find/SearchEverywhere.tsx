@@ -8,6 +8,8 @@ import { searchFiles } from "../search";
 import { useTasks } from "../tasks";
 import { actionList } from "./actions";
 import { nextTab, searchActions, tabs, textQuery, type Tab } from "./everywhere";
+import { FolderFilter } from "./FolderFilter";
+import { inFolder, useSearchFolder } from "./folder";
 import { Snippet } from "./Snippet";
 import "./find.css";
 
@@ -39,6 +41,7 @@ export function SearchEverywhere({ request, onClose, ...context }: Props) {
   const [tab, setTab] = useState(request.tab);
   const [query, setQuery] = useState("");
   const [index, setIndex] = useState(0);
+  const [folder, setFolder] = useSearchFolder(root);
   const [files, setFiles] = useState<string[]>();
   const [text, setText] = useState<{ query: string; result?: Matches }>({ query: "" });
   const tasks = useTasks(root) ?? [];
@@ -62,7 +65,7 @@ export function SearchEverywhere({ request, onClose, ...context }: Props) {
     if (!wanted) return;
     let stale = false;
     const timer = setTimeout(() => {
-      findInFiles(root, wanted, OPTIONS).then(
+      findInFiles(root, wanted, OPTIONS, folder).then(
         (result) => !stale && setText({ query: wanted, result }),
         () => !stale && setText({ query: wanted }),
       );
@@ -71,7 +74,7 @@ export function SearchEverywhere({ request, onClose, ...context }: Props) {
       stale = true;
       clearTimeout(timer);
     };
-  }, [root, wanted]);
+  }, [root, wanted, folder]);
 
   const show = (next: Tab) => {
     setTab(next);
@@ -82,8 +85,9 @@ export function SearchEverywhere({ request, onClose, ...context }: Props) {
     // With nothing typed, the open files come first.
     const open = query ? [] : dock.panels
       .filter((p) => p.view.contentComponent === "editor" && p.id.startsWith(`${root}/`))
-      .map((p) => p.id.slice(root.length + 1));
-    const all = files ?? [];
+      .map((p) => p.id.slice(root.length + 1))
+      .filter((path) => inFolder(path, folder));
+    const all = (files ?? []).filter((path) => inFolder(path, folder));
     const candidates = open.length ? open.map((path) => ({ path, marks: [], line: undefined, column: 0 }))
       : searchFiles(all, query, limit + 1);
     const rows: Row[] = candidates.slice(0, limit).map(({ path, marks, line, column }) => ({
@@ -201,6 +205,7 @@ export function SearchEverywhere({ request, onClose, ...context }: Props) {
             }}
           />
         </div>
+        {tab !== "actions" && <FolderFilter folder={folder} files={files ?? []} onChange={setFolder} />}
         <div className="results" ref={list}>
           {sections.map(([heading, found]) =>
             found.length === 0 ? null : (

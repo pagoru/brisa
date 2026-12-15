@@ -144,6 +144,7 @@ pub async fn find_in_files(
     root: String,
     query: String,
     options: Options,
+    folder: Option<String>,
 ) -> Result<Matches, String> {
     let ticket = LATEST.fetch_add(1, Ordering::SeqCst) + 1;
     if query.is_empty() {
@@ -153,6 +154,13 @@ pub async fn find_in_files(
     let mut paths = crate::files::list_files(root.clone()).await;
     paths.sort_unstable();
     paths.dedup();
+    // Only inside the folder, when one is chosen.
+    let folder = folder.unwrap_or_default();
+    let folder = folder.trim_matches('/');
+    if !folder.is_empty() {
+        let prefix = format!("{folder}/");
+        paths.retain(|path| path.starts_with(&prefix));
+    }
     crate::git::run::blocking(move || {
         Ok(search(&root, &paths, &pattern, || {
             LATEST.load(Ordering::SeqCst) != ticket
@@ -220,8 +228,13 @@ mod tests {
             regexp: false,
         };
         let run = || {
-            tauri::async_runtime::block_on(find_in_files(root.clone(), "needle".into(), options))
-                .unwrap()
+            tauri::async_runtime::block_on(find_in_files(
+                root.clone(),
+                "needle".into(),
+                options,
+                None,
+            ))
+            .unwrap()
         };
         // Outside git, then in a repository.
         for git in [false, true] {
@@ -231,6 +244,22 @@ mod tests {
             let paths: Vec<String> = run().matches.into_iter().map(|m| m.path).collect();
             assert_eq!(paths, ["sub/kept.txt"], "git: {git}");
         }
+        let inside = tauri::async_runtime::block_on(find_in_files(
+            root.clone(),
+            "needle".into(),
+            options,
+            Some("other/".into()),
+        ))
+        .unwrap();
+        assert!(inside.matches.is_empty());
+        let inside = tauri::async_runtime::block_on(find_in_files(
+            root.clone(),
+            "needle".into(),
+            options,
+            Some("sub".into()),
+        ))
+        .unwrap();
+        assert_eq!(inside.matches.len(), 1);
         fs::remove_dir_all(dir).unwrap();
     }
 }

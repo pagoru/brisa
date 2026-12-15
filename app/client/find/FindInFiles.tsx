@@ -1,9 +1,11 @@
 /** Find in Files (⇧⌘F): text across the project, in a popup. It keeps its query between uses. */
 import { useEffect, useRef, useState } from "react";
 import { Snippet } from "./Snippet";
-import { findInFiles, type Matches } from "../backend";
+import { findInFiles, listFiles, type Matches } from "../backend";
 import { fileIcon } from "../icons";
 import { baseName, type Position } from "../project";
+import { FolderFilter } from "./FolderFilter";
+import { useSearchFolder } from "./folder";
 import { switches, switchFor, type Options } from "./options";
 import "./find.css";
 
@@ -24,6 +26,8 @@ export function FindInFiles({ root, asked, onClose, onOpen }: Props) {
   const [searching, setSearching] = useState(false);
   const [error, setError] = useState("");
   const [index, setIndex] = useState(0);
+  const [folder, setFolder] = useSearchFolder(root);
+  const [all, setAll] = useState<string[]>([]);
   const field = useRef<HTMLInputElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const before = useRef<HTMLElement | null>(null);
@@ -45,13 +49,17 @@ export function FindInFiles({ root, asked, onClose, onOpen }: Props) {
     field.current!.select();
   }, [asked]);
 
+  useEffect(() => {
+    if (open) listFiles(root).then(setAll, () => setAll([]));
+  }, [root, open]);
+
   // Searches again on each change and each time the popup opens, as files may have changed.
   useEffect(() => {
     if (!open) return;
     let stale = false;
     setSearching(!!query);
     const timer = setTimeout(() => {
-      findInFiles(root, query, options).then(
+      findInFiles(root, query, options, folder).then(
         (found) => {
           if (stale) return;
           setResult(found);
@@ -71,7 +79,7 @@ export function FindInFiles({ root, asked, onClose, onOpen }: Props) {
       stale = true;
       clearTimeout(timer);
     };
-  }, [root, query, options, open]);
+  }, [root, query, options, folder, open]);
 
   useEffect(() => {
     list.current?.querySelector(".match.active")?.scrollIntoView({ block: "nearest" });
@@ -142,6 +150,7 @@ export function FindInFiles({ root, asked, onClose, onOpen }: Props) {
             </button>
           ))}
         </div>
+        <FolderFilter folder={folder} files={all} onChange={setFolder} />
         <div className="results" ref={list}>
           {matches.map((match, i) => (
             <div key={`${match.path}:${match.line}:${match.column}`}>

@@ -65,8 +65,9 @@ export type Match = {
   after: string;
 };
 export type Matches = { matches: Match[]; files: number; more: boolean };
-export const findInFiles = (root: string, query: string, options: Options) =>
-  invoke<Matches>("find_in_files", { root, query, options });
+/** `folder` (relative to the project) limits the search to it. */
+export const findInFiles = (root: string, query: string, options: Options, folder = "") =>
+  invoke<Matches>("find_in_files", { root, query, options, folder });
 /** `jobs` limits the run to those jobs. */
 export const workflowCommand = (path: string, jobs?: string[]) => invoke<string>("workflow_command", { path, jobs });
 export const trashPath = (root: string, path: string) => invoke<void>("trash_path", { root, path });
