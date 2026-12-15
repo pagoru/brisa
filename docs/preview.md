@@ -9,8 +9,8 @@ Pages are drawn by the installed Chrome, Chromium or Edge. See [preview-chrome.m
 - **Address bar**: type a URL and press Enter. `3000` or `localhost:3000` work too. Only `http` and `https`.
 - **Reload** loads the address again.
 - **Size**: fill the card, a device preset, or **Custom** (width × height, 100 to 4000). **Rotate** swaps them. A size larger than the card is scaled down.
-- **Right-click** on the page opens a menu: Back, Forward, Reload, Hard reload (ignores the cache) and **Inspect element**. Inspect opens the Devtools card if needed and selects the element under the pointer in Elements.
-- **Devtools** shows the developer tools in a card under the preview.
+- **Right-click** on the page opens a menu: Back, Forward, Reload, Hard reload (ignores the cache) and **Inspect element**. Inspect picks the element under the pointer first, opens the Devtools card if needed, and selects it in Elements (asked again while the tools connect).
+- **Devtools** shows the developer tools in a card under the preview, always a card of its own, never a tab of the preview.
 - Address, screens, themes and Sync scroll are saved with the project's layout.
 
 ## Several screens
