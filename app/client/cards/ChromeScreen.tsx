@@ -427,6 +427,27 @@ export function ChromeScreen(props: Props) {
     setDialog(undefined);
   };
 
+  /**
+   * Selects the element at a point of the page in the Devtools card. The element is picked first: opening the
+   * card resizes the preview, so the point can be somewhere else once the tools are up. `inspect` is only heard by
+   * a Devtools page that is already connected, so it is asked again while the tools settle.
+   */
+  const inspectAt = async (px: number, py: number) => {
+    if (!page) return;
+    const KEY = "__brisaInspect";
+    try {
+      await page.send("Runtime.evaluate", {
+        expression: `Object.defineProperty(window, "${KEY}", { value: document.elementFromPoint(${Math.round(px)}, ${Math.round(py)}), configurable: true })`,
+      });
+      await props.devtools();
+      for (const wait of [0, 600, 1500]) {
+        await new Promise((r) => setTimeout(r, wait));
+        await page.send("Runtime.evaluate", { expression: `inspect(window.${KEY})`, includeCommandLineAPI: true });
+      }
+    } catch { /* The page went away: nothing to select. */ }
+    page.send("Runtime.evaluate", { expression: `delete window.${KEY}` }).catch(() => {});
+  };
+
   /** Right click: the page gets the click, then the card's own menu opens. */
   const openMenu = async (e: MouseEvent) => {
     e.preventDefault();
@@ -455,14 +476,7 @@ export function ChromeScreen(props: Props) {
         "separator",
         {
           label: "Inspect element",
-          run: () =>
-            void props.devtools().then(() =>
-              send("Runtime.evaluate", {
-                // `inspect` makes the Devtools card select the element in Elements.
-                expression: `inspect(document.elementFromPoint(${Math.round(px)}, ${Math.round(py)}))`,
-                includeCommandLineAPI: true,
-              })
-            ).catch(() => {}),
+          run: () => void inspectAt(px, py),
         },
       ],
     });

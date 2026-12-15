@@ -315,13 +315,15 @@ export function toggleDevtools(api: DockviewApi, url: string) {
 export function showDevtools(api: DockviewApi, url: string): boolean {
   if (api.getPanel("devtools")) return false;
   const preview = api.getPanel("preview");
-  api.addPanel({
+  const panel = api.addPanel({
     id: "devtools",
     component: "devtools",
     title: "Devtools",
     params: { url },
-    position: preview ? { referencePanel: preview, direction: "below" } : { direction: "right" },
+    position: preview ? { referenceGroup: preview.group, direction: "below" } : { direction: "right" },
   });
+  // Never a tab of the Preview's own card: when it did not split, it goes below by moving.
+  if (preview && panel.group === preview.group) panel.api.moveTo({ group: preview.group, position: "bottom" });
   return true;
 }
 
