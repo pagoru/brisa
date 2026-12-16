@@ -1,6 +1,6 @@
 import { ask, message } from "@tauri-apps/plugin-dialog";
 import type { IDockviewPanelProps } from "dockview-react";
-import { memo, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useContext, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
 import { createPath, duplicatePath, gitStatus, readDir, renamePath, revealPath, trashPath, type Entry, type GitStatus } from "../backend";
 import { ContextMenu, type MenuAt } from "../git/popups";
 import { chevron, fileIcon, folderIcon } from "../icons";
@@ -13,6 +13,7 @@ import { flushEditors } from "../temp";
 import { WorkflowMark } from "../WorkflowMark";
 import { canRerun, canStop, isWorkflow, latestRun, projectRuns, rerunWorkflow, runWorkflow, stopWorkflow, useWorkflowRuns } from "../workflows";
 import { K } from "../keys";
+import { redraws, useMoveFiles } from "./dragMove";
 import { StatusBar } from "../StatusBar";
 
 /** Folders that hold installed or generated files, shown apart when git ignores them. */
@@ -32,6 +33,9 @@ export function FilesCard({ api, containerApi }: IDockviewPanelProps) {
   const [menu, setMenu] = useState<MenuAt>();
   const [creating, setCreating] = useState<Creating>();
   const [selected, setSelected] = useState("");
+  /** Everything selected, `selected` being the one last clicked. */
+  const [multi, setMulti] = useState<Set<string>>(new Set());
+  const anchor = useRef("");
   const [version, setVersion] = useState(0);
   // Not drawn until known, so ignored files never flash by.
   const [status, setStatus] = useState<GitStatus>();
@@ -40,6 +44,50 @@ export function FilesCard({ api, containerApi }: IDockviewPanelProps) {
   const problems = useProblems(root);
   const flagged = useMemo(() => marks(root, problems.files), [root, problems]);
   const [target, setTarget] = useState<Target>({ path: "", scrolled: true });
+
+  // Selecting from elsewhere (reveal, rename, create) leaves just that one.
+  useEffect(() => {
+    if (selected && !multi.has(selected)) setMulti(new Set([selected]));
+  }, [selected]);
+
+  const select = (path: string, mode: "one" | "toggle" | "range" = "one") => {
+    if (mode === "range" && tree.current) {
+      const rows = [...tree.current.querySelectorAll<HTMLElement>("[data-path]")].map((r) => r.dataset.path!);
+      const a = rows.indexOf(anchor.current || selected);
+      const b = rows.indexOf(path);
+      if (a >= 0 && b >= 0) {
+        setMulti(new Set(rows.slice(Math.min(a, b), Math.max(a, b) + 1).filter((p) => p !== root)));
+        setSelected(path);
+        return;
+      }
+    }
+    anchor.current = path;
+    if (mode === "toggle") {
+      const next = new Set(multi);
+      if (next.delete(path)) setSelected([...next].pop() ?? "");
+      else {
+        next.add(path);
+        setSelected(path);
+      }
+      setMulti(next);
+      return;
+    }
+    setSelected(path);
+    setMulti(new Set([path]));
+  };
+
+  const mover = useMoveFiles({
+    root,
+    expanded,
+    persist,
+    containerApi,
+    tree,
+    selection: multi,
+    select: (paths) => {
+      setMulti(new Set(paths));
+      setSelected(paths[paths.length - 1] ?? "");
+    },
+  });
 
   const reveal = (path: string) => {
     const folders = foldersTo(root, path);
@@ -212,12 +260,13 @@ export function FilesCard({ api, containerApi }: IDockviewPanelProps) {
   };
 
   // Rows are memoized, so the callbacks they get must keep their identity between renders.
-  const latest = useRef({ openMenu, rename, create });
-  latest.current = { openMenu, rename, create };
+  const latest = useRef({ openMenu, rename, create, select });
+  latest.current = { openMenu, rename, create, select };
   const stable = useMemo(() => ({
     onMenu: (entry: Entry, x: number, y: number) => latest.current.openMenu(entry, x, y),
     onRename: (path: string, name: string | null, refocus: boolean) => latest.current.rename(path, name, refocus),
     onCreate: (name: string | null) => latest.current.create(name),
+    onSelect: (path: string, mode: "one" | "toggle" | "range") => latest.current.select(path, mode),
     onSettings: () => showSettings("project"),
   }), []);
 
@@ -231,13 +280,19 @@ export function FilesCard({ api, containerApi }: IDockviewPanelProps) {
         e.preventDefault();
         openRootMenu(e.clientX, e.clientY);
       }}
+      onPointerDown={mover.pointerDown}
       onKeyDown={(e) => {
+        if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "z") {
+          e.preventDefault();
+          void mover.undo();
+          return;
+        }
         if (e.key !== "F6" || !e.shiftKey || !selected) return;
         e.preventDefault();
         setRenaming(selected);
       }}
     >
-      <div className="row">
+      <div className="row" data-path={root} data-dir="1">
         {folderIcon(false)}
         <strong>{baseName(root)}</strong>
         <span className="hint">{shortPath(root)}</span>
@@ -250,9 +305,10 @@ export function FilesCard({ api, containerApi }: IDockviewPanelProps) {
         ignored={false}
         excluded={false}
         selected={selected}
+        multi={multi}
         opened={opened.path}
         target={target}
-        onSelect={setSelected}
+        onSelect={stable.onSelect}
         onMenu={stable.onMenu}
         renaming={renaming}
         onRename={stable.onRename}
@@ -262,6 +318,7 @@ export function FilesCard({ api, containerApi }: IDockviewPanelProps) {
         flagged={flagged}
       />}
       {menu && <ContextMenu at={menu} onClose={() => setMenu(undefined)} />}
+      {mover.ui}
     </div>
     <StatusBar root={root} dock={containerApi} onProblems={() => showProblems(containerApi)} />
     </div>
@@ -278,10 +335,12 @@ type Props = {
   /** Inside a build or dependency folder. */
   excluded: boolean;
   selected: string;
+  /** Everything selected, `selected` included. */
+  multi: Set<string>;
   /** The file of the editor in front. */
   opened: string;
   target: Target;
-  onSelect: (path: string) => void;
+  onSelect: (path: string, mode: "one" | "toggle" | "range") => void;
   onMenu: (entry: Entry, x: number, y: number) => void;
   renaming: string;
   onRename: (path: string, name: string | null, refocus: boolean) => void;
@@ -338,11 +397,12 @@ function sameRow(a: Props & { entry: Entry }, b: Props & { entry: Entry }) {
   if (touches(a.opened, b.opened) || touches(a.selected, b.selected) || touches(a.renaming, b.renaming)) return false;
   if (touches(a.target.path, b.target.path) || (within(path, b.target.path) && a.target !== b.target)) return false;
   if (a.creating !== b.creating && (within(path, a.creating?.folder ?? "\0") || within(path, b.creating?.folder ?? "\0"))) return false;
+  if (a.multi !== b.multi && a.multi.has(path) !== b.multi.has(path)) return false;
   const keys = Object.keys(b);
   return keys.length === Object.keys(a).length && keys.every((key) => IGNORE.has(key) || (a as never)[key] === (b as never)[key]);
 }
 
-const IGNORE = new Set(["opened", "selected", "target", "creating", "renaming"]);
+const IGNORE = new Set(["opened", "selected", "multi", "target", "creating", "renaming"]);
 
 const Node = memo(function Node({ entry, ...props }: Props & { entry: Entry }) {
   const { expanded, persist, openFile, root } = useProject();
@@ -355,8 +415,16 @@ const Node = memo(function Node({ entry, ...props }: Props & { entry: Entry }) {
     (entry.dir && GENERATED.includes(entry.name) && (ignored || entry.name === "node_modules"));
   const status = ignored || excluded ? "ignored" : props.status[entry.path];
 
-  const click = () => {
-    props.onSelect(entry.path);
+  // The folders drawn by a drag that opens them from outside.
+  useEffect(() => {
+    if (!entry.dir) return;
+    redraws.set(entry.path, () => redraw((n) => n + 1));
+    return () => void redraws.delete(entry.path);
+  }, [entry.path, entry.dir]);
+
+  const click = (e: ReactMouseEvent) => {
+    if (e.shiftKey || e.metaKey || e.ctrlKey) return props.onSelect(entry.path, e.shiftKey ? "range" : "toggle");
+    props.onSelect(entry.path, "one");
     if (!entry.dir && entry.path === `${root}/brisa.json`) return props.onSettings();
     if (!entry.dir) return openFile(entry.path, undefined, setting("editor.previewTabs"));
     if (open) expanded.delete(entry.path);
@@ -376,7 +444,7 @@ const Node = memo(function Node({ entry, ...props }: Props & { entry: Entry }) {
   const runs = useWorkflowRuns(root);
   const workflow = !entry.dir && isWorkflow(root, entry.path) ? latestRun(runs, entry.name) ?? null : undefined;
   const flag = props.flagged.get(entry.path);
-  const classes = ["row", status, excluded && "excluded", props.selected === entry.path && "selected", props.opened === entry.path && "opened"];
+  const classes = ["row", status, excluded && "excluded", (props.selected === entry.path || props.multi.has(entry.path)) && "selected", props.opened === entry.path && "opened"];
 
   return (
     <>
@@ -384,6 +452,8 @@ const Node = memo(function Node({ entry, ...props }: Props & { entry: Entry }) {
         ref={row}
         className={classes.filter(Boolean).join(" ")}
         style={{ paddingLeft: 4 + props.depth * 14 }}
+        data-path={entry.path}
+        data-dir={entry.dir ? "1" : undefined}
         onClick={click}
         onDoubleClick={() => !entry.dir && openFile(entry.path)}
         onContextMenu={(e) => {

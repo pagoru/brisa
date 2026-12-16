@@ -1877,3 +1877,61 @@ button.status-item:hover {
 .dockview-theme-islands.settling .dv-render-overlay {
   content-visibility: hidden;
 }
+
+/* Dragging files in the tree */
+.tree.moving {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.tree .row.dragging {
+  opacity: 0.45;
+}
+
+.tree .row.drop-into {
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+  outline: 1px solid var(--accent);
+  outline-offset: -1px;
+}
+
+.tree .row.drop-bad {
+  background: color-mix(in srgb, #f75464 14%, transparent);
+  outline: 1px solid #f75464;
+  outline-offset: -1px;
+}
+
+.drag-ghost {
+  position: fixed;
+  z-index: 1300;
+  pointer-events: none;
+  padding: 3px 10px;
+  background: var(--raised);
+  border: 1px solid var(--hover);
+  border-radius: var(--radius);
+  box-shadow: 0 6px 18px #0009;
+  white-space: nowrap;
+}
+
+.drag-ghost.bad {
+  color: #f75464;
+}
+
+.move-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  z-index: 1200;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  transform: translateX(-50%);
+  cursor: default;
+}
+
+.move-toast button {
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  cursor: pointer;
+}

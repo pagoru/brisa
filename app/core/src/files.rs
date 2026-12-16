@@ -60,7 +60,11 @@ fn inside(root: &str, path: &str) -> bool {
 /// Moves a file, or a folder with everything in it, to the system's Trash.
 #[tauri::command]
 pub async fn trash_path(root: String, path: String) -> Result<()> {
-    if !inside(&root, &path) {
+    trash_inside(&root, &path)
+}
+
+fn trash_inside(root: &str, path: &str) -> Result<()> {
+    if !inside(root, path) {
         return Err(format!("{path} is not inside the project"));
     }
     #[allow(unused_mut)]
@@ -192,6 +196,124 @@ pub async fn reveal_path(path: String) -> Result<()> {
 
 /// Renames a file or folder where it is, and returns its new path. What git tracks is renamed
 /// in git too, so it shows as a rename and keeps its history.
+/// One file or folder going to a new path. `exists` marks a taken destination, `replace` that it is trashed first.
+#[derive(serde::Serialize, serde::Deserialize)]
+pub struct Move {
+    from: String,
+    to: String,
+    #[serde(default)]
+    exists: bool,
+    #[serde(default)]
+    replace: bool,
+}
+
+#[derive(serde::Serialize)]
+pub struct MovePlan {
+    /// Folders that meet a folder of the same name are merged, so their contents are listed one by one.
+    moves: Vec<Move>,
+    /// The source folders that are left empty by such a merge.
+    merged: Vec<String>,
+    /// How many files the move touches, for asking before a big one.
+    files: u64,
+}
+
+fn count_files(path: &Path) -> u64 {
+    match path.symlink_metadata() {
+        Ok(meta) if meta.is_dir() => fs::read_dir(path)
+            .map(|dir| dir.flatten().map(|e| count_files(&e.path())).sum())
+            .unwrap_or(0),
+        _ => 1,
+    }
+}
+
+fn plan_into(from: &Path, to: &Path, plan: &mut MovePlan) {
+    let taken = to.symlink_metadata();
+    let both_dirs = from.symlink_metadata().is_ok_and(|m| m.is_dir()) && taken.as_ref().is_ok_and(|m| m.is_dir());
+    if !both_dirs {
+        plan.moves.push(Move {
+            from: from.to_string_lossy().into_owned(),
+            to: to.to_string_lossy().into_owned(),
+            exists: taken.is_ok(),
+            replace: false,
+        });
+        return;
+    }
+    plan.merged.push(from.to_string_lossy().into_owned());
+    if let Ok(dir) = fs::read_dir(from) {
+        for entry in dir.flatten() {
+            plan_into(&entry.path(), &to.join(entry.file_name()), plan);
+        }
+    }
+}
+
+/// What moving `paths` into `folder` would do, without doing it.
+#[tauri::command]
+pub async fn plan_move(root: String, paths: Vec<String>, folder: String) -> Result<MovePlan> {
+    crate::git::run::blocking(move || {
+        let target = Path::new(&folder);
+        if target != Path::new(&root) && !inside(&root, &folder) {
+            return Err(format!("{folder} is not inside the project"));
+        }
+        let mut plan = MovePlan { moves: vec![], merged: vec![], files: 0 };
+        for path in &paths {
+            if !inside(&root, path) {
+                return Err(format!("{path} is not inside the project"));
+            }
+            let from = Path::new(path);
+            let Some(name) = from.file_name() else { continue };
+            if target.starts_with(from) {
+                return Err(format!("{} cannot move into itself", name.to_string_lossy()));
+            }
+            if from.parent() == Some(target) {
+                continue;
+            }
+            plan.files += count_files(from);
+            plan_into(from, &target.join(name), &mut plan);
+        }
+        Ok(plan)
+    })
+    .await
+}
+
+/// Moves each `from` to its `to`. What git tracks goes by `git mv`, so the index follows.
+#[tauri::command]
+pub async fn move_paths(root: String, moves: Vec<Move>, merged: Vec<String>) -> Result<()> {
+    crate::git::run::blocking(move || {
+        for m in &moves {
+            if !inside(&root, &m.from) || !inside(&root, &m.to) {
+                return Err(format!("{} is not inside the project", m.to));
+            }
+            let (from, to) = (Path::new(&m.from), Path::new(&m.to));
+            if to.symlink_metadata().is_ok() {
+                if !m.replace {
+                    return Err(format!("{} already exists", m.to));
+                }
+                trash_inside(&root, &m.to)?;
+            }
+            if let Some(parent) = to.parent() {
+                fs::create_dir_all(parent).map_err(err)?;
+            }
+            let (Some(folder), Some(name)) = (from.parent(), from.file_name()) else { continue };
+            let folder = folder.to_string_lossy();
+            let name = name.to_string_lossy();
+            let tracked = ["--literal-pathspecs", "ls-files", "--", &name];
+            let by_git = crate::git::run::git(&folder, &tracked).is_some_and(|files| !files.is_empty())
+                && crate::git::run::change(&folder, &["mv", "--", &m.from, &m.to], None).is_ok();
+            if !by_git {
+                fs::rename(from, to).map_err(err)?;
+            }
+        }
+        // Deepest first; a folder that still holds something (ignored files, say) stays.
+        for dir in merged.iter().rev() {
+            if inside(&root, dir) {
+                let _ = fs::remove_dir(dir);
+            }
+        }
+        Ok(())
+    })
+    .await
+}
+
 #[tauri::command]
 pub async fn rename_path(root: String, path: String, name: String) -> Result<String> {
     crate::git::run::blocking(move || rename(&root, &path, &name)).await

@@ -74,6 +74,12 @@ export const trashPath = (root: string, path: string) => invoke<void>("trash_pat
 /** Returns the new path. What git tracks is renamed in git too. */
 export const renamePath = (root: string, path: string, name: string) =>
   invoke<string>("rename_path", { root, path, name });
+/** What moving `paths` into `folder` would do: the moves (folders that merge are listed file by file), their count of files. */
+export const planMove = (root: string, paths: string[], folder: string) =>
+  invoke<import("./move").MovePlan>("plan_move", { root, paths, folder });
+/** Does the moves; tracked files by `git mv`. Rejects when a destination is taken and not marked `replace`. */
+export const movePaths = (root: string, moves: import("./move").Move[], merged: string[]) =>
+  invoke<void>("move_paths", { root, moves, merged });
 /** Creates an empty file or folder in `folder` and returns its path. */
 export const createPath = (root: string, folder: string, name: string, dir: boolean) =>
   invoke<string>("create_path", { root, folder, name, dir });
