@@ -43,3 +43,4 @@ A request already running cannot be stopped: TypeScript runs synchronously in th
 
 - The project scan runs at most every 45 s after file changes, waits 3 s after the last editor check, and rests 120 ms between files.
 - `index` builds one program per turn and goes back in the queue, so a completion never waits for the whole project.
+- Two service processes per project: one at normal priority answers the editor (completion, hover, diagnostics, usages, index); the other, at low CPU and disk priority, checks the other files (`sources`, `stamps`, `problems`). A long check there can never block Ctrl+Space. `refresh` goes to both.
