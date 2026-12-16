@@ -52,7 +52,7 @@ const services = new Map<string, Promise<void>>();
 const timers = new Map<string, number>();
 /** When each project was last rescanned: a busy folder (installs, builds) must not keep the scan running. */
 const rescanned = new Map<string, number>();
-const RESCAN_EVERY = 15_000;
+const RESCAN_EVERY = 45_000;
 window.addEventListener("brisa:fs", (event) => {
   const root = (event as CustomEvent<string>).detail;
   clearTimeout(timers.get(root));
@@ -93,7 +93,7 @@ function scanLater(root: string, delay: number) {
       let checked = 0;
       for (const file of order) {
         // Never in the way of typing: not while keys are pressed, and not right after an editor check.
-        while (!stopped && (isTyping() || Date.now() - (typed.get(root) ?? 0) < 1500)) await pause(isTyping() ? 200 : 500);
+        while (!stopped && (isTyping() || Date.now() - (typed.get(root) ?? 0) < 3000)) await pause(isTyping() ? 300 : 700);
         if (stopped) return;
         task.update({ done: checked++, total: order.length, detail: file.slice(root.length + 1) });
         if (open.has(file) && buffers.has(file)) continue;
@@ -105,7 +105,7 @@ function scanLater(root: string, delay: number) {
         } catch {
           // A file that cannot be checked has no problems to show.
         }
-        await pause(30);
+        await pause(120);
       }
       // JSON files are checked here, not by the type service.
       const json = stopped ? [] : await jsonFiles(root, open, () => stopped, pause);
@@ -140,7 +140,9 @@ export function startTypeScript(root: string) {
   // The service runs on the project's pinned Deno and TypeScript, which may need a download.
   const started: Promise<void> = prepareToolchain(root).then(() => {
     // Not when the project was closed or restarted meanwhile.
-    if (services.get(root) === started) return startTypes(root, onLine);
+    if (services.get(root) !== started) return;
+    // Two processes: the editor never waits behind a check of another file, and the scan runs at low priority.
+    return Promise.all([startTypes(root, onLine), startTypes(root, onLine, true)]).then(() => {});
   });
   services.set(root, started);
   // The problems of the last run show at once; the scan then replaces what changed.
@@ -162,6 +164,9 @@ export function stopTypeScript(root: string) {
   return stopTypes(root);
 }
 
+/** Whole-project work for the low-priority service. Everything else answers the editor. */
+const BACKGROUND = new Set(["sources", "stamps", "problems"]);
+
 async function call<T>(root: string, method: string, params: Record<string, unknown> = {}): Promise<T> {
   const started = services.get(root);
   if (!started) throw new Error("The TypeScript service is not running");
@@ -169,7 +174,14 @@ async function call<T>(root: string, method: string, params: Record<string, unkn
   const id = ++nextId;
   const reply = new Promise<Reply>((done) => waiting.set(id, done));
   const began = performance.now();
-  await sendTypes(root, JSON.stringify({ id, method, path: "", ...params }));
+  const line = JSON.stringify({ id, method, path: "", ...params });
+  if (method === "refresh") {
+    // Both services rescan the project; the editor's answer is the one that counts.
+    const other = ++nextId;
+    waiting.set(other, () => {});
+    await sendTypes(root, JSON.stringify({ id: other, method, path: "" }), true);
+  }
+  await sendTypes(root, line, BACKGROUND.has(method));
   const { result, error } = await reply;
   if (error === CANCELLED) throw new Cancelled();
   record(method, performance.now() - began);

@@ -26,6 +26,15 @@ fn err(e: impl std::fmt::Display) -> String {
     e.to_string()
 }
 
+/// Each project has two services: one for the editor, one for the background scan.
+fn key(root: &str, background: bool) -> String {
+    if background {
+        format!("{root}\0background")
+    } else {
+        root.to_owned()
+    }
+}
+
 /// The TypeScript the service uses when the project pins none.
 const TYPESCRIPT: &str = "5.9.3";
 
@@ -64,6 +73,7 @@ fn deno() -> PathBuf {
 #[tauri::command]
 pub fn types_start(
     root: String,
+    background: bool,
     output: Channel<String>,
     app: AppHandle,
     state: State<Service>,
@@ -86,17 +96,20 @@ pub fn types_start(
     #[cfg(unix)]
     {
         use std::os::unix::process::CommandExt;
-        // The service only works in the background: it takes what the machine has left over, in CPU and disk.
+        // The background service (problems scan) takes what the machine has left over, in CPU and disk.
+        // The one that answers the editor keeps normal priority.
         // SAFETY: only calls that are safe between fork and exec (no allocation, no locks).
-        unsafe {
-            command.pre_exec(|| {
-                libc::nice(10);
-                #[cfg(target_os = "linux")]
-                libc::syscall(libc::SYS_ioprio_set, 1, 0, (3 << 13) as libc::c_long);
-                #[cfg(target_os = "macos")]
-                libc::setpriority(libc::PRIO_DARWIN_PROCESS, 0, libc::PRIO_DARWIN_BG);
-                Ok(())
-            });
+        if background {
+            unsafe {
+                command.pre_exec(|| {
+                    libc::nice(10);
+                    #[cfg(target_os = "linux")]
+                    libc::syscall(libc::SYS_ioprio_set, 1, 0, (3 << 13) as libc::c_long);
+                    #[cfg(target_os = "macos")]
+                    libc::setpriority(libc::PRIO_DARWIN_PROCESS, 0, libc::PRIO_DARWIN_BG);
+                    Ok(())
+                });
+            }
         }
     }
     let mut child = command
@@ -117,19 +130,34 @@ pub fn types_start(
             }
         }
     });
-    stop(state.0.lock().unwrap().insert(root, child));
+    stop(
+        state
+            .0
+            .lock()
+            .unwrap()
+            .insert(key(&root, background), child),
+    );
     Ok(())
 }
 
 #[tauri::command]
-pub fn types_send(root: String, line: String, state: State<Service>) -> Result<()> {
+pub fn types_send(
+    root: String,
+    background: bool,
+    line: String,
+    state: State<Service>,
+) -> Result<()> {
     let mut services = state.0.lock().unwrap();
-    let stdin = services.get_mut(&root).and_then(|c| c.stdin.as_mut());
+    let stdin = services
+        .get_mut(&key(&root, background))
+        .and_then(|c| c.stdin.as_mut());
     let stdin = stdin.ok_or("The TypeScript service is not running")?;
     writeln!(stdin, "{line}").map_err(err)
 }
 
 #[tauri::command]
 pub fn types_stop(root: String, state: State<Service>) {
-    stop(state.0.lock().unwrap().remove(&root));
+    let mut services = state.0.lock().unwrap();
+    stop(services.remove(&key(&root, false)));
+    stop(services.remove(&key(&root, true)));
 }

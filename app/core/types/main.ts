@@ -417,6 +417,11 @@ function overlay(path: string, content: string) {
   if (old?.text !== content) overlays.set(path, { text: content, version: (old?.version ?? 0) + 1 });
 }
 
+/** Programs still to build for `index`. */
+let indexing: ts.LanguageService[] | undefined;
+/** Returned by a request that has more steps: it goes back in the queue, behind the editing ones. */
+const MORE = Symbol("more");
+
 function handle({ method, path, content, offset = 0, name = "", sheet, known, buffers = {}, source, imports }: Request): unknown | Promise<unknown> {
   if (method === "refresh") {
     project = scan();
@@ -520,8 +525,12 @@ function handle({ method, path, content, offset = 0, name = "", sheet, known, bu
   }
   if (method === "index") {
     // In the background: build every program and its checker, so the first search has nothing to load.
+    // One program per turn, so editing requests that arrive meanwhile run between them.
     syncUsages();
-    for (const wide of everyService()) wide.getProgram()?.getTypeChecker();
+    indexing ??= everyService();
+    indexing.shift()?.getProgram()?.getTypeChecker();
+    if (indexing.length) return MORE;
+    indexing = undefined;
     return null;
   }
   if (method === "usages") {
@@ -570,7 +579,9 @@ async function drain() {
         continue;
       }
       try {
-        reply({ id: next.id, result: (await handle(next)) ?? null });
+        const result = await handle(next);
+        if (result === MORE) queue.push(next);
+        else reply({ id: next.id, result: result ?? null });
       } catch (error) {
         reply({ id: next.id, error: String(error) });
       }

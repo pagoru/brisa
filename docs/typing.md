@@ -29,7 +29,7 @@ One process per project handles one request at a time (`app/core/types/queue.ts`
 1. Completion, completion docs, hover, go to definition, syntax errors first.
 2. Type check, colors, deprecated for the open file, class names (see [class-names.md](class-names.md)).
 3. Usages and rename.
-4. Scan, refresh, sources last, and only 300 ms after the last editing request.
+4. Scan, refresh, sources last, and only 800 ms after the last editing request.
 
 A newer completion or hover for the same file drops the older one (answer `cancelled`).
 A request already running cannot be stopped: TypeScript runs synchronously in that process.
@@ -38,3 +38,9 @@ A request already running cannot be stopped: TypeScript runs synchronously in th
 
 - Settings > Editor > Typing performance shows p50 and p95 round trips of the last 200 requests per kind. Slow ones (over 150 ms) are logged with `console.debug`.
 - `scripts/bench-typing.ts` types into a large file while a scan is queued. See its header for before/after use.
+
+## Lighter background work
+
+- The project scan runs at most every 45 s after file changes, waits 3 s after the last editor check, and rests 120 ms between files.
+- `index` builds one program per turn and goes back in the queue, so a completion never waits for the whole project.
+- Two service processes per project: one at normal priority answers the editor (completion, hover, diagnostics, usages, index); the other, at low CPU and disk priority, checks the other files (`sources`, `stamps`, `problems`). A long check there can never block Ctrl+Space. `refresh` goes to both.

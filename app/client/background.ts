@@ -34,6 +34,8 @@ export const LINGER_MS = 1500;
 const BUSY_GAP = 1000;
 const GAP = 120;
 const KEEP = 30;
+/** Finished and failed tasks leave the list this long after they ended. */
+export const EXPIRE_MS = 5 * 60_000;
 
 let next = 1;
 let tasks: Task[] = [];
@@ -69,7 +71,7 @@ function flush() {
   timer = undefined;
   last = Date.now();
   const now = last;
-  tasks = tasks.filter((t) => !t.dismissed);
+  tasks = tasks.filter((t) => !t.dismissed && !(t.status !== "running" && now - (t.ended ?? now) >= EXPIRE_MS));
   // Finished tasks are history for the list: the newest ones stay.
   const finished = tasks.filter((t) => t.status !== "running");
   if (finished.length > KEEP) {
@@ -78,7 +80,8 @@ function flush() {
   }
   snapshot = tasks.slice();
   listeners.forEach((l) => l());
-  const wait = nextChange(tasks, now);
+  const ends = tasks.filter((t) => t.status !== "running").map((t) => (t.ended ?? now) + EXPIRE_MS - now);
+  const wait = Math.min(nextChange(tasks, now), ...ends);
   if (wait !== Infinity) schedule(wait);
 }
 

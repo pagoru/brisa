@@ -19,7 +19,7 @@ The **Background Tasks** button at the bottom of the [rail](rail.md) shows what 
 
 ## Welcome screen toasts
 
-A task shows after 400 ms, finished tasks stay 1.5 s, failed ones until dismissed. At most 3 show, failures first; the rest collapse into "+N more", which opens the same kind of list.
+A task shows after 400 ms, finished tasks stay 1.5 s, failed ones until dismissed. At most 3 show, failures first; the rest collapse into "+N more", which opens the same kind of list. In the rail list, finished and failed tasks clear themselves 5 minutes after they ended.
 
 ## Typing
 

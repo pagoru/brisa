@@ -153,12 +153,13 @@ export type Suggestion = { tool: string; version: string; source: "global" | "pa
 export const toolchainSuggest = (cwd: string) => invoke<Suggestion[]>("toolchain_suggest", { cwd });
 export const toolchainPins = (cwd: string) => invoke<string>("toolchain_pins", { cwd });
 
-export function startTypes(root: string, onLine: (line: string) => void) {
+/** `background`: the service that scans the whole project, at low priority, apart from the one that answers the editor. */
+export function startTypes(root: string, onLine: (line: string) => void, background = false) {
   const output = new Channel<string>();
   output.onmessage = onLine;
-  return invoke<void>("types_start", { root, output });
+  return invoke<void>("types_start", { root, background, output });
 }
-export const sendTypes = (root: string, line: string) => invoke<void>("types_send", { root, line });
+export const sendTypes = (root: string, line: string, background = false) => invoke<void>("types_send", { root, background, line });
 export const stopTypes = (root: string) => invoke<void>("types_stop", { root });
 
 export function spawnPty(id: string, cwd: string, cols: number, rows: number, onData: (data: Uint8Array) => void) {
