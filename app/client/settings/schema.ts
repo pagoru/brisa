@@ -129,6 +129,9 @@ export const settings = {
   "debug.previewFrames": toggle("Log Preview frames", false,
     "Records what Chrome sends to the Preview and what the canvas shows (sizes, clicks, page changes). Read it below, turn off when done."),
 
+  "debug.previewWorker": toggle("Preview socket in a worker (prototype)", false,
+    "Reads the Web Preview's frames in a Web Worker, so receiving and decoding them never runs on the window's thread. Applies when the preview browser connects: restart Brisa after changing it."),
+
   "update.auto": toggle("Automatic updates", true,
     "The brisa command installs newer versions in the background. They are used the next time Brisa starts."),
   "rail.order": text("Rail order", "files tasks changes log terminal preview problems stats http",
