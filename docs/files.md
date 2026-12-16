@@ -18,6 +18,18 @@ The crosshair button on the Project card's tab bar does the same on demand, also
 
 An ignored file is listed while it is the selected one this way, even with ignored files hidden. A file outside the project has no row.
 
+## Moving files
+
+Drag a file or folder onto a folder in the Project card to move it. Click, Cmd/Ctrl+click and Shift+click select several; drag any of them to move all. A folder takes what is selected inside it along.
+
+- The folder under the pointer is outlined in the accent color. Dropping on a file moves into its folder; dropping on empty space moves to the project folder.
+- A closed folder opens after 700 ms of hovering. Escape cancels the drag.
+- Red means refused: a folder cannot go into itself, and a drop into the current folder does nothing.
+- A name that is taken asks to Replace (the old one goes to the Trash), Keep both (`name copy.ext`), Skip or Cancel, with "Do this for all conflicts". A folder that meets a folder of the same name merges, asking per file.
+- More than 200 files asks first.
+- Tracked files move with `git mv`, the rest with a plain rename. Open tabs, saved views and open folders follow.
+- A toast offers Undo; Cmd/Ctrl+Z in the tree does the same, one move at a time. Replaced files are not restored.
+
 ## Context menu
 
 Right-click any row, or empty space (acts on the project folder), in the Project card:

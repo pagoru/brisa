@@ -98,6 +98,8 @@ fn main() {
             files::write_file,
             files::trash_path,
             files::rename_path,
+            files::plan_move,
+            files::move_paths,
             files::create_path,
             files::duplicate_path,
             files::reveal_path,
