@@ -16,7 +16,51 @@ const ours = new Set<string>();
 /** Puts each open screen's restore script up to date with the origins already restored. */
 const refreshers = new Set<() => Promise<void>>();
 
+/** Same as `connect`, with the socket in a worker. Screencast frames arrive decoded: `params.bitmap`, and `params.same` when unchanged. */
+function connectInWorker(url: string): Promise<Browser> {
+  return new Promise((resolve, reject) => {
+    const worker = new Worker(new URL("./cdpWorker.ts", import.meta.url), { type: "module" });
+    const waiting = new Map<number, [(result: Data) => void, (error: Error) => void]>();
+    const events: Browser["events"] = new Map();
+    let last = 0;
+    let open = false;
+    worker.onerror = () => reject(new Error("Cannot connect to Chrome"));
+    worker.onmessage = ({ data }) => {
+      if (data.type === "open") {
+        open = true;
+        resolve({
+          events,
+          send: (method, params, sessionId) =>
+            new Promise((done, failed) => {
+              if (!open) return failed(new Error("Chrome closed"));
+              waiting.set(++last, [done, failed]);
+              worker.postMessage({ type: "send", text: JSON.stringify({ id: last, method, params, sessionId }) });
+            }),
+        });
+      } else if (data.type === "error") reject(new Error("Cannot connect to Chrome"));
+      else if (data.type === "close") {
+        open = false;
+        browser = undefined;
+        worker.terminate();
+        for (const [, failed] of waiting.values()) failed(new Error("Chrome closed"));
+        for (const event of events.values()) event("closed", {});
+      } else if (data.type === "frame") {
+        events.get(data.sessionId)?.("Page.screencastFrame", { ...data.params, bitmap: data.bitmap, same: data.same });
+      } else {
+        const message = data.message;
+        if (message.id === undefined) return events.get(message.sessionId ?? "")?.(message.method, message.params);
+        const [done, failed] = waiting.get(message.id) ?? [];
+        waiting.delete(message.id);
+        if (message.error) failed?.(new Error(message.error.message));
+        else done?.(message.result);
+      }
+    };
+    worker.postMessage({ type: "open", url });
+  });
+}
+
 function connect(url: string): Promise<Browser> {
+  if (setting("debug.previewWorker")) return connectInWorker(url);
   return new Promise((resolve, reject) => {
     const socket = new WebSocket(url);
     const waiting = new Map<number, [(result: Data) => void, (error: Error) => void]>();

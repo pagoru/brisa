@@ -151,9 +151,9 @@ export function ChromeScreen(props: Props) {
     let drawn = 0;
     let lastFrame = 0;
     // Pictures decode off the main thread, in their own time: an older one must not cover a newer one.
-    const draw = async (type: string, data: string) => {
+    const draw = async (type: string, data: string | ImageBitmap) => {
       const order = ++drawn;
-      const image = await createImageBitmap(frameBlob(type, data));
+      const image = typeof data === "string" ? await createImageBitmap(frameBlob(type, data)) : data;
       const to = canvas.current;
       if (frameLogOn() && to) {
         const css = to.getBoundingClientRect();
@@ -185,10 +185,14 @@ export function ChromeScreen(props: Props) {
         const ack = () => void opened?.send("Page.screencastFrameAck", { sessionId: params.sessionId }).catch(() => {});
         if (wait > 1) setTimeout(ack, wait);
         else ack();
-        if (frameLogOn()) frameLog(`screencast frame page ${params.metadata?.deviceWidth}x${params.metadata?.deviceHeight} scale ${params.metadata?.pageScaleFactor}${params.data === last ? " (same)" : ""}`);
-        if (params.data === last || !cast.current.run) return;
-        last = params.data;
-        void draw("png", params.data).catch(() => {});
+        if (frameLogOn()) frameLog(`screencast frame page ${params.metadata?.deviceWidth}x${params.metadata?.deviceHeight} scale ${params.metadata?.pageScaleFactor}${params.data === last || params.same ? " (same)" : ""}`);
+        // From the worker the picture arrives decoded, as `bitmap`.
+        if (params.same || params.data === last || !cast.current.run) return params.bitmap?.close();
+        if (params.bitmap) void draw("png", params.bitmap).catch(() => {});
+        else {
+          last = params.data;
+          void draw("png", params.data).catch(() => {});
+        }
         // Once the page rests, an exact screenshot replaces the last frame.
         settle();
       } else if (method === "Page.domContentEventFired") {
