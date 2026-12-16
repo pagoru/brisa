@@ -52,7 +52,7 @@ const services = new Map<string, Promise<void>>();
 const timers = new Map<string, number>();
 /** When each project was last rescanned: a busy folder (installs, builds) must not keep the scan running. */
 const rescanned = new Map<string, number>();
-const RESCAN_EVERY = 15_000;
+const RESCAN_EVERY = 45_000;
 window.addEventListener("brisa:fs", (event) => {
   const root = (event as CustomEvent<string>).detail;
   clearTimeout(timers.get(root));
@@ -93,7 +93,7 @@ function scanLater(root: string, delay: number) {
       let checked = 0;
       for (const file of order) {
         // Never in the way of typing: not while keys are pressed, and not right after an editor check.
-        while (!stopped && (isTyping() || Date.now() - (typed.get(root) ?? 0) < 1500)) await pause(isTyping() ? 200 : 500);
+        while (!stopped && (isTyping() || Date.now() - (typed.get(root) ?? 0) < 3000)) await pause(isTyping() ? 300 : 700);
         if (stopped) return;
         task.update({ done: checked++, total: order.length, detail: file.slice(root.length + 1) });
         if (open.has(file) && buffers.has(file)) continue;
@@ -105,7 +105,7 @@ function scanLater(root: string, delay: number) {
         } catch {
           // A file that cannot be checked has no problems to show.
         }
-        await pause(30);
+        await pause(120);
       }
       // JSON files are checked here, not by the type service.
       const json = stopped ? [] : await jsonFiles(root, open, () => stopped, pause);

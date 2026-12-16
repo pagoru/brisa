@@ -31,7 +31,7 @@ export const PRIORITY: Record<string, number> = {
 const REPLACED = new Set(["complete", "hover"]);
 
 /** How long background work waits after an editing request. */
-export const QUIET_MS = 300;
+export const QUIET_MS = 800;
 
 type Item = { id: number; method: string; path: string };
 

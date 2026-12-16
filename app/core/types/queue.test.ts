@@ -35,7 +35,7 @@ Deno.test("background work waits a moment after an editing request", () => {
   queue.push(req(1, "complete"), 1000);
   queue.push(req(2, "problems"), 1000);
   equal((queue.next(1000) as { id: number }).id, 1);
-  equal(queue.next(1000), 300);
-  equal(queue.next(1100), 200);
-  equal((queue.next(1400) as { id: number }).id, 2);
+  equal(queue.next(1000), 800);
+  equal(queue.next(1100), 700);
+  equal((queue.next(1800) as { id: number }).id, 2);
 });
