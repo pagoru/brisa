@@ -1,11 +1,11 @@
 ---
 id: "0002"
 type: bug
-status: open
+status: in-progress
 priority: p2
 area: other
 summary: Double Shift ignores the selected text
-assignee: ""
+assignee: "cout970"
 resolution: ""
 created: 2026-12-17
 ---
