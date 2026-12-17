@@ -1,11 +1,11 @@
 ---
 id: "0004"
 type: feature
-status: open
+status: in-progress
 priority: p2
 area: settings
 summary: Choose and edit the keymap, with an Eclipse keymap
-assignee: ""
+assignee: "cout970"
 resolution: ""
 created: 2026-12-17
 ---
