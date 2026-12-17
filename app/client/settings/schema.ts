@@ -1,4 +1,5 @@
 import { K } from "../keys";
+import { actions } from "../keymap/bindings";
 /**
  * Every setting, in one place. The Settings card, validation, the JSON Schema and the defaults
  * all come from this list. Add a setting here, then read it with `setting("key")`.
@@ -21,7 +22,9 @@ type Choice<T extends string = string> = Base & { type: "choice"; default: T; op
 type Font = Base & { type: "font"; default: string };
 /** Free text that the Settings card does not list, such as the rail order. */
 type Text = Base & { type: "text"; default: string };
-export type Definition = Toggle | Numeric | Choice | Font | Text;
+/** Keys by action, over the keymap's. Edited in settings.json only. */
+type KeyOverrides = Base & { type: "keys"; default: Record<string, string[]> };
+export type Definition = Toggle | Numeric | Choice | Font | Text | KeyOverrides;
 
 const toggle = (label: string, value: boolean, description: string): Toggle =>
   ({ type: "boolean", label, default: value, description });
@@ -54,6 +57,10 @@ export const settings = {
     { narrow: "Narrow", medium: "Medium", wide: "Wide" },
     "How far the colors lean from the project's own color.")),
 
+  "editor.keymap": choice("Keymap", "webstorm", { webstorm: "WebStorm", eclipse: "Eclipse" },
+    "Keyboard shortcuts of the whole window. Eclipse follows IntelliJ's Eclipse keymap; see the Shortcuts doc."),
+  "editor.keymapOverrides": { type: "keys", label: "Keymap overrides", default: {} as Record<string, string[]>,
+    description: 'Your own keys, over the keymap, by IntelliJ action id: { "CommentByLineComment": ["Mod-/", "Mod--"] }. An empty list unbinds. Edit settings.json.' } as KeyOverrides,
   "editor.fontFamily": font("Font family", "Font of the code editor."),
   "editor.fontSize": number("Font size", 13, [8, 32, 1], K("Text size in editors. Zooming (⌘+ and ⌘-) steps from this size and ⌘0 returns to it."), { unit: "px" }),
   "editor.lineHeight": number("Line height", 1.5, [1, 2.5, 0.05], "Space between lines, as a multiple of the font size.",
@@ -147,6 +154,7 @@ export type Key = keyof typeof settings;
 export type Values = { [K in Key]: (typeof settings)[K]["default"] extends boolean ? boolean
   : (typeof settings)[K]["default"] extends number ? number
   : (typeof settings)[K] extends Choice<infer T> ? T
+  : (typeof settings)[K] extends KeyOverrides ? Record<string, string[]>
   : string };
 
 export const keys = Object.keys(settings) as Key[];
@@ -170,6 +178,11 @@ export function jsonSchema() {
     const base = { description: it.description, default: it.default };
     if (it.type === "number") return { ...base, type: "number", minimum: it.min, maximum: it.max };
     if (it.type === "choice") return { ...base, enum: Object.keys(it.options) };
+    if (it.type === "keys") {
+      const keyList = { anyOf: [{ type: "string" }, { type: "array", items: { type: "string" } }] };
+      const properties = Object.fromEntries(Object.entries(actions).map(([id, label]) => [id, { ...keyList, description: label }]));
+      return { ...base, type: "object", properties, additionalProperties: false };
+    }
     return { ...base, type: it.type === "boolean" ? "boolean" : "string" };
   };
   return {

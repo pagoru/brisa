@@ -12,10 +12,11 @@ import { setting, useSettings } from "../settings/store";
 import { flushEditors } from "../temp";
 import { WorkflowMark } from "../WorkflowMark";
 import { canRerun, canStop, isWorkflow, latestRun, projectRuns, rerunWorkflow, runWorkflow, stopWorkflow, useWorkflowRuns } from "../workflows";
-import { K } from "../keys";
+import { isAction } from "../keymap";
 import { redraws, useMoveFiles } from "./dragMove";
 import { StatusBar } from "../StatusBar";
 import { useSearchFolder } from "../find/folder";
+import { menuLabel } from "../keymap";
 
 /** Folders that hold installed or generated files, shown apart when git ignores them. */
 const GENERATED = ["node_modules", "dist", "build", "out", "target", "coverage", "vendor", ".next", ".cache"];
@@ -275,7 +276,7 @@ export function FilesCard({ api, containerApi }: IDockviewPanelProps) {
         void remove(picked);
       },
     };
-    const change = [{ label: K("Rename…  ⇧F6"), run: () => setRenaming(entry.path) }, trash];
+    const change = [{ label: menuLabel("Rename…", "RenameElement"), run: () => setRenaming(entry.path) }, trash];
     const latest = latestRun(projectRuns(root), entry.name);
     const run = { label: "Run Workflow", run: () => void runWorkflow(containerApi, root, entry.path) };
     const again = {
@@ -315,7 +316,7 @@ export function FilesCard({ api, containerApi }: IDockviewPanelProps) {
       void remove(entries);
       return;
     }
-    if (e.key !== "F6" || !e.shiftKey || !selected) return;
+    if (!isAction("nativeEvent" in e ? e.nativeEvent : e, "RenameElement") || !selected) return;
     e.preventDefault();
     setRenaming(selected);
   };
