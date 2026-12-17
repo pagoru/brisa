@@ -4,7 +4,7 @@ Next id: 0012
 
 | Id | Type | Status | Priority | Area | Summary |
 | --- | --- | --- | --- | --- | --- |
-| 0001 | bug | open | p1 | other | Minimizing a card freezes the project |
+| 0001 | bug | in-progress | p1 | other | Minimizing a card freezes the project |
 | 0002 | bug | open | p2 | other | Double Shift ignores the selected text |
 | 0003 | bug | open | p2 | editor | Selection is invisible on Markdown headings |
 | 0004 | feature | open | p2 | settings | Choose and edit the keymap, with an Eclipse keymap |

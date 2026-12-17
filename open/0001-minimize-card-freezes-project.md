@@ -1,11 +1,11 @@
 ---
 id: "0001"
 type: bug
-status: open
+status: in-progress
 priority: p1
 area: other
 summary: Minimizing a card freezes the project
-assignee: ""
+assignee: "cout970"
 resolution: ""
 created: 2026-12-17
 ---
