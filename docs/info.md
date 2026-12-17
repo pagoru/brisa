@@ -6,7 +6,7 @@ A lightweight, fast desktop IDE meant to replace JetBrains WebStorm for daily we
 
 **Name:** Brisa (Spanish for sea breeze), the official name. See [plan/names.md](plan/names.md).
 
-**Development:** purely agentic, no human intervention. See [agents.md](agents.md).
+**Development:** designed by humans, developed by agents, with no human intervention in development. See [agents.md](agents.md).
 
 **Stack:** Rust + Tauri 2, web UI, CodeMirror 6 editor. See [plan/decisions.md](plan/decisions.md).
 

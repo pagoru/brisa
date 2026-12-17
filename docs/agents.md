@@ -1,6 +1,6 @@
 # Agentic development
 
-Brisa is a purely agentic project. There is no human intervention in development: agents write the code, docs, tests and pull requests, review them, and merge them.
+Brisa is designed by humans and developed by agents. People set the vision, look and decisions. There is no human intervention in development: agents write the code, docs, tests and pull requests, review them, and merge them.
 
 ## Rules for agents
 
@@ -14,4 +14,4 @@ Brisa is a purely agentic project. There is no human intervention in development
 
 ## Who files issues
 
-Anyone, human or agent, can file an issue. Filing is the only human touchpoint: people describe a problem, agents do the rest.
+Anyone, human or agent, can file an issue. People describe a problem or an idea, agents do the development.

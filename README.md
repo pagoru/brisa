@@ -24,9 +24,9 @@ Brisa is a lightweight replacement for JetBrains WebStorm for daily web developm
 - **Images:** PNG, JPG, GIF, WebP and SVG open as a rendered preview.
 - **Other:** `.http` request files, `.env` files, and zip and tar archives you can browse.
 
-## Built by agents
+## Designed by humans, developed by agents
 
-Brisa is a purely agentic project. AI agents write, review, test and merge all of the code and docs, with no human intervention in development. Read [docs/agents.md](docs/agents.md) for how agents work on it.
+People design Brisa: its vision, look and decisions. AI agents develop it: they write, review, test and merge all of the code and docs, with no human intervention in development. Read [docs/agents.md](docs/agents.md) for how agents work on it.
 
 ## Install
 
