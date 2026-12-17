@@ -7,7 +7,7 @@ import { baseName, openEditor } from "../project";
 import { searchFiles } from "../search";
 import { useTasks } from "../tasks";
 import { actionList } from "./actions";
-import { nextTab, searchActions, tabs, textQuery, type Tab } from "./everywhere";
+import { nextTab, searchActions, selectionQuery, tabs, textQuery, type Tab } from "./everywhere";
 import { FolderFilter } from "./FolderFilter";
 import { inFolder, useSearchFolder } from "./folder";
 import { Snippet } from "./Snippet";
@@ -39,7 +39,8 @@ const marked = (label: string, marks: number[]) =>
 export function SearchEverywhere({ request, onClose, ...context }: Props) {
   const { root, dock } = context;
   const [tab, setTab] = useState(request.tab);
-  const [query, setQuery] = useState("");
+  // Selected text, in the editor or elsewhere, becomes the query.
+  const [query, setQuery] = useState(() => selectionQuery(window.getSelection()?.toString()));
   const [index, setIndex] = useState(0);
   const [folder, setFolder] = useSearchFolder(root);
   const [files, setFiles] = useState<string[]>();
@@ -57,6 +58,13 @@ export function SearchEverywhere({ request, onClose, ...context }: Props) {
   useEffect(() => {
     setTab(request.tab);
     setIndex(0);
+    // Asked again from outside the open popup: a new selection replaces the query.
+    const outside = !field.current!.closest(".everywhere")!.contains(document.activeElement);
+    const selected = outside ? selectionQuery(window.getSelection()?.toString()) : "";
+    if (selected) {
+      setQuery(selected);
+      field.current!.value = selected;
+    }
     field.current!.focus();
     field.current!.select();
   }, [request.at]);

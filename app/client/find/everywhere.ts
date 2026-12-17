@@ -34,3 +34,7 @@ export function textQuery(query: string, tab: Tab) {
   if (tab !== "all" || query.trim().length < 3 || /^\S+?:\d*(:\d*)?$/.test(query)) return "";
   return query;
 }
+
+/** The selected text that starts a search, as in WebStorm: one line of it, or nothing. */
+export const selectionQuery = (selected: string | undefined) =>
+  selected && selected.trim() && !selected.includes("\n") ? selected : "";

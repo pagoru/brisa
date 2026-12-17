@@ -1,4 +1,4 @@
-import { nextTab, searchActions, textQuery } from "./everywhere.ts";
+import { nextTab, searchActions, selectionQuery, textQuery } from "./everywhere.ts";
 
 const equal = (actual: unknown, expected: unknown) => {
   if (JSON.stringify(actual) !== JSON.stringify(expected)) {
@@ -34,4 +34,13 @@ Deno.test("searches text only when it makes sense", () => {
 Deno.test("Tab goes round", () => {
   equal(nextTab("all", 1), "files");
   equal(nextTab("all", -1), "text");
+});
+
+Deno.test("one line of selected text starts the search, anything else does not", () => {
+  equal(selectionQuery("useState"), "useState");
+  equal(selectionQuery("a b"), "a b");
+  equal(selectionQuery("two\nlines"), "");
+  equal(selectionQuery("   "), "");
+  equal(selectionQuery(""), "");
+  equal(selectionQuery(undefined), "");
 });

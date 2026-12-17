@@ -14,6 +14,7 @@ One popup for file names, actions and text. Tap Shift twice, or use the magnifie
 | Text | Text in files, ignoring case | |
 
 - File names are fuzzy: `EC` or `edcard` find `EditorCard.tsx`. Folders work (`sync/store`), and `name:12` or `name:12:5` opens at that line and column.
+- Selected text on one line becomes the query, as in the file bar.
 - With nothing typed, All and Files list the open files.
 - All searches text from three letters, Text from two.
 - Only two taps of Shift alone count: another key, a click or the wheel cancels, so typing capitals never opens it. It does not work while the page inside the Web Preview has the focus.
