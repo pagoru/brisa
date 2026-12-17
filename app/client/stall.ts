@@ -3,7 +3,7 @@
  * commands and `brisa:` events of the second before it, to `.brisa/stalls.txt` in the project.
  * Docs: docs/threads.md.
  */
-import { writeFile } from "./backend";
+import { createPath, writeFile } from "./backend";
 
 type Seen = { at: number; text: string };
 const MIN = 200;
@@ -47,7 +47,8 @@ export function watchStalls(root: () => string | undefined) {
       lines.push(`${new Date().toLocaleTimeString()}  frame took ${Math.round(gap)} ms\n${recent.join("\n")}`);
       lines = lines.slice(-100);
       const where = root();
-      if (where) void writeFile(`${where}/.brisa/stalls.txt`, lines.join("\n\n")).catch(() => {});
+      // The folder may not exist yet; the file tree hides it, so read the file in a terminal.
+      if (where) void createPath(where, where, ".brisa", true).catch(() => {}).then(() => writeFile(`${where}/.brisa/stalls.txt`, lines.join("\n\n"))).catch((e) => console.error("stalls.txt", e));
     }
     requestAnimationFrame(tick);
   };
