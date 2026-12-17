@@ -32,6 +32,8 @@ export const actions = {
   EditorDecreaseFontSize: "Editor text smaller",
   EditorResetFontSize: "Editor text normal",
   Run: "Run the selected task",
+  Back: "Back to the previous place",
+  Forward: "Forward to the next place",
   // Editor
   SaveAll: "Save",
   ReformatCode: "Format file",
@@ -88,6 +90,9 @@ export const webstorm = (mac: boolean): Bindings => ({
   EditorDecreaseFontSize: ["Mod--"],
   EditorResetFontSize: ["Mod-0"],
   Run: ["Shift-F10"],
+  // IntelliJ's default keys; WebStorm's macOS ⌘[ and ⌘] are taken by the project switch here.
+  Back: ["Mod-Alt-ArrowLeft"],
+  Forward: ["Mod-Alt-ArrowRight"],
   SaveAll: ["Mod-s"],
   ReformatCode: ["Mod-Alt-l", "Ctrl-Alt-l"],
   EditorDuplicateLines: ["Mod-d"],
@@ -125,6 +130,8 @@ const eclipseChanges: Partial<Bindings> = {
   CheckinProject: [],
   CloseAllEditors: ["Mod-Shift-w", "Mod-Shift-F4"],
   Run: ["Shift-Alt-x", "Shift-F10"],
+  Back: ["Alt-ArrowLeft"],
+  Forward: ["Alt-ArrowRight"],
   ReformatCode: ["Ctrl-Alt-l", "Mod-Shift-f"],
   EditorDuplicateLines: ["Mod-Alt-ArrowDown"],
   EditorDeleteLine: ["Mod-d"],

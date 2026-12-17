@@ -12,6 +12,7 @@ import { PreviewCard } from "./cards/PreviewCard";
 import { MAC, isMod } from "./keys";
 import { onDoubleShift } from "./find/doubleShift";
 import { actionOf, type ActionId } from "./keymap";
+import { placesOf } from "./navigation";
 import type { Tab } from "./find/everywhere";
 import { FindInFiles } from "./find/FindInFiles";
 import { SearchEverywhere } from "./find/SearchEverywhere";
@@ -149,7 +150,7 @@ const CARD_ACTIONS = [
   "FindInPath", "GotoFile", "GotoAction", "Brisa.MinimizeCard", "CloseContent", "CloseAllEditorsButActive", "CloseAllEditors",
   "EditorIncreaseFontSize", "EditorDecreaseFontSize", "EditorResetFontSize", "ShowSettings", "ActivateProjectToolWindow",
   "Brisa.ShowTasks", "ActivateCommitToolWindow", "ActivateVersionControlToolWindow", "CheckinProject", "SelectIn",
-  "Brisa.NewTerminal", "MaximizeToolWindow",
+  "Brisa.NewTerminal", "MaximizeToolWindow", "Back", "Forward",
 ] as const satisfies readonly ActionId[];
 
 export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props) {
@@ -381,6 +382,13 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
       if (mod && e.altKey && (e.target as Element).closest?.("[data-find]")) return;
       const action = actionOf(e, CARD_ACTIONS);
       if (!action) return;
+      if (action === "Back" || action === "Forward") {
+        // There Alt+Left and friends move by words.
+        if ((e.target as Element).closest?.(".xterm, input, textarea")) return;
+        const places = placesOf(root);
+        const place = action === "Back" ? places.back() : places.forward();
+        if (place) openEditor(dock, place.path, { line: place.line, column: place.column });
+      }
       if (action === "FindInPath") findText();
       else if (action === "GotoFile") searchEverywhere("files");
       else if (action === "GotoAction") searchEverywhere("actions");

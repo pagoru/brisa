@@ -30,6 +30,7 @@ The keys of the default keymap, WebStorm's, listed with macOS names. Brisa shows
 | Option+F12 | New terminal |
 | Cmd+Shift+F12 | Maximize or restore card |
 | Cmd+Shift+M | Minimize or restore card (tab bar only) |
+| Cmd+Option+Left / Right | [Back / forward](#back-and-forward) to the places the cursor jumped to |
 | Cmd+D / Cmd+Backspace | Duplicate / delete line (Ctrl+Y deletes a line off macOS) |
 | Option+Backspace / Ctrl+Backspace | [Delete word chunk](editor-word-delete.md) |
 | Option+Shift+Up/Down | Move line |
@@ -44,6 +45,10 @@ The keys of the default keymap, WebStorm's, listed with macOS names. Brisa shows
 | Shift+F6 | Rename symbol |
 | Cmd+F / Cmd+R | Find / replace in the file |
 | Cmd+G / Shift+Cmd+G | Next / previous match |
+
+## Back and forward
+
+As in IntelliJ, and like a browser's history. Each project keeps the places the cursor was (file, line, column), up to 100. Moving within 10 lines of the current place updates it; a jump farther away, such as a click, Go to definition or a search result, or another file adds a place and drops the ones ahead. Back opens the previous place, again and again; Forward returns. In a terminal or a text field the keys stay theirs. Code: `app/client/navigation.ts`.
 
 ## Keymaps
 
@@ -70,6 +75,7 @@ The keys of the default keymap, WebStorm's, listed with macOS names. Brisa shows
 | Ctrl+Shift+/ | Block comment |
 | Ctrl+Shift+W, Ctrl+Shift+F4 | Close all tabs |
 | Alt+Shift+X, Shift+F10 | Run the selected task |
+| Alt+Left / Right | Back / forward |
 | Shift+F1 | Previous problem |
 
 Labels in menus and buttons show the keys of the chosen keymap. Every key is in `app/client/keymap/bindings.ts`, by IntelliJ action id; editor extensions bind their commands with `editorActions` (`app/client/editor/actions.ts`). Test: `keymap/bindings.test.ts`, which also fails when a key runs two actions.

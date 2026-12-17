@@ -25,7 +25,8 @@ Deno.test("the default keymap keeps the keys Brisa had before keymaps", () => {
     SelectIn: ["Alt-F1"], "Brisa.NewTerminal": ["Alt-F12"], MaximizeToolWindow: ["Mod-Shift-F12"],
     "Brisa.MinimizeCard": ["Mod-Shift-m"], CloseContent: ["Mod-w"], CloseAllEditorsButActive: ["Mod-Alt-w"],
     CloseAllEditors: ["Mod-Shift-w"], EditorIncreaseFontSize: ["Mod-+", "Mod-="], EditorDecreaseFontSize: ["Mod--"],
-    EditorResetFontSize: ["Mod-0"], Run: ["Shift-F10"], SaveAll: ["Mod-s"], ReformatCode: ["Mod-Alt-l", "Ctrl-Alt-l"],
+    EditorResetFontSize: ["Mod-0"], Run: ["Shift-F10"],
+    Back: ["Mod-Alt-ArrowLeft"], Forward: ["Mod-Alt-ArrowRight"], SaveAll: ["Mod-s"], ReformatCode: ["Mod-Alt-l", "Ctrl-Alt-l"],
     EditorDuplicateLines: ["Mod-d"], EditorDeleteLine: ["Ctrl-y"], EditorDeleteToWordStart: ["Alt-Backspace", "Ctrl-Backspace"],
     EditorStartNewLine: ["Shift-Enter"], MoveLineUp: ["Shift-Alt-ArrowUp"], MoveLineDown: ["Shift-Alt-ArrowDown"],
     MoveStatementUp: ["Mod-Shift-ArrowUp"], MoveStatementDown: ["Mod-Shift-ArrowDown"], SelectNextOccurrence: ["Ctrl-g"],
@@ -44,7 +45,7 @@ Deno.test("Eclipse has IntelliJ's Eclipse keys", () => {
     ["EditorDeleteLine", ["Mod-d"]], ["EditorDuplicateLines", ["Mod-Alt-ArrowDown"]], ["MoveStatementUp", ["Alt-ArrowUp"]],
     ["GotoDeclaration", ["F3"]], ["FindUsages", ["Mod-g"]], ["Replace", ["Mod-f"]], ["Find", []], ["FindNext", ["Mod-k"]],
     ["RenameElement", ["Shift-Alt-r"]], ["GotoLine", ["Mod-l"]], ["SelectNextOccurrence", ["Alt-y"]],
-    ["CloseAllEditors", ["Mod-Shift-w", "Mod-Shift-F4"]],
+    ["CloseAllEditors", ["Mod-Shift-w", "Mod-Shift-F4"]], ["Back", ["Alt-ArrowLeft"]], ["Forward", ["Alt-ArrowRight"]],
   ];
   for (const [id, keys] of expect) equal([id, eclipse[id]], [id, keys]);
   // Kept from the parent when Eclipse does not take the key.
