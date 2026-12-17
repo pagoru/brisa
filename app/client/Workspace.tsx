@@ -345,13 +345,18 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
     void loadHistory(root);
     // Coalesce bursts (installs, builds) into one UI refresh.
     let pending: number | undefined;
+    let first: number | undefined;
     const unlisten = listen<string>("fs-changed", ({ payload }) => {
       if (payload !== root) return;
-      pending ??= window.setTimeout(() => {
+      // Waits for the burst to end (an install, a process that starts and writes its files), at most 3 s.
+      first ??= Date.now();
+      clearTimeout(pending);
+      pending = window.setTimeout(() => {
         pending = undefined;
+        first = undefined;
         // Refreshes of the tree, git status and the type service wait for a pause in typing.
         whenQuiet(`fs:${root}`, () => window.dispatchEvent(new CustomEvent("brisa:fs", { detail: root })));
-      }, 250);
+      }, Math.min(400, Math.max(0, 3000 - (Date.now() - first))));
     });
 
     // WebStorm shortcuts that act on cards. Editor shortcuts live in editor/keymap.ts.

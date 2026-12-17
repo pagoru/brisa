@@ -65,6 +65,15 @@ pub fn pty_spawn(
     }
 
     let child = pair.slave.spawn_command(command).map_err(err)?;
+    // What the user starts (a Deno task, a build) must never starve the window of CPU: a little lower than
+    // the app. The shell passes this on to everything it starts.
+    #[cfg(unix)]
+    if let Some(pid) = child.process_id() {
+        // SAFETY: plain system call; failure (for example a pid that already ended) is ignored.
+        unsafe {
+            libc::setpriority(libc::PRIO_PROCESS, pid as libc::id_t, 6);
+        }
+    }
     let mut reader = pair.master.try_clone_reader().map_err(err)?;
     let mut writer = pair.master.take_writer().map_err(err)?;
     let (input, queue) = mpsc::channel::<Vec<u8>>();

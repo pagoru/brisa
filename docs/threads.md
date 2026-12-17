@@ -25,3 +25,7 @@ The list is only a registry in the webview (`background.ts`). Each entry reports
 ## Finding a freeze
 
 Settings > Debug > "Log window freezes" (restart Brisa) writes every frame over 200 ms to `.brisa/stalls.txt` in the project, with the core commands and `brisa:` events of the second before it (`app/client/stall.ts`).
+
+## Priority of what you run
+
+Terminals start their shell at nice 6, which every command in it inherits, so a Deno task or a build that uses every core at its start cannot starve the window. File-change bursts wait until they are over (400 ms quiet, at most 3 s) before the views refresh.
