@@ -54,6 +54,8 @@ Start here. Every doc in the project lives under `/docs` and is linked from an i
 | [temp-projects.md](temp-projects.md) | Throwaway projects: New Temp Project, Save as Project |
 | [settings.md](settings.md) | User settings, `settings.json`, precedence |
 | [sync/](sync/README.md) | Settings sync between computers |
+| [agents.md](agents.md) | Brisa is built only by agents: rules they follow |
+| [issues.md](issues.md) | The `issues` branch: file bugs and features for agents |
 | [docs-guidelines.md](docs-guidelines.md) | Rules for writing and organizing docs |
 | [vision/](vision/README.md) | Goals, features, look and feel, platforms |
 | [plan/](plan/README.md) | Decisions, open questions, stack, editor, project config, git, roadmap, names |
