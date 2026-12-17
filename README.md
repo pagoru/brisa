@@ -6,8 +6,6 @@ A lightweight, fast desktop IDE for Deno and web development. Rust + Tauri, Reac
 
 Brisa is the official name (Spanish for sea breeze).
 
-![The Brisa editor with error and warning marks](assets/screenshots/editor.png)
-
 ## Purpose
 
 Brisa is a lightweight replacement for JetBrains WebStorm for daily web development, with first-class Deno support. It starts fast and uses a fraction of the memory. Open a folder, edit code, run `deno.json` tasks and `package.json` scripts in one click, use the terminal, and preview the running web app next to the editor.
