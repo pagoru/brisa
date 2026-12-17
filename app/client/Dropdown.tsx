@@ -30,6 +30,8 @@ type Props = {
   items: Item[];
   /** Shows a text field. */
   search?: string;
+  /** Drawn between the text field and the entries. */
+  extra?: ReactNode;
   align?: "right";
   disabled?: boolean;
 };
@@ -52,9 +54,9 @@ export function Dropdown({ title, children, open, onToggle, align, ...menu }: Pr
   );
 }
 
-type MenuProps = Pick<Props, "items" | "search" | "align"> & { onClose: () => void };
+type MenuProps = Pick<Props, "items" | "search" | "extra" | "align"> & { onClose: () => void };
 
-function Menu({ items, search, align, onClose }: MenuProps) {
+function Menu({ items, search, extra, align, onClose }: MenuProps) {
   const [query, setQuery] = useState("");
   const [index, setIndex] = useState(0);
   const menu = useRef<HTMLDivElement>(null);
@@ -117,6 +119,7 @@ function Menu({ items, search, align, onClose }: MenuProps) {
           }}
         />
       )}
+      {extra}
       <div className="items">
         {shown.map((item, i) => {
           if (item === "separator") return <div key={i} className="separator" />;

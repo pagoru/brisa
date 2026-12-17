@@ -1,15 +1,20 @@
+import "../find/find.css";
+import { FolderFilter } from "../find/FolderFilter";
 import { baseName, useProject } from "../project";
-import { useTasks } from "../tasks";
+import { useFolderTasks, useTasks } from "../tasks";
 
 export function TasksCard() {
   const { root, runTask, openFile } = useProject();
-  const groups = useTasks(root);
+  const all = useTasks(root);
+  const { folder, setFolder, files, groups } = useFolderTasks(root, all ?? []);
 
-  if (groups?.length === 0) return <div className="center">No package.json scripts or deno.json tasks</div>;
+  if (all?.length === 0) return <div className="center">No package.json scripts or deno.json tasks</div>;
 
   return (
     <div className="tree tasks-tree">
-      {groups?.map(({ dir, tasks }) => (
+      <FolderFilter folder={folder} files={files} onChange={setFolder} />
+      {all && groups.length === 0 && <div className="center">No tasks in {folder}</div>}
+      {groups.map(({ dir, tasks }) => (
         <section key={dir}>
           <div className="row hint" title="Open the file" onClick={() => openFile(tasks[0].source.path)}>
             {dir === root ? baseName(root) : dir.slice(root.length + 1)}

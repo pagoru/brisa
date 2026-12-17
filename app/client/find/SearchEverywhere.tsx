@@ -45,6 +45,7 @@ export function SearchEverywhere({ request, onClose, ...context }: Props) {
   const [files, setFiles] = useState<string[]>();
   const [text, setText] = useState<{ query: string; result?: Matches }>({ query: "" });
   const tasks = useTasks(root) ?? [];
+  const folderTasks = tasks.filter((g) => inFolder(g.tasks[0].source.path.slice(root.length + 1), folder));
   const field = useRef<HTMLInputElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const [before] = useState(() => document.activeElement as HTMLElement | null);
@@ -102,7 +103,7 @@ export function SearchEverywhere({ request, onClose, ...context }: Props) {
   };
 
   const actionRows = (limit: number): Row[] => {
-    const found = searchActions(actionList({ ...context, tasks, hasConfig: !!files?.includes("brisa.json") }), query);
+    const found = searchActions(actionList({ ...context, tasks: folderTasks, hasConfig: !!files?.includes("brisa.json") }), query);
     const rows: Row[] = found.slice(0, limit).map(({ action, marks }) => ({
       key: `action:${action.label}:${action.keys}`,
       label: marked(action.label, marks),
@@ -205,7 +206,7 @@ export function SearchEverywhere({ request, onClose, ...context }: Props) {
             }}
           />
         </div>
-        {tab !== "actions" && <FolderFilter folder={folder} files={files ?? []} onChange={setFolder} />}
+        <FolderFilter folder={folder} files={files ?? []} onChange={setFolder} />
         <div className="results" ref={list}>
           {sections.map(([heading, found]) =>
             found.length === 0 ? null : (
