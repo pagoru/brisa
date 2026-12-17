@@ -11,7 +11,8 @@ tauri-build = { version = "2", features = [] }
 
 [dependencies]
 tauri = { version = "2", features = [] }
-tauri-plugin-dialog = "2"
+# xdg-portal (not the default gtk3) so Linux file pickers come from the desktop portal: Dolphin on KDE, Nautilus on GNOME.
+tauri-plugin-dialog = { version = "2", default-features = false, features = ["xdg-portal"] }
 portable-pty = "0.9"
 trash = "5"
 notify = "8"
