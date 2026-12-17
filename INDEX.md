@@ -6,7 +6,7 @@ Next id: 0012
 | --- | --- | --- | --- | --- | --- |
 | 0001 | bug | in-progress | p1 | other | Minimizing a card freezes the project |
 | 0002 | bug | in-progress | p2 | other | Double Shift ignores the selected text |
-| 0003 | bug | open | p2 | editor | Selection is invisible on Markdown headings |
+| 0003 | bug | in-progress | p2 | editor | Selection is invisible on Markdown headings |
 | 0004 | feature | open | p2 | settings | Choose and edit the keymap, with an Eclipse keymap |
 | 0005 | feature | open | p3 | editor | Support PHP projects |
 | 0006 | feature | open | p2 | editor | Support Rust projects through rust-analyzer |

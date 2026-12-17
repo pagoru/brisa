@@ -1,11 +1,11 @@
 ---
 id: "0003"
 type: bug
-status: open
+status: in-progress
 priority: p2
 area: editor
 summary: Selection is invisible on Markdown headings
-assignee: ""
+assignee: "cout970"
 resolution: ""
 created: 2026-12-17
 ---
