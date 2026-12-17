@@ -1944,3 +1944,11 @@ button.status-item:hover {
 .tree .row.in-filter:not(.selected):not(.opened) {
   background: color-mix(in srgb, var(--accent) 9%, transparent);
 }
+
+.tree .row.filtered:not(.selected):hover {
+  background: color-mix(in srgb, var(--accent) 28%, transparent);
+}
+
+.tree .row.in-filter:not(.selected):not(.opened):hover {
+  background: color-mix(in srgb, var(--accent) 17%, transparent);
+}
