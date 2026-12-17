@@ -1,6 +1,6 @@
 # Index
 
-Next id: 0012
+Next id: 0013
 
 | Id | Type | Status | Priority | Area | Summary |
 | --- | --- | --- | --- | --- | --- |
@@ -15,3 +15,4 @@ Next id: 0012
 | 0009 | feature | open | p3 | other | Show and control Docker and Compose containers |
 | 0010 | feature | open | p2 | editor | Recent files popup (Ctrl+E in the Eclipse keymap) |
 | 0011 | feature | open | p3 | editor | Ctrl+Shift+F formats the file in the Eclipse keymap |
+| 0012 | feature | in-progress | p2 | editor | Navigate back and forward between cursor places |
