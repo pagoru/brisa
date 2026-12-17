@@ -1935,3 +1935,12 @@ button.status-item:hover {
   font: inherit;
   cursor: pointer;
 }
+
+/* The folder the searches and tasks are limited to, and what is inside it. */
+.tree .row.filtered:not(.selected) {
+  background: color-mix(in srgb, var(--accent) 20%, transparent);
+}
+
+.tree .row.in-filter:not(.selected):not(.opened) {
+  background: color-mix(in srgb, var(--accent) 9%, transparent);
+}

@@ -15,6 +15,7 @@ import { canRerun, canStop, isWorkflow, latestRun, projectRuns, rerunWorkflow, r
 import { K } from "../keys";
 import { redraws, useMoveFiles } from "./dragMove";
 import { StatusBar } from "../StatusBar";
+import { useSearchFolder } from "../find/folder";
 
 /** Folders that hold installed or generated files, shown apart when git ignores them. */
 const GENERATED = ["node_modules", "dist", "build", "out", "target", "coverage", "vendor", ".next", ".cache"];
@@ -224,6 +225,8 @@ export function FilesCard({ api, containerApi }: IDockviewPanelProps) {
   const copy = (text: string) => void navigator.clipboard.writeText(text).catch(() => {});
 
   /** Right click on empty space acts on the project folder. */
+  const [filter, setFilter] = useSearchFolder(root);
+  const filterPath = filter && `${root}/${filter}`;
   const openRootMenu = (x: number, y: number) => {
     setMenu({
       x,
@@ -253,6 +256,10 @@ export function FilesCard({ api, containerApi }: IDockviewPanelProps) {
       { label: "Copy Relative Path", run: () => copy(entry.path.slice(root.length + 1)) },
       { label: "Reveal in File Manager", run: () => void revealPath(entry.path) },
     ];
+    const filtering = entry.path === filterPath;
+    const limit = filtering
+      ? { label: "Clear Folder Filter", run: () => setFilter("") }
+      : { label: "Filter from Here", run: () => setFilter(entry.path.slice(root.length + 1)) };
     const history = { label: "Show History", run: () => showHistory(containerApi, entry.path) };
     const many = multi.has(entry.path) && multi.size > 1;
     const trash = {
@@ -283,7 +290,7 @@ export function FilesCard({ api, containerApi }: IDockviewPanelProps) {
       : entry.path === `${root}/brisa.json`
       ? [text, "separator" as const]
       : [];
-    setMenu({ x, y, items: entry.dir ? [...fresh, ...change, ...paths] : [...fresh, ...first, history, "separator", ...change, ...paths] });
+    setMenu({ x, y, items: entry.dir ? [...fresh, ...change, "separator" as const, limit, ...paths] : [...fresh, ...first, history, "separator", ...change, ...paths] });
   };
 
   // The pointer decides where keys go: opening a file moves focus to its editor, but the tree keeps its shortcuts while hovered.
@@ -374,6 +381,7 @@ export function FilesCard({ api, containerApi }: IDockviewPanelProps) {
         onCreate={stable.onCreate}
         onSettings={stable.onSettings}
         flagged={flagged}
+        filter={filterPath}
       />}
       {menu && <ContextMenu at={menu} onClose={() => setMenu(undefined)} />}
       {mover.ui}
@@ -385,6 +393,8 @@ export function FilesCard({ api, containerApi }: IDockviewPanelProps) {
 
 type Props = {
   path: string;
+  /** The folder the searches and tasks are limited to ("" for none). */
+  filter: string;
   depth: number;
   version: number;
   status: GitStatus;
@@ -502,7 +512,7 @@ const Node = memo(function Node({ entry, ...props }: Props & { entry: Entry }) {
   const runs = useWorkflowRuns(root);
   const workflow = !entry.dir && isWorkflow(root, entry.path) ? latestRun(runs, entry.name) ?? null : undefined;
   const flag = props.flagged.get(entry.path);
-  const classes = ["row", status, excluded && "excluded", (props.selected === entry.path || props.multi.has(entry.path)) && "selected", props.opened === entry.path && "opened"];
+  const classes = ["row", status, excluded && "excluded", (props.selected === entry.path || props.multi.has(entry.path)) && "selected", props.opened === entry.path && "opened", entry.dir && props.filter === entry.path && "filtered", props.filter && props.filter !== entry.path && within(props.filter, entry.path) && "in-filter"];
 
   return (
     <>
