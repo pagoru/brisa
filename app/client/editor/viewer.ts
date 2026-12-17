@@ -1,10 +1,13 @@
 /** Text that is only read: highlighted and searchable, with no file behind it. */
 import { Compartment, EditorState } from "@codemirror/state";
-import { EditorView, keymap } from "@codemirror/view";
+import { EditorView } from "@codemirror/view";
 import { basicSetup } from "codemirror";
 import { findInFile } from "./find";
 import { jsColors } from "./jsColors";
-import { webstormKeymap } from "./keymap";
+import { baseActions } from "./keymap";
+import { actionKeymap } from "./actions";
+import { activeBindings } from "../keymap";
+import { MAC } from "../keys";
 import { languageFor } from "./language";
 import { darcula } from "./theme";
 import { isTypeScript } from "./typescript";
@@ -18,7 +21,8 @@ export function createViewer(parent: HTMLElement, name: string, text: string) {
   const state = EditorState.create({
     doc: text,
     extensions: [
-      keymap.of(webstormKeymap),
+      baseActions,
+      actionKeymap(activeBindings(), MAC),
       basicSetup,
       findInFile,
       darcula(name),

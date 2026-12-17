@@ -1,5 +1,6 @@
 /** Reading, checking and editing the JSONC of a settings file. No UI and no disk here. */
 import { applyEdits, modify, parseTree, printParseErrorCode, type Node, type ParseError } from "jsonc-parser";
+import { isActionId, keyProblem } from "../keymap/bindings";
 import { definition, keys, type Key, type Values } from "./schema";
 
 export type Problem = {
@@ -43,6 +44,7 @@ function reject(key: Key, value: unknown): string | undefined {
   if (it.type === "boolean") return typeof value === "boolean" ? undefined : `must be true or false, not ${got}`;
   if (it.type === "font") return typeof value === "string" ? undefined : `must be a font name in quotes, not ${got}`;
   if (it.type === "text") return typeof value === "string" ? undefined : `must be text in quotes, not ${got}`;
+  if (it.type === "keys") return value && typeof value === "object" && !Array.isArray(value) ? undefined : `must be an object: { "Action": ["Mod-k"] }, not ${got}`;
   if (it.type === "choice") {
     if (typeof value === "string" && Object.hasOwn(it.options, value)) return;
     return `must be one of ${Object.keys(it.options).map((o) => `"${o}"`).join(", ")}, not ${got}`;
@@ -67,6 +69,34 @@ export const isView = (value: unknown): boolean => {
   const view = value as { name?: unknown; grid?: { root?: unknown } } | null;
   return typeof view?.name === "string" && typeof view.grid?.root === "object";
 };
+
+/** The valid entries of a keymap overrides object; each mistake is reported where it is. */
+function keyOverrides(node: Node, report: (from: number, length: number, message: string) => void) {
+  const out: Record<string, string[]> = {};
+  for (const entry of node.children ?? []) {
+    const [name, value] = entry.children ?? [];
+    if (!value) continue;
+    if (!isActionId(name.value)) {
+      report(name.offset, name.length, `Unknown action "${name.value}". Names are IntelliJ action ids, listed in the Shortcuts doc.`);
+      continue;
+    }
+    const list = value.type === "string" ? [value] : value.type === "array" ? value.children ?? [] : undefined;
+    if (!list || list.some((k) => k.type !== "string")) {
+      report(value.offset, value.length, `${name.value} must be a key in quotes or a list of them, like ["Mod-k"]. It is ignored.`);
+      continue;
+    }
+    const good: string[] = [];
+    for (const k of list) {
+      const problem = keyProblem(k.value);
+      if (problem) report(k.offset, k.length, `${problem}. It is ignored.`);
+      else good.push(k.value);
+    }
+    // A list of only mistakes keeps the keymap's keys; an empty list unbinds.
+    if (list.length && !good.length) continue;
+    out[name.value] = good;
+  }
+  return out;
+}
 
 /** `section` names the object that holds the settings: `settings` in brisa.json, none in settings.json. */
 export function parse(text: string, section?: string): Parsed {
@@ -105,6 +135,7 @@ export function parse(text: string, section?: string): Parsed {
       const value = valueOf(node);
       const why = reject(name.value, value);
       if (why) report(node.offset, node.length, `${name.value} ${why}. It is ignored.`);
+      else if (definition(name.value).type === "keys") values[name.value] = keyOverrides(node, report);
       else values[name.value] = value;
     }
   }

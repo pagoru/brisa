@@ -3,7 +3,8 @@ import type { CompletionContext } from "@codemirror/autocomplete";
 import { ensureSyntaxTree } from "@codemirror/language";
 import { linter, setDiagnostics, type Diagnostic } from "@codemirror/lint";
 import { StateEffect } from "@codemirror/state";
-import { closeHoverTooltips, EditorView, hoverTooltip, keymap, ViewPlugin, type ViewUpdate } from "@codemirror/view";
+import { closeHoverTooltips, EditorView, hoverTooltip, ViewPlugin, type ViewUpdate } from "@codemirror/view";
+import { editorActions } from "./actions";
 import type { Answer } from "../../core/types/classTypes.ts";
 import type { Plan, Usages } from "../../core/types/usages.ts";
 import { prepareToolchain, sendTypes, startTypes, stopTypes } from "../backend";
@@ -29,6 +30,7 @@ import { K, isMod } from "../keys";
 import { symbolMarks } from "./symbolMarks";
 import { record } from "../latency";
 import { isTyping, whenIdle } from "../typing";
+import { shortcut } from "../keymap";
 
 export type Location = { path: string } & Position;
 
@@ -423,9 +425,9 @@ export function typeScript({ root, path, onNavigate, onEnvironment, onSymbol }: 
       x: event.clientX,
       y: event.clientY,
       items: [
-        { label: "Go to Definition", hint: K("⌘B"), run: act(() => follow(view, word.from)) },
-        { label: "Find Usages", hint: K("⌥F7"), run: act(() => findUsages(view, word.from, true)) },
-        { label: "Rename Symbol…", hint: K("⇧F6"), run: act(() => rename(view, word.from)) },
+        { label: "Go to Definition", hint: shortcut("GotoDeclaration"), run: act(() => follow(view, word.from)) },
+        { label: "Find Usages", hint: shortcut("FindUsages"), run: act(() => findUsages(view, word.from, true)) },
+        { label: "Rename Symbol…", hint: shortcut("RenameElement"), run: act(() => rename(view, word.from)) },
         "separator",
         {
           label: "Cut",
@@ -450,11 +452,11 @@ export function typeScript({ root, path, onNavigate, onEnvironment, onSymbol }: 
     completion(complete),
     hover,
     dismissHover,
-    keymap.of([
-      { key: "Mod-b", run: (view) => follow(view, head(view)) },
-      { key: "Alt-F7", run: (view) => findUsages(view, head(view), true) },
-      { key: "Shift-F6", run: (view) => rename(view, head(view)) },
-    ]),
+    editorActions.of({
+      GotoDeclaration: (view) => follow(view, head(view)),
+      FindUsages: (view) => findUsages(view, head(view), true),
+      RenameElement: (view) => rename(view, head(view)),
+    }),
     EditorView.domEventHandlers({
       mousedown: (event, view) => {
         const offset = event.button === 0 && followKey(event)

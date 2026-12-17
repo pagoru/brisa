@@ -1,5 +1,6 @@
 import { listen } from "@tauri-apps/api/event";
-import { MAC, isMod } from "./keys";
+import { MAC } from "./keys";
+import { isAction } from "./keymap";
 import { ask, message, open } from "@tauri-apps/plugin-dialog";
 import { useCallback, useEffect, useState } from "react";
 import { tempCreate, tempDiscard, updateStart } from "./backend";
@@ -112,12 +113,12 @@ export function App({ folder }: { folder: string | null }) {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      const step = e.code === "BracketRight" ? 1 : e.code === "BracketLeft" ? -1 : 0;
+      const step = isAction(e, "NextProjectWindow") ? 1 : isAction(e, "PreviousProjectWindow") ? -1 : 0;
       const { length } = projects.open;
-      if (isMod(e) && !e.shiftKey && e.code === "KeyO") openProject();
+      if (isAction(e, "OpenFile")) openProject();
       // On macOS the File menu item owns the shortcut.
-      else if (!mac && isMod(e) && e.shiftKey && e.code === "KeyN") newTemp();
-      else if (isMod(e) && e.altKey && step && length) {
+      else if (!mac && isAction(e, "Brisa.NewTempProject")) newTemp();
+      else if (step && length) {
         show(projects.open[(projects.open.indexOf(projects.shown) + step + length) % length]);
       } else return;
       e.preventDefault();

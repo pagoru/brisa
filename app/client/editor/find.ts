@@ -15,6 +15,7 @@ import { EditorView, runScopeHandlers, type Panel, type ViewUpdate } from "@code
 import { switches, switchFor, type Options } from "../find/options";
 import "../find/find.css";
 import { K } from "../keys";
+import { shortcut, withShortcut } from "../keymap";
 
 /** Counting stops here, so a huge file stays quick. */
 const LIMIT = 1000;
@@ -132,9 +133,9 @@ function findBar(view: EditorView): Panel {
       field,
       ...toggles.map(([, made]) => made),
       count,
-      button("↑", K("Previous match (⇧⌘G or ⇧Enter)"), () => findPrevious(view)),
-      button("↓", K("Next match (⌘G or Enter)"), () => findNext(view)),
-      button("⇄", K("Replace (⌘R)"), () => dom.classList.toggle("replacing")),
+      button("↑", `Previous match (${[shortcut("FindPrevious"), K("⇧Enter")].filter(Boolean).join(" or ")})`, () => findPrevious(view)),
+      button("↓", `Next match (${[shortcut("FindNext"), "Enter"].filter(Boolean).join(" or ")})`, () => findNext(view)),
+      button("⇄", withShortcut("Replace", "Replace"), () => dom.classList.toggle("replacing")),
       button("×", "Close (Esc)", () => closeSearchPanel(view)),
     ),
     element(

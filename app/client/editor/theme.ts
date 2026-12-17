@@ -1,5 +1,6 @@
 import { HighlightStyle, syntaxHighlighting } from "@codemirror/language";
 import { EditorView } from "@codemirror/view";
+import { selectedTextMarks } from "./selectedText";
 import { syntaxSpecs } from "./syntax";
 
 const ui = EditorView.theme(
@@ -131,4 +132,4 @@ const ui = EditorView.theme(
 
 export const syntax = HighlightStyle.define(syntaxSpecs(""));
 
-export const darcula = (path: string) => [ui, syntaxHighlighting(HighlightStyle.define(syntaxSpecs(path)))];
+export const darcula = (path: string) => [ui, syntaxHighlighting(HighlightStyle.define(syntaxSpecs(path))), selectedTextMarks];

@@ -33,9 +33,17 @@ const fit = (group: DockviewGroupPanel) => {
   // Setting constraints is itself a layout change, so only do it when they differ.
   if (group.element.dataset.barSize !== String(size)) {
     group.element.dataset.barSize = String(size);
+    // New neighbors may now make room, so try again.
+    delete group.element.dataset.fitHeight;
     group.api.setConstraints({ minimumHeight: size, maximumHeight: size });
   }
-  if (Math.abs(group.height - 34) > 1) group.api.setSize({ height: size });
+  if (Math.abs(group.height - 34) <= 1) return;
+  // Resizing fires a layout change, which fits again. When the last resize could not shrink the card
+  // (alone in its column, or neighbors at their minimum), its height is the same and trying again
+  // would loop forever in microtasks and freeze the window. app.css cuts such a card instead.
+  if (group.element.dataset.fitHeight === String(group.height)) return;
+  group.api.setSize({ height: size });
+  group.element.dataset.fitHeight = String(group.height);
 };
 
 /** Layout changes can add or remove neighbors, so the cut cards follow. */
@@ -52,6 +60,7 @@ const squeeze = (group: DockviewGroupPanel, on: boolean) => {
   if (on) fit(group);
   else {
     delete group.element.dataset.barSize;
+    delete group.element.dataset.fitHeight;
     group.api.setConstraints({ minimumHeight: MIN, maximumHeight: Number.MAX_SAFE_INTEGER });
   }
 };

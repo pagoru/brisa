@@ -2,7 +2,7 @@
 import type { DockviewApi, GetTabContextMenuItemsParams, IDockviewPanel } from "dockview-react";
 import { baseName, closeCards, showHistory } from "./project";
 import { canRerun, canStop, isWorkflow, latestRun, projectRuns, rerunWorkflow, runWorkflow, stopWorkflow } from "./workflows";
-import { K } from "./keys";
+import { menuLabel } from "./keymap";
 
 type Which = "this" | "others" | "left" | "right" | "all";
 
@@ -45,9 +45,9 @@ export const tabMenu = (root: string) => ({ panel, api }: GetTabContextMenuItems
   const workflow = file && isWorkflow(root, file) ? workflowItems(api, root, file) : [];
   const extra = [...workflow, ...history];
   return [
-    item(K("Close  ⌘W"), "this"),
-    item(K("Close Other Tabs  ⌥⌘W"), "others"),
-    item(K("Close All Tabs  ⇧⌘W"), "all"),
+    item(menuLabel("Close", "CloseContent"), "this"),
+    item(menuLabel("Close Other Tabs", "CloseAllEditorsButActive"), "others"),
+    item(menuLabel("Close All Tabs", "CloseAllEditors"), "all"),
     "separator" as const,
     item("Close Tabs to the Left", "left"),
     item("Close Tabs to the Right", "right"),

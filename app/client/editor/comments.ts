@@ -2,7 +2,8 @@
 import { toggleBlockComment } from "@codemirror/commands";
 import { syntaxTree } from "@codemirror/language";
 import { type ChangeSpec, type EditorState } from "@codemirror/state";
-import type { EditorView, KeyBinding } from "@codemirror/view";
+import type { EditorView } from "@codemirror/view";
+import { editorActions } from "./actions";
 
 type Tokens = { line?: string; block?: { open: string; close: string } };
 
@@ -130,8 +131,7 @@ export function toggleBlock(view: EditorView): boolean {
   return toggleBlockComment(view);
 }
 
-export const commentKeymap: KeyBinding[] = [
-  { key: "Mod-/", run: toggleComment, preventDefault: true },
-  { key: "Mod-Alt-/", run: toggleBlock, preventDefault: true },
-  { key: "Shift-Alt-a", run: toggleBlock, preventDefault: true },
-];
+export const commentActions = editorActions.of({
+  CommentByLineComment: { run: toggleComment, preventDefault: true },
+  CommentByBlockComment: { run: toggleBlock, preventDefault: true },
+});

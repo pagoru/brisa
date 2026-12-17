@@ -25,6 +25,7 @@ import { within } from "../rename";
 import type { Flush } from "../temp";
 import { onSettings, setting } from "../settings/store";
 import { K, isMod } from "../keys";
+import { placesOf } from "../navigation";
 
 type Params = { path: string; cursor?: number; goto?: Position; preview?: boolean };
 
@@ -206,6 +207,7 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
         onLink: openPreview,
         // Every arrow key reports here: the badge and the saved position follow one frame or a pause later.
         onCursor: (line, column, offset, selected) => {
+          placesOf(root).visit({ path, line, column });
           cancelAnimationFrame(shown);
           shown = requestAnimationFrame(() => {
             if (badge.current) badge.current.textContent = selected ? `${line}:${column} (${selected} selected)` : `${line}:${column}`;
