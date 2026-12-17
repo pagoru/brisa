@@ -14,7 +14,7 @@ fn quote(text: &str) -> String {
 
 /// The line to type into a terminal at the project's root, for the workflow at `path` inside it.
 /// With `jobs`, only those jobs run.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn workflow_command(path: String, jobs: Option<Vec<String>>) -> Result<String, String> {
     let jobs = jobs.unwrap_or_default();
     // Control characters would be typed into the shell as keystrokes.

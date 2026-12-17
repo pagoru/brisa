@@ -1201,6 +1201,10 @@ button.primary {
   pointer-events: none;
 }
 
+.editor-position:empty {
+  display: none;
+}
+
 .editor-status {
   position: absolute;
   right: 14px;

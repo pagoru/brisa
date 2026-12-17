@@ -206,8 +206,11 @@ export function changeMarkers(): { extension: Extension; setBase: (view: EditorV
   let timer: ReturnType<typeof setTimeout> | undefined;
   const key = `changes:${Math.random()}`;
   const run = (view: EditorView) => {
-    const { base } = view.state.field(field);
-    view.dispatch({ effects: setHunks.of(compare(base, view)) });
+    const { base, hunks } = view.state.field(field);
+    const next = compare(base, view);
+    // Typing inside a changed line leaves the markers as they are: no redraw.
+    const same = next.length === hunks.length && next.every((h, i) => h.from === hunks[i].from && h.to === hunks[i].to && h.oldFrom === hunks[i].oldFrom && h.oldTo === hunks[i].oldTo);
+    if (!same) view.dispatch({ effects: setHunks.of(next) });
   };
   const schedule = (view: EditorView) => {
     clearTimeout(timer);

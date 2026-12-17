@@ -96,7 +96,7 @@ fn origin(state: &Path) -> Option<String> {
 }
 
 /// True when the app was reinstalled while running: a restart applies it.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn update_ready(updater: State<Updater>) -> bool {
     installed().is_some_and(|current| Some(current) != updater.started)
 }
@@ -305,7 +305,7 @@ pub fn auto(app: &AppHandle) {
 }
 
 /// Updates now, even with automatic updates off.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn update_start(
     app: AppHandle,
     updater: State<Updater>,

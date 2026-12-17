@@ -215,6 +215,27 @@ function projectFiles(env: Env, scope: Scope | undefined): string[] {
   return found;
 }
 
+/**
+ * Every call of a language service asks for the version of each file of its program, which can be
+ * thousands of declaration files. A stat each time is what made hover and completion slow in big
+ * projects, so a version is kept for a moment. A `refresh` forgets them.
+ */
+const VERSION_FOR = 1500;
+const versions = new Map<string, { at: number; version: string }>();
+function diskVersion(file: string) {
+  const now = Date.now();
+  const known = versions.get(file);
+  if (known && now - known.at < VERSION_FOR) return known.version;
+  let version: string;
+  try {
+    version = String(statSync(file).mtimeMs);
+  } catch {
+    version = "0";
+  }
+  versions.set(file, { at: now, version });
+  return version;
+}
+
 /** `wide` services hold every file of their kind, to find who uses a symbol; the others only what is open. */
 function serviceFor(file: string, wide = false, libs = false) {
   const env = project.envOf(file);
@@ -233,11 +254,7 @@ function serviceFor(file: string, wide = false, libs = false) {
         if (ambient.includes(f)) return "1";
         const overlay = overlays.get(f);
         if (overlay) return `o${overlay.version}`;
-        try {
-          return String(statSync(f).mtimeMs);
-        } catch {
-          return "0";
-        }
+        return diskVersion(f);
       },
       getScriptSnapshot: (f) => {
         if (ambient.includes(f)) return ts.ScriptSnapshot.fromString(AMBIENT);
@@ -394,6 +411,8 @@ function summary(service: ts.LanguageService, path: string, offset: number, name
 
 /** Rows that get their type, the ones in sight first. The rest show a name only. */
 const DETAILED = 40;
+/** How long one completion may spend on those types. */
+const DETAIL_BUDGET_MS = 40;
 
 type Request = {
   id: number;
@@ -424,6 +443,7 @@ const MORE = Symbol("more");
 
 function handle({ method, path, content, offset = 0, name = "", sheet, known, buffers = {}, source, imports }: Request): unknown | Promise<unknown> {
   if (method === "refresh") {
+    versions.clear();
     project = scan();
     classes.refresh();
     optionsCache.clear();
@@ -495,6 +515,9 @@ function handle({ method, path, content, offset = 0, name = "", sheet, known, bu
       let at = 0;
       return [...typed].every((letter) => (at = word.indexOf(letter, at) + 1) > 0);
     };
+    // The types of the rows are a bonus: past this moment the rest show a name only, so a slow project
+    // still answers quickly. The rows in sight come first.
+    const detailUntil = Date.now() + DETAIL_BUDGET_MS;
     const starts = (e: ts.CompletionEntry) => (e.name.toLowerCase().startsWith(typed) ? 0 : 1);
     return list?.entries
       .filter((e) => matches(e.name.toLowerCase()))
@@ -504,7 +527,7 @@ function handle({ method, path, content, offset = 0, name = "", sheet, known, bu
         label: e.name,
         kind: e.kind,
         ...(e.source ? { source: e.source } : {}),
-        ...(i < DETAILED && e.kind !== "keyword" && !e.source ? summary(service, path, offset, e.name) : {}),
+        ...(i < DETAILED && e.kind !== "keyword" && !e.source && Date.now() < detailUntil ? summary(service, path, offset, e.name) : {}),
       }));
   }
   if (method === "importEdit") return importEdit(path, offset, name, source);

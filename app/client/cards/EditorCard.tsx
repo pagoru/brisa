@@ -67,7 +67,8 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
   shownMode.current = markdown ? mode : "edit";
   /** The editor's text, as the Markdown preview draws it. */
   const [source, setSource] = useState("");
-  const [position, setPosition] = useState("");
+  // Written straight into the badge: a state would draw this whole card again on every key.
+  const badge = useRef<HTMLDivElement>(null);
   const actions = useRef<{ focus: () => void; save: (explicit?: boolean) => void }>(null);
 
   useEffect(() => {
@@ -206,7 +207,9 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
         // Every arrow key reports here: the badge and the saved position follow one frame or a pause later.
         onCursor: (line, column, offset, selected) => {
           cancelAnimationFrame(shown);
-          shown = requestAnimationFrame(() => setPosition(selected ? `${line}:${column} (${selected} selected)` : `${line}:${column}`));
+          shown = requestAnimationFrame(() => {
+            if (badge.current) badge.current.textContent = selected ? `${line}:${column} (${selected} selected)` : `${line}:${column}`;
+          });
           clearTimeout(moved);
           moved = window.setTimeout(() => {
             api.updateParameters({ path, cursor: offset });
@@ -396,7 +399,7 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
       <div className="fill editor-wrap">
         <div ref={host} className="fill" />
         <div className="editor-status">
-          {position && <div className="editor-position">{position}</div>}
+          <div ref={badge} className="editor-position" />
         </div>
       </div>
     );

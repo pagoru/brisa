@@ -5,7 +5,7 @@ use std::{
     collections::HashMap,
     io::{Read, Write},
     path::Path,
-    sync::Mutex,
+    sync::{Mutex, mpsc},
 };
 use tauri::{
     State,
@@ -14,7 +14,8 @@ use tauri::{
 
 struct Pty {
     master: Box<dyn MasterPty + Send>,
-    writer: Box<dyn Write + Send>,
+    /// Keystrokes and pastes for the writer thread: the window never waits on a shell that is slow to read.
+    input: mpsc::Sender<Vec<u8>>,
     child: Box<dyn Child + Send + Sync>,
 }
 
@@ -41,7 +42,8 @@ fn size(cols: u16, rows: u16) -> PtySize {
 }
 
 /// Starts the user's login shell with the project's pinned versions. Output is streamed as raw bytes; an empty chunk means it exited.
-#[tauri::command]
+/// Off the main thread: it starts a process.
+#[tauri::command(async)]
 pub fn pty_spawn(
     id: String,
     cwd: String,
@@ -63,8 +65,25 @@ pub fn pty_spawn(
     }
 
     let child = pair.slave.spawn_command(command).map_err(err)?;
+    // What the user starts (a Deno task, a build) must never starve the window of CPU: a little lower than
+    // the app. The shell passes this on to everything it starts.
+    #[cfg(unix)]
+    if let Some(pid) = child.process_id() {
+        // SAFETY: plain system call; failure (for example a pid that already ended) is ignored.
+        unsafe {
+            libc::setpriority(libc::PRIO_PROCESS, pid as libc::id_t, 6);
+        }
+    }
     let mut reader = pair.master.try_clone_reader().map_err(err)?;
-    let writer = pair.master.take_writer().map_err(err)?;
+    let mut writer = pair.master.take_writer().map_err(err)?;
+    let (input, queue) = mpsc::channel::<Vec<u8>>();
+    std::thread::spawn(move || {
+        for data in queue {
+            if writer.write_all(&data).and_then(|_| writer.flush()).is_err() {
+                break;
+            }
+        }
+    });
 
     std::thread::spawn(move || {
         let mut buffer = [0u8; 16 * 1024];
@@ -81,7 +100,7 @@ pub fn pty_spawn(
         id,
         Pty {
             master: pair.master,
-            writer,
+            input,
             child,
         },
     );
@@ -90,8 +109,8 @@ pub fn pty_spawn(
 
 #[tauri::command]
 pub fn pty_write(id: String, data: String, state: State<Terminals>) -> Result<()> {
-    match state.0.lock().unwrap().get_mut(&id) {
-        Some(pty) => pty.writer.write_all(data.as_bytes()).map_err(err),
+    match state.0.lock().unwrap().get(&id) {
+        Some(pty) => pty.input.send(data.into_bytes()).map_err(err),
         None => Ok(()),
     }
 }
@@ -277,7 +296,7 @@ mod tests {
         let terminals = Terminals::default();
         let pty = Pty {
             master: pair.master,
-            writer,
+            input,
             child,
         };
         terminals.0.lock().unwrap().insert("t".into(), pty);

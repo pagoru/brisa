@@ -129,7 +129,10 @@ export const settings = {
   "debug.previewFrames": toggle("Log Preview frames", false,
     "Records what Chrome sends to the Preview and what the canvas shows (sizes, clicks, page changes). Read it below, turn off when done."),
 
-  "debug.previewWorker": toggle("Preview socket in a worker (prototype)", false,
+  "debug.stallLog": toggle("Log window freezes", false,
+    "Writes each frame that takes over 200 ms to .brisa/stalls.txt in the project, with the commands and events just before it. Restart Brisa after turning it on."),
+
+  "debug.previewWorker": toggle("Preview socket in a worker", true,
     "Reads the Web Preview's frames in a Web Worker, so receiving and decoding them never runs on the window's thread. Applies when the preview browser connects: restart Brisa after changing it."),
 
   "update.auto": toggle("Automatic updates", true,

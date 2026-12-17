@@ -49,7 +49,24 @@ fn menu(app: &tauri::AppHandle) -> tauri::Result<()> {
 
 const NEW_TEMP: &str = "new-temp-project";
 
+/// Commands run on this runtime. Many of them wait on git, `ps` or the disk, so it has far more threads
+/// than the default (one per core): a few slow jobs must never keep a quick answer waiting.
+fn runtime() {
+    if let Ok(runtime) = tokio::runtime::Builder::new_multi_thread()
+        .worker_threads(16)
+        .max_blocking_threads(256)
+        .thread_name("brisa-async")
+        .enable_all()
+        .build()
+    {
+        tauri::async_runtime::set(runtime.handle().clone());
+        // Lives as long as the app.
+        Box::leak(Box::new(runtime));
+    }
+}
+
 fn main() {
+    runtime();
     let builder = tauri::Builder::default();
     // A second launch, such as a `brisa://` link, hands its arguments to the running app (the
     // deep-link feature forwards the link) and exits. Every `brisa` call opening a new window is
