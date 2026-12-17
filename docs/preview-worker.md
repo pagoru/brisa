@@ -1,6 +1,6 @@
-# Preview socket in a worker (prototype)
+# Preview socket in a worker 
 
-Settings > Debug > **Preview socket in a worker (prototype)**, off by default. Restart Brisa after changing it.
+Settings > Debug > **Preview socket in a worker **, on by default (a restarting dev server reloads the page, and its frames used to freeze the window). Restart Brisa after changing it.
 
 The DevTools socket of the Web Preview then lives in a Web Worker (`app/client/preview/cdpWorker.ts`). The worker reads and parses every message, decodes each screencast frame (base64, then PNG) and hands the card a ready bitmap. The window's thread no longer receives or decodes frames; it only draws the bitmap, acks frames at the `preview.maxFps` cap and sends input. Other messages are passed through unchanged.
 
