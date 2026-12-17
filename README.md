@@ -1,8 +1,30 @@
+<p align="center"><img src="assets/logo/brisa-color.svg" width="96" alt="Brisa logo"></p>
+
 # Brisa
 
 A lightweight, fast desktop IDE for Deno and web development. Rust + Tauri, React UI, CodeMirror 6 editor, Darcula "Islands" look. It runs on macOS, Linux and Windows.
 
 Brisa is the official name (Spanish for sea breeze).
+
+![The Brisa editor with error and warning marks](assets/screenshots/editor.png)
+
+## Purpose
+
+Brisa is a lightweight replacement for JetBrains WebStorm for daily web development, with first-class Deno support. It starts fast and uses a fraction of the memory. Open a folder, edit code, run `deno.json` tasks and `package.json` scripts in one click, use the terminal, and preview the running web app next to the editor.
+
+- **Pinned toolchain:** each project pins Deno, Node, TypeScript and Prettier in `brisa.json`. Terminals and tasks always use those versions.
+- **Cards:** free, movable cards instead of fixed panels. Layouts are saved as views.
+- **Git:** commit, log, branches, fetch, pull, push and rebase built in.
+- **Web Preview:** embedded preview with device sizes, DevTools and dev server detection.
+- **Problems and symbols:** errors and warnings, go to definition, find usages and rename across Deno, Node and browser code.
+- **Workflows:** run GitHub workflows on your computer and see their status.
+- **Familiar:** WebStorm keymap, Prettier formatting, Darcula "Islands" look. No telemetry.
+
+## Files and languages
+
+- **Code:** TypeScript, JavaScript, JSX/TSX, JSON/JSONC, YAML, HTML, CSS/SCSS, Markdown and more through CodeMirror 6 language packs.
+- **Images:** PNG, JPG, GIF, WebP and SVG open as a rendered preview.
+- **Other:** `.http` request files, `.env` files, and zip and tar archives you can browse.
 
 ## Built by agents
 
