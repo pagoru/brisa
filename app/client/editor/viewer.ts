@@ -7,6 +7,7 @@ import { jsColors } from "./jsColors";
 import { baseActions } from "./keymap";
 import { actionKeymap } from "./actions";
 import { activeBindings } from "../keymap";
+import { MAC } from "../keys";
 import { languageFor } from "./language";
 import { darcula } from "./theme";
 import { isTypeScript } from "./typescript";
@@ -21,7 +22,7 @@ export function createViewer(parent: HTMLElement, name: string, text: string) {
     doc: text,
     extensions: [
       baseActions,
-      actionKeymap(activeBindings()),
+      actionKeymap(activeBindings(), MAC),
       basicSetup,
       findInFile,
       darcula(name),

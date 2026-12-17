@@ -78,4 +78,19 @@ As in IntelliJ, and like a browser's history. Each project keeps the places the 
 | Alt+Left / Right | Back / forward |
 | Shift+F1 | Previous problem |
 
+### Your own keys
+
+`editor.keymapOverrides` in your `settings.json` changes single actions over the keymap, by IntelliJ action id (the ids are in `app/client/keymap/bindings.ts`). A key or a list of keys, written as CodeMirror writes them: `Mod` (Cmd on macOS, Ctrl elsewhere), `Ctrl`, `Alt`, `Shift`, then a character, `F1` to `F24`, `ArrowUp`, `Enter` and the like. Keypad keys have their own names (`NumpadSubtract`, `NumpadDivide`) and win over the same character. An empty list unbinds. A key given to an action is taken from any other action.
+
+```jsonc
+"editor.keymap": "eclipse",
+"editor.keymapOverrides": {
+  "CommentByLineComment": ["Mod-/", "Mod-NumpadDivide", "Mod--"],
+  "CollapseRegion": ["Mod-NumpadSubtract"],
+  "GotoAction": []
+}
+```
+
+Unknown actions and keys are reported in Settings and in the file, and ignored. A list of only mistakes keeps the keymap's keys.
+
 Labels in menus and buttons show the keys of the chosen keymap. Every key is in `app/client/keymap/bindings.ts`, by IntelliJ action id; editor extensions bind their commands with `editorActions` (`app/client/editor/actions.ts`). Test: `keymap/bindings.test.ts`, which also fails when a key runs two actions.

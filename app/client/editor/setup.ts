@@ -22,6 +22,7 @@ import { jsColors } from "./jsColors";
 import { baseActions } from "./keymap";
 import { actionKeymap, editorActions } from "./actions";
 import { activeBindings } from "../keymap";
+import { MAC } from "../keys";
 import { indentGuides } from "./guides";
 import { reindentPaste } from "./paste";
 import { commentActions } from "./comments";
@@ -117,7 +118,7 @@ export function createEditor(parent: HTMLElement, options: Options) {
         }),
         baseActions,
         commentActions,
-        keys.of(actionKeymap(activeBindings())),
+        keys.of(actionKeymap(activeBindings(), MAC)),
         keymap.of([indentWithTab]),
         // Before basicSetup, so it sees `{` ahead of the bracket closer.
         quotes.of(preferredQuotes()),
@@ -222,7 +223,7 @@ export function createEditor(parent: HTMLElement, options: Options) {
   const resized = new ResizeObserver(() => (view.scrollDOM.clientHeight === 0 ? (hidden = true) : hidden && restoreScroll()));
   resized.observe(view.scrollDOM);
   const unfollow = onSettings(() => {
-    view.dispatch({ effects: [preferences.reconfigure(preferred()), quotes.reconfigure(preferredQuotes()), keys.reconfigure(actionKeymap(activeBindings()))] });
+    view.dispatch({ effects: [preferences.reconfigure(preferred()), quotes.reconfigure(preferredQuotes()), keys.reconfigure(actionKeymap(activeBindings(), MAC))] });
     merge?.a.dispatch({ effects: side.reconfigure(sideSettings()) });
     // Font and line height changes move every line.
     view.requestMeasure();

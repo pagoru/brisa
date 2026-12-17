@@ -1,4 +1,4 @@
-import { actionsOn, bindingsFor, keyLabel, matchesKey, normalKey, webstorm, type ActionId } from "./bindings.ts";
+import { actionsOn, bindingsFor, keyLabel, keyProblem, matchesKey, normalKey, webstorm, type ActionId } from "./bindings.ts";
 
 const equal = (actual: unknown, expected: unknown) => {
   if (JSON.stringify(actual) !== JSON.stringify(expected)) {
@@ -32,7 +32,8 @@ Deno.test("the default keymap keeps the keys Brisa had before keymaps", () => {
     MoveStatementUp: ["Mod-Shift-ArrowUp"], MoveStatementDown: ["Mod-Shift-ArrowDown"], SelectNextOccurrence: ["Ctrl-g"],
     GotoLine: ["Mod-l"], Find: ["Mod-f"], Replace: ["Mod-r"], FindNext: [], FindPrevious: ["Mod-Shift-g"],
     GotoDeclaration: ["Mod-b"], FindUsages: ["Alt-F7"], RenameElement: ["Shift-F6"], CommentByLineComment: ["Mod-/"],
-    CommentByBlockComment: ["Mod-Alt-/", "Shift-Alt-a"], GotoNextError: ["F2"], GotoPreviousError: ["Shift-F2"],
+    CommentByBlockComment: ["Mod-Alt-/", "Shift-Alt-a"], CollapseRegion: ["Ctrl-Shift-["], ExpandRegion: ["Ctrl-Shift-]"],
+    CollapseAllRegions: [], ExpandAllRegions: [], GotoNextError: ["F2"], GotoPreviousError: ["Shift-F2"],
   });
   equal(webstorm(true).EditorDeleteLine, ["Mod-Backspace"]);
   equal(webstorm(true).FindNext, ["Mod-g"]);
@@ -98,4 +99,37 @@ Deno.test("labels are written for the system", () => {
   equal(keyLabel("Mod-Alt-ArrowDown", false), "Ctrl+Alt+Down");
   equal(keyLabel("Shift-F10", true), "⇧F10");
   equal(keyLabel("Mod--", false), "Ctrl+-");
+});
+
+Deno.test("overrides go over the keymap and take their keys from other actions", () => {
+  // The reporter's own changes to IntelliJ's Eclipse keymap.
+  const mine = bindingsFor("eclipse", false, {
+    CommentByLineComment: ["Mod-/", "Mod-NumpadDivide", "Mod--"],
+    CollapseRegion: ["Mod-NumpadSubtract"],
+    GotoAction: [],
+  });
+  equal(mine.CommentByLineComment, ["Mod-/", "Mod-NumpadDivide", "Mod--"]);
+  equal(mine.CollapseRegion, ["Mod-NumpadSubtract"]);
+  equal(mine.GotoAction, []);
+  // Ctrl+- now comments, so the text no longer gets smaller with it.
+  equal(mine.EditorDecreaseFontSize, []);
+  // The rest stays Eclipse's.
+  equal(mine.GotoFile, ["Mod-Shift-r"]);
+});
+
+Deno.test("keypad keys match by place, not by character", () => {
+  equal(matchesKey(event("NumpadSubtract", "-", { ctrl: true }), "Mod-NumpadSubtract", false), true);
+  equal(matchesKey(event("Minus", "-", { ctrl: true }), "Mod-NumpadSubtract", false), false);
+  // The character still matches both, so the keypad binding has to win (see keymap/index.ts).
+  equal(matchesKey(event("NumpadSubtract", "-", { ctrl: true }), "Mod--", false), true);
+});
+
+Deno.test("unknown keys and modifiers are told apart from good ones", () => {
+  equal(keyProblem("Mod-Shift-k"), undefined);
+  equal(keyProblem("Mod-NumpadSubtract"), undefined);
+  equal(keyProblem("Alt-F12"), undefined);
+  equal(keyProblem("Mod--"), undefined);
+  equal(!!keyProblem("Hyper-k"), true);
+  equal(!!keyProblem("Mod-Numpad"), true);
+  equal(!!keyProblem("Mod-arrowup"), true);
 });

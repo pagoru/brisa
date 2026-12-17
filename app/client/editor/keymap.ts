@@ -1,6 +1,7 @@
 /** The editing actions every editor has; their keys come from the keymap (see actions.ts). */
 import { copyLineDown, deleteLine, insertBlankLine, moveLineDown, moveLineUp } from "@codemirror/commands";
 import { findNext, findPrevious, gotoLine, selectNextOccurrence } from "@codemirror/search";
+import { foldAll, foldCode, unfoldAll, unfoldCode } from "@codemirror/language";
 import { editorActions } from "./actions";
 import { openFind } from "./find";
 import { moveStatementDown, moveStatementUp } from "./move";
@@ -22,4 +23,8 @@ export const baseActions = editorActions.of({
   Replace: { run: (view) => openFind(view, true), scope: "editor search-panel", preventDefault: true },
   FindNext: { run: findNext, scope: "editor search-panel", preventDefault: true },
   FindPrevious: { run: findPrevious, scope: "editor search-panel", preventDefault: true },
+  CollapseRegion: foldCode,
+  ExpandRegion: unfoldCode,
+  CollapseAllRegions: foldAll,
+  ExpandAllRegions: unfoldAll,
 });

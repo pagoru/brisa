@@ -56,6 +56,10 @@ export const actions = {
   RenameElement: "Rename",
   CommentByLineComment: "Comment line",
   CommentByBlockComment: "Block comment",
+  CollapseRegion: "Fold",
+  ExpandRegion: "Unfold",
+  CollapseAllRegions: "Fold all",
+  ExpandAllRegions: "Unfold all",
   GotoNextError: "Next problem",
   GotoPreviousError: "Previous problem",
 } as const;
@@ -116,6 +120,11 @@ export const webstorm = (mac: boolean): Bindings => ({
   RenameElement: ["Shift-F6"],
   CommentByLineComment: ["Mod-/"],
   CommentByBlockComment: ["Mod-Alt-/", "Shift-Alt-a"],
+  // CodeMirror's folding keys, where the project switch (⌥⌘[ on macOS, Ctrl+Alt+[ elsewhere) left them.
+  CollapseRegion: mac ? [] : ["Ctrl-Shift-["],
+  ExpandRegion: mac ? [] : ["Ctrl-Shift-]"],
+  CollapseAllRegions: mac ? ["Ctrl-Alt-["] : [],
+  ExpandAllRegions: mac ? ["Ctrl-Alt-]"] : [],
   GotoNextError: ["F2"],
   GotoPreviousError: ["Shift-F2"],
 });
@@ -176,20 +185,51 @@ export function normalKey(text: string, mac: boolean) {
   return [...["Ctrl", "Meta", "Alt", "Shift"].filter((m) => real.has(m)), key].join("-");
 }
 
-/**
- * The keys of a keymap. A key an Eclipse action takes is taken away from any other action that had it
- * from the parent, so one key never runs two things: Eclipse wins (Ctrl+K finds the next match, not commit).
- */
-export function bindingsFor(name: KeymapName, mac: boolean): Bindings {
-  const base = webstorm(mac);
-  if (name === "webstorm") return base;
-  const taken = new Set(Object.values(eclipseChanges).flat().map((k) => normalKey(k, mac)));
+/** Changes on top of a keymap. A key that a changed action takes is taken away from any other action. */
+function apply(base: Bindings, changes: Partial<Bindings>, mac: boolean): Bindings {
+  const taken = new Set(Object.values(changes).flat().map((k) => normalKey(k, mac)));
   const out = {} as Bindings;
   for (const id of Object.keys(base) as ActionId[]) {
-    out[id] = eclipseChanges[id] ?? base[id].filter((k) => !taken.has(normalKey(k, mac)));
+    out[id] = changes[id] ?? base[id].filter((k) => !taken.has(normalKey(k, mac)));
   }
   return out;
 }
+
+/**
+ * The keys of a keymap, then the person's own `overrides` (an empty list unbinds). When a change gives
+ * a key to another action, the change wins, so one key never runs two things: in Eclipse, Ctrl+K finds
+ * the next match, not commit.
+ */
+export function bindingsFor(name: KeymapName, mac: boolean, overrides: Partial<Bindings> = {}): Bindings {
+  const base = name === "eclipse" ? apply(webstorm(mac), eclipseChanges, mac) : webstorm(mac);
+  return Object.keys(overrides).length ? apply(base, overrides, mac) : base;
+}
+
+export const isActionId = (name: string): name is ActionId => Object.hasOwn(actions, name);
+
+const NAMED = new Set([
+  "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Enter", "Space", "Backspace", "Delete", "Tab", "Escape",
+  "Home", "End", "PageUp", "PageDown", "Insert",
+  "NumpadAdd", "NumpadSubtract", "NumpadMultiply", "NumpadDivide", "NumpadDecimal", "NumpadEnter",
+  ...Array.from({ length: 10 }, (_, i) => `Numpad${i}`),
+  ...Array.from({ length: 24 }, (_, i) => `F${i + 1}`),
+]);
+
+/** Why `text` is not a key Brisa can bind, or nothing if it is. */
+export function keyProblem(text: string): string | undefined {
+  let parsed: Parsed;
+  try {
+    parsed = parseKey(text);
+  } catch (e) {
+    return (e as Error).message;
+  }
+  if (parsed.key.length === 1 && parsed.key.trim()) return;
+  if (NAMED.has(parsed.key)) return;
+  return `Unknown key "${parsed.key}" in "${text}". Use a character, F1 to F24, ArrowUp, Enter, NumpadSubtract and the like`;
+}
+
+/** Keys on the numeric keypad, told apart from the same character elsewhere. */
+export const isPlaceKey = (key: string) => parseKey(key).key.startsWith("Numpad");
 
 /** The actions a key runs in a keymap, to find clashes. */
 export function actionsOn(bindings: Bindings, key: string, mac: boolean): ActionId[] {
@@ -210,6 +250,7 @@ export function matchesKey(e: KeyEvent, key: string, mac: boolean): boolean {
   const ctrl = mods.has("Ctrl") || (!mac && mods.has("Mod"));
   const meta = mods.has("Meta") || (mac && mods.has("Mod"));
   if (e.ctrlKey !== ctrl || e.metaKey !== meta || e.altKey !== mods.has("Alt")) return false;
+  if (name.startsWith("Numpad")) return e.shiftKey === mods.has("Shift") && e.code === name;
   if ("+=-0".includes(name) && name.length === 1) return e.key === name;
   if (e.shiftKey !== mods.has("Shift")) return false;
   if (/^[a-z]$/.test(name)) return e.code === `Key${name.toUpperCase()}`;

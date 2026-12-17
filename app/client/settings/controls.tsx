@@ -9,7 +9,7 @@ export function Control({ definition: it, ...props }: Props) {
   if (it.type === "boolean") return <Switch label={it.label} {...props} />;
   if (it.type === "number") return <NumberField definition={it} {...props} />;
   if (it.type === "font") return <FontPicker {...props} />;
-  if (it.type === "text") return null;
+  if (it.type === "text" || it.type === "keys") return null;
   const options = Object.entries(it.options);
   const themes = it.label === "Theme";
   return (
