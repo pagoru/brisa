@@ -43,6 +43,7 @@ An unknown name or a wrong value is ignored and reported with its line, in the c
 | `appearance.glowIntensity` | `60` % (10 to 100) |
 | `appearance.glowMotion` | `normal`, `off`, `slow`, `fast` |
 | `appearance.glowColors` | `4` (1 to 4) |
+| `editor.keymap` | `webstorm`, [`eclipse`](shortcuts.md#keymaps) |
 | `editor.fontFamily` | `""` (Monaco) |
 | `editor.fontSize` | `13` (8 to 32) |
 | `editor.lineHeight` | `1.5` (1 to 2.5) |

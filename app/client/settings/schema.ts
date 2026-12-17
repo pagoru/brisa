@@ -54,6 +54,8 @@ export const settings = {
     { narrow: "Narrow", medium: "Medium", wide: "Wide" },
     "How far the colors lean from the project's own color.")),
 
+  "editor.keymap": choice("Keymap", "webstorm", { webstorm: "WebStorm", eclipse: "Eclipse" },
+    "Keyboard shortcuts of the whole window. Eclipse follows IntelliJ's Eclipse keymap; see the Shortcuts doc."),
   "editor.fontFamily": font("Font family", "Font of the code editor."),
   "editor.fontSize": number("Font size", 13, [8, 32, 1], K("Text size in editors. Zooming (⌘+ and ⌘-) steps from this size and ⌘0 returns to it."), { unit: "px" }),
   "editor.lineHeight": number("Line height", 1.5, [1, 2.5, 0.05], "Space between lines, as a multiple of the font size.",

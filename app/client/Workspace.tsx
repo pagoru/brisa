@@ -9,8 +9,9 @@ import { EditorCard } from "./cards/EditorCard";
 import { FilesCard } from "./cards/FilesCard";
 import { DevtoolsCard } from "./cards/DevtoolsCard";
 import { PreviewCard } from "./cards/PreviewCard";
-import { K, MAC, isMod } from "./keys";
+import { MAC, isMod } from "./keys";
 import { onDoubleShift } from "./find/doubleShift";
+import { actionOf, type ActionId } from "./keymap";
 import type { Tab } from "./find/everywhere";
 import { FindInFiles } from "./find/FindInFiles";
 import { SearchEverywhere } from "./find/SearchEverywhere";
@@ -44,6 +45,7 @@ import type { Recent } from "./recent";
 import { keepEditor, noteEditor, activeCard, leaveStash, stashed, loading, SETTINGS, baseName, hideStash, closeTaskTerminals, defaultLayout, IgnoredFiles, newTerminal, OpenFile, openEditor, ProjectContext, showFiles, showGit, showHttp, showPreview, showSettings, showTasks, type Project } from "./project";
 import { showLayersAtOnce } from "./showNow";
 import { reportPresence } from "./presence";
+import { withShortcut } from "./keymap";
 
 const components = {
   files: FilesCard,
@@ -78,7 +80,7 @@ function CardActions({ activePanel, group, containerApi }: IDockviewHeaderAction
   const maximize = (
     <button
       className="card-action"
-      title={maximized ? K("Restore Size (⇧⌘F12)") : K("Maximize (⇧⌘F12)")}
+      title={maximized ? withShortcut("Restore Size", "MaximizeToolWindow") : withShortcut("Maximize", "MaximizeToolWindow")}
       aria-label={maximized ? "Restore card size" : "Maximize card"}
       onClick={() => {
         toggleMaximize(containerApi, group);
@@ -91,7 +93,7 @@ function CardActions({ activePanel, group, containerApi }: IDockviewHeaderAction
   const minimize = (
     <button
       className="card-action"
-      title={minimized ? K("Restore (⇧⌘M)") : K("Minimize (⇧⌘M)")}
+      title={minimized ? withShortcut("Restore", "Brisa.MinimizeCard") : withShortcut("Minimize", "Brisa.MinimizeCard")}
       aria-label={minimized ? "Restore card" : "Minimize card"}
       onClick={() => {
         toggleMinimize(group);
@@ -119,7 +121,7 @@ function CardActions({ activePanel, group, containerApi }: IDockviewHeaderAction
       >
         {ignored.shown ? icons.eye : icons.eyeOff}
       </button>
-      <button className="card-action" title={K("Select Opened File (⌥F1)")} aria-label="Select Opened File" onClick={select}>
+      <button className="card-action" title={withShortcut("Select Opened File", "SelectIn")} aria-label="Select Opened File" onClick={select}>
         {icons.target}
       </button>
       {both}
@@ -142,6 +144,14 @@ type Props = {
 };
 
 /** One project: its title bar, cards and services. Hidden projects keep running. */
+/** The keymap's actions that act on cards, handled here before the editor sees the key. */
+const CARD_ACTIONS = [
+  "FindInPath", "GotoFile", "GotoAction", "Brisa.MinimizeCard", "CloseContent", "CloseAllEditorsButActive", "CloseAllEditors",
+  "EditorIncreaseFontSize", "EditorDecreaseFontSize", "EditorResetFontSize", "ShowSettings", "ActivateProjectToolWindow",
+  "Brisa.ShowTasks", "ActivateCommitToolWindow", "ActivateVersionControlToolWindow", "CheckinProject", "SelectIn",
+  "Brisa.NewTerminal", "MaximizeToolWindow",
+] as const satisfies readonly ActionId[];
+
 export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props) {
   const temp = isTemp(root);
   const visible = useRef(isShown);
@@ -359,7 +369,7 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
       }, Math.min(400, Math.max(0, 3000 - (Date.now() - first))));
     });
 
-    // WebStorm shortcuts that act on cards. Editor shortcuts live in editor/keymap.ts.
+    // Shortcuts that act on cards, from the keymap chosen in Settings. Editor ones are in editor/keymap.ts.
     const onKey = (e: KeyboardEvent) => {
       const dock = api.current;
       if (!dock || !visible.current) return;
@@ -369,28 +379,27 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
       if (!MAC && mod && !e.shiftKey && (e.target as Element).closest?.(".xterm")) return;
       // ⌥⌘W and friends are the switches of the search fields.
       if (mod && e.altKey && (e.target as Element).closest?.("[data-find]")) return;
-      if (mod && e.shiftKey && e.code === "KeyF") findText();
-      else if (mod && e.shiftKey && e.code === "KeyO") searchEverywhere("files");
-      else if (mod && e.shiftKey && e.code === "KeyA") searchEverywhere("actions");
-      else if (mod && e.shiftKey && e.code === "KeyM") toggleMinimize(panel?.group);
-      else if (mod && e.code === "KeyW") {
-        if (panel) closeTabs(dock, panel, e.altKey ? "others" : e.shiftKey ? "all" : "this");
-      }
-      // By character, so other keyboard layouts work too.
-      else if (mod && (e.key === "+" || e.key === "=")) zoomIn();
-      else if (mod && e.key === "-") zoomOut();
-      else if (mod && e.key === "0") resetZoom();
-      else if (mod && e.key === ",") showSettings();
-      else if (mod && e.code === "Digit1") showFiles(dock);
-      else if (mod && e.code === "Digit2") showTasks(dock);
-      else if (mod && !e.shiftKey && e.code === "Digit9") showGit(dock, "changes");
-      else if (mod && e.shiftKey && e.code === "Digit9") showGit(dock, "log");
-      else if (mod && !e.shiftKey && !e.altKey && e.code === "KeyK") showGit(dock, "changes", true);
-      else if (e.altKey && e.code === "F1") selectOpened();
-      else if (e.altKey && e.code === "F12") newTerminal(dock);
-      else if (mod && e.shiftKey && e.code === "F12") {
-        toggleMaximize(dock, panel?.group);
-      } else return;
+      const action = actionOf(e, CARD_ACTIONS);
+      if (!action) return;
+      if (action === "FindInPath") findText();
+      else if (action === "GotoFile") searchEverywhere("files");
+      else if (action === "GotoAction") searchEverywhere("actions");
+      else if (action === "Brisa.MinimizeCard") toggleMinimize(panel?.group);
+      else if (action === "CloseContent") panel && closeTabs(dock, panel, "this");
+      else if (action === "CloseAllEditorsButActive") panel && closeTabs(dock, panel, "others");
+      else if (action === "CloseAllEditors") panel && closeTabs(dock, panel, "all");
+      else if (action === "EditorIncreaseFontSize") zoomIn();
+      else if (action === "EditorDecreaseFontSize") zoomOut();
+      else if (action === "EditorResetFontSize") resetZoom();
+      else if (action === "ShowSettings") showSettings();
+      else if (action === "ActivateProjectToolWindow") showFiles(dock);
+      else if (action === "Brisa.ShowTasks") showTasks(dock);
+      else if (action === "ActivateCommitToolWindow") showGit(dock, "changes");
+      else if (action === "ActivateVersionControlToolWindow") showGit(dock, "log");
+      else if (action === "CheckinProject") showGit(dock, "changes", true);
+      else if (action === "SelectIn") selectOpened();
+      else if (action === "Brisa.NewTerminal") newTerminal(dock);
+      else if (action === "MaximizeToolWindow") toggleMaximize(dock, panel?.group);
       e.preventDefault();
       e.stopPropagation();
     };

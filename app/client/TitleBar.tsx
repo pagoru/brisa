@@ -22,7 +22,9 @@ import { useShared } from "./sync/shared";
 import { FolderFilter } from "./find/FolderFilter";
 import { useFolderTasks, useTasks, type Task } from "./tasks";
 import { isTemp } from "./temp";
-import { K, MAC } from "./keys";
+import { MAC } from "./keys";
+import { isAction } from "./keymap";
+import { shortcut, withShortcut } from "./keymap";
 
 const mac = MAC;
 
@@ -99,7 +101,7 @@ export function TitleBar({ root, shown, recent, dock, file, error, ...props }: P
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (!shown) return;
-      if (e.shiftKey && e.code === "F10") selectedRunning ? stop() : run();
+      if (isAction(e, "Run")) selectedRunning ? stop() : run();
       else return;
       e.preventDefault();
       e.stopPropagation();
@@ -152,9 +154,9 @@ export function TitleBar({ root, shown, recent, dock, file, error, ...props }: P
   const section = (heading: string, items: Item[]): Item[] =>
     items.length ? ["separator", { heading }, ...items] : [];
   const projectItems: Item[] = [
-    { label: "Open Folder…", hint: K("⌘O"), icon: folderIcon(false), run: props.onOpenProject },
+    { label: "Open Folder…", hint: shortcut("OpenFile"), icon: folderIcon(false), run: props.onOpenProject },
     { label: "New Project…", icon: icons.plus, run: props.onNewProject },
-    { label: "New Temp Project", hint: K("⇧⌘N"), icon: icons.plus, run: props.onNewTemp },
+    { label: "New Temp Project", hint: shortcut("Brisa.NewTempProject"), icon: icons.plus, run: props.onNewTemp },
     ...(props.onSaveAs ? [{ label: "Save as Project…", icon: folderIcon(true), run: props.onSaveAs }] : []),
     ...section("Open", props.openProjects.filter((p) => !isTemp(p)).map(openItem)),
     ...section("Temporary", props.openProjects.filter(isTemp).map(openItem)),
@@ -213,8 +215,8 @@ export function TitleBar({ root, shown, recent, dock, file, error, ...props }: P
           title="Git branch"
           search="Switch to branch"
           items={[
-            { label: "Commit…", hint: K("⌘K"), run: () => dock.current && showGit(dock.current, "changes", true) },
-            { label: "Branches and Log", hint: K("⇧⌘9"), run: () => dock.current && showGit(dock.current, "log") },
+            { label: "Commit…", hint: shortcut("CheckinProject"), run: () => dock.current && showGit(dock.current, "changes", true) },
+            { label: "Branches and Log", hint: shortcut("ActivateVersionControlToolWindow"), run: () => dock.current && showGit(dock.current, "log") },
             "separator",
             ...branchItems("Local", branches.found.local),
             ...branchItems("Remote", branches.found.remote),
@@ -247,7 +249,7 @@ export function TitleBar({ root, shown, recent, dock, file, error, ...props }: P
       )}
 
       {zoom !== 100 && (
-        <button className="zoom" title={K("Reset the editor text size (⌘0)")} onClick={resetZoom}>
+        <button className="zoom" title={withShortcut("Reset the editor text size", "EditorResetFontSize")} onClick={resetZoom}>
           {zoom}% {icons.close}
         </button>
       )}
@@ -277,12 +279,12 @@ export function TitleBar({ root, shown, recent, dock, file, error, ...props }: P
       </Dropdown>
       {selectedRunning
         ? (
-          <button className="stop" title={K("Stop task (⇧F10)")} onClick={stop}>
+          <button className="stop" title={withShortcut("Stop task", "Run")} onClick={stop}>
             {stopIcon}
           </button>
         )
         : (
-          <button className="run" title={K("Run task (⇧F10)")} disabled={!tasks.selected} onClick={run}>
+          <button className="run" title={withShortcut("Run task", "Run")} disabled={!tasks.selected} onClick={run}>
             {icons.run}
           </button>
         )}
@@ -292,7 +294,7 @@ export function TitleBar({ root, shown, recent, dock, file, error, ...props }: P
       </button>
       <button
         className="settings-button"
-        title={K("Settings (⌘,)") + (mistakes ? " (there are problems in the settings files)" : syncFailed ? " (sync needs attention)" : "")}
+        title={withShortcut("Settings", "ShowSettings") + (mistakes ? " (there are problems in the settings files)" : syncFailed ? " (sync needs attention)" : "")}
         aria-label="Settings"
         onClick={() => showSettings()}
       >

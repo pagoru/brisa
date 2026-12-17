@@ -1,6 +1,6 @@
 # Shortcuts
 
-Listed with macOS names. Brisa shows and handles the ones of the running system: on Linux and Windows Cmd is Ctrl and Option is Alt (Cmd+Shift+N is Ctrl+Shift+N). Labels come from one helper, `app/client/keys.ts`.
+The keys of the default keymap, WebStorm's, listed with macOS names. Brisa shows and handles the ones of the running system: on Linux and Windows Cmd is Ctrl and Option is Alt (Cmd+Shift+N is Ctrl+Shift+N). Labels come from one helper, `app/client/keys.ts`.
 
 | Keys | Action |
 | --- | --- |
@@ -44,3 +44,32 @@ Listed with macOS names. Brisa shows and handles the ones of the running system:
 | Shift+F6 | Rename symbol |
 | Cmd+F / Cmd+R | Find / replace in the file |
 | Cmd+G / Shift+Cmd+G | Next / previous match |
+
+## Keymaps
+
+**Settings > Editor > Keymap** (`editor.keymap`) picks the keys of the whole window, at once:
+
+- `webstorm` (default): the table above.
+- `eclipse`: IntelliJ's bundled "Eclipse" keymap (plugin `keymap-eclipse`, `keymaps/Eclipse.xml`), for the actions Brisa has. What it does not change keeps the keys above. When Eclipse gives a key to another action, that action wins and the old one loses the key (Ctrl+K finds the next match, so Commit has no key; use Search actions).
+
+| Eclipse keys | Action |
+| --- | --- |
+| Ctrl+Shift+R | Search file names |
+| Ctrl+H | Find in files |
+| Ctrl+F | Find and replace in the file |
+| Ctrl+K / Ctrl+Shift+K | Next / previous match |
+| Ctrl+L | Go to line |
+| F3 | Go to definition |
+| Ctrl+G | Find usages |
+| Alt+Shift+R | Rename |
+| Ctrl+D | Delete line |
+| Ctrl+Alt+Down | Duplicate line |
+| Alt+Up/Down | Move statement |
+| Alt+Y | Select next occurrence |
+| Ctrl+Shift+F, Ctrl+Alt+L | Format file |
+| Ctrl+Shift+/ | Block comment |
+| Ctrl+Shift+W, Ctrl+Shift+F4 | Close all tabs |
+| Alt+Shift+X, Shift+F10 | Run the selected task |
+| Shift+F1 | Previous problem |
+
+Labels in menus and buttons show the keys of the chosen keymap. Every key is in `app/client/keymap/bindings.ts`, by IntelliJ action id; editor extensions bind their commands with `editorActions` (`app/client/editor/actions.ts`). Test: `keymap/bindings.test.ts`, which also fails when a key runs two actions.

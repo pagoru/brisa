@@ -1,6 +1,7 @@
 import { forEachDiagnostic, type Diagnostic } from "@codemirror/lint";
-import { EditorSelection, Prec } from "@codemirror/state";
-import { EditorView, keymap, ViewPlugin, type ViewUpdate } from "@codemirror/view";
+import { EditorSelection } from "@codemirror/state";
+import { EditorView, ViewPlugin, type ViewUpdate } from "@codemirror/view";
+import { editorActions } from "./actions";
 
 const icon = (paths: string) =>
   `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden>${paths}</svg>`;
@@ -120,7 +121,7 @@ const marks = ViewPlugin.fromClass(
 
 export const problemMarks = [
   marks,
-  Prec.high(keymap.of([{ key: "F2", run: (v) => jump(v, 1) }, { key: "Shift-F2", run: (v) => jump(v, -1) }])),
+  editorActions.of({ GotoNextError: (v) => jump(v, 1), GotoPreviousError: (v) => jump(v, -1) }),
   EditorView.theme({
     ".cm-problems-chip": {
       position: "absolute",
