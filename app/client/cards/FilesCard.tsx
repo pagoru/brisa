@@ -128,25 +128,39 @@ export function FilesCard({ api, containerApi }: IDockviewPanelProps) {
     gitStatus(root).then((found) => setStatus(found ?? {}), () => setStatus({}));
   }, [root, version]);
 
-  const remove = async ({ name, path, dir }: Entry) => {
-    const sure = await ask(
-      dir ? `Move the folder ${name} and everything in it to the Trash?` : `Move ${name} to the Trash?`,
-      { title: "Delete", kind: "warning", okLabel: "Move to Trash" },
-    );
+  const remove = async (entries: Entry[]) => {
+    // Inside a folder that goes too, an item needs no mention of its own.
+    const top = entries.filter((e) => !entries.some((o) => o !== e && e.path.startsWith(`${o.path}/`)));
+    if (!top.length) return;
+    const [first] = top;
+    let text: string;
+    if (top.length > 1) {
+      text = `Move these ${top.length} items to the Trash?\n\n${top.slice(0, 8).map((e) => e.name + (e.dir ? "/" : "")).join("\n")}${top.length > 8 ? `\n…and ${top.length - 8} more` : ""}`;
+    } else if (first.dir) {
+      const count = await readDir(first.path).then((c) => c.length, () => 0);
+      text = `Move the folder ${first.name} and everything in it (${count} ${count === 1 ? "item" : "items"} at the top level) to the Trash?`;
+    } else {
+      text = `Move ${first.name} to the Trash?`;
+    }
+    const sure = await ask(text, { title: "Delete", kind: "warning", okLabel: "Move to Trash" });
     if (!sure) return;
-    try {
-      await trashPath(root, path);
-    } catch (e) {
-      await message(String(e), { title: `Could not delete ${name}`, kind: "error" });
-      return;
+    for (const { name, path } of top) {
+      try {
+        await trashPath(root, path);
+      } catch (e) {
+        await message(String(e), { title: `Could not delete ${name}`, kind: "error" });
+        break;
+      }
+      // Its editors close with it.
+      for (const panel of [...containerApi.panels]) {
+        const open: string | undefined = panel.params?.path;
+        if (open !== path && !open?.startsWith(`${path}/`)) continue;
+        localStorage.removeItem(`brisa.draft:${open}`);
+        panel.api.close();
+      }
     }
-    // Its editors close with it.
-    for (const panel of [...containerApi.panels]) {
-      const open: string | undefined = panel.params?.path;
-      if (open !== path && !open?.startsWith(`${path}/`)) continue;
-      localStorage.removeItem(`brisa.draft:${open}`);
-      panel.api.close();
-    }
+    setMulti(new Set());
+    setSelected("");
     window.dispatchEvent(new CustomEvent("brisa:fs", { detail: root }));
   };
 
@@ -240,7 +254,20 @@ export function FilesCard({ api, containerApi }: IDockviewPanelProps) {
       { label: "Reveal in File Manager", run: () => void revealPath(entry.path) },
     ];
     const history = { label: "Show History", run: () => showHistory(containerApi, entry.path) };
-    const trash = { label: "Move to Trash…", run: () => void remove(entry) };
+    const many = multi.has(entry.path) && multi.size > 1;
+    const trash = {
+      label: "Move to Trash…",
+      run: () => {
+        const rows = [...(tree.current?.querySelectorAll<HTMLElement>("[data-path]") ?? [])];
+        const picked = many
+          ? [...multi].flatMap((path) => {
+              const row = rows.find((r) => r.dataset.path === path);
+              return row && path !== root ? [{ name: baseName(path), path, dir: !!row.dataset.dir }] : [];
+            })
+          : [entry];
+        void remove(picked);
+      },
+    };
     const change = [{ label: K("Rename…  ⇧F6"), run: () => setRenaming(entry.path) }, trash];
     const latest = latestRun(projectRuns(root), entry.name);
     const run = { label: "Run Workflow", run: () => void runWorkflow(containerApi, root, entry.path) };
@@ -285,6 +312,18 @@ export function FilesCard({ api, containerApi }: IDockviewPanelProps) {
         if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "z") {
           e.preventDefault();
           void mover.undo();
+          return;
+        }
+        const del = e.key === "Delete" || (e.key === "Backspace" && e.metaKey);
+        if (del && !e.shiftKey && !e.altKey && !e.ctrlKey && !renaming && selected) {
+          e.preventDefault();
+          const paths = multi.has(selected) ? [...multi] : [selected];
+          const entries = paths.flatMap((path) => {
+            if (path === root) return [];
+            const row = [...(tree.current?.querySelectorAll<HTMLElement>("[data-path]") ?? [])].find((r) => r.dataset.path === path);
+            return row ? [{ name: baseName(path), path, dir: !!row.dataset.dir }] : [];
+          });
+          void remove(entries);
           return;
         }
         if (e.key !== "F6" || !e.shiftKey || !selected) return;
