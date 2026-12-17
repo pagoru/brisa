@@ -14,7 +14,7 @@ Listed with macOS names. Brisa shows and handles the ones of the running system:
 | Cmd+Shift+F | Find in files |
 | Shift+F10 | Run the selected task |
 | Shift+F6 | Rename, in the file tree |
-| Delete / Cmd+Backspace | Move the selection to the Trash (asks first), in the file tree |
+| Delete / Cmd+Backspace | Move the selection to the Trash (asks first), when the pointer is over the file tree |
 | Cmd+S | Save |
 | Cmd+ / Cmd- / Cmd+0 | Editor text bigger / smaller / normal |
 | Cmd+W | Close tab |

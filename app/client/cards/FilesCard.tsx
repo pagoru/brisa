@@ -286,6 +286,44 @@ export function FilesCard({ api, containerApi }: IDockviewPanelProps) {
     setMenu({ x, y, items: entry.dir ? [...fresh, ...change, ...paths] : [...fresh, ...first, history, "separator", ...change, ...paths] });
   };
 
+  // The pointer decides where keys go: opening a file moves focus to its editor, but the tree keeps its shortcuts while hovered.
+  const hovered = useRef(false);
+  const keys = useRef<(e: KeyboardEvent | React.KeyboardEvent) => void>(() => {});
+  keys.current = (e) => {
+    if (e.defaultPrevented) return;
+    if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "z") {
+      e.preventDefault();
+      void mover.undo();
+      return;
+    }
+    const del = e.key === "Delete" || (e.key === "Backspace" && e.metaKey);
+    if (del && !e.shiftKey && !e.altKey && !e.ctrlKey && !renaming && selected) {
+      e.preventDefault();
+      const paths = multi.has(selected) ? [...multi] : [selected];
+      const rows = [...(tree.current?.querySelectorAll<HTMLElement>("[data-path]") ?? [])];
+      const entries = paths.flatMap((path) => {
+        const row = rows.find((r) => r.dataset.path === path);
+        return row && path !== root ? [{ name: baseName(path), path, dir: !!row.dataset.dir }] : [];
+      });
+      void remove(entries);
+      return;
+    }
+    if (e.key !== "F6" || !e.shiftKey || !selected) return;
+    e.preventDefault();
+    setRenaming(selected);
+  };
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!hovered.current || tree.current?.contains(e.target as Node)) return;
+      const t = e.target as HTMLElement;
+      // Real text fields (rename, search, settings) keep their keys; the editor does not count.
+      if (t.closest?.("input, textarea, select") && !t.closest(".cm-editor")) return;
+      keys.current(e);
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, []);
+
   // Rows are memoized, so the callbacks they get must keep their identity between renders.
   const latest = useRef({ openMenu, rename, create, select });
   latest.current = { openMenu, rename, create, select };
@@ -308,28 +346,9 @@ export function FilesCard({ api, containerApi }: IDockviewPanelProps) {
         openRootMenu(e.clientX, e.clientY);
       }}
       onPointerDown={mover.pointerDown}
-      onKeyDown={(e) => {
-        if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "z") {
-          e.preventDefault();
-          void mover.undo();
-          return;
-        }
-        const del = e.key === "Delete" || (e.key === "Backspace" && e.metaKey);
-        if (del && !e.shiftKey && !e.altKey && !e.ctrlKey && !renaming && selected) {
-          e.preventDefault();
-          const paths = multi.has(selected) ? [...multi] : [selected];
-          const entries = paths.flatMap((path) => {
-            if (path === root) return [];
-            const row = [...(tree.current?.querySelectorAll<HTMLElement>("[data-path]") ?? [])].find((r) => r.dataset.path === path);
-            return row ? [{ name: baseName(path), path, dir: !!row.dataset.dir }] : [];
-          });
-          void remove(entries);
-          return;
-        }
-        if (e.key !== "F6" || !e.shiftKey || !selected) return;
-        e.preventDefault();
-        setRenaming(selected);
-      }}
+      onMouseEnter={() => (hovered.current = true)}
+      onMouseLeave={() => (hovered.current = false)}
+      onKeyDown={(e) => keys.current(e)}
     >
       <div className="row" data-path={root} data-dir="1">
         {folderIcon(false)}
