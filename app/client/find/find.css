@@ -368,3 +368,7 @@
 .tasks-tree .folder-filter {
   margin: 4px;
 }
+
+.menu .folder-filter {
+  margin: 0 0 4px;
+}

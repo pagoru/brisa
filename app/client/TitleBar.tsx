@@ -1,3 +1,4 @@
+import "./find/find.css";
 /** The window's header, in place of the system title bar. Everything not clickable drags the window. */
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import type { DockviewApi } from "dockview-react";
@@ -18,7 +19,8 @@ import { projectTint } from "./glow";
 import { ProjectBadge } from "./ProjectBadge";
 import { CLONE_PROJECT } from "./sync/SharedProjects";
 import { useShared } from "./sync/shared";
-import { useTasks, type Task } from "./tasks";
+import { FolderFilter } from "./find/FolderFilter";
+import { useFolderTasks, useTasks, type Task } from "./tasks";
 import { isTemp } from "./temp";
 import { K, MAC } from "./keys";
 
@@ -73,6 +75,7 @@ export function TitleBar({ root, shown, recent, dock, file, error, ...props }: P
   const elsewhere = props.openProjects.some((p) => p !== root && jobs.has(p));
   const branches = useBranches(root, open === "branch");
   const tasks = useTaskChoice(root);
+  const inFolder = useFolderTasks(root, tasks.groups);
 
   const { values, problems, localProblems, projectProblems, error: settingsError } = useSettings();
   const syncFailed = useSync().status.kind === "attention";
@@ -254,8 +257,9 @@ export function TitleBar({ root, shown, recent, dock, file, error, ...props }: P
         title={tasks.selected?.command ?? "No package.json scripts or deno.json tasks"}
         align="right"
         search="Select task"
+        extra={<FolderFilter folder={inFolder.folder} files={inFolder.files} onChange={inFolder.setFolder} />}
         disabled={!tasks.selected}
-        items={tasks.groups.flatMap(({ dir, tasks: found }): Item[] => [
+        items={inFolder.groups.flatMap(({ dir, tasks: found }): Item[] => [
           { heading: dir === root ? baseName(root) : dir.slice(root.length + 1) },
           ...found.map((task) => ({
             label: task.name,
