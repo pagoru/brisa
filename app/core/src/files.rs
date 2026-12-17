@@ -454,7 +454,7 @@ pub async fn missing_folders(paths: Vec<String>) -> Vec<String> {
 }
 
 /// The folder given on the command line, as in `brisa .`, or a new one for `brisa --temp`.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn initial_project(app: AppHandle) -> Option<String> {
     let path = std::env::args().nth(1)?;
     if path == "--temp" {
@@ -485,15 +485,26 @@ fn noise(path: &Path) -> bool {
 pub struct Watcher(Mutex<HashMap<String, RecommendedWatcher>>);
 
 /// Emits `fs-changed` with the project root for any change in it. The UI debounces.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn watch(root: String, app: AppHandle, state: State<Watcher>) -> Result<()> {
     let changed = root.clone();
+    // A burst (a checkout, an install) is one message: the first event starts a short wait, and the
+    // ones that come during it are folded in. Thousands of messages would each wake the window.
+    let pending = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
     let mut watcher = notify::recommended_watcher(move |event: notify::Result<notify::Event>| {
         let Ok(event) = event else { return };
         if event.kind.is_access() || event.paths.iter().all(|p| noise(p)) {
             return;
         }
-        let _ = app.emit("fs-changed", &changed);
+        if pending.swap(true, std::sync::atomic::Ordering::SeqCst) {
+            return;
+        }
+        let (app, changed, pending) = (app.clone(), changed.clone(), pending.clone());
+        std::thread::spawn(move || {
+            std::thread::sleep(std::time::Duration::from_millis(100));
+            pending.store(false, std::sync::atomic::Ordering::SeqCst);
+            let _ = app.emit("fs-changed", &changed);
+        });
     })
     .map_err(err)?;
     watcher
@@ -503,7 +514,7 @@ pub fn watch(root: String, app: AppHandle, state: State<Watcher>) -> Result<()> 
     Ok(())
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn unwatch(root: String, state: State<Watcher>) {
     state.0.lock().unwrap().remove(&root);
 }

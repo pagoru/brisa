@@ -107,7 +107,7 @@ pub async fn settings_write_schema(text: String) -> Result<()> {
 pub struct Watcher(Mutex<Option<RecommendedWatcher>>);
 
 /// Emits `settings-changed` when either file is edited, created or deleted.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn settings_watch(app: AppHandle, state: State<Watcher>) -> Result<()> {
     let folder = folder()?;
     fs::create_dir_all(&folder).map_err(err)?;

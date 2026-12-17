@@ -18,6 +18,7 @@ Start here. Every doc in the project lives under `/docs` and is linked from an i
 | [change-markers.md](change-markers.md) | Green/blue/red change markers in the editor gutter, rollback |
 | [deprecated.md](deprecated.md) | Strikethrough on `@deprecated` names |
 | [typing.md](typing.md) | Pause background work while typing, request priorities |
+| [threads.md](threads.md) | Which thread or process runs what, rules for commands |
 | [background-tasks.md](background-tasks.md) | Rail button, ring and list for what runs in the background |
 | [problems.md](problems.md) | Errors and warnings: red files, counts, Problems card |
 | [problems-cache.md](problems-cache.md) | Saved problems so a project opens with them at once |

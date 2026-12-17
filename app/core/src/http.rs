@@ -291,7 +291,7 @@ pub async fn http_send(
     frame(&entry, &body)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn http_cancel(key: String, running: State<'_, Running>) {
     if let Some(cancel) = running.0.lock().unwrap().remove(&key) {
         let _ = cancel.send(());

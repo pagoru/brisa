@@ -8,7 +8,7 @@ fn allowed(url: &str) -> bool {
         .any(|scheme| lower.starts_with(scheme))
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn open_url(url: String) -> Result<(), String> {
     if !allowed(&url) {
         return Err("Only http, https and mailto links can be opened".into());
