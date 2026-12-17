@@ -31,7 +31,8 @@ import { ProblemsCard } from "./problems/ProblemsCard";
 import { StatsCard } from "./stats/StatsCard";
 import { HttpCard } from "./http/HttpCard";
 import { SettingsModal } from "./settings/SettingsModal";
-import { setSettingsProject, useSettings } from "./settings/store";
+import { setSettingsProject, setting, useSettings } from "./settings/store";
+import { watchStalls } from "./stall";
 import { closeTabs, tabMenu } from "./tabs";
 import { isTemp, saveAsProject, type Flush } from "./temp";
 import { TitleBar } from "./TitleBar";
@@ -339,6 +340,7 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
 
   useEffect(() => {
     watch(root).catch((e) => setError(String(e)));
+    if (setting("debug.stallLog")) watchStalls(() => root);
     // The workflow runs of earlier sessions, with their marks.
     void loadHistory(root);
     // Coalesce bursts (installs, builds) into one UI refresh.
