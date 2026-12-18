@@ -117,6 +117,8 @@ fn main() {
             archive::archive_list,
             archive::archive_read,
             archive::archive_stamp,
+            archive::archive_is_zip,
+            archive::archive_write,
             files::initial_project,
             files::missing_folders,
             files::read_dir,

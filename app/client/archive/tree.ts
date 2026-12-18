@@ -13,7 +13,7 @@ export type Node = {
   children: Node[];
 };
 
-const ARCHIVE = /\.(zip|jar|war|ear|apk|aar|ipa|whl|vsix|xpi|nupkg|crate|tar|tar\.gz|tgz)$/i;
+const ARCHIVE = /\.(zip|jar|war|ear|apk|aar|ipa|whl|vsix|xpi|nupkg|docx|xlsx|pptx|odt|ods|odp|epub|crate|tar|tar\.gz|tgz)$/i;
 
 export const isArchive = (path: string) => ARCHIVE.test(path);
 

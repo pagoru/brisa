@@ -15,8 +15,8 @@ import { yamlColors } from "./yamlColors";
 import { zoomGestures } from "./zoom";
 import { setting } from "../settings/store";
 
-/** Returns what removes it again. */
-export function createViewer(parent: HTMLElement, name: string, text: string) {
+/** Returns what removes it again. With `onChange` the text can be edited. */
+export function createViewer(parent: HTMLElement, name: string, text: string, onChange?: (text: string) => void) {
   const language = new Compartment();
   const state = EditorState.create({
     doc: text,
@@ -30,7 +30,10 @@ export function createViewer(parent: HTMLElement, name: string, text: string) {
       isTypeScript(name) ? jsColors : [],
       /\.ya?ml$/i.test(name) ? yamlColors : [],
       zoomGestures,
-      EditorState.readOnly.of(true),
+      EditorState.readOnly.of(!onChange),
+      onChange
+        ? EditorView.updateListener.of((update) => update.docChanged && onChange(update.state.doc.toString()))
+        : [],
       setting("editor.wordWrap") ? EditorView.lineWrapping : [],
       EditorView.darkTheme.of(setting("appearance.theme") !== "light"),
     ],
