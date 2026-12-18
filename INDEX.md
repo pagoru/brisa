@@ -14,7 +14,7 @@ Next id: 0020
 | 0008 | feature | in-progress | p3 | editor | Inline AI completion with a local Ollama model |
 | 0009 | feature | in-progress | p3 | other | Show and control Docker and Compose containers |
 | 0010 | feature | in-progress | p2 | editor | Recent files popup (Ctrl+E in the Eclipse keymap) |
-| 0011 | feature | open | p3 | editor | Ctrl+Shift+F formats the file in the Eclipse keymap |
+| 0011 | feature | in-progress | p3 | editor | Ctrl+Shift+F formats the file in the Eclipse keymap |
 | 0012 | feature | done | p2 | editor | Navigate back and forward between cursor places |
 | 0013 | feature | open | p3 | editor | Color and complete SQL inside strings |
 | 0014 | feature | open | p3 | editor | Infer PHP array keys and types like deep-assoc-completion |
