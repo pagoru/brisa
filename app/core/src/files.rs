@@ -671,12 +671,29 @@ fn from_uri(uri: &str) -> String {
 
 /// Puts files on the system clipboard, to paste in the file manager or other apps.
 #[tauri::command]
-pub async fn clipboard_set_files(paths: Vec<String>) -> Result<()> {
+pub async fn clipboard_set_files(paths: Vec<String>, cut: bool) -> Result<()> {
     use clipboard_rs::Clipboard;
     let ctx = clipboard()?.lock().map_err(err)?;
     #[cfg(not(any(target_os = "macos", windows)))]
-    let paths: Vec<String> = paths.iter().map(|p| to_uri(p)).collect();
-    ctx.set_files(paths).map_err(|e| e.to_string())
+    {
+        use clipboard_rs::ClipboardContent::{Files, Other};
+        let uris: Vec<String> = paths.iter().map(|p| to_uri(p)).collect();
+        // What Nautilus and Dolphin read to tell a cut from a copy. On X11 the first of a format wins, so these go first.
+        let mut contents = vec![Other(
+            "x-special/gnome-copied-files".into(),
+            format!("{}\n{}", if cut { "cut" } else { "copy" }, uris.join("\n")).into_bytes(),
+        )];
+        if cut {
+            contents.push(Other("application/x-kde-cutselection".into(), b"1".to_vec()));
+        }
+        contents.push(Files(uris));
+        ctx.set(contents).map_err(|e| e.to_string())
+    }
+    #[cfg(any(target_os = "macos", windows))]
+    {
+        let _ = cut;
+        ctx.set_files(paths).map_err(|e| e.to_string())
+    }
 }
 
 /// The files on the system clipboard, empty when it holds something else.
@@ -697,7 +714,8 @@ pub async fn clipboard_files() -> Result<ClipFiles> {
         .collect();
     // Other apps mark a cut: Nautilus and Dolphin on Linux, Explorer's drop effect on Windows. Finder has none.
     #[cfg(target_os = "linux")]
-    let cut = ctx.get_buffer("x-special/gnome-copied-files").is_ok_and(|b| b.starts_with(b"cut"));
+    let cut = ctx.get_buffer("x-special/gnome-copied-files").is_ok_and(|b| b.starts_with(b"cut"))
+        || ctx.get_buffer("application/x-kde-cutselection").is_ok_and(|b| b.first() == Some(&b'1'));
     #[cfg(windows)]
     let cut = ctx.get_buffer("Preferred DropEffect").is_ok_and(|b| b.first() == Some(&2));
     #[cfg(not(any(target_os = "linux", windows)))]

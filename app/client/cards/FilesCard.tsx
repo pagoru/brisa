@@ -337,7 +337,7 @@ export function FilesCard({ api, containerApi }: IDockviewPanelProps) {
     const paths = (multi.has(selected) ? [...multi] : [selected]).filter((p) => p && p !== root);
     if (!paths.length) return;
     try {
-      await clipboardSetFiles(paths);
+      await clipboardSetFiles(paths, cut);
       cutPaths = cut ? paths : [];
       setMarked({ paths, cut });
     } catch (e) {
@@ -358,7 +358,7 @@ export function FilesCard({ api, containerApi }: IDockviewPanelProps) {
     const folder = folderOf(selected);
     const ours = cutPaths.length === clip.paths.length && cutPaths.every((p) => clip.paths.includes(p));
     const inProject = clip.paths.every((p) => p.startsWith(`${root}/`));
-    if (ours && inProject) {
+    if ((ours || clip.cut) && inProject) {
       cutPaths = [];
       setMarked({ paths: [], cut: false });
       await mover.run(clip.paths, folder, "move");

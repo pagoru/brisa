@@ -96,7 +96,7 @@ export const copyPaths = (root: string, copies: import("./move").Move[]) => invo
 /** Trashes files that were cut outside the project and copied in. */
 export const trashOutside = (paths: string[]) => invoke<void>("trash_outside", { paths });
 /** Puts files on the system clipboard, for the file manager and other apps. */
-export const clipboardSetFiles = (paths: string[]) => invoke<void>("clipboard_set_files", { paths });
+export const clipboardSetFiles = (paths: string[], cut: boolean) => invoke<void>("clipboard_set_files", { paths, cut });
 /** The files on the system clipboard, and whether another app cut them. */
 export const clipboardFiles = () => invoke<{ paths: string[]; cut: boolean }>("clipboard_files");
 /** Creates an empty file or folder in `folder` and returns its path. */
