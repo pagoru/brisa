@@ -1,6 +1,6 @@
 # Index
 
-Next id: 0022
+Next id: 0023
 
 | Id | Type | Status | Priority | Area | Summary |
 | --- | --- | --- | --- | --- | --- |
@@ -26,3 +26,4 @@ Next id: 0022
 | 0020 | feature | done | p2 | other | Copy, cut, paste and drop files between the project tree and the OS |
 | 0020 | feature | done | p2 | docs | Document that agents check the issues branch before any task or PR |
 | 0021 | feature | in-progress | p2 | editor | Edit files inside a zip in the editor, save to recreate it, and detect zips by content |
+| 0022 | feature | in-progress | p2 | docs | Document the branch naming rule <type>/<issue-id>-<slug> |
