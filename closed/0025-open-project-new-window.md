@@ -1,12 +1,12 @@
 ---
 id: "0025"
 type: feature
-status: in-progress
+status: done
 priority: p2
 area: other
 summary: Open a project from the project list in a new window
 assignee: "claude"
-resolution: ""
+resolution: "PR #276"
 created: 2026-12-18
 ---
 
