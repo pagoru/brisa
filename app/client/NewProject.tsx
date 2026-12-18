@@ -3,6 +3,7 @@ import { message, open } from "@tauri-apps/plugin-dialog";
 import { useState } from "react";
 import { createPortal } from "react-dom";
 import { gitBranches, projectClone, projectGitInit, type GithubRepo } from "./backend";
+import { folderPath } from "./folderPath";
 import { shortPath } from "./project";
 import { RepoList, useRepos } from "./RepoList";
 import "./git/git.css";
@@ -31,7 +32,7 @@ export function NewProject({ onClose, onCreate, initial }: Props) {
   const chooseFolder = async () => {
     const picked = await open({ directory: true, title: "Choose Project Folder" });
     if (!picked) return;
-    setFolder(picked);
+    setFolder(folderPath(picked));
     setIsRepo((await gitBranches(picked)) !== null);
   };
   const fromFolder = async () => {
@@ -54,7 +55,7 @@ export function NewProject({ onClose, onCreate, initial }: Props) {
   const folderName = name ?? repoName(address);
   const chooseParent = async () => {
     const picked = await open({ directory: true, title: "Clone Into Folder" });
-    if (picked) setParent(picked);
+    if (picked) setParent(folderPath(picked));
   };
   const pick = (repo: GithubRepo) => (setAddress(repo.nameWithOwner), setName(undefined));
   const clone = async () => {

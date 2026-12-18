@@ -4,6 +4,7 @@ import { isAction } from "./keymap";
 import { ask, message, open } from "@tauri-apps/plugin-dialog";
 import { useCallback, useEffect, useState } from "react";
 import { tempCreate, tempDiscard, updateStart } from "./backend";
+import { folderPath, folderPaths } from "./folderPath";
 import { remember, useRecent } from "./recent";
 import { restartWhenInstalled, setRestartContext, useRestarting } from "./restart";
 import { isTemp, type Flush } from "./temp";
@@ -22,8 +23,8 @@ const mac = MAC;
 type Projects = { open: string[]; shown: string };
 
 function restore(folder: string | null): Projects {
-  const last = localStorage.getItem(LAST);
-  const saved: string[] = JSON.parse(localStorage.getItem(OPEN) ?? "null") ?? (last ? [last] : []);
+  const last = folderPath(localStorage.getItem(LAST) ?? "");
+  const saved = folderPaths(JSON.parse(localStorage.getItem(OPEN) ?? "null") ?? (last ? [last] : []));
   const shown = folder ?? (last && saved.includes(last) ? last : (saved[0] ?? ""));
   return { open: shown && !saved.includes(shown) ? [...saved, shown] : saved, shown };
 }
@@ -58,7 +59,8 @@ export function App({ folder }: { folder: string | null }) {
   const newProject = useCallback(() => setCreating({}), []);
   const syncing = useSync().enabled;
 
-  const show = useCallback((root: string) => {
+  const show = useCallback((folder: string) => {
+    const root = folderPath(folder);
     // Leaving a project: drop focus so its editor saves and stops taking keys.
     (document.activeElement as HTMLElement | null)?.blur();
     setStarted((all) => new Set(all).add(root));
