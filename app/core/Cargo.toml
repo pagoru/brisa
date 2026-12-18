@@ -35,7 +35,11 @@ discord-rich-presence = "1.1"
 
 # For `.http` files.
 reqwest = { version = "0.13", default-features = false, features = ["rustls", "charset", "http2", "system-proxy", "gzip", "brotli", "deflate"] }
-tokio = { version = "1", features = ["macros", "sync", "rt-multi-thread"] }
+tokio = { version = "1", features = ["macros", "sync", "rt-multi-thread", "net", "process", "time", "io-util"] }
+
+# The Database card: its MySQL driver (with the same TLS library as reqwest), and the system's keychain for passwords.
+mysql_async = { version = "0.37", default-features = false, features = ["default-rustls"] }
+keyring = "4"
 
 [target.'cfg(any(target_os = "linux", target_os = "macos", windows))'.dependencies]
 tauri-plugin-single-instance = { version = "2", features = ["deep-link"] }

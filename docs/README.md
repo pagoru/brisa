@@ -36,6 +36,7 @@ Start here. Every doc in the project lives under `/docs` and is linked from an i
 | [http.md](http.md) | Run requests from `.http` files, responses and history |
 | [archives.md](archives.md) | Browse and preview zip and tar archives |
 | [search.md](search.md) | Search everywhere, find in file and project |
+| [database.md](database.md) | Database card: connections, SSH tunnels, tables and queries |
 | [docker.md](docker.md) | Docker card: Compose services, start, stop and logs |
 | [workflows.md](workflows.md) | Run a GitHub workflow on this computer |
 | [workflow-controls.md](workflow-controls.md) | Rerun, stop and clear workflow runs |

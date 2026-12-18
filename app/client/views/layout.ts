@@ -25,11 +25,11 @@ const BAR = 34;
  * Cards that belong to the view that opened them: terminals keep running there, so does a preview, and
  * a file keeps its text, undo history and scroll. They wait in the stash while another view is shown.
  */
-const LOCAL = new Set(["terminal", "preview", "devtools", "editor", "history"]);
+const LOCAL = new Set(["terminal", "preview", "devtools", "editor", "history", "dbtable", "dbquery"]);
 const isLocal = (panel?: Panel) => !!panel && LOCAL.has(panel.contentComponent ?? "");
 
 /** Cards a view that has no place for them still keeps open, in the stash, so they return as they were. */
-const KEPT = new Set(["files", "tasks", "changes", "log", "stats", "problems", "http", "docker", "ai"]);
+const KEPT = new Set(["files", "tasks", "changes", "log", "stats", "problems", "http", "docker", "ai", "database"]);
 const isKept = (panel?: Panel) => !!panel && KEPT.has(panel.contentComponent ?? "");
 
 /**

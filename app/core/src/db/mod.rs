@@ -1,0 +1,347 @@
+//! The Database cards: connections, their tables and rows, and queries. See docs/database.md. What differs between
+//! databases is behind `Driver`; nothing else here knows MySQL.
+
+mod mysql;
+mod sql;
+mod store;
+#[cfg(test)]
+mod tests;
+pub mod tunnel;
+
+use serde::{Deserialize, Serialize};
+use std::{
+    collections::HashMap,
+    pin::Pin,
+    sync::{Arc, Mutex},
+};
+use store::{Connection, Kind, Secret};
+use tauri::State;
+
+/// What went wrong, so that the card can offer what to do about it.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum Failure {
+    Message { message: String },
+    /// The connection is gone. Opening it again may help.
+    Lost { message: String },
+    Password { secret: Secret, message: String },
+    /// `ssh` does not know the host.
+    HostKey { host: String, fingerprint: String },
+    /// The statement may change something: run it again with `write`.
+    Writes,
+    Cancelled,
+}
+
+impl From<String> for Failure {
+    fn from(message: String) -> Self {
+        Self::Message { message }
+    }
+}
+
+impl From<&str> for Failure {
+    fn from(message: &str) -> Self {
+        message.to_owned().into()
+    }
+}
+
+pub type Result<T> = std::result::Result<T, Failure>;
+pub type Boxed<'a, T> = Pin<Box<dyn Future<Output = Result<T>> + Send + 'a>>;
+
+#[derive(Debug, Serialize)]
+pub struct Object {
+    name: String,
+    view: bool,
+    /// An estimate.
+    rows: Option<u64>,
+    comment: String,
+}
+
+#[derive(Debug, Serialize)]
+pub struct Column {
+    name: String,
+    #[serde(rename = "type")]
+    kind: String,
+    nullable: bool,
+    default: Option<String>,
+    /// In the primary key.
+    key: bool,
+    extra: String,
+    comment: String,
+}
+
+#[derive(Debug, Serialize)]
+pub struct Index {
+    name: String,
+    unique: bool,
+    kind: String,
+    columns: Vec<String>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct ForeignKey {
+    name: String,
+    columns: Vec<String>,
+    schema: String,
+    table: String,
+    references: Vec<String>,
+    on_update: String,
+    on_delete: String,
+}
+
+#[derive(Debug, Serialize)]
+pub struct Table {
+    columns: Vec<Column>,
+    indexes: Vec<Index>,
+    foreign_keys: Vec<ForeignKey>,
+    create: String,
+}
+
+/// A value as the grid shows it.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[serde(untagged)]
+pub enum Cell {
+    Null,
+    Text(String),
+    /// The start of a long value, or bytes in hexadecimal. `size` is in bytes.
+    Part { text: String, size: u64, binary: bool },
+}
+
+#[derive(Debug, Serialize)]
+pub struct Head {
+    name: String,
+    number: bool,
+}
+
+#[derive(Debug, Default, Serialize)]
+pub struct Rows {
+    columns: Vec<Head>,
+    rows: Vec<Vec<Cell>>,
+    /// There are more after these.
+    more: bool,
+    /// For a statement that gives no rows.
+    affected: Option<u64>,
+    /// Milliseconds.
+    took: u64,
+}
+
+/// A value on its own.
+#[derive(Debug, Serialize)]
+pub struct Whole {
+    text: String,
+    size: u64,
+    binary: bool,
+    /// Even here it is not all there.
+    cut: bool,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+pub struct Order {
+    column: String,
+    descending: bool,
+}
+
+/// Which rows of a table to read.
+#[derive(Clone, Debug, Deserialize)]
+pub struct Page {
+    schema: String,
+    table: String,
+    /// A condition in SQL, as after `WHERE`.
+    filter: String,
+    order: Option<Order>,
+    offset: u64,
+}
+
+/// Looking around and running queries do not wait for each other.
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq)]
+#[serde(rename_all = "lowercase")]
+pub enum Lane {
+    Browse,
+    Query,
+}
+
+/// One open connection to a database. Everything is read only, except `query` with `write`.
+pub trait Driver: Send + Sync {
+    fn schemas(&self) -> Boxed<'_, Vec<String>>;
+    fn objects<'a>(&'a self, schema: &'a str) -> Boxed<'a, Vec<Object>>;
+    fn table<'a>(&'a self, schema: &'a str, table: &'a str) -> Boxed<'a, Table>;
+    /// `key` names the result for `cell`, until it is replaced or forgotten.
+    fn page<'a>(&'a self, key: &'a str, page: &'a Page) -> Boxed<'a, Rows>;
+    fn query<'a>(&'a self, key: &'a str, schema: &'a str, text: &'a str, cursor: Option<usize>, write: bool) -> Boxed<'a, Rows>;
+    fn cell<'a>(&'a self, key: &'a str, row: usize, column: usize) -> Boxed<'a, Whole>;
+    fn forget(&self, key: &str);
+    fn cancel(&self, lane: Lane) -> Boxed<'_, ()>;
+}
+
+struct Open {
+    driver: Box<dyn Driver>,
+    /// Closes after the driver: fields are dropped in order.
+    _tunnel: Option<tunnel::Tunnel>,
+}
+
+#[derive(Default)]
+pub struct Databases(Mutex<HashMap<String, Arc<Open>>>);
+
+impl Databases {
+    fn get(&self, id: &str) -> Result<Arc<Open>> {
+        let open = self.0.lock().unwrap().get(id).cloned();
+        open.ok_or_else(|| Failure::Lost { message: "Not connected.".into() })
+    }
+
+    /// The tunnels are processes of their own, which would stay behind.
+    pub fn close_all(&self) {
+        self.0.lock().unwrap().clear();
+    }
+}
+
+/// What the user typed. What is missing comes from the keychain.
+#[derive(Default, Deserialize)]
+pub struct Secrets {
+    password: Option<String>,
+    ssh: Option<String>,
+}
+
+/// The keychain may wait for the user to unlock it.
+async fn blocking<T: Send + 'static>(work: impl FnOnce() -> Result<T> + Send + 'static) -> Result<T> {
+    let done = tauri::async_runtime::spawn_blocking(work).await;
+    done.map_err(|e| Failure::from(e.to_string()))?
+}
+
+async fn connect(connection: Connection, typed: Secrets, trusted: Vec<String>) -> Result<Open> {
+    let id = connection.id.clone();
+    let has_ssh = connection.ssh.is_some();
+    let secrets = blocking(move || {
+        Ok(Secrets {
+            // A keychain that stays locked is like one without the password: it is asked for.
+            password: typed.password.or_else(|| store::secret(&id, Secret::Database).ok().flatten()),
+            ssh: typed.ssh.or_else(|| has_ssh.then(|| store::secret(&id, Secret::Ssh).ok().flatten()).flatten()),
+        })
+    })
+    .await?;
+    let tunnel = match &connection.ssh {
+        Some(ssh) => Some(tunnel::open(ssh, &connection.host, connection.port, secrets.ssh.as_deref(), &trusted).await?),
+        None => None,
+    };
+    let port = tunnel.as_ref().map(|t| t.port);
+    let driver = match connection.kind {
+        Kind::MySql => Box::new(mysql::MySql::open(&connection, secrets.password, port).await?),
+    };
+    Ok(Open { driver, _tunnel: tunnel })
+}
+
+#[tauri::command]
+pub async fn db_connections(root: String) -> Result<Vec<Connection>> {
+    blocking(move || store::list(&root)).await
+}
+
+/// A secret that is `None` stays as it was; an empty one is forgotten.
+#[tauri::command]
+pub async fn db_save(root: String, connection: Connection, secrets: Secrets, state: State<'_, Databases>) -> Result<()> {
+    let id = connection.id.clone();
+    blocking(move || {
+        for (secret, text) in [(Secret::Database, &secrets.password), (Secret::Ssh, &secrets.ssh)] {
+            if let Some(text) = text {
+                store::keep(&connection.id, secret, Some(text.as_str()).filter(|t| !t.is_empty()))?;
+            }
+        }
+        store::save(&root, connection)
+    })
+    .await?;
+    // It was opened with the old values.
+    state.0.lock().unwrap().remove(&id);
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn db_remove(root: String, id: String, state: State<'_, Databases>) -> Result<()> {
+    state.0.lock().unwrap().remove(&id);
+    blocking(move || {
+        store::remove(&root, &id)?;
+        store::keep(&id, Secret::Database, None)?;
+        store::keep(&id, Secret::Ssh, None)
+    })
+    .await
+}
+
+/// Connects with what is in the form, and closes again.
+#[tauri::command]
+pub async fn db_test(connection: Connection, secrets: Secrets, trusted: Vec<String>) -> Result<()> {
+    connect(connection, secrets, trusted).await.map(drop)
+}
+
+/// `remember` saves the typed secrets once they worked. Returns why that failed: the connection is open all the same.
+#[tauri::command]
+pub async fn db_open(root: String, id: String, secrets: Secrets, trusted: Vec<String>, remember: bool, state: State<'_, Databases>) -> Result<Option<Failure>> {
+    let (folder, name) = (root, id.clone());
+    let connection = blocking(move || store::find(&folder, &name)).await?;
+    let kept = Secrets { password: secrets.password.clone(), ssh: secrets.ssh.clone() };
+    let open = connect(connection, secrets, trusted).await?;
+    state.0.lock().unwrap().insert(id.clone(), Arc::new(open));
+    if !remember {
+        return Ok(None);
+    }
+    let saved = blocking(move || {
+        for (secret, text) in [(Secret::Database, kept.password), (Secret::Ssh, kept.ssh)] {
+            if let Some(text) = text {
+                store::keep(&id, secret, Some(&text))?;
+            }
+        }
+        Ok(())
+    })
+    .await;
+    Ok(saved.err())
+}
+
+#[tauri::command]
+pub async fn db_close(id: String, state: State<'_, Databases>) -> Result<()> {
+    state.0.lock().unwrap().remove(&id);
+    Ok(())
+}
+
+/// Which of the connections are open, as after the window was reloaded.
+#[tauri::command]
+pub async fn db_opened(state: State<'_, Databases>) -> Result<Vec<String>> {
+    Ok(state.0.lock().unwrap().keys().cloned().collect())
+}
+
+#[tauri::command]
+pub async fn db_schemas(id: String, state: State<'_, Databases>) -> Result<Vec<String>> {
+    state.get(&id)?.driver.schemas().await
+}
+
+#[tauri::command]
+pub async fn db_objects(id: String, schema: String, state: State<'_, Databases>) -> Result<Vec<Object>> {
+    state.get(&id)?.driver.objects(&schema).await
+}
+
+#[tauri::command]
+pub async fn db_table(id: String, schema: String, table: String, state: State<'_, Databases>) -> Result<Table> {
+    state.get(&id)?.driver.table(&schema, &table).await
+}
+
+#[tauri::command]
+pub async fn db_page(id: String, key: String, page: Page, state: State<'_, Databases>) -> Result<Rows> {
+    state.get(&id)?.driver.page(&key, &page).await
+}
+
+#[tauri::command]
+pub async fn db_query(id: String, key: String, schema: String, text: String, cursor: Option<usize>, write: bool, state: State<'_, Databases>) -> Result<Rows> {
+    state.get(&id)?.driver.query(&key, &schema, &text, cursor, write).await
+}
+
+#[tauri::command]
+pub async fn db_cell(id: String, key: String, row: usize, column: usize, state: State<'_, Databases>) -> Result<Whole> {
+    state.get(&id)?.driver.cell(&key, row, column).await
+}
+
+#[tauri::command]
+pub async fn db_forget(id: String, key: String, state: State<'_, Databases>) -> Result<()> {
+    if let Ok(open) = state.get(&id) {
+        open.driver.forget(&key);
+    }
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn db_cancel(id: String, lane: Lane, state: State<'_, Databases>) -> Result<()> {
+    state.get(&id)?.driver.cancel(lane).await
+}

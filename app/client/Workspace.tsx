@@ -33,6 +33,9 @@ import { renamedLayout, type Renamed } from "./rename";
 import { TasksCard } from "./cards/TasksCard";
 import { TerminalCard } from "./cards/TerminalCard";
 import { ProblemsCard } from "./problems/ProblemsCard";
+import { DatabaseCard } from "./database/DatabaseCard";
+import { QueryCard } from "./database/QueryCard";
+import { TableCard } from "./database/TableCard";
 import { DockerCard } from "./docker/DockerCard";
 import { AiCard } from "./ai/AiCard";
 import { StatsCard } from "./stats/StatsCard";
@@ -65,6 +68,9 @@ const components = {
   history: HistoryCard,
   stats: StatsCard,
   docker: DockerCard,
+  database: DatabaseCard,
+  dbtable: TableCard,
+  dbquery: QueryCard,
   ai: AiCard,
   problems: ProblemsCard,
   http: HttpCard,

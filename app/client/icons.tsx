@@ -119,6 +119,8 @@ export const icons = {
   monitor: glyph("M2.5 3.5h11v7h-11zM6 13h4M8 10.5V13"),
   warning: glyph("M8 2.5l6 10.5H2zM8 6.5v3M8 11.2v.01"),
   chart: glyph("M3.5 13V8M8 13V3M12.5 13V6"),
+  database: glyph("M3 4.2c0-1 2.2-1.8 5-1.8s5 .8 5 1.8v7.6c0 1-2.2 1.8-5 1.8s-5-.8-5-1.8zM3 4.2C3 5.2 5.2 6 8 6s5-.8 5-1.8M3 8c0 1 2.2 1.8 5 1.8s5-.8 5-1.8"),
+  table: glyph("M2.5 3.5h11v9h-11zM2.5 6.5h11M6.5 6.5v6"),
   containers: glyph("M2.5 8.5h3v3h-3zM6.5 8.5h3v3h-3zM10.5 8.5h3v3h-3zM6.5 4.5h3v3h-3z"),
   sparkle: glyph("M7 2.5l1.3 3.7L12 7.5l-3.7 1.3L7 12.5 5.7 8.8 2 7.5l3.7-1.3zM12.5 10.5v3M11 12h3"),
   http: glyph("M3 5.5h9l-2-2M13 10.5H4l2 2"),
