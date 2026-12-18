@@ -45,4 +45,4 @@ Next id: 0039
 | 0038 | bug | done | p2 | install | After restarting into an update on Linux the screen glitches and the rounded window is broken |
 | 0039 | feature | in-progress | p2 | editor | Support Lua with syntax colors and lua-language-server |
 | 0040 | feature | in-progress | p2 | other | New Project offers a starter template per language (or Empty), temporary or not |
-| 0040 | feature | in-progress | p2 | settings | One-click install of the programs each language needs, from Settings > Languages |
+| 0041 | feature | in-progress | p2 | settings | One-click install of the programs each language needs, from Settings > Languages |
