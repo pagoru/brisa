@@ -14,6 +14,10 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      - name: Case-insensitive name collisions
+        run: |
+          # macOS resolves "./ErrorText" to errorText.ts; Linux does not.
+          git ls-files '*.ts' '*.tsx' '*.js' '*.jsx' | sed 's/\.[^./]*$//' | sort -u | awk '{k=tolower($0); if (k in s) {print "case collision: " s[k] " vs " $0; bad=1} s[k]=$0} END{exit bad}'
       - run: npm ci
       - name: Typecheck
         run: npx tsc

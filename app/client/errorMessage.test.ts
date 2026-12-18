@@ -1,4 +1,4 @@
-import { firstLine, plainText } from "./errorText.ts";
+import { firstLine, plainText } from "./errorMessage.ts";
 
 const equal = (actual: unknown, expected: unknown) => {
   if (JSON.stringify(actual) !== JSON.stringify(expected)) {

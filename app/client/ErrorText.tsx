@@ -1,7 +1,7 @@
 /** An error in one line, with the rest of it in a dialog. */
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { firstLine, plainText } from "./errorText";
+import { firstLine, plainText } from "./errorMessage";
 import "./git/git.css";
 import "./errorText.css";
 

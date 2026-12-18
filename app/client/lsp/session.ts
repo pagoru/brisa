@@ -1,7 +1,7 @@
 /** The language servers of each open project: started when it has their manifest, stopped when it closes. */
 import { findManifests, phpPlace, sendLsp, startLsp, stopLsp, type Manifest } from "../backend";
 import { startTask, type Handle } from "../background";
-import { plainText } from "../errorText";
+import { plainText } from "../errorMessage";
 import { setFile } from "../problems/store";
 import { keys, type Key } from "../settings/schema";
 import { onSettings, setting } from "../settings/store";
