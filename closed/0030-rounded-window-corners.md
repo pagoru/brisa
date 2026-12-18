@@ -1,12 +1,12 @@
 ---
 id: "0030"
 type: feature
-status: in-progress
+status: done
 priority: p3
 area: other
 summary: Round the corners of the app window itself
 assignee: "claude"
-resolution: ""
+resolution: "PR 279"
 created: 2026-12-18
 ---
 
