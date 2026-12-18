@@ -552,7 +552,7 @@ pub async fn plan_copy(root: String, paths: Vec<String>, folder: String) -> Resu
             let from = Path::new(path);
             let Some(name) = from.file_name() else { continue };
             if from.symlink_metadata().is_err() {
-                return Err(format!("{path} no longer exists"));
+                return Err(format!("{path:?} no longer exists"));
             }
             if target.starts_with(from) && from.parent() != Some(target) {
                 return Err(format!("{} cannot be copied into itself", name.to_string_lossy()));
@@ -650,6 +650,8 @@ fn to_uri(path: &str) -> String {
 
 /// `file:///a%20b` becomes `/a b`; plain paths stay as they are.
 fn from_uri(uri: &str) -> String {
+    // The X11 clipboard can end a value with a NUL or a line break.
+    let uri = uri.trim_matches(|c: char| c.is_whitespace() || c == '\0');
     let Some(rest) = uri.strip_prefix("file://") else { return uri.to_string() };
     let rest = rest.strip_prefix("localhost").unwrap_or(rest);
     let bytes = rest.as_bytes();
@@ -685,7 +687,13 @@ pub async fn clipboard_files() -> Result<ClipFiles> {
     if !ctx.has(ContentFormat::Files) {
         return Ok(ClipFiles { paths: vec![], cut: false });
     }
-    let paths: Vec<String> = ctx.get_files().map_err(|e| e.to_string())?.iter().map(|p| from_uri(p)).collect();
+    let paths: Vec<String> = ctx
+        .get_files()
+        .map_err(|e| e.to_string())?
+        .iter()
+        .map(|p| from_uri(p))
+        .filter(|p| !p.is_empty())
+        .collect();
     // Other apps mark a cut: Nautilus and Dolphin on Linux, Explorer's drop effect on Windows. Finder has none.
     #[cfg(target_os = "linux")]
     let cut = ctx.get_buffer("x-special/gnome-copied-files").is_ok_and(|b| b.starts_with(b"cut"));
