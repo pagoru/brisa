@@ -1,7 +1,8 @@
 import { listen } from "@tauri-apps/api/event";
 import { MAC } from "./keys";
 import { isAction } from "./keymap";
-import { ask, message, open } from "@tauri-apps/plugin-dialog";
+import { open } from "@tauri-apps/plugin-dialog";
+import { ask, message } from "./dialog";
 import { useCallback, useEffect, useState } from "react";
 import { tempCreate, tempDiscard, updateStart } from "./backend";
 import { folderPath, folderPaths } from "./folderPath";

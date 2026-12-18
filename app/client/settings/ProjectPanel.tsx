@@ -1,5 +1,5 @@
 /** Settings > Project: the toolchain pins and Prettier options of the open project's brisa.json. */
-import { message } from "@tauri-apps/plugin-dialog";
+import { message } from "../dialog";
 import { useEffect, useRef, useState } from "react";
 import { readFile, toolchainSuggest, writeFile, type Suggestion } from "../backend";
 import { baseName, useProject } from "../project";

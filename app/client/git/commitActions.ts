@@ -1,5 +1,5 @@
 /** What can be done with commits picked in the log. */
-import { ask } from "@tauri-apps/plugin-dialog";
+import { ask } from "../dialog";
 import * as git from "./api";
 import { newBranch } from "./branchActions";
 import type { MenuItem, Question } from "./popups";

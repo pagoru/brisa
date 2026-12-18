@@ -1,5 +1,6 @@
 /** The control of `editor.colorScheme`: the list, and ways to start a scheme of your own. */
-import { message, open } from "@tauri-apps/plugin-dialog";
+import { open } from "@tauri-apps/plugin-dialog";
+import { message } from "../dialog";
 import { useProject } from "../project";
 import { bundled } from "./bundled";
 import { isDark, resolve, THEME } from "./scheme";

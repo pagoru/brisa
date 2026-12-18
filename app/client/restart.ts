@@ -1,6 +1,6 @@
 /** Restarting into an installed update, see app/core/src/update.rs. */
 import { listen } from "@tauri-apps/api/event";
-import { ask, message } from "@tauri-apps/plugin-dialog";
+import { ask, message } from "./dialog";
 import { useSyncExternalStore } from "react";
 import { ptyJobs, updateRestart } from "./backend";
 import { flushAll } from "./temp";

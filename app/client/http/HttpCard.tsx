@@ -1,5 +1,6 @@
 /** The response of the last request run, and the project's history of them. */
-import { ask, save } from "@tauri-apps/plugin-dialog";
+import { save } from "@tauri-apps/plugin-dialog";
+import { ask } from "../dialog";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createViewer } from "../editor/viewer";
 import { baseName, useProject } from "../project";

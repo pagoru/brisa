@@ -1,5 +1,5 @@
 /** The saved views in the title bar. Click shows one; right-click edits it. */
-import { ask, message } from "@tauri-apps/plugin-dialog";
+import { ask, message } from "../dialog";
 import type { DockviewApi } from "dockview-react";
 import { useState, type RefObject } from "react";
 import { createPortal } from "react-dom";

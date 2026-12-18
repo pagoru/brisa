@@ -1,5 +1,5 @@
 /** What Search Everywhere's Actions can do: what the title bar menus and card shortcuts do. */
-import { ask, message } from "@tauri-apps/plugin-dialog";
+import { ask, message } from "../dialog";
 import type { DockviewApi } from "dockview-react";
 import { resetZoom, zoomIn, zoomOut } from "../editor/zoom";
 import { baseName, defaultLayout, newTerminal, openEditor, shortPath, showAi, showDocker, showFiles, showGit, showHistory, showHttp, showPage, showPreview, showSettings, showStats, showTasks } from "../project";

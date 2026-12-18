@@ -1,5 +1,5 @@
 /** Settings > Updates: the installed build, the newest one, and updating now. */
-import { ask, message } from "@tauri-apps/plugin-dialog";
+import { ask, message } from "../dialog";
 import { useEffect, useState } from "react";
 import { updateCheck, updateReady, updateStart, updateStatus, type Latest, type UpdateStatus } from "../backend";
 import { restart, useRestarting } from "../restart";

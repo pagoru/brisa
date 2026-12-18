@@ -1,5 +1,5 @@
 /** The settings dialog: every setting with its control, by category, with search. Changes apply as you make them. */
-import { message } from "@tauri-apps/plugin-dialog";
+import { message } from "../dialog";
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { icons } from "../icons";
 import { baseName, useProject } from "../project";

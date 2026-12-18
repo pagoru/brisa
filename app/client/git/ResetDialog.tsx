@@ -1,5 +1,5 @@
 /** Moving the branch to another commit, with what each way does to your work. */
-import { message } from "@tauri-apps/plugin-dialog";
+import { message } from "../dialog";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import * as git from "./api";

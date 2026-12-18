@@ -1,6 +1,6 @@
 /** The project's Docker Compose services and the computer's containers, with their state and buttons to act on them. */
 import type { IDockviewPanelProps } from "dockview-react";
-import { ask } from "@tauri-apps/plugin-dialog";
+import { ask } from "../dialog";
 import { useEffect, useRef, useState } from "react";
 import { composeAction, composeContainers, composeFiles, composeServices, containerAction, dockerContainers } from "../backend";
 import { track } from "../background";

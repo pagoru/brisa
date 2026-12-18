@@ -2019,3 +2019,64 @@ button.status-item:hover {
 .tree .row.in-filter:not(.selected):not(.opened):hover {
   background: color-mix(in srgb, var(--accent) 17%, transparent);
 }
+
+/* In-app confirmation and message dialogs (dialog.ts) */
+.app-dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #0000008c;
+}
+
+.app-dialog {
+  min-width: 320px;
+  max-width: min(520px, 90vw);
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--island);
+  color: var(--text);
+  box-shadow: 0 8px 32px #0009;
+}
+
+.app-dialog.error .app-dialog-title {
+  color: var(--error);
+}
+
+.app-dialog-title {
+  margin-bottom: 8px;
+  font-weight: 600;
+}
+
+.app-dialog-text {
+  max-height: 50vh;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.app-dialog-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.app-dialog-buttons button {
+  padding: 4px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--raised);
+  color: var(--text);
+  font: inherit;
+}
+
+.app-dialog-buttons button.primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fff;
+}
