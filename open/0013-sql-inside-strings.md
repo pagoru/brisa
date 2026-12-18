@@ -1,11 +1,11 @@
 ---
 id: "0013"
 type: feature
-status: open
+status: in-progress
 priority: p3
 area: editor
 summary: Color and complete SQL inside strings
-assignee: ""
+assignee: "cout970"
 resolution: ""
 created: 2026-12-18
 ---
