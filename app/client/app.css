@@ -1220,7 +1220,7 @@ button.primary {
   position: absolute;
   left: 50%;
   top: 50%;
-  margin: -7.5px 0 0 -7.5px;
+  transform: translate(-50%, -50%);
 }
 
 /* The glow can be any hue: its veil (.glow::after) and brighter text keep the header readable. */
