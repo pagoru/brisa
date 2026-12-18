@@ -154,7 +154,7 @@ export function TitleBar({ root, shown, recent, dock, file, error, ...props }: P
       ...(isTemp(path) ? [] : [newWindow(path)]),
       {
         title: isTemp(path) ? "Close and delete this temporary project" : "Close project",
-        label: "×",
+        label: icons.close,
         run: () => props.onCloseProject(path),
       },
     ],
@@ -179,8 +179,8 @@ export function TitleBar({ root, shown, recent, dock, file, error, ...props }: P
         runModified: missing ? undefined : () => void openWindow(path).catch(() => {}),
         actions: [
           ...(missing ? [] : [newWindow(path)]),
-          { title: pinned ? "Unpin" : "Pin", label: pinned ? "★" : "☆", run: () => togglePin(path) },
-          { title: "Remove from history", label: "×", run: () => forget(path) },
+          { title: pinned ? "Unpin" : "Pin", label: pinned ? icons.starFilled : icons.star, run: () => togglePin(path) },
+          { title: "Remove from history", label: icons.close, run: () => forget(path) },
         ],
         run: () => !missing && props.onSwitchProject(path),
       })),
