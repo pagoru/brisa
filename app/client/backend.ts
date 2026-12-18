@@ -40,21 +40,58 @@ export type Latest = {
 };
 export const updateStatus = () => invoke<UpdateStatus>("update_status");
 export const updateCheck = (channel: string) => track("Checking for updates", () => invoke<Latest>("update_check", { channel }), { key: "update-check" });
-/** Starts an update and shows it as a background task until the script ends. */
-export async function updateStart(channel: string, commit?: string) {
-  await invoke<void>("update_start", { channel, commit });
-  const task = startTask(commit ? `Installing ${commit.slice(0, 8)}` : "Updating Brisa", { detail: "Building on this computer" });
-  const poll = async () => {
+/** The update shown as a background task in this window, if any. */
+let following = false;
+const WATCH_MS = 3000;
+
+/** Shows the running update as one background task until it ends, whoever started it. */
+async function followUpdate(label: string, detail = "Building on this computer") {
+  if (following) return;
+  following = true;
+  const task = startTask(label, { detail, key: "update" });
+  let gone = 0;
+  try {
     for (;;) {
       await new Promise((done) => setTimeout(done, 2000));
       const status = await updateStatus().catch(() => undefined);
-      if (!status || status.running) continue;
-      if (status.failed) task.fail(status.reason || "The update failed. See Settings > Updates.");
-      else task.done();
-      return;
+      if (!status) continue;
+      // The script may not have taken its lock yet right after starting.
+      if (status.running) gone = 0;
+      else if (++gone < 2) continue;
+      else {
+        if (status.failed) task.fail(status.reason || "The update failed. See Settings > Updates.");
+        else task.done();
+        return;
+      }
     }
+  } finally {
+    following = false;
+  }
+}
+
+/** Starts an update and shows it as a background task until the script ends. */
+export async function updateStart(channel: string, commit?: string) {
+  await invoke<void>("update_start", { channel, commit });
+  void followUpdate(commit ? `Installing ${commit.slice(0, 8)}` : "Updating Brisa");
+}
+
+/**
+ * Shows updates this window did not start itself: the automatic one at launch, one from the
+ * `brisa` command or from another window. Returns the stop function.
+ */
+export function watchUpdates() {
+  let stopped = false;
+  const look = async () => {
+    if (stopped || following) return;
+    const status = await updateStatus().catch(() => undefined);
+    if (status?.running && !following && !stopped) void followUpdate("Updating Brisa", "Started outside this window");
   };
-  void poll();
+  void look();
+  const timer = setInterval(look, WATCH_MS);
+  return () => {
+    stopped = true;
+    clearInterval(timer);
+  };
 }
 export const updateRestart = (folder: string | null) => invoke<void>("update_restart", { folder });
 export const openWindow = (folder: string) => invoke<void>("open_window", { folder });

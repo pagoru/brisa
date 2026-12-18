@@ -4,7 +4,7 @@ import { isAction } from "./keymap";
 import { open } from "@tauri-apps/plugin-dialog";
 import { ask, message } from "./dialog";
 import { useCallback, useEffect, useState } from "react";
-import { tempCreate, tempDiscard, updateStart } from "./backend";
+import { tempCreate, tempDiscard, updateStart, watchUpdates } from "./backend";
 import { folderPath, folderPaths } from "./folderPath";
 import { remember, useRecent } from "./recent";
 import { restartWhenInstalled, setRestartContext, useRestarting } from "./restart";
@@ -53,6 +53,7 @@ export function App({ folder }: { folder: string | null }) {
   }, [projects]);
 
   useEffect(restartWhenInstalled, []);
+  useEffect(watchUpdates, []);
   const restarting = useRestarting() && <div className="restarting" role="status">Restarting…</div>;
 
   const history = useRecent();
