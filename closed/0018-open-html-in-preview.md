@@ -1,12 +1,12 @@
 ---
 id: "0018"
 type: feature
-status: in-progress
+status: done
 priority: p3
 area: preview
 summary: Open an HTML file in the Web Preview from its menu
 assignee: "cout970"
-resolution: ""
+resolution: "PR #277"
 created: 2026-12-18
 ---
 

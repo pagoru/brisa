@@ -1,12 +1,12 @@
 ---
 id: "0011"
 type: feature
-status: in-progress
+status: done
 priority: p3
 area: editor
 summary: Ctrl+Shift+F formats the file in the Eclipse keymap
 assignee: "cout970"
-resolution: ""
+resolution: "PR #277"
 created: 2026-12-17
 ---
 

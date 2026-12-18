@@ -14,15 +14,15 @@ Next id: 0029
 | 0008 | feature | done | p3 | editor | Inline AI completion with a local Ollama model |
 | 0009 | feature | done | p3 | other | Show and control Docker and Compose containers |
 | 0010 | feature | done | p2 | editor | Recent files popup (Ctrl+E in the Eclipse keymap) |
-| 0011 | feature | in-progress | p3 | editor | Ctrl+Shift+F formats the file in the Eclipse keymap |
+| 0011 | feature | done | p3 | editor | Ctrl+Shift+F formats the file in the Eclipse keymap |
 | 0012 | feature | done | p2 | editor | Navigate back and forward between cursor places |
-| 0013 | feature | in-progress | p3 | editor | Color and complete SQL inside strings |
-| 0014 | feature | in-progress | p3 | editor | Infer PHP array keys and types like deep-assoc-completion |
+| 0013 | feature | done | p3 | editor | Color and complete SQL inside strings |
+| 0014 | feature | done | p3 | editor | Infer PHP array keys and types like deep-assoc-completion |
 | 0015 | feature | open | p3 | other | Database panel, starting with MySQL |
-| 0016 | feature | in-progress | p3 | editor | Go from an HTML class to its CSS and back |
-| 0017 | feature | in-progress | p3 | settings | Choose and define the color scheme of the code |
-| 0018 | feature | in-progress | p3 | preview | Open an HTML file in the Web Preview from its menu |
-| 0019 | feature | in-progress | p3 | settings | Setting for the font size outside the editor |
+| 0016 | feature | done | p3 | editor | Go from an HTML class to its CSS and back |
+| 0017 | feature | done | p3 | settings | Choose and define the color scheme of the code |
+| 0018 | feature | done | p3 | preview | Open an HTML file in the Web Preview from its menu |
+| 0019 | feature | done | p3 | settings | Setting for the font size outside the editor |
 | 0020 | feature | done | p2 | other | Copy, cut, paste and drop files between the project tree and the OS |
 | 0020 | feature | done | p2 | docs | Document that agents check the issues branch before any task or PR |
 | 0021 | feature | done | p2 | editor | Edit files inside a zip in the editor, save to recreate it, and detect zips by content |
@@ -30,8 +30,8 @@ Next id: 0029
 | 0023 | feature | open | p2 | editor | Open a zip like a project, with the project tree, real editor tabs and file operations |
 | 0024 | bug | done | p2 | other | Selecting an open folder in the tree collapses it; only the chevron should toggle |
 | 0025 | feature | done | p2 | other | Open a project from the project list in a new window |
-| 0026 | feature | in-progress | p2 | other | Navigate the files of the Project card with the keyboard |
-| 0027 | feature | in-progress | p2 | other | Open a minimized card by dragging its top edge |
-| 0028 | feature | in-progress | p2 | editor | Copy Path and Copy Relative Path in the menu of editor tabs |
+| 0026 | feature | done | p2 | other | Navigate the files of the Project card with the keyboard |
+| 0027 | feature | done | p2 | other | Open a minimized card by dragging its top edge |
+| 0028 | feature | done | p2 | editor | Copy Path and Copy Relative Path in the menu of editor tabs |
 | 0029 | bug | done | p1 | install | Opening a brisa://update link starts a new Brisa instance instead of using the running one |
 | 0030 | feature | done | p3 | other | Round the corners of the app window itself |

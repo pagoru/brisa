@@ -1,12 +1,12 @@
 ---
 id: "0026"
 type: feature
-status: in-progress
+status: done
 priority: p2
 area: other
 summary: Navigate the files of the Project card with the keyboard
 assignee: "cout970"
-resolution: ""
+resolution: "PR #280"
 created: 2026-12-18
 ---
 

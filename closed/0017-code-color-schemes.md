@@ -1,12 +1,12 @@
 ---
 id: "0017"
 type: feature
-status: in-progress
+status: done
 priority: p3
 area: settings
 summary: Choose and define the color scheme of the code
 assignee: "cout970"
-resolution: ""
+resolution: "PR #277"
 created: 2026-12-18
 ---
 

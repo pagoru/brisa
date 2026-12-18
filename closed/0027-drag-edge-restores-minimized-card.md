@@ -1,12 +1,12 @@
 ---
 id: "0027"
 type: feature
-status: in-progress
+status: done
 priority: p2
 area: other
 summary: Open a minimized card by dragging its top edge
 assignee: "cout970"
-resolution: ""
+resolution: "PR #280"
 created: 2026-12-18
 ---
 

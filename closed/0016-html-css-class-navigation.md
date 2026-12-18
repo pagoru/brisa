@@ -1,12 +1,12 @@
 ---
 id: "0016"
 type: feature
-status: in-progress
+status: done
 priority: p3
 area: editor
 summary: Go from an HTML class to its CSS and back
 assignee: "cout970"
-resolution: ""
+resolution: "PR #277"
 created: 2026-12-18
 ---
 

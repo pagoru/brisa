@@ -1,12 +1,12 @@
 ---
 id: "0019"
 type: feature
-status: in-progress
+status: done
 priority: p3
 area: settings
 summary: Setting for the font size outside the editor
 assignee: "cout970"
-resolution: ""
+resolution: "PR #277"
 created: 2026-12-18
 ---
 

@@ -1,12 +1,12 @@
 ---
 id: "0013"
 type: feature
-status: in-progress
+status: done
 priority: p3
 area: editor
 summary: Color and complete SQL inside strings
 assignee: "cout970"
-resolution: ""
+resolution: "PR #277"
 created: 2026-12-18
 ---
 
