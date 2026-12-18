@@ -1,4 +1,5 @@
 /** Puts the settings that are pure CSS on the document. Editors and terminals follow `onSettings`. */
+import { setWindowGlass } from "../glass";
 import { setBaseFontSize } from "../editor/zoom";
 import { UI_FONT_SIZE, type Values } from "./schema";
 
@@ -19,6 +20,7 @@ export function applyAppearance(values: Values) {
   data("activeLine", String(values["editor.highlightActiveLine"]));
   data("gitColors", String(values["git.fileColors"]));
 
+  setWindowGlass(values["appearance.windowOpacity"]);
   css("--ui-scale", String(values["appearance.fontSize"] / UI_FONT_SIZE));
   css("--radius", `${values["appearance.cornerRadius"]}px`);
   css("--font-code", fontStack(values["editor.fontFamily"]));
