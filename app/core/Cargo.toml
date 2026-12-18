@@ -10,7 +10,7 @@ publish = false
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
-# macos-private-api: a transparent window on macOS, for the glass setting (docs/window-glass.md).
+# macos-private-api: a transparent window on macOS, for the window opacity setting (docs/window-glass.md).
 tauri = { version = "2", features = ["macos-private-api"] }
 # xdg-portal (not the default gtk3) so Linux file pickers come from the desktop portal: Dolphin on KDE, Nautilus on GNOME.
 tauri-plugin-dialog = { version = "2", default-features = false, features = ["xdg-portal"] }
@@ -40,12 +40,6 @@ tokio = { version = "1", features = ["macros", "sync", "rt-multi-thread"] }
 
 [target.'cfg(any(target_os = "linux", target_os = "macos", windows))'.dependencies]
 tauri-plugin-single-instance = { version = "2", features = ["deep-link"] }
-
-# Blur behind the window on KDE Wayland (KDE's blur protocol), see glass.rs.
-[target.'cfg(target_os = "linux")'.dependencies]
-gtk = "0.18"
-wayland-client = { version = "0.31", features = ["system"] }
-wayland-protocols-plasma = { version = "0.3", features = ["client"] }
 
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"

@@ -20,7 +20,7 @@ export function applyAppearance(values: Values) {
   data("activeLine", String(values["editor.highlightActiveLine"]));
   data("gitColors", String(values["git.fileColors"]));
 
-  setWindowGlass(values["appearance.windowOpacity"], values["appearance.windowBlur"]);
+  setWindowGlass(values["appearance.windowOpacity"]);
   css("--ui-scale", String(values["appearance.fontSize"] / UI_FONT_SIZE));
   css("--radius", `${values["appearance.cornerRadius"]}px`);
   css("--font-code", fontStack(values["editor.fontFamily"]));
