@@ -16,6 +16,7 @@ import { WorkflowMark } from "../WorkflowMark";
 import { canRerun, canStop, isWorkflow, latestRun, projectRuns, rerunWorkflow, runWorkflow, stopWorkflow, useWorkflowRuns } from "../workflows";
 import { isAction } from "../keymap";
 import { redraws, useMoveFiles } from "./dragMove";
+import { treeMove } from "./treeKeys";
 import { StatusBar } from "../StatusBar";
 import { useSearchFolder } from "../find/folder";
 import { menuLabel } from "../keymap";
@@ -32,7 +33,7 @@ type Target = { path: string; scrolled: boolean };
 /** A new file or folder being named inside `folder`. */
 type Creating = { folder: string; dir: boolean };
 
-export function FilesCard({ api, containerApi }: IDockviewPanelProps) {
+export function FilesCard({ api, containerApi, params }: IDockviewPanelProps<{ asked?: number }>) {
   const { root, expanded, persist, openFile } = useProject();
   const tree = useRef<HTMLDivElement>(null);
   /** The path whose name is being typed. */
@@ -54,7 +55,9 @@ export function FilesCard({ api, containerApi }: IDockviewPanelProps) {
 
   // Selecting from elsewhere (reveal, rename, create) leaves just that one.
   useEffect(() => {
-    if (selected && !multi.has(selected)) setMulti(new Set([selected]));
+    if (!selected || multi.has(selected)) return;
+    setMulti(new Set([selected]));
+    anchor.current = selected;
   }, [selected]);
 
   const select = (path: string, mode: "one" | "toggle" | "range" = "one") => {
@@ -81,6 +84,31 @@ export function FilesCard({ api, containerApi }: IDockviewPanelProps) {
     }
     setSelected(path);
     setMulti(new Set([path]));
+  };
+
+  /** The rows on screen, without the project folder. */
+  const visibleRows = () => [...(tree.current?.querySelectorAll<HTMLElement>("[data-path]") ?? [])].filter((r) => r.dataset.path !== root);
+
+  /** Arrows, Home, End and Enter. Whether the key was one of them. */
+  const navigate = (key: string, shift: boolean) => {
+    const found = visibleRows();
+    const move = treeMove(found.map(({ dataset }) => ({ path: dataset.path!, dir: !!dataset.dir, open: expanded.has(dataset.path!) })), selected, key, shift);
+    if (!move) return move === null;
+    if ("select" in move) {
+      select(move.select, move.range ? "range" : "one");
+      showRow(found.find((r) => r.dataset.path === move.select)!);
+    } else if ("file" in move) {
+      if (move.file === `${root}/brisa.json`) showSettings("project");
+      else openFile(move.file);
+    } else {
+      const folder = "open" in move ? move.open : move.close;
+      if ("open" in move) expanded.add(folder);
+      else expanded.delete(folder);
+      select(folder);
+      redraws.get(folder)?.();
+      persist();
+    }
+    return true;
   };
 
   const mover = useMoveFiles({
@@ -116,6 +144,20 @@ export function FilesCard({ api, containerApi }: IDockviewPanelProps) {
     reveal(opened.path);
     tree.current?.focus();
   }, [opened.asked]);
+
+  // Show Project: the keys go to the tree. A request saved with the layout is not repeated.
+  useEffect(() => {
+    if (Date.now() - (params.asked ?? 0) > 1000) return;
+    // A card that is just coming to the front is still hidden, where focus does not stick.
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => {
+        tree.current?.focus();
+        const paths = visibleRows().map((row) => row.dataset.path!);
+        if (!paths.includes(selected) && paths.length) select(paths.includes(opened.path) ? opened.path : paths[0]);
+      });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [params.asked]);
 
   // A hidden card cannot scroll, so it does when shown.
   useEffect(() => {
@@ -410,6 +452,11 @@ export function FilesCard({ api, containerApi }: IDockviewPanelProps) {
   const keys = useRef<(e: KeyboardEvent | React.KeyboardEvent) => void>(() => {});
   keys.current = (e) => {
     if (e.defaultPrevented) return;
+    // Only with the focus in the tree: with the pointer over it, an editor keeps its arrows.
+    if (e.target === tree.current && !e.metaKey && !e.ctrlKey && !e.altKey && navigate(e.key, e.shiftKey)) {
+      e.preventDefault();
+      return;
+    }
     if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "z") {
       e.preventDefault();
       void mover.undo();
@@ -674,6 +721,15 @@ const Node = memo(function Node({ entry, ...props }: Props & { entry: Entry }) {
     </>
   );
 }, sameRow);
+
+/** Scrolls just enough to see a row. */
+function showRow(row: HTMLElement) {
+  const tree = row.closest(".tree")!;
+  const box = tree.getBoundingClientRect();
+  const { top, bottom } = row.getBoundingClientRect();
+  if (top < box.top) tree.scrollTop -= box.top - top;
+  else if (bottom > box.bottom) tree.scrollTop += bottom - box.bottom;
+}
 
 /** Centers a row that is out of sight. False while the tree is not on screen. */
 function scrollToRow(row: HTMLElement) {
