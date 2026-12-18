@@ -15,7 +15,7 @@ Always start here, even for work a person asked for directly. Look in `open/` fo
 
 1. Pick the open issue with the highest priority, then lowest id, that is not `in-progress`.
 2. Set `status: in-progress` and `assignee` on the `issues` branch, then push. If the push fails, pull and pick again.
-3. Fix it on a branch from `master`. Add tests and update docs.
+3. Fix it on a branch from `master`, named `<type>/<issue-id>-<slug>` (for example `fix/0001-minimize-freeze`; types: `feat`, `fix`, `docs`, `chore`). Add tests and update docs.
 4. Open a pull request that names the issue id.
 5. After it merges, move the file to `closed/`, set `status: done`, add `resolution` with the pull request number, and update `INDEX.md`.
 
