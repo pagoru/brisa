@@ -54,7 +54,7 @@ const fit = (group: DockviewGroupPanel) => {
 /** Layout changes can add or remove neighbors, so the cut cards follow. */
 export const fitMinimized = (api: DockviewApi) => api.groups.filter(isMinimized).forEach(fit);
 
-const squeeze = (group: DockviewGroupPanel, on: boolean) => {
+const squeeze = (group: DockviewGroupPanel, on: boolean, smallest = MIN) => {
   // A card alone in its column cannot shrink, so the card itself is cut to the tab bar (see app.css).
   group.element.toggleAttribute("data-minimized", on);
   // Card content is drawn in a layer outside the card, sized to the card's real box, so hide it.
@@ -66,7 +66,7 @@ const squeeze = (group: DockviewGroupPanel, on: boolean) => {
   else {
     delete group.element.dataset.barSize;
     delete group.element.dataset.fitHeight;
-    group.api.setConstraints({ minimumHeight: MIN, maximumHeight: Number.MAX_SAFE_INTEGER });
+    group.api.setConstraints({ minimumHeight: smallest, maximumHeight: Number.MAX_SAFE_INTEGER });
   }
 };
 
@@ -85,6 +85,27 @@ export function toggleMinimize(group?: DockviewGroupPanel) {
     write(group, { minimized: true, restore: group.height });
     squeeze(group, true);
   }
+}
+
+/**
+ * Frees a minimized card for a drag of its edge: it starts as tall as its tab bar. Returns what ends the drag:
+ * a card left nearly closed is minimized again, with the height it had to restore.
+ */
+export function startRestore(group: DockviewGroupPanel) {
+  const { restore } = read(group);
+  const bar = barSize(group);
+  write(group, {});
+  squeeze(group, false, bar);
+  return () => {
+    const { height } = group;
+    if (height < (bar + MIN) / 2) {
+      write(group, { minimized: true, restore });
+      squeeze(group, true);
+      return;
+    }
+    squeeze(group, false);
+    if (height < MIN) group.api.setSize({ height: MIN });
+  };
 }
 
 /** Maximizes the card, or brings the others back when one already is. */

@@ -11,6 +11,7 @@ Start here. Every doc in the project lives under `/docs` and is linked from an i
 | [development.md](development.md) | Run the app, code layout, behavior, known gaps |
 | [window.md](window.md) | Title bar, project glow, corners |
 | [window-state.md](window-state.md) | Window screen, size and position remembered |
+| [window-corners.md](window-corners.md) | Rounded window corners per OS |
 | [rail.md](rail.md) | Right rail of card buttons, drag order, spaces |
 | [project-cards.md](project-cards.md) | Hash color on project menu cards |
 | [editor.md](editor.md) | Color highlighting, completion and hover popups |

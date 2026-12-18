@@ -21,7 +21,7 @@ The keys of the default keymap, WebStorm's, listed with macOS names. Brisa shows
 | Cmd+W | Close tab |
 | Option+Cmd+W | Close the other tabs of the card |
 | Cmd+Shift+W | Close all tabs of the card |
-| Cmd+1 | Show Project card |
+| Cmd+1 | Show Project card, with the [keys in its tree](files.md#keyboard) |
 | Option+F1 | [Select the opened file](files.md) in it |
 | Cmd+2 | Show Tasks card |
 | Cmd+9 | Show Changes card |

@@ -8,9 +8,9 @@
         "width": 1400,
         "height": 900,
         "theme": "Dark",
-        "backgroundColor": "#1e1f22",
         "dragDropEnabled": true,
-        "decorations": false
+        "decorations": false,
+        "transparent": true
       }
     ]
   }

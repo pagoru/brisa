@@ -8,6 +8,8 @@
 }
 
 .titlebar .views button {
+  /* Concentric with the group: its radius minus its border and padding. */
+  border-radius: calc(var(--radius) - 3px);
   height: calc(24px * var(--ui-scale));
   min-width: 0;
   color: var(--text-dim);

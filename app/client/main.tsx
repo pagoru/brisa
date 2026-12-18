@@ -11,6 +11,7 @@ import { loadShared } from "./sync/shared";
 import { watchTyping } from "./typing";
 import { loadSync } from "./sync/store";
 import { migrateViews } from "./views/store";
+import { watchRoundedWindow } from "./roundedWindow";
 
 // The web view's own menu offers Reload, which restarts the whole app. It stays only where it is
 // about text: in fields and editors (cut, copy, paste) and over selected text.
@@ -24,6 +25,8 @@ window.addEventListener("contextmenu", (e) => {
 // Middle-click must never paste the selection (Linux) or autoscroll. Handlers still see the click.
 for (const type of ["mousedown", "mouseup", "auxclick"])
   window.addEventListener(type, (e) => (e as MouseEvent).button === 1 && e.preventDefault(), true);
+
+watchRoundedWindow();
 
 // Background work reads this to stay out of the way of typing.
 watchTyping();

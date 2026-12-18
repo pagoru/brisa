@@ -6,7 +6,7 @@ From this checkout. To install without building, use a [release](releases.md).
 deno task install-app
 ```
 
-On macOS, builds (profile `local`: no LTO, parallel, no type check; CI still checks types) a `Brisa.app` and replaces the one in `/Applications` (from a `.dmg`), else installs it into `~/Applications`. On Linux, run `sh app/install-linux.sh`. It also puts a `brisa` command in `~/.local/bin`, and on Linux Brisa in the applications menu. Every call opens a new window: `brisa` on the last project, `brisa .` or `brisa <folder>` on a folder, `brisa --temp` a [temporary project](temp-projects.md).
+On macOS, builds (profile `local`: no LTO, parallel, no type check; CI still checks types) a `Brisa.app` and replaces the one in `/Applications` (from a `.dmg`), else installs it into `~/Applications`. On Linux, run `sh app/install-linux.sh`. It also puts a `brisa` command in `~/.local/bin`, and on Linux Brisa in the applications menu. Every call opens a new window (so does the new-window button, or Cmd/Ctrl+click, on a project in the project menu or the welcome history): `brisa` on the last project, `brisa .` or `brisa <folder>` on a folder, `brisa --temp` a [temporary project](temp-projects.md).
 
 ## Updates
 
