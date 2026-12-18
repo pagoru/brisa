@@ -1128,6 +1128,8 @@ button.primary {
 }
 
 .history button {
+  display: inline-flex;
+  align-items: center;
   padding: 0 6px;
 }
 
