@@ -42,6 +42,15 @@ html[data-glass] #root {
   background: color-mix(in srgb, var(--window) calc(var(--glass-opacity) * 1%), transparent);
 }
 
+/* The project layer and the glow sit on top of the root and would hide it. */
+html[data-glass] .project {
+  background: transparent;
+}
+
+html[data-glass] .glow {
+  opacity: calc(var(--glass-opacity) / 100);
+}
+
 /* The app shows the arrow; places that take or select text show the I-beam. */
 input,
 textarea,
