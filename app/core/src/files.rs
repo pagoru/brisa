@@ -635,11 +635,45 @@ fn clipboard() -> Result<&'static Mutex<clipboard_rs::ClipboardContext>> {
     Ok(CLIPBOARD.get_or_init(|| Mutex::new(ctx)))
 }
 
+/// `/a b` becomes `file:///a%20b`, as file managers write them on the clipboard.
+#[cfg(not(any(target_os = "macos", windows)))]
+fn to_uri(path: &str) -> String {
+    let mut out = String::from("file://");
+    for b in path.bytes() {
+        match b {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'/' | b'-' | b'_' | b'.' | b'~' => out.push(b as char),
+            _ => out.push_str(&format!("%{b:02X}")),
+        }
+    }
+    out
+}
+
+/// `file:///a%20b` becomes `/a b`; plain paths stay as they are.
+fn from_uri(uri: &str) -> String {
+    let Some(rest) = uri.strip_prefix("file://") else { return uri.to_string() };
+    let rest = rest.strip_prefix("localhost").unwrap_or(rest);
+    let bytes = rest.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] == b'%' && i + 2 < bytes.len() && let Ok(v) = u8::from_str_radix(&rest[i + 1..i + 3], 16) {
+            out.push(v);
+            i += 3;
+        } else {
+            out.push(bytes[i]);
+            i += 1;
+        }
+    }
+    String::from_utf8_lossy(&out).into_owned()
+}
+
 /// Puts files on the system clipboard, to paste in the file manager or other apps.
 #[tauri::command]
 pub async fn clipboard_set_files(paths: Vec<String>) -> Result<()> {
     use clipboard_rs::Clipboard;
     let ctx = clipboard()?.lock().map_err(err)?;
+    #[cfg(not(any(target_os = "macos", windows)))]
+    let paths: Vec<String> = paths.iter().map(|p| to_uri(p)).collect();
     ctx.set_files(paths).map_err(|e| e.to_string())
 }
 
@@ -651,7 +685,7 @@ pub async fn clipboard_files() -> Result<ClipFiles> {
     if !ctx.has(ContentFormat::Files) {
         return Ok(ClipFiles { paths: vec![], cut: false });
     }
-    let paths = ctx.get_files().map_err(|e| e.to_string())?;
+    let paths: Vec<String> = ctx.get_files().map_err(|e| e.to_string())?.iter().map(|p| from_uri(p)).collect();
     // Other apps mark a cut: Nautilus and Dolphin on Linux, Explorer's drop effect on Windows. Finder has none.
     #[cfg(target_os = "linux")]
     let cut = ctx.get_buffer("x-special/gnome-copied-files").is_ok_and(|b| b.starts_with(b"cut"));
