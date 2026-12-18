@@ -101,6 +101,8 @@ export function Rail({ dock }: { dock?: DockviewApi }) {
         if (name === DIVIDER) return <div key={at} className={"rail-divider" + line} {...marks} />;
         if (name === SPACE) return <div key={at} className={"rail-space" + line} {...marks} />;
         const entry = entries.find((e) => railId(e) === name)!;
+        // Keeps its place in the order for when it is back.
+        if (entry.when && !entry.when(values)) return null;
         const shown = !!dock && byComponent(dock, entry.component).some((p) => p.api.isActive);
         const tip = entry.hint ? K(`${entry.label} (${entry.hint})`) : entry.label;
         return (

@@ -256,7 +256,7 @@ export function TitleBar({ root, shown, recent, dock, file, error, ...props }: P
 
       <Dropdown
         {...toggle("task")}
-        title={tasks.selected?.command ?? "No package.json scripts or deno.json tasks"}
+        title={tasks.selected?.command ?? "No package.json or composer.json scripts, deno.json tasks or Cargo packages"}
         align="right"
         search="Select task"
         extra={<FolderFilter folder={inFolder.folder} files={inFolder.files} onChange={inFolder.setFolder} />}

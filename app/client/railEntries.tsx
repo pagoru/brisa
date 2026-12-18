@@ -5,10 +5,11 @@
 import type { DockviewApi } from "dockview-react";
 import type { ReactNode } from "react";
 import { icons } from "./icons";
-import { byComponent, newTerminal, showFiles, showGit, showHttp, showPreview, showEditor, showProblems, showStats, showTasks } from "./project";
+import { byComponent, newTerminal, showAi, showDocker, showFiles, showGit, showHttp, showPreview, showEditor, showProblems, showStats, showTasks } from "./project";
+import type { Values } from "./settings/schema";
 
 /** `id` names the button in `rail.order` (the component when absent); */
-export type RailEntry = { id?: string; component: string; label: string; hint?: string; icon: ReactNode; open: (api: DockviewApi) => void };
+export type RailEntry = { id?: string; component: string; label: string; hint?: string; icon: ReactNode; open: (api: DockviewApi) => void; /** Absent means always. */ when?: (values: Values) => boolean };
 
 /** A terminal button shows a terminal that is open before it starts another. */
 const terminal = (api: DockviewApi) => {
@@ -28,6 +29,8 @@ export const railEntries: RailEntry[] = [
   { component: "problems", label: "Problems", icon: icons.warning, open: showProblems },
   { component: "stats", label: "Statistics", icon: icons.chart, open: showStats },
   { component: "http", label: "HTTP Responses", icon: icons.http, open: (api) => showHttp(api) },
+  { component: "docker", label: "Docker", icon: icons.containers, open: showDocker },
+  { component: "ai", label: "AI Completion", icon: icons.sparkle, open: showAi, when: (values) => values["ai.completion.enabled"] },
 ];
 
 export const railId = (e: RailEntry) => e.id ?? e.component;

@@ -1,4 +1,4 @@
-import { actionsOn, bindingsFor, keyLabel, keyProblem, matchesKey, normalKey, webstorm, type ActionId } from "./bindings.ts";
+import { acceptKeyProblem, actionsOn, bindingsFor, keyLabel, keyOf, keyProblem, matchesKey, normalKey, webstorm, type ActionId } from "./bindings.ts";
 
 const equal = (actual: unknown, expected: unknown) => {
   if (JSON.stringify(actual) !== JSON.stringify(expected)) {
@@ -18,7 +18,7 @@ const event = (code: string, key: string, mods: { ctrl?: boolean; meta?: boolean
 Deno.test("the default keymap keeps the keys Brisa had before keymaps", () => {
   // Written out by hand: a change here changes everyone's shortcuts.
   equal(bindingsFor("webstorm", false), {
-    GotoFile: ["Mod-Shift-o"], GotoAction: ["Mod-Shift-a"], FindInPath: ["Mod-Shift-f"], OpenFile: ["Mod-o"],
+    GotoFile: ["Mod-Shift-o"], GotoAction: ["Mod-Shift-a"], FindInPath: ["Mod-Shift-f"], RecentFiles: [], OpenFile: ["Mod-o"],
     "Brisa.NewTempProject": ["Mod-Shift-n"], PreviousProjectWindow: ["Mod-Alt-["], NextProjectWindow: ["Mod-Alt-]"],
     ShowSettings: ["Mod-,"], ActivateProjectToolWindow: ["Mod-1"], "Brisa.ShowTasks": ["Mod-2"],
     ActivateCommitToolWindow: ["Mod-9"], ActivateVersionControlToolWindow: ["Mod-Shift-9"], CheckinProject: ["Mod-k"],
@@ -34,6 +34,7 @@ Deno.test("the default keymap keeps the keys Brisa had before keymaps", () => {
     GotoDeclaration: ["Mod-b"], FindUsages: ["Alt-F7"], RenameElement: ["Shift-F6"], CommentByLineComment: ["Mod-/"],
     CommentByBlockComment: ["Mod-Alt-/", "Shift-Alt-a"], CollapseRegion: ["Ctrl-Shift-["], ExpandRegion: ["Ctrl-Shift-]"],
     CollapseAllRegions: [], ExpandAllRegions: [], GotoNextError: ["F2"], GotoPreviousError: ["Shift-F2"],
+    InsertInlineCompletionAction: ["Tab", "ArrowRight"],
   });
   equal(webstorm(true).EditorDeleteLine, ["Mod-Backspace"]);
   equal(webstorm(true).FindNext, ["Mod-g"]);
@@ -42,7 +43,7 @@ Deno.test("the default keymap keeps the keys Brisa had before keymaps", () => {
 Deno.test("Eclipse has IntelliJ's Eclipse keys", () => {
   const eclipse = bindingsFor("eclipse", false);
   const expect: [ActionId, string[]][] = [
-    ["GotoFile", ["Mod-Shift-r"]], ["FindInPath", ["Ctrl-h"]], ["ReformatCode", ["Ctrl-Alt-l", "Mod-Shift-f"]],
+    ["GotoFile", ["Mod-Shift-r"]], ["FindInPath", ["Ctrl-h"]], ["RecentFiles", ["Mod-e"]], ["ReformatCode", ["Ctrl-Alt-l", "Mod-Shift-f"]],
     ["EditorDeleteLine", ["Mod-d"]], ["EditorDuplicateLines", ["Mod-Alt-ArrowDown"]], ["MoveStatementUp", ["Alt-ArrowUp"]],
     ["GotoDeclaration", ["F3"]], ["FindUsages", ["Mod-g"]], ["Replace", ["Mod-f"]], ["Find", []], ["FindNext", ["Mod-k"]],
     ["RenameElement", ["Shift-Alt-r"]], ["GotoLine", ["Mod-l"]], ["SelectNextOccurrence", ["Alt-y"]],
@@ -107,7 +108,9 @@ Deno.test("overrides go over the keymap and take their keys from other actions",
     CommentByLineComment: ["Mod-/", "Mod-NumpadDivide", "Mod--"],
     CollapseRegion: ["Mod-NumpadSubtract"],
     GotoAction: [],
+    InsertInlineCompletionAction: ["ArrowRight"],
   });
+  equal(mine.InsertInlineCompletionAction, ["ArrowRight"]);
   equal(mine.CommentByLineComment, ["Mod-/", "Mod-NumpadDivide", "Mod--"]);
   equal(mine.CollapseRegion, ["Mod-NumpadSubtract"]);
   equal(mine.GotoAction, []);
@@ -132,4 +135,28 @@ Deno.test("unknown keys and modifiers are told apart from good ones", () => {
   equal(!!keyProblem("Hyper-k"), true);
   equal(!!keyProblem("Mod-Numpad"), true);
   equal(!!keyProblem("Mod-arrowup"), true);
+});
+
+Deno.test("a pressed key is written so that it matches itself", () => {
+  const presses: [ReturnType<typeof event>, string][] = [
+    [event("Tab", "Tab"), "Tab"],
+    [event("ArrowRight", "ArrowRight"), "ArrowRight"],
+    [event("KeyJ", "J", { ctrl: true, shift: true }), "Mod-Shift-j"],
+    [event("BracketRight", "]", { alt: true }), "Alt-]"],
+    [event("Digit5", "%", { alt: true, shift: true }), "Alt-Shift-5"],
+    [event("NumpadAdd", "+", { ctrl: true }), "Mod-NumpadAdd"],
+  ];
+  for (const [press, key] of presses) {
+    equal(keyOf(press, false), key);
+    equal([keyProblem(key), matchesKey(press, key, false)], [undefined, true]);
+  }
+  equal(keyOf(event("KeyJ", "j", { meta: true, ctrl: true }), true), "Mod-Ctrl-j");
+  equal(keyOf(event("ControlLeft", "Control", { ctrl: true }), false), undefined);
+});
+
+Deno.test("keys that write or already do something cannot accept a suggestion", () => {
+  const bindings = bindingsFor("webstorm", false);
+  const refused = (key: string) => !!acceptKeyProblem(key, bindings, false);
+  equal(["a", "Shift-a", ";", "Space", "Backspace", "Escape", "Mod-z", "Ctrl-c", "Numpad5", "Mod-d", "F2"].filter((k) => !refused(k)), []);
+  equal(["Tab", "ArrowRight", "End", "Enter", "Mod-Enter", "Alt-l", "F9", "Mod-ArrowRight"].filter(refused), []);
 });

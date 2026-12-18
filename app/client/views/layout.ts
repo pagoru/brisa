@@ -29,7 +29,7 @@ const LOCAL = new Set(["terminal", "preview", "devtools", "editor", "history"]);
 const isLocal = (panel?: Panel) => !!panel && LOCAL.has(panel.contentComponent ?? "");
 
 /** Cards a view that has no place for them still keeps open, in the stash, so they return as they were. */
-const KEPT = new Set(["files", "tasks", "changes", "log", "stats", "problems", "http"]);
+const KEPT = new Set(["files", "tasks", "changes", "log", "stats", "problems", "http", "docker", "ai"]);
 const isKept = (panel?: Panel) => !!panel && KEPT.has(panel.contentComponent ?? "");
 
 /**

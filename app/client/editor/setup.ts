@@ -39,6 +39,9 @@ import { stuckMouse } from "./stuckMouse";
 import { isSettingsFile, settingsLint } from "../settings/lint";
 import { isJson, jsonLint } from "./jsonProblems";
 import { onSettings, setting } from "../settings/store";
+import { languageServer } from "../lsp/editor";
+import { serverFor } from "../lsp/servers";
+import { inlineCompletion } from "../ai/inline";
 
 /**
  * Popups are drawn outside their card. Dockview transforms and clips the card's layer, where a popup
@@ -108,6 +111,7 @@ export function createEditor(parent: HTMLElement, options: Options) {
   const preferredQuotes = () => (isTypeScript(options.path) && setting("editor.autoBackticks") ? backticks : []);
 
   const merging = options.original !== undefined;
+  const server = serverFor(options.path);
   const changes = changeMarkers();
   const selection = { anchor: Math.min(options.cursor ?? 0, options.content.replace(/\r\n/g, "\n").length) };
   const config = {
@@ -135,7 +139,8 @@ export function createEditor(parent: HTMLElement, options: Options) {
         darcula(options.path),
         isTypeScript(options.path) ? jsColors : [],
         /\.ya?ml$/i.test(options.path) ? yamlColors : [],
-        isEnvFile(options.path) ? envValues : [],
+        // Secrets are not for a model to read.
+        isEnvFile(options.path) ? envValues : merging ? [] : inlineCompletion(options.path),
         zoomGestures,
         stuckMouse,
         // The position badge sits over the bottom right corner: keep the caret clear of it.
@@ -145,6 +150,7 @@ export function createEditor(parent: HTMLElement, options: Options) {
         /\.(html?|[jt]sx|vue|svelte|xml|svg)$/i.test(options.path) ? [tagMarks, tagInfo(isTypeScript(options.path) ? componentInfo(options) : undefined)] : [],
         tooltips({ parent: popups }),
         isTypeScript(options.path) ? [typeScript(options), problemMarks] : [],
+        server ? [languageServer(server, options), problemMarks] : [],
         // Settings files have their own linter.
         isJson(options.path) && !isSettingsFile(options.path) ? [jsonLint(options.root, options.path), problemMarks] : [],
         language.of([]),

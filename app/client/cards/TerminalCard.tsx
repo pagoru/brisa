@@ -6,6 +6,7 @@ import { ContextMenu, type MenuAt } from "../git/popups";
 import { watchJobs } from "../jobs";
 import { killPty, prepareToolchain, resizePty, spawnPty, writePty } from "../backend";
 import { linksIn, watchOutput } from "../preview/servers";
+import { placed } from "../php/container";
 import { takeCommand, useProject } from "../project";
 import { fontStack } from "../settings/apply";
 import { onSettings, setting } from "../settings/store";
@@ -156,7 +157,10 @@ export function TerminalCard({ api, params }: IDockviewPanelProps<{ cwd?: string
       if (closed) killPty(id);
     });
     spawned.catch((e) => term.write(String(e)));
-    if (command) Promise.all([spawned, prompt]).then(() => writePty(id, `${command}\r`), () => {});
+    if (command) {
+      const typed = placed(root, cwd, command).catch((e) => (note(`\r\n${e}`), undefined));
+      Promise.all([typed, spawned, prompt]).then(([text]) => (text ? writePty(id, `${text}\r`) : undefined), () => {});
+    }
 
     term.onData((data) => writePty(id, data));
     term.onResize(({ cols, rows }) => resizePty(id, cols, rows));

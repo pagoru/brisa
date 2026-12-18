@@ -1,6 +1,7 @@
 /** Project history, kept for the whole app: pinned first, then most recently shown. */
 import { useEffect, useSyncExternalStore, useState } from "react";
 import { missingFolders } from "./backend";
+import { folderPaths } from "./folderPath";
 
 const RECENT = "brisa.recentProjects";
 const PINNED = "brisa.pinnedProjects";
@@ -8,7 +9,7 @@ const LIMIT = 20;
 
 export type Recent = { path: string; pinned: boolean; missing: boolean };
 
-const read = (key: string): string[] => JSON.parse(localStorage.getItem(key) ?? "[]");
+const read = (key: string) => folderPaths(JSON.parse(localStorage.getItem(key) ?? "[]"));
 const listeners = new Set<() => void>();
 let version = 0;
 

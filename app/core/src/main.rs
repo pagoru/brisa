@@ -1,13 +1,18 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod ai;
 mod archive;
 mod chrome;
 mod deeplink;
+mod docker;
 mod files;
 mod format;
 mod git;
 mod http;
+mod languages;
+mod lsp;
 mod open;
+mod php;
 mod ports;
 mod presence;
 mod problems_cache;
@@ -81,9 +86,11 @@ fn main() {
         .manage(settings::Watcher::default())
         .manage(terminal::Terminals::default())
         .manage(types::Service::default())
+        .manage(lsp::Servers::default())
         .manage(update::Updater::new())
         .manage(temp::Temp::default())
         .manage(http::Running::default())
+        .manage(ai::Asked::default())
         .manage(chrome::Chrome::default())
         .manage(chrome::Store::default())
         .manage(window_state::State::default())
@@ -104,6 +111,9 @@ fn main() {
             }
         })
         .invoke_handler(tauri::generate_handler![
+            ai::ai_complete,
+            ai::ai_cancel,
+            ai::ai_status,
             archive::archive_list,
             archive::archive_read,
             archive::archive_stamp,
@@ -194,6 +204,12 @@ fn main() {
             git::sync::git_push,
             git::sync::git_stash,
             tasks::find_manifests,
+            docker::compose_files,
+            docker::compose_services,
+            docker::compose_containers,
+            docker::compose_action,
+            docker::docker_containers,
+            docker::container_action,
             terminal::pty_spawn,
             terminal::pty_write,
             terminal::pty_resize,
@@ -208,6 +224,11 @@ fn main() {
             types::types_start,
             types::types_send,
             types::types_stop,
+            languages::language_programs,
+            php::php_place,
+            lsp::lsp_start,
+            lsp::lsp_send,
+            lsp::lsp_stop,
             update::update_ready,
             update::update_status,
             update::update_check,

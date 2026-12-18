@@ -14,6 +14,7 @@ Start here. Every doc in the project lives under `/docs` and is linked from an i
 | [rail.md](rail.md) | Right rail of card buttons, drag order, spaces |
 | [project-cards.md](project-cards.md) | Hash color on project menu cards |
 | [editor.md](editor.md) | Color highlighting, completion and hover popups |
+| [ai-completion.md](ai-completion.md) | Inline completion with a local Ollama model |
 | [class-names.md](class-names.md) | Class name completion in `className`: Tailwind and project stylesheets |
 | [change-markers.md](change-markers.md) | Green/blue/red change markers in the editor gutter, rollback |
 | [deprecated.md](deprecated.md) | Strikethrough on `@deprecated` names |
@@ -24,6 +25,8 @@ Start here. Every doc in the project lives under `/docs` and is linked from an i
 | [problems-cache.md](problems-cache.md) | Saved problems so a project opens with them at once |
 | [editor-indent.md](editor-indent.md) | Indent guides, paste reindent, move statement |
 | [env-files.md](env-files.md) | Hidden values in .env files |
+| [language-servers.md](language-servers.md) | Rust and PHP through language servers, and how to add a language |
+| [languages.md](languages.md) | Settings > Languages: what is installed, and options |
 | [symbols.md](symbols.md) | Go to definition, find usages, rename |
 | [usages-cache.md](usages-cache.md) | Background index and remembered answers for Find Usages |
 | [files.md](files.md) | Project card: ignored files, the opened file, moving files |
@@ -31,6 +34,7 @@ Start here. Every doc in the project lives under `/docs` and is linked from an i
 | [http.md](http.md) | Run requests from `.http` files, responses and history |
 | [archives.md](archives.md) | Browse and preview zip and tar archives |
 | [search.md](search.md) | Search everywhere, find in file and project |
+| [docker.md](docker.md) | Docker card: Compose services, start, stop and logs |
 | [workflows.md](workflows.md) | Run a GitHub workflow on this computer |
 | [workflow-controls.md](workflow-controls.md) | Rerun, stop and clear workflow runs |
 | [toolchain.md](toolchain.md) | Pinned Deno, Node, TypeScript and Prettier versions |

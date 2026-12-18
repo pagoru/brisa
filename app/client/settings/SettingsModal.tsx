@@ -4,7 +4,10 @@ import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { icons } from "../icons";
 import { baseName, useProject } from "../project";
 import { SyncPanel } from "../sync/SyncPanel";
+import { languages } from "../languages/languages";
+import { AcceptKeys } from "../ai/AcceptKeys";
 import { Control } from "./controls";
+import { LanguagePanel } from "./LanguagePanel";
 import { EditorPreview, TerminalPreview } from "./Preview";
 import { ProjectPanel } from "./ProjectPanel";
 import { PreviewDataPanel } from "./PreviewDataPanel";
@@ -77,7 +80,10 @@ export function SettingsModal({ page, asked, open, onClose }: Props) {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   const searching = words.length > 0;
   const found = (id: string) => keys.filter((key) => key.startsWith(`${id}.`) && (!searching || matches(key, words)));
-  const shown = categories.filter(({ id }) => (searching ? found(id).length > 0 : id === category));
+  /** The languages to show whole: on their page, and those a search names. */
+  const named = languages.filter((it) => !searching || words.every((word) => it.words.includes(word)));
+  const hits = (id: string) => found(id).length || (id === "languages" ? named.length : 0);
+  const shown = categories.filter(({ id }) => (searching ? hits(id) > 0 : id === category));
   const sync = searching ? words.every((word) => SYNC.includes(word)) : category === "sync";
   const project = searching ? words.every((word) => PROJECT.includes(word)) : category === "project";
 
@@ -104,14 +110,14 @@ export function SettingsModal({ page, asked, open, onClose }: Props) {
             <button
               key={id}
               className={!searching && id === category ? "current" : ""}
-              disabled={searching && found(id).length === 0}
+              disabled={searching && hits(id) === 0}
               onClick={() => {
                 setQuery("");
                 go(id);
               }}
             >
               {label}
-              {searching && <span className="count">{found(id).length || ""}</span>}
+              {searching && <span className="count">{hits(id) || ""}</span>}
             </button>
           ))}
           <button
@@ -154,7 +160,16 @@ export function SettingsModal({ page, asked, open, onClose }: Props) {
               {!searching && id === "editor" && <EditorPreview values={state.values} />}
               {!searching && id === "terminal" && <TerminalPreview values={state.values} />}
               {!searching && id === "update" && <UpdatePanel channel={state.values["update.channel"]} />}
-              {subgroups(found(id)).map(([title, names]) => (
+              {id === "languages" && named.map((it) => (
+                <Fragment key={it.id}>
+                  <h3>{it.name}</h3>
+                  <LanguagePanel language={it} path={it.server ? state.values[`languages.${it.id}.path` as "languages.rust.path"] : ""} open={open} />
+                  <div className="group">
+                    {keys.filter((key) => key.startsWith(`languages.${it.id}.`)).map((key) => <Row key={key} name={key} state={state} />)}
+                  </div>
+                </Fragment>
+              ))}
+              {subgroups(found(id).filter((key) => id !== "languages" || !named.some((it) => key.startsWith(`languages.${it.id}.`)))).map(([title, names]) => (
                 <Fragment key={title}>
                   {title && <h3>{title}</h3>}
                   <div className="group">
@@ -162,6 +177,7 @@ export function SettingsModal({ page, asked, open, onClose }: Props) {
                   </div>
                 </Fragment>
               ))}
+              {!searching && id === "ai" && <AcceptKeys />}
               {!searching && id === "editor" && <TypingPanel />}
               {!searching && id === "editor" && <ProblemsCachePanel />}
               {!searching && id === "preview" && <PreviewDataPanel />}
@@ -203,7 +219,7 @@ function Row({ name, state }: { name: Key; state: State }) {
           {modified && (
             <button
               className="reset"
-              title={local ? "Reset this computer’s value" : `Reset to default (${String(it.default) || "Monaco"})`}
+              title={local ? "Reset this computer’s value" : `Reset to default (${String(it.default) || (it.type === "font" ? "Monaco" : "empty")})`}
               disabled={broken}
               onClick={() => update(name, undefined)}
             >

@@ -21,7 +21,7 @@ One popup for file names, actions and text. Tap Shift twice, or use the magnifie
 
 ## In the file (Cmd+F, Cmd+R)
 
-A bar above the text. Cmd+F finds, Cmd+R also shows the replace row. Selected text becomes the query.
+A bar above the text. Cmd+F finds, Cmd+R also shows the replace row. With `editor.findShowsReplace` on ([settings](settings.md)), Cmd+F shows it too, with the cursor still in the find field. Selected text becomes the query.
 
 - Enter or Cmd+G goes to the next match, Shift+Enter or Shift+Cmd+G to the previous one.
 - Tab moves to the replacement; Enter there replaces one match. **Replace all** does the whole file.
@@ -37,6 +37,10 @@ A popup with matches grouped by file. Up and Down choose, Enter or a click opens
 - Skipped: binary and non-UTF-8 files, links, files over 2 MB.
 - Shows the first 1000 matches, from at most 20,000 files.
 - A match cannot span lines. There is no project-wide replace or file mask yet.
+
+## Recent files
+
+**Recent Files**, in Search actions and on Ctrl+E in the [Eclipse keymap](shortcuts.md#keymaps), lists the last 50 files opened in the project, most recent first. The one before the current file is chosen, so Enter goes back to it. Typing filters, in the same order. It is kept per project in the app's local storage and follows renames; deleted files are left out. Code: `app/client/recentFiles.ts`.
 
 ## Folder limit
 

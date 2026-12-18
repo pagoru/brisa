@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { prepareToolchain, toolchainPins } from "./backend";
 import { startTask } from "./background";
 import { startTypeScript } from "./editor/typescript";
+import { startServers } from "./lsp/session";
 
 /** Starts the project's TypeScript service on its pinned versions. Returns what to show of them. */
 export function useToolchain(root: string, onError: (message: string) => void) {
@@ -26,6 +27,7 @@ export function useToolchain(root: string, onError: (message: string) => void) {
       setLabel(tools.map((t) => `${t.name} ${t.version}${t.error ? " (missing)" : ""}`).join(" · "));
       const failed = tools.flatMap((t) => t.error ?? []);
       if (failed.length) onError(failed.join("\n"));
+      startServers(root);
       await startTypeScript(root);
       if (changed) window.dispatchEvent(new Event("brisa:types"));
     };

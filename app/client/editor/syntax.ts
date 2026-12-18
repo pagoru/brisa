@@ -4,6 +4,7 @@
  */
 import { tags as t, type Tag } from "@lezer/highlight";
 import { separatorTag } from "../http/language";
+import { isPhp } from "../php/files";
 
 export type Spec = {
   tag: Tag | readonly Tag[];
@@ -66,6 +67,12 @@ const byExtension: Record<string, Spec[]> = {
   html: [paint(t.attributeValue, "value"), paint(t.documentMeta, "tag")],
   md: [paint(t.monospace, "editor-text", { backgroundColor: color("code-bg") }), { tag: t.processingInstruction }],
   rs: [paint(t.macroName, "special"), paint(t.special(t.variableName), "type-parameter", { fontStyle: "italic" })],
+  php: [
+    paint([t.variableName, t.definition(t.variableName)], "property"),
+    // `<?php` and `?>`, apart from the HTML around them.
+    paint(t.processingInstruction, "keyword"),
+    paint(t.documentMeta, "tag"),
+  ],
   toml: [paint([t.propertyName, t.atom], "keyword")],
   yaml: [
     paint(t.labelName, "tag"),
@@ -82,6 +89,6 @@ const byExtension: Record<string, Spec[]> = {
 const aliases: Record<string, string> = { htm: "html", markdown: "md", yml: "yaml", jsonc: "json", bash: "sh", zsh: "sh" };
 
 export function syntaxSpecs(path: string): Spec[] {
-  const extension = path.split(".").pop()!.toLowerCase();
+  const extension = isPhp(path) ? "php" : path.split(".").pop()!.toLowerCase();
   return [...base, ...(byExtension[aliases[extension] ?? extension] ?? [])];
 }

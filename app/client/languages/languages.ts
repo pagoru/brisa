@@ -1,0 +1,58 @@
+/** What Settings > Languages says of each language. Its programs are the ones of app/core/src/languages.rs. */
+export type Language = {
+  /** As in `languages.<id>.*` and in app/core/src/languages.rs. */
+  id: string;
+  name: string;
+  about: string;
+  /** Has a language server in lsp/servers.ts, rather than Brisa's own service. */
+  server: boolean;
+  /** Only one of these is needed. */
+  servers: string[];
+  /** `contained`: it can also be in a Docker container. */
+  programs: Record<string, { use: string; install?: string; contained?: boolean }>;
+  /** More words that find it in the search. */
+  words: string;
+};
+
+export const languages: Language[] = [
+  {
+    id: "typescript",
+    name: "TypeScript",
+    about: "TypeScript and JavaScript use Brisa's own service. It needs Deno and no language server.",
+    server: false,
+    servers: [],
+    programs: {
+      deno: { use: "Runs the service", install: "https://docs.deno.com/runtime/getting_started/installation" },
+      typescript: { use: "Compiler behind problems and completion. Deno downloads it" },
+      node: { use: "Runs the project's own scripts. Not needed by the editor", install: "https://nodejs.org/en/download" },
+    },
+    words: "typescript javascript tsx jsx deno node language server lsp",
+  },
+  {
+    id: "rust",
+    name: "Rust",
+    about: "Used in projects with a Cargo.toml.",
+    server: true,
+    servers: ["rust-analyzer"],
+    programs: {
+      "rust-analyzer": { use: "Language server: problems, completion, hover, definitions, usages and renames", install: "rustup component add rust-analyzer" },
+      cargo: { use: "Builds, runs and tests", install: "https://rustup.rs" },
+      rustc: { use: "Compiler", install: "https://rustup.rs" },
+    },
+    words: "rust cargo rustc rustup rust-analyzer language server lsp",
+  },
+  {
+    id: "php",
+    name: "PHP",
+    about: "Used in projects with a composer.json. Files are colored without it too.",
+    server: true,
+    servers: ["intelephense", "phpactor"],
+    programs: {
+      intelephense: { use: "Language server: problems, completion, hover, definitions and usages. It runs here with Node and needs no PHP. Renaming needs its paid license", install: "npm install -g intelephense" },
+      phpactor: { use: "Another language server, free, used when Intelephense is missing. It needs PHP on this computer, not in a container", install: "https://phpactor.readthedocs.io/en/master/usage/standalone.html" },
+      php: { use: "Says which version the code is for, and runs Composer", contained: true, install: "https://www.php.net/manual/en/install.php" },
+      composer: { use: "Runs the scripts of composer.json, listed in Tasks", contained: true, install: "https://getcomposer.org/download/" },
+    },
+    words: "php docker container composer intelephense phpactor phtml inc module install drupal language server lsp",
+  },
+];

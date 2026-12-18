@@ -17,11 +17,19 @@ export function activeBindings(): Bindings {
   return cached.bindings;
 }
 
+let paused = 0;
+/** Until the returned function is called, window shortcuts do nothing: a key is being chosen. */
+export function pauseShortcuts() {
+  paused++;
+  return () => void paused--;
+}
+
 /**
  * The action a keydown runs, if any. A keypad key bound on its own (Ctrl+NumpadSubtract) wins over the
  * same character (Ctrl+-).
  */
 export function actionFor(e: KeyboardEvent): ActionId | undefined {
+  if (paused) return;
   const bindings = activeBindings();
   let loose: ActionId | undefined;
   for (const id of Object.keys(bindings) as ActionId[]) {

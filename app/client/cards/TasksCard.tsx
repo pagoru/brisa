@@ -8,7 +8,7 @@ export function TasksCard() {
   const all = useTasks(root);
   const { folder, setFolder, files, groups } = useFolderTasks(root, all ?? []);
 
-  if (all?.length === 0) return <div className="center">No package.json scripts or deno.json tasks</div>;
+  if (all?.length === 0) return <div className="center">No package.json or composer.json scripts, deno.json tasks or Cargo packages</div>;
 
   return (
     <div className="tree tasks-tree">

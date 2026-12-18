@@ -15,8 +15,10 @@ import { actionOf, type ActionId } from "./keymap";
 import { placesOf } from "./navigation";
 import type { Tab } from "./find/everywhere";
 import { FindInFiles } from "./find/FindInFiles";
+import { RecentFiles } from "./find/RecentFiles";
 import { SearchEverywhere } from "./find/SearchEverywhere";
 import { stopTypeScript } from "./editor/typescript";
+import { stopServers } from "./lsp/session";
 import { flushHistory, loadHistory } from "./workflows";
 import { resetZoom, zoomIn, zoomOut } from "./editor/zoom";
 import { ChangesCard, LogCard } from "./git/GitCard";
@@ -26,10 +28,13 @@ import { icons } from "./icons";
 import { applyMinimized, fitMinimized, isMinimized, toggleMaximize, toggleMinimize } from "./minimize";
 import { Rail } from "./Rail";
 import { PanelTab } from "./PanelTab";
+import { moveRecent, rememberFile, renameRecent } from "./recentFiles";
 import { renamedLayout, type Renamed } from "./rename";
 import { TasksCard } from "./cards/TasksCard";
 import { TerminalCard } from "./cards/TerminalCard";
 import { ProblemsCard } from "./problems/ProblemsCard";
+import { DockerCard } from "./docker/DockerCard";
+import { AiCard } from "./ai/AiCard";
 import { StatsCard } from "./stats/StatsCard";
 import { HttpCard } from "./http/HttpCard";
 import { SettingsModal } from "./settings/SettingsModal";
@@ -59,6 +64,8 @@ const components = {
   devtools: DevtoolsCard,
   history: HistoryCard,
   stats: StatsCard,
+  docker: DockerCard,
+  ai: AiCard,
   problems: ProblemsCard,
   http: HttpCard,
   empty: () => <div className="center">Pick a file in the Project card</div>,
@@ -147,7 +154,7 @@ type Props = {
 /** One project: its title bar, cards and services. Hidden projects keep running. */
 /** The keymap's actions that act on cards, handled here before the editor sees the key. */
 const CARD_ACTIONS = [
-  "FindInPath", "GotoFile", "GotoAction", "Brisa.MinimizeCard", "CloseContent", "CloseAllEditorsButActive", "CloseAllEditors",
+  "FindInPath", "RecentFiles", "GotoFile", "GotoAction", "Brisa.MinimizeCard", "CloseContent", "CloseAllEditorsButActive", "CloseAllEditors",
   "EditorIncreaseFontSize", "EditorDecreaseFontSize", "EditorResetFontSize", "ShowSettings", "ActivateProjectToolWindow",
   "Brisa.ShowTasks", "ActivateCommitToolWindow", "ActivateVersionControlToolWindow", "CheckinProject", "SelectIn",
   "Brisa.NewTerminal", "MaximizeToolWindow", "Back", "Forward",
@@ -175,17 +182,34 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
   const [finding, setFinding] = useState(0);
   /** Search Everywhere: unset while closed. */
   const [search, setSearch] = useState<{ tab: Tab; at: number }>();
+  const [recentOpen, setRecentOpen] = useState(false);
   useEffect(() => {
     if (isShown) return;
     setFinding(0);
     setSearch(undefined);
+    setRecentOpen(false);
   }, [isShown]);
+  // Views make many cards active while they load; only where that ends counts.
+  useEffect(() => {
+    if (file && !loading.on) rememberFile(root, file);
+  }, [root, file]);
   const findText = () => {
     setSearch(undefined);
+    setRecentOpen(false);
     setFinding(Date.now());
   };
+  const showRecent = () => {
+    setFinding(0);
+    setSearch(undefined);
+    if (file) rememberFile(root, file);
+    setRecentOpen(true);
+  };
+  // The key listener lives as long as the project, so it needs the latest one.
+  const latestShowRecent = useRef(showRecent);
+  latestShowRecent.current = showRecent;
   const searchEverywhere = (tab: Tab) => {
     setFinding(0);
+    setRecentOpen(false);
     setSearch({ tab, at: Date.now() });
   };
   const expanded = useRef(new Set<string>());
@@ -210,7 +234,11 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
   const saveAs = () => {
     if (!api.current) return;
     clearTimeout(timer.current);
-    saveAsProject(root, layout).then((to) => to && onSaved(root, to), (e) => setError(String(e)));
+    saveAsProject(root, layout).then((to) => {
+      if (!to) return;
+      moveRecent(root, to);
+      onSaved(root, to);
+    }, (e) => setError(String(e)));
   };
 
   const project = useMemo<Project>(() => {
@@ -250,6 +278,7 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
     const follow = (e: Event) => {
       const { root: changed, from, to } = (e as CustomEvent<Renamed>).detail;
       if (changed !== root) return;
+      renameRecent(root, from, to);
       const states = Object.fromEntries(
         Object.entries(latestViews.current.states).map(([id, state]) => [id, renamedLayout(state, from, to)]),
       );
@@ -390,6 +419,7 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
         if (place) openEditor(dock, place.path, { line: place.line, column: place.column });
       }
       if (action === "FindInPath") findText();
+      else if (action === "RecentFiles") latestShowRecent.current();
       else if (action === "GotoFile") searchEverywhere("files");
       else if (action === "GotoAction") searchEverywhere("actions");
       else if (action === "Brisa.MinimizeCard") toggleMinimize(panel?.group);
@@ -422,6 +452,7 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
       unwatch(root);
       // After the editors, which tell the service they closed, and the terminals, which end their runs.
       setTimeout(() => {
+        stopServers(root);
         stopTypeScript(root);
         flushHistory(root);
       });
@@ -487,6 +518,9 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
               <SettingsModal page={settingsAt.page} asked={settingsAt.asked} open={settingsOpen} onClose={() => setSettingsOpen(false)} />
             )}
             <FindInFiles root={root} asked={finding} onClose={() => setFinding(0)} onOpen={project.openFile} />
+            {recentOpen && (
+              <RecentFiles root={root} file={file} onOpen={project.openFile} onClose={() => setRecentOpen(false)} />
+            )}
             {search && api.current && (
               <SearchEverywhere
                 request={search}
@@ -502,6 +536,7 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
                 onNewProject={titleBar.onNewProject}
                 onSaveAs={temp ? saveAs : undefined}
                 onFindInFiles={findText}
+                onRecentFiles={showRecent}
                 onSelectOpened={selectOpened}
               />
             )}
