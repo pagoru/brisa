@@ -38,4 +38,4 @@ Next id: 0029
 | 0031 | bug | done | p0 | install | Master fails to build on macOS: ErrorText.tsx and errorText.ts collide on case-insensitive filesystems |
 | 0032 | bug | done | p2 | other | Rounded window corners fail after switching between full screen and a normal window on Linux |
 | 0033 | bug | done | p1 | other | Move to Trash (and every other confirmation) does nothing on Linux |
-| 0033 | bug | in-progress | p2 | other | Hovering and typing a new file name in the project tree lag while background processes change files |
+| 0034 | bug | in-progress | p2 | other | Hovering and typing a new file name in the project tree lag while background processes change files |
