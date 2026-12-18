@@ -1,12 +1,12 @@
 ---
 id: "0036"
 type: bug
-status: in-progress
+status: done
 priority: p3
 area: settings
 summary: Range sliders in Settings show the text I-beam cursor instead of the arrow or pointer
 assignee: "claude"
-resolution: ""
+resolution: "PR #286"
 created: 2026-12-18
 ---
 

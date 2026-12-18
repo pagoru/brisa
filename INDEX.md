@@ -40,4 +40,4 @@ Next id: 0037
 | 0033 | bug | done | p1 | other | Move to Trash (and every other confirmation) does nothing on Linux |
 | 0034 | bug | done | p2 | other | Hovering and typing a new file name in the project tree lag while background processes change files |
 | 0035 | feature | in-progress | p3 | settings | Optional glassy window background (translucent, blurred where the system can) |
-| 0036 | bug | in-progress | p3 | settings | Range sliders in Settings show the text I-beam cursor |
+| 0036 | bug | done | p3 | settings | Range sliders in Settings show the text I-beam cursor |
