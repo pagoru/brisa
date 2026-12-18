@@ -1,12 +1,12 @@
 ---
 id: "0037"
 type: bug
-status: in-progress
+status: done
 priority: p2
 area: rail
 summary: An app update sometimes does not show as a background task.
 assignee: claude
-resolution: ""
+resolution: PR #287
 created: 2026-12-18
 ---
 
