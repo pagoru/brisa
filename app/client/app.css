@@ -19,6 +19,18 @@ body {
   cursor: default;
 }
 
+/* Linux: the window is transparent and the page draws the rounded corners. */
+html.round,
+html.round body {
+  background: transparent;
+}
+
+html.round #root {
+  background: var(--window);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
 /* The app shows the arrow; places that take or select text show the I-beam. */
 input,
 textarea,

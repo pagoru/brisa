@@ -20,6 +20,8 @@ macOS keeps its own close, minimize and zoom buttons over the header. Linux and 
 
 There is no status bar: cards reach the bottom of the window.
 
+Window corners: see [window-corners.md](window-corners.md).
+
 ## Window spot
 
 The window reopens where you left it, see [window-state.md](window-state.md).
