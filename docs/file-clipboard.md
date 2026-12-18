@@ -1,0 +1,15 @@
+# Copy, cut, paste and drop files
+
+In the Project card (pointer over the tree), the selected files and folders work with the system clipboard.
+
+- Cmd/Ctrl+C and Cmd/Ctrl+X put the selection on the clipboard as files, so Finder, Explorer, Nautilus, Dolphin and other apps can paste it.
+- Cmd/Ctrl+V pastes the files on the clipboard, copied anywhere, into the selected folder, beside the selected file, or in the project folder when nothing is selected.
+- Cut in the tree, then paste in the project: the files move (`git mv` for tracked ones, with Undo), like [dragging](files.md). Pasted elsewhere, they are copied.
+- Copied into their own folder, a file becomes `name copy.ext`.
+- Files cut in another app (Nautilus, Dolphin, Explorer; Finder has no cut) are copied in and the originals go to the Trash.
+- Dragging files from the file manager onto a folder of the tree copies them there. Not on Windows, where the window's file drops would break moving cards: paste works.
+- Name conflicts ask Replace (old one to the Trash), Keep both, Skip or Cancel, as for moves. More than 200 files asks first.
+
+Cut marks are not shown for files cut in the tree, and other apps see them as copied. On Linux the clipboard goes through X11 (XWayland on Wayland).
+
+Code: `app/client/cards/FilesCard.tsx`, `dragMove.tsx` and `app/core/src/files.rs` (`plan_copy`, `copy_paths`, `clipboard_*`).

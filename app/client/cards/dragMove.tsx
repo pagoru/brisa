@@ -3,7 +3,7 @@ import { ask, message } from "@tauri-apps/plugin-dialog";
 import type { DockviewApi } from "dockview-react";
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
-import { movePaths, planMove, readDir } from "../backend";
+import { copyPaths, movePaths, planCopy, planMove, readDir, trashOutside } from "../backend";
 import { copyName, dragSet, inverse, refusal, type Move } from "../move";
 import { baseName } from "../project";
 import { renameExpanded, renameStored, renameTabs, within, type Renamed } from "../rename";
@@ -61,17 +61,19 @@ export function useMoveFiles(options: Options) {
   const choose = (name: string, more: boolean) =>
     new Promise<{ answer: Answer; all: boolean }>((resolve) => setConflict({ name, more, resolve }));
 
-  const run = async (items: string[], folder: string) => {
+  /** `move` moves inside the project; `copy` copies from anywhere; `cut` copies from outside, then trashes the originals. */
+  const run = async (items: string[], folder: string, mode: "move" | "copy" | "cut" = "move") => {
     const { root, expanded, persist, select } = latest.current;
+    const verb = mode === "copy" ? "Copy" : "Move";
     try {
-      const plan = await planMove(root, items, folder);
+      const plan = await (mode === "move" ? planMove : planCopy)(root, items, folder);
       if (!plan.moves.length) return;
       if (plan.files > BIG) {
         const names = items.map(baseName).join(", ");
-        const sure = await ask(`Move ${plan.files.toLocaleString("en-US")} files? ${names} goes into ${baseName(folder)}.`, {
-          title: "Move",
+        const sure = await ask(`${verb} ${plan.files.toLocaleString("en-US")} files? ${names} goes into ${baseName(folder)}.`, {
+          title: verb,
           kind: "warning",
-          okLabel: "Move",
+          okLabel: verb,
         });
         if (!sure) return;
       }
@@ -108,22 +110,28 @@ export function useMoveFiles(options: Options) {
         }
       }
       if (!final.length) return;
-      for (const item of items) await flushEditors(root, item);
       try {
-        await movePaths(root, final, plan.merged);
+        if (mode === "move") {
+          for (const item of items) await flushEditors(root, item);
+          await movePaths(root, final, plan.merged);
+        } else {
+          await copyPaths(root, final);
+          if (mode === "cut") await trashOutside(items);
+        }
       } finally {
         window.dispatchEvent(new CustomEvent("brisa:fs", { detail: root }));
       }
-      follow(final);
+      if (mode === "move") follow(final);
       if (folder !== root) expanded.add(folder);
       persist();
-      select(items.map((item) => `${folder}/${baseName(item)}`));
-      history.current.push(inverse(final));
+      const made = final.map((m) => m.to).filter((to) => dirname(to) === folder);
+      select(made.length ? made : items.map((item) => `${folder}/${baseName(item)}`));
+      if (mode === "move") history.current.push(inverse(final));
       const what = items.length === 1 ? baseName(items[0]) : `${items.length} items`;
       const extra = [skipped && `${skipped} skipped`, replaced && "replaced files are in the Trash"].filter(Boolean);
-      say(`Moved ${what} to ${folder === root ? baseName(root) : baseName(folder)}${extra.length ? `, ${extra.join(", ")}` : ""}`, true);
+      say(`${mode === "copy" ? "Copied" : "Moved"} ${what} to ${folder === root ? baseName(root) : baseName(folder)}${extra.length ? `, ${extra.join(", ")}` : ""}`, mode === "move");
     } catch (e) {
-      await message(String(e), { title: "Could not move", kind: "error" });
+      await message(String(e), { title: `Could not ${verb.toLowerCase()}`, kind: "error" });
     }
   };
 
@@ -266,7 +274,7 @@ export function useMoveFiles(options: Options) {
     </>
   );
 
-  return { pointerDown, undo, ui };
+  return { pointerDown, undo, run, ui };
 }
 
 function ConflictDialog({ conflict, onDone }: { conflict: Conflict; onDone: (a: { answer: Answer; all: boolean }) => void }) {
