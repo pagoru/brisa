@@ -3,6 +3,7 @@ import { message } from "@tauri-apps/plugin-dialog";
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { icons } from "../icons";
 import { baseName, useProject } from "../project";
+import { schemePath, useSchemes } from "../schemes/store";
 import { SyncPanel } from "../sync/SyncPanel";
 import { languages } from "../languages/languages";
 import { AcceptKeys } from "../ai/AcceptKeys";
@@ -258,6 +259,7 @@ function Row({ name, state }: { name: Key; state: State }) {
 
 function Problems({ state, openJson }: { state: State; openJson: () => void }) {
   const { openFile, root } = useProject();
+  const schemes = useSchemes();
   const files = [
     { name: "settings.json", problems: state.problems, open: openJson },
     {
@@ -266,11 +268,13 @@ function Problems({ state, openJson }: { state: State; openJson: () => void }) {
       open: () => void settingsFile("local").then(openFile, (e) => message(String(e), { kind: "error" })),
     },
     { name: `${baseName(root)}/brisa.json`, problems: state.projectProblems, open: () => openFile(`${root}/brisa.json`) },
+    ...schemes.files.map(({ id, problems }) => ({ name: `schemes/${id}.json`, problems, open: () => openFile(schemePath(id)) })),
   ].filter((file) => file.problems.length > 0);
-  if (files.length === 0 && !state.error) return null;
+  if (files.length === 0 && !state.error && !schemes.error) return null;
   return (
     <div className="problems" role="alert">
       {state.error && <p>{state.error}</p>}
+      {schemes.error && <p>{schemes.error}</p>}
       {files.map(({ name, problems, open }) => (
         <div key={name}>
           <strong>Problems in {name}</strong>

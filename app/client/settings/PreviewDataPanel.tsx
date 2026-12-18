@@ -40,7 +40,7 @@ function StorageDebug() {
     <div className="option">
       <div className="about">
         <div className="title">Storage debug</div>
-        <pre style={{ whiteSpace: "pre-wrap", userSelect: "text", fontSize: 11, margin: "6px 0 0" }}>{lines.join("\n")}</pre>
+        <pre style={{ whiteSpace: "pre-wrap", userSelect: "text", fontSize: "calc(11px * var(--ui-scale))", margin: "6px 0 0" }}>{lines.join("\n")}</pre>
       </div>
       <button className="action" onClick={() => void refresh()}>Refresh</button>
     </div>

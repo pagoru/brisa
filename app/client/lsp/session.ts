@@ -5,6 +5,7 @@ import { plainText } from "../errorText";
 import { setFile } from "../problems/store";
 import { keys, type Key } from "../settings/schema";
 import { onSettings, setting } from "../settings/store";
+import { forgetArrays } from "../php/arrays/service";
 import { phpVersion } from "../php/container";
 import { LspClient } from "./client";
 import { toPath, toProblems, toUri, type LspDiagnostic } from "./convert";
@@ -235,7 +236,7 @@ export function statusOf(root: string, id: string): Status {
 
 /** Everything a server is told by the settings, to see when it changes. */
 const told = (server: Server) =>
-  JSON.stringify(keys.filter((key) => key.startsWith(`languages.${server.id}.`)).map((key: Key) => setting(key)));
+  JSON.stringify(keys.filter((key) => key.startsWith(`languages.${server.id}.`) && key !== "languages.php.arrayKeys").map((key: Key) => setting(key)));
 const before = new Map(servers.map((server) => [server, told(server)]));
 onSettings(() => {
   for (const server of servers) {
@@ -259,6 +260,7 @@ window.addEventListener("brisa:fs", (event) => {
 });
 
 export function stopServers(root: string) {
+  forgetArrays(root);
   for (const session of sessions.get(root)?.values() ?? []) session.ended("");
   sessions.delete(root);
   waiting.delete(root);

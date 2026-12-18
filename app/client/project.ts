@@ -1,4 +1,6 @@
 /** The open project, shared with every card, plus the card placement rules. */
+import { UI_FONT_SIZE } from "./settings/schema";
+import { setting } from "./settings/store";
 import { createContext, useContext } from "react";
 import type { DockviewApi, DockviewGroupPanel, IDockviewPanel } from "dockview-react";
 import type { Task } from "./tasks";
@@ -199,6 +201,9 @@ export function closeTaskTerminals(api: DockviewApi) {
   byComponent(api, "terminal").filter((p) => p.params?.cwd).forEach((p) => p.api.close());
 }
 
+/** A new card has room for as much text at any `appearance.fontSize`. */
+const scaled = (size: number) => Math.round((size * setting("appearance.fontSize")) / UI_FONT_SIZE);
+
 /** Shows the Project card, and gives its tree the keys. */
 export function showFiles(api: DockviewApi) {
   const files = api.getPanel("files");
@@ -209,7 +214,7 @@ export function showFiles(api: DockviewApi) {
 }
 
 function addFiles(api: DockviewApi, params = {}) {
-  api.addPanel({ id: "files", component: "files", title: "Project", params, position: { direction: "left" }, initialWidth: 260 });
+  api.addPanel({ id: "files", component: "files", title: "Project", params, position: { direction: "left" }, initialWidth: scaled(260) });
 }
 
 /** The empty editor: where files open from. It is what a view shows when its last file is closed. */
@@ -251,8 +256,8 @@ export function showTasks(api: DockviewApi) {
     component: "tasks",
     title: "Tasks",
     position: atSelection(api, files ? { referencePanel: files, direction: "below" as const } : { direction: "left" as const }),
-    initialHeight: 240,
-    initialWidth: 260,
+    initialHeight: scaled(240),
+    initialWidth: scaled(260),
   });
 }
 
@@ -306,11 +311,18 @@ export function showAi(api: DockviewApi) {
 
 /** With `url`, the card goes there. */
 export function showPreview(api: DockviewApi, url?: string) {
-  const params = url ? { url, asked: Date.now() } : {};
+  openInPreview(api, url ? { url, page: undefined, asked: Date.now() } : undefined);
+}
+
+/** Shows an HTML file of the project, by its path in it. */
+export const showPage = (api: DockviewApi, page: string) => openInPreview(api, { page, url: undefined, asked: Date.now() });
+
+function openInPreview(api: DockviewApi, to?: { url?: string; page?: string; asked: number }) {
+  const params = to ?? {};
   const open = api.getPanel("preview");
   if (open) {
     bring(api, open);
-    if (url) open.api.updateParameters(params);
+    if (to) open.api.updateParameters(params);
     return open.api.setActive();
   }
   // Beside the code, so both are in sight.

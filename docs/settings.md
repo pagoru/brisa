@@ -39,12 +39,14 @@ An unknown name or a wrong value is ignored and reported with its line, in the c
 | --- | --- |
 | `appearance.theme` | `darcula`, `dark`, `light` |
 | `appearance.cornerRadius` | `8` (0 to 14) |
+| `appearance.fontSize` | `13` px (10 to 20): all text outside editors and terminals. Rows, buttons and icons grow with it |
 | `appearance.projectGlow` | `true` |
 | `appearance.glowIntensity` | `60` % (10 to 100) |
 | `appearance.glowMotion` | `normal`, `off`, `slow`, `fast` |
 | `appearance.glowColors` | `4` (1 to 4) |
 | `editor.keymap` | `webstorm`, [`eclipse`](shortcuts.md#keymaps) |
 | `editor.keymapOverrides` | `{}`: [your own keys](shortcuts.md#your-own-keys), by action. Only in the file |
+| `editor.colorScheme` | `theme`, or the id of a [color scheme](color-schemes.md) |
 | `editor.fontFamily` | `""` (Monaco) |
 | `editor.fontSize` | `13` (8 to 32) |
 | `editor.lineHeight` | `1.5` (1 to 2.5) |
@@ -57,6 +59,7 @@ An unknown name or a wrong value is ignored and reported with its line, in the c
 | `editor.highlightActiveLine` | `true` |
 | `editor.autoBackticks` | `true` |
 | `editor.strikeDeprecated` | `true` |
+| `editor.sqlInStrings` | `true`: colors and completes [SQL inside strings](editor.md#sql-inside-strings) |
 | `editor.colorHighlight` | `true` |
 | `editor.colorPicker` | `true` |
 | `editor.findShowsReplace` | `false`: Cmd+F also shows the [replace row](search.md) |
@@ -64,7 +67,7 @@ An unknown name or a wrong value is ignored and reported with its line, in the c
 | `languages.*` | [Own page](languages.md) |
 | `files.showIgnored` | [`true`](files.md#ignored-files) |
 | `files.selectOpened` | [`true`](files.md) |
-| `editor.formatOnSave` | `true`: ⌘S formats with the pinned Prettier |
+| `editor.formatOnSave` | `true`: ⌘S formats with the pinned Prettier. ⌥⌘L formats the selection (JavaScript, TypeScript, JSON, GraphQL and Vue), or else the file |
 | `files.autoSave` | `afterDelay` (and on focus loss), `onFocusChange`, `off` |
 | `files.autoSaveDelay` | `1500` ms (200 to 10000) |
 | `terminal.fontFamily` | `""` (Monaco) |

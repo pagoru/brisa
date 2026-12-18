@@ -12,8 +12,8 @@
 .find-files {
   display: flex;
   flex-direction: column;
-  width: min(760px, 92vw);
-  height: min(540px, 76vh);
+  width: min(calc(760px * var(--ui-scale)), 92vw);
+  height: min(calc(540px * var(--ui-scale)), 76vh);
   background: var(--raised);
   border: 1px solid var(--hover);
   border-radius: var(--radius);
@@ -50,7 +50,7 @@
   border: 1px solid var(--hover);
   border-radius: var(--radius);
   color: var(--text);
-  font: 12px var(--font-code);
+  font: calc(12px * var(--ui-scale)) var(--font-code);
   outline: none;
   padding: 5px 8px;
   min-width: 0;
@@ -75,8 +75,8 @@
   border: 1px solid transparent;
   border-radius: var(--radius);
   color: var(--text);
-  font: 12px var(--font-ui);
-  min-width: 26px;
+  font: calc(12px * var(--ui-scale)) var(--font-ui);
+  min-width: calc(26px * var(--ui-scale));
   padding: 3px 7px;
 }
 
@@ -133,13 +133,13 @@
 
 .find-files .line {
   flex: none;
-  min-width: 40px;
+  min-width: calc(40px * var(--ui-scale));
   text-align: right;
-  font: 12px var(--font-code);
+  font: calc(12px * var(--ui-scale)) var(--font-code);
 }
 
 .find-files code {
-  font: 12px var(--font-code);
+  font: calc(12px * var(--ui-scale)) var(--font-code);
   white-space: pre;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -163,7 +163,7 @@
 
 .everywhere .section {
   color: var(--text-dim);
-  font-size: 11px;
+  font-size: calc(11px * var(--ui-scale));
   padding: 6px 8px 2px;
 }
 
@@ -204,13 +204,13 @@
 }
 
 .findbar input {
-  width: min(320px, 40%);
+  width: min(calc(320px * var(--ui-scale)), 40%);
 }
 
 .findbar .count {
   color: var(--text-dim);
-  font: 12px var(--font-ui);
-  min-width: 80px;
+  font: calc(12px * var(--ui-scale)) var(--font-ui);
+  min-width: calc(80px * var(--ui-scale));
   padding: 0 6px;
   white-space: nowrap;
 }
@@ -246,7 +246,7 @@
 
 .rename-inline {
   position: fixed;
-  width: 500px;
+  width: calc(500px * var(--ui-scale));
   max-width: calc(100vw - 16px);
   background: var(--panel, #2b2d30);
   border: 1px solid var(--accent, #3574f0);
@@ -271,7 +271,7 @@
 
 .rename-field .status {
   opacity: 0.6;
-  font-size: 12px;
+  font-size: calc(12px * var(--ui-scale));
   white-space: nowrap;
 }
 
@@ -285,7 +285,7 @@
 }
 
 .rename-preview {
-  max-height: 280px;
+  max-height: calc(280px * var(--ui-scale));
   overflow: auto;
   border-top: 1px solid rgba(128, 128, 128, 0.25);
 }
@@ -349,7 +349,7 @@
   top: 100%;
   left: 0;
   z-index: 2;
-  width: 420px;
+  width: calc(420px * var(--ui-scale));
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -361,7 +361,7 @@
 }
 
 .folder-list {
-  max-height: 220px;
+  max-height: calc(220px * var(--ui-scale));
   overflow: auto;
 }
 

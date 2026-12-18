@@ -73,7 +73,7 @@ As in IntelliJ, and like a browser's history. Each project keeps the places the 
 | Ctrl+Alt+Down | Duplicate line |
 | Alt+Up/Down | Move statement |
 | Alt+Y | Select next occurrence |
-| Ctrl+Shift+F, Ctrl+Alt+L | Format file |
+| Ctrl+Shift+F, Ctrl+Alt+L | Format the selection, or else the file |
 | Ctrl+Shift+/ | Block comment |
 | Ctrl+Shift+W, Ctrl+Shift+F4 | Close all tabs |
 | Alt+Shift+X, Shift+F10 | Run the selected task |

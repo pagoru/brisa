@@ -13,6 +13,10 @@ export type Kind =
   | "staticProperty"
   | "typeParameter"
   | "meta"
+  // These look like plain text unless a color scheme says otherwise.
+  | "className"
+  | "variable"
+  | "parameter"
   | "text";
 
 export type Color = { from: number; to: number; kind: Kind };
@@ -93,7 +97,7 @@ function memberKind(checker: ts.TypeChecker, node: ts.Identifier | ts.PrivateIde
   const assigned = (ts.isPropertyAssignment(parent) || ts.isPropertyDeclaration(parent)) &&
     parent.name === node && isLiteralFunction(parent.initializer);
   if (method || assigned || isCalled(node)) return isStatic(declared) ? "staticFunction" : "function";
-  if (symbol && symbol.flags & TYPES) return "text";
+  if (symbol && symbol.flags & TYPES) return "className";
   return isStatic(declared) ? "staticProperty" : "property";
 }
 
@@ -112,16 +116,18 @@ function nameKind(checker: ts.TypeChecker, node: ts.Identifier | ts.PrivateIdent
   if (symbol.flags & ts.SymbolFlags.Function) return "function";
   const declared = symbol.valueDeclaration;
   // A class or `declare var Map: MapConstructor` reads as a type.
-  if (!declared || symbol.flags & TYPES) return "text";
+  if (symbol.flags & TYPES) return "className";
+  if (!declared) return "text";
 
   const declaration = ts.isVariableDeclaration(node.parent) && node.parent.name === node;
   if (declaration && node.parent.type && callableType(checker, node.parent.type)) return "function";
-  // A parameter keeps the text color, even a function.
+  // Also one that holds a function.
+  if (ts.isParameter(declared)) return "parameter";
   if (!ts.isVariableDeclaration(declared) && !ts.isBindingElement(declared)) return "text";
   const callable = holdsFunction(checker, symbol, declared);
   // Elsewhere a variable that is passed around keeps the color of a variable.
   if (callable && (imported || declaration || isCalled(node) || ts.isBindingElement(node.parent))) return "function";
-  return imported || isGlobal(declared) ? "global" : "text";
+  return imported || isGlobal(declared) ? "global" : "variable";
 }
 
 export function colors(service: ts.LanguageService, path: string): Color[] {

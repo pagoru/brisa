@@ -16,6 +16,7 @@ import { findInFile } from "./find";
 import { envValues, isEnvFile } from "./envValues";
 import { httpEditor, type RequestActions } from "../http/editor";
 import { isHttpFile } from "../http/parse";
+import { classLinks } from "./classLinks";
 import { followLinks } from "./follow";
 import { languageFor } from "./language";
 import { jsColors } from "./jsColors";
@@ -33,6 +34,7 @@ import { componentInfo, deprecatedStrike, isTypeScript, typeScript, type Locatio
 import { darcula } from "./theme";
 import { problemMarks } from "./problemMarks";
 import { yamlColors } from "./yamlColors";
+import { sqlStrings } from "./sql";
 import { zoomGestures } from "./zoom";
 import { guardHovers } from "./hoverGuard";
 import { stuckMouse } from "./stuckMouse";
@@ -101,6 +103,7 @@ export function createEditor(parent: HTMLElement, options: Options) {
       setting("editor.indentGuides") ? indentGuides : [],
       isTypeScript(options.path) && setting("editor.strikeDeprecated") ? deprecatedStrike(options) : [],
       setting("editor.colorHighlight") ? colorHighlight(options.path, setting("editor.colorPicker")) : [],
+      setting("editor.sqlInStrings") ? sqlStrings(options.path) : [],
       EditorView.darkTheme.of(setting("appearance.theme") !== "light"),
     ];
   };
@@ -147,6 +150,7 @@ export function createEditor(parent: HTMLElement, options: Options) {
         EditorView.scrollMargins.of(() => ({ right: 110, bottom: 36 })),
         localLinks(options.onLink),
         followLinks(options),
+        classLinks(options),
         /\.(html?|[jt]sx|vue|svelte|xml|svg)$/i.test(options.path) ? [tagMarks, tagInfo(isTypeScript(options.path) ? componentInfo(options) : undefined)] : [],
         tooltips({ parent: popups }),
         isTypeScript(options.path) ? [typeScript(options), problemMarks] : [],
@@ -182,6 +186,7 @@ export function createEditor(parent: HTMLElement, options: Options) {
   const sideSettings = () => [
     EditorState.tabSize.of(setting("editor.tabSize")),
     setting("editor.wordWrap") ? EditorView.lineWrapping : [],
+    setting("editor.sqlInStrings") ? sqlStrings(options.path) : [],
     EditorView.darkTheme.of(setting("appearance.theme") !== "light"),
   ];
   const merge = merging
@@ -242,6 +247,13 @@ export function createEditor(parent: HTMLElement, options: Options) {
 
   return {
     text: () => view.state.sliceDoc(),
+    /** The selected part, as offsets in `text()`, where a line break may be two characters. */
+    selection: () => {
+      const { from, to, empty } = view.state.selection.main;
+      if (empty) return undefined;
+      const start = view.state.sliceDoc(0, from).length;
+      return { from: start, to: start + view.state.sliceDoc(from, to).length };
+    },
     /** The file as git HEAD has it (null: unknown), for the change markers. */
     setBase: (text: string | null) => changes.setBase(view, text),
     focus: () => view.focus(),
@@ -256,8 +268,12 @@ export function createEditor(parent: HTMLElement, options: Options) {
       view.focus();
     },
     /** Replace the text as the user's own edit, so it can be undone and counts as unsaved. */
-    edit: (content: string) => {
-      view.dispatch({ changes: difference(view, content) });
+    edit: (content: string, keepSelection = false) => {
+      const changes = view.state.changes(difference(view, content));
+      const { anchor, head, from } = view.state.selection.main;
+      // Outward at both ends: what replaced the selected text stays selected.
+      const map = (at: number) => changes.mapPos(at, at === from ? -1 : 1);
+      view.dispatch({ changes, selection: keepSelection ? { anchor: map(anchor), head: map(head) } : undefined });
     },
     /** Content changed on disk: swap it in without marking the file as edited. */
     replace: (content: string) => {

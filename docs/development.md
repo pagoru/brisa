@@ -14,6 +14,8 @@ deno install && deno task tauri dev
 
 First build is slow. UI reloads live, Rust restarts.
 
+To try a checkout without live reload: `app/run-local.sh [folder | --temp]` (Linux, macOS). It builds what is checked out, uncommitted changes included, and runs it next to an installed Brisa, with the same settings. Nothing is installed.
+
 - Type check and build the UI: `deno task build`
 - Tests: `deno task test`, and `cargo test` in `app/core`
 - App bundle: `deno task tauri build`

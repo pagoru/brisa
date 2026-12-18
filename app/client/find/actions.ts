@@ -2,7 +2,9 @@
 import { ask, message } from "@tauri-apps/plugin-dialog";
 import type { DockviewApi } from "dockview-react";
 import { resetZoom, zoomIn, zoomOut } from "../editor/zoom";
-import { baseName, defaultLayout, newTerminal, openEditor, shortPath, showAi, showDocker, showFiles, showGit, showHistory, showHttp, showPreview, showSettings, showStats, showTasks } from "../project";
+import { baseName, defaultLayout, newTerminal, openEditor, shortPath, showAi, showDocker, showFiles, showGit, showHistory, showHttp, showPage, showPreview, showSettings, showStats, showTasks } from "../project";
+import { previewEnabled } from "../preview/enabled";
+import { isPage } from "../preview/pages";
 import type { Recent } from "../recent";
 import { setting, settingsFile } from "../settings/store";
 import { closeTabs } from "../tabs";
@@ -61,6 +63,9 @@ export function actionList(c: Context): Action[] {
     { label: "Branches and Log", run: () => showGit(dock, "log") },
     ...(c.file ? [{ label: `Git History: ${baseName(c.file)}`, run: () => showHistory(dock, c.file) }] : []),
     { label: "Show Web Preview", run: () => showPreview(dock) },
+    ...(isPage(c.file) && c.file.startsWith(`${root}/`) && previewEnabled(root)
+      ? [{ label: `Open in Preview: ${baseName(c.file)}`, run: () => showPage(dock, c.file.slice(root.length + 1)) }]
+      : []),
     { label: "Show Statistics", run: () => showStats(dock) },
     { label: "Show Docker", run: () => showDocker(dock) },
     ...(setting("ai.completion.enabled") ? [{ label: "Show AI Completion", run: () => showAi(dock) }] : []),

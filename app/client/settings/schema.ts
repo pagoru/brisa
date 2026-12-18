@@ -26,7 +26,9 @@ type Text = Base & { type: "text"; default: string };
 type Field = Base & { type: "field"; default: string };
 /** Keys by action, over the keymap's. Edited in settings.json only. */
 type KeyOverrides = Base & { type: "keys"; default: Record<string, string[]> };
-export type Definition = Toggle | Numeric | Choice | Font | Text | Field | KeyOverrides;
+/** A color scheme by id: one of Brisa's or a file of `schemes/`, so any text is allowed. */
+type SchemeName = Base & { type: "scheme"; default: string };
+export type Definition = SchemeName | Toggle | Numeric | Choice | Font | Text | Field | KeyOverrides;
 
 const toggle = (label: string, value: boolean, description: string): Toggle =>
   ({ type: "boolean", label, default: value, description });
@@ -42,11 +44,16 @@ const field = (label: string, value: string, description: string): Field => ({ t
 
 const inGroup = <T extends Definition>(group: string, it: T): T => ({ ...it, group });
 
+/** The size the stylesheets are written for. */
+export const UI_FONT_SIZE = 13;
+
 export const settings = {
   "appearance.theme": choice("Theme", "darcula", { darcula: "Islands Darcula", dark: "Islands Dark", light: "Islands Light" },
     "Colors of the whole window, the editor and the terminal."),
   "appearance.cornerRadius": number("Corner radius", 8, [0, 14, 1], "Roundness of cards, tabs, buttons and menus.",
     { unit: "px", slider: true }),
+  "appearance.fontSize": number("Font size", UI_FONT_SIZE, [10, 20, 1],
+    "Text size outside editors and terminals. Rows, buttons and icons grow with it.", { unit: "px" }),
   "appearance.backgroundTasks": toggle("Background tasks", true,
     "The rail button for what runs in the background: problem scans, downloads, git, workflows, updates and sync. A ring shows running and failed tasks; click it for the list. On the welcome screen they show as toasts."),
   "appearance.projectGlow": inGroup("Glow", toggle("Enabled", true,
@@ -65,6 +72,8 @@ export const settings = {
     "Keyboard shortcuts of the whole window. Eclipse follows IntelliJ's Eclipse keymap; see the Shortcuts doc."),
   "editor.keymapOverrides": { type: "keys", label: "Keymap overrides", default: {} as Record<string, string[]>,
     description: 'Your own keys, over the keymap, by IntelliJ action id: { "CommentByLineComment": ["Mod-/", "Mod--"] }. An empty list unbinds. Edit settings.json.' } as KeyOverrides,
+  "editor.colorScheme": { type: "scheme", label: "Color scheme", default: "theme",
+    description: "Colors of the code, apart from the window's. Copy one to make your own: a file in the schemes folder that applies when saved." } as SchemeName,
   "editor.fontFamily": font("Font family", "Font of the code editor."),
   "editor.fontSize": number("Font size", 13, [8, 32, 1], K("Text size in editors. Zooming (⌘+ and ⌘-) steps from this size and ⌘0 returns to it."), { unit: "px" }),
   "editor.lineHeight": number("Line height", 1.5, [1, 2.5, 0.05], "Space between lines, as a multiple of the font size.",
@@ -84,6 +93,8 @@ export const settings = {
   "editor.colorHighlight": toggle("Highlight colors", true, "Paint color values in code with their own color."),
   "editor.colorPicker": toggle("Color picker", true,
     "A square before each highlighted color. Click it to pick another."),
+  "editor.sqlInStrings": toggle("SQL in strings", true,
+    "Color and complete SQL statements written inside TypeScript, JavaScript, PHP and Rust strings."),
   "editor.strikeDeprecated": toggle("Strike through deprecated", true,
     "Draw a line through names tagged @deprecated in TypeScript and JavaScript, where declared and where used."),
   "editor.previewTabs": toggle("Preview on single click", true,
@@ -115,6 +126,8 @@ export const settings = {
   "languages.php.path": inGroup("PHP", field("Path of the server", "", "The whole path of Intelephense or phpactor, when the one found is not the one you want.")),
   "languages.php.container": inGroup("PHP", field("Docker container", "",
     "The name of the container with PHP and Composer. Empty uses the ones installed here, or else a running container that uses this project's files. For one project only, set it in its brisa.json.")),
+  "languages.php.arrayKeys": inGroup("PHP", toggle("Infer array keys", true,
+    "Completes the keys of arrays, and the members of objects inside them, from the code that builds them. It needs no language server.")),
   "languages.php.version": inGroup("PHP", field("PHP version", "", "The version the code is for, such as 8.3.0. Empty takes the one of the container. Only Intelephense reads it; phpactor takes it from composer.json.")),
 
   "files.showIgnored": toggle("Show ignored files", true,

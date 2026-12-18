@@ -25,8 +25,8 @@
 }
 
 .markdown-modes svg {
-  width: 16px;
-  height: 16px;
+  width: calc(16px * var(--ui-scale));
+  height: calc(16px * var(--ui-scale));
   fill: none;
   stroke: currentColor;
   stroke-width: 1.2;

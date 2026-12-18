@@ -4,7 +4,9 @@ Languages other than TypeScript get their problems, hover, completion, go to def
 
 ## PHP
 
-Files ending in `.php`, `.phtml`, `.inc`, `.module`, `.install`, `.theme`, `.profile` and `.engine` (`app/client/php/files.ts`) are colored by the grammar, also the HTML around the code. With a `composer.json`, Brisa also starts `intelephense` or else `phpactor`, whichever is installed, and lists the Composer scripts in the Tasks card, except the `pre-` and `post-` ones that Composer runs itself. Without either server nothing is reported and only the colors stay. What works depends on the server: renaming needs a paid Intelephense license.
+Brisa colors PHP and the surrounding HTML in `.php`, `.phtml`, `.inc`, `.module`, `.install`, `.theme`, `.profile` and `.engine` files. It also [completes array keys and follows them to their definitions](php-arrays.md). Both features work without Composer or a language server.
+
+With a `composer.json`, Brisa starts Intelephense or, if unavailable, phpactor. The server adds diagnostics and other language features. Renaming needs a paid Intelephense license. The Tasks card lists Composer scripts except the `pre-` and `post-` scripts that Composer runs itself.
 
 ```sh
 npm install -g intelephense

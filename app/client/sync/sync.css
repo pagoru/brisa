@@ -5,7 +5,7 @@
 
 .settings .sync h3 {
   color: var(--text-strong);
-  font-size: 13px;
+  font-size: calc(13px * var(--ui-scale));
   margin: 18px 0 8px;
 }
 
@@ -17,7 +17,7 @@
 
 .settings .sync .repository input {
   flex: 1;
-  min-width: 220px;
+  min-width: calc(220px * var(--ui-scale));
 }
 
 .settings .sync .action {
@@ -48,8 +48,8 @@
 }
 
 .settings .sync .light {
-  width: 8px;
-  height: 8px;
+  width: calc(8px * var(--ui-scale));
+  height: calc(8px * var(--ui-scale));
   border-radius: 50%;
   background: var(--text-dim);
 }

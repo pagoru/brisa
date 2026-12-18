@@ -6,8 +6,10 @@ import { clipboardFiles, clipboardSetFiles, createPath, duplicatePath, gitStatus
 import { ContextMenu, type MenuAt } from "../git/popups";
 import { copyText, pathItems } from "../copyPath";
 import { chevron, fileIcon, folderIcon } from "../icons";
-import { baseName, IgnoredFiles, OpenFile, shortPath, showHistory, showProblems, showSettings, useProject } from "../project";
+import { baseName, IgnoredFiles, OpenFile, shortPath, showHistory, showPage, showProblems, showSettings, useProject } from "../project";
 import { renameExpanded, renameStored, renameTabs, type Renamed } from "../rename";
+import { previewEnabled } from "../preview/enabled";
+import { isPage } from "../preview/pages";
 import { foldersTo } from "../reveal";
 import { marks, useProblems } from "../problems/store";
 import { setting, useSettings } from "../settings/store";
@@ -334,6 +336,8 @@ export function FilesCard({ api, containerApi, params }: IDockviewPanelProps<{ a
       ? [run, again, stop, "separator" as const]
       : entry.path === `${root}/brisa.json`
       ? [text, "separator" as const]
+      : isPage(entry.name) && previewEnabled(root)
+      ? [{ label: "Open in Preview", run: () => showPage(containerApi, entry.path.slice(root.length + 1)) }, "separator" as const]
       : [];
     setMenu({ x, y, items: entry.dir ? [...fresh, ...change, "separator" as const, limit, ...paths] : [...fresh, ...first, history, "separator", ...change, ...paths] });
   };
@@ -607,7 +611,7 @@ function Folder(props: Props) {
   return (
     <>
       {adding && (
-        <div className="row" style={{ paddingLeft: 4 + props.depth * 14 }}>
+        <div className="row" style={{ paddingLeft: `calc(${4 + props.depth * 14}px * var(--ui-scale))` }}>
           <span className="chevron" />
           {adding.dir ? folderIcon(false) : fileIcon("")}
           <NameInput
@@ -700,7 +704,7 @@ const Node = memo(function Node({ entry, ...props }: Props & { entry: Entry }) {
       <div
         ref={row}
         className={classes.filter(Boolean).join(" ")}
-        style={{ paddingLeft: 4 + props.depth * 14 }}
+        style={{ paddingLeft: `calc(${4 + props.depth * 14}px * var(--ui-scale))` }}
         data-path={entry.path}
         data-dir={entry.dir ? "1" : undefined}
         onClick={click}

@@ -6,6 +6,7 @@ import { Prec } from "@codemirror/state";
 import { Decoration, EditorView, ViewPlugin, type DecorationSet } from "@codemirror/view";
 import { readDir } from "../backend";
 import { linksIn } from "../preview/servers";
+import { classNameAt } from "./classLinks";
 import { candidates, isAsset, isStylesheet, referenceAt } from "./references";
 import { isJsonFile } from "./jsonKeys";
 import { jsonReference } from "./jsonRefs";
@@ -46,6 +47,8 @@ export function followLinks({ root, path, onNavigate }: Options) {
     const at = offset - line.from;
     const address = linksIn(line.text).find((l) => at >= l.start && at <= l.start + l.text.length);
     if (address) return { from: line.from + address.start, to: line.from + address.start + address.text.length };
+    const name = classNameAt(path, view.state.doc, offset);
+    if (name) return { from: name.from, to: name.to };
     const file = fileAt(view, offset);
     if (file) return (await find(file.spec)) ? file : undefined;
     if (server) {

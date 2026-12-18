@@ -2,7 +2,7 @@
 import { highlightCode, tagHighlighter, type Highlighter } from "@lezer/highlight";
 import type { Parser } from "@lezer/common";
 import { languageFor } from "../editor/language";
-import { type Spec, syntaxSpecs } from "../editor/syntax";
+import { classOf, type Spec, syntaxSpecs } from "../editor/syntax";
 
 export type Span = { text: string; className: string };
 
@@ -28,7 +28,7 @@ export function highlighterFor(name: string): Highlighter {
     style.textContent = specs.map((spec, i) => `.${classes[i]}{${declarations(spec)}}`).join("\n");
     document.head.append(style);
   }
-  const made = tagHighlighter(specs.map(({ tag }, i) => ({ tag, class: classes[i] })));
+  const made = tagHighlighter(specs.map((it, i) => ({ tag: it.tag, class: `${classes[i]} ${classOf(it)}`.trim() })));
   highlighters.set(extension, made);
   return made;
 }

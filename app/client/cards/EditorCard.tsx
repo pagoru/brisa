@@ -3,11 +3,13 @@ import type { IDockviewPanelProps } from "dockview-react";
 import { useEffect, useRef, useState } from "react";
 import { ArchiveView } from "../archive/ArchiveView";
 import { isArchive } from "../archive/tree";
-import { archiveIsZip, formatText, readBytes, readFile, writeFile } from "../backend";
+import { archiveIsZip, readBytes, readFile, writeFile } from "../backend";
 import { buffers } from "../editor/buffers";
+import { formatEditor } from "../editor/format";
 import { createEditor } from "../editor/setup";
 import { SymbolPopups } from "../editor/SymbolPopups";
 import * as git from "../git/api";
+import { EditorError } from "./EditorError";
 import { originalText } from "../git/original";
 import { ContextMenu, type MenuAt } from "../git/popups";
 import { EnvironmentBar } from "../http/EnvironmentBar";
@@ -70,6 +72,8 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
   const { root, setEnvironment, persist, openFile, openPreview, showResponses } = useProject();
   const host = useRef<HTMLDivElement>(null);
   const [error, setError] = useState("");
+  /** Why there is no editor at all. */
+  const [unreadable, setUnreadable] = useState("");
   const [symbol, setSymbol] = useState<SymbolPopup>();
   const [menu, setMenu] = useState<MenuAt>();
   const markdown = isMarkdown(params.path);
@@ -86,6 +90,8 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
     const path = params.path;
     let disposed = false;
     let cleanup = () => {};
+    setError("");
+    setUnreadable("");
 
     readFile(path).then((content) => {
       if (disposed) return;
@@ -116,19 +122,8 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
 
       // Replaces the text with Prettier's. A failure is shown, never skipped.
       const format = async (asked: boolean) => {
-        const before = editor.text();
-        try {
-          const after = await formatText(root, path, before);
-          if (after === null) {
-            if (asked) setError("Prettier is not pinned in brisa.json, or does not support this file type.");
-            return;
-          }
-          // The text moved on while Prettier ran: keep the user's edits.
-          if (after !== before && editor.text() === before) editor.edit(after);
-          setError("");
-        } catch (e) {
-          setError(String(e));
-        }
+        const error = await formatEditor(editor, root, path, asked);
+        if (error !== undefined) setError(error);
       };
 
       const write = async (explicit: boolean) => {
@@ -363,7 +358,9 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
         save();
         editor.destroy();
       };
-    }, (e) => setError(String(e)));
+    }, (e) => {
+      if (!disposed) setUnreadable(String(e));
+    });
 
     return () => {
       disposed = true;
@@ -385,7 +382,8 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
     if (next !== "preview") requestAnimationFrame(() => actions.current?.focus());
   };
 
-  const failure = error && <div className="center error">{error}</div>;
+  const missing = unreadable && <div className="center error">{unreadable}</div>;
+  const failure = missing || (error && <EditorError text={error} onClose={() => setError("")} />);
   const popups = symbol && (
     <SymbolPopups
       root={root}
@@ -410,6 +408,7 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
   if (!markdown) {
     const editor = (
       <div className="fill editor-wrap">
+        {!missing && failure}
         <div ref={host} className="fill" />
         <div className="editor-status">
           <div ref={badge} className="editor-position" />
@@ -419,7 +418,7 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
     // A workflow file shares its card with the history of its runs.
     return (
       <>
-        {failure}
+        {missing}
         {isWorkflow(root, params.path)
           ? (
             <div className="fill wf-split">

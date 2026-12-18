@@ -15,7 +15,7 @@ export function ProblemsCachePanel() {
           Errors and warnings are saved per project, so they show at once when it opens. Only files that changed, and
           the files that import them, are checked again.
         </div>
-        <pre style={{ whiteSpace: "pre-wrap", userSelect: "text", fontSize: 11, margin: "6px 0 0" }}>
+        <pre style={{ whiteSpace: "pre-wrap", userSelect: "text", fontSize: "calc(11px * var(--ui-scale))", margin: "6px 0 0" }}>
           {`${loaded ? "Loaded from disk" : "Nothing loaded"}   ${entries} files saved\n`}
           {`${hits} files reused   ${rechecked} files checked again`}
           {freed !== undefined && `\nCleared ${(freed / 1024).toFixed(0)} KB`}

@@ -1,4 +1,5 @@
 /** Typed wrappers for the Rust commands in app/core. */
+import type { Index } from "./php/arrays/state";
 import { Channel, invoke } from "@tauri-apps/api/core";
 import { startTask, track } from "./background";
 import type { Item } from "./archive/tree";
@@ -63,6 +64,8 @@ export type GitStatus = Record<string, "modified" | "added" | "untracked" | "ign
 export const gitStatus = (root: string) => invoke<GitStatus>("git_status", { root });
 export type Branches = { current: string; local: string[]; remote: string[] };
 export const gitBranches = (root: string) => invoke<Branches | null>("git_branches", { root });
+/** The names PHP files declare and call; `known` has the stamps of the files already read. */
+export const phpIndex = (root: string, known: Record<string, string>) => invoke<Index>("php_index", { root, known });
 export const listFiles = (root: string) => invoke<string[]>("list_files", { root });
 export type Match = {
   path: string;
@@ -118,9 +121,14 @@ export const archiveIsZip = (path: string) => invoke<boolean>("archive_is_zip", 
 export const archiveWrite = (path: string, stamp: string, edits: { name: string; text: string }[]) =>
   invoke<void>("archive_write", { path, stamp, edits });
 export const archiveStamp = (path: string) => invoke<string>("archive_stamp", { path });
+/** Serves the project's files on a port of their own until closed, for the Web Preview. */
+export const pagesOpen = (root: string) => invoke<{ id: number; origin: string }>("pages_open", { root });
+export const pagesClose = (id: number) => invoke<void>("pages_close", { id });
+/** Whether a file the preview loaded has changed since. */
+export const pagesChanged = (id: number) => invoke<boolean>("pages_changed", { id });
 /** `null` when Prettier is not pinned in brisa.json or has no parser for the file. */
-export const formatText = (root: string, path: string, text: string) =>
-  invoke<string | null>("format_text", { root, path, text });
+export const formatText = (root: string, path: string, text: string, range?: { from: number; to: number }) =>
+  invoke<string | null>("format_text", { root, path, text, range: range ? [range.from, range.to] : null });
 export const writeFile = (path: string, content: string) => invoke<void>("write_file", { path, content });
 export const loadWorkspace = (root: string) => invoke<string | null>("load_workspace", { root });
 export const saveWorkspace = (root: string, json: string) => invoke<void>("save_workspace", { root, json });
@@ -141,9 +149,13 @@ export const viewsRead = () => invoke<string | null>("views_read");
 export const viewsWrite = (text: string) => invoke<void>("views_write", { text });
 export const watchSettings = () => invoke<void>("settings_watch");
 
+export type SchemeText = { name: string; text: string };
+export const schemesRead = () => invoke<{ path: string; files: SchemeText[] }>("schemes_read");
+export const schemeCreate = (name: string, text: string) => invoke<void>("scheme_create", { name, text });
+
 export const syncConfigRead = () => invoke<string | null>("sync_config_read");
 export const syncConfigWrite = (text: string) => invoke<void>("sync_config_write", { text });
-/** `file` is `settings.json` (the default) or `projects.json`. */
+/** `file` is `settings.json` (the default), `projects.json` or `schemes.json`. */
 export const syncFetch = (address: string, file?: string) => invoke<Fetched>("sync_fetch", { address, file });
 export const syncApply = (expected: string | null, merged: string, head: string | null, file?: string) =>
   invoke<boolean>("sync_apply", { expected, merged, head, file });

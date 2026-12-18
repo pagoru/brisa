@@ -92,7 +92,7 @@
 .git-commit-side {
   display: flex;
   flex-direction: column;
-  width: min(380px, 40%);
+  width: min(calc(380px * var(--ui-scale)), 40%);
   flex: none;
   min-height: 0;
 }
@@ -117,7 +117,7 @@
 }
 
 .git-commit-side .row:not(.hint) {
-  padding-left: 22px;
+  padding-left: calc(22px * var(--ui-scale));
 }
 
 .row.deleted .name {
@@ -137,9 +137,9 @@
 }
 
 .git-message textarea {
-  height: 84px;
+  height: calc(84px * var(--ui-scale));
   resize: vertical;
-  min-height: 48px;
+  min-height: calc(48px * var(--ui-scale));
   user-select: text;
   -webkit-user-select: text;
 }
@@ -189,13 +189,13 @@ button.secondary:disabled {
 .git-branches {
   display: flex;
   flex-direction: column;
-  width: var(--branches-w, 220px);
+  width: var(--branches-w, calc(220px * var(--ui-scale)));
   flex: none;
 }
 
 .git-splitter {
   flex: none;
-  width: 5px;
+  width: calc(5px * var(--ui-scale));
   margin: 0 -2px;
   z-index: 1;
   cursor: col-resize;
@@ -237,6 +237,7 @@ button.secondary:disabled {
 
 .git-history .git-bar input {
   flex: 1;
+  min-width: 0;
 }
 
 .git-commits {
@@ -250,7 +251,7 @@ button.secondary:disabled {
   display: flex;
   align-items: center;
   gap: 10px;
-  height: 24px;
+  height: calc(24px * var(--ui-scale));
   padding: 0 8px;
   border-radius: var(--radius);
   white-space: nowrap;
@@ -284,9 +285,9 @@ button.secondary:disabled {
 .git-commit .runs {
   flex: none;
   box-sizing: border-box;
-  --mark-size: 12px;
+  --mark-size: calc(12px * var(--ui-scale));
   align-self: stretch;
-  width: 57px;
+  width: calc(57px * var(--ui-scale));
   display: flex;
   justify-content: flex-end;
   align-items: center;
@@ -296,14 +297,14 @@ button.secondary:disabled {
 .git-commit .runs-more {
   flex: none;
   margin: 0;
-  height: 12px;
+  height: calc(12px * var(--ui-scale));
   padding: 0 4px;
   border: 0;
   border-radius: 6px;
   background: var(--selection);
   color: var(--text-dim);
-  font-size: 10px;
-  line-height: 12px;
+  font-size: calc(10px * var(--ui-scale));
+  line-height: calc(12px * var(--ui-scale));
   cursor: pointer;
 }
 
@@ -327,13 +328,13 @@ button.secondary:disabled {
 
 .runs-list .hint {
   color: var(--text-dim);
-  font-size: 11px;
+  font-size: calc(11px * var(--ui-scale));
 }
 
 .runs-list .dot {
   flex: none;
-  width: 8px;
-  height: 8px;
+  width: calc(8px * var(--ui-scale));
+  height: calc(8px * var(--ui-scale));
   border-radius: 50%;
   background: currentColor;
 }
@@ -360,13 +361,13 @@ button.secondary:disabled {
 }
 
 .git-commit .run svg {
-  width: 8px;
-  height: 8px;
+  width: calc(8px * var(--ui-scale));
+  height: calc(8px * var(--ui-scale));
 }
 
 .git-commit .run .spinner {
-  width: 6px;
-  height: 6px;
+  width: calc(6px * var(--ui-scale));
+  height: calc(6px * var(--ui-scale));
   border-width: 1.3px;
 }
 
@@ -398,12 +399,12 @@ button.secondary:disabled {
 }
 
 .git-commit .author {
-  width: 120px;
+  width: calc(120px * var(--ui-scale));
   flex: none;
 }
 
 .git-commit .date {
-  width: 90px;
+  width: calc(90px * var(--ui-scale));
   flex: none;
   text-align: right;
 }
@@ -413,7 +414,7 @@ button.secondary:disabled {
   padding: 0 6px;
   border: 1px solid var(--icon-green);
   border-radius: var(--radius);
-  font-size: 11px;
+  font-size: calc(11px * var(--ui-scale));
 }
 
 .ref.remote {
@@ -440,7 +441,7 @@ button.secondary:disabled {
 .git-files {
   display: flex;
   flex-direction: column;
-  width: min(320px, 38%);
+  width: min(calc(320px * var(--ui-scale)), 38%);
   flex: none;
   min-height: 0;
 }
@@ -505,7 +506,7 @@ button.secondary:disabled {
   padding: 2px 10px;
   background: var(--raised);
   color: var(--text-dim);
-  font: 11px var(--font-ui);
+  font: calc(11px * var(--ui-scale)) var(--font-ui);
 }
 
 .diff .line {
@@ -588,7 +589,7 @@ button.secondary:disabled {
 /* Popups, drawn on the body */
 .menu.context {
   position: fixed;
-  min-width: 200px;
+  min-width: calc(200px * var(--ui-scale));
   outline: none;
 }
 
@@ -619,7 +620,7 @@ button.secondary:disabled {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  width: min(420px, 90vw);
+  width: min(calc(420px * var(--ui-scale)), 90vw);
   padding: 16px;
   background: var(--raised);
   border: 1px solid var(--hover);
@@ -634,7 +635,7 @@ button.secondary:disabled {
 }
 
 .dialog.wide {
-  width: min(760px, 92vw);
+  width: min(calc(760px * var(--ui-scale)), 92vw);
   max-height: 76vh;
   margin-top: -10vh;
   overflow: hidden;
@@ -662,7 +663,7 @@ button.secondary:disabled {
 
 .rebase-rows {
   flex: 1;
-  min-height: 80px;
+  min-height: calc(80px * var(--ui-scale));
   overflow: auto;
 }
 
@@ -713,7 +714,7 @@ button.secondary:disabled {
 
 .rebase-row textarea {
   width: 100%;
-  height: 64px;
+  height: calc(64px * var(--ui-scale));
   margin: 4px 0;
   background: var(--island);
   border: 1px solid var(--hover);
@@ -750,14 +751,14 @@ button.secondary:disabled {
 
 .git-commit-side .row button {
   padding: 0 6px;
-  height: 18px;
-  font-size: 11px;
+  height: calc(18px * var(--ui-scale));
+  font-size: calc(11px * var(--ui-scale));
   background: var(--raised);
 }
 
 .git .row .staged {
   color: var(--icon-green);
-  font-size: 11px;
+  font-size: calc(11px * var(--ui-scale));
 }
 
 .file-history {
@@ -768,7 +769,7 @@ button.secondary:disabled {
 
 .file-history > .tree {
   flex: none;
-  width: min(340px, 40%);
+  width: min(calc(340px * var(--ui-scale)), 40%);
   overflow: auto;
   padding: 4px;
 }
@@ -801,7 +802,7 @@ button.secondary:disabled {
 
 .file-history .revision .hint {
   color: var(--text-dim);
-  font-size: 11px;
+  font-size: calc(11px * var(--ui-scale));
 }
 
 .git-commit .runs:empty {

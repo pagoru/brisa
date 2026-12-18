@@ -1,13 +1,27 @@
-import { LanguageDescription } from "@codemirror/language";
+import { LanguageDescription, LanguageSupport, type LRLanguage } from "@codemirror/language";
 import { languages } from "@codemirror/language-data";
+import { styleTags, tags as t } from "@lezer/highlight";
 import { http } from "../http/language";
 import { isHttpFile } from "../http/parse";
 import { isPhp } from "../php/files";
 
+/** What a name in PHP is by its place, which the grammar leaves out: a class, a constant or a parameter. */
+const phpNames = styleTags(Object.fromEntries([
+  ...["NewExpression", "ScopedExpression", "BaseClause", "ClassInterfaceClause", "UseDeclaration", "NamedType", "CatchDeclarator", "Attribute"]
+    .flatMap((parent) => [[`${parent}/Name`, t.className], [`${parent}/QualifiedName/Name`, t.className]]),
+  ["Name", t.constant(t.name)],
+  ["ScopedExpression/ClassMemberName/Name", t.constant(t.propertyName)],
+  ["Parameter/VariableName PropertyParameter/VariableName VariadicParameter/VariableName", t.local(t.variableName)],
+]));
+let php: Promise<LanguageSupport> | undefined;
+const withNames = ({ language, support }: LanguageSupport) =>
+  new LanguageSupport((language as LRLanguage).configure({ props: [phpNames] }), support);
+
 /** The grammar for a file name, if there is one. Grammars load on demand, so they cost nothing at startup. */
 export function languageFor(name: string) {
   if (isHttpFile(name)) return Promise.resolve(http());
-  const known = isPhp(name) ? "a.php" : name.replace(/\.jsonc$/, ".json").replace(/\.svg$/, ".xml");
+  if (isPhp(name)) return php ??= LanguageDescription.matchFilename(languages, "a.php")!.load().then(withNames);
+  const known = name.replace(/\.jsonc$/, ".json").replace(/\.svg$/, ".xml");
   const grammar = LanguageDescription.matchFilename(languages, known);
   // Markdown also gets the grammar of each fenced block.
   return grammar?.name === "Markdown"

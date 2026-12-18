@@ -20,6 +20,7 @@ export const PRIORITY: Record<string, number> = {
   classes: 1,
   classCss: 1,
   usages: 2,
+  classUses: 2,
   rename: 2,
   refresh: 3,
   sources: 3,

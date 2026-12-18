@@ -3,7 +3,9 @@ import { whenQuiet } from "../typing";
 import type { IDockviewPanelProps } from "dockview-react";
 import { useEffect, useRef, useState } from "react";
 import { addScreen, dimensions, fit, isThemeSplit, MOST, replaceScreen, screensFrom, shared, themeSplit, type Screen } from "../preview/screens";
+import { pagesChanged, pagesClose, pagesOpen } from "../backend";
 import { usePreviewEnabled } from "../preview/enabled";
+import { pageAt, pageUrl } from "../preview/pages";
 import { followRestarts, moveTo, onServers, sameServer, servers, toUrl } from "../preview/servers";
 import { showDevtools, toggleDevtools, useProject } from "../project";
 import "../preview/preview.css";
@@ -18,6 +20,8 @@ const HEADER = 30;
 /** `asked` changes each time a link is opened here. */
 type Params = {
   url?: string;
+  /** An HTML file of the project, shown instead of `url`. Its address has a new port each time, so it is not kept. */
+  page?: string;
   screens?: Screen[];
   /** The screens from before the Light | Dark split, to go back to. */
   unsplit?: Screen[];
@@ -35,6 +39,9 @@ export function PreviewCard({ api, containerApi: dock, params }: IDockviewPanelP
   const [state, setState] = useState<Params>(params ?? {});
   const [typed, setTyped] = useState(state.url ?? "");
   const detect = usePreviewEnabled(root);
+  /** Serves the project's own pages, only while one is shown. */
+  const [server, setServer] = useState<{ id: number; origin: string }>();
+  const url = state.page === undefined ? state.url : server && pageUrl(server.origin, state.page);
   const [found, setFound] = useState(() => servers(root));
   /** Counts reloads: each one loads the address again. */
   const [load, setLoad] = useState(0);
@@ -75,17 +82,18 @@ export function PreviewCard({ api, containerApi: dock, params }: IDockviewPanelP
     const url = toUrl(address);
     if (!url) return;
     setTyped(url);
-    change({ url });
+    const page = pageAt(server?.origin, url);
+    change(page === undefined ? { url, page } : { url: undefined, page });
     setLoad((n) => n + 1);
   };
 
   // A link clicked while the card is open.
   useEffect(() => {
     const listener = api.onDidParametersChange((next: Params) => {
-      if (!next.url || !next.asked || next.asked === asked.current) return;
+      if ((!next.url && !next.page) || !next.asked || next.asked === asked.current) return;
       asked.current = next.asked;
-      setState((before) => ({ ...before, url: next.url, asked: next.asked }));
-      setTyped(next.url);
+      setState((before) => ({ ...before, url: next.url, page: next.page, asked: next.asked }));
+      if (next.url) setTyped(next.url);
       setLoad((n) => n + 1);
       persist();
     });
@@ -93,9 +101,37 @@ export function PreviewCard({ api, containerApi: dock, params }: IDockviewPanelP
   }, [api]);
 
   useEffect(() => setProblem(""), [load]);
+
+  const serving = detect && state.page !== undefined;
+  useEffect(() => {
+    if (!serving) return;
+    let closed = false;
+    let id: number | undefined;
+    pagesOpen(root).then((opened) => {
+      // The card moved on while it started.
+      if (closed) return void pagesClose(opened.id);
+      id = opened.id;
+      setServer(opened);
+    }, (e) => closed || setProblem(String(e)));
+    // Edits wait for a pause in the typing before they get here.
+    const changed = (e: Event) => {
+      if ((e as CustomEvent<string>).detail !== root || id === undefined) return;
+      void pagesChanged(id).then((yes) => yes && !closed && setLoad((n) => n + 1), () => {});
+    };
+    window.addEventListener("brisa:fs", changed);
+    return () => {
+      closed = true;
+      window.removeEventListener("brisa:fs", changed);
+      setServer(undefined);
+      if (id !== undefined) void pagesClose(id);
+    };
+  }, [root, serving]);
+  useEffect(() => {
+    if (state.page !== undefined && url) setTyped(url);
+  }, [url]);
   // A page from a terminal's process follows that process when it is started again.
-  const now = useRef(state.url);
-  now.current = state.url;
+  const now = useRef(url);
+  now.current = url;
   useEffect(
     () =>
       followRestarts(root, () => now.current, {
@@ -112,7 +148,7 @@ export function PreviewCard({ api, containerApi: dock, params }: IDockviewPanelP
   useEffect(() => onServers(() => setFound(servers(root))), [root]);
   // An empty card opens the first server it hears of.
   useEffect(() => {
-    if (detect && !state.url && found[0]) go(found[0]);
+    if (detect && !state.url && state.page === undefined && found[0]) go(found[0]);
   }, [found, detect]);
 
   useEffect(() => {
@@ -178,7 +214,7 @@ export function PreviewCard({ api, containerApi: dock, params }: IDockviewPanelP
       >
         <button type="button" title="Back" disabled={!nav.back} onClick={() => step(-1)}>←</button>
         <button type="button" title="Forward" disabled={!nav.forward} onClick={() => step(1)}>→</button>
-        <button type="button" title="Reload" disabled={!state.url} onClick={() => setLoad((n) => n + 1)}>↻</button>
+        <button type="button" title="Reload" disabled={!url} onClick={() => setLoad((n) => n + 1)}>↻</button>
         <input
           ref={bar}
           value={typed}
@@ -198,11 +234,11 @@ export function PreviewCard({ api, containerApi: dock, params }: IDockviewPanelP
         )}
         <button type="button" title="Show the developer tools in a card" onClick={() => void devtools()}>Devtools</button>
       </form>
-      {detect && found.some((url) => !sameServer(url, state.url)) && (
+      {detect && found.some((other) => !sameServer(other, url)) && (
         <div className="preview-servers">
           Running:
-          {found.map((url) => (
-            <button key={url} type="button" className={sameServer(url, state.url) ? "on" : ""} onClick={() => go(url)}>{url}</button>
+          {found.map((other) => (
+            <button key={other} type="button" className={sameServer(other, url) ? "on" : ""} onClick={() => go(other)}>{other}</button>
           ))}
         </div>
       )}
@@ -211,7 +247,7 @@ export function PreviewCard({ api, containerApi: dock, params }: IDockviewPanelP
           ? <div className="center">The preview is off for this project. Turn it on in Settings &gt; Project.</div>
           : problem
           ? <div className="center">{problem}</div>
-          : state.url
+          : url
           ? screens.map((screen, i) => {
             const [width, height] = sizes[i];
             const full = { width: "100%", height: "100%" };
@@ -231,7 +267,7 @@ export function PreviewCard({ api, containerApi: dock, params }: IDockviewPanelP
                 {/* The box takes the scaled size, so a large device still centers. */}
                 <div className="preview-box" style={width ? { width: width * scale, height: height * scale } : halves ? undefined : full}>
                   <ChromeScreen
-                    url={state.url!}
+                    url={url}
                     load={load}
                     width={width}
                     height={height}
@@ -261,6 +297,8 @@ export function PreviewCard({ api, containerApi: dock, params }: IDockviewPanelP
               </div>
             );
           })
+          : state.page !== undefined
+          ? <div className="center">Opening {state.page}…</div>
           : <div className="center">Type an address, or run a dev server in a terminal</div>}
       </div>
     </div>

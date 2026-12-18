@@ -114,7 +114,7 @@ fn never_commits_secrets() {
     let one = world.computer("one", Some(text));
     one.fetch(&world.address).unwrap();
     assert!(one.apply(Some(text), text, None).is_err());
-    assert!(check_secrets("{\"font\": \"task-runner-with-a-long-name\"}").is_ok());
+    assert!(check_secrets(FILE, "{\"font\": \"task-runner-with-a-long-name\"}").is_ok());
 }
 
 #[test]
@@ -162,4 +162,41 @@ fn shares_the_project_list_beside_settings() {
     let list = Repo::with_file(two.config.clone(), PROJECTS);
     let found = list.fetch(&world.address).unwrap();
     assert_eq!(found.theirs.as_deref(), Some(text));
+}
+
+#[test]
+fn shares_color_schemes_as_one_file() {
+    let world = World::new("schemes");
+    let one = Repo::with_file(world.computer("one", None).config, SCHEMES);
+    // Nobody has any: nothing to commit.
+    assert!(one.fetch(&world.address).unwrap().local.is_none());
+    let folder = one.config.join(crate::schemes::FOLDER);
+    fs::create_dir_all(&folder).unwrap();
+    fs::write(folder.join("a.json"), "{ // mine\n}").unwrap();
+    fs::write(folder.join("notes.txt"), "not a scheme").unwrap();
+    let found = one.fetch(&world.address).unwrap();
+    let text = found.local.clone().unwrap();
+    assert!(!text.contains("notes"));
+    assert!(one.apply(Some(&text), &text, found.head.as_deref()).unwrap());
+
+    let two = Repo::with_file(world.computer("two", None).config, SCHEMES);
+    let found = two.fetch(&world.address).unwrap();
+    assert_eq!(found.theirs.as_deref(), Some(text.as_str()));
+    assert!(two.apply(None, &text, found.head.as_deref()).unwrap());
+    let copy = two.config.join(crate::schemes::FOLDER).join("a.json");
+    assert_eq!(fs::read_to_string(&copy).unwrap(), "{ // mine\n}");
+
+    // Deleting the last one is a change too, and only one.
+    fs::remove_file(&copy).unwrap();
+    let found = two.fetch(&world.address).unwrap();
+    assert_eq!(found.local.as_deref(), Some("{}\n"));
+    assert_eq!(found.our_changes.len(), 1);
+    assert!(two.apply(Some("{}\n"), "{}\n", found.head.as_deref()).unwrap());
+    let found = two.fetch(&world.address).unwrap();
+    assert!(found.our_changes.is_empty() && found.their_changes.is_empty());
+
+    let found = one.fetch(&world.address).unwrap();
+    assert_eq!(found.theirs.as_deref(), Some("{}\n"));
+    assert!(one.apply(Some(&text), "{}\n", found.head.as_deref()).unwrap());
+    assert!(!folder.join("a.json").exists() && folder.join("notes.txt").exists());
 }

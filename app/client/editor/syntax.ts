@@ -8,6 +8,10 @@ import { isPhp } from "../php/files";
 
 export type Spec = {
   tag: Tag | readonly Tag[];
+  /** Which `--syn-*` it uses. Also its class, `syn-<kind>`, for a scheme to make it bold or italic. */
+  kind?: string;
+  /** A finer kind that only some schemes color: one more class, `syn-<extra>`, with no rule otherwise. */
+  extra?: string;
   color?: string;
   backgroundColor?: string;
   fontStyle?: string;
@@ -17,13 +21,20 @@ export type Spec = {
 
 const color = (name: string) => `var(--${name.startsWith("editor") ? name : `syn-${name}`})`;
 const paint = (tag: Spec["tag"], name: string, more?: Omit<Spec, "tag" | "color">): Spec =>
-  ({ tag, color: color(name), ...more });
+  ({ tag, kind: name, color: color(name), ...more });
 
 const base: Spec[] = [
+  { tag: [t.variableName, t.definition(t.variableName)], extra: "variable" },
+  { tag: t.function(t.variableName), extra: "call" },
+  { tag: [t.typeName, t.className, t.definition(t.className), t.namespace], extra: "class-name" },
+  { tag: t.constant(t.name), extra: "constant" },
+  { tag: t.operator, extra: "operator" },
+  { tag: t.bracket, extra: "bracket" },
   paint([t.keyword, t.bool, t.null, t.self, t.atom], "keyword"),
   paint([t.string, t.special(t.string), t.attributeValue], "string"),
-  paint(t.escape, "keyword"),
-  paint([t.number, t.regexp], "number"),
+  paint(t.escape, "keyword", { extra: "escape" }),
+  paint(t.number, "number"),
+  paint(t.regexp, "number", { extra: "regexp" }),
   paint(t.separator, "punctuation"),
   paint(t.comment, "comment"),
   paint(t.docComment, "doc", { fontStyle: "italic" }),
@@ -68,7 +79,10 @@ const byExtension: Record<string, Spec[]> = {
   md: [paint(t.monospace, "editor-text", { backgroundColor: color("code-bg") }), { tag: t.processingInstruction }],
   rs: [paint(t.macroName, "special"), paint(t.special(t.variableName), "type-parameter", { fontStyle: "italic" })],
   php: [
-    paint([t.variableName, t.definition(t.variableName)], "property"),
+    paint([t.variableName, t.definition(t.variableName)], "property", { extra: "variable" }),
+    paint(t.local(t.variableName), "property", { extra: "parameter" }),
+    paint(t.function(t.variableName), "property", { extra: "call" }),
+    paint(t.constant(t.propertyName), "property", { extra: "constant" }),
     // `<?php` and `?>`, apart from the HTML around them.
     paint(t.processingInstruction, "keyword"),
     paint(t.documentMeta, "tag"),
@@ -91,4 +105,22 @@ const aliases: Record<string, string> = { htm: "html", markdown: "md", yml: "yam
 export function syntaxSpecs(path: string): Spec[] {
   const extension = isPhp(path) ? "php" : path.split(".").pop()!.toLowerCase();
   return [...base, ...(byExtension[aliases[extension] ?? extension] ?? [])];
+}
+
+/** The classes of a token, for color schemes. */
+export const classOf = ({ kind, extra }: Spec) => [kind, extra].flatMap((it) => (it ? [`syn-${it}`] : [])).join(" ");
+
+/** Languages that a scheme can color apart. */
+export const LANGUAGES = ["js", "php", "css", "html", "json", "yaml", "rust"] as const;
+export type Language = (typeof LANGUAGES)[number];
+
+export function languageOf(path: string): Language | undefined {
+  if (isPhp(path)) return "php";
+  const extension = path.split(".").pop()!.toLowerCase();
+  if (/^[cm]?[jt]sx?$/.test(extension)) return "js";
+  if (/^(css|scss|sass|less)$/.test(extension)) return "css";
+  if (/^(html?|xml|svg|vue|svelte)$/.test(extension)) return "html";
+  if (/^json[c5]?$/.test(extension)) return "json";
+  if (/^ya?ml$/.test(extension)) return "yaml";
+  return extension === "rs" ? "rust" : undefined;
 }

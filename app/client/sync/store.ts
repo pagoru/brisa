@@ -10,6 +10,7 @@ import { startTask } from "../background";
 import { whenQuiet } from "../typing";
 import { merge, type Conflict } from "./merge";
 import { mergeProjects } from "./projects";
+import { mergeSchemes } from "../schemes/merge";
 
 export type Status =
   | { kind: "idle" }
@@ -110,6 +111,21 @@ async function projectsCycle(): Promise<Status> {
   return { kind: "attention", message: "The project list kept changing. Try again." };
 }
 
+const SCHEMES = "schemes.json";
+
+/** The color schemes people write, which the core hands over as one text. */
+async function schemesCycle(): Promise<Status> {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const found = await syncFetch(state.repository, SCHEMES);
+    const result = mergeSchemes(found);
+    if (result.kind === "broken") {
+      return { kind: "attention", message: "schemes.json in the repository is not a valid JSON object. Sync of the color schemes waits." };
+    }
+    if (result.text === null || (await syncApply(found.local, result.text, found.head, SCHEMES))) return { kind: "ok", at: Date.now() };
+  }
+  return { kind: "attention", message: "The color schemes kept changing. Try again." };
+}
+
 /** Pulls, merges and pushes. Calls made while one runs are answered by one more run. */
 export function syncNow(keepMine = false): Promise<void> {
   if (!state.enabled) return Promise.resolve();
@@ -123,6 +139,7 @@ export function syncNow(keepMine = false): Promise<void> {
   const report = startTask("Syncing settings", { key: "sync", retry: () => void syncNow() });
   running = cycle(keepMine)
     .then((status) => (status.kind === "ok" ? projectsCycle() : status))
+    .then((status) => (status.kind === "ok" ? schemesCycle() : status))
     .catch((e): Status => {
       const message = String(e);
       return { kind: OFFLINE.test(message) ? "offline" : "attention", message };
@@ -153,6 +170,11 @@ async function changed() {
   if (!state.enabled) return;
   const { user } = await readSettings();
   if (user.text === synced) return;
+  schedule();
+}
+
+function schedule() {
+  if (!state.enabled) return;
   clearTimeout(timer);
   timer = window.setTimeout(() => whenQuiet("sync", () => void syncNow()), PUSH_AFTER);
 }
@@ -163,6 +185,8 @@ export async function loadSync() {
   const config = source ? JSON.parse(source) : {};
   set({ enabled: config.enabled === true, repository: String(config.repository ?? "") });
   await listen("settings-changed", () => void changed().catch(console.error));
+  // Also after a sync wrote some; the run that follows then finds nothing to do.
+  await listen("schemes-changed", schedule);
   window.addEventListener("focus", () => {
     if (Date.now() - lastRun > PULL_EVERY) void syncNow();
   });

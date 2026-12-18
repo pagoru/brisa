@@ -15,13 +15,36 @@
   flex: none;
 }
 
+/* Over the text of a plain editor; where the card stacks its parts, one more of them. */
+.editor-error {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px 4px 12px;
+  border-bottom: 1px solid var(--border);
+  background: var(--raised);
+}
+
+.editor-error > p {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+
+.editor-wrap > .editor-error {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 5;
+}
+
 /* Above Settings. */
 .scrim.error-scrim {
   z-index: 1200;
 }
 
 .dialog.error-dialog {
-  width: min(820px, 92vw);
+  width: min(calc(820px * var(--ui-scale)), 92vw);
 }
 
 .error-dialog pre {
@@ -32,7 +55,7 @@
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--island);
-  font: 12px/1.5 var(--font-code);
+  font: calc(12px * var(--ui-scale))/1.5 var(--font-code);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   user-select: text;

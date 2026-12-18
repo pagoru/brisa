@@ -9,6 +9,8 @@ Ctrl+click on Linux and Windows.
 - On a usage or an import: goes to the definition.
 - On the definition: shows who uses it. With a single usage, goes straight to it.
 
+Classes and ids go to their CSS rules, and rules to the markup, in HTML, CSS and more: see [class-names.md](class-names.md#from-a-class-to-its-rules-and-back).
+
 ## Links
 
 Holding Cmd (Ctrl) underlines what a click would follow, with the hand cursor: names, imports, libraries and local addresses.

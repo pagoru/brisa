@@ -26,6 +26,7 @@
     "@codemirror/view": "^6",
     "@lezer/common": "^1",
     "@lezer/highlight": "^1",
+    "@lezer/php": "^1",
     "@lezer/yaml": "^1",
     "@tauri-apps/api": "~2.12",
     "@tauri-apps/plugin-clipboard-manager": "~2.5.0",

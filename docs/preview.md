@@ -13,6 +13,17 @@ Pages are drawn by the installed Chrome, Chromium or Edge. See [preview-chrome.m
 - **Devtools** shows the developer tools in a card under the preview, always a card of its own, never a tab of the preview.
 - Address, screens, themes and Sync scroll are saved with the project's layout.
 
+## HTML files of the project
+
+**Open in Preview**, when right-clicking an `.html` or `.htm` file in the Project card, shows it here without a dev server. Search actions has it for the file being edited.
+
+- Relative links work, and so do module scripts and paths from the root: `/css/site.css` is in the project folder. A folder shows its `index.html`.
+- Saving the page, or a file it loads, reloads it.
+- Brisa serves the files on `127.0.0.1`, at a free port that changes each time, and only while the card shows such a page. The card remembers the file, not the address.
+- Nothing outside the project is served, not even through links, nor `.env` files, `.git` and `.brisa`. Other websites are refused, by `Host`, `Origin` and `Sec-Fetch-Site`.
+
+Code: `app/core/src/pages.rs` and `app/client/preview/pages.ts`.
+
 ## Several screens
 
 **+ Screen** shows the same page again beside the first, up to four: phone, desktop, then tablet. Each has its own size, Rotate, theme and ✕. All share one scale, so their sizes compare.

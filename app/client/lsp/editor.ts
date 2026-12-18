@@ -4,6 +4,7 @@ import { setDiagnostics, type Diagnostic } from "@codemirror/lint";
 import { hoverTooltip, ViewPlugin, type EditorView, type ViewUpdate } from "@codemirror/view";
 import type { Plan, Usages } from "../../core/types/usages.ts";
 import { readFile } from "../backend";
+import { keyLocation, withKeys } from "../php/arrays/editor";
 import { buffers } from "../editor/buffers";
 import { completion, type Option } from "../editor/completion";
 import { renderInfo } from "../editor/hover";
@@ -36,6 +37,7 @@ const list = <T>(found: T | T[] | null) => (found === null ? [] : Array.isArray(
 
 /** Whether following the name at a position would lead somewhere. */
 export const leads = async (root: string, server: Server, path: string, view: EditorView, offset: number) =>
+  !!(await keyLocation(root, path, view, offset)) ||
   list(await ask<Place | Place[]>(root, server, path, view, "textDocument/definition", offset)).length > 0;
 
 const textOf = async (path: string) => buffers.get(path)?.text() ?? (await readFile(path));
@@ -96,7 +98,8 @@ export function languageServer(server: Server, { root, path, onNavigate, onSymbo
 
   const complete = async (context: CompletionContext) => {
     const word = context.matchBefore(/[\w]*/)!;
-    if (!context.explicit && word.from === word.to && !context.matchBefore(/(\.|::)$/)) return null;
+    if (!context.explicit && word.from === word.to && !context.matchBefore(/(\.|::)$/) &&
+      !(server.php && context.matchBefore(/(?:->|\[\s*['"]?)$/))) return null;
     const session = sessionOf(root, server);
     const { doc } = context.state;
     const found = await session?.ask<LspCompletion[] | { items: LspCompletion[] } | null>(path, "textDocument/completion", {
@@ -126,6 +129,8 @@ export function languageServer(server: Server, { root, path, onNavigate, onSymbo
   };
 
   const definition = async (view: EditorView, offset: number) => {
+    const key = await keyLocation(root, path, view, offset);
+    if (key) return key;
     const at = toAt(view.state.doc, offset);
     const [first] = list(await about<Place | Place[]>(view, "textDocument/definition", offset));
     if (!first) return null;
@@ -149,5 +154,5 @@ export function languageServer(server: Server, { root, path, onNavigate, onSymbo
     return toPlan(name, files, await textsOf(files.keys()), (file) => file.startsWith(`${root}/`));
   };
 
-  return [link, completion(complete), hover, symbolActions({ definition, usages, rename, isName: server.isName }, { onNavigate, onSymbol })];
+  return [link, completion(withKeys(root, path, complete)), hover, symbolActions({ definition, usages, rename, isName: server.isName }, { onNavigate, onSymbol })];
 }

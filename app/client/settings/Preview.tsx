@@ -2,7 +2,7 @@
 import { fontStack } from "./apply";
 import type { Values } from "./schema";
 
-const K = ({ c, children }: { c: string; children: string }) => <span style={{ color: `var(--${c})` }}>{children}</span>;
+const K = ({ c, children }: { c: string; children: string }) => <span className={c} style={{ color: `var(--${c})` }}>{children}</span>;
 
 export function EditorPreview({ values }: { values: Values }) {
   const size = values["editor.tabSize"];
@@ -12,19 +12,42 @@ export function EditorPreview({ values }: { values: Values }) {
     <>
       <K c="syn-keyword">export function </K>
       <K c="syn-function">greet</K>
-      {"(names: string[]) {"}
+      {"("}
+      <span className="syn-parameter">names</span>
+      {": string[]) {"}
     </>,
     <>
       {unit}
       <K c="syn-keyword">return </K>
-      {"names.map((name) => "}
+      <span className="syn-parameter">names</span>
+      {".map((name) => "}
       <K c="syn-string">{"`Hello, ${name}`"}</K>
       {") !== null;"}
     </>,
     <>{"}"}</>,
+    <K c="syn-comment">{"// The rest shows the other kinds of token."}</K>,
+    <>
+      <K c="syn-meta">@sealed</K> <K c="syn-keyword">class </K>
+      <span className="syn-class-name">Guests</span>
+      {"<"}
+      <K c="syn-type-parameter">T</K>
+      {"> { "}
+      <K c="syn-property">limit</K>
+      {" = "}
+      <K c="syn-number">42</K>
+      {"; "}
+      <K c="syn-property">title</K>
+      {" = "}
+      <K c="syn-tag">{"<b "}</K>
+      <K c="syn-attribute">id</K>
+      {"="}
+      <K c="syn-string">{'"a"'}</K>
+      <K c="syn-tag">{" />"}</K>
+      {" }"}
+    </>,
   ];
   return (
-    <div className="preview" style={{ tabSize: size }} aria-label="Editor preview">
+    <div className="preview code-sample" style={{ tabSize: size }} aria-label="Editor preview">
       {lines.map((line, i) => (
         <div key={i} className={i === 2 ? "line current" : "line"}>
           {values["editor.lineNumbers"] && <span className="number">{i + 1}</span>}
