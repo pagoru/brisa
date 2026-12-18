@@ -399,6 +399,12 @@
   width: 200px;
 }
 
+.settings .scheme-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
 .settings .preview {
   margin-bottom: 12px;
   padding: 10px 0;

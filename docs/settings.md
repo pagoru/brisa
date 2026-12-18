@@ -45,6 +45,7 @@ An unknown name or a wrong value is ignored and reported with its line, in the c
 | `appearance.glowColors` | `4` (1 to 4) |
 | `editor.keymap` | `webstorm`, [`eclipse`](shortcuts.md#keymaps) |
 | `editor.keymapOverrides` | `{}`: [your own keys](shortcuts.md#your-own-keys), by action. Only in the file |
+| `editor.colorScheme` | `theme`, or the id of a [color scheme](color-schemes.md) |
 | `editor.fontFamily` | `""` (Monaco) |
 | `editor.fontSize` | `13` (8 to 32) |
 | `editor.lineHeight` | `1.5` (1 to 2.5) |

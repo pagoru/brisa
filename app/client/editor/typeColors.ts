@@ -8,6 +8,7 @@ export type TypeColor = Color;
 
 /** The service knows more than the grammar, so these rules outweigh the grammar's and `jsColors`. */
 const plain = { fontStyle: "normal", fontWeight: "normal" };
+const text = { ...plain, color: "var(--editor-text)" };
 const styles: Record<Color["kind"], Record<string, string>> = {
   keyword: { color: "var(--syn-keyword)" },
   function: { ...plain, color: "var(--syn-function)" },
@@ -21,7 +22,10 @@ const styles: Record<Color["kind"], Record<string, string>> = {
   staticProperty: { color: "var(--syn-property)", fontStyle: "italic" },
   typeParameter: { ...plain, color: "var(--syn-type-parameter)" },
   meta: { color: "var(--syn-meta)" },
-  text: { ...plain, color: "var(--editor-text)" },
+  className: text,
+  variable: text,
+  parameter: text,
+  text,
 };
 
 const marks = Object.fromEntries(

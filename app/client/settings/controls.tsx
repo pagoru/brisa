@@ -1,5 +1,6 @@
 /** One control per kind of setting. */
 import { useState } from "react";
+import { SchemePicker } from "../schemes/SchemePicker";
 import { monospaceFonts } from "./fonts";
 import type { Definition } from "./schema";
 
@@ -10,6 +11,7 @@ export function Control({ definition: it, ...props }: Props) {
   if (it.type === "number") return <NumberField definition={it} {...props} />;
   if (it.type === "font") return <FontPicker {...props} />;
   if (it.type === "field") return <TextField label={it.label} fallback={it.default} {...props} />;
+  if (it.type === "scheme") return <SchemePicker {...props} value={props.value as string} />;
   if (it.type === "text" || it.type === "keys") return null;
   const options = Object.entries(it.options);
   const themes = it.label === "Theme";

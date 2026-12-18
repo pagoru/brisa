@@ -17,6 +17,8 @@ type Result<T> = std::result::Result<T, String>;
 const FILE: &str = "settings.json";
 /// The other file kept in the same repository: the shared project list.
 const PROJECTS: &str = "projects.json";
+/// The color schemes, which are a folder here (schemes.rs) and one file in the repository.
+const SCHEMES: &str = "schemes.json";
 const OURS: &str = "refs/heads/sync";
 const TIMEOUT: Duration = Duration::from_secs(60);
 
@@ -75,7 +77,7 @@ pub fn check_address(address: &str) -> Result<()> {
 }
 
 /// Nothing shaped like a token or a private key is ever committed.
-fn check_secrets(text: &str) -> Result<()> {
+fn check_secrets(file: &str, text: &str) -> Result<()> {
     const PREFIXES: [&str; 8] = [
         "ghp_",
         "gho_",
@@ -90,9 +92,9 @@ fn check_secrets(text: &str) -> Result<()> {
         .split(|c: char| !c.is_ascii_alphanumeric() && c != '_' && c != '-')
         .any(|word| word.len() >= 20 && PREFIXES.iter().any(|p| word.starts_with(p)));
     if token || text.contains("PRIVATE KEY-----") {
-        return Err(
-            "settings.json seems to hold a token or private key. Remove it to sync again.".into(),
-        );
+        return Err(format!(
+            "{file} seems to hold a token or private key. Remove it to sync again."
+        ));
     }
     Ok(())
 }
@@ -101,7 +103,7 @@ struct Repo {
     /// Brisa's configuration folder.
     config: PathBuf,
     git: PathBuf,
-    /// The file this step reads and writes: `settings.json` or `projects.json`.
+    /// The file this step reads and writes: `settings.json`, `projects.json` or `schemes.json`.
     file: &'static str,
 }
 
@@ -221,6 +223,15 @@ impl Repo {
     }
 
     fn local(&self) -> Result<Option<String>> {
+        if self.file == SCHEMES {
+            let files = crate::schemes::read(&self.config)?;
+            // None left is news only for a repository that has some.
+            let synced = || self.commit_of(OURS).and_then(|tip| self.file_at(&tip));
+            if files.is_empty() && synced().is_none() {
+                return Ok(None);
+            }
+            return crate::schemes::bundle(&files).map(Some);
+        }
         match fs::read_to_string(self.config.join(self.file)) {
             Ok(text) => Ok(Some(text)),
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
@@ -236,7 +247,7 @@ impl Repo {
         parents: &[&str],
         time: Option<i64>,
     ) -> Result<String> {
-        check_secrets(text)?;
+        check_secrets(self.file, text)?;
         let blob = self.run(&["hash-object", "-w", "--stdin"], &[], Some(text))?;
         let index = self.git.join("brisa-index");
         let _ = fs::remove_file(&index);
@@ -286,9 +297,14 @@ impl Repo {
         if self.file_at(&tip).unwrap_or_default() == text {
             return Ok(());
         }
-        let saved = fs::metadata(self.config.join(self.file))
-            .and_then(|m| m.modified())
-            .ok()
+        let saved = if self.file == SCHEMES {
+            crate::schemes::modified(&self.config)
+        } else {
+            fs::metadata(self.config.join(self.file))
+                .and_then(|m| m.modified())
+                .ok()
+        };
+        let saved = saved
             .and_then(|time| time.duration_since(UNIX_EPOCH).ok())
             .map(|time| time.as_secs() as i64);
         let commit = self.commit(&text, Some(&tip), &[&tip], saved)?;
@@ -344,7 +360,7 @@ impl Repo {
         if self.local()?.as_deref() != expected {
             return Ok(false);
         }
-        check_secrets(merged)?;
+        check_secrets(self.file, merged)?;
         let ours = self.commit_of(OURS);
         let theirs = head.and_then(|head| self.file_at(head));
         let tip = match head {
@@ -364,7 +380,11 @@ impl Repo {
             {
                 fs::write(self.config.join("settings.json.before-sync"), text).map_err(err)?;
             }
-            write(&self.config, self.file, merged)?;
+            if self.file == SCHEMES {
+                crate::schemes::unbundle(&self.config, expected, merged)?;
+            } else {
+                write(&self.config, self.file, merged)?;
+            }
         }
         self.git(&["update-ref", OURS, &tip])?;
 
@@ -382,7 +402,7 @@ impl Repo {
 }
 
 /// Through a temporary file, and through a symlink to wherever the file really is.
-fn write(config: &Path, file: &str, text: &str) -> Result<()> {
+pub fn write(config: &Path, file: &str, text: &str) -> Result<()> {
     fs::create_dir_all(config).map_err(err)?;
     let path = config.join(file);
     let target = fs::canonicalize(&path).unwrap_or(path);
@@ -399,6 +419,7 @@ async fn step<T: Send + 'static>(
     let file = match file.as_deref() {
         None | Some(FILE) => FILE,
         Some(PROJECTS) => PROJECTS,
+        Some(SCHEMES) => SCHEMES,
         Some(other) => return Err(format!("{other} is not synced")),
     };
     let repo = Repo::with_file(crate::settings::folder()?, file);
@@ -459,7 +480,7 @@ pub async fn projects_read() -> Result<Option<String>> {
 
 #[tauri::command]
 pub async fn projects_write(text: String) -> Result<()> {
-    check_secrets(&text)?;
+    check_secrets(PROJECTS, &text)?;
     write(&crate::settings::folder()?, PROJECTS, &text)
 }
 

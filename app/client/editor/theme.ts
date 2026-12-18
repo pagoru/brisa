@@ -1,7 +1,8 @@
 import { HighlightStyle, syntaxHighlighting } from "@codemirror/language";
 import { EditorView } from "@codemirror/view";
+import { tagHighlighter } from "@lezer/highlight";
 import { selectedTextMarks } from "./selectedText";
-import { syntaxSpecs } from "./syntax";
+import { classOf, languageOf, syntaxSpecs } from "./syntax";
 
 const ui = EditorView.theme(
   {
@@ -130,6 +131,18 @@ const ui = EditorView.theme(
   },
 );
 
-export const syntax = HighlightStyle.define(syntaxSpecs(""));
+/** The colors, and a class per kind of token that color schemes use (schemes/scheme.ts). */
+function highlighters(path: string) {
+  const specs = syntaxSpecs(path);
+  return [
+    HighlightStyle.define(specs.filter((it) => it.color || !it.extra).map(({ kind: _, extra: __, ...style }) => style)),
+    tagHighlighter(specs.flatMap((it) => (classOf(it) ? [{ tag: it.tag, class: classOf(it) }] : []))),
+  ];
+}
 
-export const darcula = (path: string) => [ui, syntaxHighlighting(HighlightStyle.define(syntaxSpecs(path))), selectedTextMarks];
+export const syntax = highlighters("");
+
+/** Where a scheme finds the language it may color apart. */
+const marked = (path: string) => EditorView.editorAttributes.of({ "data-language": languageOf(path) ?? "" });
+
+export const darcula = (path: string) => [ui, marked(path), highlighters(path).map((it) => syntaxHighlighting(it)), selectedTextMarks];

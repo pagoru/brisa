@@ -22,3 +22,13 @@ Deno.test("PHP is colored, and the HTML around it too", async () => {
     has(found, "p:tag", "function:keyword", "greet:function", "$who:property", "return:keyword", "$n:property", "12:number", "// note:comment");
   }
 });
+
+Deno.test("names in PHP carry what they are, for color schemes", async () => {
+  const { parser } = (await languageFor("a.php"))!.language;
+  const style = tagHighlighter(syntaxSpecs("a.php").map(({ tag, extra }) => ({ tag, class: extra ?? "other" })));
+  const code = `<?php class A extends B { function m(\\X\\Thing $p) { $v = new C(); return strlen($v) . D::K . LIMIT . D::make(); } }`;
+  const found: string[] = [];
+  highlightTree(parser.parse(code), style, (from, to, name) => found.push(`${code.slice(from, to)}:${name.split(" ").at(-1)}`));
+  has(found, "A:class-name", "B:class-name", "Thing:class-name", "$p:parameter", "$v:variable", "C:class-name", "strlen:call", "D:class-name", "K:constant", "LIMIT:constant");
+  if (found.some((it) => /^(make|m):constant$/.test(it))) throw new Error("a method is a function, not a constant");
+});

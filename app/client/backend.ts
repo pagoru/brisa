@@ -143,9 +143,13 @@ export const viewsRead = () => invoke<string | null>("views_read");
 export const viewsWrite = (text: string) => invoke<void>("views_write", { text });
 export const watchSettings = () => invoke<void>("settings_watch");
 
+export type SchemeText = { name: string; text: string };
+export const schemesRead = () => invoke<{ path: string; files: SchemeText[] }>("schemes_read");
+export const schemeCreate = (name: string, text: string) => invoke<void>("scheme_create", { name, text });
+
 export const syncConfigRead = () => invoke<string | null>("sync_config_read");
 export const syncConfigWrite = (text: string) => invoke<void>("sync_config_write", { text });
-/** `file` is `settings.json` (the default) or `projects.json`. */
+/** `file` is `settings.json` (the default), `projects.json` or `schemes.json`. */
 export const syncFetch = (address: string, file?: string) => invoke<Fetched>("sync_fetch", { address, file });
 export const syncApply = (expected: string | null, merged: string, head: string | null, file?: string) =>
   invoke<boolean>("sync_apply", { expected, merged, head, file });

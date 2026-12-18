@@ -106,7 +106,8 @@ pub async fn settings_write_schema(text: String) -> Result<()> {
 #[derive(Default)]
 pub struct Watcher(Mutex<Option<RecommendedWatcher>>);
 
-/// Emits `settings-changed` when either file is edited, created or deleted.
+/// Emits `settings-changed` when either file is edited, created or deleted, and `schemes-changed`
+/// for the color schemes.
 #[tauri::command(async)]
 pub fn settings_watch(app: AppHandle, state: State<Watcher>) -> Result<()> {
     let folder = folder()?;
@@ -119,6 +120,15 @@ pub fn settings_watch(app: AppHandle, state: State<Watcher>) -> Result<()> {
     names.extend([FILE.into(), LOCAL.into()]);
     let mut watcher = notify::recommended_watcher(move |event: notify::Result<notify::Event>| {
         let Ok(event) = event else { return };
+        let scheme = |p: &PathBuf| {
+            let folder = p.parent().and_then(|f| f.file_name());
+            folder.is_some_and(|f| f == crate::schemes::FOLDER)
+                && p.extension().is_some_and(|e| e == "json")
+        };
+        if !event.kind.is_access() && event.paths.iter().any(scheme) {
+            let _ = app.emit("schemes-changed", ());
+            return;
+        }
         let ours = |p: &PathBuf| p.file_name().is_some_and(|f| names.iter().any(|n| n == f));
         if !event.kind.is_access() && event.paths.iter().any(ours) {
             let _ = app.emit("settings-changed", ());
@@ -128,6 +138,11 @@ pub fn settings_watch(app: AppHandle, state: State<Watcher>) -> Result<()> {
     watcher
         .watch(&folder, RecursiveMode::NonRecursive)
         .map_err(err)?;
+    // There from the start, so that the first scheme saved in it is noticed.
+    let schemes = folder.join(crate::schemes::FOLDER);
+    if fs::create_dir_all(&schemes).is_ok() {
+        let _ = watcher.watch(&schemes, RecursiveMode::NonRecursive);
+    }
     // A linked file changes in its own folder.
     for real in targets.iter().filter_map(|t| t.parent()) {
         if real != folder {

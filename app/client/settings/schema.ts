@@ -26,7 +26,9 @@ type Text = Base & { type: "text"; default: string };
 type Field = Base & { type: "field"; default: string };
 /** Keys by action, over the keymap's. Edited in settings.json only. */
 type KeyOverrides = Base & { type: "keys"; default: Record<string, string[]> };
-export type Definition = Toggle | Numeric | Choice | Font | Text | Field | KeyOverrides;
+/** A color scheme by id: one of Brisa's or a file of `schemes/`, so any text is allowed. */
+type SchemeName = Base & { type: "scheme"; default: string };
+export type Definition = SchemeName | Toggle | Numeric | Choice | Font | Text | Field | KeyOverrides;
 
 const toggle = (label: string, value: boolean, description: string): Toggle =>
   ({ type: "boolean", label, default: value, description });
@@ -65,6 +67,8 @@ export const settings = {
     "Keyboard shortcuts of the whole window. Eclipse follows IntelliJ's Eclipse keymap; see the Shortcuts doc."),
   "editor.keymapOverrides": { type: "keys", label: "Keymap overrides", default: {} as Record<string, string[]>,
     description: 'Your own keys, over the keymap, by IntelliJ action id: { "CommentByLineComment": ["Mod-/", "Mod--"] }. An empty list unbinds. Edit settings.json.' } as KeyOverrides,
+  "editor.colorScheme": { type: "scheme", label: "Color scheme", default: "theme",
+    description: "Colors of the code, apart from the window's. Copy one to make your own: a file in the schemes folder that applies when saved." } as SchemeName,
   "editor.fontFamily": font("Font family", "Font of the code editor."),
   "editor.fontSize": number("Font size", 13, [8, 32, 1], K("Text size in editors. Zooming (⌘+ and ⌘-) steps from this size and ⌘0 returns to it."), { unit: "px" }),
   "editor.lineHeight": number("Line height", 1.5, [1, 2.5, 0.05], "Space between lines, as a multiple of the font size.",

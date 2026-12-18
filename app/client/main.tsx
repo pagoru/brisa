@@ -5,6 +5,7 @@ import "./app.css";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
 import { initialProject } from "./backend";
+import { loadSchemes } from "./schemes/store";
 import { loadSettings } from "./settings/store";
 import { loadShared } from "./sync/shared";
 import { watchTyping } from "./typing";
@@ -28,7 +29,7 @@ for (const type of ["mousedown", "mouseup", "auxclick"])
 watchTyping();
 
 // Settings first, so nothing flashes in the default look. A failure there never blocks the app.
-Promise.all([initialProject(), loadSettings().then(migrateViews).catch(console.error)]).then(([folder]) =>
+Promise.all([initialProject(), loadSettings().then(loadSchemes).then(migrateViews).catch(console.error)]).then(([folder]) =>
   createRoot(document.getElementById("root")!).render(<App folder={folder} />),
 );
 

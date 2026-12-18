@@ -45,8 +45,8 @@ Deno.test("react-i18next declarations", () => {
   never(found, "Ns", "typeParameter");
   has(found, "useTranslation:function", "const:keyword", "extends:keyword", "undefined:keyword", "boolean:keyword");
   has(found, "useSuspense:property", "keyPrefix:property", "t:property");
-  // Interfaces and type aliases keep the text color, as in WebStorm.
-  has(found, "UseTranslationOptions:text", "UseTranslationLegacy:text", "FlatNamespace:text");
+  // Interfaces and type aliases look like text, as in WebStorm, unless a scheme colors them.
+  has(found, "UseTranslationOptions:className", "UseTranslationLegacy:className", "FlatNamespace:text");
 });
 
 Deno.test("values, members and globals", () => {
@@ -59,10 +59,10 @@ Deno.test("values, members and globals", () => {
     enum Color { Red }
     function run(callback: () => void) { callback(); console.log([exported, local, version, Color.Red, init, arrow]); }
   `);
-  has(found, "version:global", "exported:global", "local:text", "console:global", "log:function");
-  has(found, "run:function", "arrow:function", "arrow:text", "init:function", "value:text", "callback:text");
+  has(found, "version:global", "exported:global", "local:variable", "console:global", "log:function");
+  has(found, "run:function", "arrow:function", "arrow:variable", "init:function", "value:parameter", "callback:parameter");
   has(found, "count:staticProperty", "make:staticFunction", "items:property", "add:function", "Red:staticProperty");
-  has(found, "Store:text", "Color:text");
+  has(found, "Store:className", "Color:className");
 });
 
 Deno.test("decorators and JSX", () => {

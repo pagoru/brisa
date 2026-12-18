@@ -18,6 +18,7 @@ mod ports;
 mod presence;
 mod problems_cache;
 mod projects;
+mod schemes;
 mod search;
 mod settings;
 mod spawn;
@@ -155,6 +156,8 @@ fn main() {
             http::http_save_body,
             http::http_clear,
             files::unwatch,
+            schemes::schemes_read,
+            schemes::scheme_create,
             settings::settings_read,
             settings::settings_write,
             settings::settings_write_schema,
