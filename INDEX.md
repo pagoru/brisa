@@ -35,3 +35,4 @@ Next id: 0029
 | 0028 | feature | done | p2 | editor | Copy Path and Copy Relative Path in the menu of editor tabs |
 | 0029 | bug | done | p1 | install | Opening a brisa://update link starts a new Brisa instance instead of using the running one |
 | 0030 | feature | done | p3 | other | Round the corners of the app window itself |
+| 0031 | bug | in-progress | p0 | install | Master fails to build on macOS: ErrorText.tsx and errorText.ts collide on case-insensitive filesystems |
