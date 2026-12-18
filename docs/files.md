@@ -18,6 +18,16 @@ The crosshair button on the Project card's tab bar does the same on demand, also
 
 An ignored file is listed while it is the selected one this way, even with ignored files hidden. A file outside the project has no row.
 
+## Keyboard
+
+Cmd/Ctrl+1 shows the card and focuses its tree; clicking a row does too. As in IntelliJ:
+
+- Up, Down, Home and End move the selection between the rows shown. Shift+Up and Shift+Down extend it.
+- Right opens a folder, then goes to its first child. Left closes it, or goes to the parent folder.
+- Enter opens the file in the editor, and opens or closes a folder.
+
+These keys need the focus in the tree: with only the pointer over it, the editor keeps them. Code: `app/client/cards/treeKeys.ts`.
+
 ## Moving files
 
 Drag a file or folder onto a folder in the Project card to move it. Click, Cmd/Ctrl+click and Shift+click select several; drag any of them to move all. A folder takes what is selected inside it along.
@@ -36,4 +46,4 @@ Right-click any row, or empty space (acts on the project folder), in the Project
 
 - New File and New Folder: type the name in a row inside the folder (next to a file's parent). Files open after creation.
 - Rename (Shift+F6), Move to Trash (asks first; also Delete or Cmd+Backspace on the selection, several items at once; the tree gets these keys whenever the pointer is over it, even if an editor has focus), Duplicate (`name copy.ext`).
-- Copy Path, Copy Relative Path, Reveal in File Manager.
+- Copy Path, Copy Relative Path, Reveal in File Manager. The two copy items are also in the menu of an editor tab; a file outside the project has only Copy Path.

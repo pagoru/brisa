@@ -1,5 +1,6 @@
-/** The tab menu: a file's history, running a workflow, and closing several tabs at once. */
+/** The tab menu: a file's history and path, running a workflow, and closing several tabs at once. */
 import type { DockviewApi, GetTabContextMenuItemsParams, IDockviewPanel } from "dockview-react";
+import { pathItems } from "./copyPath";
 import { baseName, closeCards, showHistory } from "./project";
 import { canRerun, canStop, isWorkflow, latestRun, projectRuns, rerunWorkflow, runWorkflow, stopWorkflow } from "./workflows";
 import { menuLabel } from "./keymap";
@@ -43,7 +44,8 @@ export const tabMenu = (root: string) => ({ panel, api }: GetTabContextMenuItems
   const file: string | undefined = panel.view.contentComponent === "editor" ? panel.params?.path : undefined;
   const history = file ? [{ label: "Show History", action: () => showHistory(api, file) }] : [];
   const workflow = file && isWorkflow(root, file) ? workflowItems(api, root, file) : [];
-  const extra = [...workflow, ...history];
+  const paths = file ? pathItems(root, file).map(({ label, run }) => ({ label, action: run })) : [];
+  const extra = [...workflow, ...history, ...paths];
   return [
     item(menuLabel("Close", "CloseContent"), "this"),
     item(menuLabel("Close Other Tabs", "CloseAllEditorsButActive"), "others"),

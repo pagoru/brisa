@@ -199,10 +199,17 @@ export function closeTaskTerminals(api: DockviewApi) {
   byComponent(api, "terminal").filter((p) => p.params?.cwd).forEach((p) => p.api.close());
 }
 
+/** Shows the Project card, and gives its tree the keys. */
 export function showFiles(api: DockviewApi) {
   const files = api.getPanel("files");
-  if (files) return bring(api, files), files.api.setActive();
-  api.addPanel({ id: "files", component: "files", title: "Project", position: { direction: "left" }, initialWidth: 260 });
+  if (!files) return addFiles(api, { asked: Date.now() });
+  bring(api, files);
+  files.api.setActive();
+  files.api.updateParameters({ asked: Date.now() });
+}
+
+function addFiles(api: DockviewApi, params = {}) {
+  api.addPanel({ id: "files", component: "files", title: "Project", params, position: { direction: "left" }, initialWidth: 260 });
 }
 
 /** The empty editor: where files open from. It is what a view shows when its last file is closed. */
@@ -378,6 +385,6 @@ export function showHistory(api: DockviewApi, file: string) {
 export function defaultLayout(api: DockviewApi) {
   api.addPanel({ id: "empty", component: "empty", title: "Editor" });
   newTerminal(api);
-  showFiles(api);
+  addFiles(api);
   showTasks(api);
 }
