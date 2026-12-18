@@ -21,5 +21,5 @@ Next id: 0020
 | 0015 | feature | open | p3 | other | Database panel, starting with MySQL |
 | 0016 | feature | in-progress | p3 | editor | Go from an HTML class to its CSS and back |
 | 0017 | feature | open | p3 | settings | Choose and define the color scheme of the code |
-| 0018 | feature | open | p3 | preview | Open an HTML file in the Web Preview from its menu |
+| 0018 | feature | in-progress | p3 | preview | Open an HTML file in the Web Preview from its menu |
 | 0019 | feature | open | p3 | settings | Setting for the font size outside the editor |
