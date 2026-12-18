@@ -1,11 +1,11 @@
 ---
 id: "0016"
 type: feature
-status: open
+status: in-progress
 priority: p3
 area: editor
 summary: Go from an HTML class to its CSS and back
-assignee: ""
+assignee: "cout970"
 resolution: ""
 created: 2026-12-18
 ---
