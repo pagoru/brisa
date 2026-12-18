@@ -176,7 +176,13 @@ export function FilesCard({ api, containerApi, params }: IDockviewPanelProps<{ a
   }, []);
 
   useEffect(() => {
-    gitStatus(root).then((found) => setStatus(found ?? {}), () => setStatus({}));
+    // The same answer keeps the same object, so the rows are not drawn again for a change that did not touch git.
+    const same = (a: GitStatus, b: GitStatus) => {
+      const keys = Object.keys(b);
+      return keys.length === Object.keys(a).length && keys.every((k) => a[k] === b[k]);
+    };
+    const set = (next: GitStatus) => setStatus((last) => (last && same(last, next) ? last : next));
+    gitStatus(root).then((found) => set(found ?? {}), () => set({}));
   }, [root, version]);
 
   const remove = async (entries: Entry[]) => {
@@ -540,7 +546,6 @@ export function FilesCard({ api, containerApi, params }: IDockviewPanelProps<{ a
       {status && <Folder
         path={root}
         depth={1}
-        version={version}
         status={status}
         ignored={false}
         excluded={false}
@@ -571,7 +576,6 @@ type Props = {
   /** The folder the searches and tasks are limited to ("" for none). */
   filter: string;
   depth: number;
-  version: number;
   status: GitStatus;
   /** Inside an ignored folder. */
   ignored: boolean;
@@ -597,10 +601,20 @@ type Props = {
 
 function Folder(props: Props) {
   const [entries, setEntries] = useState<Entry[]>([]);
+  // Each folder lists itself again when files change, so the rows below it are not drawn again with it.
+  const [version, setVersion] = useState(0);
+  useEffect(() => {
+    const refresh = () => setVersion((v) => v + 1);
+    window.addEventListener("brisa:fs", refresh);
+    return () => window.removeEventListener("brisa:fs", refresh);
+  }, []);
 
   useEffect(() => {
-    readDir(props.path).then(setEntries, () => setEntries([]));
-  }, [props.path, props.version]);
+    // A listing that did not change keeps its objects, so none of the rows are drawn again.
+    const keep = (next: Entry[]) =>
+      setEntries((last) => (last.length === next.length && last.every((e, i) => e.path === next[i].path && e.dir === next[i].dir) ? last : next));
+    readDir(props.path).then(keep, () => keep([]));
+  }, [props.path, version]);
 
   const all = useContext(IgnoredFiles).shown;
   // An ignored file that was asked for is listed, with the folders to it.
@@ -694,8 +708,6 @@ const Node = memo(function Node({ entry, ...props }: Props & { entry: Entry }) {
     return () => clearTimeout(timer);
   }, [target]);
 
-  const runs = useWorkflowRuns(root);
-  const workflow = !entry.dir && isWorkflow(root, entry.path) ? latestRun(runs, entry.name) ?? null : undefined;
   const flag = props.flagged.get(entry.path);
   const classes = ["row", status, excluded && "excluded", (props.selected === entry.path || props.multi.has(entry.path)) && "selected", props.opened === entry.path && "opened", entry.dir && props.filter === entry.path && "filtered", props.filter && props.filter !== entry.path && within(props.filter, entry.path) && "in-filter"];
 
@@ -716,7 +728,7 @@ const Node = memo(function Node({ entry, ...props }: Props & { entry: Entry }) {
         }}
       >
         <span className="chevron" onClick={entry.dir ? toggle : undefined}>{entry.dir && chevron(open)}</span>
-        {entry.dir ? folderIcon(excluded) : workflow !== undefined ? <WorkflowMark run={workflow} /> : fileIcon(entry.name)}
+        {entry.dir ? folderIcon(excluded) : isWorkflow(root, entry.path) ? <WorkflowIcon root={root} name={entry.name} /> : fileIcon(entry.name)}
         {props.renaming === entry.path
           ? <NameInput entry={entry} onDone={(name, refocus) => props.onRename(entry.path, name, refocus)} />
           : <span className="name" data-problem={flag === undefined ? undefined : flag ? "error" : "warning"}>{entry.name}</span>}
@@ -725,6 +737,12 @@ const Node = memo(function Node({ entry, ...props }: Props & { entry: Entry }) {
     </>
   );
 }, sameRow);
+
+/** Only workflow files follow the runs: a row of any other file would otherwise listen to every change in them. */
+function WorkflowIcon({ root, name }: { root: string; name: string }) {
+  const run = latestRun(useWorkflowRuns(root), name) ?? null;
+  return <WorkflowMark run={run} />;
+}
 
 /** Scrolls just enough to see a row. */
 function showRow(row: HTMLElement) {
