@@ -1,12 +1,12 @@
 ---
 id: "0034"
 type: bug
-status: in-progress
+status: done
 priority: p2
 area: other
 summary: Hovering and typing a new file name in the project tree lag while background processes change files
 assignee: "claude"
-resolution: ""
+resolution: "PR #284"
 created: 2026-12-18
 ---
 
