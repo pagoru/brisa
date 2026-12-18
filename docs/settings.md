@@ -45,7 +45,7 @@ An unknown name or a wrong value is ignored and reported with its line, in the c
 | `appearance.glowMotion` | `normal`, `off`, `slow`, `fast` |
 | `appearance.glowColors` | `4` (1 to 4) |
 | `appearance.windowOpacity` | `100` % (40 to 100): [glass window](window-glass.md) |
-| `appearance.windowBlur` | `true`: blur behind the glass window (macOS) |
+| `appearance.windowBlur` | `true`: blur behind the glass window (macOS, KDE Wayland) |
 | `editor.keymap` | `webstorm`, [`eclipse`](shortcuts.md#keymaps) |
 | `editor.keymapOverrides` | `{}`: [your own keys](shortcuts.md#your-own-keys), by action. Only in the file |
 | `editor.colorScheme` | `theme`, or the id of a [color scheme](color-schemes.md) |

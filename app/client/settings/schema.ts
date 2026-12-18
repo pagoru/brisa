@@ -58,7 +58,7 @@ export const settings = {
     "How solid the window background behind the cards is. 100 is solid; lower lets the desktop show through. macOS and Linux only.",
     { unit: "%", slider: true })),
   "appearance.windowBlur": inGroup("Glass", toggle("Blur behind the window", true,
-    "Blurs the desktop behind a translucent window. macOS only. On Linux the compositor does it, if it can: in KDE, turn on the Blur window rule for Brisa.")),
+    "Blurs the desktop behind a translucent window. macOS, and KDE Plasma on Wayland. Other Linux desktops cannot blur: the window stays sharp.")),
   "appearance.backgroundTasks": toggle("Background tasks", true,
     "The rail button for what runs in the background: problem scans, downloads, git, workflows, updates and sync. A ring shows running and failed tasks; click it for the list. On the welcome screen they show as toasts."),
   "appearance.projectGlow": inGroup("Glow", toggle("Enabled", true,

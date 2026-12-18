@@ -41,6 +41,12 @@ tokio = { version = "1", features = ["macros", "sync", "rt-multi-thread"] }
 [target.'cfg(any(target_os = "linux", target_os = "macos", windows))'.dependencies]
 tauri-plugin-single-instance = { version = "2", features = ["deep-link"] }
 
+# Blur behind the window on KDE Wayland (KDE's blur protocol), see glass.rs.
+[target.'cfg(target_os = "linux")'.dependencies]
+gtk = "0.18"
+wayland-client = { version = "0.31", features = ["system"] }
+wayland-protocols-plasma = { version = "0.3", features = ["client"] }
+
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
 
