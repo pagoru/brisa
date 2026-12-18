@@ -1,12 +1,12 @@
 ---
 id: "0029"
 type: bug
-status: in-progress
+status: done
 priority: p1
 area: install
 summary: Opening a brisa://update link starts a new Brisa instance instead of using the running one.
 assignee: claude
-resolution: ""
+resolution: PR #278
 created: 2026-12-18
 ---
 
