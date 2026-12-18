@@ -26,6 +26,8 @@ zip = { version = "9", default-features = false, features = ["deflate-flate2"] }
 tar = { version = "0.4", default-features = false }
 flate2 = "1"
 tauri-plugin-clipboard-manager = "2"
+# Files on the system clipboard, which the plugin above (text only) cannot carry.
+clipboard-rs = { version = "0.3", default-features = false, features = ["wayland"] }
 tauri-plugin-deep-link = "2"
 
 # Discord Rich Presence, over Discord's local socket.

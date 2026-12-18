@@ -14,6 +14,7 @@ The keys of the default keymap, WebStorm's, listed with macOS names. Brisa shows
 | Cmd+Shift+F | Find in files |
 | Shift+F10 | Run the selected task |
 | Shift+F6 | Rename, in the file tree |
+| Cmd+C / X / V | Copy, cut, paste [files](file-clipboard.md) with the system, when the pointer is over the file tree |
 | Delete / Cmd+Backspace | Move the selection to the Trash (asks first), when the pointer is over the file tree |
 | Cmd+S | Save |
 | Cmd+ / Cmd- / Cmd+0 | Editor text bigger / smaller / normal |

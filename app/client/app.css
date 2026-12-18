@@ -1888,6 +1888,14 @@ button.status-item:hover {
   -webkit-user-select: none;
 }
 
+.tree .row.copied {
+  background: color-mix(in srgb, var(--accent, #3574f0) 22%, transparent);
+}
+
+.tree .row.cut {
+  opacity: 0.6;
+}
+
 .tree .row.dragging {
   opacity: 0.45;
 }

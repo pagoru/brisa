@@ -1,7 +1,8 @@
 import { ask, message } from "@tauri-apps/plugin-dialog";
 import type { IDockviewPanelProps } from "dockview-react";
 import { memo, useContext, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
-import { createPath, duplicatePath, gitStatus, readDir, renamePath, revealPath, trashPath, type Entry, type GitStatus } from "../backend";
+import { getCurrentWebview } from "@tauri-apps/api/webview";
+import { clipboardFiles, clipboardSetFiles, createPath, duplicatePath, gitStatus, readDir, renamePath, revealPath, trashPath, type Entry, type GitStatus } from "../backend";
 import { ContextMenu, type MenuAt } from "../git/popups";
 import { chevron, fileIcon, folderIcon } from "../icons";
 import { baseName, IgnoredFiles, OpenFile, shortPath, showHistory, showProblems, showSettings, useProject } from "../project";
@@ -20,6 +21,9 @@ import { menuLabel } from "../keymap";
 
 /** Folders that hold installed or generated files, shown apart when git ignores them. */
 const GENERATED = ["node_modules", "dist", "build", "out", "target", "coverage", "vendor", ".next", ".cache"];
+
+/** What was cut in the tree, until it is pasted: the system clipboard has no mark for it on every OS. */
+let cutPaths: string[] = [];
 
 /** A file to show: its folders are open, and its row scrolls into view once there is one. */
 type Target = { path: string; scrolled: boolean };
@@ -294,6 +298,115 @@ export function FilesCard({ api, containerApi }: IDockviewPanelProps) {
     setMenu({ x, y, items: entry.dir ? [...fresh, ...change, "separator" as const, limit, ...paths] : [...fresh, ...first, history, "separator", ...change, ...paths] });
   };
 
+  // Copied files get a tinted background, cut ones also dimmed, until pasted or replaced by another copy.
+  const [marked, setMarked] = useState<{ paths: string[]; cut: boolean }>({ paths: [], cut: false });
+  useEffect(() => {
+    for (const r of tree.current?.querySelectorAll<HTMLElement>("[data-path]") ?? []) {
+      const on = marked.paths.some((c) => r.dataset.path === c || r.dataset.path!.startsWith(`${c}/`));
+      r.classList.toggle("copied", on);
+      r.classList.toggle("cut", on && marked.cut);
+    }
+  }, [marked, version]);
+
+  // Copying something else, in another app, ends what the tree remembers as copied or cut.
+  useEffect(() => {
+    const check = async () => {
+      if (!cutPaths.length && !marked.paths.length) return;
+      try {
+        const clip = await clipboardFiles();
+        const same = clip.paths.length === marked.paths.length && marked.paths.every((p) => clip.paths.includes(p));
+        if (!same) {
+          cutPaths = [];
+          setMarked({ paths: [], cut: false });
+        }
+      } catch { /* keep what is marked */ }
+    };
+    window.addEventListener("focus", check);
+    return () => window.removeEventListener("focus", check);
+  }, [marked]);
+
+  /** Where a paste or drop goes: a folder itself, a file's folder, else the project folder. */
+  const folderOf = (path: string) => {
+    if (!path) return root;
+    const row = [...(tree.current?.querySelectorAll<HTMLElement>("[data-path]") ?? [])].find((r) => r.dataset.path === path);
+    return row?.dataset.dir ? path : path.slice(0, path.lastIndexOf("/"));
+  };
+
+  /** Cmd/Ctrl+C and X put the selection on the system clipboard; X also remembers it as cut. */
+  const toClipboard = async (cut: boolean) => {
+    const paths = (multi.has(selected) ? [...multi] : [selected]).filter((p) => p && p !== root);
+    if (!paths.length) return;
+    try {
+      await clipboardSetFiles(paths, cut);
+      cutPaths = cut ? paths : [];
+      setMarked({ paths, cut });
+    } catch (e) {
+      await message(String(e), { title: "Could not copy to the clipboard", kind: "error" });
+    }
+  };
+
+  /** Cmd/Ctrl+V pastes the files on the system clipboard, from the tree or any other app. */
+  const paste = async () => {
+    let clip;
+    try {
+      clip = await clipboardFiles();
+    } catch (e) {
+      await message(String(e), { title: "Could not read the clipboard", kind: "error" });
+      return;
+    }
+    if (!clip.paths.length) return;
+    const folder = folderOf(selected);
+    const ours = cutPaths.length === clip.paths.length && cutPaths.every((p) => clip.paths.includes(p));
+    const inProject = clip.paths.every((p) => p.startsWith(`${root}/`));
+    if ((ours || clip.cut) && inProject) {
+      cutPaths = [];
+      setMarked({ paths: [], cut: false });
+      await mover.run(clip.paths, folder, "move");
+    } else {
+      if (ours) {
+        cutPaths = [];
+        setMarked({ paths: [], cut: false });
+      }
+      await mover.run(clip.paths, folder, ours || clip.cut ? "cut" : "copy");
+    }
+  };
+
+  // Files dragged in from the file manager are copied into the folder under the pointer.
+  const dropRun = useRef(mover.run);
+  dropRun.current = mover.run;
+  useEffect(() => {
+    let off = () => {};
+    let gone = false;
+    const target = (pos: { x: number; y: number }) => {
+      const el = tree.current;
+      const dpr = window.devicePixelRatio || 1;
+      const at = document.elementFromPoint(pos.x / dpr, pos.y / dpr);
+      if (!el || !at || !el.contains(at)) return "";
+      const row = at.closest<HTMLElement>("[data-path]");
+      if (!row) return root;
+      return row.dataset.dir ? row.dataset.path! : row.dataset.path!.slice(0, row.dataset.path!.lastIndexOf("/"));
+    };
+    const paint = (folder: string) => {
+      for (const r of tree.current?.querySelectorAll<HTMLElement>("[data-path]") ?? []) {
+        r.classList.toggle("drop-into", !!folder && r.dataset.path === folder);
+      }
+    };
+    void getCurrentWebview()
+      .onDragDropEvent((e) => {
+        const p = e.payload;
+        if (p.type === "leave") return paint("");
+        const folder = target(p.position);
+        paint(p.type === "drop" ? "" : folder);
+        if (p.type === "drop" && folder && p.paths.length) void dropRun.current(p.paths, folder, "copy");
+      })
+      .then((fn) => (gone ? fn() : (off = fn)))
+      .catch(() => {});
+    return () => {
+      gone = true;
+      off();
+    };
+  }, [root]);
+
   // The pointer decides where keys go: opening a file moves focus to its editor, but the tree keeps its shortcuts while hovered.
   const hovered = useRef(false);
   const keys = useRef<(e: KeyboardEvent | React.KeyboardEvent) => void>(() => {});
@@ -302,6 +415,18 @@ export function FilesCard({ api, containerApi }: IDockviewPanelProps) {
     if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "z") {
       e.preventDefault();
       void mover.undo();
+      return;
+    }
+    const cmd = (e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && !renaming;
+    const letter = e.key.toLowerCase();
+    if (cmd && (letter === "c" || letter === "x") && selected) {
+      e.preventDefault();
+      void toClipboard(letter === "x");
+      return;
+    }
+    if (cmd && letter === "v") {
+      e.preventDefault();
+      void paste();
       return;
     }
     const del = e.key === "Delete" || (e.key === "Backspace" && e.metaKey);

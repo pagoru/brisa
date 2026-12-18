@@ -30,6 +30,7 @@ Start here. Every doc in the project lives under `/docs` and is linked from an i
 | [symbols.md](symbols.md) | Go to definition, find usages, rename |
 | [usages-cache.md](usages-cache.md) | Background index and remembered answers for Find Usages |
 | [files.md](files.md) | Project card: ignored files, the opened file, moving files |
+| [file-clipboard.md](file-clipboard.md) | Copy, cut, paste and drop files with the OS |
 | [markdown.md](markdown.md) | Markdown files: editor, split and preview |
 | [http.md](http.md) | Run requests from `.http` files, responses and history |
 | [archives.md](archives.md) | Browse and preview zip and tar archives |

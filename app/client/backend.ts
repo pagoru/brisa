@@ -88,6 +88,17 @@ export const planMove = (root: string, paths: string[], folder: string) =>
 /** Does the moves; tracked files by `git mv`. Rejects when a destination is taken and not marked `replace`. */
 export const movePaths = (root: string, moves: import("./move").Move[], merged: string[]) =>
   invoke<void>("move_paths", { root, moves, merged });
+/** What copying `paths` (from anywhere) into `folder` would do. A copy into its own folder is named `name copy.ext`. */
+export const planCopy = (root: string, paths: string[], folder: string) =>
+  invoke<import("./move").MovePlan>("plan_copy", { root, paths, folder });
+/** Does the copies; a taken destination marked `replace` goes to the Trash first. */
+export const copyPaths = (root: string, copies: import("./move").Move[]) => invoke<void>("copy_paths", { root, copies });
+/** Trashes files that were cut outside the project and copied in. */
+export const trashOutside = (paths: string[]) => invoke<void>("trash_outside", { paths });
+/** Puts files on the system clipboard, for the file manager and other apps. */
+export const clipboardSetFiles = (paths: string[], cut: boolean) => invoke<void>("clipboard_set_files", { paths, cut });
+/** The files on the system clipboard, and whether another app cut them. */
+export const clipboardFiles = () => invoke<{ paths: string[]; cut: boolean }>("clipboard_files");
 /** Creates an empty file or folder in `folder` and returns its path. */
 export const createPath = (root: string, folder: string, name: string, dir: boolean) =>
   invoke<string>("create_path", { root, folder, name, dir });
