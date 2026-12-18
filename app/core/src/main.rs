@@ -194,6 +194,7 @@ fn main() {
             update::update_check,
             update::update_start,
             update::update_restart,
+            update::open_window,
             temp::temp_create,
             temp::temp_discard,
             temp::temp_save,

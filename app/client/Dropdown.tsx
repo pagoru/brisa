@@ -17,6 +17,8 @@ export type Item =
     /** The project's hash colors (glow.tsx projectTint) and its name: draws its badge and tinted card. */
     project?: { name: string; tint: CSSProperties };
     actions?: Action[];
+    /** Run instead of `run` on a Cmd (macOS) or Ctrl click. */
+    runModified?: () => void;
     run: () => void;
   }
   | { heading: string }
@@ -128,7 +130,7 @@ function Menu({ items, search, align, onClose }: MenuProps) {
               style={item.project?.tint}
               title={item.title}
               onMouseMove={() => setIndex(choices.indexOf(item))}
-              onClick={() => choose(item)}
+              onClick={(e) => (e.metaKey || e.ctrlKey) && item.runModified ? (onClose(), item.runModified()) : choose(item)}
             >
               {item.project && <ProjectBadge name={item.project.name} />}
               {item.icon}

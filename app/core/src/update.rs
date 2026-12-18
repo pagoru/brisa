@@ -380,15 +380,12 @@ fn reopening(exe: &Path, appimage: Option<&Path>, folder: Option<&str>) -> Comma
     command
 }
 
-/// Called last on exit, once terminals and temporary projects are gone.
-pub fn relaunch(app: &AppHandle) {
-    let Some(folder) = app.state::<Updater>().relaunch.lock().unwrap().take() else {
-        return;
-    };
+/// Starts a new Brisa process (so a new window), on `folder` if given.
+fn open_new(app: &AppHandle, folder: Option<&str>) {
     let Ok(exe) = tauri::process::current_binary(&app.env()) else {
         return;
     };
-    let mut command = reopening(&exe, appimage().as_deref(), folder.as_deref());
+    let mut command = reopening(&exe, appimage().as_deref(), folder);
     // The current folder may be inside the AppImage, which goes away with this process.
     if let Some(home) = home() {
         command.current_dir(home);
@@ -403,6 +400,24 @@ pub fn relaunch(app: &AppHandle) {
     if let Err(e) = command.spawn() {
         eprintln!("Could not open Brisa again: {e}");
     }
+}
+
+/// Called last on exit, once terminals and temporary projects are gone.
+pub fn relaunch(app: &AppHandle) {
+    let Some(folder) = app.state::<Updater>().relaunch.lock().unwrap().take() else {
+        return;
+    };
+    open_new(app, folder.as_deref());
+}
+
+/// Opens `folder` in a new window, like `brisa <folder>`; this window stays as it is.
+#[tauri::command]
+pub fn open_window(app: AppHandle, folder: String) -> Result<(), String> {
+    if !Path::new(&folder).is_dir() {
+        return Err("That folder does not exist".into());
+    }
+    open_new(&app, Some(&folder));
+    Ok(())
 }
 
 #[cfg(test)]

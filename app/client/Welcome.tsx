@@ -1,4 +1,5 @@
 /** Shown with no project open: the history, and a way to open another folder. */
+import { openWindow } from "./backend";
 import { logo } from "./icons";
 import { K } from "./keys";
 import { baseName, shortPath } from "./project";
@@ -22,9 +23,14 @@ export function Welcome({ onShow, onOpen, onNewTemp, onNewProject }: Props) {
       {recent.length > 0 && (
         <div className="history" data-tauri-drag-region="false">
           {recent.map(({ path, pinned, missing }) => (
-            <div key={path} className={missing ? "row missing" : "row"} onClick={() => !missing && onShow(path)}>
+            <div key={path} className={missing ? "row missing" : "row"} onClick={(e) => !missing && ((e.metaKey || e.ctrlKey) ? void openWindow(path).catch(() => {}) : onShow(path))}>
               <strong>{baseName(path)}</strong>
               <span className="hint">{missing ? `${shortPath(path)} (missing)` : shortPath(path)}</span>
+              {!missing && (
+                <button title="Open in new window" onClick={(e) => (e.stopPropagation(), void openWindow(path).catch(() => {}))}>
+                  ⧉
+                </button>
+              )}
               <button title={pinned ? "Unpin" : "Pin"} onClick={(e) => (e.stopPropagation(), togglePin(path))}>
                 {pinned ? "★" : "☆"}
               </button>
