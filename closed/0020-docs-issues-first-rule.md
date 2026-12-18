@@ -1,12 +1,12 @@
 ---
 id: "0020"
 type: feature
-status: in-progress
+status: done
 priority: p2
 area: docs
 summary: Document that agents check the issues branch before any task or PR
 assignee: "claude"
-resolution: ""
+resolution: "PR #271"
 created: 2026-12-18
 ---
 

@@ -23,5 +23,5 @@ Next id: 0021
 | 0017 | feature | in-progress | p3 | settings | Choose and define the color scheme of the code |
 | 0018 | feature | in-progress | p3 | preview | Open an HTML file in the Web Preview from its menu |
 | 0019 | feature | in-progress | p3 | settings | Setting for the font size outside the editor |
-| 0020 | feature | in-progress | p2 | other | Copy, cut, paste and drop files between the project tree and the OS |
-| 0020 | feature | in-progress | p2 | docs | Document that agents check the issues branch before any task or PR |
+| 0020 | feature | done | p2 | other | Copy, cut, paste and drop files between the project tree and the OS |
+| 0020 | feature | done | p2 | docs | Document that agents check the issues branch before any task or PR |
