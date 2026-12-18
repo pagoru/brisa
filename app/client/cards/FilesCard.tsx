@@ -298,13 +298,15 @@ export function FilesCard({ api, containerApi }: IDockviewPanelProps) {
     setMenu({ x, y, items: entry.dir ? [...fresh, ...change, "separator" as const, limit, ...paths] : [...fresh, ...first, history, "separator", ...change, ...paths] });
   };
 
-  // Cut files are drawn dimmed until pasted or replaced by another copy.
-  const [cutMarks, setCutMarks] = useState<string[]>([]);
+  // Copied files get a tinted background, cut ones also dimmed, until pasted or replaced by another copy.
+  const [marked, setMarked] = useState<{ paths: string[]; cut: boolean }>({ paths: [], cut: false });
   useEffect(() => {
     for (const r of tree.current?.querySelectorAll<HTMLElement>("[data-path]") ?? []) {
-      r.classList.toggle("cut", cutMarks.some((c) => r.dataset.path === c || r.dataset.path!.startsWith(`${c}/`)));
+      const on = marked.paths.some((c) => r.dataset.path === c || r.dataset.path!.startsWith(`${c}/`));
+      r.classList.toggle("copied", on);
+      r.classList.toggle("cut", on && marked.cut);
     }
-  }, [cutMarks, version]);
+  }, [marked, version]);
 
   /** Where a paste or drop goes: a folder itself, a file's folder, else the project folder. */
   const folderOf = (path: string) => {
@@ -320,7 +322,7 @@ export function FilesCard({ api, containerApi }: IDockviewPanelProps) {
     try {
       await clipboardSetFiles(paths);
       cutPaths = cut ? paths : [];
-      setCutMarks(cutPaths);
+      setMarked({ paths, cut });
     } catch (e) {
       await message(String(e), { title: "Could not copy to the clipboard", kind: "error" });
     }
@@ -341,12 +343,12 @@ export function FilesCard({ api, containerApi }: IDockviewPanelProps) {
     const inProject = clip.paths.every((p) => p.startsWith(`${root}/`));
     if (ours && inProject) {
       cutPaths = [];
-      setCutMarks([]);
+      setMarked({ paths: [], cut: false });
       await mover.run(clip.paths, folder, "move");
     } else {
       if (ours) {
         cutPaths = [];
-        setCutMarks([]);
+        setMarked({ paths: [], cut: false });
       }
       await mover.run(clip.paths, folder, ours || clip.cut ? "cut" : "copy");
     }

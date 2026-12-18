@@ -10,6 +10,6 @@ In the Project card (pointer over the tree), the selected files and folders work
 - Dragging files from the file manager onto a folder of the tree copies them there. Not on Windows, where the window's file drops would break moving cards: paste works.
 - Name conflicts ask Replace (old one to the Trash), Keep both, Skip or Cancel, as for moves. More than 200 files asks first.
 
-Files cut in the tree are drawn dimmed until pasted. Other apps see them as copied. On Linux the clipboard goes through X11 (XWayland on Wayland).
+Files copied or cut in the tree get a tinted background (cut ones also dimmed) until pasted. Other apps see them as copied. On Linux the clipboard goes through X11 (XWayland on Wayland).
 
 Code: `app/client/cards/FilesCard.tsx`, `dragMove.tsx` and `app/core/src/files.rs` (`plan_copy`, `copy_paths`, `clipboard_*`).
