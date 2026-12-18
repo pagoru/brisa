@@ -1131,7 +1131,7 @@ button.primary {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 22px;
+  min-width: 24px;
   height: 22px;
   padding: 0;
 }
@@ -1144,7 +1144,7 @@ button.primary {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 22px;
+  min-width: 24px;
   height: 22px;
   padding: 0;
   color: var(--text-dim);
