@@ -1,12 +1,12 @@
 ---
 id: "0031"
 type: bug
-status: in-progress
+status: done
 priority: p0
 area: install
 summary: Master fails to build on macOS because ErrorText.tsx and errorText.ts collide on a case-insensitive filesystem
 assignee: "claude"
-resolution: ""
+resolution: "PR 281"
 created: 2026-12-18
 ---
 
