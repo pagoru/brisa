@@ -7,11 +7,16 @@ import { editorActions } from "./actions";
 import { dismissHovers } from "./hoverGuard";
 import type { Location, SymbolPopup } from "./typescript";
 
+/** A name declared in more than one place. */
+type Several = { title: string; found: Usages };
+
 export type Symbols = {
   /** Where the name is declared; `declaration` when the position is that place. */
-  definition: (view: EditorView, offset: number) => Promise<Location | { declaration: true } | null>;
+  definition: (view: EditorView, offset: number) => Promise<Location | { declaration: true } | Several | { message: string } | null>;
   usages: (view: EditorView, offset: number) => Promise<Usages | null>;
-  rename: (view: EditorView, offset: number) => Promise<Plan>;
+  rename?: (view: EditorView, offset: number) => Promise<Plan>;
+  /** Whether these answer at a position; everywhere when unset. Elsewhere the next ones are asked. */
+  handles?: (view: EditorView, offset: number) => boolean;
   /** Whether a symbol may take this name; JavaScript's rules when unset. */
   isName?: (name: string) => boolean;
 };
@@ -21,6 +26,8 @@ type Options = { onNavigate: (to: Location) => void; onSymbol: (popup?: SymbolPo
 export function symbolActions(source: Symbols, { onNavigate, onSymbol }: Options) {
   /** Only the latest request may show its result. */
   let asked = 0;
+
+  const handles = (view: EditorView, offset: number) => source.handles?.(view, offset) ?? true;
 
   const failed = (e: unknown) => onSymbol({ kind: "message", text: String(e) });
 
@@ -43,9 +50,9 @@ export function symbolActions(source: Symbols, { onNavigate, onSymbol }: Options
     return true;
   };
 
-  const rename = (view: EditorView, offset: number) => {
+  const rename = source.rename && ((view: EditorView, offset: number) => {
     const turn = ++asked;
-    source.rename(view, offset).then((plan) => {
+    source.rename!(view, offset).then((plan) => {
       if (turn !== asked) return;
       if ("error" in plan) return onSymbol({ kind: "message", text: plan.error });
       // Inline: the field opens right at the name.
@@ -54,14 +61,17 @@ export function symbolActions(source: Symbols, { onNavigate, onSymbol }: Options
       onSymbol({ kind: "rename", name: plan.name, plan, x: box?.left ?? 80, y: box?.bottom ?? 80, isName: source.isName });
     }, failed);
     return true;
-  };
+  });
 
   /** From a usage to the definition; from the definition to its usages. */
   const follow = (view: EditorView, offset: number) => {
+    const turn = ++asked;
     source.definition(view, offset).then((to) => {
-      if (!to) return;
+      if (!to || turn !== asked) return;
       dismissHovers();
       if ("declaration" in to) findUsages(view, offset, false);
+      else if ("found" in to) onSymbol({ kind: "usages", ...to });
+      else if ("message" in to) onSymbol({ kind: "message", text: to.message });
       else onNavigate(to);
     }, () => {});
     return true;
@@ -71,7 +81,7 @@ export function symbolActions(source: Symbols, { onNavigate, onSymbol }: Options
     const offset = view.posAtCoords({ x: event.clientX, y: event.clientY });
     const word = offset === null ? null : view.state.wordAt(offset);
     // Anywhere else keeps the system's menu.
-    if (offset === null || !word || /^\d/.test(view.state.sliceDoc(word.from, word.to))) return false;
+    if (offset === null || !word || /^\d/.test(view.state.sliceDoc(word.from, word.to)) || !handles(view, offset)) return false;
     event.preventDefault();
     const { main } = view.state.selection;
     if (offset < main.from || offset > main.to) view.dispatch({ selection: { anchor: word.from, head: word.to } });
@@ -88,7 +98,7 @@ export function symbolActions(source: Symbols, { onNavigate, onSymbol }: Options
       items: [
         { label: "Go to Definition", hint: shortcut("GotoDeclaration"), run: act(() => follow(view, word.from)) },
         { label: "Find Usages", hint: shortcut("FindUsages"), run: act(() => findUsages(view, word.from, true)) },
-        { label: "Rename Symbol…", hint: shortcut("RenameElement"), run: act(() => rename(view, word.from)) },
+        ...(rename ? [{ label: "Rename Symbol…", hint: shortcut("RenameElement"), run: act(() => rename(view, word.from)) }] : []),
         "separator",
         {
           label: "Cut",
@@ -106,16 +116,16 @@ export function symbolActions(source: Symbols, { onNavigate, onSymbol }: Options
 
   return [
     editorActions.of({
-      GotoDeclaration: (view) => follow(view, head(view)),
-      FindUsages: (view) => findUsages(view, head(view), true),
-      RenameElement: (view) => rename(view, head(view)),
+      GotoDeclaration: (view) => handles(view, head(view)) && follow(view, head(view)),
+      FindUsages: (view) => handles(view, head(view)) && findUsages(view, head(view), true),
+      ...(rename && { RenameElement: (view: EditorView) => handles(view, head(view)) && rename(view, head(view)) }),
     }),
     EditorView.domEventHandlers({
       mousedown: (event, view) => {
         const offset = event.button === 0 && isMod(event)
           ? view.posAtCoords({ x: event.clientX, y: event.clientY })
           : null;
-        if (offset === null) return false;
+        if (offset === null || !handles(view, offset)) return false;
         event.preventDefault();
         return follow(view, offset);
       },

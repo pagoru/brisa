@@ -15,12 +15,15 @@ import { AMBIENT, AMBIENT_NAME, assetAt, assetFile, hasViteTypes } from "./asset
 import { isDeclaration, renamePlan, usages } from "./usages.ts";
 import { RequestQueue } from "./queue.ts";
 import { Classes } from "./classes.ts";
+import type { NameAnswer, NameQuery } from "./classText.ts";
+import { ClassUses } from "./classUses.ts";
 import { UsageCache } from "./usageCache.ts";
 
 const root = Deno.args[0];
 const overlays = new Map<string, { text: string; version: number }>();
 const remote = new Remote(join(root, ".brisa/types"));
 const classes = new Classes(root, (file) => overlays.get(file)?.text);
+const classUses = new ClassUses(root);
 const registry = ts.createDocumentRegistry();
 const usageCache = new UsageCache();
 const services = new Map<string, { service: ts.LanguageService; open: Set<string>; latest: { file: string } }>();
@@ -429,6 +432,8 @@ type Request = {
   imports?: boolean;
   /** Text of every open editor, so unsaved changes count. */
   buffers?: Record<string, string>;
+  /** The class or id whose rules or uses to find. */
+  names?: NameQuery;
 };
 
 function overlay(path: string, content: string) {
@@ -441,7 +446,14 @@ let indexing: ts.LanguageService[] | undefined;
 /** Returned by a request that has more steps: it goes back in the queue, behind the editing ones. */
 const MORE = Symbol("more");
 
-function handle({ method, path, content, offset = 0, name = "", sheet, known, buffers = {}, source, imports }: Request): unknown | Promise<unknown> {
+async function findNames(id: number, path: string, query: NameQuery, buffers: Record<string, string>): Promise<NameAnswer | typeof MORE> {
+  const spots = await classUses.find(id, query, buffers);
+  if (!spots) return MORE;
+  if (spots.length || query.wanted === "uses" || query.kind === "id") return { spots };
+  return { spots, tailwind: !!(await classes.css(path, query.name)) };
+}
+
+function handle({ id, names, method, path, content, offset = 0, name = "", sheet, known, buffers = {}, source, imports }: Request): unknown | Promise<unknown> {
   if (method === "refresh") {
     versions.clear();
     project = scan();
@@ -455,6 +467,8 @@ function handle({ method, path, content, offset = 0, name = "", sheet, known, bu
     current = next;
     return null;
   }
+  // Before the overlays: stylesheets and pages are no sources, and nothing would take them out again.
+  if (method === "classUses" && names) return findNames(id, path, names, content === undefined ? buffers : { ...buffers, [path]: content });
   if (content !== undefined) overlay(path, content);
   for (const [file, text] of Object.entries(buffers)) overlay(file, text);
   if (method === "close") {

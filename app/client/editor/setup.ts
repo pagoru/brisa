@@ -16,6 +16,7 @@ import { findInFile } from "./find";
 import { envValues, isEnvFile } from "./envValues";
 import { httpEditor, type RequestActions } from "../http/editor";
 import { isHttpFile } from "../http/parse";
+import { classLinks } from "./classLinks";
 import { followLinks } from "./follow";
 import { languageFor } from "./language";
 import { jsColors } from "./jsColors";
@@ -149,6 +150,7 @@ export function createEditor(parent: HTMLElement, options: Options) {
         EditorView.scrollMargins.of(() => ({ right: 110, bottom: 36 })),
         localLinks(options.onLink),
         followLinks(options),
+        classLinks(options),
         /\.(html?|[jt]sx|vue|svelte|xml|svg)$/i.test(options.path) ? [tagMarks, tagInfo(isTypeScript(options.path) ? componentInfo(options) : undefined)] : [],
         tooltips({ parent: popups }),
         isTypeScript(options.path) ? [typeScript(options), problemMarks] : [],

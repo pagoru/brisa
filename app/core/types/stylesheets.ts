@@ -1,8 +1,9 @@
 /** The class names a project's own stylesheets declare, for `className` completion. Plain Node APIs, no Rust. */
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { rules } from "./classText.ts";
 
-const SKIP = new Set([
+export const SKIP = new Set([
   "node_modules", ".git", ".idea", ".brisa", ".deno-types", "vendor", ".yarn", ".vite", "dist", "build", "out",
   "coverage", "target", ".next", ".nuxt", ".svelte-kit", ".turbo", ".cache",
 ]);
@@ -23,53 +24,11 @@ export type Sheet = {
   tailwindDirective: boolean;
 };
 
-/** Everything before a `{` that holds a selector, with the declaration body when it has no nested rules. */
-export type Rule = { selector: string; body: string };
-
-/** Drops comments and strings, keeping the length so offsets stay true. */
-function blank(text: string) {
-  const out = text.replace(/\/\*[\s\S]*?\*\//g, (m) => " ".repeat(m.length));
-  return out
-    .replace(/(["'])(?:\\.|(?!\1)[^\\\n])*\1/g, (m) => " ".repeat(m.length))
-    .replace(/(^|[^:])\/\/[^\n]*/g, (m, lead: string) => lead + " ".repeat(m.length - lead.length));
-}
-
 /** The `.name` parts of a selector. A dot after a digit is a decimal, not a class. */
 export function classesIn(selector: string) {
   const found: string[] = [];
   for (const m of selector.matchAll(/(?<![\d])\.(-?[_a-zA-Z -￿][\w -￿-]*)/g)) found.push(m[1]);
   return found;
-}
-
-/** Walks the rule preludes of a stylesheet (CSS and the nested forms of SCSS, Sass and Less). */
-export function rules(text: string): Rule[] {
-  const clean = blank(text);
-  const out: Rule[] = [];
-  let start = 0;
-  const stack: { rule: Rule; at: number }[] = [];
-  for (let i = 0; i < clean.length; i++) {
-    const c = clean[i];
-    if (c === "{") {
-      // `#{$x}` in SCSS is interpolation, not a block.
-      if (clean[i - 1] === "#") {
-        const end = clean.indexOf("}", i);
-        i = end < 0 ? clean.length : end;
-        continue;
-      }
-      const rule = { selector: clean.slice(start, i).trim(), body: "" };
-      // In order of appearance, so an outer selector comes before the rules nested in it.
-      out.push(rule);
-      stack.push({ rule, at: i + 1 });
-      start = i + 1;
-    } else if (c === "}") {
-      const open = stack.pop();
-      if (open) open.rule.body = text.slice(open.at, i);
-      start = i + 1;
-    } else if (c === ";") {
-      start = i + 1;
-    }
-  }
-  return out;
 }
 
 /** The class names a stylesheet declares, in order of first use. */

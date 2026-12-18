@@ -26,7 +26,7 @@ export function SymbolPopups({ root, popup, onClose, onOpen }: Props) {
   if (popup.kind === "message") {
     return <Popup title="Symbol" onClose={onClose}><div className="results"><div className="nothing">{popup.text}</div></div></Popup>;
   }
-  return <UsageList root={root} found={popup.found} onClose={onClose} onOpen={open} />;
+  return <UsageList root={root} found={popup.found} title={popup.title} onClose={onClose} onOpen={open} />;
 }
 
 function Popup(props: { title: string; status?: string; children: ReactNode; onClose: () => void; onKey?: (key: string) => boolean }) {
@@ -105,11 +105,12 @@ function Spots({ root, spots, active, onOpen }: { root: string; spots: Spot[]; a
 type ListProps = {
   root: string;
   found?: Extract<SymbolPopup, { kind: "usages" }>["found"];
+  title?: string;
   onClose: () => void;
   onOpen: (spot: Spot) => void;
 };
 
-function UsageList({ root, found, onClose, onOpen }: ListProps) {
+function UsageList({ root, found, title, onClose, onOpen }: ListProps) {
   const [index, setIndex] = useState(0);
   const spots = found?.usages ?? [];
   const onKey = (key: string) => {
@@ -121,8 +122,8 @@ function UsageList({ root, found, onClose, onOpen }: ListProps) {
   };
   return (
     <Popup
-      title={found ? `Usages of ${found.name}` : "Usages"}
-      status={!found ? "Searching…" : spots.length ? counted(spots, "usage") : ""}
+      title={title ?? (found ? `Usages of ${found.name}` : "Usages")}
+      status={!found ? "Searching…" : spots.length ? counted(spots, title ? "rule" : "usage") : ""}
       onClose={onClose}
       onKey={onKey}
     >

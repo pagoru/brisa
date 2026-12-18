@@ -37,7 +37,7 @@ export type Location = { path: string } & Position;
 export type SymbolPopup =
   | { kind: "menu"; x: number; y: number; items: MenuItem[] }
   /** `found` is unset while searching. */
-  | { kind: "usages"; found?: Usages }
+  | { kind: "usages"; found?: Usages; title?: string }
   | { kind: "rename"; name: string; plan: Extract<Plan, { edits: unknown }>; x: number; y: number; isName?: (name: string) => boolean }
   | { kind: "message"; text: string };
 
@@ -384,3 +384,7 @@ export const deprecatedStrike = ({ root, path }: Pick<Options, "root" | "path">)
     (view) => call<{ from: number; to: number }[]>(root, "deprecated", { path, content: view.state.doc.toString() }),
     (update) => update.transactions.some((t) => t.effects.some((e) => e.is(recheck))),
   );
+
+/** Asks the service about the text of an editor, the unsaved text of the others included. */
+export const request = <T>(root: string, method: string, path: string, view: EditorView, params: Record<string, unknown>) =>
+  call<T>(root, method, { path, content: view.state.doc.toString(), buffers: unsaved(root), ...params });
