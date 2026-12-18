@@ -1,11 +1,11 @@
 ---
 id: "0006"
 type: feature
-status: open
+status: in-progress
 priority: p2
 area: editor
 summary: Support Rust projects through rust-analyzer
-assignee: ""
+assignee: "cout970"
 resolution: ""
 created: 2026-12-17
 ---
@@ -43,3 +43,5 @@ n/a
 ## Notes
 
 Brisa itself is partly Rust (app/core).
+
+Pull request: #268. Close this when it merges.

@@ -1,12 +1,12 @@
 ---
 id: "0012"
 type: feature
-status: in-progress
+status: done
 priority: p2
 area: editor
 summary: Navigate back and forward between cursor places
 assignee: "cout970"
-resolution: ""
+resolution: "PR #266"
 created: 2026-12-17
 ---
 

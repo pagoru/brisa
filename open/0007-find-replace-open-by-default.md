@@ -1,11 +1,11 @@
 ---
 id: "0007"
 type: feature
-status: open
+status: in-progress
 priority: p3
 area: settings
 summary: Setting to open the replace row with Cmd/Ctrl+F
-assignee: ""
+assignee: "cout970"
 resolution: ""
 created: 2026-12-17
 ---
@@ -41,3 +41,5 @@ n/a
 ## Notes
 
 Code: app/client/editor/find.ts.
+
+Pull request: #268. Close this when it merges.

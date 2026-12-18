@@ -1,11 +1,11 @@
 ---
 id: "0005"
 type: feature
-status: open
+status: in-progress
 priority: p3
 area: editor
 summary: Support PHP projects
-assignee: ""
+assignee: "cout970"
 resolution: ""
 created: 2026-12-17
 ---
@@ -41,3 +41,5 @@ n/a
 ## Notes
 
 Shares the language-server plumbing with 0006.
+
+Pull request: #268. Close this when it merges.

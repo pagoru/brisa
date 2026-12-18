@@ -1,11 +1,11 @@
 ---
 id: "0009"
 type: feature
-status: open
+status: in-progress
 priority: p3
 area: other
 summary: Show and control Docker and Compose containers
-assignee: ""
+assignee: "cout970"
 resolution: ""
 created: 2026-12-17
 ---
@@ -41,4 +41,4 @@ n/a
 
 ## Notes
 
-n/a
+Pull request: #268. Close this when it merges.

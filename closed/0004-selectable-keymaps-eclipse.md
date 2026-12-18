@@ -1,12 +1,12 @@
 ---
 id: "0004"
 type: feature
-status: in-progress
+status: done
 priority: p2
 area: settings
 summary: Choose and edit the keymap, with an Eclipse keymap
 assignee: "cout970"
-resolution: ""
+resolution: "PR #266"
 created: 2026-12-17
 ---
 

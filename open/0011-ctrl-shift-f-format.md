@@ -40,3 +40,5 @@ n/a
 ## Notes
 
 Depends on 0004.
+
+PR #266 gave Ctrl+Shift+F to Format file in the Eclipse keymap, with the default unchanged and docs/shortcuts.md updated. Left to do: formatting only the selection; it always formats the whole file.

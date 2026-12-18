@@ -1,11 +1,11 @@
 ---
 id: "0010"
 type: feature
-status: open
+status: in-progress
 priority: p2
 area: editor
 summary: Recent files popup (Ctrl+E in the Eclipse keymap)
-assignee: ""
+assignee: "cout970"
 resolution: ""
 created: 2026-12-17
 ---
@@ -42,3 +42,5 @@ n/a
 ## Notes
 
 Depends on 0004 for the key.
+
+Pull request: #268. Close this when it merges.

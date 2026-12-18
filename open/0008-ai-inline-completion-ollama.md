@@ -1,11 +1,11 @@
 ---
 id: "0008"
 type: feature
-status: open
+status: in-progress
 priority: p3
 area: editor
 summary: Inline AI completion with a local Ollama model
-assignee: ""
+assignee: "cout970"
 resolution: ""
 created: 2026-12-17
 ---
@@ -41,4 +41,4 @@ n/a
 
 ## Notes
 
-n/a
+Pull request: #268. Close this when it merges.

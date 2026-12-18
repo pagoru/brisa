@@ -1,12 +1,12 @@
 ---
 id: "0003"
 type: bug
-status: in-progress
+status: done
 priority: p2
 area: editor
 summary: Selection is invisible on Markdown headings
 assignee: "cout970"
-resolution: ""
+resolution: "PR #266"
 created: 2026-12-17
 ---
 
