@@ -4,6 +4,7 @@ import { memo, useContext, useEffect, useMemo, useRef, useState, type MouseEvent
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { clipboardFiles, clipboardSetFiles, createPath, duplicatePath, gitStatus, readDir, renamePath, revealPath, trashPath, type Entry, type GitStatus } from "../backend";
 import { ContextMenu, type MenuAt } from "../git/popups";
+import { copyText, pathItems } from "../copyPath";
 import { chevron, fileIcon, folderIcon } from "../icons";
 import { baseName, IgnoredFiles, OpenFile, shortPath, showHistory, showProblems, showSettings, useProject } from "../project";
 import { renameExpanded, renameStored, renameTabs, type Renamed } from "../rename";
@@ -227,8 +228,6 @@ export function FilesCard({ api, containerApi }: IDockviewPanelProps) {
     }
   };
 
-  const copy = (text: string) => void navigator.clipboard.writeText(text).catch(() => {});
-
   /** Right click on empty space acts on the project folder. */
   const [filter, setFilter] = useSearchFolder(root);
   const filterPath = filter && `${root}/${filter}`;
@@ -240,7 +239,7 @@ export function FilesCard({ api, containerApi }: IDockviewPanelProps) {
         { label: "New File…", run: () => startCreating(root, false) },
         { label: "New Folder…", run: () => startCreating(root, true) },
         "separator",
-        { label: "Copy Path", run: () => copy(root) },
+        { label: "Copy Path", run: () => copyText(root) },
         { label: "Reveal in File Manager", run: () => void revealPath(root) },
       ],
     });
@@ -257,8 +256,7 @@ export function FilesCard({ api, containerApi }: IDockviewPanelProps) {
     const paths = [
       "separator" as const,
       { label: "Duplicate", run: () => void duplicate(entry) },
-      { label: "Copy Path", run: () => copy(entry.path) },
-      { label: "Copy Relative Path", run: () => copy(entry.path.slice(root.length + 1)) },
+      ...pathItems(root, entry.path),
       { label: "Reveal in File Manager", run: () => void revealPath(entry.path) },
     ];
     const filtering = entry.path === filterPath;

@@ -36,4 +36,4 @@ Right-click any row, or empty space (acts on the project folder), in the Project
 
 - New File and New Folder: type the name in a row inside the folder (next to a file's parent). Files open after creation.
 - Rename (Shift+F6), Move to Trash (asks first; also Delete or Cmd+Backspace on the selection, several items at once; the tree gets these keys whenever the pointer is over it, even if an editor has focus), Duplicate (`name copy.ext`).
-- Copy Path, Copy Relative Path, Reveal in File Manager.
+- Copy Path, Copy Relative Path, Reveal in File Manager. The two copy items are also in the menu of an editor tab; a file outside the project has only Copy Path.
