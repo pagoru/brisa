@@ -49,6 +49,7 @@ A `key` replaces a running task with the same key.
 | Clone from GitHub | Cloning |
 | Workflow runs (cancel = stop) | Workflow running |
 | Update check | Checking for updates |
+| App update install, also automatic, from `brisa` or another window | Updating Brisa, Installing <commit> |
 | Settings sync | Syncing settings |
 
-Not wired yet: Prettier runs, find in project, preview start, brisa auto-update install, cache loads.
+Not wired yet: Prettier runs, find in project, preview start, cache loads.
