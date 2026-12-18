@@ -1,12 +1,12 @@
 ---
 id: "0024"
 type: bug
-status: in-progress
+status: done
 priority: p2
 area: other
 summary: Selecting an open folder in the tree collapses it; only the chevron should toggle
 assignee: ""
-resolution: ""
+resolution: "Fixed in PR 275"
 created: 2026-12-18
 ---
 
@@ -35,9 +35,9 @@ The folder collapses.
 
 ## Acceptance criteria
 
-- [ ] Clicking an open folder row keeps it open.
-- [ ] Clicking a closed folder row opens it.
-- [ ] Clicking the chevron toggles it.
+- [x] Clicking an open folder row keeps it open.
+- [x] Clicking a closed folder row opens it.
+- [x] Clicking the chevron toggles it.
 
 ## Notes
 
