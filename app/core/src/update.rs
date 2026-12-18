@@ -359,6 +359,10 @@ pub fn update_start(
 #[tauri::command]
 pub fn update_restart(app: AppHandle, updater: State<Updater>, folder: Option<String>) {
     *updater.relaunch.lock().unwrap() = Some(folder);
+    // Gone from the screen at once, so the new window never shares it with the closing one.
+    for window in app.webview_windows().values() {
+        let _ = window.hide();
+    }
     app.exit(0);
 }
 
@@ -403,11 +407,16 @@ pub fn open_new(app: &AppHandle, folder: Option<&str>, new_window: bool) {
     }
 }
 
+const RELAUNCH_PAUSE: std::time::Duration = std::time::Duration::from_millis(300);
+
 /// Called last on exit, once terminals and temporary projects are gone.
 pub fn relaunch(app: &AppHandle) {
     let Some(folder) = app.state::<Updater>().relaunch.lock().unwrap().take() else {
         return;
     };
+    // Lets the display server drop the old window before the new one maps at the same spot
+    // (on Linux a transparent window opened over a closing one came up broken).
+    std::thread::sleep(RELAUNCH_PAUSE);
     open_new(app, folder.as_deref(), false);
 }
 

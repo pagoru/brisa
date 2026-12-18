@@ -17,6 +17,9 @@ export function watchRoundedWindow() {
   if (!LINUX) return;
   const appWindow = getCurrentWindow();
   const root = document.documentElement;
+  // Square only when the window says so: until then a transparent window with a square page
+  // shows black corners (seen right after a restart).
+  root.classList.add("round");
   let run = 0;
   const check = async (id: number) => {
     const [maximized, fullscreen, size, monitor] = await Promise.all([
