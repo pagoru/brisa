@@ -28,6 +28,7 @@ mod sync;
 mod sync_github;
 mod tasks;
 mod temp;
+mod templates;
 mod terminal;
 mod toolchain;
 mod types;
@@ -262,6 +263,8 @@ fn main() {
             update::update_restart,
             update::open_window,
             temp::temp_create,
+            templates::template_list,
+            projects::project_create,
             temp::temp_discard,
             temp::temp_save,
             open::open_url,

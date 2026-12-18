@@ -1,9 +1,9 @@
 /** New Project: from a folder on this computer, or by cloning a GitHub repository. */
 import { open } from "@tauri-apps/plugin-dialog";
 import { message } from "./dialog";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { gitBranches, projectClone, projectGitInit, type GithubRepo } from "./backend";
+import { gitBranches, projectClone, projectCreate, projectGitInit, tempCreate, templateList, type GithubRepo, type TemplateChoice } from "./backend";
 import { folderPath } from "./folderPath";
 import { shortPath } from "./project";
 import { RepoList, useRepos } from "./RepoList";
@@ -22,7 +22,7 @@ export function repoName(input: string) {
 type Props = { onClose: () => void; onCreate: (root: string) => void; initial?: { address: string; name: string } };
 
 export function NewProject({ onClose, onCreate, initial }: Props) {
-  const [tab, setTab] = useState<"folder" | "github">(initial ? "github" : "folder");
+  const [tab, setTab] = useState<"folder" | "github" | "new">(initial ? "github" : "folder");
   const [busy, setBusy] = useState(false);
   const fail = (title: string) => (e: unknown) => message(String(e), { title, kind: "error" });
 
@@ -41,6 +41,31 @@ export function NewProject({ onClose, onCreate, initial }: Props) {
     try {
       if (init && !isRepo) await projectGitInit(folder);
       onCreate(folder);
+    } catch (e) {
+      await fail("Could not create the project")(e);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  // New: a starter template, in a folder or temporary
+  const [templates, setTemplates] = useState<TemplateChoice[]>([]);
+  const [template, setTemplate] = useState("deno");
+  const [temporary, setTemporary] = useState(false);
+  const [newName, setNewName] = useState("");
+  const [newParent, setNewParent] = useState(() => localStorage.getItem(PARENT) ?? "");
+  useEffect(() => void templateList().then(setTemplates, fail("Could not list templates")), []);
+  const chooseNewParent = async () => {
+    const picked = await open({ directory: true, title: "Create In Folder" });
+    if (picked) setNewParent(folderPath(picked));
+  };
+  const create = async () => {
+    setBusy(true);
+    try {
+      if (temporary) return onCreate(await tempCreate(template));
+      const root = await projectCreate(newParent, newName.trim(), template);
+      localStorage.setItem(PARENT, newParent);
+      onCreate(root);
     } catch (e) {
       await fail("Could not create the project")(e);
     } finally {
@@ -79,8 +104,44 @@ export function NewProject({ onClose, onCreate, initial }: Props) {
         <div className="tabs">
           <button className={tab === "folder" ? "on" : ""} onClick={() => setTab("folder")}>From folder</button>
           <button className={tab === "github" ? "on" : ""} onClick={() => setTab("github")}>From GitHub</button>
+          <button className={tab === "new" ? "on" : ""} onClick={() => setTab("new")}>New</button>
         </div>
-        {tab === "folder" ? (
+        {tab === "new" ? (
+          <>
+            <div className="field">
+              <span className="hint">Language</span>
+              <select value={template} onChange={(e) => setTemplate(e.target.value)}>
+                {templates.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
+                <option value="empty">Empty</option>
+              </select>
+            </div>
+            <label className="choice">
+              <input type="checkbox" checked={temporary} onChange={(e) => setTemporary(e.target.checked)} />
+              <span>
+                <b>Temporary</b>
+                <span className="hint">Deleted when you close it. Save it later from the title bar.</span>
+              </span>
+            </label>
+            {!temporary && (
+              <>
+                <div className="field">
+                  <input readOnly value={newParent ? shortPath(newParent) : ""} placeholder="Folder to create it in" />
+                  <button onClick={chooseNewParent} disabled={busy}>Choose…</button>
+                </div>
+                <div className="field">
+                  <span className="hint">Folder name</span>
+                  <input value={newName} onChange={(e) => setNewName(e.target.value)} />
+                </div>
+              </>
+            )}
+            <div className="buttons">
+              <button onClick={onClose} disabled={busy}>Cancel</button>
+              <button className="primary" onClick={create} disabled={busy || (!temporary && (!newParent || !newName.trim()))}>
+                Create and Open
+              </button>
+            </div>
+          </>
+        ) : tab === "folder" ? (
           <>
             <div className="field">
               <input readOnly value={folder ? shortPath(folder) : ""} placeholder="No folder chosen" />

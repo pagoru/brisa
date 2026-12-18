@@ -29,17 +29,6 @@ pub struct Temp {
     launched: OnceLock<String>,
 }
 
-const STARTER: [(&str, &str); 2] = [
-    (
-        "main.ts",
-        "console.log(\"Hello from a temporary project\");\n",
-    ),
-    (
-        "deno.json",
-        "{\n  \"tasks\": {\n    \"start\": \"deno run main.ts\"\n  }\n}\n",
-    ),
-];
-
 fn base(app: &AppHandle) -> Result<PathBuf> {
     Ok(app.path().app_cache_dir().map_err(err)?.join("brisa-temp"))
 }
@@ -63,7 +52,7 @@ fn start(app: &AppHandle) -> Result<Session> {
     })
 }
 
-fn create(app: &AppHandle, temp: &Temp) -> Result<String> {
+fn create(app: &AppHandle, temp: &Temp, template: &str) -> Result<String> {
     let mut guard = temp.session.lock().unwrap();
     if guard.is_none() {
         *guard = Some(start(app)?);
@@ -75,9 +64,7 @@ fn create(app: &AppHandle, temp: &Temp) -> Result<String> {
         n => format!("temp-{n}"),
     });
     fs::create_dir(&root).map_err(err)?;
-    for (name, content) in STARTER {
-        fs::write(root.join(name), content).map_err(err)?;
-    }
+    crate::templates::write(&root, template)?;
     Ok(root.to_string_lossy().into_owned())
 }
 
@@ -85,7 +72,7 @@ fn create(app: &AppHandle, temp: &Temp) -> Result<String> {
 pub fn launched(app: &AppHandle) -> Option<String> {
     let temp = app.state::<Temp>();
     if temp.launched.get().is_none() {
-        let _ = temp.launched.set(create(app, &temp).ok()?);
+        let _ = temp.launched.set(create(app, &temp, crate::templates::DEFAULT).ok()?);
     }
     temp.launched.get().cloned()
 }
@@ -105,8 +92,8 @@ fn owned<'a>(temp: &Temp, root: &'a str) -> Result<&'a Path> {
 }
 
 #[tauri::command]
-pub async fn temp_create(app: AppHandle, temp: State<'_, Temp>) -> Result<String> {
-    create(&app, &temp)
+pub async fn temp_create(app: AppHandle, temp: State<'_, Temp>, template: Option<String>) -> Result<String> {
+    create(&app, &temp, template.as_deref().unwrap_or(crate::templates::DEFAULT))
 }
 
 #[tauri::command]

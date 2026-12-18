@@ -8,7 +8,7 @@ A throwaway project to try code without picking a folder. Files can import each 
 - The project menu in the title bar, or the start screen.
 - `brisa --temp` opens one in a new window.
 
-It starts with `main.ts` open and a `start` task, so Shift+F10 runs it with Deno. Add files from the terminal.
+It starts with `main.ts` open and a `start` task, so Shift+F10 runs it with Deno. **New Project… > New > Temporary** picks another [language](project-templates.md). Add files from the terminal.
 
 ## What "temporary" means
 

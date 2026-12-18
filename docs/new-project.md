@@ -1,6 +1,6 @@
 # New project
 
-**New Project…** is in the header project menu, on the welcome screen and in Search Everywhere (double Shift). It has two tabs.
+**New Project…** is in the header project menu, on the welcome screen and in Search Everywhere (double Shift). It has three tabs. **New** starts from a [language template](project-templates.md).
 
 ## From folder
 
