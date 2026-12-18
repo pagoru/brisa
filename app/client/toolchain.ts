@@ -2,8 +2,9 @@
 import { useEffect, useState } from "react";
 import { prepareToolchain, toolchainPins } from "./backend";
 import { startTask } from "./background";
-import { startTypeScript } from "./editor/typescript";
+import { startTypeScript, stopTypeScript } from "./editor/typescript";
 import { startServers } from "./lsp/session";
+import { onSettings, setting } from "./settings/store";
 
 /** Starts the project's TypeScript service on its pinned versions. Returns what to show of them. */
 export function useToolchain(root: string, onError: (message: string) => void) {
@@ -28,7 +29,7 @@ export function useToolchain(root: string, onError: (message: string) => void) {
       const failed = tools.flatMap((t) => t.error ?? []);
       if (failed.length) onError(failed.join("\n"));
       startServers(root);
-      await startTypeScript(root);
+      if (setting("languages.typescript.enabled")) await startTypeScript(root);
       if (changed) window.dispatchEvent(new Event("brisa:types"));
     };
     const run = () =>
@@ -38,10 +39,20 @@ export function useToolchain(root: string, onError: (message: string) => void) {
       });
 
     run();
+    // Turning the language on or off starts or stops its service, without reopening the project.
+    let typescript = setting("languages.typescript.enabled");
+    const offSettings = onSettings(() => {
+      const now = setting("languages.typescript.enabled");
+      if (now === typescript || pins === undefined) return;
+      typescript = now;
+      if (now) void startTypeScript(root).then(() => window.dispatchEvent(new Event("brisa:types")), (e) => onError(String(e)));
+      else void stopTypeScript(root);
+    });
     const onChange = (event: Event) => (event as CustomEvent<string>).detail === root && run();
     window.addEventListener("brisa:fs", onChange);
     return () => {
       closed = true;
+      offSettings();
       window.removeEventListener("brisa:fs", onChange);
     };
   }, [root]);

@@ -6,6 +6,16 @@ Settings > Languages has a section for each language with its own support. It sa
 - Each program shows its path and version, with the command or page to get it when it is missing.
 - **Does not work** is a program that is there but fails. A common one is rustup's `rust-analyzer`, which exists before the component is installed: `rustup component add rust-analyzer`.
 
+## Choosing languages
+
+The top of Settings > Languages lists the languages to detect in the project: TypeScript and JavaScript, Rust and PHP. One that is off starts no service or language server, so nothing unneeded runs. Each is a setting, so a project's `brisa.json` can set it for everyone:
+
+```json
+{ "settings": { "languages.rust.enabled": false, "languages.php.enabled": false } }
+```
+
+Turning one on or off takes effect at once, without reopening the project.
+
 ## Where programs are looked for
 
 The project's pinned [toolchain](project-settings.md) first, then the `PATH`, then the usual folders, since apps started from a menu have a short `PATH`: `~/.cargo/bin`, `~/.local/bin`, `~/.deno/bin`, `~/.bun/bin`, `~/.npm-global/bin`, Composer's `vendor/bin`, Homebrew, `/usr/local/bin` and the Node versions of nvm, newest first.
@@ -16,7 +26,7 @@ Errors show their main line. **Show more** opens the whole text.
 
 ## TypeScript
 
-Covers JavaScript too. It has no settings: Brisa's own service runs in Deno, and the versions are pinned in [Project](project-settings.md).
+Covers JavaScript too. `languages.typescript.enabled` (`true`) turns the service off; with it off, files are only colored. Brisa's own service runs in Deno, and the versions are pinned in [Project](project-settings.md).
 
 ## Rust
 

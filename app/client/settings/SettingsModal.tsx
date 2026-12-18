@@ -160,12 +160,21 @@ export function SettingsModal({ page, asked, open, onClose }: Props) {
               {!searching && id === "editor" && <EditorPreview values={state.values} />}
               {!searching && id === "terminal" && <TerminalPreview values={state.values} />}
               {!searching && id === "update" && <UpdatePanel channel={state.values["update.channel"]} />}
+              {!searching && id === "languages" && (
+                <>
+                  <h3>Languages in this project</h3>
+                  <p className="note">Pick the ones to detect. A language that is off starts no service or language server here. Set per project in its brisa.json, as <code>"languages.rust.enabled": false</code>.</p>
+                  <div className="group">
+                    {keys.filter(isEnabledKey).map((key) => <Row key={key} name={key} state={state} />)}
+                  </div>
+                </>
+              )}
               {id === "languages" && named.map((it) => (
                 <Fragment key={it.id}>
                   <h3>{it.name}</h3>
                   <LanguagePanel language={it} path={it.server ? state.values[`languages.${it.id}.path` as "languages.rust.path"] : ""} open={open} />
                   <div className="group">
-                    {keys.filter((key) => key.startsWith(`languages.${it.id}.`)).map((key) => <Row key={key} name={key} state={state} />)}
+                    {keys.filter((key) => key.startsWith(`languages.${it.id}.`) && (searching || !isEnabledKey(key))).map((key) => <Row key={key} name={key} state={state} />)}
                   </div>
                 </Fragment>
               ))}
@@ -202,6 +211,8 @@ export function SettingsModal({ page, asked, open, onClose }: Props) {
     </div>
   );
 }
+
+const isEnabledKey = (key: string) => /^languages\.[a-z]+\.enabled$/.test(key);
 
 function Row({ name, state }: { name: Key; state: State }) {
   const it = definition(name);
