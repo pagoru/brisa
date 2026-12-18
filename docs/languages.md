@@ -33,6 +33,7 @@ Covers JavaScript too. It has no settings: Brisa's own service runs in Deno, and
 | Setting | Default |
 | --- | --- |
 | `languages.php.enabled` | `true` |
+| `languages.php.arrayKeys` | `true`. [Infer array keys](php-arrays.md) works independently of the server |
 | `languages.php.path` | `""`: Intelephense, or else phpactor |
 | `languages.php.container` | `""`: found by itself |
 | `languages.php.version` | `""`: the one of the container. Such as `8.3.0`; only Intelephense reads it |
@@ -51,6 +52,6 @@ Code: `app/core/src/php.rs`, `app/client/php/container.ts`.
 
 ## Rules
 
-A change restarts that language's servers. A `path` has to be whole (`~/` works) and cannot come from a project's `brisa.json`, so opening somebody's project does not choose what runs.
+Changing a server setting restarts that language's servers. **Infer array keys** takes effect on the next request without a restart. A `path` has to be whole (`~/` works) and cannot come from a project's `brisa.json`, so opening somebody's project does not choose what runs.
 
 Code: `app/core/src/languages.rs` (finding), `app/client/languages/languages.ts` (what each page says), `app/client/settings/LanguagePanel.tsx`.

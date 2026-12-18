@@ -7,6 +7,7 @@ The window (webview main thread) only draws and handles input. Everything slow r
 | Drawing, editor keystrokes, React | Webview main thread (one thread) |
 | Commands (git, files, search, tasks list, Prettier, downloads) | Rust core, async runtime of 16 threads plus a blocking pool |
 | Type service (completion, hover, checks) | Child Deno process, one per project |
+| [PHP array keys](php-arrays.md) | Rust indexes names on disk. A Web Worker parses PHP and infers types |
 | Problems scan | Second Deno process, low CPU and disk priority |
 | Terminals, workflow runs, package tasks | Shell in a pty child process, one per terminal |
 | Preview browser | Child Chrome process |

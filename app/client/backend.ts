@@ -1,4 +1,5 @@
 /** Typed wrappers for the Rust commands in app/core. */
+import type { Index } from "./php/arrays/state";
 import { Channel, invoke } from "@tauri-apps/api/core";
 import { startTask, track } from "./background";
 import type { Item } from "./archive/tree";
@@ -62,6 +63,8 @@ export type GitStatus = Record<string, "modified" | "added" | "untracked" | "ign
 export const gitStatus = (root: string) => invoke<GitStatus>("git_status", { root });
 export type Branches = { current: string; local: string[]; remote: string[] };
 export const gitBranches = (root: string) => invoke<Branches | null>("git_branches", { root });
+/** The names PHP files declare and call; `known` has the stamps of the files already read. */
+export const phpIndex = (root: string, known: Record<string, string>) => invoke<Index>("php_index", { root, known });
 export const listFiles = (root: string) => invoke<string[]>("list_files", { root });
 export type Match = {
   path: string;

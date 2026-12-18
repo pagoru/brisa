@@ -44,7 +44,7 @@ export const languages: Language[] = [
   {
     id: "php",
     name: "PHP",
-    about: "Used in projects with a composer.json. Files are colored without it too.",
+    about: "The server needs a composer.json. Syntax colors and array key suggestions work without it.",
     server: true,
     servers: ["intelephense", "phpactor"],
     programs: {
@@ -53,6 +53,6 @@ export const languages: Language[] = [
       php: { use: "Says which version the code is for, and runs Composer", contained: true, install: "https://www.php.net/manual/en/install.php" },
       composer: { use: "Runs the scripts of composer.json, listed in Tasks", contained: true, install: "https://getcomposer.org/download/" },
     },
-    words: "php docker container composer intelephense phpactor phtml inc module install drupal language server lsp",
+    words: "php docker container composer intelephense phpactor phtml inc module install drupal language server lsp array keys phpdoc",
   },
 ];

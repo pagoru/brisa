@@ -26,6 +26,7 @@ Start here. Every doc in the project lives under `/docs` and is linked from an i
 | [editor-indent.md](editor-indent.md) | Indent guides, paste reindent, move statement |
 | [env-files.md](env-files.md) | Hidden values in .env files |
 | [language-servers.md](language-servers.md) | Rust and PHP through language servers, and how to add a language |
+| [php-arrays.md](php-arrays.md) | PHP array keys, value types, string suggestions and Go to Definition |
 | [languages.md](languages.md) | Settings > Languages: what is installed, and options |
 | [symbols.md](symbols.md) | Go to definition, find usages, rename |
 | [usages-cache.md](usages-cache.md) | Background index and remembered answers for Find Usages |

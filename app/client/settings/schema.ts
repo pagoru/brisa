@@ -117,6 +117,8 @@ export const settings = {
   "languages.php.path": inGroup("PHP", field("Path of the server", "", "The whole path of Intelephense or phpactor, when the one found is not the one you want.")),
   "languages.php.container": inGroup("PHP", field("Docker container", "",
     "The name of the container with PHP and Composer. Empty uses the ones installed here, or else a running container that uses this project's files. For one project only, set it in its brisa.json.")),
+  "languages.php.arrayKeys": inGroup("PHP", toggle("Infer array keys", true,
+    "Completes the keys of arrays, and the members of objects inside them, from the code that builds them. It needs no language server.")),
   "languages.php.version": inGroup("PHP", field("PHP version", "", "The version the code is for, such as 8.3.0. Empty takes the one of the container. Only Intelephense reads it; phpactor takes it from composer.json.")),
 
   "files.showIgnored": toggle("Show ignored files", true,

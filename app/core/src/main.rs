@@ -13,6 +13,7 @@ mod languages;
 mod lsp;
 mod open;
 mod php;
+mod php_index;
 mod ports;
 mod presence;
 mod problems_cache;
@@ -233,6 +234,7 @@ fn main() {
             types::types_stop,
             languages::language_programs,
             php::php_place,
+            php_index::php_index,
             lsp::lsp_start,
             lsp::lsp_send,
             lsp::lsp_stop,
