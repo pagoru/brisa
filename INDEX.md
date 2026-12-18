@@ -20,6 +20,6 @@ Next id: 0020
 | 0014 | feature | open | p3 | editor | Infer PHP array keys and types like deep-assoc-completion |
 | 0015 | feature | open | p3 | other | Database panel, starting with MySQL |
 | 0016 | feature | in-progress | p3 | editor | Go from an HTML class to its CSS and back |
-| 0017 | feature | open | p3 | settings | Choose and define the color scheme of the code |
+| 0017 | feature | in-progress | p3 | settings | Choose and define the color scheme of the code |
 | 0018 | feature | in-progress | p3 | preview | Open an HTML file in the Web Preview from its menu |
 | 0019 | feature | in-progress | p3 | settings | Setting for the font size outside the editor |

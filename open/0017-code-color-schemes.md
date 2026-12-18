@@ -1,11 +1,11 @@
 ---
 id: "0017"
 type: feature
-status: open
+status: in-progress
 priority: p3
 area: settings
 summary: Choose and define the color scheme of the code
-assignee: ""
+assignee: "cout970"
 resolution: ""
 created: 2026-12-18
 ---
