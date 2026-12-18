@@ -806,6 +806,23 @@ button.primary {
   overflow: hidden;
 }
 
+/* An edge between cards is thinner than the gap it is in: the pointer finds it in all of the gap. */
+.dockview-theme-islands .dv-sash::before {
+  content: "";
+  position: absolute;
+  inset: -2px;
+}
+
+:root[data-resizing="ns"],
+:root[data-resizing="ns"] * {
+  cursor: ns-resize !important;
+}
+
+:root[data-resizing="ew"],
+:root[data-resizing="ew"] * {
+  cursor: ew-resize !important;
+}
+
 /* The selected card gets a border all around it. It is drawn over the content, which dockview renders in its own layer. */
 .dockview-theme-islands .dv-groupview {
   position: relative;
