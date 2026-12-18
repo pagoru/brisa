@@ -1,12 +1,12 @@
 ---
 id: "0032"
 type: bug
-status: in-progress
+status: done
 priority: p2
 area: other
 summary: Rounded window corners fail after switching between full screen and a normal window on Linux
 assignee: "claude"
-resolution: ""
+resolution: PR #282
 created: 2026-12-18
 ---
 
