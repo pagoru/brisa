@@ -11,6 +11,8 @@ Issues are Markdown files on the orphan branch `issues`, not GitHub Issues or a 
 
 ## How agents work an issue
 
+Always start here, even for work a person asked for directly. Look in `open/` for an existing issue first. If none exists, file one (see Filing) before or together with the pull request, and link its id in the pull request.
+
 1. Pick the open issue with the highest priority, then lowest id, that is not `in-progress`.
 2. Set `status: in-progress` and `assignee` on the `issues` branch, then push. If the push fails, pull and pick again.
 3. Fix it on a branch from `master`. Add tests and update docs.
