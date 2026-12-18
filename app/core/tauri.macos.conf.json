@@ -1,0 +1,19 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "app": {
+    "windows": [
+      {
+        "title": "Brisa",
+        "visible": false,
+        "width": 1400,
+        "height": 900,
+        "theme": "Dark",
+        "dragDropEnabled": true,
+        "titleBarStyle": "Overlay",
+        "hiddenTitle": true,
+        "trafficLightPosition": { "x": 14, "y": 22 },
+        "transparent": true
+      }
+    ]
+  }
+}

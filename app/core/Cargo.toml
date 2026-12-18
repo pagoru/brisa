@@ -10,7 +10,8 @@ publish = false
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
-tauri = { version = "2", features = [] }
+# macos-private-api: a transparent window on macOS, for the glass setting (docs/window-glass.md).
+tauri = { version = "2", features = ["macos-private-api"] }
 # xdg-portal (not the default gtk3) so Linux file pickers come from the desktop portal: Dolphin on KDE, Nautilus on GNOME.
 tauri-plugin-dialog = { version = "2", default-features = false, features = ["xdg-portal"] }
 portable-pty = "0.9"

@@ -3,6 +3,7 @@
 mod ai;
 mod archive;
 mod chrome;
+mod glass;
 mod deeplink;
 mod docker;
 mod files;
@@ -127,6 +128,7 @@ fn main() {
             }
         })
         .invoke_handler(tauri::generate_handler![
+            glass::set_window_blur,
             ai::ai_complete,
             ai::ai_cancel,
             ai::ai_status,

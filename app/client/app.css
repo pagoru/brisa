@@ -32,6 +32,16 @@ html.round #root {
   overflow: hidden;
 }
 
+/* Glass: the window is translucent, so only the background behind the cards is; cards stay solid. */
+html[data-glass],
+html[data-glass] body {
+  background: transparent;
+}
+
+html[data-glass] #root {
+  background: color-mix(in srgb, var(--window) calc(var(--glass-opacity) * 1%), transparent);
+}
+
 /* The app shows the arrow; places that take or select text show the I-beam. */
 input,
 textarea,
