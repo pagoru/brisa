@@ -2,14 +2,14 @@
 import { ask, message } from "@tauri-apps/plugin-dialog";
 import type { DockviewApi } from "dockview-react";
 import { resetZoom, zoomIn, zoomOut } from "../editor/zoom";
-import { baseName, defaultLayout, newTerminal, openEditor, shortPath, showFiles, showGit, showHistory, showHttp, showPreview, showSettings, showStats, showTasks } from "../project";
+import { baseName, defaultLayout, newTerminal, openEditor, shortPath, showAi, showDocker, showFiles, showGit, showHistory, showHttp, showPreview, showSettings, showStats, showTasks } from "../project";
 import type { Recent } from "../recent";
-import { settingsFile } from "../settings/store";
+import { setting, settingsFile } from "../settings/store";
 import { closeTabs } from "../tabs";
 import type { Task } from "../tasks";
 import { isTemp } from "../temp";
 import type { Action } from "./everywhere";
-import { K } from "../keys";
+import { shortcut } from "../keymap";
 
 export async function resetLayout(dock: DockviewApi) {
   const sure = await ask("Reset the cards? Open files close and running terminals stop.", {
@@ -38,6 +38,7 @@ type Context = {
   onNewProject: () => void;
   onSaveAs?: () => void;
   onFindInFiles: () => void;
+  onRecentFiles: () => void;
   onSelectOpened: () => void;
 };
 
@@ -48,20 +49,23 @@ export function actionList(c: Context): Action[] {
   };
   const projects = [...c.openProjects, ...c.recent.filter((p) => !p.missing).map((p) => p.path)];
   return [
-    { label: "Find in Files", keys: K("⇧⌘F"), run: c.onFindInFiles },
-    { label: "New Terminal", keys: K("⌥F12"), run: () => newTerminal(dock) },
-    { label: "Show Project", keys: K("⌘1"), run: () => showFiles(dock) },
-    { label: "Select Opened File", keys: K("⌥F1"), run: c.onSelectOpened },
-    { label: "Show Tasks", keys: K("⌘2"), run: () => showTasks(dock) },
-    { label: "Show Changes", keys: K("⌘9"), run: () => showGit(dock, "changes") },
-    { label: "Show Log", keys: K("⇧⌘9"), run: () => showGit(dock, "log") },
-    { label: "Commit…", keys: K("⌘K"), run: () => showGit(dock, "changes", true) },
+    { label: "Find in Files", keys: shortcut("FindInPath"), run: c.onFindInFiles },
+    { label: "Recent Files", keys: shortcut("RecentFiles"), run: c.onRecentFiles },
+    { label: "New Terminal", keys: shortcut("Brisa.NewTerminal"), run: () => newTerminal(dock) },
+    { label: "Show Project", keys: shortcut("ActivateProjectToolWindow"), run: () => showFiles(dock) },
+    { label: "Select Opened File", keys: shortcut("SelectIn"), run: c.onSelectOpened },
+    { label: "Show Tasks", keys: shortcut("Brisa.ShowTasks"), run: () => showTasks(dock) },
+    { label: "Show Changes", keys: shortcut("ActivateCommitToolWindow"), run: () => showGit(dock, "changes") },
+    { label: "Show Log", keys: shortcut("ActivateVersionControlToolWindow"), run: () => showGit(dock, "log") },
+    { label: "Commit…", keys: shortcut("CheckinProject"), run: () => showGit(dock, "changes", true) },
     { label: "Branches and Log", run: () => showGit(dock, "log") },
     ...(c.file ? [{ label: `Git History: ${baseName(c.file)}`, run: () => showHistory(dock, c.file) }] : []),
     { label: "Show Web Preview", run: () => showPreview(dock) },
     { label: "Show Statistics", run: () => showStats(dock) },
+    { label: "Show Docker", run: () => showDocker(dock) },
+    ...(setting("ai.completion.enabled") ? [{ label: "Show AI Completion", run: () => showAi(dock) }] : []),
     { label: "Show HTTP Responses", run: () => showHttp(dock) },
-    { label: "Settings", keys: K("⌘,"), run: () => showSettings() },
+    { label: "Settings", keys: shortcut("ShowSettings"), run: () => showSettings() },
     {
       label: "Open settings.json",
       run: () => void settingsFile().then((path) => openEditor(dock, path), (e) => message(String(e), { kind: "error" })),
@@ -73,24 +77,24 @@ export function actionList(c: Context): Action[] {
         run: () => newTerminal(dock, task),
       })),
     ),
-    { label: "Close Tab", keys: K("⌘W"), run: close("this") },
-    { label: "Close Other Tabs", keys: K("⌥⌘W"), run: close("others") },
-    { label: "Close All Tabs", keys: K("⇧⌘W"), run: close("all") },
+    { label: "Close Tab", keys: shortcut("CloseContent"), run: close("this") },
+    { label: "Close Other Tabs", keys: shortcut("CloseAllEditorsButActive"), run: close("others") },
+    { label: "Close All Tabs", keys: shortcut("CloseAllEditors"), run: close("all") },
     {
       label: "Maximize or Restore Card",
-      keys: K("⇧⌘F12"),
+      keys: shortcut("MaximizeToolWindow"),
       run: () => {
         if (dock.hasMaximizedGroup()) dock.exitMaximizedGroup();
         else if (dock.activePanel) dock.maximizeGroup(dock.activePanel);
       },
     },
-    { label: "Bigger Editor Text", keys: K("⌘+"), run: zoomIn },
-    { label: "Smaller Editor Text", keys: K("⌘-"), run: zoomOut },
-    { label: "Normal Editor Text", keys: K("⌘0"), run: resetZoom },
+    { label: "Bigger Editor Text", keys: shortcut("EditorIncreaseFontSize"), run: zoomIn },
+    { label: "Smaller Editor Text", keys: shortcut("EditorDecreaseFontSize"), run: zoomOut },
+    { label: "Normal Editor Text", keys: shortcut("EditorResetFontSize"), run: resetZoom },
     { label: "Reset Card Layout…", run: () => void resetLayout(dock) },
-    { label: "Open Folder…", keys: K("⌘O"), run: c.onOpenProject },
+    { label: "Open Folder…", keys: shortcut("OpenFile"), run: c.onOpenProject },
     { label: "New Project…", run: c.onNewProject },
-    { label: "New Temp Project", keys: K("⇧⌘N"), run: c.onNewTemp },
+    { label: "New Temp Project", keys: shortcut("Brisa.NewTempProject"), run: c.onNewTemp },
     ...(c.onSaveAs ? [{ label: "Save as Project…", run: c.onSaveAs }] : []),
     ...projects.filter((p) => p !== root).map((path) => ({
       label: `Switch to ${baseName(path)}${isTemp(path) ? " (temporary)" : ""}`,

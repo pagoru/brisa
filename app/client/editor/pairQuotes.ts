@@ -1,4 +1,5 @@
 /** closeBrackets only pairs a quote before whitespace or `)]}:;>`. Always pair it, with the cursor in the middle. */
+import { ghostField } from "../ai/ghost";
 import { syntaxTree } from "@codemirror/language";
 import { EditorState } from "@codemirror/state";
 import { EditorView, ViewPlugin } from "@codemirror/view";
@@ -50,6 +51,8 @@ const loneQuote = EditorView.updateListener.of((update) => {
 const rightArrow = (event: KeyboardEvent, view: EditorView) => {
     if ((event.key !== "ArrowRight" && event.code !== "ArrowRight") || event.shiftKey || event.ctrlKey || event.metaKey || event.altKey) return false;
     const { state } = view;
+    // The key accepts the suggestion on screen instead.
+    if (state.field(ghostField, false)) return false;
     const { head, empty } = state.selection.main;
     if (lone === null || !empty || head !== lone + 1 || state.selection.ranges.length > 1) return false;
     const text = state.sliceDoc(lone, lone + 1);

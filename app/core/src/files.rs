@@ -60,7 +60,11 @@ fn inside(root: &str, path: &str) -> bool {
 /// Moves a file, or a folder with everything in it, to the system's Trash.
 #[tauri::command]
 pub async fn trash_path(root: String, path: String) -> Result<()> {
-    if !inside(&root, &path) {
+    trash_inside(&root, &path)
+}
+
+fn trash_inside(root: &str, path: &str) -> Result<()> {
+    if !inside(root, path) {
         return Err(format!("{path} is not inside the project"));
     }
     #[allow(unused_mut)]
@@ -116,6 +120,25 @@ fn copy_all(from: &Path, to: &Path) -> std::io::Result<()> {
     }
 }
 
+/// `name copy.ext`, `name copy 2.ext`...: the first free name for a copy of `from` inside `folder`.
+fn free_copy(from: &Path, folder: &Path) -> Option<std::path::PathBuf> {
+    let stem = from.file_stem()?.to_string_lossy().into_owned();
+    let ext = if from.is_dir() { None } else { from.extension() };
+    let mut n = 1;
+    loop {
+        let tag = if n == 1 { " copy".to_string() } else { format!(" copy {n}") };
+        let name = match ext {
+            Some(ext) => format!("{stem}{tag}.{}", ext.to_string_lossy()),
+            None => format!("{stem}{tag}"),
+        };
+        let to = folder.join(name);
+        if to.symlink_metadata().is_err() {
+            return Some(to);
+        }
+        n += 1;
+    }
+}
+
 /// Copies a file or folder next to itself as `name copy.ext`, and returns the new path.
 #[tauri::command]
 pub async fn duplicate_path(root: String, path: String) -> Result<String> {
@@ -123,32 +146,10 @@ pub async fn duplicate_path(root: String, path: String) -> Result<String> {
         return Err(format!("{path} is not inside the project"));
     }
     let from = Path::new(&path);
-    let (Some(folder), Some(stem)) = (from.parent(), from.file_stem()) else {
-        return Err(format!("{path} cannot be duplicated"));
-    };
-    let stem = stem.to_string_lossy();
-    let ext = if from.is_dir() {
-        None
-    } else {
-        from.extension()
-    };
-    let mut n = 1;
-    let to = loop {
-        let tag = if n == 1 {
-            " copy".to_string()
-        } else {
-            format!(" copy {n}")
-        };
-        let name = match ext {
-            Some(ext) => format!("{stem}{tag}.{}", ext.to_string_lossy()),
-            None => format!("{stem}{tag}"),
-        };
-        let to = folder.join(name);
-        if to.symlink_metadata().is_err() {
-            break to;
-        }
-        n += 1;
-    };
+    let to = from
+        .parent()
+        .and_then(|folder| free_copy(from, folder))
+        .ok_or_else(|| format!("{path} cannot be duplicated"))?;
     copy_all(from, &to).map_err(err)?;
     Ok(to.to_string_lossy().into_owned())
 }
@@ -192,6 +193,124 @@ pub async fn reveal_path(path: String) -> Result<()> {
 
 /// Renames a file or folder where it is, and returns its new path. What git tracks is renamed
 /// in git too, so it shows as a rename and keeps its history.
+/// One file or folder going to a new path. `exists` marks a taken destination, `replace` that it is trashed first.
+#[derive(serde::Serialize, serde::Deserialize)]
+pub struct Move {
+    from: String,
+    to: String,
+    #[serde(default)]
+    exists: bool,
+    #[serde(default)]
+    replace: bool,
+}
+
+#[derive(serde::Serialize)]
+pub struct MovePlan {
+    /// Folders that meet a folder of the same name are merged, so their contents are listed one by one.
+    moves: Vec<Move>,
+    /// The source folders that are left empty by such a merge.
+    merged: Vec<String>,
+    /// How many files the move touches, for asking before a big one.
+    files: u64,
+}
+
+fn count_files(path: &Path) -> u64 {
+    match path.symlink_metadata() {
+        Ok(meta) if meta.is_dir() => fs::read_dir(path)
+            .map(|dir| dir.flatten().map(|e| count_files(&e.path())).sum())
+            .unwrap_or(0),
+        _ => 1,
+    }
+}
+
+fn plan_into(from: &Path, to: &Path, plan: &mut MovePlan) {
+    let taken = to.symlink_metadata();
+    let both_dirs = from.symlink_metadata().is_ok_and(|m| m.is_dir()) && taken.as_ref().is_ok_and(|m| m.is_dir());
+    if !both_dirs {
+        plan.moves.push(Move {
+            from: from.to_string_lossy().into_owned(),
+            to: to.to_string_lossy().into_owned(),
+            exists: taken.is_ok(),
+            replace: false,
+        });
+        return;
+    }
+    plan.merged.push(from.to_string_lossy().into_owned());
+    if let Ok(dir) = fs::read_dir(from) {
+        for entry in dir.flatten() {
+            plan_into(&entry.path(), &to.join(entry.file_name()), plan);
+        }
+    }
+}
+
+/// What moving `paths` into `folder` would do, without doing it.
+#[tauri::command]
+pub async fn plan_move(root: String, paths: Vec<String>, folder: String) -> Result<MovePlan> {
+    crate::git::run::blocking(move || {
+        let target = Path::new(&folder);
+        if target != Path::new(&root) && !inside(&root, &folder) {
+            return Err(format!("{folder} is not inside the project"));
+        }
+        let mut plan = MovePlan { moves: vec![], merged: vec![], files: 0 };
+        for path in &paths {
+            if !inside(&root, path) {
+                return Err(format!("{path} is not inside the project"));
+            }
+            let from = Path::new(path);
+            let Some(name) = from.file_name() else { continue };
+            if target.starts_with(from) {
+                return Err(format!("{} cannot move into itself", name.to_string_lossy()));
+            }
+            if from.parent() == Some(target) {
+                continue;
+            }
+            plan.files += count_files(from);
+            plan_into(from, &target.join(name), &mut plan);
+        }
+        Ok(plan)
+    })
+    .await
+}
+
+/// Moves each `from` to its `to`. What git tracks goes by `git mv`, so the index follows.
+#[tauri::command]
+pub async fn move_paths(root: String, moves: Vec<Move>, merged: Vec<String>) -> Result<()> {
+    crate::git::run::blocking(move || {
+        for m in &moves {
+            if !inside(&root, &m.from) || !inside(&root, &m.to) {
+                return Err(format!("{} is not inside the project", m.to));
+            }
+            let (from, to) = (Path::new(&m.from), Path::new(&m.to));
+            if to.symlink_metadata().is_ok() {
+                if !m.replace {
+                    return Err(format!("{} already exists", m.to));
+                }
+                trash_inside(&root, &m.to)?;
+            }
+            if let Some(parent) = to.parent() {
+                fs::create_dir_all(parent).map_err(err)?;
+            }
+            let (Some(folder), Some(name)) = (from.parent(), from.file_name()) else { continue };
+            let folder = folder.to_string_lossy();
+            let name = name.to_string_lossy();
+            let tracked = ["--literal-pathspecs", "ls-files", "--", &name];
+            let by_git = crate::git::run::git(&folder, &tracked).is_some_and(|files| !files.is_empty())
+                && crate::git::run::change(&folder, &["mv", "--", &m.from, &m.to], None).is_ok();
+            if !by_git {
+                fs::rename(from, to).map_err(err)?;
+            }
+        }
+        // Deepest first; a folder that still holds something (ignored files, say) stays.
+        for dir in merged.iter().rev() {
+            if inside(&root, dir) {
+                let _ = fs::remove_dir(dir);
+            }
+        }
+        Ok(())
+    })
+    .await
+}
+
 #[tauri::command]
 pub async fn rename_path(root: String, path: String, name: String) -> Result<String> {
     crate::git::run::blocking(move || rename(&root, &path, &name)).await
@@ -332,7 +451,7 @@ pub async fn missing_folders(paths: Vec<String>) -> Vec<String> {
 }
 
 /// The folder given on the command line, as in `brisa .`, or a new one for `brisa --temp`.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn initial_project(app: AppHandle) -> Option<String> {
     let path = std::env::args().nth(1)?;
     if path == "--temp" {
@@ -363,15 +482,26 @@ fn noise(path: &Path) -> bool {
 pub struct Watcher(Mutex<HashMap<String, RecommendedWatcher>>);
 
 /// Emits `fs-changed` with the project root for any change in it. The UI debounces.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn watch(root: String, app: AppHandle, state: State<Watcher>) -> Result<()> {
     let changed = root.clone();
+    // A burst (a checkout, an install) is one message: the first event starts a short wait, and the
+    // ones that come during it are folded in. Thousands of messages would each wake the window.
+    let pending = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
     let mut watcher = notify::recommended_watcher(move |event: notify::Result<notify::Event>| {
         let Ok(event) = event else { return };
         if event.kind.is_access() || event.paths.iter().all(|p| noise(p)) {
             return;
         }
-        let _ = app.emit("fs-changed", &changed);
+        if pending.swap(true, std::sync::atomic::Ordering::SeqCst) {
+            return;
+        }
+        let (app, changed, pending) = (app.clone(), changed.clone(), pending.clone());
+        std::thread::spawn(move || {
+            std::thread::sleep(std::time::Duration::from_millis(100));
+            pending.store(false, std::sync::atomic::Ordering::SeqCst);
+            let _ = app.emit("fs-changed", &changed);
+        });
     })
     .map_err(err)?;
     watcher
@@ -381,7 +511,7 @@ pub fn watch(root: String, app: AppHandle, state: State<Watcher>) -> Result<()> 
     Ok(())
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn unwatch(root: String, state: State<Watcher>) {
     state.0.lock().unwrap().remove(&root);
 }
@@ -406,4 +536,189 @@ mod tests {
             assert!(!super::inside("/a/p", path), "{path}");
         }
     }
+}
+
+/// What copying `paths` (from anywhere) into `folder` would do, without doing it.
+/// A file copied into its own folder becomes `name copy.ext`.
+#[tauri::command]
+pub async fn plan_copy(root: String, paths: Vec<String>, folder: String) -> Result<MovePlan> {
+    crate::git::run::blocking(move || {
+        let target = Path::new(&folder);
+        if target != Path::new(&root) && !inside(&root, &folder) {
+            return Err(format!("{folder} is not inside the project"));
+        }
+        let mut plan = MovePlan { moves: vec![], merged: vec![], files: 0 };
+        for path in &paths {
+            let from = Path::new(path);
+            let Some(name) = from.file_name() else { continue };
+            if from.symlink_metadata().is_err() {
+                return Err(format!("{path:?} no longer exists"));
+            }
+            if target.starts_with(from) && from.parent() != Some(target) {
+                return Err(format!("{} cannot be copied into itself", name.to_string_lossy()));
+            }
+            plan.files += count_files(from);
+            if from.parent() == Some(target) {
+                let to = free_copy(from, target).ok_or_else(|| format!("{path} cannot be copied"))?;
+                plan.moves.push(Move {
+                    from: path.clone(),
+                    to: to.to_string_lossy().into_owned(),
+                    exists: false,
+                    replace: false,
+                });
+            } else {
+                plan_into(from, &target.join(name), &mut plan);
+            }
+        }
+        Ok(plan)
+    })
+    .await
+}
+
+/// Copies each `from` to its `to`, inside the project. A taken destination marked `replace` goes to the Trash first.
+#[tauri::command]
+pub async fn copy_paths(root: String, copies: Vec<Move>) -> Result<()> {
+    crate::git::run::blocking(move || {
+        for m in &copies {
+            if !inside(&root, &m.to) {
+                return Err(format!("{} is not inside the project", m.to));
+            }
+            let (from, to) = (Path::new(&m.from), Path::new(&m.to));
+            if from == to || to.starts_with(from) {
+                return Err(format!("{} cannot be copied onto itself", m.to));
+            }
+            if to.symlink_metadata().is_ok() {
+                if !m.replace {
+                    return Err(format!("{} already exists", m.to));
+                }
+                trash_inside(&root, &m.to)?;
+            }
+            if let Some(parent) = to.parent() {
+                fs::create_dir_all(parent).map_err(err)?;
+            }
+            copy_all(from, to).map_err(err)?;
+        }
+        Ok(())
+    })
+    .await
+}
+
+/// Sends files that were cut outside the project to the Trash, once they are copied in.
+#[tauri::command]
+pub async fn trash_outside(paths: Vec<String>) -> Result<()> {
+    crate::git::run::blocking(move || {
+        for path in paths {
+            if Path::new(&path).symlink_metadata().is_ok() {
+                trash::delete(&path).map_err(err)?;
+            }
+        }
+        Ok(())
+    })
+    .await
+}
+
+/// Files on the system clipboard, and whether the other app cut them.
+#[derive(serde::Serialize)]
+pub struct ClipFiles {
+    paths: Vec<String>,
+    cut: bool,
+}
+
+// The X11 clipboard is served by the context that set it, so one lives as long as the app.
+static CLIPBOARD: std::sync::OnceLock<Mutex<clipboard_rs::ClipboardContext>> = std::sync::OnceLock::new();
+
+fn clipboard() -> Result<&'static Mutex<clipboard_rs::ClipboardContext>> {
+    if let Some(ctx) = CLIPBOARD.get() {
+        return Ok(ctx);
+    }
+    let ctx = clipboard_rs::ClipboardContext::new().map_err(|e| e.to_string())?;
+    Ok(CLIPBOARD.get_or_init(|| Mutex::new(ctx)))
+}
+
+/// `/a b` becomes `file:///a%20b`, as file managers write them on the clipboard.
+#[cfg(not(any(target_os = "macos", windows)))]
+fn to_uri(path: &str) -> String {
+    let mut out = String::from("file://");
+    for b in path.bytes() {
+        match b {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'/' | b'-' | b'_' | b'.' | b'~' => out.push(b as char),
+            _ => out.push_str(&format!("%{b:02X}")),
+        }
+    }
+    out
+}
+
+/// `file:///a%20b` becomes `/a b`; plain paths stay as they are.
+fn from_uri(uri: &str) -> String {
+    // The X11 clipboard can end a value with a NUL or a line break.
+    let uri = uri.trim_matches(|c: char| c.is_whitespace() || c == '\0');
+    let Some(rest) = uri.strip_prefix("file://") else { return uri.to_string() };
+    let rest = rest.strip_prefix("localhost").unwrap_or(rest);
+    let bytes = rest.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] == b'%' && i + 2 < bytes.len() && let Ok(v) = u8::from_str_radix(&rest[i + 1..i + 3], 16) {
+            out.push(v);
+            i += 3;
+        } else {
+            out.push(bytes[i]);
+            i += 1;
+        }
+    }
+    String::from_utf8_lossy(&out).into_owned()
+}
+
+/// Puts files on the system clipboard, to paste in the file manager or other apps.
+#[tauri::command]
+pub async fn clipboard_set_files(paths: Vec<String>, cut: bool) -> Result<()> {
+    use clipboard_rs::Clipboard;
+    let ctx = clipboard()?.lock().map_err(err)?;
+    #[cfg(not(any(target_os = "macos", windows)))]
+    {
+        use clipboard_rs::ClipboardContent::{Files, Other};
+        let uris: Vec<String> = paths.iter().map(|p| to_uri(p)).collect();
+        // What Nautilus and Dolphin read to tell a cut from a copy. On X11 the first of a format wins, so these go first.
+        let mut contents = vec![Other(
+            "x-special/gnome-copied-files".into(),
+            format!("{}\n{}", if cut { "cut" } else { "copy" }, uris.join("\n")).into_bytes(),
+        )];
+        if cut {
+            contents.push(Other("application/x-kde-cutselection".into(), b"1".to_vec()));
+        }
+        contents.push(Files(uris));
+        ctx.set(contents).map_err(|e| e.to_string())
+    }
+    #[cfg(any(target_os = "macos", windows))]
+    {
+        let _ = cut;
+        ctx.set_files(paths).map_err(|e| e.to_string())
+    }
+}
+
+/// The files on the system clipboard, empty when it holds something else.
+#[tauri::command]
+pub async fn clipboard_files() -> Result<ClipFiles> {
+    use clipboard_rs::{Clipboard, ContentFormat};
+    // A fresh context each time: the long-lived one can answer from what it set itself, not from what was copied since in other apps.
+    let ctx = clipboard_rs::ClipboardContext::new().map_err(|e| e.to_string())?;
+    if !ctx.has(ContentFormat::Files) {
+        return Ok(ClipFiles { paths: vec![], cut: false });
+    }
+    let paths: Vec<String> = ctx
+        .get_files()
+        .map_err(|e| e.to_string())?
+        .iter()
+        .map(|p| from_uri(p))
+        .filter(|p| !p.is_empty())
+        .collect();
+    // Other apps mark a cut: Nautilus and Dolphin on Linux, Explorer's drop effect on Windows. Finder has none.
+    #[cfg(target_os = "linux")]
+    let cut = ctx.get_buffer("x-special/gnome-copied-files").is_ok_and(|b| b.starts_with(b"cut"))
+        || ctx.get_buffer("application/x-kde-cutselection").is_ok_and(|b| b.first() == Some(&b'1'));
+    #[cfg(windows)]
+    let cut = ctx.get_buffer("Preferred DropEffect").is_ok_and(|b| b.first() == Some(&2));
+    #[cfg(not(any(target_os = "linux", windows)))]
+    let cut = false;
+    Ok(ClipFiles { paths, cut })
 }

@@ -302,7 +302,7 @@ pub async fn toolchain_prepare(
 }
 
 /// The pins as one line, to notice that `brisa.json` changed.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn toolchain_pins(cwd: String) -> String {
     match pins(Path::new(&cwd)) {
         Ok(pins) => pins

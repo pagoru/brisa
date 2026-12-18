@@ -1205,6 +1205,10 @@ button.primary {
   pointer-events: none;
 }
 
+.editor-position:empty {
+  display: none;
+}
+
 .editor-status {
   position: absolute;
   right: 14px;
@@ -1880,4 +1884,87 @@ button.status-item:hover {
 /* Right after a view switch dockview repositions each card layer; skipping their contents until then keeps it cheap. */
 .dockview-theme-islands.settling .dv-render-overlay {
   content-visibility: hidden;
+}
+
+/* Dragging files in the tree */
+.tree.moving {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.tree .row.copied {
+  background: color-mix(in srgb, var(--accent, #3574f0) 22%, transparent);
+}
+
+.tree .row.cut {
+  opacity: 0.6;
+}
+
+.tree .row.dragging {
+  opacity: 0.45;
+}
+
+.tree .row.drop-into {
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+  outline: 1px solid var(--accent);
+  outline-offset: -1px;
+}
+
+.tree .row.drop-bad {
+  background: color-mix(in srgb, #f75464 14%, transparent);
+  outline: 1px solid #f75464;
+  outline-offset: -1px;
+}
+
+.drag-ghost {
+  position: fixed;
+  z-index: 1300;
+  pointer-events: none;
+  padding: 3px 10px;
+  background: var(--raised);
+  border: 1px solid var(--hover);
+  border-radius: var(--radius);
+  box-shadow: 0 6px 18px #0009;
+  white-space: nowrap;
+}
+
+.drag-ghost.bad {
+  color: #f75464;
+}
+
+.move-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  z-index: 1200;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  transform: translateX(-50%);
+  cursor: default;
+}
+
+.move-toast button {
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  cursor: pointer;
+}
+
+/* The folder the searches and tasks are limited to, and what is inside it. */
+.tree .row.filtered:not(.selected) {
+  background: color-mix(in srgb, var(--accent) 20%, transparent);
+}
+
+.tree .row.in-filter:not(.selected):not(.opened) {
+  background: color-mix(in srgb, var(--accent) 9%, transparent);
+}
+
+.tree .row.filtered:not(.selected):hover {
+  background: color-mix(in srgb, var(--accent) 28%, transparent);
+}
+
+.tree .row.in-filter:not(.selected):not(.opened):hover {
+  background: color-mix(in srgb, var(--accent) 17%, transparent);
 }

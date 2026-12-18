@@ -1,10 +1,10 @@
 /** Shown with no project open: the history, and a way to open another folder. */
 import { openWindow } from "./backend";
 import { icons, logo } from "./icons";
-import { K } from "./keys";
 import { baseName, shortPath } from "./project";
 import { SharedProjects } from "./sync/SharedProjects";
 import { forget, togglePin, useRecent } from "./recent";
+import { withShortcut } from "./keymap";
 
 type Props = { onShow: (root: string) => void; onOpen: () => void; onNewTemp: () => void; onNewProject: () => void };
 
@@ -15,10 +15,10 @@ export function Welcome({ onShow, onOpen, onNewTemp, onNewProject }: Props) {
       {logo}
       <h1>Brisa</h1>
       <button className="primary" onClick={onOpen}>
-        Open Folder ({K("⌘O")})
+        {withShortcut("Open Folder", "OpenFile")}
       </button>
       <button onClick={onNewProject}>New Project…</button>
-      <button onClick={onNewTemp}>New Temp Project ({K("⇧⌘N")})</button>
+      <button onClick={onNewTemp}>{withShortcut("New Temp Project", "Brisa.NewTempProject")}</button>
       <SharedProjects onlyMissing />
       {recent.length > 0 && (
         <div className="history" data-tauri-drag-region="false">

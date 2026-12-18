@@ -1,4 +1,5 @@
 import { K } from "../keys";
+import { actions } from "../keymap/bindings";
 /**
  * Every setting, in one place. The Settings card, validation, the JSON Schema and the defaults
  * all come from this list. Add a setting here, then read it with `setting("key")`.
@@ -21,7 +22,11 @@ type Choice<T extends string = string> = Base & { type: "choice"; default: T; op
 type Font = Base & { type: "font"; default: string };
 /** Free text that the Settings card does not list, such as the rail order. */
 type Text = Base & { type: "text"; default: string };
-export type Definition = Toggle | Numeric | Choice | Font | Text;
+/** Free text with a field in the Settings card. */
+type Field = Base & { type: "field"; default: string };
+/** Keys by action, over the keymap's. Edited in settings.json only. */
+type KeyOverrides = Base & { type: "keys"; default: Record<string, string[]> };
+export type Definition = Toggle | Numeric | Choice | Font | Text | Field | KeyOverrides;
 
 const toggle = (label: string, value: boolean, description: string): Toggle =>
   ({ type: "boolean", label, default: value, description });
@@ -32,6 +37,8 @@ const choice = <T extends string>(label: string, value: NoInfer<T>, options: Rec
 const font = (label: string, description: string): Font => ({ type: "font", label, default: "", description });
 
 const text = (label: string, value: string, description: string): Text => ({ type: "text", label, default: value, description });
+
+const field = (label: string, value: string, description: string): Field => ({ type: "field", label, default: value, description });
 
 const inGroup = <T extends Definition>(group: string, it: T): T => ({ ...it, group });
 
@@ -54,6 +61,10 @@ export const settings = {
     { narrow: "Narrow", medium: "Medium", wide: "Wide" },
     "How far the colors lean from the project's own color.")),
 
+  "editor.keymap": choice("Keymap", "webstorm", { webstorm: "WebStorm", eclipse: "Eclipse" },
+    "Keyboard shortcuts of the whole window. Eclipse follows IntelliJ's Eclipse keymap; see the Shortcuts doc."),
+  "editor.keymapOverrides": { type: "keys", label: "Keymap overrides", default: {} as Record<string, string[]>,
+    description: 'Your own keys, over the keymap, by IntelliJ action id: { "CommentByLineComment": ["Mod-/", "Mod--"] }. An empty list unbinds. Edit settings.json.' } as KeyOverrides,
   "editor.fontFamily": font("Font family", "Font of the code editor."),
   "editor.fontSize": number("Font size", 13, [8, 32, 1], K("Text size in editors. Zooming (⌘+ and ⌘-) steps from this size and ⌘0 returns to it."), { unit: "px" }),
   "editor.lineHeight": number("Line height", 1.5, [1, 2.5, 0.05], "Space between lines, as a multiple of the font size.",
@@ -82,8 +93,29 @@ export const settings = {
   "editor.autoBackticks": toggle("Automatic backticks", true,
     "Typing ${ inside quotes in TypeScript or JavaScript turns them into backticks."),
 
+  "editor.findShowsReplace": toggle("Find shows replace", false,
+    K("⌘F opens the find bar with the replace row too. The cursor stays in the find field.")),
+
   "editor.formatOnSave": toggle("Format on save", true,
     K("⌘S formats the file with the Prettier pinned in brisa.json, when it is pinned. ⌥⌘L formats at any time.")),
+
+  "ai.completion.enabled": toggle("Inline completion", false,
+    "Suggests how the code goes on, in gray after the cursor, with a model that runs in Ollama. Tab or Right accepts, Esc dismisses. The text around the cursor goes to the address below and nowhere else."),
+  "ai.completion.endpoint": field("Ollama address", "http://localhost:11434", "Where Ollama listens."),
+  "ai.completion.model": field("Model", "qwen2.5-coder:7b", "A model that can fill gaps in code, such as qwen2.5-coder or starcoder2. Get it with: ollama pull qwen2.5-coder:7b"),
+  "languages.rust.enabled": inGroup("Rust", toggle("Use rust-analyzer", true,
+    "Starts it in projects with a Cargo.toml. It runs the project's build scripts and macros, so turn it off for code you do not trust.")),
+  "languages.rust.path": inGroup("Rust", field("Path of rust-analyzer", "", "The whole path of the program, when the one found is not the one you want.")),
+  "languages.rust.checkOnSave": inGroup("Rust", toggle("Check on save", true, "Saving a file runs Cargo, whose errors and warnings show as problems.")),
+  "languages.rust.checkCommand": inGroup("Rust", choice("Check with", "check", { check: "cargo check", clippy: "cargo clippy" },
+    "Clippy also suggests better code, and takes longer. It needs: rustup component add clippy")),
+  "languages.rust.allFeatures": inGroup("Rust", toggle("All features", false, "Reads the code with every Cargo feature on, instead of the default ones.")),
+
+  "languages.php.enabled": inGroup("PHP", toggle("Use a language server", true, "Starts Intelephense, or else phpactor, in projects with a composer.json.")),
+  "languages.php.path": inGroup("PHP", field("Path of the server", "", "The whole path of Intelephense or phpactor, when the one found is not the one you want.")),
+  "languages.php.container": inGroup("PHP", field("Docker container", "",
+    "The name of the container with PHP and Composer. Empty uses the ones installed here, or else a running container that uses this project's files. For one project only, set it in its brisa.json.")),
+  "languages.php.version": inGroup("PHP", field("PHP version", "", "The version the code is for, such as 8.3.0. Empty takes the one of the container. Only Intelephense reads it; phpactor takes it from composer.json.")),
 
   "files.showIgnored": toggle("Show ignored files", true,
     "List what git ignores, dimmed, in the Project card. The card's eye button overrides this for one project."),
@@ -119,6 +151,10 @@ export const settings = {
 
   "preview.maxFps": number("Max frame rate", 30, [5, 60, 1],
     "Most frames per second drawn from the Web Preview. Lower values leave more CPU for typing.", { unit: "fps" }),
+
+  "preview.worker": toggle("Preview socket in a worker", true,
+    "Reads the Web Preview's frames in a Web Worker, so receiving and decoding them never runs on the window's thread. Applies when the preview browser connects: restart Brisa after changing it."),
+
   "preview.pauseWhileTyping": toggle("Pause while typing", true,
     "Stops the preview stream while you type outside it, and resumes a moment after you stop."),
 
@@ -129,8 +165,8 @@ export const settings = {
   "debug.previewFrames": toggle("Log Preview frames", false,
     "Records what Chrome sends to the Preview and what the canvas shows (sizes, clicks, page changes). Read it below, turn off when done."),
 
-  "debug.previewWorker": toggle("Preview socket in a worker (prototype)", false,
-    "Reads the Web Preview's frames in a Web Worker, so receiving and decoding them never runs on the window's thread. Applies when the preview browser connects: restart Brisa after changing it."),
+  "debug.stallLog": toggle("Log window freezes", false,
+    "Writes each frame that takes over 200 ms to .brisa/stalls.txt in the project, with the commands and events just before it. Restart Brisa after turning it on."),
 
   "update.auto": toggle("Automatic updates", true,
     "The brisa command installs newer versions in the background. They are used the next time Brisa starts."),
@@ -144,7 +180,11 @@ export type Key = keyof typeof settings;
 export type Values = { [K in Key]: (typeof settings)[K]["default"] extends boolean ? boolean
   : (typeof settings)[K]["default"] extends number ? number
   : (typeof settings)[K] extends Choice<infer T> ? T
+  : (typeof settings)[K] extends KeyOverrides ? Record<string, string[]>
   : string };
+
+/** Not taken from a project's brisa.json: opening somebody's project must not send your code anywhere or run its programs. */
+export const onlyYours = (key: Key) => /^ai\.|^languages\..*\.path$/.test(key);
 
 export const keys = Object.keys(settings) as Key[];
 export const definition = (key: Key): Definition => settings[key];
@@ -153,6 +193,8 @@ export const defaults = Object.fromEntries(keys.map((key) => [key, settings[key]
 export const categories = [
   { id: "appearance", label: "Appearance" },
   { id: "editor", label: "Editor" },
+  { id: "ai", label: "AI" },
+  { id: "languages", label: "Languages" },
   { id: "files", label: "Files" },
   { id: "terminal", label: "Terminal" },
   { id: "git", label: "Git" },
@@ -167,6 +209,11 @@ export function jsonSchema() {
     const base = { description: it.description, default: it.default };
     if (it.type === "number") return { ...base, type: "number", minimum: it.min, maximum: it.max };
     if (it.type === "choice") return { ...base, enum: Object.keys(it.options) };
+    if (it.type === "keys") {
+      const keyList = { anyOf: [{ type: "string" }, { type: "array", items: { type: "string" } }] };
+      const properties = Object.fromEntries(Object.entries(actions).map(([id, label]) => [id, { ...keyList, description: label }]));
+      return { ...base, type: "object", properties, additionalProperties: false };
+    }
     return { ...base, type: it.type === "boolean" ? "boolean" : "string" };
   };
   return {

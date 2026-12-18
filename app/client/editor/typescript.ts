@@ -3,7 +3,7 @@ import type { CompletionContext } from "@codemirror/autocomplete";
 import { ensureSyntaxTree } from "@codemirror/language";
 import { linter, setDiagnostics, type Diagnostic } from "@codemirror/lint";
 import { StateEffect } from "@codemirror/state";
-import { closeHoverTooltips, EditorView, hoverTooltip, keymap, ViewPlugin, type ViewUpdate } from "@codemirror/view";
+import { closeHoverTooltips, EditorView, hoverTooltip, ViewPlugin, type ViewUpdate } from "@codemirror/view";
 import type { Answer } from "../../core/types/classTypes.ts";
 import type { Plan, Usages } from "../../core/types/usages.ts";
 import { prepareToolchain, sendTypes, startTypes, stopTypes } from "../backend";
@@ -15,7 +15,6 @@ import { cssInfo } from "./classInfo";
 import { inClassString } from "./classContext";
 import { componentAttribute } from "./jsxAttribute";
 import { completion, type Option } from "./completion";
-import { dismissHovers } from "./hoverGuard";
 import { renderInfo, type Info } from "./hover";
 import { strikeDeprecated } from "./deprecatedStrike";
 import { dim, unusedDim, unusedRanges } from "./unusedDim";
@@ -25,10 +24,12 @@ import { clearProblems, keepOnly, setFile, setFiles, type Problem } from "../pro
 import { checkOrder, staleFiles } from "../problems/cache";
 import { adoptFingerprint, clearSaved, countHits, dropCache, flush, forget, loadCache, remember } from "../problems/persist";
 import { typeColors, type TypeColor } from "./typeColors";
-import { K, isMod } from "../keys";
+import { isMod } from "../keys";
 import { symbolMarks } from "./symbolMarks";
 import { record } from "../latency";
 import { isTyping, whenIdle } from "../typing";
+import { servedFiles } from "../lsp/session";
+import { symbolActions } from "./symbolActions";
 
 export type Location = { path: string } & Position;
 
@@ -37,7 +38,7 @@ export type SymbolPopup =
   | { kind: "menu"; x: number; y: number; items: MenuItem[] }
   /** `found` is unset while searching. */
   | { kind: "usages"; found?: Usages }
-  | { kind: "rename"; name: string; plan: Extract<Plan, { edits: unknown }>; x: number; y: number }
+  | { kind: "rename"; name: string; plan: Extract<Plan, { edits: unknown }>; x: number; y: number; isName?: (name: string) => boolean }
   | { kind: "message"; text: string };
 
 export const isTypeScript = (path: string) => /\.([mc]?[tj]s|[tj]sx)$/.test(path);
@@ -109,7 +110,7 @@ function scanLater(root: string, delay: number) {
       }
       // JSON files are checked here, not by the type service.
       const json = stopped ? [] : await jsonFiles(root, open, () => stopped, pause);
-      if (!stopped) keepOnly(root, new Set([...all, ...json]));
+      if (!stopped) keepOnly(root, new Set([...all, ...json, ...servedFiles(root)]));
       // Last, so searching for usages finds the whole project loaded.
       if (!stopped) await call(root, "index");
     } catch {
@@ -353,93 +354,8 @@ export function typeScript({ root, path, onNavigate, onEnvironment, onSymbol }: 
     },
   }));
 
-  /** Only the latest request may show its result. */
-  let asked = 0;
-
   const about = <T>(view: EditorView, method: string, offset: number) =>
     call<T>(root, method, { path, content: view.state.doc.toString(), offset, buffers: unsaved(root) });
-
-  const failed = (e: unknown) => onSymbol({ kind: "message", text: String(e) });
-
-  /** A single usage is gone to at once, unless `list` asks to see it listed. */
-  const findUsages = (view: EditorView, offset: number, list: boolean) => {
-    const turn = ++asked;
-    // Quick answers show no waiting popup first.
-    const waiting = setTimeout(() => turn === asked && onSymbol({ kind: "usages" }), 250);
-    about<Usages | null>(view, "usages", offset).then((found) => {
-      clearTimeout(waiting);
-      if (turn !== asked || !found) return;
-      const [only, more] = found.usages;
-      if (list || !only || more) return onSymbol({ kind: "usages", found });
-      onSymbol();
-      onNavigate(only);
-    }, (e) => {
-      clearTimeout(waiting);
-      failed(e);
-    });
-    return true;
-  };
-
-  const rename = (view: EditorView, offset: number) => {
-    const turn = ++asked;
-    about<Plan>(view, "rename", offset).then((plan) => {
-      if (turn !== asked) return;
-      if ("error" in plan) return onSymbol({ kind: "message", text: plan.error });
-      // Inline: the field opens right at the name.
-      const start = view.state.wordAt(offset)?.from ?? offset;
-      const box = view.coordsAtPos(start);
-      onSymbol({ kind: "rename", name: plan.name, plan, x: box?.left ?? 80, y: box?.bottom ?? 80 });
-    }, failed);
-    return true;
-  };
-
-  /** From a usage to the definition; from the definition to its usages. */
-  const follow = (view: EditorView, offset: number) => {
-    ask<Location | { declaration: true } | null>(view, "definition", offset).then((to) => {
-      if (!to) return;
-      dismissHovers();
-      if ("declaration" in to) findUsages(view, offset, false);
-      else onNavigate(to);
-    }, () => {});
-    return true;
-  };
-
-  const menu = (event: MouseEvent, view: EditorView) => {
-    const offset = view.posAtCoords({ x: event.clientX, y: event.clientY });
-    const word = offset === null ? null : view.state.wordAt(offset);
-    // Anywhere else keeps the system's menu.
-    if (offset === null || !word || /^\d/.test(view.state.sliceDoc(word.from, word.to))) return false;
-    event.preventDefault();
-    const { main } = view.state.selection;
-    if (offset < main.from || offset > main.to) view.dispatch({ selection: { anchor: word.from, head: word.to } });
-    const selected = () => view.state.sliceDoc(view.state.selection.main.from, view.state.selection.main.to);
-    const replace = (text: string) => view.dispatch(view.state.replaceSelection(text), { userEvent: "input" });
-    const act = (run: () => unknown) => () => {
-      view.focus();
-      run();
-    };
-    onSymbol({
-      kind: "menu",
-      x: event.clientX,
-      y: event.clientY,
-      items: [
-        { label: "Go to Definition", hint: K("⌘B"), run: act(() => follow(view, word.from)) },
-        { label: "Find Usages", hint: K("⌥F7"), run: act(() => findUsages(view, word.from, true)) },
-        { label: "Rename Symbol…", hint: K("⇧F6"), run: act(() => rename(view, word.from)) },
-        "separator",
-        {
-          label: "Cut",
-          hint: K("⌘X"),
-          run: act(() => navigator.clipboard.writeText(selected()).then(() => replace(""), failed)),
-        },
-        { label: "Copy", hint: K("⌘C"), run: act(() => navigator.clipboard.writeText(selected()).catch(failed)) },
-        { label: "Paste", hint: K("⌘V"), run: act(() => navigator.clipboard.readText().then(replace, () => {})) },
-      ],
-    });
-    return true;
-  };
-
-  const head = (view: EditorView) => view.state.selection.main.head;
 
   return [
     diagnostics,
@@ -450,22 +366,11 @@ export function typeScript({ root, path, onNavigate, onEnvironment, onSymbol }: 
     completion(complete),
     hover,
     dismissHover,
-    keymap.of([
-      { key: "Mod-b", run: (view) => follow(view, head(view)) },
-      { key: "Alt-F7", run: (view) => findUsages(view, head(view), true) },
-      { key: "Shift-F6", run: (view) => rename(view, head(view)) },
-    ]),
-    EditorView.domEventHandlers({
-      mousedown: (event, view) => {
-        const offset = event.button === 0 && followKey(event)
-          ? view.posAtCoords({ x: event.clientX, y: event.clientY })
-          : null;
-        if (offset === null) return false;
-        event.preventDefault();
-        return follow(view, offset);
-      },
-      contextmenu: menu,
-    }),
+    symbolActions({
+      definition: (view, offset) => ask<Location | { declaration: true } | null>(view, "definition", offset),
+      usages: (view, offset) => about<Usages | null>(view, "usages", offset),
+      rename: (view, offset) => about<Plan>(view, "rename", offset),
+    }, { onNavigate, onSymbol }),
   ];
 }
 

@@ -1,7 +1,8 @@
 import { ask, message } from "@tauri-apps/plugin-dialog";
 import type { IDockviewPanelProps } from "dockview-react";
-import { memo, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { createPath, duplicatePath, gitStatus, readDir, renamePath, revealPath, trashPath, type Entry, type GitStatus } from "../backend";
+import { memo, useContext, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
+import { getCurrentWebview } from "@tauri-apps/api/webview";
+import { clipboardFiles, clipboardSetFiles, createPath, duplicatePath, gitStatus, readDir, renamePath, revealPath, trashPath, type Entry, type GitStatus } from "../backend";
 import { ContextMenu, type MenuAt } from "../git/popups";
 import { chevron, fileIcon, folderIcon } from "../icons";
 import { baseName, IgnoredFiles, OpenFile, shortPath, showHistory, showProblems, showSettings, useProject } from "../project";
@@ -12,11 +13,17 @@ import { setting, useSettings } from "../settings/store";
 import { flushEditors } from "../temp";
 import { WorkflowMark } from "../WorkflowMark";
 import { canRerun, canStop, isWorkflow, latestRun, projectRuns, rerunWorkflow, runWorkflow, stopWorkflow, useWorkflowRuns } from "../workflows";
-import { K } from "../keys";
+import { isAction } from "../keymap";
+import { redraws, useMoveFiles } from "./dragMove";
 import { StatusBar } from "../StatusBar";
+import { useSearchFolder } from "../find/folder";
+import { menuLabel } from "../keymap";
 
 /** Folders that hold installed or generated files, shown apart when git ignores them. */
 const GENERATED = ["node_modules", "dist", "build", "out", "target", "coverage", "vendor", ".next", ".cache"];
+
+/** What was cut in the tree, until it is pasted: the system clipboard has no mark for it on every OS. */
+let cutPaths: string[] = [];
 
 /** A file to show: its folders are open, and its row scrolls into view once there is one. */
 type Target = { path: string; scrolled: boolean };
@@ -32,6 +39,9 @@ export function FilesCard({ api, containerApi }: IDockviewPanelProps) {
   const [menu, setMenu] = useState<MenuAt>();
   const [creating, setCreating] = useState<Creating>();
   const [selected, setSelected] = useState("");
+  /** Everything selected, `selected` being the one last clicked. */
+  const [multi, setMulti] = useState<Set<string>>(new Set());
+  const anchor = useRef("");
   const [version, setVersion] = useState(0);
   // Not drawn until known, so ignored files never flash by.
   const [status, setStatus] = useState<GitStatus>();
@@ -40,6 +50,50 @@ export function FilesCard({ api, containerApi }: IDockviewPanelProps) {
   const problems = useProblems(root);
   const flagged = useMemo(() => marks(root, problems.files), [root, problems]);
   const [target, setTarget] = useState<Target>({ path: "", scrolled: true });
+
+  // Selecting from elsewhere (reveal, rename, create) leaves just that one.
+  useEffect(() => {
+    if (selected && !multi.has(selected)) setMulti(new Set([selected]));
+  }, [selected]);
+
+  const select = (path: string, mode: "one" | "toggle" | "range" = "one") => {
+    if (mode === "range" && tree.current) {
+      const rows = [...tree.current.querySelectorAll<HTMLElement>("[data-path]")].map((r) => r.dataset.path!);
+      const a = rows.indexOf(anchor.current || selected);
+      const b = rows.indexOf(path);
+      if (a >= 0 && b >= 0) {
+        setMulti(new Set(rows.slice(Math.min(a, b), Math.max(a, b) + 1).filter((p) => p !== root)));
+        setSelected(path);
+        return;
+      }
+    }
+    anchor.current = path;
+    if (mode === "toggle") {
+      const next = new Set(multi);
+      if (next.delete(path)) setSelected([...next].pop() ?? "");
+      else {
+        next.add(path);
+        setSelected(path);
+      }
+      setMulti(next);
+      return;
+    }
+    setSelected(path);
+    setMulti(new Set([path]));
+  };
+
+  const mover = useMoveFiles({
+    root,
+    expanded,
+    persist,
+    containerApi,
+    tree,
+    selection: multi,
+    select: (paths) => {
+      setMulti(new Set(paths));
+      setSelected(paths[paths.length - 1] ?? "");
+    },
+  });
 
   const reveal = (path: string) => {
     const folders = foldersTo(root, path);
@@ -80,25 +134,39 @@ export function FilesCard({ api, containerApi }: IDockviewPanelProps) {
     gitStatus(root).then((found) => setStatus(found ?? {}), () => setStatus({}));
   }, [root, version]);
 
-  const remove = async ({ name, path, dir }: Entry) => {
-    const sure = await ask(
-      dir ? `Move the folder ${name} and everything in it to the Trash?` : `Move ${name} to the Trash?`,
-      { title: "Delete", kind: "warning", okLabel: "Move to Trash" },
-    );
+  const remove = async (entries: Entry[]) => {
+    // Inside a folder that goes too, an item needs no mention of its own.
+    const top = entries.filter((e) => !entries.some((o) => o !== e && e.path.startsWith(`${o.path}/`)));
+    if (!top.length) return;
+    const [first] = top;
+    let text: string;
+    if (top.length > 1) {
+      text = `Move these ${top.length} items to the Trash?\n\n${top.slice(0, 8).map((e) => e.name + (e.dir ? "/" : "")).join("\n")}${top.length > 8 ? `\n…and ${top.length - 8} more` : ""}`;
+    } else if (first.dir) {
+      const count = await readDir(first.path).then((c) => c.length, () => 0);
+      text = `Move the folder ${first.name} and everything in it (${count} ${count === 1 ? "item" : "items"} at the top level) to the Trash?`;
+    } else {
+      text = `Move ${first.name} to the Trash?`;
+    }
+    const sure = await ask(text, { title: "Delete", kind: "warning", okLabel: "Move to Trash" });
     if (!sure) return;
-    try {
-      await trashPath(root, path);
-    } catch (e) {
-      await message(String(e), { title: `Could not delete ${name}`, kind: "error" });
-      return;
+    for (const { name, path } of top) {
+      try {
+        await trashPath(root, path);
+      } catch (e) {
+        await message(String(e), { title: `Could not delete ${name}`, kind: "error" });
+        break;
+      }
+      // Its editors close with it.
+      for (const panel of [...containerApi.panels]) {
+        const open: string | undefined = panel.params?.path;
+        if (open !== path && !open?.startsWith(`${path}/`)) continue;
+        localStorage.removeItem(`brisa.draft:${open}`);
+        panel.api.close();
+      }
     }
-    // Its editors close with it.
-    for (const panel of [...containerApi.panels]) {
-      const open: string | undefined = panel.params?.path;
-      if (open !== path && !open?.startsWith(`${path}/`)) continue;
-      localStorage.removeItem(`brisa.draft:${open}`);
-      panel.api.close();
-    }
+    setMulti(new Set());
+    setSelected("");
     window.dispatchEvent(new CustomEvent("brisa:fs", { detail: root }));
   };
 
@@ -162,6 +230,8 @@ export function FilesCard({ api, containerApi }: IDockviewPanelProps) {
   const copy = (text: string) => void navigator.clipboard.writeText(text).catch(() => {});
 
   /** Right click on empty space acts on the project folder. */
+  const [filter, setFilter] = useSearchFolder(root);
+  const filterPath = filter && `${root}/${filter}`;
   const openRootMenu = (x: number, y: number) => {
     setMenu({
       x,
@@ -191,9 +261,26 @@ export function FilesCard({ api, containerApi }: IDockviewPanelProps) {
       { label: "Copy Relative Path", run: () => copy(entry.path.slice(root.length + 1)) },
       { label: "Reveal in File Manager", run: () => void revealPath(entry.path) },
     ];
+    const filtering = entry.path === filterPath;
+    const limit = filtering
+      ? { label: "Clear Folder Filter", run: () => setFilter("") }
+      : { label: "Filter from Here", run: () => setFilter(entry.path.slice(root.length + 1)) };
     const history = { label: "Show History", run: () => showHistory(containerApi, entry.path) };
-    const trash = { label: "Move to Trash…", run: () => void remove(entry) };
-    const change = [{ label: K("Rename…  ⇧F6"), run: () => setRenaming(entry.path) }, trash];
+    const many = multi.has(entry.path) && multi.size > 1;
+    const trash = {
+      label: "Move to Trash…",
+      run: () => {
+        const rows = [...(tree.current?.querySelectorAll<HTMLElement>("[data-path]") ?? [])];
+        const picked = many
+          ? [...multi].flatMap((path) => {
+              const row = rows.find((r) => r.dataset.path === path);
+              return row && path !== root ? [{ name: baseName(path), path, dir: !!row.dataset.dir }] : [];
+            })
+          : [entry];
+        void remove(picked);
+      },
+    };
+    const change = [{ label: menuLabel("Rename…", "RenameElement"), run: () => setRenaming(entry.path) }, trash];
     const latest = latestRun(projectRuns(root), entry.name);
     const run = { label: "Run Workflow", run: () => void runWorkflow(containerApi, root, entry.path) };
     const again = {
@@ -208,16 +295,176 @@ export function FilesCard({ api, containerApi }: IDockviewPanelProps) {
       : entry.path === `${root}/brisa.json`
       ? [text, "separator" as const]
       : [];
-    setMenu({ x, y, items: entry.dir ? [...fresh, ...change, ...paths] : [...fresh, ...first, history, "separator", ...change, ...paths] });
+    setMenu({ x, y, items: entry.dir ? [...fresh, ...change, "separator" as const, limit, ...paths] : [...fresh, ...first, history, "separator", ...change, ...paths] });
   };
 
+  // Copied files get a tinted background, cut ones also dimmed, until pasted or replaced by another copy.
+  const [marked, setMarked] = useState<{ paths: string[]; cut: boolean }>({ paths: [], cut: false });
+  useEffect(() => {
+    for (const r of tree.current?.querySelectorAll<HTMLElement>("[data-path]") ?? []) {
+      const on = marked.paths.some((c) => r.dataset.path === c || r.dataset.path!.startsWith(`${c}/`));
+      r.classList.toggle("copied", on);
+      r.classList.toggle("cut", on && marked.cut);
+    }
+  }, [marked, version]);
+
+  // Copying something else, in another app, ends what the tree remembers as copied or cut.
+  useEffect(() => {
+    const check = async () => {
+      if (!cutPaths.length && !marked.paths.length) return;
+      try {
+        const clip = await clipboardFiles();
+        const same = clip.paths.length === marked.paths.length && marked.paths.every((p) => clip.paths.includes(p));
+        if (!same) {
+          cutPaths = [];
+          setMarked({ paths: [], cut: false });
+        }
+      } catch { /* keep what is marked */ }
+    };
+    window.addEventListener("focus", check);
+    return () => window.removeEventListener("focus", check);
+  }, [marked]);
+
+  /** Where a paste or drop goes: a folder itself, a file's folder, else the project folder. */
+  const folderOf = (path: string) => {
+    if (!path) return root;
+    const row = [...(tree.current?.querySelectorAll<HTMLElement>("[data-path]") ?? [])].find((r) => r.dataset.path === path);
+    return row?.dataset.dir ? path : path.slice(0, path.lastIndexOf("/"));
+  };
+
+  /** Cmd/Ctrl+C and X put the selection on the system clipboard; X also remembers it as cut. */
+  const toClipboard = async (cut: boolean) => {
+    const paths = (multi.has(selected) ? [...multi] : [selected]).filter((p) => p && p !== root);
+    if (!paths.length) return;
+    try {
+      await clipboardSetFiles(paths, cut);
+      cutPaths = cut ? paths : [];
+      setMarked({ paths, cut });
+    } catch (e) {
+      await message(String(e), { title: "Could not copy to the clipboard", kind: "error" });
+    }
+  };
+
+  /** Cmd/Ctrl+V pastes the files on the system clipboard, from the tree or any other app. */
+  const paste = async () => {
+    let clip;
+    try {
+      clip = await clipboardFiles();
+    } catch (e) {
+      await message(String(e), { title: "Could not read the clipboard", kind: "error" });
+      return;
+    }
+    if (!clip.paths.length) return;
+    const folder = folderOf(selected);
+    const ours = cutPaths.length === clip.paths.length && cutPaths.every((p) => clip.paths.includes(p));
+    const inProject = clip.paths.every((p) => p.startsWith(`${root}/`));
+    if ((ours || clip.cut) && inProject) {
+      cutPaths = [];
+      setMarked({ paths: [], cut: false });
+      await mover.run(clip.paths, folder, "move");
+    } else {
+      if (ours) {
+        cutPaths = [];
+        setMarked({ paths: [], cut: false });
+      }
+      await mover.run(clip.paths, folder, ours || clip.cut ? "cut" : "copy");
+    }
+  };
+
+  // Files dragged in from the file manager are copied into the folder under the pointer.
+  const dropRun = useRef(mover.run);
+  dropRun.current = mover.run;
+  useEffect(() => {
+    let off = () => {};
+    let gone = false;
+    const target = (pos: { x: number; y: number }) => {
+      const el = tree.current;
+      const dpr = window.devicePixelRatio || 1;
+      const at = document.elementFromPoint(pos.x / dpr, pos.y / dpr);
+      if (!el || !at || !el.contains(at)) return "";
+      const row = at.closest<HTMLElement>("[data-path]");
+      if (!row) return root;
+      return row.dataset.dir ? row.dataset.path! : row.dataset.path!.slice(0, row.dataset.path!.lastIndexOf("/"));
+    };
+    const paint = (folder: string) => {
+      for (const r of tree.current?.querySelectorAll<HTMLElement>("[data-path]") ?? []) {
+        r.classList.toggle("drop-into", !!folder && r.dataset.path === folder);
+      }
+    };
+    void getCurrentWebview()
+      .onDragDropEvent((e) => {
+        const p = e.payload;
+        if (p.type === "leave") return paint("");
+        const folder = target(p.position);
+        paint(p.type === "drop" ? "" : folder);
+        if (p.type === "drop" && folder && p.paths.length) void dropRun.current(p.paths, folder, "copy");
+      })
+      .then((fn) => (gone ? fn() : (off = fn)))
+      .catch(() => {});
+    return () => {
+      gone = true;
+      off();
+    };
+  }, [root]);
+
+  // The pointer decides where keys go: opening a file moves focus to its editor, but the tree keeps its shortcuts while hovered.
+  const hovered = useRef(false);
+  const keys = useRef<(e: KeyboardEvent | React.KeyboardEvent) => void>(() => {});
+  keys.current = (e) => {
+    if (e.defaultPrevented) return;
+    if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "z") {
+      e.preventDefault();
+      void mover.undo();
+      return;
+    }
+    const cmd = (e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && !renaming;
+    const letter = e.key.toLowerCase();
+    if (cmd && (letter === "c" || letter === "x") && selected) {
+      e.preventDefault();
+      void toClipboard(letter === "x");
+      return;
+    }
+    if (cmd && letter === "v") {
+      e.preventDefault();
+      void paste();
+      return;
+    }
+    const del = e.key === "Delete" || (e.key === "Backspace" && e.metaKey);
+    if (del && !e.shiftKey && !e.altKey && !e.ctrlKey && !renaming && selected) {
+      e.preventDefault();
+      const paths = multi.has(selected) ? [...multi] : [selected];
+      const rows = [...(tree.current?.querySelectorAll<HTMLElement>("[data-path]") ?? [])];
+      const entries = paths.flatMap((path) => {
+        const row = rows.find((r) => r.dataset.path === path);
+        return row && path !== root ? [{ name: baseName(path), path, dir: !!row.dataset.dir }] : [];
+      });
+      void remove(entries);
+      return;
+    }
+    if (!isAction("nativeEvent" in e ? e.nativeEvent : e, "RenameElement") || !selected) return;
+    e.preventDefault();
+    setRenaming(selected);
+  };
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!hovered.current || tree.current?.contains(e.target as Node)) return;
+      const t = e.target as HTMLElement;
+      // Real text fields (rename, search, settings) keep their keys; the editor does not count.
+      if (t.closest?.("input, textarea, select") && !t.closest(".cm-editor")) return;
+      keys.current(e);
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, []);
+
   // Rows are memoized, so the callbacks they get must keep their identity between renders.
-  const latest = useRef({ openMenu, rename, create });
-  latest.current = { openMenu, rename, create };
+  const latest = useRef({ openMenu, rename, create, select });
+  latest.current = { openMenu, rename, create, select };
   const stable = useMemo(() => ({
     onMenu: (entry: Entry, x: number, y: number) => latest.current.openMenu(entry, x, y),
     onRename: (path: string, name: string | null, refocus: boolean) => latest.current.rename(path, name, refocus),
     onCreate: (name: string | null) => latest.current.create(name),
+    onSelect: (path: string, mode: "one" | "toggle" | "range") => latest.current.select(path, mode),
     onSettings: () => showSettings("project"),
   }), []);
 
@@ -231,13 +478,12 @@ export function FilesCard({ api, containerApi }: IDockviewPanelProps) {
         e.preventDefault();
         openRootMenu(e.clientX, e.clientY);
       }}
-      onKeyDown={(e) => {
-        if (e.key !== "F6" || !e.shiftKey || !selected) return;
-        e.preventDefault();
-        setRenaming(selected);
-      }}
+      onPointerDown={mover.pointerDown}
+      onMouseEnter={() => (hovered.current = true)}
+      onMouseLeave={() => (hovered.current = false)}
+      onKeyDown={(e) => keys.current(e)}
     >
-      <div className="row">
+      <div className="row" data-path={root} data-dir="1">
         {folderIcon(false)}
         <strong>{baseName(root)}</strong>
         <span className="hint">{shortPath(root)}</span>
@@ -250,9 +496,10 @@ export function FilesCard({ api, containerApi }: IDockviewPanelProps) {
         ignored={false}
         excluded={false}
         selected={selected}
+        multi={multi}
         opened={opened.path}
         target={target}
-        onSelect={setSelected}
+        onSelect={stable.onSelect}
         onMenu={stable.onMenu}
         renaming={renaming}
         onRename={stable.onRename}
@@ -260,8 +507,10 @@ export function FilesCard({ api, containerApi }: IDockviewPanelProps) {
         onCreate={stable.onCreate}
         onSettings={stable.onSettings}
         flagged={flagged}
+        filter={filterPath}
       />}
       {menu && <ContextMenu at={menu} onClose={() => setMenu(undefined)} />}
+      {mover.ui}
     </div>
     <StatusBar root={root} dock={containerApi} onProblems={() => showProblems(containerApi)} />
     </div>
@@ -270,6 +519,8 @@ export function FilesCard({ api, containerApi }: IDockviewPanelProps) {
 
 type Props = {
   path: string;
+  /** The folder the searches and tasks are limited to ("" for none). */
+  filter: string;
   depth: number;
   version: number;
   status: GitStatus;
@@ -278,10 +529,12 @@ type Props = {
   /** Inside a build or dependency folder. */
   excluded: boolean;
   selected: string;
+  /** Everything selected, `selected` included. */
+  multi: Set<string>;
   /** The file of the editor in front. */
   opened: string;
   target: Target;
-  onSelect: (path: string) => void;
+  onSelect: (path: string, mode: "one" | "toggle" | "range") => void;
   onMenu: (entry: Entry, x: number, y: number) => void;
   renaming: string;
   onRename: (path: string, name: string | null, refocus: boolean) => void;
@@ -338,11 +591,12 @@ function sameRow(a: Props & { entry: Entry }, b: Props & { entry: Entry }) {
   if (touches(a.opened, b.opened) || touches(a.selected, b.selected) || touches(a.renaming, b.renaming)) return false;
   if (touches(a.target.path, b.target.path) || (within(path, b.target.path) && a.target !== b.target)) return false;
   if (a.creating !== b.creating && (within(path, a.creating?.folder ?? "\0") || within(path, b.creating?.folder ?? "\0"))) return false;
+  if (a.multi !== b.multi && a.multi.has(path) !== b.multi.has(path)) return false;
   const keys = Object.keys(b);
   return keys.length === Object.keys(a).length && keys.every((key) => IGNORE.has(key) || (a as never)[key] === (b as never)[key]);
 }
 
-const IGNORE = new Set(["opened", "selected", "target", "creating", "renaming"]);
+const IGNORE = new Set(["opened", "selected", "multi", "target", "creating", "renaming"]);
 
 const Node = memo(function Node({ entry, ...props }: Props & { entry: Entry }) {
   const { expanded, persist, openFile, root } = useProject();
@@ -355,10 +609,28 @@ const Node = memo(function Node({ entry, ...props }: Props & { entry: Entry }) {
     (entry.dir && GENERATED.includes(entry.name) && (ignored || entry.name === "node_modules"));
   const status = ignored || excluded ? "ignored" : props.status[entry.path];
 
-  const click = () => {
-    props.onSelect(entry.path);
+  // The folders drawn by a drag that opens them from outside.
+  useEffect(() => {
+    if (!entry.dir) return;
+    redraws.set(entry.path, () => redraw((n) => n + 1));
+    return () => void redraws.delete(entry.path);
+  }, [entry.path, entry.dir]);
+
+  const click = (e: ReactMouseEvent) => {
+    if (e.shiftKey || e.metaKey || e.ctrlKey) return props.onSelect(entry.path, e.shiftKey ? "range" : "toggle");
+    props.onSelect(entry.path, "one");
     if (!entry.dir && entry.path === `${root}/brisa.json`) return props.onSettings();
     if (!entry.dir) return openFile(entry.path, undefined, setting("editor.previewTabs"));
+    // Selecting a folder only opens it; the chevron toggles.
+    if (open) return;
+    expanded.add(entry.path);
+    redraw((n) => n + 1);
+    persist();
+  };
+
+  const toggle = (e: ReactMouseEvent) => {
+    e.stopPropagation();
+    props.onSelect(entry.path, "one");
     if (open) expanded.delete(entry.path);
     else expanded.add(entry.path);
     redraw((n) => n + 1);
@@ -376,7 +648,7 @@ const Node = memo(function Node({ entry, ...props }: Props & { entry: Entry }) {
   const runs = useWorkflowRuns(root);
   const workflow = !entry.dir && isWorkflow(root, entry.path) ? latestRun(runs, entry.name) ?? null : undefined;
   const flag = props.flagged.get(entry.path);
-  const classes = ["row", status, excluded && "excluded", props.selected === entry.path && "selected", props.opened === entry.path && "opened"];
+  const classes = ["row", status, excluded && "excluded", (props.selected === entry.path || props.multi.has(entry.path)) && "selected", props.opened === entry.path && "opened", entry.dir && props.filter === entry.path && "filtered", props.filter && props.filter !== entry.path && within(props.filter, entry.path) && "in-filter"];
 
   return (
     <>
@@ -384,6 +656,8 @@ const Node = memo(function Node({ entry, ...props }: Props & { entry: Entry }) {
         ref={row}
         className={classes.filter(Boolean).join(" ")}
         style={{ paddingLeft: 4 + props.depth * 14 }}
+        data-path={entry.path}
+        data-dir={entry.dir ? "1" : undefined}
         onClick={click}
         onDoubleClick={() => !entry.dir && openFile(entry.path)}
         onContextMenu={(e) => {
@@ -392,7 +666,7 @@ const Node = memo(function Node({ entry, ...props }: Props & { entry: Entry }) {
           props.onMenu(entry, e.clientX, e.clientY);
         }}
       >
-        <span className="chevron">{entry.dir && chevron(open)}</span>
+        <span className="chevron" onClick={entry.dir ? toggle : undefined}>{entry.dir && chevron(open)}</span>
         {entry.dir ? folderIcon(excluded) : workflow !== undefined ? <WorkflowMark run={workflow} /> : fileIcon(entry.name)}
         {props.renaming === entry.path
           ? <NameInput entry={entry} onDone={(name, refocus) => props.onRename(entry.path, name, refocus)} />

@@ -19,10 +19,13 @@ import { isHttpFile } from "../http/parse";
 import { followLinks } from "./follow";
 import { languageFor } from "./language";
 import { jsColors } from "./jsColors";
-import { webstormKeymap } from "./keymap";
+import { baseActions } from "./keymap";
+import { actionKeymap, editorActions } from "./actions";
+import { activeBindings } from "../keymap";
+import { MAC } from "../keys";
 import { indentGuides } from "./guides";
 import { reindentPaste } from "./paste";
-import { commentKeymap } from "./comments";
+import { commentActions } from "./comments";
 import { localLinks } from "./links";
 import { tagMarks } from "./tagMarks";
 import { tagInfo } from "./tagInfo";
@@ -36,6 +39,9 @@ import { stuckMouse } from "./stuckMouse";
 import { isSettingsFile, settingsLint } from "../settings/lint";
 import { isJson, jsonLint } from "./jsonProblems";
 import { onSettings, setting } from "../settings/store";
+import { languageServer } from "../lsp/editor";
+import { serverFor } from "../lsp/servers";
+import { inlineCompletion } from "../ai/inline";
 
 /**
  * Popups are drawn outside their card. Dockview transforms and clips the card's layer, where a popup
@@ -100,14 +106,24 @@ export function createEditor(parent: HTMLElement, options: Options) {
   };
   // Its own compartment: it has to stay ahead of basicSetup.
   const quotes = new Compartment();
+  // The keymap chosen in Settings, swapped when it changes.
+  const keys = new Compartment();
   const preferredQuotes = () => (isTypeScript(options.path) && setting("editor.autoBackticks") ? backticks : []);
 
   const merging = options.original !== undefined;
+  const server = serverFor(options.path);
   const changes = changeMarkers();
   const selection = { anchor: Math.min(options.cursor ?? 0, options.content.replace(/\r\n/g, "\n").length) };
   const config = {
       extensions: [
-        keymap.of([{ key: "Mod-s", run: () => (options.onSave(), true) }, { key: "Mod-Alt-l", run: () => (options.onFormat(), true), preventDefault: true }, { key: "Ctrl-Alt-l", run: () => (options.onFormat(), true), preventDefault: true }, ...webstormKeymap, ...commentKeymap, indentWithTab]),
+        editorActions.of({
+          SaveAll: () => (options.onSave(), true),
+          ReformatCode: { run: () => (options.onFormat(), true), preventDefault: true },
+        }),
+        baseActions,
+        commentActions,
+        keys.of(actionKeymap(activeBindings(), MAC)),
+        keymap.of([indentWithTab]),
         // Before basicSetup, so it sees `{` ahead of the bracket closer.
         quotes.of(preferredQuotes()),
         isJsonFile(options.path) ? jsonKeys : [],
@@ -123,7 +139,8 @@ export function createEditor(parent: HTMLElement, options: Options) {
         darcula(options.path),
         isTypeScript(options.path) ? jsColors : [],
         /\.ya?ml$/i.test(options.path) ? yamlColors : [],
-        isEnvFile(options.path) ? envValues : [],
+        // Secrets are not for a model to read.
+        isEnvFile(options.path) ? envValues : merging ? [] : inlineCompletion(options.path),
         zoomGestures,
         stuckMouse,
         // The position badge sits over the bottom right corner: keep the caret clear of it.
@@ -133,6 +150,7 @@ export function createEditor(parent: HTMLElement, options: Options) {
         /\.(html?|[jt]sx|vue|svelte|xml|svg)$/i.test(options.path) ? [tagMarks, tagInfo(isTypeScript(options.path) ? componentInfo(options) : undefined)] : [],
         tooltips({ parent: popups }),
         isTypeScript(options.path) ? [typeScript(options), problemMarks] : [],
+        server ? [languageServer(server, options), problemMarks] : [],
         // Settings files have their own linter.
         isJson(options.path) && !isSettingsFile(options.path) ? [jsonLint(options.root, options.path), problemMarks] : [],
         language.of([]),
@@ -211,7 +229,7 @@ export function createEditor(parent: HTMLElement, options: Options) {
   const resized = new ResizeObserver(() => (view.scrollDOM.clientHeight === 0 ? (hidden = true) : hidden && restoreScroll()));
   resized.observe(view.scrollDOM);
   const unfollow = onSettings(() => {
-    view.dispatch({ effects: [preferences.reconfigure(preferred()), quotes.reconfigure(preferredQuotes())] });
+    view.dispatch({ effects: [preferences.reconfigure(preferred()), quotes.reconfigure(preferredQuotes()), keys.reconfigure(actionKeymap(activeBindings(), MAC))] });
     merge?.a.dispatch({ effects: side.reconfigure(sideSettings()) });
     // Font and line height changes move every line.
     view.requestMeasure();

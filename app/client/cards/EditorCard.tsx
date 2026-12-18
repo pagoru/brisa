@@ -3,7 +3,7 @@ import type { IDockviewPanelProps } from "dockview-react";
 import { useEffect, useRef, useState } from "react";
 import { ArchiveView } from "../archive/ArchiveView";
 import { isArchive } from "../archive/tree";
-import { formatText, readBytes, readFile, writeFile } from "../backend";
+import { archiveIsZip, formatText, readBytes, readFile, writeFile } from "../backend";
 import { buffers } from "../editor/buffers";
 import { createEditor } from "../editor/setup";
 import { SymbolPopups } from "../editor/SymbolPopups";
@@ -25,14 +25,25 @@ import { within } from "../rename";
 import type { Flush } from "../temp";
 import { onSettings, setting } from "../settings/store";
 import { K, isMod } from "../keys";
+import { savedFile } from "../lsp/session";
+import { placesOf } from "../navigation";
 
 type Params = { path: string; cursor?: number; goto?: Position; preview?: boolean };
 
 export function EditorCard(props: IDockviewPanelProps<Params>) {
   const { persist } = useProject();
   const type = imageType(props.params.path);
+  const shown = type && type !== "image/svg+xml";
+  // A zip can have any name, so a file that is not known as an archive is checked by its first bytes.
+  const sniff = !isArchive(props.params.path) && !shown;
+  const [zip, setZip] = useState<boolean>();
+  useEffect(() => {
+    if (sniff) archiveIsZip(props.params.path).then(setZip, () => setZip(false));
+  }, [props.params.path]);
   // SVG is edited as text; other image types are shown.
-  const view = isArchive(props.params.path)
+  const view = sniff && zip === undefined
+    ? null
+    : isArchive(props.params.path) || zip
     ? <ArchiveView path={props.params.path} />
     : type && type !== "image/svg+xml"
     ? <ImageView path={props.params.path} type={type} />
@@ -67,7 +78,8 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
   shownMode.current = markdown ? mode : "edit";
   /** The editor's text, as the Markdown preview draws it. */
   const [source, setSource] = useState("");
-  const [position, setPosition] = useState("");
+  // Written straight into the badge: a state would draw this whole card again on every key.
+  const badge = useRef<HTMLDivElement>(null);
   const actions = useRef<{ focus: () => void; save: (explicit?: boolean) => void }>(null);
 
   useEffect(() => {
@@ -137,6 +149,7 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
           if (!overwrite) return;
         }
         await writeFile(path, text);
+        savedFile(root, path);
         saved = text;
         conflict = false;
         setError("");
@@ -205,8 +218,11 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
         onLink: openPreview,
         // Every arrow key reports here: the badge and the saved position follow one frame or a pause later.
         onCursor: (line, column, offset, selected) => {
+          placesOf(root).visit({ path, line, column });
           cancelAnimationFrame(shown);
-          shown = requestAnimationFrame(() => setPosition(selected ? `${line}:${column} (${selected} selected)` : `${line}:${column}`));
+          shown = requestAnimationFrame(() => {
+            if (badge.current) badge.current.textContent = selected ? `${line}:${column} (${selected} selected)` : `${line}:${column}`;
+          });
           clearTimeout(moved);
           moved = window.setTimeout(() => {
             api.updateParameters({ path, cursor: offset });
@@ -396,7 +412,7 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
       <div className="fill editor-wrap">
         <div ref={host} className="fill" />
         <div className="editor-status">
-          {position && <div className="editor-position">{position}</div>}
+          <div ref={badge} className="editor-position" />
         </div>
       </div>
     );

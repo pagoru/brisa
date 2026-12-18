@@ -1,13 +1,18 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod ai;
 mod archive;
 mod chrome;
 mod deeplink;
+mod docker;
 mod files;
 mod format;
 mod git;
 mod http;
+mod languages;
+mod lsp;
 mod open;
+mod php;
 mod ports;
 mod presence;
 mod problems_cache;
@@ -49,7 +54,24 @@ fn menu(app: &tauri::AppHandle) -> tauri::Result<()> {
 
 const NEW_TEMP: &str = "new-temp-project";
 
+/// Commands run on this runtime. Many of them wait on git, `ps` or the disk, so it has far more threads
+/// than the default (one per core): a few slow jobs must never keep a quick answer waiting.
+fn runtime() {
+    if let Ok(runtime) = tokio::runtime::Builder::new_multi_thread()
+        .worker_threads(16)
+        .max_blocking_threads(256)
+        .thread_name("brisa-async")
+        .enable_all()
+        .build()
+    {
+        tauri::async_runtime::set(runtime.handle().clone());
+        // Lives as long as the app.
+        Box::leak(Box::new(runtime));
+    }
+}
+
 fn main() {
+    runtime();
     let builder = tauri::Builder::default();
     // A second launch, such as a `brisa://` link, hands its arguments to the running app (the
     // deep-link feature forwards the link) and exits. A launch on a folder or `--temp` (`brisa`,
@@ -68,9 +90,11 @@ fn main() {
         .manage(settings::Watcher::default())
         .manage(terminal::Terminals::default())
         .manage(types::Service::default())
+        .manage(lsp::Servers::default())
         .manage(update::Updater::new())
         .manage(temp::Temp::default())
         .manage(http::Running::default())
+        .manage(ai::Asked::default())
         .manage(chrome::Chrome::default())
         .manage(chrome::Store::default())
         .manage(window_state::State::default())
@@ -91,9 +115,14 @@ fn main() {
             }
         })
         .invoke_handler(tauri::generate_handler![
+            ai::ai_complete,
+            ai::ai_cancel,
+            ai::ai_status,
             archive::archive_list,
             archive::archive_read,
             archive::archive_stamp,
+            archive::archive_is_zip,
+            archive::archive_write,
             files::initial_project,
             files::missing_folders,
             files::read_dir,
@@ -102,6 +131,13 @@ fn main() {
             files::write_file,
             files::trash_path,
             files::rename_path,
+            files::plan_move,
+            files::move_paths,
+            files::plan_copy,
+            files::copy_paths,
+            files::trash_outside,
+            files::clipboard_set_files,
+            files::clipboard_files,
             files::create_path,
             files::duplicate_path,
             files::reveal_path,
@@ -179,6 +215,12 @@ fn main() {
             git::sync::git_push,
             git::sync::git_stash,
             tasks::find_manifests,
+            docker::compose_files,
+            docker::compose_services,
+            docker::compose_containers,
+            docker::compose_action,
+            docker::docker_containers,
+            docker::container_action,
             terminal::pty_spawn,
             terminal::pty_write,
             terminal::pty_resize,
@@ -193,6 +235,11 @@ fn main() {
             types::types_start,
             types::types_send,
             types::types_stop,
+            languages::language_programs,
+            php::php_place,
+            lsp::lsp_start,
+            lsp::lsp_send,
+            lsp::lsp_stop,
             update::update_ready,
             update::update_status,
             update::update_check,

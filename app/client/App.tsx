@@ -1,8 +1,10 @@
 import { listen } from "@tauri-apps/api/event";
-import { MAC, isMod } from "./keys";
+import { MAC } from "./keys";
+import { isAction } from "./keymap";
 import { ask, message, open } from "@tauri-apps/plugin-dialog";
 import { useCallback, useEffect, useState } from "react";
 import { tempCreate, tempDiscard, updateStart } from "./backend";
+import { folderPath, folderPaths } from "./folderPath";
 import { remember, useRecent } from "./recent";
 import { restartWhenInstalled, setRestartContext, useRestarting } from "./restart";
 import { isTemp, type Flush } from "./temp";
@@ -21,8 +23,8 @@ const mac = MAC;
 type Projects = { open: string[]; shown: string };
 
 function restore(folder: string | null): Projects {
-  const last = localStorage.getItem(LAST);
-  const saved: string[] = JSON.parse(localStorage.getItem(OPEN) ?? "null") ?? (last ? [last] : []);
+  const last = folderPath(localStorage.getItem(LAST) ?? "");
+  const saved = folderPaths(JSON.parse(localStorage.getItem(OPEN) ?? "null") ?? (last ? [last] : []));
   const shown = folder ?? (last && saved.includes(last) ? last : (saved[0] ?? ""));
   return { open: shown && !saved.includes(shown) ? [...saved, shown] : saved, shown };
 }
@@ -57,7 +59,8 @@ export function App({ folder }: { folder: string | null }) {
   const newProject = useCallback(() => setCreating({}), []);
   const syncing = useSync().enabled;
 
-  const show = useCallback((root: string) => {
+  const show = useCallback((folder: string) => {
+    const root = folderPath(folder);
     // Leaving a project: drop focus so its editor saves and stops taking keys.
     (document.activeElement as HTMLElement | null)?.blur();
     setStarted((all) => new Set(all).add(root));
@@ -112,12 +115,12 @@ export function App({ folder }: { folder: string | null }) {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      const step = e.code === "BracketRight" ? 1 : e.code === "BracketLeft" ? -1 : 0;
+      const step = isAction(e, "NextProjectWindow") ? 1 : isAction(e, "PreviousProjectWindow") ? -1 : 0;
       const { length } = projects.open;
-      if (isMod(e) && !e.shiftKey && e.code === "KeyO") openProject();
+      if (isAction(e, "OpenFile")) openProject();
       // On macOS the File menu item owns the shortcut.
-      else if (!mac && isMod(e) && e.shiftKey && e.code === "KeyN") newTemp();
-      else if (isMod(e) && e.altKey && step && length) {
+      else if (!mac && isAction(e, "Brisa.NewTempProject")) newTemp();
+      else if (step && length) {
         show(projects.open[(projects.open.indexOf(projects.shown) + step + length) % length]);
       } else return;
       e.preventDefault();

@@ -9,7 +9,8 @@ export function Control({ definition: it, ...props }: Props) {
   if (it.type === "boolean") return <Switch label={it.label} {...props} />;
   if (it.type === "number") return <NumberField definition={it} {...props} />;
   if (it.type === "font") return <FontPicker {...props} />;
-  if (it.type === "text") return null;
+  if (it.type === "field") return <TextField label={it.label} fallback={it.default} {...props} />;
+  if (it.type === "text" || it.type === "keys") return null;
   const options = Object.entries(it.options);
   const themes = it.label === "Theme";
   return (
@@ -105,6 +106,30 @@ function NumberField({ definition: { min, max, step, unit, slider, label }, valu
         +
       </button>
       {unit && <span className="unit">{unit}</span>}
+    </div>
+  );
+}
+
+/** Applied on Enter or when the field is left. Emptying it goes back to the default. */
+function TextField({ label, fallback, value, disabled, onChange }: Omit<Props, "definition"> & { label: string; fallback: string }) {
+  const [typed, setTyped] = useState<string>();
+  return (
+    <div className="font">
+      <input
+        aria-label={label}
+        spellCheck={false}
+        autoCapitalize="off"
+        autoCorrect="off"
+        disabled={disabled}
+        placeholder={fallback || "Automatic"}
+        value={typed ?? (value as string)}
+        onChange={(e) => setTyped(e.target.value)}
+        onBlur={() => {
+          if (typed !== undefined) onChange(typed.trim() || fallback);
+          setTyped(undefined);
+        }}
+        onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+      />
     </div>
   );
 }

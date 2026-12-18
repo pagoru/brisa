@@ -1,0 +1,104 @@
+.docker {
+  height: 100%;
+  overflow: auto;
+}
+
+.docker .tree {
+  padding: 8px 0 12px;
+}
+
+.docker .row {
+  gap: 8px;
+  height: 28px;
+  padding: 0 12px;
+}
+
+.docker section + section {
+  margin-top: 8px;
+}
+
+.docker-note {
+  padding: 6px 12px;
+  color: var(--text-dim);
+}
+
+.docker-group {
+  color: var(--text-dim);
+  font-weight: 600;
+}
+
+.docker-file strong {
+  cursor: pointer;
+}
+
+.docker-buttons {
+  display: flex;
+  gap: 2px;
+  margin-left: auto;
+  padding-left: 16px;
+}
+
+.docker-buttons button {
+  display: inline-grid;
+  justify-items: center;
+  padding: 1px 5px;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text-dim);
+  cursor: pointer;
+}
+
+.docker-buttons button > span {
+  grid-area: 1 / 1;
+}
+
+.docker-buttons .away {
+  visibility: hidden;
+}
+
+.docker-buttons button:hover:enabled {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.docker-buttons button.danger:hover:enabled {
+  color: var(--error);
+}
+
+.docker-buttons button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.docker-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--text-dim);
+}
+
+.docker-dot.good {
+  background: var(--ansi-green);
+}
+
+.docker-dot.busy {
+  background: var(--warning, #e5b94a);
+}
+
+.docker-dot.bad {
+  background: var(--error);
+}
+
+.docker-error {
+  padding: 4px 12px;
+  color: var(--error);
+  white-space: pre-wrap;
+  user-select: text;
+}
+
+.docker-all {
+  margin-top: 8px;
+  color: var(--text-dim);
+}

@@ -11,7 +11,8 @@ tauri-build = { version = "2", features = [] }
 
 [dependencies]
 tauri = { version = "2", features = [] }
-tauri-plugin-dialog = "2"
+# xdg-portal (not the default gtk3) so Linux file pickers come from the desktop portal: Dolphin on KDE, Nautilus on GNOME.
+tauri-plugin-dialog = { version = "2", default-features = false, features = ["xdg-portal"] }
 portable-pty = "0.9"
 trash = "5"
 notify = "8"
@@ -25,6 +26,8 @@ zip = { version = "9", default-features = false, features = ["deflate-flate2"] }
 tar = { version = "0.4", default-features = false }
 flate2 = "1"
 tauri-plugin-clipboard-manager = "2"
+# Files on the system clipboard, which the plugin above (text only) cannot carry.
+clipboard-rs = { version = "0.3", default-features = false, features = ["wayland"] }
 tauri-plugin-deep-link = "2"
 
 # Discord Rich Presence, over Discord's local socket.
@@ -32,7 +35,7 @@ discord-rich-presence = "1.1"
 
 # For `.http` files.
 reqwest = { version = "0.13", default-features = false, features = ["rustls", "charset", "http2", "system-proxy", "gzip", "brotli", "deflate"] }
-tokio = { version = "1", features = ["macros", "sync"] }
+tokio = { version = "1", features = ["macros", "sync", "rt-multi-thread"] }
 
 [target.'cfg(any(target_os = "linux", target_os = "macos", windows))'.dependencies]
 tauri-plugin-single-instance = { version = "2", features = ["deep-link"] }

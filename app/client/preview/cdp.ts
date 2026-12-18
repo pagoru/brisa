@@ -60,7 +60,7 @@ function connectInWorker(url: string): Promise<Browser> {
 }
 
 function connect(url: string): Promise<Browser> {
-  if (setting("debug.previewWorker")) return connectInWorker(url);
+  if (setting("preview.worker")) return connectInWorker(url);
   return new Promise((resolve, reject) => {
     const socket = new WebSocket(url);
     const waiting = new Map<number, [(result: Data) => void, (error: Error) => void]>();

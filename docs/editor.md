@@ -14,11 +14,11 @@ They follow WebStorm's Darcula scheme (Islands Darcula theme). In JavaScript and
 
 The grammar colors the file at once and the TypeScript service refines it a moment later. The service also covers what the grammar cannot parse, such as generic signatures inside an interface.
 
-CSS, HTML, TOML, Markdown, Rust and shell follow WebStorm's colors for each language. In JSON and YAML each value type has its own color: purple keys, green text (unquoted YAML too), blue numbers, orange booleans and olive `null`. Markdown fenced blocks are colored by their language.
+CSS, HTML, TOML, Markdown, Rust, PHP and shell follow WebStorm's colors for each language. In JSON and YAML each value type has its own color: purple keys, green text (unquoted YAML too), blue numbers, orange booleans and olive `null`. Markdown fenced blocks are colored by their language. Headings and inline code have a background, and the selection is painted over it.
 
 Gaps: shell function names, Rust doc comments, and no inlay type hints.
 
-Code: `app/client/editor/syntax.ts` (per language), `jsTokens.ts`, `yamlTokens.ts`, `typeColors.ts`, and `app/core/types/colors.ts`. Tests: `editor/highlight.test.ts` and `jsTokens.test.ts`.
+Code: `app/client/editor/syntax.ts` (per language), `selectedText.ts` (selection over backgrounds), `jsTokens.ts`, `yamlTokens.ts`, `typeColors.ts`, and `app/core/types/colors.ts`. Tests: `editor/highlight.test.ts` and `jsTokens.test.ts`.
 
 ## Deprecated names
 
@@ -41,7 +41,7 @@ CSS variables and preprocessor variables are not resolved.
 
 Code: `app/client/editor/colors.ts` and `colorValues.ts`.
 
-The popups below are for TypeScript and JavaScript.
+The popups below are for TypeScript and JavaScript. Rust and PHP have completion, hover, usages and rename through their [language server](language-servers.md).
 
 ## Completion
 

@@ -1,0 +1,294 @@
+//! Inline completion from a local Ollama server. The window may not reach other addresses itself.
+
+use reqwest::{Client, StatusCode};
+use serde_json::{Value, json};
+use std::{
+    collections::HashMap,
+    sync::{
+        Mutex,
+        atomic::{AtomicU64, Ordering},
+    },
+    time::Duration,
+};
+use tauri::State;
+use tokio::sync::oneshot;
+
+type Result<T> = std::result::Result<T, String>;
+
+/// Loading a model into memory can take most of a minute.
+const TIMEOUT: Duration = Duration::from_secs(60);
+/// About as much as reads well in gray.
+const TOKENS: u32 = 64;
+
+/// The question each editor waits for, by the key the UI gave it. A newer one replaces it.
+#[derive(Default)]
+pub struct Asked(Mutex<HashMap<String, (u64, oneshot::Sender<()>)>>);
+
+/// What Ollama is sent to fill the gap between `prefix` and `suffix`.
+fn question(model: &str, prefix: &str, suffix: &str) -> Value {
+    let options = json!({ "num_predict": TOKENS, "temperature": 0, "stop": ["\n\n"] });
+    let mut body = json!({ "model": model, "stream": false, "options": options });
+    // Ollama's StarCoder has no template for a gap, so it is written with the model's own marks.
+    if model.contains("starcoder") {
+        body["raw"] = true.into();
+        body["prompt"] = format!("<fim_prefix>{prefix}<fim_suffix>{suffix}<fim_middle>").into();
+        body["options"]["stop"] = json!(["\n\n", "<|endoftext|>", "<file_sep>", "<fim_prefix>"]);
+    } else {
+        body["prompt"] = prefix.into();
+        body["suffix"] = suffix.into();
+    }
+    body
+}
+
+fn client(patience: Duration) -> Result<Client> {
+    Client::builder()
+        .no_proxy()
+        .connect_timeout(Duration::from_secs(2))
+        .timeout(patience)
+        .build()
+        .map_err(|e| e.to_string())
+}
+
+/// Why there is no answer, and what to do about it.
+fn unreachable(endpoint: &str, e: reqwest::Error) -> String {
+    if e.is_connect() {
+        format!("Ollama is not running at {endpoint}. Start it with `ollama serve`.")
+    } else {
+        format!("Ollama did not answer: {e}")
+    }
+}
+
+async fn ask(endpoint: &str, model: &str, prefix: &str, suffix: &str) -> Result<String> {
+    let endpoint = endpoint.trim_end_matches('/');
+    let answer = client(TIMEOUT)?
+        .post(format!("{endpoint}/api/generate"))
+        .header("content-type", "application/json")
+        .body(question(model, prefix, suffix).to_string())
+        .send()
+        .await
+        .map_err(|e| unreachable(endpoint, e))?;
+    let status = answer.status();
+    let text = answer.text().await.map_err(|e| e.to_string())?;
+    let json: Value = serde_json::from_str(&text).unwrap_or_default();
+    if status == StatusCode::NOT_FOUND {
+        return Err(format!(
+            "Ollama does not have the model {model}. Get it with `ollama pull {model}`."
+        ));
+    }
+    if !status.is_success() {
+        let why = json["error"].as_str().unwrap_or("no reason given");
+        return Err(format!("Ollama answered {status}: {why}"));
+    }
+    Ok(json["response"].as_str().unwrap_or_default().to_owned())
+}
+
+#[derive(Debug, PartialEq, serde::Serialize)]
+pub struct Status {
+    version: String,
+    /// Ollama has downloaded the model.
+    installed: bool,
+    /// The model is in memory, so it answers at once.
+    loaded: bool,
+}
+
+/// Whether one of Ollama's `models` is `model`. Without a tag it means `latest`.
+fn has(models: &Value, model: &str) -> bool {
+    let full = if model.contains(':') {
+        model.to_owned()
+    } else {
+        format!("{model}:latest")
+    };
+    let mut names = models["models"].as_array().into_iter().flatten();
+    names.any(|m| {
+        m["name"]
+            .as_str()
+            .is_some_and(|name| name.eq_ignore_ascii_case(&full))
+    })
+}
+
+async fn status(endpoint: &str, model: &str) -> Result<Status> {
+    let endpoint = endpoint.trim_end_matches('/');
+    let client = client(Duration::from_secs(5))?;
+    let get = async |path: &str| -> Result<Value> {
+        let answer = client.get(format!("{endpoint}/api/{path}")).send().await;
+        let answer = answer.map_err(|e| unreachable(endpoint, e))?;
+        if !answer.status().is_success() {
+            return Err(format!(
+                "{endpoint} answered {}. Is it Ollama?",
+                answer.status()
+            ));
+        }
+        let text = answer.text().await.map_err(|e| e.to_string())?;
+        serde_json::from_str(&text)
+            .map_err(|_| format!("{endpoint} does not answer as Ollama does."))
+    };
+    let version = get("version").await?;
+    Ok(Status {
+        version: version["version"]
+            .as_str()
+            .unwrap_or("of an unknown version")
+            .to_owned(),
+        installed: has(&get("tags").await?, model),
+        loaded: has(&get("ps").await?, model),
+    })
+}
+
+/// How Ollama is, for the AI card. It loads no model.
+#[tauri::command]
+pub async fn ai_status(endpoint: String, model: String) -> Result<Status> {
+    status(&endpoint, &model).await
+}
+
+/// Text for the gap between `prefix` and `suffix`, or `None` when a newer question or `ai_cancel` ended this one.
+#[tauri::command]
+pub async fn ai_complete(
+    key: String,
+    endpoint: String,
+    model: String,
+    prefix: String,
+    suffix: String,
+    asked: State<'_, Asked>,
+) -> Result<Option<String>> {
+    static COUNT: AtomicU64 = AtomicU64::new(0);
+    let turn = COUNT.fetch_add(1, Ordering::Relaxed);
+    let (cancel, cancelled) = oneshot::channel();
+    // The one it replaces ends here, as its sender is dropped. Ollama stops when the connection closes.
+    asked.0.lock().unwrap().insert(key.clone(), (turn, cancel));
+    let outcome = tokio::select! {
+        outcome = ask(&endpoint, &model, &prefix, &suffix) => outcome.map(Some),
+        _ = cancelled => Ok(None),
+    };
+    let mut asked = asked.0.lock().unwrap();
+    if asked.get(&key).is_some_and(|(of, _)| *of == turn) {
+        asked.remove(&key);
+    }
+    outcome
+}
+
+#[tauri::command]
+pub fn ai_cancel(key: String, asked: State<'_, Asked>) {
+    asked.0.lock().unwrap().remove(&key);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::{
+        io::{BufRead, BufReader, Read, Write},
+        net::TcpListener,
+    };
+
+    /// Answers one request with `status` and `body`, and returns what it was sent.
+    fn serve(status: &str, body: &str) -> (String, std::thread::JoinHandle<Value>) {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let address = format!("http://{}/", listener.local_addr().unwrap());
+        let answer = format!(
+            "HTTP/1.1 {status}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+            body.len()
+        );
+        let served = std::thread::spawn(move || {
+            let (stream, _) = listener.accept().unwrap();
+            let mut from = BufReader::new(stream);
+            let mut length = 0;
+            loop {
+                let mut line = String::new();
+                from.read_line(&mut line).unwrap();
+                if let Some(value) = line.to_lowercase().strip_prefix("content-length:") {
+                    length = value.trim().parse().unwrap();
+                }
+                if line.trim().is_empty() {
+                    break;
+                }
+            }
+            let mut sent = vec![0; length];
+            from.read_exact(&mut sent).unwrap();
+            from.get_mut().write_all(answer.as_bytes()).unwrap();
+            serde_json::from_slice(&sent).unwrap()
+        });
+        (address, served)
+    }
+
+    #[tokio::test]
+    async fn asks_to_fill_the_gap() {
+        let (address, served) = serve("200 OK", r#"{"response":"a + b"}"#);
+        let found = ask(&address, "qwen2.5-coder", "fn f() {", "}").await;
+        assert_eq!(found.unwrap(), "a + b");
+        let sent = served.join().unwrap();
+        assert_eq!(
+            (&sent["prompt"], &sent["suffix"]),
+            (&json!("fn f() {"), &json!("}"))
+        );
+        assert_eq!(sent["stream"], json!(false));
+    }
+
+    #[tokio::test]
+    async fn tells_whether_the_model_is_there_and_in_memory() {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let address = format!("http://{}", listener.local_addr().unwrap());
+        let served = std::thread::spawn(move || {
+            for _ in 0..3 {
+                let (mut stream, _) = listener.accept().unwrap();
+                let mut from = BufReader::new(stream.try_clone().unwrap());
+                let mut first = String::new();
+                from.read_line(&mut first).unwrap();
+                let mut line = String::from("x");
+                while !line.trim().is_empty() {
+                    line.clear();
+                    from.read_line(&mut line).unwrap();
+                }
+                let body = match first.split(' ').nth(1).unwrap() {
+                    "/api/version" => r#"{"version":"0.9.1"}"#,
+                    "/api/tags" => {
+                        r#"{"models":[{"name":"starcoder2:3b"},{"name":"qwen:latest"}]}"#
+                    }
+                    _ => r#"{"models":[]}"#,
+                };
+                let head = format!(
+                    "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                    body.len()
+                );
+                stream.write_all((head + body).as_bytes()).unwrap();
+            }
+        });
+        let found = status(&address, "starcoder2:3b").await.unwrap();
+        assert_eq!(
+            found,
+            Status {
+                version: "0.9.1".into(),
+                installed: true,
+                loaded: false
+            }
+        );
+        served.join().unwrap();
+        let tags = json!({ "models": [{ "name": "qwen:latest" }] });
+        assert!(has(&tags, "qwen") && !has(&tags, "qwen:7b"));
+    }
+
+    #[test]
+    fn starcoder_gets_its_own_marks() {
+        let sent = question("starcoder2:3b", "a", "b");
+        assert_eq!(
+            sent["prompt"],
+            json!("<fim_prefix>a<fim_suffix>b<fim_middle>")
+        );
+        assert_eq!(sent["raw"], json!(true));
+        assert!(sent.get("suffix").is_none());
+    }
+
+    #[tokio::test]
+    async fn says_what_is_missing() {
+        let (address, served) = serve("404 Not Found", r#"{"error":"model not found"}"#);
+        let error = ask(&address, "tiny", "", "").await.unwrap_err();
+        assert!(error.contains("ollama pull tiny"));
+        served.join().unwrap();
+        // Bound and let go, so nothing listens there.
+        let free = TcpListener::bind("127.0.0.1:0")
+            .unwrap()
+            .local_addr()
+            .unwrap();
+        let error = ask(&format!("http://{free}"), "tiny", "", "")
+            .await
+            .unwrap_err();
+        assert!(error.contains("ollama serve"), "{error}");
+    }
+}

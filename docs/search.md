@@ -14,13 +14,14 @@ One popup for file names, actions and text. Tap Shift twice, or use the magnifie
 | Text | Text in files, ignoring case | |
 
 - File names are fuzzy: `EC` or `edcard` find `EditorCard.tsx`. Folders work (`sync/store`), and `name:12` or `name:12:5` opens at that line and column.
+- Selected text on one line becomes the query, as in the file bar.
 - With nothing typed, All and Files list the open files.
 - All searches text from three letters, Text from two.
 - Only two taps of Shift alone count: another key, a click or the wheel cancels, so typing capitals never opens it. It does not work while the page inside the Web Preview has the focus.
 
 ## In the file (Cmd+F, Cmd+R)
 
-A bar above the text. Cmd+F finds, Cmd+R also shows the replace row. Selected text becomes the query.
+A bar above the text. Cmd+F finds, Cmd+R also shows the replace row. With `editor.findShowsReplace` on ([settings](settings.md)), Cmd+F shows it too, with the cursor still in the find field. Selected text becomes the query.
 
 - Enter or Cmd+G goes to the next match, Shift+Enter or Shift+Cmd+G to the previous one.
 - Tab moves to the replacement; Enter there replaces one match. **Replace all** does the whole file.
@@ -37,9 +38,13 @@ A popup with matches grouped by file. Up and Down choose, Enter or a click opens
 - Shows the first 1000 matches, from at most 20,000 files.
 - A match cannot span lines. There is no project-wide replace or file mask yet.
 
+## Recent files
+
+**Recent Files**, in Search actions and on Ctrl+E in the [Eclipse keymap](shortcuts.md#keymaps), lists the last 50 files opened in the project, most recent first. The one before the current file is chosen, so Enter goes back to it. Typing filters, in the same order. It is kept per project in the app's local storage and follows renames; deleted files are left out. Code: `app/client/recentFiles.ts`.
+
 ## Folder limit
 
-Find in Files, and the Files and Text parts of Search Everywhere, can look inside one folder only. Use **Folder: whole project** under the search field: type to filter the project's folders, Enter or a click picks one, **Whole project** or ✕ clears it. While set, the button shows the folder in the accent color.
+Find in Files, and the Files and Text parts of Search Everywhere, can look inside one folder only. Use **Folder: whole project** under the search field: type to filter the project's folders, Enter or a click picks one, **Whole project** or ✕ clears it. While set, the button shows the folder in the accent color. The Tasks card, the header task menu and the Actions tab use the same folder: they only list tasks from `package.json` and `deno.json` files inside it. In the file tree, right click a folder and pick **Filter from Here** (or **Clear Folder Filter**); the chosen folder is tinted and everything inside it softly.
 
 It is saved per project (in the app's local storage, keyed by the project path) and stays after closing the popup or the project, until cleared. Both popups share it.
 

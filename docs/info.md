@@ -4,11 +4,13 @@ A lightweight, fast desktop IDE meant to replace JetBrains WebStorm for daily we
 
 **Status:** early build. The first shell runs on macOS: see [development.md](development.md).
 
-**Working name:** Brisa (Spanish for sea breeze), for now. See [plan/names.md](plan/names.md).
+**Name:** Brisa (Spanish for sea breeze), the official name. See [plan/names.md](plan/names.md).
+
+**Development:** designed by humans, developed by agents, with no human intervention in development. See [agents.md](agents.md).
 
 **Stack:** Rust + Tauri 2, web UI, CodeMirror 6 editor. See [plan/decisions.md](plan/decisions.md).
 
-**License:** MIT (private repo for now).
+**License:** MIT (public repo).
 
 ## In one paragraph
 

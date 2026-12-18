@@ -14,29 +14,35 @@ Start here. Every doc in the project lives under `/docs` and is linked from an i
 | [rail.md](rail.md) | Right rail of card buttons, drag order, spaces |
 | [project-cards.md](project-cards.md) | Hash color on project menu cards |
 | [editor.md](editor.md) | Color highlighting, completion and hover popups |
+| [ai-completion.md](ai-completion.md) | Inline completion with a local Ollama model |
 | [class-names.md](class-names.md) | Class name completion in `className`: Tailwind and project stylesheets |
 | [change-markers.md](change-markers.md) | Green/blue/red change markers in the editor gutter, rollback |
 | [deprecated.md](deprecated.md) | Strikethrough on `@deprecated` names |
 | [typing.md](typing.md) | Pause background work while typing, request priorities |
+| [threads.md](threads.md) | Which thread or process runs what, rules for commands |
 | [background-tasks.md](background-tasks.md) | Rail button, ring and list for what runs in the background |
 | [problems.md](problems.md) | Errors and warnings: red files, counts, Problems card |
 | [problems-cache.md](problems-cache.md) | Saved problems so a project opens with them at once |
 | [editor-indent.md](editor-indent.md) | Indent guides, paste reindent, move statement |
 | [env-files.md](env-files.md) | Hidden values in .env files |
+| [language-servers.md](language-servers.md) | Rust and PHP through language servers, and how to add a language |
+| [languages.md](languages.md) | Settings > Languages: what is installed, and options |
 | [symbols.md](symbols.md) | Go to definition, find usages, rename |
 | [usages-cache.md](usages-cache.md) | Background index and remembered answers for Find Usages |
-| [files.md](files.md) | Project card: ignored files, the opened file |
+| [files.md](files.md) | Project card: ignored files, the opened file, moving files |
+| [file-clipboard.md](file-clipboard.md) | Copy, cut, paste and drop files with the OS |
 | [markdown.md](markdown.md) | Markdown files: editor, split and preview |
 | [http.md](http.md) | Run requests from `.http` files, responses and history |
 | [archives.md](archives.md) | Browse and preview zip and tar archives |
 | [search.md](search.md) | Search everywhere, find in file and project |
+| [docker.md](docker.md) | Docker card: Compose services, start, stop and logs |
 | [workflows.md](workflows.md) | Run a GitHub workflow on this computer |
 | [workflow-controls.md](workflow-controls.md) | Rerun, stop and clear workflow runs |
 | [toolchain.md](toolchain.md) | Pinned Deno, Node, TypeScript and Prettier versions |
 | [project-settings.md](project-settings.md) | Settings > Project card, Prettier options and ignore files |
 | [preview.md](preview.md) | Web Preview card: design, devtools, dev server detection |
 | [preview-chrome.md](preview-chrome.md) | Web Preview: how Chrome draws it, and its limits |
-| [preview-worker.md](preview-worker.md) | Preview frames decoded in a worker (debug prototype) |
+| [preview-worker.md](preview-worker.md) | Preview frames decoded in a worker (on by default) |
 | [preview-links.md](preview-links.md) | Web Preview: link hover bubble and click behavior |
 | [preview-ports.md](preview-ports.md) | Web Preview: servers found from listening ports |
 | [preview-storage.md](preview-storage.md) | Preview cookies and localStorage across quits, ports and kills |
@@ -53,6 +59,8 @@ Start here. Every doc in the project lives under `/docs` and is linked from an i
 | [temp-projects.md](temp-projects.md) | Throwaway projects: New Temp Project, Save as Project |
 | [settings.md](settings.md) | User settings, `settings.json`, precedence |
 | [sync/](sync/README.md) | Settings sync between computers |
+| [agents.md](agents.md) | Brisa is built only by agents: rules they follow, issues first |
+| [issues.md](issues.md) | The `issues` branch: file bugs and features for agents |
 | [docs-guidelines.md](docs-guidelines.md) | Rules for writing and organizing docs |
 | [vision/](vision/README.md) | Goals, features, look and feel, platforms |
 | [plan/](plan/README.md) | Decisions, open questions, stack, editor, project config, git, roadmap, names |

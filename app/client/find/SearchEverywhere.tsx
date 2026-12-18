@@ -7,7 +7,7 @@ import { baseName, openEditor } from "../project";
 import { searchFiles } from "../search";
 import { useTasks } from "../tasks";
 import { actionList } from "./actions";
-import { nextTab, searchActions, tabs, textQuery, type Tab } from "./everywhere";
+import { nextTab, searchActions, selectionQuery, tabs, textQuery, type Tab } from "./everywhere";
 import { FolderFilter } from "./FolderFilter";
 import { inFolder, useSearchFolder } from "./folder";
 import { Snippet } from "./Snippet";
@@ -39,12 +39,14 @@ const marked = (label: string, marks: number[]) =>
 export function SearchEverywhere({ request, onClose, ...context }: Props) {
   const { root, dock } = context;
   const [tab, setTab] = useState(request.tab);
-  const [query, setQuery] = useState("");
+  // Selected text, in the editor or elsewhere, becomes the query.
+  const [query, setQuery] = useState(() => selectionQuery(window.getSelection()?.toString()));
   const [index, setIndex] = useState(0);
   const [folder, setFolder] = useSearchFolder(root);
   const [files, setFiles] = useState<string[]>();
   const [text, setText] = useState<{ query: string; result?: Matches }>({ query: "" });
   const tasks = useTasks(root) ?? [];
+  const folderTasks = tasks.filter((g) => inFolder(g.tasks[0].source.path.slice(root.length + 1), folder));
   const field = useRef<HTMLInputElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const [before] = useState(() => document.activeElement as HTMLElement | null);
@@ -56,6 +58,13 @@ export function SearchEverywhere({ request, onClose, ...context }: Props) {
   useEffect(() => {
     setTab(request.tab);
     setIndex(0);
+    // Asked again from outside the open popup: a new selection replaces the query.
+    const outside = !field.current!.closest(".everywhere")!.contains(document.activeElement);
+    const selected = outside ? selectionQuery(window.getSelection()?.toString()) : "";
+    if (selected) {
+      setQuery(selected);
+      field.current!.value = selected;
+    }
     field.current!.focus();
     field.current!.select();
   }, [request.at]);
@@ -102,7 +111,7 @@ export function SearchEverywhere({ request, onClose, ...context }: Props) {
   };
 
   const actionRows = (limit: number): Row[] => {
-    const found = searchActions(actionList({ ...context, tasks, hasConfig: !!files?.includes("brisa.json") }), query);
+    const found = searchActions(actionList({ ...context, tasks: folderTasks, hasConfig: !!files?.includes("brisa.json") }), query);
     const rows: Row[] = found.slice(0, limit).map(({ action, marks }) => ({
       key: `action:${action.label}:${action.keys}`,
       label: marked(action.label, marks),
@@ -205,7 +214,7 @@ export function SearchEverywhere({ request, onClose, ...context }: Props) {
             }}
           />
         </div>
-        {tab !== "actions" && <FolderFilter folder={folder} files={files ?? []} onChange={setFolder} />}
+        <FolderFilter folder={folder} files={files ?? []} onChange={setFolder} />
         <div className="results" ref={list}>
           {sections.map(([heading, found]) =>
             found.length === 0 ? null : (

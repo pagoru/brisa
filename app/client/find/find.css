@@ -308,7 +308,7 @@
 }
 
 /* The folder limit of the searches: a chip in the palette's neutral tones. */
-.find-files .folder-filter {
+.folder-filter {
   position: relative;
   display: flex;
   align-items: center;
@@ -319,32 +319,32 @@
   border-radius: var(--radius);
 }
 
-.find-files .folder-filter.active {
+.folder-filter.active {
   background: var(--raised);
   border-color: var(--text-dim);
 }
 
-.find-files .folder-filter button {
+.folder-filter button {
   color: var(--text-dim);
   border: 0;
   background: none;
 }
 
-.find-files .folder-filter button:hover {
+.folder-filter button:hover {
   background: var(--hover);
   color: var(--text-strong);
 }
 
-.find-files .folder-filter.active button {
+.folder-filter.active button {
   color: var(--text-strong);
 }
 
-.find-files .folder-filter .clear {
+.folder-filter .clear {
   min-width: 0;
   padding: 3px 8px 3px 4px;
 }
 
-.find-files .folder-picker {
+.folder-picker {
   position: absolute;
   top: 100%;
   left: 0;
@@ -360,7 +360,15 @@
   box-shadow: 0 8px 24px #0008;
 }
 
-.find-files .folder-list {
+.folder-list {
   max-height: 220px;
   overflow: auto;
+}
+
+.tasks-tree .folder-filter {
+  margin: 4px;
+}
+
+.menu .folder-filter {
+  margin: 0 0 4px;
 }

@@ -9,12 +9,16 @@ import { EditorCard } from "./cards/EditorCard";
 import { FilesCard } from "./cards/FilesCard";
 import { DevtoolsCard } from "./cards/DevtoolsCard";
 import { PreviewCard } from "./cards/PreviewCard";
-import { K, MAC, isMod } from "./keys";
+import { MAC, isMod } from "./keys";
 import { onDoubleShift } from "./find/doubleShift";
+import { actionOf, type ActionId } from "./keymap";
+import { placesOf } from "./navigation";
 import type { Tab } from "./find/everywhere";
 import { FindInFiles } from "./find/FindInFiles";
+import { RecentFiles } from "./find/RecentFiles";
 import { SearchEverywhere } from "./find/SearchEverywhere";
 import { stopTypeScript } from "./editor/typescript";
+import { stopServers } from "./lsp/session";
 import { flushHistory, loadHistory } from "./workflows";
 import { resetZoom, zoomIn, zoomOut } from "./editor/zoom";
 import { ChangesCard, LogCard } from "./git/GitCard";
@@ -24,14 +28,18 @@ import { icons } from "./icons";
 import { applyMinimized, fitMinimized, isMinimized, toggleMaximize, toggleMinimize } from "./minimize";
 import { Rail } from "./Rail";
 import { PanelTab } from "./PanelTab";
+import { moveRecent, rememberFile, renameRecent } from "./recentFiles";
 import { renamedLayout, type Renamed } from "./rename";
 import { TasksCard } from "./cards/TasksCard";
 import { TerminalCard } from "./cards/TerminalCard";
 import { ProblemsCard } from "./problems/ProblemsCard";
+import { DockerCard } from "./docker/DockerCard";
+import { AiCard } from "./ai/AiCard";
 import { StatsCard } from "./stats/StatsCard";
 import { HttpCard } from "./http/HttpCard";
 import { SettingsModal } from "./settings/SettingsModal";
-import { setSettingsProject, useSettings } from "./settings/store";
+import { setSettingsProject, setting, useSettings } from "./settings/store";
+import { watchStalls } from "./stall";
 import { closeTabs, tabMenu } from "./tabs";
 import { isTemp, saveAsProject, type Flush } from "./temp";
 import { TitleBar } from "./TitleBar";
@@ -43,6 +51,7 @@ import type { Recent } from "./recent";
 import { keepEditor, noteEditor, activeCard, leaveStash, stashed, loading, SETTINGS, baseName, hideStash, closeTaskTerminals, defaultLayout, IgnoredFiles, newTerminal, OpenFile, openEditor, ProjectContext, showFiles, showGit, showHttp, showPreview, showSettings, showTasks, type Project } from "./project";
 import { showLayersAtOnce } from "./showNow";
 import { reportPresence } from "./presence";
+import { withShortcut } from "./keymap";
 
 const components = {
   files: FilesCard,
@@ -55,6 +64,8 @@ const components = {
   devtools: DevtoolsCard,
   history: HistoryCard,
   stats: StatsCard,
+  docker: DockerCard,
+  ai: AiCard,
   problems: ProblemsCard,
   http: HttpCard,
   empty: () => <div className="center">Pick a file in the Project card</div>,
@@ -77,7 +88,7 @@ function CardActions({ activePanel, group, containerApi }: IDockviewHeaderAction
   const maximize = (
     <button
       className="card-action"
-      title={maximized ? K("Restore Size (⇧⌘F12)") : K("Maximize (⇧⌘F12)")}
+      title={maximized ? withShortcut("Restore Size", "MaximizeToolWindow") : withShortcut("Maximize", "MaximizeToolWindow")}
       aria-label={maximized ? "Restore card size" : "Maximize card"}
       onClick={() => {
         toggleMaximize(containerApi, group);
@@ -90,7 +101,7 @@ function CardActions({ activePanel, group, containerApi }: IDockviewHeaderAction
   const minimize = (
     <button
       className="card-action"
-      title={minimized ? K("Restore (⇧⌘M)") : K("Minimize (⇧⌘M)")}
+      title={minimized ? withShortcut("Restore", "Brisa.MinimizeCard") : withShortcut("Minimize", "Brisa.MinimizeCard")}
       aria-label={minimized ? "Restore card" : "Minimize card"}
       onClick={() => {
         toggleMinimize(group);
@@ -118,7 +129,7 @@ function CardActions({ activePanel, group, containerApi }: IDockviewHeaderAction
       >
         {ignored.shown ? icons.eye : icons.eyeOff}
       </button>
-      <button className="card-action" title={K("Select Opened File (⌥F1)")} aria-label="Select Opened File" onClick={select}>
+      <button className="card-action" title={withShortcut("Select Opened File", "SelectIn")} aria-label="Select Opened File" onClick={select}>
         {icons.target}
       </button>
       {both}
@@ -141,6 +152,14 @@ type Props = {
 };
 
 /** One project: its title bar, cards and services. Hidden projects keep running. */
+/** The keymap's actions that act on cards, handled here before the editor sees the key. */
+const CARD_ACTIONS = [
+  "FindInPath", "RecentFiles", "GotoFile", "GotoAction", "Brisa.MinimizeCard", "CloseContent", "CloseAllEditorsButActive", "CloseAllEditors",
+  "EditorIncreaseFontSize", "EditorDecreaseFontSize", "EditorResetFontSize", "ShowSettings", "ActivateProjectToolWindow",
+  "Brisa.ShowTasks", "ActivateCommitToolWindow", "ActivateVersionControlToolWindow", "CheckinProject", "SelectIn",
+  "Brisa.NewTerminal", "MaximizeToolWindow", "Back", "Forward",
+] as const satisfies readonly ActionId[];
+
 export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props) {
   const temp = isTemp(root);
   const visible = useRef(isShown);
@@ -163,17 +182,34 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
   const [finding, setFinding] = useState(0);
   /** Search Everywhere: unset while closed. */
   const [search, setSearch] = useState<{ tab: Tab; at: number }>();
+  const [recentOpen, setRecentOpen] = useState(false);
   useEffect(() => {
     if (isShown) return;
     setFinding(0);
     setSearch(undefined);
+    setRecentOpen(false);
   }, [isShown]);
+  // Views make many cards active while they load; only where that ends counts.
+  useEffect(() => {
+    if (file && !loading.on) rememberFile(root, file);
+  }, [root, file]);
   const findText = () => {
     setSearch(undefined);
+    setRecentOpen(false);
     setFinding(Date.now());
   };
+  const showRecent = () => {
+    setFinding(0);
+    setSearch(undefined);
+    if (file) rememberFile(root, file);
+    setRecentOpen(true);
+  };
+  // The key listener lives as long as the project, so it needs the latest one.
+  const latestShowRecent = useRef(showRecent);
+  latestShowRecent.current = showRecent;
   const searchEverywhere = (tab: Tab) => {
     setFinding(0);
+    setRecentOpen(false);
     setSearch({ tab, at: Date.now() });
   };
   const expanded = useRef(new Set<string>());
@@ -198,7 +234,11 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
   const saveAs = () => {
     if (!api.current) return;
     clearTimeout(timer.current);
-    saveAsProject(root, layout).then((to) => to && onSaved(root, to), (e) => setError(String(e)));
+    saveAsProject(root, layout).then((to) => {
+      if (!to) return;
+      moveRecent(root, to);
+      onSaved(root, to);
+    }, (e) => setError(String(e)));
   };
 
   const project = useMemo<Project>(() => {
@@ -238,6 +278,7 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
     const follow = (e: Event) => {
       const { root: changed, from, to } = (e as CustomEvent<Renamed>).detail;
       if (changed !== root) return;
+      renameRecent(root, from, to);
       const states = Object.fromEntries(
         Object.entries(latestViews.current.states).map(([id, state]) => [id, renamedLayout(state, from, to)]),
       );
@@ -339,20 +380,26 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
 
   useEffect(() => {
     watch(root).catch((e) => setError(String(e)));
+    if (setting("debug.stallLog")) watchStalls(() => root);
     // The workflow runs of earlier sessions, with their marks.
     void loadHistory(root);
     // Coalesce bursts (installs, builds) into one UI refresh.
     let pending: number | undefined;
+    let first: number | undefined;
     const unlisten = listen<string>("fs-changed", ({ payload }) => {
       if (payload !== root) return;
-      pending ??= window.setTimeout(() => {
+      // Waits for the burst to end (an install, a process that starts and writes its files), at most 3 s.
+      first ??= Date.now();
+      clearTimeout(pending);
+      pending = window.setTimeout(() => {
         pending = undefined;
+        first = undefined;
         // Refreshes of the tree, git status and the type service wait for a pause in typing.
         whenQuiet(`fs:${root}`, () => window.dispatchEvent(new CustomEvent("brisa:fs", { detail: root })));
-      }, 250);
+      }, Math.min(400, Math.max(0, 3000 - (Date.now() - first))));
     });
 
-    // WebStorm shortcuts that act on cards. Editor shortcuts live in editor/keymap.ts.
+    // Shortcuts that act on cards, from the keymap chosen in Settings. Editor ones are in editor/keymap.ts.
     const onKey = (e: KeyboardEvent) => {
       const dock = api.current;
       if (!dock || !visible.current) return;
@@ -362,28 +409,35 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
       if (!MAC && mod && !e.shiftKey && (e.target as Element).closest?.(".xterm")) return;
       // ⌥⌘W and friends are the switches of the search fields.
       if (mod && e.altKey && (e.target as Element).closest?.("[data-find]")) return;
-      if (mod && e.shiftKey && e.code === "KeyF") findText();
-      else if (mod && e.shiftKey && e.code === "KeyO") searchEverywhere("files");
-      else if (mod && e.shiftKey && e.code === "KeyA") searchEverywhere("actions");
-      else if (mod && e.shiftKey && e.code === "KeyM") toggleMinimize(panel?.group);
-      else if (mod && e.code === "KeyW") {
-        if (panel) closeTabs(dock, panel, e.altKey ? "others" : e.shiftKey ? "all" : "this");
+      const action = actionOf(e, CARD_ACTIONS);
+      if (!action) return;
+      if (action === "Back" || action === "Forward") {
+        // There Alt+Left and friends move by words.
+        if ((e.target as Element).closest?.(".xterm, input, textarea")) return;
+        const places = placesOf(root);
+        const place = action === "Back" ? places.back() : places.forward();
+        if (place) openEditor(dock, place.path, { line: place.line, column: place.column });
       }
-      // By character, so other keyboard layouts work too.
-      else if (mod && (e.key === "+" || e.key === "=")) zoomIn();
-      else if (mod && e.key === "-") zoomOut();
-      else if (mod && e.key === "0") resetZoom();
-      else if (mod && e.key === ",") showSettings();
-      else if (mod && e.code === "Digit1") showFiles(dock);
-      else if (mod && e.code === "Digit2") showTasks(dock);
-      else if (mod && !e.shiftKey && e.code === "Digit9") showGit(dock, "changes");
-      else if (mod && e.shiftKey && e.code === "Digit9") showGit(dock, "log");
-      else if (mod && !e.shiftKey && !e.altKey && e.code === "KeyK") showGit(dock, "changes", true);
-      else if (e.altKey && e.code === "F1") selectOpened();
-      else if (e.altKey && e.code === "F12") newTerminal(dock);
-      else if (mod && e.shiftKey && e.code === "F12") {
-        toggleMaximize(dock, panel?.group);
-      } else return;
+      if (action === "FindInPath") findText();
+      else if (action === "RecentFiles") latestShowRecent.current();
+      else if (action === "GotoFile") searchEverywhere("files");
+      else if (action === "GotoAction") searchEverywhere("actions");
+      else if (action === "Brisa.MinimizeCard") toggleMinimize(panel?.group);
+      else if (action === "CloseContent") panel && closeTabs(dock, panel, "this");
+      else if (action === "CloseAllEditorsButActive") panel && closeTabs(dock, panel, "others");
+      else if (action === "CloseAllEditors") panel && closeTabs(dock, panel, "all");
+      else if (action === "EditorIncreaseFontSize") zoomIn();
+      else if (action === "EditorDecreaseFontSize") zoomOut();
+      else if (action === "EditorResetFontSize") resetZoom();
+      else if (action === "ShowSettings") showSettings();
+      else if (action === "ActivateProjectToolWindow") showFiles(dock);
+      else if (action === "Brisa.ShowTasks") showTasks(dock);
+      else if (action === "ActivateCommitToolWindow") showGit(dock, "changes");
+      else if (action === "ActivateVersionControlToolWindow") showGit(dock, "log");
+      else if (action === "CheckinProject") showGit(dock, "changes", true);
+      else if (action === "SelectIn") selectOpened();
+      else if (action === "Brisa.NewTerminal") newTerminal(dock);
+      else if (action === "MaximizeToolWindow") toggleMaximize(dock, panel?.group);
       e.preventDefault();
       e.stopPropagation();
     };
@@ -398,6 +452,7 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
       unwatch(root);
       // After the editors, which tell the service they closed, and the terminals, which end their runs.
       setTimeout(() => {
+        stopServers(root);
         stopTypeScript(root);
         flushHistory(root);
       });
@@ -463,6 +518,9 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
               <SettingsModal page={settingsAt.page} asked={settingsAt.asked} open={settingsOpen} onClose={() => setSettingsOpen(false)} />
             )}
             <FindInFiles root={root} asked={finding} onClose={() => setFinding(0)} onOpen={project.openFile} />
+            {recentOpen && (
+              <RecentFiles root={root} file={file} onOpen={project.openFile} onClose={() => setRecentOpen(false)} />
+            )}
             {search && api.current && (
               <SearchEverywhere
                 request={search}
@@ -478,6 +536,7 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
                 onNewProject={titleBar.onNewProject}
                 onSaveAs={temp ? saveAs : undefined}
                 onFindInFiles={findText}
+                onRecentFiles={showRecent}
                 onSelectOpened={selectOpened}
               />
             )}
