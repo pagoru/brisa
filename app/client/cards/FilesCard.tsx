@@ -621,6 +621,16 @@ const Node = memo(function Node({ entry, ...props }: Props & { entry: Entry }) {
     props.onSelect(entry.path, "one");
     if (!entry.dir && entry.path === `${root}/brisa.json`) return props.onSettings();
     if (!entry.dir) return openFile(entry.path, undefined, setting("editor.previewTabs"));
+    // Selecting a folder only opens it; the chevron toggles.
+    if (open) return;
+    expanded.add(entry.path);
+    redraw((n) => n + 1);
+    persist();
+  };
+
+  const toggle = (e: ReactMouseEvent) => {
+    e.stopPropagation();
+    props.onSelect(entry.path, "one");
     if (open) expanded.delete(entry.path);
     else expanded.add(entry.path);
     redraw((n) => n + 1);
@@ -656,7 +666,7 @@ const Node = memo(function Node({ entry, ...props }: Props & { entry: Entry }) {
           props.onMenu(entry, e.clientX, e.clientY);
         }}
       >
-        <span className="chevron">{entry.dir && chevron(open)}</span>
+        <span className="chevron" onClick={entry.dir ? toggle : undefined}>{entry.dir && chevron(open)}</span>
         {entry.dir ? folderIcon(excluded) : workflow !== undefined ? <WorkflowMark run={workflow} /> : fileIcon(entry.name)}
         {props.renaming === entry.path
           ? <NameInput entry={entry} onDone={(name, refocus) => props.onRename(entry.path, name, refocus)} />
