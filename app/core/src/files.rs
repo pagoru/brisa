@@ -453,7 +453,7 @@ pub async fn missing_folders(paths: Vec<String>) -> Vec<String> {
 /// The folder given on the command line, as in `brisa .`, or a new one for `brisa --temp`.
 #[tauri::command(async)]
 pub fn initial_project(app: AppHandle) -> Option<String> {
-    let path = std::env::args().nth(1)?;
+    let path = std::env::args().nth(1).filter(|arg| arg.as_str() != crate::NEW_WINDOW)?;
     if path == "--temp" {
         return crate::temp::launched(&app);
     }

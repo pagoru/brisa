@@ -70,17 +70,25 @@ fn runtime() {
     }
 }
 
+/// Marks a process started for a window of its own: it does not forward to the running app.
+pub const NEW_WINDOW: &str = "--new-window";
+
 fn main() {
     runtime();
     let builder = tauri::Builder::default();
-    // A second launch, such as a `brisa://` link, hands its arguments to the running app (the
-    // deep-link feature forwards the link) and exits. A launch on a folder or `--temp` (`brisa`,
-    // or a project opened in a new window) is a window of its own, so it skips this.
+    // A second launch hands its arguments to the running app and exits: a `brisa://` link is
+    // handled there (the deep-link feature forwards it), and a folder or `--temp` is opened in a
+    // new process marked `--new-window`, which skips this so it is a window of its own. Every
+    // other process registers, so a link always finds a running app.
     #[cfg(any(target_os = "linux", target_os = "macos", windows))]
-    let builder = if std::env::args().nth(1).is_some_and(|arg| arg.starts_with("brisa://")) || std::env::args().len() < 2 {
-        builder.plugin(tauri_plugin_single_instance::init(|_, _, _| {}))
-    } else {
+    let builder = if std::env::args().any(|arg| arg == NEW_WINDOW) {
         builder
+    } else {
+        builder.plugin(tauri_plugin_single_instance::init(|app, args, _| {
+            if let Some(arg) = args.get(1).filter(|arg| !arg.starts_with("brisa://") && arg.as_str() != NEW_WINDOW) {
+                update::open_new(app, Some(arg.as_str()), true);
+            }
+        }))
     };
     builder
         .plugin(tauri_plugin_deep_link::init())
