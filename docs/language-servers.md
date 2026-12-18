@@ -1,6 +1,6 @@
 # Language servers
 
-Languages other than TypeScript get their problems, hover, completion, go to definition, usages and rename from a language server (LSP), one process per project and language. Today that is Rust, with rust-analyzer, and PHP.
+Languages other than TypeScript get their problems, hover, completion, go to definition, usages and rename from a language server (LSP), one process per project and language. Today that is Rust, with rust-analyzer, PHP and Lua.
 
 ## PHP
 
@@ -31,6 +31,16 @@ Without rust-analyzer, or if it stops, a failed background task says why and how
 The servers stop when the project closes: they are asked to end, and killed after two seconds.
 
 Gaps: no automatic imports in completion, semantic colors, inlay hints, code actions or formatting.
+
+## Lua
+
+`.lua` files have syntax colors and an icon. With a `.luarc.json`, `.luarc.jsonc`, `main.lua` or `conf.lua` in the project, Brisa starts `lua-language-server` for problems, hover, completion, definitions, usages and rename.
+
+```sh
+brew install lua-language-server
+```
+
+Gaps: no Tasks entries, formatting or run support.
 
 ## Adding a language
 

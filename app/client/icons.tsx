@@ -79,6 +79,7 @@ const byName: [RegExp, ReactNode][] = [
   [/\.(sh|zsh|bash)$/, shell],
   [/\.(http|rest)$/, request],
   [/\.rs$/, badge("orange", "RS")],
+  [/\.lua$/, badge("blue", "LUA")],
   [PHP_FILE, badge("purple", "PHP", 6)],
   [/\.(toml|ya?ml)$/, svg("purple", text("⚙", 13, 12.5))],
 ];

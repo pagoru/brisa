@@ -2,12 +2,17 @@
 
 use std::{fs, path::Path};
 
-const MANIFESTS: [&str; 5] = [
+const MANIFESTS: [&str; 9] = [
     "package.json",
     "deno.json",
     "deno.jsonc",
     "Cargo.toml",
     "composer.json",
+    // Lua has no manifest: these say a project uses it.
+    ".luarc.json",
+    ".luarc.jsonc",
+    "main.lua",
+    "conf.lua",
 ];
 /// Says that a Cargo package has a program to run, listed without content as the lock files are.
 const PROGRAM: &str = "src/main.rs";
