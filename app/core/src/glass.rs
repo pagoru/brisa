@@ -46,6 +46,13 @@ mod linux {
         fn gdk_wayland_window_get_wl_surface(window: *mut c_void) -> *mut c_void;
     }
 
+    /// With BRISA_DEBUG_GLASS set, says what happened on stderr.
+    fn step(message: &str) {
+        if std::env::var_os("BRISA_DEBUG_GLASS").is_some() {
+            eprintln!("glass: {message}");
+        }
+    }
+
     struct State;
 
     impl Dispatch<WlRegistry, GlobalListContents> for State {
@@ -63,12 +70,15 @@ mod linux {
     static LAST: Mutex<Option<(usize, bool)>> = Mutex::new(None);
 
     pub fn set(window: &tauri::WebviewWindow, enabled: bool) {
-        let _ = try_set(window, enabled);
+        if try_set(window, enabled).is_none() && std::env::var_os("BRISA_DEBUG_GLASS").is_some() {
+            eprintln!("glass: blur request did not apply");
+        }
     }
 
     fn try_set(window: &tauri::WebviewWindow, enabled: bool) -> Option<()> {
         let display = gtk::gdk::Display::default()?;
         if !display.type_().name().contains("Wayland") {
+            step("not a Wayland display");
             return None;
         }
         let gtk_window = window.gtk_window().ok()?;
@@ -81,6 +91,7 @@ mod linux {
             )
         };
         if wl_display.is_null() || wl_surface.is_null() {
+            step("no wayland surface yet");
             return None;
         }
         let mut last = LAST.lock().ok()?;
@@ -93,7 +104,13 @@ mod linux {
         let connection = Connection::from_backend(backend);
         let (globals, mut queue) = registry_queue_init::<State>(&connection).ok()?;
         let handle = queue.handle();
-        let manager: OrgKdeKwinBlurManager = globals.bind(&handle, 1..=1, ()).ok()?;
+        let manager: OrgKdeKwinBlurManager = match globals.bind(&handle, 1..=1, ()) {
+            Ok(manager) => manager,
+            Err(e) => {
+                step(&format!("no blur manager: {e}"));
+                return None;
+            }
+        };
         // SAFETY: the pointer is the live `wl_surface` of the window.
         let id = unsafe { ObjectId::from_ptr(WlSurface::interface(), wl_surface.cast()) }.ok()?;
         let surface = WlSurface::from_id(&connection, id).ok()?;
@@ -105,6 +122,7 @@ mod linux {
         }
         surface.commit();
         queue.roundtrip(&mut State).ok()?;
+        step(&format!("blur {enabled} sent"));
         *last = Some((wl_surface as usize, enabled));
         Some(())
     }
