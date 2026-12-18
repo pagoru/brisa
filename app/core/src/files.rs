@@ -683,7 +683,8 @@ pub async fn clipboard_set_files(paths: Vec<String>) -> Result<()> {
 #[tauri::command]
 pub async fn clipboard_files() -> Result<ClipFiles> {
     use clipboard_rs::{Clipboard, ContentFormat};
-    let ctx = clipboard()?.lock().map_err(err)?;
+    // A fresh context each time: the long-lived one can answer from what it set itself, not from what was copied since in other apps.
+    let ctx = clipboard_rs::ClipboardContext::new().map_err(|e| e.to_string())?;
     if !ctx.has(ContentFormat::Files) {
         return Ok(ClipFiles { paths: vec![], cut: false });
     }

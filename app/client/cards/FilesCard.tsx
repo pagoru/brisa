@@ -308,6 +308,23 @@ export function FilesCard({ api, containerApi }: IDockviewPanelProps) {
     }
   }, [marked, version]);
 
+  // Copying something else, in another app, ends what the tree remembers as copied or cut.
+  useEffect(() => {
+    const check = async () => {
+      if (!cutPaths.length && !marked.paths.length) return;
+      try {
+        const clip = await clipboardFiles();
+        const same = clip.paths.length === marked.paths.length && marked.paths.every((p) => clip.paths.includes(p));
+        if (!same) {
+          cutPaths = [];
+          setMarked({ paths: [], cut: false });
+        }
+      } catch { /* keep what is marked */ }
+    };
+    window.addEventListener("focus", check);
+    return () => window.removeEventListener("focus", check);
+  }, [marked]);
+
   /** Where a paste or drop goes: a folder itself, a file's folder, else the project folder. */
   const folderOf = (path: string) => {
     if (!path) return root;
