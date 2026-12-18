@@ -29,3 +29,4 @@ Next id: 0025
 | 0022 | feature | done | p2 | docs | Document the branch naming rule <type>/<issue-id>-<slug> |
 | 0023 | feature | open | p2 | editor | Open a zip like a project, with the project tree, real editor tabs and file operations |
 | 0024 | bug | done | p2 | other | Selecting an open folder in the tree collapses it; only the chevron should toggle |
+| 0025 | feature | in-progress | p2 | other | Open a project from the project list in a new window |
