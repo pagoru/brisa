@@ -34,3 +34,4 @@ Next id: 0029
 | 0027 | feature | open | p2 | other | Open a minimized card by dragging its top edge |
 | 0028 | feature | open | p2 | editor | Copy Path and Copy Relative Path in the menu of editor tabs |
 | 0029 | bug | done | p1 | install | Opening a brisa://update link starts a new Brisa instance instead of using the running one |
+| 0030 | feature | in-progress | p3 | other | Round the corners of the app window itself |
