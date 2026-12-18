@@ -1150,6 +1150,20 @@ button.primary {
   color: var(--text-dim);
 }
 
+/* Placed from the middle of the box, not by the button's own layout, which some webviews do not center. */
+.menu .item .action,
+.history button {
+  position: relative;
+}
+
+.menu .item .action > svg,
+.history button > svg {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  margin: -7.5px 0 0 -7.5px;
+}
+
 /* The glow can be any hue: its veil (.glow::after) and brighter text keep the header readable. */
 .titlebar {
   --text-dim: color-mix(in srgb, var(--text-strong) 72%, var(--window));
