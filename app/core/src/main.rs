@@ -12,6 +12,7 @@ mod http;
 mod languages;
 mod lsp;
 mod open;
+mod pages;
 mod php;
 mod php_index;
 mod ports;
@@ -95,6 +96,7 @@ fn main() {
         .manage(ai::Asked::default())
         .manage(chrome::Chrome::default())
         .manage(chrome::Store::default())
+        .manage(pages::Pages::default())
         .manage(window_state::State::default())
         .manage(presence::Sender::default())
         .on_window_event(window_state::track)
@@ -250,6 +252,9 @@ fn main() {
             temp::temp_discard,
             temp::temp_save,
             open::open_url,
+            pages::pages_open,
+            pages::pages_close,
+            pages::pages_changed,
             chrome::chrome_start,
             chrome::chrome_devtools,
             chrome::chrome_clear,

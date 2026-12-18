@@ -120,6 +120,11 @@ export const archiveIsZip = (path: string) => invoke<boolean>("archive_is_zip", 
 export const archiveWrite = (path: string, stamp: string, edits: { name: string; text: string }[]) =>
   invoke<void>("archive_write", { path, stamp, edits });
 export const archiveStamp = (path: string) => invoke<string>("archive_stamp", { path });
+/** Serves the project's files on a port of their own until closed, for the Web Preview. */
+export const pagesOpen = (root: string) => invoke<{ id: number; origin: string }>("pages_open", { root });
+export const pagesClose = (id: number) => invoke<void>("pages_close", { id });
+/** Whether a file the preview loaded has changed since. */
+export const pagesChanged = (id: number) => invoke<boolean>("pages_changed", { id });
 /** `null` when Prettier is not pinned in brisa.json or has no parser for the file. */
 export const formatText = (root: string, path: string, text: string, range?: { from: number; to: number }) =>
   invoke<string | null>("format_text", { root, path, text, range: range ? [range.from, range.to] : null });

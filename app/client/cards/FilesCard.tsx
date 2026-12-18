@@ -5,8 +5,10 @@ import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { clipboardFiles, clipboardSetFiles, createPath, duplicatePath, gitStatus, readDir, renamePath, revealPath, trashPath, type Entry, type GitStatus } from "../backend";
 import { ContextMenu, type MenuAt } from "../git/popups";
 import { chevron, fileIcon, folderIcon } from "../icons";
-import { baseName, IgnoredFiles, OpenFile, shortPath, showHistory, showProblems, showSettings, useProject } from "../project";
+import { baseName, IgnoredFiles, OpenFile, shortPath, showHistory, showPage, showProblems, showSettings, useProject } from "../project";
 import { renameExpanded, renameStored, renameTabs, type Renamed } from "../rename";
+import { previewEnabled } from "../preview/enabled";
+import { isPage } from "../preview/pages";
 import { foldersTo } from "../reveal";
 import { marks, useProblems } from "../problems/store";
 import { setting, useSettings } from "../settings/store";
@@ -294,6 +296,8 @@ export function FilesCard({ api, containerApi }: IDockviewPanelProps) {
       ? [run, again, stop, "separator" as const]
       : entry.path === `${root}/brisa.json`
       ? [text, "separator" as const]
+      : isPage(entry.name) && previewEnabled(root)
+      ? [{ label: "Open in Preview", run: () => showPage(containerApi, entry.path.slice(root.length + 1)) }, "separator" as const]
       : [];
     setMenu({ x, y, items: entry.dir ? [...fresh, ...change, "separator" as const, limit, ...paths] : [...fresh, ...first, history, "separator", ...change, ...paths] });
   };

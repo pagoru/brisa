@@ -299,11 +299,18 @@ export function showAi(api: DockviewApi) {
 
 /** With `url`, the card goes there. */
 export function showPreview(api: DockviewApi, url?: string) {
-  const params = url ? { url, asked: Date.now() } : {};
+  openInPreview(api, url ? { url, page: undefined, asked: Date.now() } : undefined);
+}
+
+/** Shows an HTML file of the project, by its path in it. */
+export const showPage = (api: DockviewApi, page: string) => openInPreview(api, { page, url: undefined, asked: Date.now() });
+
+function openInPreview(api: DockviewApi, to?: { url?: string; page?: string; asked: number }) {
+  const params = to ?? {};
   const open = api.getPanel("preview");
   if (open) {
     bring(api, open);
-    if (url) open.api.updateParameters(params);
+    if (to) open.api.updateParameters(params);
     return open.api.setActive();
   }
   // Beside the code, so both are in sight.
