@@ -40,6 +40,15 @@ textarea,
   cursor: text;
 }
 
+/* Sliders are dragged, not typed into. */
+input[type="range"] {
+  cursor: pointer;
+}
+
+input[type="range"]:disabled {
+  cursor: default;
+}
+
 button {
   background: none;
   border: 0;
