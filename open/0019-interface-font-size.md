@@ -1,11 +1,11 @@
 ---
 id: "0019"
 type: feature
-status: open
+status: in-progress
 priority: p3
 area: settings
 summary: Setting for the font size outside the editor
-assignee: ""
+assignee: "cout970"
 resolution: ""
 created: 2026-12-18
 ---
