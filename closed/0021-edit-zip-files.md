@@ -1,12 +1,12 @@
 ---
 id: "0021"
 type: feature
-status: in-progress
+status: done
 priority: p2
 area: editor
 summary: Edit files inside a zip in the editor, save to recreate it, and detect zips by content
 assignee: "claude"
-resolution: ""
+resolution: "PR #273"
 created: 2026-12-18
 ---
 
