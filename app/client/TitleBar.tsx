@@ -3,7 +3,7 @@ import "./find/find.css";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import type { DockviewApi } from "dockview-react";
 import { useEffect, useState, type ReactNode, type RefObject } from "react";
-import { gitBranches, updateReady, type Branches } from "./backend";
+import { gitBranches, openWindow, updateReady, type Branches } from "./backend";
 import { Dropdown, type Item } from "./Dropdown";
 import { resetZoom, useZoom } from "./editor/zoom";
 import { fileIcon, folderIcon, icons, logo, stopIcon } from "./icons";
@@ -54,6 +54,13 @@ type Props = {
 };
 
 type Name = "project" | "branch" | "task";
+
+/** The list action that opens a folder in a new window. */
+const newWindow = (path: string) => ({
+  title: `Open in new window (${MAC ? "⌘" : "Ctrl"}+click)`,
+  label: icons.newWindow,
+  run: () => void openWindow(path).catch(() => {}),
+});
 
 export function TitleBar({ root, shown, recent, dock, file, error, ...props }: Props) {
   const [open, setOpen] = useState<Name>();
@@ -142,7 +149,9 @@ export function TitleBar({ root, shown, recent, dock, file, error, ...props }: P
     ),
     project: projectOf(baseName(path)),
     title: jobs.has(path) ? `Running:\n${jobs.get(path)!.join("\n")}` : undefined,
+    runModified: isTemp(path) ? undefined : () => void openWindow(path).catch(() => {}),
     actions: [
+      ...(isTemp(path) ? [] : [newWindow(path)]),
       {
         title: isTemp(path) ? "Close and delete this temporary project" : "Close project",
         label: "×",
@@ -167,7 +176,9 @@ export function TitleBar({ root, shown, recent, dock, file, error, ...props }: P
         hint: missing ? "missing" : shortPath(path),
         icon: sharedSlot(sharedPaths.has(path)),
         project: projectOf(baseName(path)),
+        runModified: missing ? undefined : () => void openWindow(path).catch(() => {}),
         actions: [
+          ...(missing ? [] : [newWindow(path)]),
           { title: pinned ? "Unpin" : "Pin", label: pinned ? "★" : "☆", run: () => togglePin(path) },
           { title: "Remove from history", label: "×", run: () => forget(path) },
         ],

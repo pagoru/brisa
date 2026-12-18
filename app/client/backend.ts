@@ -56,6 +56,7 @@ export async function updateStart(channel: string, commit?: string) {
   void poll();
 }
 export const updateRestart = (folder: string | null) => invoke<void>("update_restart", { folder });
+export const openWindow = (folder: string) => invoke<void>("open_window", { folder });
 export const initialProject = () => invoke<string | null>("initial_project");
 export const readDir = (path: string) => invoke<Entry[]>("read_dir", { path });
 export type GitStatus = Record<string, "modified" | "added" | "untracked" | "ignored">;

@@ -1128,7 +1128,12 @@ button.primary {
 }
 
 .history button {
-  padding: 0 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 22px;
+  padding: 0;
 }
 
 .missing > :not(button) {
@@ -1136,8 +1141,27 @@ button.primary {
 }
 
 .menu .item .action {
-  padding: 0 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 22px;
+  padding: 0;
   color: var(--text-dim);
+}
+
+/* Placed from the middle of the box, not by the button's own layout, which some webviews do not center. */
+.menu .item .action,
+.history button {
+  position: relative;
+}
+
+.menu .item .action > svg,
+.history button > svg {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  margin: -7.5px 0 0 -7.5px;
 }
 
 /* The glow can be any hue: its veil (.glow::after) and brighter text keep the header readable. */
