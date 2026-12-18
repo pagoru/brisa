@@ -1,12 +1,12 @@
 ---
 id: "0033"
 type: bug
-status: in-progress
+status: done
 priority: p1
 area: other
 summary: Move to Trash (and every other confirmation) does nothing on Linux
 assignee: ""
-resolution: ""
+resolution: "Fixed in #283: dialogs drawn in the app"
 created: 2026-12-18
 ---
 
