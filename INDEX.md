@@ -43,3 +43,4 @@ Next id: 0039
 | 0036 | bug | done | p3 | settings | Range sliders in Settings show the text I-beam cursor |
 | 0037 | bug | done | p2 | rail | An app update sometimes does not show as a background task |
 | 0038 | bug | done | p2 | install | After restarting into an update on Linux the screen glitches and the rounded window is broken |
+| 0039 | feature | in-progress | p2 | editor | Support Lua with syntax colors and lua-language-server |
