@@ -1,0 +1,40 @@
+.error-line {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.error-line > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.error-line > button {
+  flex: none;
+}
+
+/* Above Settings. */
+.scrim.error-scrim {
+  z-index: 1200;
+}
+
+.dialog.error-dialog {
+  width: min(820px, 92vw);
+}
+
+.error-dialog pre {
+  max-height: 60vh;
+  margin: 0;
+  padding: 10px 12px;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--island);
+  font: 12px/1.5 var(--font-code);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+  -webkit-user-select: text;
+}

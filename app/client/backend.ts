@@ -7,6 +7,14 @@ import type { Fetched } from "./sync/merge";
 
 export type Entry = { name: string; path: string; dir: boolean };
 
+/** Text for the cursor from a local model; `null` when a newer question with the same key or `cancelAi` ended it. */
+export const completeAi = (key: string, endpoint: string, model: string, prefix: string, suffix: string) =>
+  invoke<string | null>("ai_complete", { key, endpoint, model, prefix, suffix });
+export type AiStatus = { version: string; installed: boolean; loaded: boolean };
+/** How Ollama is, and whether it has the model. Fails with what to do when it does not answer. */
+export const aiStatus = (endpoint: string, model: string) => invoke<AiStatus>("ai_status", { endpoint, model });
+export const cancelAi = (key: string) => invoke<void>("ai_cancel", { key });
+
 export const missingFolders = (paths: string[]) => invoke<string[]>("missing_folders", { paths });
 export const updateReady = () => invoke<boolean>("update_ready");
 export type UpdateStatus = {
@@ -146,6 +154,12 @@ export const syncCreateRepository = () =>
   invoke<{ address: string; visibility: string }>("sync_create_repository");
 
 export type Manifest = { dir: string; name: string; content: string };
+export const composeFiles = (root: string) => invoke<string[]>("compose_files", { root });
+export const composeServices = (file: string) => invoke<string>("compose_services", { file });
+export const composeContainers = (file: string) => invoke<string>("compose_containers", { file });
+export const composeAction = (file: string, action: string, service?: string) => invoke<void>("compose_action", { file, action, service });
+export const containerAction = (name: string, action: string) => invoke<void>("container_action", { name, action });
+export const dockerContainers = () => invoke<string>("docker_containers");
 export const findManifests = (root: string) => invoke<Manifest[]>("find_manifests", { root });
 
 export type ToolStatus = { name: string; version: string; error: string | null };
@@ -166,6 +180,23 @@ export function startTypes(root: string, onLine: (line: string) => void, backgro
   return invoke<void>("types_start", { root, background, output });
 }
 export const sendTypes = (root: string, line: string, background = false) => invoke<void>("types_send", { root, background, line });
+export type LanguageProgram = { name: string; path: string | null; version: string | null; error: string | null; container: string | null };
+/** Where the programs of a language are, as the project would use them, and whether they work. */
+export const languagePrograms = (root: string, language: string, path: string, container: string) =>
+  invoke<LanguageProgram[]>("language_programs", { root, language, path, container });
+export type PhpPlace = { container: string | null; dir: string | null; version: string | null };
+/** The container that runs PHP or Composer for a project, and `dir` inside it. All `null` when it is on this computer. */
+export const phpPlace = (root: string, dir: string, program: "php" | "composer", container: string) =>
+  invoke<PhpPlace>("php_place", { root, dir, program, container });
+/** Starts a language server: the one at `path`, or the one installed when it is empty. `onEnd` gets why it ended, if it did by itself. */
+export function startLsp(root: string, server: string, path: string, onMessage: (message: string) => void, onEnd: (reason: string) => void) {
+  const output = new Channel<{ message: string } | { ended: string }>();
+  output.onmessage = (event) => ("message" in event ? onMessage(event.message) : onEnd(event.ended));
+  return invoke<void>("lsp_start", { root, server, path, output });
+}
+export const sendLsp = (root: string, server: string, message: string) => invoke<void>("lsp_send", { root, server, message });
+/** Stops one server of a project, or all of them. */
+export const stopLsp = (root: string, server?: string) => invoke<void>("lsp_stop", { root, server });
 export const stopTypes = (root: string) => invoke<void>("types_stop", { root });
 
 export function spawnPty(id: string, cwd: string, cols: number, rows: number, onData: (data: Uint8Array) => void) {

@@ -9,6 +9,8 @@ import { linksIn } from "../preview/servers";
 import { candidates, isAsset, isStylesheet, referenceAt } from "./references";
 import { isJsonFile } from "./jsonKeys";
 import { jsonReference } from "./jsonRefs";
+import { leads } from "../lsp/editor";
+import { serverFor } from "../lsp/servers";
 import { followKey, isTypeScript, resolves, type Location } from "./typescript";
 
 type Options = { root: string; path: string; onNavigate: (to: Location) => void };
@@ -21,6 +23,7 @@ export function followLinks({ root, path, onNavigate }: Options) {
   const stylesheet = isStylesheet(path);
   const script = isTypeScript(path);
   const json = isJsonFile(path);
+  const server = serverFor(path);
 
   /** The reference at a position that is opened by its path. */
   const fileAt = (view: EditorView, offset: number) => {
@@ -45,6 +48,10 @@ export function followLinks({ root, path, onNavigate }: Options) {
     if (address) return { from: line.from + address.start, to: line.from + address.start + address.text.length };
     const file = fileAt(view, offset);
     if (file) return (await find(file.spec)) ? file : undefined;
+    if (server) {
+      const word = view.state.wordAt(offset);
+      return word && (await leads(root, server, path, view, offset)) ? word : undefined;
+    }
     if (!script) return;
     const module = referenceAt(line.text, at, false);
     const range = module

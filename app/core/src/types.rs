@@ -48,15 +48,22 @@ fn key(root: &str, background: bool) -> String {
 /// The TypeScript the service uses when the project pins none.
 const TYPESCRIPT: &str = "5.9.3";
 
-/// Points the service's `typescript` import at the pinned version.
-fn import_map(app: &AppHandle, root: &Path) -> Result<PathBuf> {
-    let version = toolchain::installed(root, Tool::Typescript)?
-        .map_or_else(|| TYPESCRIPT.to_owned(), |(version, _)| version);
+/// The version a project gets, and whether it pins it.
+pub fn typescript_of(root: &Path) -> Result<(String, bool)> {
+    let pinned = toolchain::installed(root, Tool::Typescript)?;
+    let of = pinned.map_or_else(|| (TYPESCRIPT.to_owned(), false), |(version, _)| (version, true));
+    let version = &of.0;
     if version.split('.').next().and_then(|n| n.parse().ok()) >= Some(7) {
         return Err(format!(
             "TypeScript {version} is not supported yet: pin 6 or older"
         ));
     }
+    Ok(of)
+}
+
+/// Points the service's `typescript` import at the pinned version.
+fn import_map(app: &AppHandle, root: &Path) -> Result<PathBuf> {
+    let (version, _) = typescript_of(root)?;
     let folder = app.path().app_cache_dir().map_err(err)?;
     std::fs::create_dir_all(&folder).map_err(err)?;
     let file = folder.join(format!("typescript-{version}.json"));
@@ -80,6 +87,16 @@ fn deno() -> PathBuf {
         .unwrap_or_else(|| "deno".into())
 }
 
+/// The Deno a project's service runs in: the pinned one, or else the installed one.
+pub fn deno_of(project: &Path) -> Result<PathBuf> {
+    let pinned = toolchain::installed(project, Tool::Deno)?;
+    Ok(pinned.map_or_else(deno, |(_, folder)| {
+        folder
+            .join("bin")
+            .join(format!("deno{}", std::env::consts::EXE_SUFFIX))
+    }))
+}
+
 /// Off the main thread: it starts a process.
 #[tauri::command(async)]
 pub fn types_start(
@@ -97,12 +114,7 @@ pub fn types_start(
             .map_err(err)?
     };
     let project = Path::new(&root);
-    let deno = toolchain::installed(project, Tool::Deno)?.map_or_else(deno, |(_, folder)| {
-        folder
-            .join("bin")
-            .join(format!("deno{}", std::env::consts::EXE_SUFFIX))
-    });
-    let mut command = crate::spawn::command(deno);
+    let mut command = crate::spawn::command(deno_of(project)?);
     toolchain::apply(&mut command, project);
     #[cfg(unix)]
     {

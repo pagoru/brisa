@@ -2,9 +2,9 @@
 import { ask, message } from "@tauri-apps/plugin-dialog";
 import type { DockviewApi } from "dockview-react";
 import { resetZoom, zoomIn, zoomOut } from "../editor/zoom";
-import { baseName, defaultLayout, newTerminal, openEditor, shortPath, showFiles, showGit, showHistory, showHttp, showPreview, showSettings, showStats, showTasks } from "../project";
+import { baseName, defaultLayout, newTerminal, openEditor, shortPath, showAi, showDocker, showFiles, showGit, showHistory, showHttp, showPreview, showSettings, showStats, showTasks } from "../project";
 import type { Recent } from "../recent";
-import { settingsFile } from "../settings/store";
+import { setting, settingsFile } from "../settings/store";
 import { closeTabs } from "../tabs";
 import type { Task } from "../tasks";
 import { isTemp } from "../temp";
@@ -38,6 +38,7 @@ type Context = {
   onNewProject: () => void;
   onSaveAs?: () => void;
   onFindInFiles: () => void;
+  onRecentFiles: () => void;
   onSelectOpened: () => void;
 };
 
@@ -49,6 +50,7 @@ export function actionList(c: Context): Action[] {
   const projects = [...c.openProjects, ...c.recent.filter((p) => !p.missing).map((p) => p.path)];
   return [
     { label: "Find in Files", keys: shortcut("FindInPath"), run: c.onFindInFiles },
+    { label: "Recent Files", keys: shortcut("RecentFiles"), run: c.onRecentFiles },
     { label: "New Terminal", keys: shortcut("Brisa.NewTerminal"), run: () => newTerminal(dock) },
     { label: "Show Project", keys: shortcut("ActivateProjectToolWindow"), run: () => showFiles(dock) },
     { label: "Select Opened File", keys: shortcut("SelectIn"), run: c.onSelectOpened },
@@ -60,6 +62,8 @@ export function actionList(c: Context): Action[] {
     ...(c.file ? [{ label: `Git History: ${baseName(c.file)}`, run: () => showHistory(dock, c.file) }] : []),
     { label: "Show Web Preview", run: () => showPreview(dock) },
     { label: "Show Statistics", run: () => showStats(dock) },
+    { label: "Show Docker", run: () => showDocker(dock) },
+    ...(setting("ai.completion.enabled") ? [{ label: "Show AI Completion", run: () => showAi(dock) }] : []),
     { label: "Show HTTP Responses", run: () => showHttp(dock) },
     { label: "Settings", keys: shortcut("ShowSettings"), run: () => showSettings() },
     {

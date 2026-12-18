@@ -1,4 +1,4 @@
-/** Reading the commands out of `package.json` and `deno.json`. */
+/** Reading the commands out of `package.json`, `deno.json`, `composer.json` and `Cargo.toml`. */
 import type { Manifest } from "./backend.ts";
 
 export type Task = {
@@ -57,11 +57,42 @@ function locate(path: string, content: string, section: string, name: string) {
   return { path, line: before.length, column: before[before.length - 1].length };
 }
 
+/** What Cargo does with a package or a workspace. `run` needs a program, not just a library. */
+function cargoTasks(dir: string, content: string, manifests: Manifest[]): Task[] {
+  const lines = content.split("\n");
+  const at = lines.findIndex((line) => /^\s*\[(package|workspace)\]/.test(line));
+  if (at < 0) return [];
+  const runs = /^\s*\[\[bin\]\]/m.test(content) || manifests.some((m) => m.dir === dir && m.name === "src/main.rs");
+  const source = { path: `${dir}/Cargo.toml`, line: at + 1, column: lines[at].indexOf("[") };
+  return ["build", "test", ...(runs ? ["run"] : [])].map((verb) => ({
+    name: `cargo ${verb}`, detail: "", command: `cargo ${verb}`, cwd: dir, source,
+  }));
+}
+
 export function findTasks(root: string, manifests: Manifest[]): Group[] {
   const groups = new Map<string, Task[]>();
   for (const { dir, name: file, content } of manifests) {
     if (!content) continue;
+    if (file === "Cargo.toml") {
+      const tasks = cargoTasks(dir, content, manifests);
+      if (tasks.length) groups.set(dir, [...(groups.get(dir) ?? []), ...tasks]);
+      continue;
+    }
     const json = parse(content);
+    if (file === "composer.json") {
+      const tasks = Object.entries<any>(json.scripts ?? {})
+        // Composer runs these by itself, at some point of an install or update.
+        .filter(([name]) => !/^(pre|post)-|[\x00-\x1f\x7f]/.test(name))
+        .map(([name, value]): Task => ({
+          name: `composer ${name}`,
+          detail: [value].flat().join(" && "),
+          command: `composer run-script ${quote(name)}`,
+          cwd: dir,
+          source: locate(`${dir}/${file}`, content, "scripts", name),
+        }));
+      if (tasks.length) groups.set(dir, [...(groups.get(dir) ?? []), ...tasks]);
+      continue;
+    }
     const node = file === "package.json";
     const run = node ? runner(dir, root, manifests) : "deno";
     for (const [name, value] of Object.entries<any>((node ? json.scripts : json.tasks) ?? {})) {

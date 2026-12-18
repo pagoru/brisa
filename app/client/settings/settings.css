@@ -609,3 +609,74 @@
   color: var(--accent);
   cursor: pointer;
 }
+
+.settings .language + .group {
+  margin-top: 8px;
+}
+
+.settings .language + .group:empty {
+  display: none;
+}
+
+.settings .about .error {
+  color: var(--error);
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.settings .badge {
+  padding: 0 7px;
+  border-radius: 8px;
+  background: var(--hover);
+  color: var(--text-dim);
+  font-size: 11px;
+  font-weight: 400;
+}
+
+.settings .badge.good {
+  color: var(--ansi-green);
+}
+
+.settings .badge.bad {
+  color: var(--error);
+}
+
+.settings .install {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.settings .accept-keys {
+  margin-top: 8px;
+}
+
+.settings .accept-keys .error {
+  color: var(--error);
+}
+
+.settings .keys {
+  display: flex;
+  flex-wrap: wrap;
+  flex: none;
+  justify-content: flex-end;
+  gap: 6px;
+  max-width: 50%;
+}
+
+.settings kbd {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 2px 2px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--raised);
+  font: inherit;
+}
+
+.settings kbd button {
+  padding: 0 6px;
+  color: var(--text-dim);
+}

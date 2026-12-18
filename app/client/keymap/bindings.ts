@@ -11,6 +11,7 @@ export const actions = {
   GotoFile: "Search file names",
   GotoAction: "Search actions",
   FindInPath: "Find in files",
+  RecentFiles: "Recent files",
   OpenFile: "Open folder",
   "Brisa.NewTempProject": "New temporary project",
   PreviousProjectWindow: "Previous project",
@@ -62,6 +63,7 @@ export const actions = {
   ExpandAllRegions: "Unfold all",
   GotoNextError: "Next problem",
   GotoPreviousError: "Previous problem",
+  InsertInlineCompletionAction: "Accept the inline completion",
 } as const;
 
 export type ActionId = keyof typeof actions;
@@ -73,6 +75,8 @@ export const webstorm = (mac: boolean): Bindings => ({
   GotoFile: ["Mod-Shift-o"],
   GotoAction: ["Mod-Shift-a"],
   FindInPath: ["Mod-Shift-f"],
+  // IntelliJ's Ctrl+E, only in the Eclipse keymap: the default one gets no new key.
+  RecentFiles: [],
   OpenFile: ["Mod-o"],
   "Brisa.NewTempProject": ["Mod-Shift-n"],
   PreviousProjectWindow: ["Mod-Alt-["],
@@ -127,6 +131,8 @@ export const webstorm = (mac: boolean): Bindings => ({
   ExpandAllRegions: mac ? ["Ctrl-Alt-]"] : [],
   GotoNextError: ["F2"],
   GotoPreviousError: ["Shift-F2"],
+  // Only while one is shown: otherwise Tab indents and Right moves.
+  InsertInlineCompletionAction: ["Tab", "ArrowRight"],
 });
 
 /**
@@ -136,6 +142,7 @@ export const webstorm = (mac: boolean): Bindings => ({
 const eclipseChanges: Partial<Bindings> = {
   GotoFile: ["Mod-Shift-r"],
   FindInPath: ["Ctrl-h"],
+  RecentFiles: ["Mod-e"],
   CheckinProject: [],
   CloseAllEditors: ["Mod-Shift-w", "Mod-Shift-F4"],
   Run: ["Shift-Alt-x", "Shift-F10"],
@@ -257,6 +264,34 @@ export function matchesKey(e: KeyEvent, key: string, mac: boolean): boolean {
   if (/^[0-9]$/.test(name)) return e.code === `Digit${name}`;
   if (CODES[name]) return e.code === CODES[name] || e.key === name;
   return e.key === name || e.code === name;
+}
+
+const PLACES: Record<string, string> = Object.fromEntries(Object.entries(CODES).map(([key, code]) => [code, key]));
+
+/** A keydown as `matchesKey` reads it back, or nothing while only modifiers are down. */
+export function keyOf(e: KeyEvent, mac: boolean): string | undefined {
+  const place = /^Key([A-Z])$/.exec(e.code)?.[1].toLowerCase() ?? /^Digit([0-9])$/.exec(e.code)?.[1] ?? PLACES[e.code];
+  const name = e.key === " " ? "Space" : e.key;
+  const key = /^Numpad/.test(e.code) && NAMED.has(e.code) ? e.code
+    : NAMED.has(name) ? name
+    : place ?? (e.key.length === 1 ? e.key.toLowerCase() : undefined);
+  if (!key) return;
+  const mods = [(mac ? e.metaKey : e.ctrlKey) && "Mod", mac && e.ctrlKey && "Ctrl", !mac && e.metaKey && "Meta", e.altKey && "Alt", e.shiftKey && "Shift"];
+  return [...mods.filter(Boolean), key].join("-");
+}
+
+/** Keys that typing needs, also while a suggestion is on screen. */
+const TYPING = ["Space", "Backspace", "Delete", "Escape", "Mod-a", "Mod-c", "Mod-v", "Mod-x", "Mod-z", "Mod-Shift-z", "Mod-Shift-v", "Mod-Space", "Ctrl-Space"];
+
+/** Why `key` cannot accept an inline suggestion, or nothing if it can. */
+export function acceptKeyProblem(key: string, bindings: Bindings, mac: boolean): string | undefined {
+  const label = keyLabel(key, mac);
+  const { mods, key: name } = parseKey(key);
+  const writes = (name.length === 1 || name.startsWith("Numpad")) && ![...mods].some((m) => m !== "Shift");
+  const same = (other: string) => normalKey(other, mac) === normalKey(key, mac);
+  if (writes || TYPING.some(same)) return `${label} is needed to write. Choose another key.`;
+  const taken = actionsOn(bindings, key, mac).find((id) => id !== "InsertInlineCompletionAction");
+  if (taken) return `${label} is already “${actions[taken]}”. Choose another key.`;
 }
 
 const SYMBOLS: Record<string, string> = {

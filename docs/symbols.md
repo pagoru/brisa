@@ -40,6 +40,6 @@ Cmd+Z undoes one file at a time. A new name that is already taken is not detecte
 - Values typed `any` have no known origin, so they are not found.
 - Searches are remembered and the project loads in the background, see [usages-cache.md](usages-cache.md). A search right after opening a large project can still take a few seconds.
 - Folders the type service skips (`dist`, `build`, `vendor` and such) are only searched where imported.
-- Other languages have no usages or rename.
+- Rust and PHP have the same through a [language server](language-servers.md). Other languages have no usages or rename.
 
 Code: `app/core/types/usages.ts`, and in `app/client/editor/`: `typescript.ts`, `SymbolPopups.tsx`, `rename.ts`, `follow.ts`, `references.ts`. Tests: `editor/usages.test.ts`, `references.test.ts`.

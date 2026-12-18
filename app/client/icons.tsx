@@ -1,6 +1,7 @@
 /** File and folder icons in the style of WebStorm's tree. Colors come from tokens.css. */
 import type { ReactNode } from "react";
 import mark from "../../assets/logo/brisa.svg?raw";
+import { PHP_FILE } from "./php/files";
 
 const svg = (color: string, children: ReactNode) => (
   <svg className="icon" viewBox="0 0 16 16" style={{ color: `var(--icon-${color})` }} aria-hidden>
@@ -78,6 +79,7 @@ const byName: [RegExp, ReactNode][] = [
   [/\.(sh|zsh|bash)$/, shell],
   [/\.(http|rest)$/, request],
   [/\.rs$/, badge("orange", "RS")],
+  [PHP_FILE, badge("purple", "PHP", 6)],
   [/\.(toml|ya?ml)$/, svg("purple", text("⚙", 13, 12.5))],
 ];
 
@@ -115,6 +117,8 @@ export const icons = {
   monitor: glyph("M2.5 3.5h11v7h-11zM6 13h4M8 10.5V13"),
   warning: glyph("M8 2.5l6 10.5H2zM8 6.5v3M8 11.2v.01"),
   chart: glyph("M3.5 13V8M8 13V3M12.5 13V6"),
+  containers: glyph("M2.5 8.5h3v3h-3zM6.5 8.5h3v3h-3zM10.5 8.5h3v3h-3zM6.5 4.5h3v3h-3z"),
+  sparkle: glyph("M7 2.5l1.3 3.7L12 7.5l-3.7 1.3L7 12.5 5.7 8.8 2 7.5l3.7-1.3zM12.5 10.5v3M11 12h3"),
   http: glyph("M3 5.5h9l-2-2M13 10.5H4l2 2"),
   target: glyph("M8 3.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9ZM8 1.5v4M8 10.5v4M1.5 8h4M10.5 8h4"),
   search: glyph("M7 2.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9ZM10.3 10.3l3.2 3.2"),

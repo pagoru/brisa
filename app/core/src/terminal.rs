@@ -292,7 +292,15 @@ mod tests {
         let child = pair.slave.spawn_command(command).unwrap();
         let mut reader = pair.master.try_clone_reader().unwrap();
         std::thread::spawn(move || std::io::copy(&mut reader, &mut std::io::sink()));
-        let writer = pair.master.take_writer().unwrap();
+        let mut writer = pair.master.take_writer().unwrap();
+        let (input, queue) = mpsc::channel::<Vec<u8>>();
+        std::thread::spawn(move || {
+            for data in queue {
+                if writer.write_all(&data).is_err() {
+                    break;
+                }
+            }
+        });
         let terminals = Terminals::default();
         let pty = Pty {
             master: pair.master,
@@ -305,8 +313,8 @@ mod tests {
     }
 
     fn write(terminals: &Terminals, text: &[u8]) {
-        let mut all = terminals.0.lock().unwrap();
-        all.get_mut("t").unwrap().writer.write_all(text).unwrap();
+        let all = terminals.0.lock().unwrap();
+        all["t"].input.send(text.to_vec()).unwrap();
     }
 
     #[test]

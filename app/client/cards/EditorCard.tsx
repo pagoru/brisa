@@ -25,6 +25,7 @@ import { within } from "../rename";
 import type { Flush } from "../temp";
 import { onSettings, setting } from "../settings/store";
 import { K, isMod } from "../keys";
+import { savedFile } from "../lsp/session";
 import { placesOf } from "../navigation";
 
 type Params = { path: string; cursor?: number; goto?: Position; preview?: boolean };
@@ -139,6 +140,7 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
           if (!overwrite) return;
         }
         await writeFile(path, text);
+        savedFile(root, path);
         saved = text;
         conflict = false;
         setError("");

@@ -59,9 +59,12 @@ An unknown name or a wrong value is ignored and reported with its line, in the c
 | `editor.strikeDeprecated` | `true` |
 | `editor.colorHighlight` | `true` |
 | `editor.colorPicker` | `true` |
+| `editor.findShowsReplace` | `false`: Cmd+F also shows the [replace row](search.md) |
+| `ai.completion.*` | [Off](ai-completion.md) |
+| `languages.*` | [Own page](languages.md) |
 | `files.showIgnored` | [`true`](files.md#ignored-files) |
 | `files.selectOpened` | [`true`](files.md) |
-| `editor.formatOnSave` | `true`: ⌘S formats with the pinned Prettier. ⌥⌘L (Ctrl+Alt+L) formats on demand. Errors show in the card |
+| `editor.formatOnSave` | `true`: ⌘S formats with the pinned Prettier |
 | `files.autoSave` | `afterDelay` (and on focus loss), `onFocusChange`, `off` |
 | `files.autoSaveDelay` | `1500` ms (200 to 10000) |
 | `terminal.fontFamily` | `""` (Monaco) |

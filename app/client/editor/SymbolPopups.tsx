@@ -6,7 +6,7 @@ import "../find/find.css";
 import { ContextMenu } from "../git/popups";
 import { fileIcon } from "../icons";
 import { baseName, type Position } from "../project";
-import { isName, rename } from "./rename";
+import { isName as isScriptName, rename } from "./rename";
 import type { SymbolPopup } from "./typescript";
 
 type Props = {
@@ -136,7 +136,7 @@ function UsageList({ root, found, onClose, onOpen }: ListProps) {
 type RenameProps = Extract<SymbolPopup, { kind: "rename" }> & { root: string; onClose: () => void };
 
 /** The new name is typed right at the symbol. Below it, every change with a checkbox: unchecked ones stay as they are. */
-export function Rename({ root, name, plan, x, y, onClose }: RenameProps) {
+export function Rename({ root, name, plan, x, y, isName = isScriptName, onClose }: RenameProps) {
   const [value, setValue] = useState(name);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);

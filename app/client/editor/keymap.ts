@@ -2,6 +2,7 @@
 import { copyLineDown, deleteLine, insertBlankLine, moveLineDown, moveLineUp } from "@codemirror/commands";
 import { findNext, findPrevious, gotoLine, selectNextOccurrence } from "@codemirror/search";
 import { foldAll, foldCode, unfoldAll, unfoldCode } from "@codemirror/language";
+import { setting } from "../settings/store";
 import { editorActions } from "./actions";
 import { openFind } from "./find";
 import { moveStatementDown, moveStatementUp } from "./move";
@@ -19,7 +20,7 @@ export const baseActions = editorActions.of({
   MoveStatementDown: { run: moveStatementDown, preventDefault: true },
   SelectNextOccurrence: { run: selectNextOccurrence, preventDefault: true },
   GotoLine: { run: gotoLine, preventDefault: true },
-  Find: { run: (view) => openFind(view, false), scope: "editor search-panel", preventDefault: true },
+  Find: { run: (view) => openFind(view, !view.state.readOnly && setting("editor.findShowsReplace")), scope: "editor search-panel", preventDefault: true },
   Replace: { run: (view) => openFind(view, true), scope: "editor search-panel", preventDefault: true },
   FindNext: { run: findNext, scope: "editor search-panel", preventDefault: true },
   FindPrevious: { run: findPrevious, scope: "editor search-panel", preventDefault: true },

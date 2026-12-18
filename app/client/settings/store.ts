@@ -10,6 +10,7 @@ import { applyAppearance } from "./apply";
 import { parse as parseJson } from "jsonc-parser";
 import { edit, isView, parse, type Problem } from "./parse";
 import type { View } from "../views/store";
+import type { ActionId } from "../keymap/bindings";
 import { defaults, jsonSchema, type Key, type Values } from "./schema";
 
 /** `user` is settings.json; `local` is settings.local.json, which stays on this computer. */
@@ -122,7 +123,7 @@ async function reload() {
   }
 }
 
-function write(layer: Layer, key: Key | `views.${string}`, value: unknown) {
+function write(layer: Layer, key: Parameters<typeof edit>[1], value: unknown) {
   if (layer === "user" ? state.broken : state.localBroken) return;
   const created = texts[layer] === null;
   const content = edit(texts[layer] ?? TEMPLATES[layer], key, value);
@@ -146,6 +147,10 @@ export const layerOf = (key: Key): Layer => (key in state.local ? "local" : "use
 export function update<K extends Key>(key: K, value: Values[K] | undefined) {
   write(layerOf(key), key, value);
 }
+
+/** Sets the keys of one action over the keymap's, leaving the other ones as they are. `undefined` goes back to the keymap. */
+export const setKeys = (action: ActionId, to: string[] | undefined) =>
+  write(layerOf("editor.keymapOverrides"), ["editor.keymapOverrides", action], to);
 
 /** Sets a value in settings.json, the file that syncs. */
 export const setShared = (key: Key | `views.${string}`, value: unknown) => write("user", key, value);

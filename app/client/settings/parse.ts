@@ -1,7 +1,7 @@
 /** Reading, checking and editing the JSONC of a settings file. No UI and no disk here. */
 import { applyEdits, modify, parseTree, printParseErrorCode, type Node, type ParseError } from "jsonc-parser";
 import { isActionId, keyProblem } from "../keymap/bindings";
-import { definition, keys, type Key, type Values } from "./schema";
+import { definition, keys, onlyYours, type Key, type Values } from "./schema";
 
 export type Problem = {
   from: number;
@@ -43,7 +43,7 @@ function reject(key: Key, value: unknown): string | undefined {
   const got = JSON.stringify(value);
   if (it.type === "boolean") return typeof value === "boolean" ? undefined : `must be true or false, not ${got}`;
   if (it.type === "font") return typeof value === "string" ? undefined : `must be a font name in quotes, not ${got}`;
-  if (it.type === "text") return typeof value === "string" ? undefined : `must be text in quotes, not ${got}`;
+  if (it.type === "text" || it.type === "field") return typeof value === "string" ? undefined : `must be text in quotes, not ${got}`;
   if (it.type === "keys") return value && typeof value === "object" && !Array.isArray(value) ? undefined : `must be an object: { "Action": ["Mod-k"] }, not ${got}`;
   if (it.type === "choice") {
     if (typeof value === "string" && Object.hasOwn(it.options, value)) return;
@@ -132,6 +132,10 @@ export function parse(text: string, section?: string): Parsed {
         problems[problems.length - 1].unknown = true;
         continue;
       }
+      if (section && onlyYours(name.value)) {
+        report(name.offset, name.length, `${name.value} can only be set in your own settings. It is ignored.`);
+        continue;
+      }
       const value = valueOf(node);
       const why = reject(name.value, value);
       if (why) report(node.offset, node.length, `${name.value} ${why}. It is ignored.`);
@@ -142,9 +146,9 @@ export function parse(text: string, section?: string): Parsed {
   return { values: values as Partial<Values>, problems, broken };
 }
 
-/** Sets or removes (`undefined`) one setting, keeping comments and the other lines. */
-export function edit(text: string, key: Key | `views.${string}`, value: unknown) {
+/** Sets or removes (`undefined`) one setting, or one entry of it, keeping comments and the other lines. */
+export function edit(text: string, key: Key | `views.${string}` | [Key, string], value: unknown) {
   const formattingOptions = { insertSpaces: true, tabSize: 2, eol: text.includes("\r\n") ? "\r\n" : "\n" };
   const source = text.trim() ? text : "{}\n";
-  return applyEdits(source, modify(source, [key], value, { formattingOptions }));
+  return applyEdits(source, modify(source, [key].flat(), value, { formattingOptions }));
 }

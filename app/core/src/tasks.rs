@@ -2,7 +2,15 @@
 
 use std::{fs, path::Path};
 
-const MANIFESTS: [&str; 3] = ["package.json", "deno.json", "deno.jsonc"];
+const MANIFESTS: [&str; 5] = [
+    "package.json",
+    "deno.json",
+    "deno.jsonc",
+    "Cargo.toml",
+    "composer.json",
+];
+/// Says that a Cargo package has a program to run, listed without content as the lock files are.
+const PROGRAM: &str = "src/main.rs";
 /// Their presence says which package manager runs the scripts.
 const LOCKS: [&str; 6] = [
     "package-lock.json",
@@ -46,6 +54,13 @@ fn walk(dir: &Path, depth: u8, found: &mut Vec<Manifest>) {
         let manifest = MANIFESTS.contains(&name.as_str());
         if !manifest && !LOCKS.contains(&name.as_str()) {
             continue;
+        }
+        if name == "Cargo.toml" && (dir.join(PROGRAM).is_file() || dir.join("src/bin").is_dir()) {
+            found.push(Manifest {
+                dir: dir.to_string_lossy().into_owned(),
+                name: PROGRAM.into(),
+                content: String::new(),
+            });
         }
         found.push(Manifest {
             dir: dir.to_string_lossy().into_owned(),
@@ -111,6 +126,26 @@ mod tests {
         let found = super::manifests(top);
         assert_eq!(found.len(), 2);
         assert!(found.iter().all(|m| !m.dir.ends_with("copy")));
+        std::fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
+    fn says_which_cargo_packages_have_a_program() {
+        let root = std::env::temp_dir().join(format!("brisa cargo {}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        for path in [
+            "a/Cargo.toml",
+            "a/src/main.rs",
+            "b/Cargo.toml",
+            "b/src/lib.rs",
+        ] {
+            let path = root.join(path);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(path, "").unwrap();
+        }
+        let found = super::manifests(root.to_str().unwrap());
+        let count = |name: &str| found.iter().filter(|m| m.name == name).count();
+        assert_eq!((count("Cargo.toml"), count("src/main.rs")), (2, 1));
         std::fs::remove_dir_all(&root).unwrap();
     }
 }
