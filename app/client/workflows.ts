@@ -1,5 +1,5 @@
 /** Running GitHub workflows on this computer, and how each one went. */
-import { message } from "@tauri-apps/plugin-dialog";
+import { message } from "./dialog";
 import type { DockviewApi } from "dockview-react";
 import { useSyncExternalStore } from "react";
 import { loadCache, readFile, saveCache, workflowCommand } from "./backend";

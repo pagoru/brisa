@@ -1,5 +1,5 @@
 /** Continue or abort what stopped, and settle conflicted files. */
-import { ask } from "@tauri-apps/plugin-dialog";
+import { ask } from "../dialog";
 import * as git from "./api";
 import { attempt, operate } from "./repo";
 

@@ -1,5 +1,6 @@
 /** New Project: from a folder on this computer, or by cloning a GitHub repository. */
-import { message, open } from "@tauri-apps/plugin-dialog";
+import { open } from "@tauri-apps/plugin-dialog";
+import { message } from "./dialog";
 import { useState } from "react";
 import { createPortal } from "react-dom";
 import { gitBranches, projectClone, projectGitInit, type GithubRepo } from "./backend";

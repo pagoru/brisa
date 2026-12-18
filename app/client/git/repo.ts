@@ -1,5 +1,5 @@
 /** Loading repository data, and running the operations that change it. */
-import { message } from "@tauri-apps/plugin-dialog";
+import { message } from "../dialog";
 import { useEffect, useRef, useState } from "react";
 import type { Outcome } from "./api";
 

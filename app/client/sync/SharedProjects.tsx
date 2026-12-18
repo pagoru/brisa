@@ -1,5 +1,5 @@
 /** The shared project list: open it here, clone it here, or take it off the list. */
-import { ask } from "@tauri-apps/plugin-dialog";
+import { ask } from "../dialog";
 import { shortPath } from "../project";
 import { unshare, useShared, type SharedProject } from "./shared";
 

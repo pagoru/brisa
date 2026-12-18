@@ -1,5 +1,5 @@
 /** Settings > Sync: the repository, its status and the conflict notes. */
-import { ask, message } from "@tauri-apps/plugin-dialog";
+import { ask, message } from "../dialog";
 import { useState } from "react";
 import { syncCreateRepository, syncVisibility } from "../backend";
 import { setShared } from "../settings/store";

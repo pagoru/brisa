@@ -1,5 +1,5 @@
 /** Push, with a look at what it will do first. */
-import { ask, message } from "@tauri-apps/plugin-dialog";
+import { ask, message } from "../dialog";
 import * as git from "./api";
 import { attempt, operate } from "./repo";
 

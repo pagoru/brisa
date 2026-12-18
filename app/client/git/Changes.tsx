@@ -1,4 +1,4 @@
-import { ask } from "@tauri-apps/plugin-dialog";
+import { ask } from "../dialog";
 import { K, isMod } from "../keys";
 import { useEffect, useRef, useState } from "react";
 import * as git from "./api";

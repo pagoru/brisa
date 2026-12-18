@@ -1,5 +1,5 @@
 /** What can be done with a branch. Anything destructive asks first. */
-import { ask, message } from "@tauri-apps/plugin-dialog";
+import { ask, message } from "../dialog";
 import * as git from "./api";
 import type { MenuItem, Question } from "./popups";
 import type { RebaseTarget } from "./RebaseDialog";

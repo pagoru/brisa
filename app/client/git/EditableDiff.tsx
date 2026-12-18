@@ -2,7 +2,7 @@
  * Side by side, with the editor's own setup on the right: colors, completion, diagnostics, shortcuts.
  * The left side is the last commit, rebuilt from the diff so that only the file has to be read.
  */
-import { ask } from "@tauri-apps/plugin-dialog";
+import { ask } from "../dialog";
 import { useEffect, useRef, useState } from "react";
 import { readFile, writeFile } from "../backend";
 import { formatEditor } from "../editor/format";

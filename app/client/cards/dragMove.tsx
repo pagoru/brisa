@@ -1,5 +1,5 @@
 /** Moving files and folders in the Project card by dragging them onto a folder, with undo. */
-import { ask, message } from "@tauri-apps/plugin-dialog";
+import { ask, message } from "../dialog";
 import type { DockviewApi } from "dockview-react";
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";

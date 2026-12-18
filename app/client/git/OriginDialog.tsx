@@ -1,5 +1,5 @@
 /** Adds `origin` from GitHub: an existing repository, or a new one. Runs `git init` when needed. */
-import { message } from "@tauri-apps/plugin-dialog";
+import { message } from "../dialog";
 import { useState } from "react";
 import { createPortal } from "react-dom";
 import { gitAddOrigin, githubCreateRepo } from "../backend";
