@@ -8,6 +8,7 @@ import { SyncPanel } from "../sync/SyncPanel";
 import { languages } from "../languages/languages";
 import { AcceptKeys } from "../ai/AcceptKeys";
 import { Control } from "./controls";
+import { InstallEverything } from "./InstallEverything";
 import { LanguagePanel } from "./LanguagePanel";
 import { EditorPreview, TerminalPreview } from "./Preview";
 import { ProjectPanel } from "./ProjectPanel";
@@ -161,6 +162,7 @@ export function SettingsModal({ page, asked, open, onClose }: Props) {
               {!searching && id === "editor" && <EditorPreview values={state.values} />}
               {!searching && id === "terminal" && <TerminalPreview values={state.values} />}
               {!searching && id === "update" && <UpdatePanel channel={state.values["update.channel"]} />}
+              {id === "languages" && !searching && <InstallEverything />}
               {id === "languages" && named.map((it) => (
                 <Fragment key={it.id}>
                   <h3>{it.name}</h3>

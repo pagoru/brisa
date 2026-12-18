@@ -106,6 +106,7 @@ fn folders() -> Vec<PathBuf> {
     ];
     all.extend(usual.map(|dir| home.join(dir)));
     all.extend(["/opt/homebrew/bin".into(), "/usr/local/bin".into()]);
+    all.extend(crate::language_install::own_folders());
     // What `npm install -g` fills when Node comes from nvm, in bash and in fish.
     for nvm in [".nvm/versions/node", ".local/share/nvm"] {
         all.extend(

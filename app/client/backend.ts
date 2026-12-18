@@ -213,6 +213,12 @@ export type LanguageProgram = { name: string; path: string | null; version: stri
 /** Where the programs of a language are, as the project would use them, and whether they work. */
 export const languagePrograms = (root: string, language: string, path: string, container: string) =>
   invoke<LanguageProgram[]>("language_programs", { root, language, path, container });
+/** Downloads a program into Brisa's own cache. Resolves with what was done. */
+export function installLanguageProgram(program: string, onProgress: (message: string) => void = () => {}) {
+  const progress = new Channel<string>();
+  progress.onmessage = onProgress;
+  return invoke<string>("language_install", { program, progress });
+}
 export type PhpPlace = { container: string | null; dir: string | null; version: string | null };
 /** The container that runs PHP or Composer for a project, and `dir` inside it. All `null` when it is on this computer. */
 export const phpPlace = (root: string, dir: string, program: "php" | "composer", container: string) =>
