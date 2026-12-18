@@ -1,6 +1,6 @@
 # Index
 
-Next id: 0024
+Next id: 0025
 
 | Id | Type | Status | Priority | Area | Summary |
 | --- | --- | --- | --- | --- | --- |
