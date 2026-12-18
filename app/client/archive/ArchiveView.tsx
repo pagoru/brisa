@@ -78,7 +78,7 @@ export function ArchiveView({ path }: { path: string }) {
       <div key={child.key}>
         <div
           className={selected?.key === child.key ? "row selected" : "row"}
-          style={{ paddingLeft: 4 + depth * 14 }}
+          style={{ paddingLeft: `calc(${4 + depth * 14}px * var(--ui-scale))` }}
           onClick={() => click(child)}
         >
           <span className="chevron">{!child.item && chevron(open.has(child.key))}</span>

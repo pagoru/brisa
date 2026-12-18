@@ -47,7 +47,7 @@
 
 .stats-totals b {
   display: block;
-  font-size: 22px;
+  font-size: calc(22px * var(--ui-scale));
   color: var(--text);
 }
 
@@ -118,14 +118,14 @@
 
 .stats-note {
   color: var(--text-dim);
-  font-size: 12px;
+  font-size: calc(12px * var(--ui-scale));
 }
 
 .stats-chart {
   flex: 1;
   display: flex;
   gap: 8px;
-  min-height: 80px;
+  min-height: calc(80px * var(--ui-scale));
   padding: 6px 14px 0;
 }
 
@@ -135,7 +135,7 @@
   justify-content: space-between;
   align-items: flex-end;
   color: var(--text-dim);
-  font-size: 11px;
+  font-size: calc(11px * var(--ui-scale));
 }
 
 .stats-plot {
@@ -174,7 +174,7 @@
   justify-content: space-between;
   padding: 4px 14px 0 56px;
   color: var(--text-dim);
-  font-size: 11px;
+  font-size: calc(11px * var(--ui-scale));
 }
 
 .stats-legend {
@@ -182,13 +182,13 @@
   flex-wrap: wrap;
   gap: 4px 14px;
   padding: 8px 14px 10px;
-  font-size: 12px;
+  font-size: calc(12px * var(--ui-scale));
 }
 
 .stats-legend i {
   display: inline-block;
-  width: 8px;
-  height: 8px;
+  width: calc(8px * var(--ui-scale));
+  height: calc(8px * var(--ui-scale));
   border-radius: 2px;
   margin-right: 5px;
 }

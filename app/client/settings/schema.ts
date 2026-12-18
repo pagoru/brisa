@@ -44,11 +44,16 @@ const field = (label: string, value: string, description: string): Field => ({ t
 
 const inGroup = <T extends Definition>(group: string, it: T): T => ({ ...it, group });
 
+/** The size the stylesheets are written for. */
+export const UI_FONT_SIZE = 13;
+
 export const settings = {
   "appearance.theme": choice("Theme", "darcula", { darcula: "Islands Darcula", dark: "Islands Dark", light: "Islands Light" },
     "Colors of the whole window, the editor and the terminal."),
   "appearance.cornerRadius": number("Corner radius", 8, [0, 14, 1], "Roundness of cards, tabs, buttons and menus.",
     { unit: "px", slider: true }),
+  "appearance.fontSize": number("Font size", UI_FONT_SIZE, [10, 20, 1],
+    "Text size outside editors and terminals. Rows, buttons and icons grow with it.", { unit: "px" }),
   "appearance.backgroundTasks": toggle("Background tasks", true,
     "The rail button for what runs in the background: problem scans, downloads, git, workflows, updates and sync. A ring shows running and failed tasks; click it for the list. On the welcome screen they show as toasts."),
   "appearance.projectGlow": inGroup("Glow", toggle("Enabled", true,

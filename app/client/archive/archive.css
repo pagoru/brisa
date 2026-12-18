@@ -1,6 +1,6 @@
 .archive {
   display: grid;
-  grid-template-columns: minmax(180px, 2fr) 3fr;
+  grid-template-columns: minmax(calc(180px * var(--ui-scale)), 2fr) 3fr;
   grid-template-rows: 100%;
 }
 
@@ -18,7 +18,7 @@
   margin-left: auto;
   padding-left: 16px;
   color: var(--text-dim);
-  font-size: 11px;
+  font-size: calc(11px * var(--ui-scale));
   font-variant-numeric: tabular-nums;
 }
 
@@ -46,5 +46,5 @@
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  font-size: 11px;
+  font-size: calc(11px * var(--ui-scale));
 }

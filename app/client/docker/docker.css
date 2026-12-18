@@ -9,7 +9,7 @@
 
 .docker .row {
   gap: 8px;
-  height: 28px;
+  height: calc(28px * var(--ui-scale));
   padding: 0 12px;
 }
 
@@ -73,8 +73,8 @@
 
 .docker-dot {
   flex: none;
-  width: 8px;
-  height: 8px;
+  width: calc(8px * var(--ui-scale));
+  height: calc(8px * var(--ui-scale));
   border-radius: 50%;
   background: var(--text-dim);
 }

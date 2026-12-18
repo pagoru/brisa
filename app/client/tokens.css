@@ -1,5 +1,13 @@
 /* Islands Darcula. Every color in the app comes from this file. */
 /* The data-theme selectors also color the theme previews in the Settings card. */
+/*
+ * `appearance.fontSize` over its default: every size outside the code is multiplied by it.
+ * Apart from the themes, which Settings also puts on their samples.
+ */
+:root {
+  --ui-scale: 1;
+}
+
 :root,
 [data-theme="darcula"] {
   color-scheme: dark;

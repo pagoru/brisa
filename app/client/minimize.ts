@@ -3,6 +3,8 @@
  * The state lives in the panels' params, so layouts and saved views keep it.
  */
 import type { DockviewApi, DockviewGroupPanel } from "dockview-react";
+import { UI_FONT_SIZE } from "./settings/schema";
+import { setting } from "./settings/store";
 import { GAP } from "./views/layout";
 
 /** Dockview's smallest card height. */
@@ -23,9 +25,12 @@ const write = (group: DockviewGroupPanel, params: Params) =>
  * A cell is sized with its share of the gaps, which the card does not show. So the bar's cell is the
  * bar plus that share: the card keeps its normal height and the neighbors take the rest.
  */
+/** The height of the tab bar, as in app.css. */
+const bar = () => (34 * setting("appearance.fontSize")) / UI_FONT_SIZE;
+
 const barSize = (group: DockviewGroupPanel) => {
   const siblings = group.element.parentElement?.parentElement?.children.length ?? 1;
-  return 34 + (GAP * (siblings - 1)) / siblings;
+  return bar() + (GAP * (siblings - 1)) / siblings;
 };
 
 const fit = (group: DockviewGroupPanel) => {
@@ -37,7 +42,7 @@ const fit = (group: DockviewGroupPanel) => {
     delete group.element.dataset.fitHeight;
     group.api.setConstraints({ minimumHeight: size, maximumHeight: size });
   }
-  if (Math.abs(group.height - 34) <= 1) return;
+  if (Math.abs(group.height - bar()) <= 1) return;
   // Resizing fires a layout change, which fits again. When the last resize could not shrink the card
   // (alone in its column, or neighbors at their minimum), its height is the same and trying again
   // would loop forever in microtasks and freeze the window. app.css cuts such a card instead.

@@ -39,6 +39,7 @@ An unknown name or a wrong value is ignored and reported with its line, in the c
 | --- | --- |
 | `appearance.theme` | `darcula`, `dark`, `light` |
 | `appearance.cornerRadius` | `8` (0 to 14) |
+| `appearance.fontSize` | `13` px (10 to 20): all text outside editors and terminals. Rows, buttons and icons grow with it |
 | `appearance.projectGlow` | `true` |
 | `appearance.glowIntensity` | `60` % (10 to 100) |
 | `appearance.glowMotion` | `normal`, `off`, `slow`, `fast` |

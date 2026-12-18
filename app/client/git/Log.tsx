@@ -285,13 +285,20 @@ function RunMark({ run }: { run: Run }) {
 }
 
 function Graph({ row }: { row: GraphRow }) {
+  const width = Math.min(row.width, 12) * LANE;
   const x = (lane: number) => LANE / 2 + lane * LANE;
   const color = (lane: number) => `var(--icon-${COLORS[lane % COLORS.length]})`;
   const path = (line: Line, y: number, key: string) => (
     <path key={key} stroke={color(line.color)} d={`M${x(line.from)} ${y}L${x(line.to)} ${y + ROW / 2}`} />
   );
   return (
-    <svg className="graph" width={Math.min(row.width, 12) * LANE} height={ROW} aria-hidden>
+    // Drawn at one size and shown at that of the row, so the lines of one row meet the next.
+    <svg
+      className="graph"
+      viewBox={`0 0 ${width} ${ROW}`}
+      style={{ width: `calc(${width}px * var(--ui-scale))`, height: `calc(${ROW}px * var(--ui-scale))` }}
+      aria-hidden
+    >
       {row.top.map((line, i) => path(line, 0, `t${i}`))}
       {row.bottom.map((line, i) => path(line, ROW / 2, `b${i}`))}
       <circle cx={x(row.column)} cy={ROW / 2} r="3.5" fill={color(row.column)} />

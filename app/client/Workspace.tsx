@@ -38,7 +38,7 @@ import { AiCard } from "./ai/AiCard";
 import { StatsCard } from "./stats/StatsCard";
 import { HttpCard } from "./http/HttpCard";
 import { SettingsModal } from "./settings/SettingsModal";
-import { setSettingsProject, setting, useSettings } from "./settings/store";
+import { setSettingsProject, setting, useSettings, onSettings } from "./settings/store";
 import { watchStalls } from "./stall";
 import { closeTabs, tabMenu } from "./tabs";
 import { isTemp, saveAsProject, type Flush } from "./temp";
@@ -357,6 +357,8 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
 
   const { values } = useSettings();
   useProjectGlow(isShown ? baseName(root) : "", values["appearance.glowColors"], values["appearance.glowSpread"]);
+  // The tab bar that a minimized card shrinks to follows the interface font size.
+  useEffect(() => onSettings(() => api.current && !loading.on && fitMinimized(api.current)), []);
   // Settings follow the shown project, whose brisa.json may override them.
   useEffect(() => {
     if (isShown) setSettingsProject(root);

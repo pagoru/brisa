@@ -1,4 +1,6 @@
 /** The open project, shared with every card, plus the card placement rules. */
+import { UI_FONT_SIZE } from "./settings/schema";
+import { setting } from "./settings/store";
 import { createContext, useContext } from "react";
 import type { DockviewApi, DockviewGroupPanel, IDockviewPanel } from "dockview-react";
 import type { Task } from "./tasks";
@@ -199,10 +201,13 @@ export function closeTaskTerminals(api: DockviewApi) {
   byComponent(api, "terminal").filter((p) => p.params?.cwd).forEach((p) => p.api.close());
 }
 
+/** A new card has room for as much text at any `appearance.fontSize`. */
+const scaled = (size: number) => Math.round((size * setting("appearance.fontSize")) / UI_FONT_SIZE);
+
 export function showFiles(api: DockviewApi) {
   const files = api.getPanel("files");
   if (files) return bring(api, files), files.api.setActive();
-  api.addPanel({ id: "files", component: "files", title: "Project", position: { direction: "left" }, initialWidth: 260 });
+  api.addPanel({ id: "files", component: "files", title: "Project", position: { direction: "left" }, initialWidth: scaled(260) });
 }
 
 /** The empty editor: where files open from. It is what a view shows when its last file is closed. */
@@ -244,8 +249,8 @@ export function showTasks(api: DockviewApi) {
     component: "tasks",
     title: "Tasks",
     position: atSelection(api, files ? { referencePanel: files, direction: "below" as const } : { direction: "left" as const }),
-    initialHeight: 240,
-    initialWidth: 260,
+    initialHeight: scaled(240),
+    initialWidth: scaled(260),
   });
 }
 

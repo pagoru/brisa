@@ -11,7 +11,7 @@
 }
 
 .preview-bar input {
-  flex-basis: 120px;
+  flex-basis: calc(120px * var(--ui-scale));
 }
 
 .preview-bar,
@@ -28,13 +28,13 @@
   overflow-x: auto;
   white-space: nowrap;
   color: var(--text-dim);
-  font-size: 12px;
+  font-size: calc(12px * var(--ui-scale));
 }
 
 .preview button,
 .preview select {
   flex: none;
-  height: 26px;
+  height: calc(26px * var(--ui-scale));
   padding: 0 8px;
   border: none;
   border-radius: var(--radius);
@@ -78,8 +78,8 @@
 
 .preview input {
   flex: 1;
-  min-width: 60px;
-  height: 26px;
+  min-width: calc(60px * var(--ui-scale));
+  height: calc(26px * var(--ui-scale));
   padding: 0 8px;
   border: 1px solid var(--hover);
   border-radius: var(--radius);
@@ -136,18 +136,18 @@
   display: flex;
   align-items: center;
   gap: 4px;
-  height: 30px;
-  min-width: 80px;
+  height: calc(30px * var(--ui-scale));
+  min-width: calc(80px * var(--ui-scale));
   overflow-x: auto;
   scrollbar-width: none;
   white-space: nowrap;
   color: var(--text-dim);
-  font-size: 12px;
+  font-size: calc(12px * var(--ui-scale));
 }
 
 .preview .preview-screen-bar select {
   flex: 1 1 0;
-  min-width: 70px;
+  min-width: calc(70px * var(--ui-scale));
 }
 
 .preview-themes {
@@ -163,12 +163,12 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 26px;
+  width: calc(26px * var(--ui-scale));
   padding: 0;
 }
 
 .preview .preview-themes button {
-  height: 24px;
+  height: calc(24px * var(--ui-scale));
 }
 
 .preview .preview-themes button.on {
@@ -179,7 +179,7 @@
 .preview input.preview-side {
   flex: none;
   min-width: 0;
-  width: 52px;
+  width: calc(52px * var(--ui-scale));
 }
 
 /* The page, and what headless Chrome cannot draw itself over it. The card's color shows until the first frame, so nothing flashes. */
@@ -236,7 +236,7 @@
 .preview-dialog {
   top: 12px;
   left: 50%;
-  width: min(360px, 90%);
+  width: min(calc(360px * var(--ui-scale)), 90%);
   padding: 12px;
   transform: translateX(-50%);
 }

@@ -19,7 +19,7 @@ export function TypingPanel() {
       <div className="about">
         <div className="title">Typing performance</div>
         <div className="hint">Round trip of the last 200 requests of each kind. p50 is the typical answer, p95 the slow ones.</div>
-        <pre style={{ whiteSpace: "pre-wrap", userSelect: "text", fontSize: 11, margin: "6px 0 0" }}>
+        <pre style={{ whiteSpace: "pre-wrap", userSelect: "text", fontSize: "calc(11px * var(--ui-scale))", margin: "6px 0 0" }}>
           {rows.length
             ? rows.map((kind) => {
               const { count, p50, p95 } = found[kind];

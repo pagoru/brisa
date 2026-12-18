@@ -44,7 +44,7 @@
 }
 
 .dialog.error-dialog {
-  width: min(820px, 92vw);
+  width: min(calc(820px * var(--ui-scale)), 92vw);
 }
 
 .error-dialog pre {
@@ -55,7 +55,7 @@
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--island);
-  font: 12px/1.5 var(--font-code);
+  font: calc(12px * var(--ui-scale))/1.5 var(--font-code);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   user-select: text;
