@@ -1,12 +1,12 @@
 ---
 id: "0020"
 type: feature
-status: in-progress
+status: done
 priority: p2
 area: other
 summary: Copy, cut, paste and drop files between the project tree and the OS
 assignee: "pagoru"
-resolution: ""
+resolution: "PR #272"
 created: 2026-12-18
 ---
 
