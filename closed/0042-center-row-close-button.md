@@ -1,12 +1,12 @@
 ---
 id: "0042"
 type: bug
-status: in-progress
+status: done
 priority: p3
 area: other
 summary: The close (×) button in project lists is not centered
 assignee: "claude"
-resolution: ""
+resolution: "PR 291"
 created: 2026-12-19
 ---
 

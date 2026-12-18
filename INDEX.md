@@ -46,4 +46,4 @@ Next id: 0043
 | 0039 | feature | in-progress | p2 | editor | Support Lua with syntax colors and lua-language-server |
 | 0040 | feature | in-progress | p2 | other | New Project offers a starter template per language (or Empty), temporary or not |
 | 0041 | feature | in-progress | p2 | settings | One-click install of the programs each language needs, from Settings > Languages |
-| 0042 | bug | in-progress | p3 | other | The close (×) button in project lists is not centered |
+| 0042 | bug | done | p3 | other | The close (×) button in project lists is not centered |
