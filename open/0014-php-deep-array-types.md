@@ -1,11 +1,11 @@
 ---
 id: "0014"
 type: feature
-status: open
+status: in-progress
 priority: p3
 area: editor
 summary: Infer PHP array keys and types like deep-assoc-completion
-assignee: ""
+assignee: "cout970"
 resolution: ""
 created: 2026-12-18
 ---

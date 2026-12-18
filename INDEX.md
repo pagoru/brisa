@@ -17,7 +17,7 @@ Next id: 0020
 | 0011 | feature | in-progress | p3 | editor | Ctrl+Shift+F formats the file in the Eclipse keymap |
 | 0012 | feature | done | p2 | editor | Navigate back and forward between cursor places |
 | 0013 | feature | in-progress | p3 | editor | Color and complete SQL inside strings |
-| 0014 | feature | open | p3 | editor | Infer PHP array keys and types like deep-assoc-completion |
+| 0014 | feature | in-progress | p3 | editor | Infer PHP array keys and types like deep-assoc-completion |
 | 0015 | feature | open | p3 | other | Database panel, starting with MySQL |
 | 0016 | feature | in-progress | p3 | editor | Go from an HTML class to its CSS and back |
 | 0017 | feature | in-progress | p3 | settings | Choose and define the color scheme of the code |
