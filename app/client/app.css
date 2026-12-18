@@ -27,7 +27,8 @@ html.round body {
 
 html.round #root {
   background: var(--window);
-  border-radius: 10px;
+  /* Concentric with the cards: their radius plus the gap to the edge. */
+  border-radius: calc(var(--radius) + var(--gap));
   overflow: hidden;
 }
 
