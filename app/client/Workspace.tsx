@@ -26,6 +26,7 @@ import { HistoryCard } from "./git/HistoryCard";
 import { Glow, useProjectGlow } from "./glow";
 import { icons } from "./icons";
 import { applyMinimized, fitMinimized, isMinimized, toggleMaximize, toggleMinimize } from "./minimize";
+import { edgeHover, edgePress } from "./minimizeDrag";
 import { Rail } from "./Rail";
 import { PanelTab } from "./PanelTab";
 import { moveRecent, rememberFile, renameRecent } from "./recentFiles";
@@ -83,7 +84,12 @@ function CardActions({ activePanel, group, containerApi }: IDockviewHeaderAction
     const on = containerApi.onDidMaximizedGroupChange(() => update((n) => n + 1));
     return () => on.dispose();
   }, [containerApi]);
-  const minimized = isMinimized(group);
+  const [minimized, setMinimized] = useState(() => isMinimized(group));
+  // So does this one: by shortcut, by dragging its edge or with a view.
+  useEffect(() => {
+    const on = containerApi.onDidLayoutChange(() => setMinimized(isMinimized(group)));
+    return () => on.dispose();
+  }, [containerApi, group]);
   const maximized = group.api.isMaximized();
   const maximize = (
     <button
@@ -105,7 +111,7 @@ function CardActions({ activePanel, group, containerApi }: IDockviewHeaderAction
       aria-label={minimized ? "Restore card" : "Minimize card"}
       onClick={() => {
         toggleMinimize(group);
-        update((n) => n + 1);
+        setMinimized(isMinimized(group));
       }}
     >
       {minimized ? icons.maximize : icons.minimize}
@@ -499,7 +505,11 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
               onDismissError={() => setError("")}
             />
             <div className="body">
-            <main className="cards">
+            <main
+              className="cards"
+              onPointerOverCapture={(e) => api.current && edgeHover(api.current, e.target)}
+              onPointerDownCapture={(e) => api.current && edgePress(api.current, e, project.persist)}
+            >
               <DockviewReact
                 theme={dockTheme}
                 components={components}
