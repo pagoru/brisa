@@ -1,8 +1,9 @@
-/** A read-only look inside a zip or tar: its tree, and the selected file. Nothing is extracted. */
+/** A look inside a zip or tar: its tree, and the selected file. Text in a zip can be edited and saved. */
 import { useEffect, useMemo, useRef, useState } from "react";
-import { archiveList, archiveRead, archiveStamp, type Listing } from "../backend";
+import { archiveList, archiveRead, archiveStamp, archiveWrite, type Listing } from "../backend";
 import { createViewer } from "../editor/viewer";
 import { chevron, fileIcon, folderIcon } from "../icons";
+import { isMod } from "../keys";
 import { imageType } from "../images";
 import { baseName } from "../project";
 import { asText, buildTree, countFiles, formatSize, openAtFirst, type Item, type Node } from "./tree";
@@ -13,6 +14,10 @@ export function ArchiveView({ path }: { path: string }) {
   const [error, setError] = useState("");
   const [open, setOpen] = useState(new Set<string>());
   const [selected, setSelected] = useState<Node>();
+  // Edited text by entry name, until it is saved.
+  const [edits, setEdits] = useState<Record<string, string>>({});
+  const [saving, setSaving] = useState(false);
+  const [failure, setFailure] = useState("");
 
   useEffect(() => {
     let stamp = "";
@@ -41,6 +46,20 @@ export function ArchiveView({ path }: { path: string }) {
       window.removeEventListener("brisa:fs", load);
     };
   }, [path]);
+
+  const names = Object.keys(edits);
+  const save = async () => {
+    if (!listing || !names.length || saving) return;
+    setSaving(true);
+    try {
+      await archiveWrite(path, listing.stamp, names.map((name) => ({ name, text: edits[name] })));
+      setEdits({});
+      setFailure("");
+    } catch (e) {
+      setFailure(String(e));
+    }
+    setSaving(false);
+  };
 
   const tree = useMemo(() => listing && buildTree(listing.items), [listing]);
 
@@ -73,7 +92,15 @@ export function ArchiveView({ path }: { path: string }) {
 
   const files = countFiles(tree);
   return (
-    <div className="fill archive">
+    <div
+      className="fill archive"
+      onKeyDownCapture={(e) => {
+        if (isMod(e) && e.key.toLowerCase() === "s") {
+          e.preventDefault();
+          save();
+        }
+      }}
+    >
       <div className="tree">
         <div className="hint summary">
           {files} {files === 1 ? "file" : "files"}, {formatSize(tree.size)} unpacked
@@ -82,8 +109,25 @@ export function ArchiveView({ path }: { path: string }) {
         {rows(tree, 0)}
       </div>
       <div className="archive-file">
+        {listing.editable && (
+          <div className="archive-save">
+            {failure && <span className="error" title={failure}>{failure}</span>}
+            <button disabled={!names.length || saving} onClick={save}>
+              {saving ? "Saving…" : names.length ? `Save ${names.length} ${names.length === 1 ? "file" : "files"}` : "Save"}
+            </button>
+          </div>
+        )}
         {selected?.item
-          ? <EntryView key={`${listing.stamp}/${selected.key}`} path={path} item={selected.item} name={selected.name} />
+          ? (
+            <EntryView
+              key={`${listing.stamp}/${selected.key}`}
+              path={path}
+              item={selected.item}
+              name={selected.name}
+              edited={edits[selected.item.name]}
+              onEdit={listing.editable ? (text) => setEdits((all) => ({ ...all, [selected.item!.name]: text })) : undefined}
+            />
+          )
           : <div className="center">Pick a file to preview it</div>}
       </div>
     </div>
@@ -92,12 +136,21 @@ export function ArchiveView({ path }: { path: string }) {
 
 type Content = { image: string } | { text: string } | { note: string };
 
-function EntryView({ path, item, name }: { path: string; item: Item; name: string }) {
+function EntryView(
+  { path, item, name, edited, onEdit }: {
+    path: string;
+    item: Item;
+    name: string;
+    edited?: string;
+    onEdit?: (text: string) => void;
+  },
+) {
   const [content, setContent] = useState<Content>();
 
   useEffect(() => {
     let url = "";
     let disposed = false;
+    if (edited !== undefined) return setContent({ text: edited });
     archiveRead(path, item.index, item.name).then((bytes) => {
       if (disposed) return;
       // An SVG is shown too: as an image it cannot run anything.
@@ -115,11 +168,12 @@ function EntryView({ path, item, name }: { path: string; item: Item; name: strin
   if (!content) return <div className="center">Reading…</div>;
   if ("note" in content) return <div className="center">{content.note}</div>;
   if ("image" in content) return <div className="image"><img src={content.image} alt={name} /></div>;
-  return <TextView name={name} text={content.text} />;
+  return <TextView name={name} text={content.text} onChange={onEdit} />;
 }
 
-function TextView({ name, text }: { name: string; text: string }) {
+function TextView({ name, text, onChange }: { name: string; text: string; onChange?: (text: string) => void }) {
   const host = useRef<HTMLDivElement>(null);
-  useEffect(() => createViewer(host.current!, name, text), [name, text]);
+  // The editor keeps its own text while typing, so only the entry changing makes a new one.
+  useEffect(() => createViewer(host.current!, name, text, onChange), [name]);
   return <div ref={host} className="fill" />;
 }

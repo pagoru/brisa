@@ -3,7 +3,7 @@ import type { IDockviewPanelProps } from "dockview-react";
 import { useEffect, useRef, useState } from "react";
 import { ArchiveView } from "../archive/ArchiveView";
 import { isArchive } from "../archive/tree";
-import { formatText, readBytes, readFile, writeFile } from "../backend";
+import { archiveIsZip, formatText, readBytes, readFile, writeFile } from "../backend";
 import { buffers } from "../editor/buffers";
 import { createEditor } from "../editor/setup";
 import { SymbolPopups } from "../editor/SymbolPopups";
@@ -33,8 +33,17 @@ type Params = { path: string; cursor?: number; goto?: Position; preview?: boolea
 export function EditorCard(props: IDockviewPanelProps<Params>) {
   const { persist } = useProject();
   const type = imageType(props.params.path);
+  const shown = type && type !== "image/svg+xml";
+  // A zip can have any name, so a file that is not known as an archive is checked by its first bytes.
+  const sniff = !isArchive(props.params.path) && !shown;
+  const [zip, setZip] = useState<boolean>();
+  useEffect(() => {
+    if (sniff) archiveIsZip(props.params.path).then(setZip, () => setZip(false));
+  }, [props.params.path]);
   // SVG is edited as text; other image types are shown.
-  const view = isArchive(props.params.path)
+  const view = sniff && zip === undefined
+    ? null
+    : isArchive(props.params.path) || zip
     ? <ArchiveView path={props.params.path} />
     : type && type !== "image/svg+xml"
     ? <ImageView path={props.params.path} type={type} />
