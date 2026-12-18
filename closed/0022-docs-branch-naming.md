@@ -1,12 +1,12 @@
 ---
 id: "0022"
 type: feature
-status: in-progress
+status: done
 priority: p2
 area: docs
 summary: Document the branch naming rule <type>/<issue-id>-<slug>
 assignee: "claude"
-resolution: ""
+resolution: "PR #274"
 created: 2026-12-18
 ---
 
