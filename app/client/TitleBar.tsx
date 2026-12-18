@@ -54,7 +54,7 @@ type Name = "project" | "branch" | "task";
 /** The list action that opens a folder in a new window. */
 const newWindow = (path: string) => ({
   title: `Open in new window (${MAC ? "⌘" : "Ctrl"}+click)`,
-  label: "⧉",
+  label: icons.newWindow,
   run: () => void openWindow(path).catch(() => {}),
 });
 

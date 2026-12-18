@@ -1,6 +1,6 @@
 /** Shown with no project open: the history, and a way to open another folder. */
 import { openWindow } from "./backend";
-import { logo } from "./icons";
+import { icons, logo } from "./icons";
 import { K } from "./keys";
 import { baseName, shortPath } from "./project";
 import { SharedProjects } from "./sync/SharedProjects";
@@ -28,7 +28,7 @@ export function Welcome({ onShow, onOpen, onNewTemp, onNewProject }: Props) {
               <span className="hint">{missing ? `${shortPath(path)} (missing)` : shortPath(path)}</span>
               {!missing && (
                 <button title="Open in new window" onClick={(e) => (e.stopPropagation(), void openWindow(path).catch(() => {}))}>
-                  ⧉
+                  {icons.newWindow}
                 </button>
               )}
               <button title={pinned ? "Unpin" : "Pin"} onClick={(e) => (e.stopPropagation(), togglePin(path))}>

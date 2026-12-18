@@ -108,6 +108,8 @@ export const icons = {
   shared: glyph("M4.5 12a3 3 0 0 1-.3-6 4 4 0 0 1 7.6 1A2.6 2.6 0 0 1 11.5 12Z"),
   down: glyph("M5 6.5l3 3 3-3"),
   run: glyph("M5 3.5v9l7-4.5z"),
+  /** A window with an arrow out of it: open somewhere new. */
+  newWindow: glyph("M9 3h4v4M13 3 7.5 8.5M11 9.5V13H3V5h3.5"),
   plus: glyph("M8 3v10M3 8h10"),
   folder: glyph("M1.8 3.5h4l1.5 1.8h6.9v7.5H1.8z"),
   tasks: glyph("M3 4.5l1.2 1.2L6.2 3.5M3 10.5l1.2 1.2 2-2.2M8.5 4.5H13M8.5 10.5H13"),

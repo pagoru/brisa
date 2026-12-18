@@ -3,7 +3,7 @@ import { ProjectBadge } from "./ProjectBadge";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
 /** A small button at the end of an entry. It leaves the menu open. */
-type Action = { title: string; label: string; run: () => void };
+type Action = { title: string; label: ReactNode; run: () => void };
 
 export type Item =
   | {

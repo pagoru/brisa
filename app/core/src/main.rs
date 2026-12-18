@@ -52,10 +52,14 @@ const NEW_TEMP: &str = "new-temp-project";
 fn main() {
     let builder = tauri::Builder::default();
     // A second launch, such as a `brisa://` link, hands its arguments to the running app (the
-    // deep-link feature forwards the link) and exits. Every `brisa` call opening a new window is
-    // done by the script before this point.
+    // deep-link feature forwards the link) and exits. A launch on a folder or `--temp` (`brisa`,
+    // or a project opened in a new window) is a window of its own, so it skips this.
     #[cfg(any(target_os = "linux", target_os = "macos", windows))]
-    let builder = builder.plugin(tauri_plugin_single_instance::init(|_, _, _| {}));
+    let builder = if std::env::args().nth(1).is_some_and(|arg| arg.starts_with("brisa://")) || std::env::args().len() < 2 {
+        builder.plugin(tauri_plugin_single_instance::init(|_, _, _| {}))
+    } else {
+        builder
+    };
     builder
         .plugin(tauri_plugin_deep_link::init())
         .plugin(tauri_plugin_clipboard_manager::init())
