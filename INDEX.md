@@ -1,6 +1,6 @@
 # Index
 
-Next id: 0025
+Next id: 0029
 
 | Id | Type | Status | Priority | Area | Summary |
 | --- | --- | --- | --- | --- | --- |
@@ -30,3 +30,6 @@ Next id: 0025
 | 0023 | feature | open | p2 | editor | Open a zip like a project, with the project tree, real editor tabs and file operations |
 | 0024 | bug | done | p2 | other | Selecting an open folder in the tree collapses it; only the chevron should toggle |
 | 0025 | feature | done | p2 | other | Open a project from the project list in a new window |
+| 0026 | feature | open | p2 | other | Navigate the files of the Project card with the keyboard |
+| 0027 | feature | open | p2 | other | Open a minimized card by dragging its top edge |
+| 0028 | feature | open | p2 | editor | Copy Path and Copy Relative Path in the menu of editor tabs |
