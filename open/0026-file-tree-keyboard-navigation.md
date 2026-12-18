@@ -1,11 +1,11 @@
 ---
 id: "0026"
 type: feature
-status: open
+status: in-progress
 priority: p2
 area: other
 summary: Navigate the files of the Project card with the keyboard
-assignee: ""
+assignee: "cout970"
 resolution: ""
 created: 2026-12-18
 ---

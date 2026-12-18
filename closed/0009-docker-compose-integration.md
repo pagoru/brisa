@@ -1,12 +1,12 @@
 ---
 id: "0009"
 type: feature
-status: in-progress
+status: done
 priority: p3
 area: other
 summary: Show and control Docker and Compose containers
 assignee: "cout970"
-resolution: ""
+resolution: "PR #268"
 created: 2026-12-17
 ---
 

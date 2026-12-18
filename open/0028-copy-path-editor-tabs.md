@@ -1,11 +1,11 @@
 ---
 id: "0028"
 type: feature
-status: open
+status: in-progress
 priority: p2
 area: editor
 summary: Copy Path and Copy Relative Path in the menu of editor tabs
-assignee: ""
+assignee: "cout970"
 resolution: ""
 created: 2026-12-18
 ---

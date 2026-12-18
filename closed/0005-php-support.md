@@ -1,12 +1,12 @@
 ---
 id: "0005"
 type: feature
-status: in-progress
+status: done
 priority: p3
 area: editor
 summary: Support PHP projects
 assignee: "cout970"
-resolution: ""
+resolution: "PR #268"
 created: 2026-12-17
 ---
 

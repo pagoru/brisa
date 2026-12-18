@@ -1,12 +1,12 @@
 ---
 id: "0010"
 type: feature
-status: in-progress
+status: done
 priority: p2
 area: editor
 summary: Recent files popup (Ctrl+E in the Eclipse keymap)
 assignee: "cout970"
-resolution: ""
+resolution: "PR #268"
 created: 2026-12-17
 ---
 

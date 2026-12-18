@@ -1,12 +1,12 @@
 ---
 id: "0006"
 type: feature
-status: in-progress
+status: done
 priority: p2
 area: editor
 summary: Support Rust projects through rust-analyzer
 assignee: "cout970"
-resolution: ""
+resolution: "PR #268"
 created: 2026-12-17
 ---
 

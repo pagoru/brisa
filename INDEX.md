@@ -8,12 +8,12 @@ Next id: 0029
 | 0002 | bug | done | p2 | other | Double Shift ignores the selected text |
 | 0003 | bug | done | p2 | editor | Selection is invisible on Markdown headings |
 | 0004 | feature | done | p2 | settings | Choose and edit the keymap, with an Eclipse keymap |
-| 0005 | feature | in-progress | p3 | editor | Support PHP projects |
-| 0006 | feature | in-progress | p2 | editor | Support Rust projects through rust-analyzer |
-| 0007 | feature | in-progress | p3 | settings | Setting to open the replace row with Cmd/Ctrl+F |
-| 0008 | feature | in-progress | p3 | editor | Inline AI completion with a local Ollama model |
-| 0009 | feature | in-progress | p3 | other | Show and control Docker and Compose containers |
-| 0010 | feature | in-progress | p2 | editor | Recent files popup (Ctrl+E in the Eclipse keymap) |
+| 0005 | feature | done | p3 | editor | Support PHP projects |
+| 0006 | feature | done | p2 | editor | Support Rust projects through rust-analyzer |
+| 0007 | feature | done | p3 | settings | Setting to open the replace row with Cmd/Ctrl+F |
+| 0008 | feature | done | p3 | editor | Inline AI completion with a local Ollama model |
+| 0009 | feature | done | p3 | other | Show and control Docker and Compose containers |
+| 0010 | feature | done | p2 | editor | Recent files popup (Ctrl+E in the Eclipse keymap) |
 | 0011 | feature | in-progress | p3 | editor | Ctrl+Shift+F formats the file in the Eclipse keymap |
 | 0012 | feature | done | p2 | editor | Navigate back and forward between cursor places |
 | 0013 | feature | in-progress | p3 | editor | Color and complete SQL inside strings |
@@ -30,8 +30,8 @@ Next id: 0029
 | 0023 | feature | open | p2 | editor | Open a zip like a project, with the project tree, real editor tabs and file operations |
 | 0024 | bug | done | p2 | other | Selecting an open folder in the tree collapses it; only the chevron should toggle |
 | 0025 | feature | done | p2 | other | Open a project from the project list in a new window |
-| 0026 | feature | open | p2 | other | Navigate the files of the Project card with the keyboard |
-| 0027 | feature | open | p2 | other | Open a minimized card by dragging its top edge |
-| 0028 | feature | open | p2 | editor | Copy Path and Copy Relative Path in the menu of editor tabs |
+| 0026 | feature | in-progress | p2 | other | Navigate the files of the Project card with the keyboard |
+| 0027 | feature | in-progress | p2 | other | Open a minimized card by dragging its top edge |
+| 0028 | feature | in-progress | p2 | editor | Copy Path and Copy Relative Path in the menu of editor tabs |
 | 0029 | bug | done | p1 | install | Opening a brisa://update link starts a new Brisa instance instead of using the running one |
 | 0030 | feature | in-progress | p3 | other | Round the corners of the app window itself |

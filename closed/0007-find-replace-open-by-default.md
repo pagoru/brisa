@@ -1,12 +1,12 @@
 ---
 id: "0007"
 type: feature
-status: in-progress
+status: done
 priority: p3
 area: settings
 summary: Setting to open the replace row with Cmd/Ctrl+F
 assignee: "cout970"
-resolution: ""
+resolution: "PR #268"
 created: 2026-12-17
 ---
 

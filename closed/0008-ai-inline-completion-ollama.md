@@ -1,12 +1,12 @@
 ---
 id: "0008"
 type: feature
-status: in-progress
+status: done
 priority: p3
 area: editor
 summary: Inline AI completion with a local Ollama model
 assignee: "cout970"
-resolution: ""
+resolution: "PR #268"
 created: 2026-12-17
 ---
 
