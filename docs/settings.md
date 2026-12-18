@@ -65,7 +65,7 @@ An unknown name or a wrong value is ignored and reported with its line, in the c
 | `languages.*` | [Own page](languages.md) |
 | `files.showIgnored` | [`true`](files.md#ignored-files) |
 | `files.selectOpened` | [`true`](files.md) |
-| `editor.formatOnSave` | `true`: ⌘S formats with the pinned Prettier |
+| `editor.formatOnSave` | `true`: ⌘S formats with the pinned Prettier. ⌥⌘L formats the selection (JavaScript, TypeScript, JSON, GraphQL and Vue), or else the file |
 | `files.autoSave` | `afterDelay` (and on focus loss), `onFocusChange`, `off` |
 | `files.autoSaveDelay` | `1500` ms (200 to 10000) |
 | `terminal.fontFamily` | `""` (Monaco) |

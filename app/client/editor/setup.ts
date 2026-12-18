@@ -245,6 +245,13 @@ export function createEditor(parent: HTMLElement, options: Options) {
 
   return {
     text: () => view.state.sliceDoc(),
+    /** The selected part, as offsets in `text()`, where a line break may be two characters. */
+    selection: () => {
+      const { from, to, empty } = view.state.selection.main;
+      if (empty) return undefined;
+      const start = view.state.sliceDoc(0, from).length;
+      return { from: start, to: start + view.state.sliceDoc(from, to).length };
+    },
     /** The file as git HEAD has it (null: unknown), for the change markers. */
     setBase: (text: string | null) => changes.setBase(view, text),
     focus: () => view.focus(),
@@ -259,8 +266,12 @@ export function createEditor(parent: HTMLElement, options: Options) {
       view.focus();
     },
     /** Replace the text as the user's own edit, so it can be undone and counts as unsaved. */
-    edit: (content: string) => {
-      view.dispatch({ changes: difference(view, content) });
+    edit: (content: string, keepSelection = false) => {
+      const changes = view.state.changes(difference(view, content));
+      const { anchor, head, from } = view.state.selection.main;
+      // Outward at both ends: what replaced the selected text stays selected.
+      const map = (at: number) => changes.mapPos(at, at === from ? -1 : 1);
+      view.dispatch({ changes, selection: keepSelection ? { anchor: map(anchor), head: map(head) } : undefined });
     },
     /** Content changed on disk: swap it in without marking the file as edited. */
     replace: (content: string) => {

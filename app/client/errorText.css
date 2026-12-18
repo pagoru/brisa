@@ -15,6 +15,29 @@
   flex: none;
 }
 
+/* Over the text of a plain editor; where the card stacks its parts, one more of them. */
+.editor-error {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px 4px 12px;
+  border-bottom: 1px solid var(--border);
+  background: var(--raised);
+}
+
+.editor-error > p {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+
+.editor-wrap > .editor-error {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 5;
+}
+
 /* Above Settings. */
 .scrim.error-scrim {
   z-index: 1200;

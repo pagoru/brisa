@@ -49,20 +49,34 @@ pub fn flags(text: &str) -> Vec<String> {
     args
 }
 
-/// The formatted text. `None` when nothing can format it: Prettier is not pinned in `brisa.json`,
+/// Limits Prettier to a part of the text, as UTF-16 offsets like the editor's. Prettier widens it to
+/// whole statements.
+fn range_flags(range: Option<(usize, usize)>) -> Vec<String> {
+    range.map_or_else(Vec::new, |(from, to)| {
+        vec![format!("--range-start={from}"), format!("--range-end={to}")]
+    })
+}
+
+/// The formatted text, or the text with only `range` formatted. `None` when nothing can format it: Prettier is not pinned in `brisa.json`,
 /// or it has no parser for the file. Any other failure is an error that says why.
 #[tauri::command]
 pub async fn format_text(
     root: String,
     path: String,
     text: String,
+    range: Option<(usize, usize)>,
 ) -> Result<Option<String>, String> {
-    tauri::async_runtime::spawn_blocking(move || run(&root, &path, &text))
+    tauri::async_runtime::spawn_blocking(move || run(&root, &path, &text, range))
         .await
         .map_err(|e| e.to_string())?
 }
 
-fn run(root: &str, path: &str, text: &str) -> Result<Option<String>, String> {
+fn run(
+    root: &str,
+    path: &str,
+    text: &str,
+    range: Option<(usize, usize)>,
+) -> Result<Option<String>, String> {
     let root = Path::new(root);
     let Some((version, folder)) = toolchain::installed(root, Tool::Prettier)? else {
         return Ok(None);
@@ -83,6 +97,7 @@ fn run(root: &str, path: &str, text: &str) -> Result<Option<String>, String> {
             path,
         ])
         .args(flags(&config))
+        .args(range_flags(range))
         .current_dir(root)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -117,6 +132,15 @@ fn run(root: &str, path: &str, text: &str) -> Result<Option<String>, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn passes_the_range_only_when_there_is_one() {
+        assert!(range_flags(None).is_empty());
+        assert_eq!(
+            range_flags(Some((3, 9))),
+            ["--range-start=3", "--range-end=9"]
+        );
+    }
 
     #[test]
     fn passes_known_options_only() {

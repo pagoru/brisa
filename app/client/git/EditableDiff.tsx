@@ -4,7 +4,9 @@
  */
 import { ask } from "@tauri-apps/plugin-dialog";
 import { useEffect, useRef, useState } from "react";
-import { formatText, readFile, writeFile } from "../backend";
+import { readFile, writeFile } from "../backend";
+import { formatEditor } from "../editor/format";
+import { EditorError } from "../cards/EditorError";
 import { createEditor } from "../editor/setup";
 import { SymbolPopups } from "../editor/SymbolPopups";
 import type { SymbolPopup } from "../editor/typescript";
@@ -30,11 +32,15 @@ export function EditableDiff({ root, path, file, onUnsupported }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const focus = useRef<() => void>(() => {});
   const [error, setError] = useState("");
+  /** Why there is no diff at all. */
+  const [unreadable, setUnreadable] = useState("");
   const [symbol, setSymbol] = useState<SymbolPopup>();
 
   useEffect(() => {
     let disposed = false;
     let cleanup = () => {};
+    setError("");
+    setUnreadable("");
     Promise.all([readFile(file), git.workingDiff(root, path)]).then(([content, diff]) => {
       if (disposed) return;
       if (diff.binary || diff.truncated) return onUnsupported();
@@ -56,18 +62,8 @@ export function EditableDiff({ root, path, file, onUnsupported }: Props) {
         }
       };
       const format = async (asked: boolean) => {
-        const before = editor.text();
-        try {
-          const after = await formatText(root, file, before);
-          if (after === null) {
-            if (asked) setError("Prettier is not pinned in brisa.json, or does not support this file type.");
-            return;
-          }
-          if (after !== before && editor.text() === before) editor.edit(after);
-          setError("");
-        } catch (e) {
-          setError(String(e));
-        }
+        const error = await formatEditor(editor, root, file, asked);
+        if (error !== undefined) setError(error);
       };
       const write = async (explicit: boolean) => {
         clearTimeout(timer);
@@ -139,7 +135,9 @@ export function EditableDiff({ root, path, file, onUnsupported }: Props) {
         save();
         editor.destroy();
       };
-    }, (e) => setError(String(e)));
+    }, (e) => {
+      if (!disposed) setUnreadable(String(e));
+    });
     return () => {
       disposed = true;
       try {
@@ -152,7 +150,8 @@ export function EditableDiff({ root, path, file, onUnsupported }: Props) {
 
   return (
     <>
-      {error && <div className="center error">{error}</div>}
+      {unreadable && <div className="center error">{unreadable}</div>}
+      {error && <EditorError text={error} onClose={() => setError("")} />}
       <div ref={host} className="diff-editor" />
       {symbol && (
         <SymbolPopups
