@@ -1,12 +1,12 @@
 ---
 id: "0035"
 type: feature
-status: in-progress
+status: done
 priority: p3
 area: settings
 summary: Optional translucent window background (opacity setting) on macOS and Linux.
 assignee: "claude"
-resolution: ""
+resolution: "PR #285"
 created: 2026-12-18
 ---
 
