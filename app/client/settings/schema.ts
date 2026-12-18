@@ -84,6 +84,8 @@ export const settings = {
   "editor.colorHighlight": toggle("Highlight colors", true, "Paint color values in code with their own color."),
   "editor.colorPicker": toggle("Color picker", true,
     "A square before each highlighted color. Click it to pick another."),
+  "editor.sqlInStrings": toggle("SQL in strings", true,
+    "Color and complete SQL statements written inside TypeScript, JavaScript, PHP and Rust strings."),
   "editor.strikeDeprecated": toggle("Strike through deprecated", true,
     "Draw a line through names tagged @deprecated in TypeScript and JavaScript, where declared and where used."),
   "editor.previewTabs": toggle("Preview on single click", true,

@@ -2,6 +2,7 @@
 import { acceptCompletion, autocompletion, startCompletion, type Completion, type CompletionSource } from "@codemirror/autocomplete";
 import { Prec } from "@codemirror/state";
 import { type EditorView, keymap, ViewPlugin } from "@codemirror/view";
+import { sqlCompletion } from "./sql";
 
 export type Option = Completion & {
   /** The kind TypeScript names, such as `method` or `const`. */
@@ -24,6 +25,8 @@ const track = ViewPlugin.define((view) => {
 /** A name that only one library exports needs no choosing: it is taken at once. */
 function wrap(source: CompletionSource): CompletionSource {
   return async (context) => {
+    const sql = sqlCompletion(context);
+    if (sql) return sql;
     const result = await source(context);
     if (!result || context.aborted || !context.explicit) return result;
     // Only Ctrl+Space and Cmd+Space ask explicitly.

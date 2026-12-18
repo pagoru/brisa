@@ -57,6 +57,7 @@ An unknown name or a wrong value is ignored and reported with its line, in the c
 | `editor.highlightActiveLine` | `true` |
 | `editor.autoBackticks` | `true` |
 | `editor.strikeDeprecated` | `true` |
+| `editor.sqlInStrings` | `true`: colors and completes [SQL inside strings](editor.md#sql-inside-strings) |
 | `editor.colorHighlight` | `true` |
 | `editor.colorPicker` | `true` |
 | `editor.findShowsReplace` | `false`: Cmd+F also shows the [replace row](search.md) |

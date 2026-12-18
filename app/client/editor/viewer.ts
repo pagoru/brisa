@@ -11,6 +11,7 @@ import { MAC } from "../keys";
 import { languageFor } from "./language";
 import { darcula } from "./theme";
 import { isTypeScript } from "./typescript";
+import { sqlStrings } from "./sql";
 import { yamlColors } from "./yamlColors";
 import { zoomGestures } from "./zoom";
 import { setting } from "../settings/store";
@@ -29,6 +30,7 @@ export function createViewer(parent: HTMLElement, name: string, text: string, on
       language.of([]),
       isTypeScript(name) ? jsColors : [],
       /\.ya?ml$/i.test(name) ? yamlColors : [],
+      setting("editor.sqlInStrings") ? sqlStrings(name) : [],
       zoomGestures,
       EditorState.readOnly.of(!onChange),
       onChange

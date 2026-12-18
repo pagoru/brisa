@@ -33,6 +33,7 @@ import { componentInfo, deprecatedStrike, isTypeScript, typeScript, type Locatio
 import { darcula } from "./theme";
 import { problemMarks } from "./problemMarks";
 import { yamlColors } from "./yamlColors";
+import { sqlStrings } from "./sql";
 import { zoomGestures } from "./zoom";
 import { guardHovers } from "./hoverGuard";
 import { stuckMouse } from "./stuckMouse";
@@ -101,6 +102,7 @@ export function createEditor(parent: HTMLElement, options: Options) {
       setting("editor.indentGuides") ? indentGuides : [],
       isTypeScript(options.path) && setting("editor.strikeDeprecated") ? deprecatedStrike(options) : [],
       setting("editor.colorHighlight") ? colorHighlight(options.path, setting("editor.colorPicker")) : [],
+      setting("editor.sqlInStrings") ? sqlStrings(options.path) : [],
       EditorView.darkTheme.of(setting("appearance.theme") !== "light"),
     ];
   };
@@ -182,6 +184,7 @@ export function createEditor(parent: HTMLElement, options: Options) {
   const sideSettings = () => [
     EditorState.tabSize.of(setting("editor.tabSize")),
     setting("editor.wordWrap") ? EditorView.lineWrapping : [],
+    setting("editor.sqlInStrings") ? sqlStrings(options.path) : [],
     EditorView.darkTheme.of(setting("appearance.theme") !== "light"),
   ];
   const merge = merging

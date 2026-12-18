@@ -20,6 +20,18 @@ Gaps: shell function names, Rust doc comments, and no inlay type hints.
 
 Code: `app/client/editor/syntax.ts` (per language), `selectedText.ts` (selection over backgrounds), `jsTokens.ts`, `yamlTokens.ts`, `typeColors.ts`, and `app/core/types/colors.ts`. Tests: `editor/highlight.test.ts` and `jsTokens.test.ts`.
 
+## SQL inside strings
+
+A SQL statement in a TypeScript, JavaScript, PHP or Rust string (templates, heredocs and raw strings too) has SQL colors, and completion offers SQL keywords in it, in the case you type.
+
+- It needs the shape of a statement, such as `SELECT … FROM` or `UPDATE … SET`, so "Select an option" and "Update failed" stay strings. Case, leading spaces and comments do not matter.
+- Interpolations (`${id}`, `$id`, Rust's `{}`) keep their own colors. Placeholders (`?`, `:name`, `$1`, `%s`) have one of their own.
+- Drupal's tables in braces, such as `{users}`, count as names.
+- A statement joined from several strings is colored only in the strings that look like one on their own.
+- `editor.sqlInStrings` turns it off.
+
+Code: `app/client/editor/sqlText.ts` (detection and tokens), `sqlStrings.ts` (finding the strings) and `sql.ts` (editor).
+
 ## Deprecated names
 
 See [deprecated.md](deprecated.md).
