@@ -19,6 +19,19 @@ body {
   cursor: default;
 }
 
+/* Linux: the window is transparent and the page draws the rounded corners. */
+html.round,
+html.round body {
+  background: transparent;
+}
+
+html.round #root {
+  background: var(--window);
+  /* Concentric with the cards: their radius plus the gap to the edge. */
+  border-radius: calc(var(--radius) + var(--gap));
+  overflow: hidden;
+}
+
 /* The app shows the arrow; places that take or select text show the I-beam. */
 input,
 textarea,
@@ -832,7 +845,8 @@ button.primary {
 }
 
 .dockview-theme-islands .dv-tab {
-  border-radius: var(--radius);
+  /* Concentric with the card: its radius minus the padding around the tabs. */
+  border-radius: calc(var(--radius) - 4px);
 }
 
 /* Card content is drawn in a layer over its card, so it needs the card's corners too. */
