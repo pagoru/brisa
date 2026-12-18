@@ -1,12 +1,12 @@
 ---
 id: "0038"
 type: bug
-status: in-progress
+status: done
 priority: p2
 area: install
 summary: After restarting into an update on Linux the screen glitches and the rounded window is broken
 assignee: "claude"
-resolution: ""
+resolution: "PR 288"
 created: 2026-12-18
 ---
 

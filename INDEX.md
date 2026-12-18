@@ -42,4 +42,4 @@ Next id: 0039
 | 0035 | feature | done | p3 | settings | Optional translucent window background (opacity setting) |
 | 0036 | bug | done | p3 | settings | Range sliders in Settings show the text I-beam cursor |
 | 0037 | bug | in-progress | p2 | rail | An app update sometimes does not show as a background task |
-| 0038 | bug | in-progress | p2 | install | After restarting into an update on Linux the screen glitches and the rounded window is broken |
+| 0038 | bug | done | p2 | install | After restarting into an update on Linux the screen glitches and the rounded window is broken |
