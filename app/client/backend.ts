@@ -200,8 +200,9 @@ export type SettingsFile = { path: string; text: string | null };
 export const readSettings = () => invoke<{ user: SettingsFile; local: SettingsFile }>("settings_read");
 export const writeSettings = (text: string, local: boolean) => invoke<void>("settings_write", { text, local });
 export const writeSettingsSchema = (text: string) => invoke<void>("settings_write_schema", { text });
-export const viewsRead = () => invoke<string | null>("views_read");
-export const viewsWrite = (text: string) => invoke<void>("views_write", { text });
+/** `synced`: the views that also sync between computers (views-synced.json), else views.json. */
+export const viewsRead = (synced = false) => invoke<string | null>("views_read", { synced });
+export const viewsWrite = (text: string, synced = false) => invoke<void>("views_write", { text, synced });
 export const watchSettings = () => invoke<void>("settings_watch");
 
 export type SchemeText = { name: string; text: string };

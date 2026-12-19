@@ -7,11 +7,12 @@ import { ContextMenu, type MenuAt } from "../git/popups";
 import { resetLayout } from "../find/actions";
 import { fitMinimized } from "../minimize";
 import { writeFile } from "../backend";
-import { hideStash, loading, useProject } from "../project";
-import { icons, pinIcon, viewIcons } from "../icons";
+import { hideStash, loading, showSettings, useProject } from "../project";
+import { icons, viewIcons } from "../icons";
 import { arrange, floats, type Saved, spaced, toGrid, visible, type Layout } from "./layout";
 import { setting } from "../settings/store";
-import { changeGlobal, useGlobalViews, type ProjectViews, type View } from "./store";
+import { getSync } from "../sync/store";
+import { makeGlobal, placeView, removeView, syncNew, useGlobalViews, withoutMark, type ProjectViews, type View } from "./store";
 import "./views.css";
 
 type Props = {
@@ -21,7 +22,7 @@ type Props = {
   onError: (error: string) => void;
 };
 
-type Draft = { view?: View; name: string; icon: string; global: boolean };
+type Draft = { view?: View; name: string; icon: string };
 
 export function ViewBar({ dock, value, onChange, onError }: Props) {
   const { own, current, states } = value;
@@ -103,23 +104,22 @@ export function ViewBar({ dock, value, onChange, onError }: Props) {
     }
   };
 
-  /** Puts `view` in its scope, taking it out of the other one. `adopt`: it is the layout on screen. */
+  /** Keeps `view` where it is, or moves it to the other scope. `adopt`: it is the layout on screen. */
   const store = async (view: View, toGlobal: boolean, adopt: boolean) => {
-    const drop = (list: View[]) => list.filter((v) => v.id !== view.id);
-    const put = (list: View[]) =>
-      list.some((v) => v.id === view.id) ? list.map((v) => (v.id === view.id ? view : v)) : [...list, view];
-    await changeGlobal(toGlobal ? put : drop);
-    onChange({
-      own: toGlobal ? drop(own) : put(own),
-      current: adopt ? view.id : current,
-      states: adopt ? leaving(view.id) : states,
-    });
+    const next = await placeView(value, view, toGlobal);
+    onChange(adopt ? { ...next, current: view.id, states: leaving(view.id) } : next);
   };
 
-  const save = ({ view, name, icon, global }: Draft) => {
+  const save = ({ view, name, icon }: Draft) => {
     setDraft(undefined);
     const grid = view?.grid ?? toGrid(snapshot());
-    store({ ...view, id: view?.id ?? crypto.randomUUID(), name: name.trim(), icon, grid }, global, !view).catch(fail);
+    const edited = { ...view, id: view?.id ?? crypto.randomUUID(), name: name.trim(), icon, grid };
+    // A new view goes where the setting says; one that exists stays where it is, synced or not.
+    const isGlobal = view ? global.some((v) => v.id === view.id) : setting("viewBar.saveAs") === "global";
+    const sync = view ? !!view.synced : syncNew(setting("viewBar.syncNew"));
+    placeView(value, edited, isGlobal, sync)
+      .then((next) => onChange(view ? next : { ...next, current: edited.id, states: leaving(edited.id) }))
+      .catch(fail);
   };
 
   /** Pinning the shown view keeps it as it is on screen now. */
@@ -131,32 +131,54 @@ export function ViewBar({ dock, value, onChange, onError }: Props) {
   const remove = async (view: View) => {
     const sure = await ask(`Delete the view “${view.name}”? The open cards stay.`, { title: "Delete view", okLabel: "Delete" });
     if (!sure) return;
-    await changeGlobal((list) => list.filter((v) => v.id !== view.id));
-    const { [view.id]: _, ...rest } = states;
-    onChange({ own: own.filter((v) => v.id !== view.id), current: current === view.id ? "" : current, states: rest });
+    onChange(await removeView(value, view));
   };
 
   const openMenu = (e: React.MouseEvent, view: View, isGlobal: boolean) => {
     e.preventDefault();
+    const sync = getSync().enabled;
     setMenu({
       x: e.clientX,
       y: e.clientY,
       items: [
         ...(view.id === current ? [{ label: "Reset to Saved Layout", run: () => show(view) }] : []),
         { label: view.pinned ? "Unpin Layout" : "Pin Layout", run: () => togglePin(view, isGlobal) },
-        { label: "Update to Current Layout", run: () => void store({ ...view, grid: toGrid(snapshot()) }, isGlobal, true).catch(fail) },
-        { label: "Edit…", run: () => setDraft({ view, name: view.name, icon: view.icon, global: isGlobal }) },
+        {
+          label: "Update to Current Layout",
+          hint: isGlobal ? "all projects" : undefined,
+          run: () => void store({ ...view, grid: toGrid(snapshot()) }, isGlobal, true).catch(fail),
+        },
+        { label: "Rename / Change Icon…", run: () => setDraft({ view, name: view.name, icon: view.icon }) },
         "separator",
-        { label: "Delete…", run: () => void remove(view).catch(fail) },
+        isGlobal
+          ? { label: "Make Local to This Project…", run: () => void makeLocal(view).catch(fail) }
+          : { label: "Make Global (All Projects)…", run: () => void makeGlobal(value, view, syncNew(setting("viewBar.syncNew"))).then((next) => next && onChange(next)).catch(fail) },
+        {
+          label: view.synced ? "✓ Sync Between Computers" : "Sync Between Computers",
+          hint: !isGlobal ? "make global first" : !sync && !view.synced ? "turn on Settings > Sync" : undefined,
+          disabled: !isGlobal || (!sync && !view.synced),
+          run: () => void placeView(value, view, true, !view.synced).then(onChange).catch(fail),
+        },
+        "separator",
+        { label: "Manage Views in Settings…", run: () => showSettings("viewBar") },
+        { label: "Delete…", hint: isGlobal ? "everywhere" : undefined, run: () => void remove(view).catch(fail) },
       ],
     });
+  };
+
+  const makeLocal = async (view: View) => {
+    const sure = await ask(`Make “${view.name}” local to this project? Other projects and computers lose it.`, {
+      title: "Make view local",
+      okLabel: "Make Local",
+    });
+    if (sure) onChange(await placeView(value, withoutMark(view), false));
   };
 
   const button = (view: View, isGlobal: boolean) => (
     <button
       key={view.id}
       className={view.id === current ? "on" : ""}
-      title={`${view.name} (${isGlobal ? "all projects" : "this project"}${view.pinned ? ", pinned" : ""})`}
+      title={`${view.name} (${isGlobal ? (view.synced ? "all projects, synced" : "all projects") : "this project"}${view.pinned ? ", pinned" : ""})`}
       onClick={() => show(view)}
       onContextMenu={(e) => openMenu(e, view, isGlobal)}
     >
@@ -164,25 +186,17 @@ export function ViewBar({ dock, value, onChange, onError }: Props) {
       <span>{view.name}</span>
     </button>
   );
-  const none = global.length + own.length === 0;
-  const shown = [...global, ...own].find((view) => view.id === current);
+  // A view of this project hides a global one with the same name.
+  const visibleGlobal = global.filter((view) => !own.some((v) => v.name === view.name));
+  const none = visibleGlobal.length + own.length === 0;
+  const shown = [...visibleGlobal, ...own].find((view) => view.id === current);
 
   return (
     <div className="views" data-tauri-drag-region="false">
-      {global.map((view) => button(view, true))}
+      {visibleGlobal.map((view) => button(view, true))}
       {own.map((view) => button(view, false))}
       {shown && (
-        <>
-          <button
-            className={shown.pinned ? "add pin pinned" : "add pin"}
-            title={shown.pinned ? `Unpin ${shown.name}` : `Pin ${shown.name}: always show it as it is now`}
-            aria-pressed={!!shown.pinned}
-            onClick={() => togglePin(shown, global.includes(shown))}
-          >
-            {pinIcon}
-          </button>
-          <button className="add" title={`Reset ${shown.name} to its saved layout`} onClick={() => show(shown)}>↺</button>
-        </>
+        <button className="add" title={`Reset ${shown.name} to its saved layout`} onClick={() => show(shown)}>↺</button>
       )}
       <button
         className="add"
@@ -195,10 +209,13 @@ export function ViewBar({ dock, value, onChange, onError }: Props) {
       <button
         className="add"
         title="Save the current layout as a view"
-        onClick={() => setDraft({ name: "", icon: "layout", global: false })}
+        onClick={() => setDraft({ name: "", icon: "layout" })}
       >
         {viewIcons.add}
         {none && <span>Save view</span>}
+      </button>
+      <button className="add" title="Views settings" aria-label="Views settings" onClick={() => showSettings("viewBar")}>
+        {icons.settings}
       </button>
       {menu && <ContextMenu at={menu} onClose={() => setMenu(undefined)} />}
       {draft && <ViewDialog draft={draft} onChange={setDraft} onSave={save} onClose={() => setDraft(undefined)} />}
@@ -461,12 +478,6 @@ function ViewDialog({ draft, onChange, onSave, onClose }: DialogProps) {
             </button>
           ))}
         </div>
-        {[false, true].map((global) => (
-          <label key={String(global)}>
-            <input type="radio" checked={draft.global === global} onChange={() => onChange({ ...draft, global })} />
-            {global ? "All projects" : "Only this project"}
-          </label>
-        ))}
         <div className="buttons">
           <button type="button" onClick={onClose}>Cancel</button>
           <button className="primary" disabled={!draft.name.trim()}>Save</button>

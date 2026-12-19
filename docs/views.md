@@ -4,19 +4,30 @@ A view is a saved arrangement of cards. Views sit in the [title bar](window.md).
 
 | To | Do |
 | --- | --- |
-| Save the current layout | The button at the end of the views. Give a name, an icon and a scope |
+| Save the current layout | The **+** button at the end of the views. Give a name and an icon |
 | Show a view | Click it |
 | Reset all cards to the default layout | The layout-grid button beside the save button. It asks first: open files close and running terminals stop |
 | Reset the shown view to its saved layout | The ↺ button, or right-click it |
-| Always show a view the same way | The pin button, or right-click it: **Pin Layout** |
-| Change it | Right-click: **Update to Current Layout**, **Edit…** or **Delete…** |
+| Manage every view | The cog at the end of the bar opens Settings > Views |
+| Anything else about one view | Right-click it |
+
+The right-click menu has: **Reset to Saved Layout**, **Pin Layout**, **Update to Current Layout**, **Rename / Change Icon…**, **Make Global (All Projects)…** or **Make Local to This Project…**, **Sync Between Computers**, **Manage Views in Settings…** and **Delete…**.
 
 ## Scope
 
-- **Only this project:** kept in `<project>/.brisa/workspace.json`.
-- **All projects:** kept in `views.json`, in the same folder as [`settings.json`](settings.md).
+- **This project:** kept in `<project>/.brisa/workspace.json`.
+- **All projects (global):** kept in `views.json`, in the same folder as [`settings.json`](settings.md). Change one in any project and it changes in every project and open window.
+- **Synced:** a global view can also follow you between computers. It moves to `views-synced.json`, which [settings sync](sync/README.md) carries. Needs sync on; setting `viewBar.syncNew` makes new global views start synced.
 
-Views stay on this computer. [Settings sync](sync/README.md) does not carry them.
+Settings > Views lists all of them with a scope switch, a sync switch and its state (this computer only, up to date, syncing, offline, changed on two computers), and Delete.
+
+The **+** button saves in the scope of `viewBar.saveAs` (default: this project).
+
+A view of this project hides a global view with the same name in that project. Making a view global when the name exists asks: keep both (this one is renamed “name (this project)”) or replace the global one.
+
+## Synced views
+
+One entry per view id. A view changed on one computer is taken by the others. Changed on two: the newer change wins, and Settings > Views lists it under “Changed on two computers” with **Use the other one**. A view deleted on one computer is deleted on all. Offline changes are sent later. Code: `app/client/sync/views.ts`.
 
 ## Pinned views
 

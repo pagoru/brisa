@@ -529,7 +529,18 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
             <Rail dock={dockApi} />
             </div>
             {settingsAt && (
-              <SettingsModal page={settingsAt.page} asked={settingsAt.asked} open={settingsOpen} onClose={() => setSettingsOpen(false)} />
+              <SettingsModal
+                page={settingsAt.page}
+                asked={settingsAt.asked}
+                open={settingsOpen}
+                onClose={() => setSettingsOpen(false)}
+                views={views}
+                onViews={(next) => {
+                  latestViews.current = next;
+                  setViews(next);
+                  project.persist();
+                }}
+              />
             )}
             <FindInFiles root={root} asked={finding} onClose={() => setFinding(0)} onOpen={project.openFile} />
             {recentOpen && (
