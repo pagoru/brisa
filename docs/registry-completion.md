@@ -33,7 +33,7 @@ Local names and installed libraries come first and stay local. A word is not loo
 
 ## Privacy and settings
 
-`registry.enabled` turns everything off; `registry.jsr.enabled` and `registry.npm.enabled` each turn off their registries (Settings > Editor). Requests go only to `api.jsr.io`, `jsr.io` and `registry.npmjs.org`, and carry only the typed word. Set `registry.trigger` to `manual` to send a word only on Ctrl+Space. No telemetry. Not used in web (browser) files. Crates for Rust are not included.
+`registry.enabled` turns everything off; `registry.jsr.enabled` and `registry.npm.enabled` each turn off their registries (Settings > Editor). Requests go to `api.jsr.io`, `jsr.io` and `registry.npmjs.org`, and carry only the typed word. Set `registry.trigger` to `manual` to send a word only on Ctrl+Space. No telemetry. Not used in web files. Crates for Rust are not included.
 
 ## Code
 
