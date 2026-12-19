@@ -19,6 +19,8 @@ const FILE: &str = "settings.json";
 const PROJECTS: &str = "projects.json";
 /// The color schemes, which are a folder here (schemes.rs) and one file in the repository.
 const SCHEMES: &str = "schemes.json";
+/// The global views the user chose to sync.
+const VIEWS: &str = "views-synced.json";
 const OURS: &str = "refs/heads/sync";
 const TIMEOUT: Duration = Duration::from_secs(60);
 
@@ -103,7 +105,7 @@ struct Repo {
     /// Brisa's configuration folder.
     config: PathBuf,
     git: PathBuf,
-    /// The file this step reads and writes: `settings.json`, `projects.json` or `schemes.json`.
+    /// The file this step reads and writes: `settings.json`, `projects.json`, `schemes.json` or `views-synced.json`.
     file: &'static str,
 }
 
@@ -420,6 +422,7 @@ async fn step<T: Send + 'static>(
         None | Some(FILE) => FILE,
         Some(PROJECTS) => PROJECTS,
         Some(SCHEMES) => SCHEMES,
+        Some(VIEWS) => VIEWS,
         Some(other) => return Err(format!("{other} is not synced")),
     };
     let repo = Repo::with_file(crate::settings::folder()?, file);

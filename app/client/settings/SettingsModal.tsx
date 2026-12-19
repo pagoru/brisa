@@ -17,6 +17,8 @@ import { FrameLogPanel } from "./FrameLogPanel";
 import { TypingPanel } from "./TypingPanel";
 import { ProblemsCachePanel } from "./ProblemsCachePanel";
 import { UpdatePanel } from "./UpdatePanel";
+import { ViewsPanel } from "../views/ViewsPanel";
+import type { ProjectViews } from "../views/store";
 import { categories, definition, keys, type Key } from "./schema";
 import { setLocal, settingsFile, update, useSettings, type State } from "./store";
 import "./settings.css";
@@ -42,9 +44,17 @@ const SYNC = "sync settings repository github git computers conflict";
 const GITHUB = "github account sign in login log out gh cli repositories clone";
 const PROJECT = "project brisa.json toolchain pin version deno node typescript prettier format ignore";
 
-type Props = { page?: string; asked: number; open: boolean; onClose: () => void };
+type Props = {
+  page?: string;
+  asked: number;
+  open: boolean;
+  onClose: () => void;
+  /** This project's views, which Settings > Views lists beside the global ones. */
+  views: ProjectViews;
+  onViews: (next: ProjectViews) => void;
+};
 
-export function SettingsModal({ page, asked, open, onClose }: Props) {
+export function SettingsModal({ page, asked, open, onClose, views, onViews }: Props) {
   const state = useSettings();
   const { openFile, root } = useProject();
   const [category, setCategory] = useState<string>(page ?? categories[0].id);
@@ -204,6 +214,7 @@ export function SettingsModal({ page, asked, open, onClose }: Props) {
               {!searching && id === "editor" && <TypingPanel />}
               {!searching && id === "editor" && <ProblemsCachePanel />}
               {!searching && id === "preview" && <PreviewDataPanel />}
+              {!searching && id === "viewBar" && <div className="views-panel"><ViewsPanel project={views} onChange={onViews} /></div>}
               {!searching && id === "debug" && <FrameLogPanel />}
             </section>
           ))}

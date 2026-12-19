@@ -74,16 +74,26 @@ pub async fn settings_write(text: String, local: bool) -> Result<()> {
 }
 
 const VIEWS: &str = "views.json";
+/// The views of all projects that also follow the user between computers (settings sync carries it).
+const VIEWS_SYNCED: &str = "views-synced.json";
 
-/// The saved views of all projects, on this computer only.
+fn views_file(synced: Option<bool>) -> &'static str {
+    if synced == Some(true) {
+        VIEWS_SYNCED
+    } else {
+        VIEWS
+    }
+}
+
+/// The saved views of all projects: `views.json` stays on this computer, `views-synced.json` syncs.
 #[tauri::command]
-pub async fn views_read() -> Result<Option<String>> {
-    Ok(read(VIEWS)?.text)
+pub async fn views_read(synced: Option<bool>) -> Result<Option<String>> {
+    Ok(read(views_file(synced))?.text)
 }
 
 #[tauri::command]
-pub async fn views_write(text: String) -> Result<()> {
-    replace(VIEWS, &text)
+pub async fn views_write(text: String, synced: Option<bool>) -> Result<()> {
+    replace(views_file(synced), &text)
 }
 
 /// Writes through a temporary file, so no reader ever sees half a file.

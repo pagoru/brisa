@@ -56,3 +56,108 @@
   accent-color: var(--accent);
   margin: 0 6px 0 0;
 }
+
+/* Settings > Views */
+.settings .views-panel .note {
+  margin: 0 0 8px;
+  color: var(--syn-meta);
+}
+
+.settings .views-panel .action {
+  flex: none;
+  background: var(--raised);
+  padding: 4px 10px;
+}
+
+.settings .views-panel .choices {
+  display: flex;
+  flex: none;
+  gap: 6px;
+}
+
+.view-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px;
+}
+
+.view-row + .view-row {
+  border-top: 1px solid var(--hover);
+}
+
+.view-row .name {
+  width: calc(110px * var(--ui-scale));
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-strong);
+}
+
+.view-row .state {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-dim);
+}
+
+.view-row .state.error {
+  color: var(--error);
+}
+
+.segmented {
+  display: inline-flex;
+  flex: none;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--hover);
+  border-radius: var(--radius);
+}
+
+.segmented button {
+  padding: 3px 10px;
+  white-space: nowrap;
+  color: var(--text-dim);
+  border-radius: calc(var(--radius) - 3px);
+}
+
+.segmented button.on {
+  background: var(--selection);
+  color: var(--text-strong);
+}
+
+.mark {
+  flex: none;
+  width: calc(14px * var(--ui-scale));
+  height: calc(14px * var(--ui-scale));
+}
+
+.mark.offline {
+  opacity: 0.5;
+}
+
+.mark.conflict {
+  color: var(--error);
+}
+
+.mark.syncing {
+  color: var(--accent);
+  animation: mark-turn 1.6s linear infinite;
+}
+
+@keyframes mark-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mark.syncing {
+    animation: none;
+  }
+}

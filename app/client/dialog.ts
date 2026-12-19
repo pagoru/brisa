@@ -22,7 +22,7 @@ const show = async (text: string, options: Options, cancel: boolean) =>
   )) === (options.okLabel ?? "OK");
 
 /** Shows the labels as buttons, the last one primary; resolves to the pressed label, or `dismissed` on Escape. */
-function choose(
+export function choose(
   text: string,
   options: Options,
   labels: string[],

@@ -192,6 +192,11 @@ export const settings = {
     { auto: "Auto", on: "On", off: "Off" },
     "Lets Chrome draw the Web Preview with the GPU. Auto uses it when Chrome allows. On also ignores Chrome's GPU blocklist. Off draws in software. Changing it restarts the preview browser."),
 
+  "viewBar.saveAs": choice("Save new views as", "project", { project: "This project", global: "All projects" },
+    "Where the + button of the views bar puts a new view. Change a view's scope later in the list below or in its right-click menu."),
+  "viewBar.syncNew": toggle("Sync new global views between computers", false,
+    "A view saved for all projects also follows you to your other computers through Settings > Sync, which must be on."),
+
   "preview.maxFps": number("Max frame rate", 30, [5, 60, 1],
     "Most frames per second drawn from the Web Preview. Lower values leave more CPU for typing.", { unit: "fps" }),
 
@@ -236,6 +241,7 @@ export const defaults = Object.fromEntries(keys.map((key) => [key, settings[key]
 export const categories = [
   { id: "appearance", label: "Appearance" },
   { id: "editor", label: "Editor" },
+  { id: "viewBar", label: "Views" },
   { id: "ai", label: "AI" },
   { id: "languages", label: "Languages" },
   { id: "files", label: "Files" },

@@ -11,6 +11,7 @@ import { whenQuiet } from "../typing";
 import { merge, type Conflict } from "./merge";
 import { mergeProjects } from "./projects";
 import { mergeSchemes } from "../schemes/merge";
+import { mergeViews, type ViewConflict } from "./views";
 
 export type Status =
   | { kind: "idle" }
@@ -20,9 +21,19 @@ export type Status =
   /** `keepMine` offers to overwrite the repository with this computer's settings. */
   | { kind: "attention"; message: string; problems?: Problem[]; keepMine?: boolean };
 
-export type Sync = { enabled: boolean; repository: string; status: Status; conflicts: Conflict[] };
+export type Sync = {
+  enabled: boolean;
+  repository: string;
+  status: Status;
+  conflicts: Conflict[];
+  /** Views changed on two computers, shown in Settings > Views. */
+  viewConflicts: ViewConflict[];
+  /** When the views last synced, for Settings > Views. */
+  viewsAt?: number;
+};
 
 const CONFLICTS = "brisa.sync.conflicts";
+const VIEW_CONFLICTS = "brisa.sync.viewConflicts";
 const PUSH_AFTER = 10_000;
 const PULL_EVERY = 5 * 60_000;
 const OFFLINE = /resolve host|Network is unreachable|Network is down|timed out|did not answer|Failed to connect/i;
@@ -35,7 +46,15 @@ function stored(): Conflict[] {
   }
 }
 
-let state: Sync = { enabled: false, repository: "", status: { kind: "idle" }, conflicts: stored() };
+function storedViews(): ViewConflict[] {
+  try {
+    return JSON.parse(localStorage.getItem(VIEW_CONFLICTS) ?? "[]");
+  } catch {
+    return [];
+  }
+}
+
+let state: Sync = { enabled: false, repository: "", status: { kind: "idle" }, conflicts: stored(), viewConflicts: storedViews() };
 const listeners = new Set<() => void>();
 
 function set(next: Partial<Sync>) {
@@ -54,6 +73,13 @@ function setConflicts(conflicts: Conflict[]) {
 }
 
 export const dismiss = (key: string) => setConflicts(state.conflicts.filter((c) => c.key !== key));
+
+function setViewConflicts(viewConflicts: ViewConflict[]) {
+  localStorage.setItem(VIEW_CONFLICTS, JSON.stringify(viewConflicts));
+  set({ viewConflicts });
+}
+
+export const dismissView = (id: string) => setViewConflicts(state.viewConflicts.filter((c) => c.id !== id));
 
 /** settings.json as it was after the last successful sync. */
 let synced: string | null | undefined;
@@ -126,6 +152,30 @@ async function schemesCycle(): Promise<Status> {
   return { kind: "attention", message: "The color schemes kept changing. Try again." };
 }
 
+const VIEWS = "views-synced.json";
+
+/** The global views the user chose to sync (docs/views.md). */
+async function viewsCycle(): Promise<Status> {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const found = await syncFetch(state.repository, VIEWS);
+    const result = mergeViews(found);
+    if (result.kind === "broken") {
+      return { kind: "attention", message: "views-synced.json is not a valid JSON object. Sync of the views waits." };
+    }
+    // Noted before applying, so that a failed push does not lose them.
+    if (result.conflicts.length > 0) {
+      const ids = new Set(result.conflicts.map((c) => c.id));
+      setViewConflicts([...state.viewConflicts.filter((c) => !ids.has(c.id)), ...result.conflicts]);
+    }
+    if (result.text === null || (await syncApply(found.local, result.text, found.head, VIEWS))) {
+      if (result.text !== found.local) window.dispatchEvent(new Event("brisa:views"));
+      set({ viewsAt: Date.now() });
+      return { kind: "ok", at: Date.now() };
+    }
+  }
+  return { kind: "attention", message: "The views kept changing. Try again." };
+}
+
 /** Pulls, merges and pushes. Calls made while one runs are answered by one more run. */
 export function syncNow(keepMine = false): Promise<void> {
   if (!state.enabled) return Promise.resolve();
@@ -140,6 +190,7 @@ export function syncNow(keepMine = false): Promise<void> {
   running = cycle(keepMine)
     .then((status) => (status.kind === "ok" ? projectsCycle() : status))
     .then((status) => (status.kind === "ok" ? schemesCycle() : status))
+    .then((status) => (status.kind === "ok" ? viewsCycle() : status))
     .catch((e): Status => {
       const message = String(e);
       return { kind: OFFLINE.test(message) ? "offline" : "attention", message };
@@ -160,7 +211,10 @@ export function syncNow(keepMine = false): Promise<void> {
 /** Turns sync on or off for a repository. Files stay where they are either way. */
 export async function configure(enabled: boolean, repository: string) {
   await syncConfigWrite(JSON.stringify({ enabled, repository }, null, 2) + "\n");
-  if (repository !== state.repository) setConflicts([]);
+  if (repository !== state.repository) {
+    setConflicts([]);
+    setViewConflicts([]);
+  }
   synced = undefined;
   set({ enabled, repository, status: { kind: "idle" } });
   await syncNow();
@@ -191,6 +245,9 @@ export async function loadSync() {
     if (Date.now() - lastRun > PULL_EVERY) void syncNow();
   });
   // Another window may have added or dismissed notes.
-  window.addEventListener("storage", (e) => e.key === CONFLICTS && set({ conflicts: stored() }));
+  window.addEventListener("storage", (e) => {
+    if (e.key === CONFLICTS) set({ conflicts: stored() });
+    if (e.key === VIEW_CONFLICTS) set({ viewConflicts: storedViews() });
+  });
   await syncNow();
 }
