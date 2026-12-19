@@ -18,6 +18,7 @@ import { Classes } from "./classes.ts";
 import type { NameAnswer, NameQuery } from "./classText.ts";
 import { ClassUses } from "./classUses.ts";
 import { UsageCache } from "./usageCache.ts";
+import { IMPORTS } from "./importPrefs.ts";
 
 const root = Deno.args[0];
 const overlays = new Map<string, { text: string; version: number }>();
@@ -380,12 +381,6 @@ function signatureHelp(service: ts.LanguageService, path: string, offset: number
   };
 }
 
-const IMPORTS: ts.UserPreferences = {
-  includeCompletionsForModuleExports: true,
-  includeCompletionsWithInsertText: true,
-  quotePreference: "auto",
-  importModuleSpecifierPreference: "shortest",
-};
 
 function importDetails(path: string, offset: number, name: string, source: string) {
   const service = serviceFor(path, false, true);
