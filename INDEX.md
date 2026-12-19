@@ -55,3 +55,4 @@ Next id: 0047
 | 0048 | feature | in-progress | p2 | editor | Ctrl+Space also finds @std, JSR and npm packages that export the typed name, previews them, and adds the import and the config entry |
 | 0049 | feature | done | p2 | editor | Warn in JS/TS when a Promise-returning call is a statement that is not awaited, handled, returned or voided |
 | 0050 | bug | done | p2 | rail | Clear in the Background Tasks list does nothing for minutes, and new tasks also show late |
+| 0051 | feature | in-progress | p2 | editor | Restyle hover docs, error/warning tooltips, signature help and completion rows to one Islands card design |
