@@ -19,7 +19,7 @@ The nearest config at or above the open file decides, and `deno.json` wins over 
 | Deno (`deno.json`) | `"@std/cli": "jsr:@std/cli@^1.0.9"` in `imports` | `"express": "npm:express@^5.1.0"` in `imports` |
 | Node (`package.json` only) | not offered | `"express": "^5.1.0"` in `dependencies` |
 
-In a Node project, after a new dependency Brisa asks whether to install it, and then runs the project's package manager `install` (pnpm, yarn or bun by the nearest lock file, else npm) in that folder, with the Node pinned in `brisa.json`, as a background task. Only the npm spinner shows. With no config at all, no search rows are offered. The rest of the file stays as it was.
+In a Node project, after a new dependency Brisa asks whether to install it, and then runs the project's package manager `install` (pnpm, yarn or bun by the nearest lock file, else npm) in that folder, with the Node pinned in `brisa.json`, as a background task. Only the npm spinner shows. Right after a package is added, the type service reads the config again and fetches that package's types before any other work (in a Node project, after the install ends), so its types show up at once. With no config at all, no search rows are offered. The rest of the file stays as it was.
 
 ## What is never searched
 

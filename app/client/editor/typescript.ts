@@ -83,6 +83,14 @@ window.addEventListener("brisa:fs", (event) => {
   timers.set(root, window.setTimeout(refresh, wait));
 });
 
+/** A package was added to a config (`brisa:prepare-types`): the type service reads the config and fetches its types at once, then editors check again. */
+window.addEventListener("brisa:prepare-types", (event) => {
+  const { root, path, spec } = (event as CustomEvent<{ root: string; path: string; spec: string }>).detail;
+  clearTimeout(timers.get(root));
+  rescanned.set(root, Date.now());
+  call(root, "prepare", { path, name: spec }).then(() => window.dispatchEvent(new Event("brisa:types")), () => {});
+});
+
 /** When each project last had an editor check, so the background scan waits while someone types. */
 const typed = new Map<string, number>();
 

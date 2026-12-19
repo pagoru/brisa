@@ -90,8 +90,12 @@ export function isKnown(doc: string, word: string, known: string[] = []): boolea
   return false;
 }
 
+/** Tells the type service to fetch a package's types now, ahead of other work. `spec` is empty when they are already installed. */
+const prepareTypes = (root: string, path: string, spec: string) =>
+  window.dispatchEvent(new CustomEvent("brisa:prepare-types", { detail: { root, path, spec } }));
+
 /** Takes the name, then adds the package to the config and the import to the file. Nothing changes if no config governs the file. */
-const adding = (root: string, path: string, hit: RegistryHit) => (view: EditorView, _: Completion, from: number, to: number) => {
+const adding = (root: string, path: string, hit: RegistryHit, kind: "deno" | "node") => (view: EditorView, _: Completion, from: number, to: number) => {
   view.dispatch({
     changes: { from, to, insert: hit.name },
     selection: { anchor: from + hit.name.length },
@@ -103,13 +107,16 @@ const adding = (root: string, path: string, hit: RegistryHit) => (view: EditorVi
     async ({ edit, install }) => {
       // Typing on in the meantime would move what the edit points at.
       if (edit && view.state.doc.toString() === content) view.dispatch({ changes: { from: edit.at, insert: edit.text }, userEvent: "input.complete" });
+      // A Deno config names where the types come from, so they can be fetched right away.
+      if (install === null) prepareTypes(root, path, kind === "deno" ? hit.value : "");
       if (install === null) return;
       const where = install ? `${install}/package.json` : "package.json";
       const yes = await ask(`${hit.id} was added to ${where}. Install it now with the project's package manager? It runs with the Node pinned in brisa.json.`, {
         title: "Install package",
         okLabel: "Install",
       });
-      if (yes) track("Installing packages", () => registryInstall(root, install), { detail: hit.id, key: "registry-install" }).catch(() => {});
+      // Once installed, node_modules holds the types: the service reads them before anything else.
+      if (yes) track("Installing packages", () => registryInstall(root, install), { detail: hit.id, key: "registry-install" }).then(() => prepareTypes(root, path, ""), () => {});
     },
     () => {},
   );
@@ -240,7 +247,7 @@ export function registrySources({ root, path, allowed, onTyping }: Options): Com
         section: { name: registry.heading, rank: registry.rank },
         boost: -i,
         info: () => card(hit, config.path, config.kind),
-        apply: adding(root, path, hit),
+        apply: adding(root, path, hit, config.kind),
       })),
     };
   });
