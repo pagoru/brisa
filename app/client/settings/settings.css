@@ -726,7 +726,7 @@
 .settings .language-item {
   display: flex;
   flex: none;
-  align-items: center;
+  align-items: flex-start;
   gap: 10px;
   padding: 7px 8px;
   border: 1px solid transparent;
@@ -772,6 +772,7 @@
 
 .settings .dot {
   flex: none;
+  margin-top: 6px;
   width: 9px;
   height: 9px;
   border-radius: 50%;
@@ -799,7 +800,7 @@
 
 .settings .language-head {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 12px;
 }
 
