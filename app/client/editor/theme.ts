@@ -110,7 +110,7 @@ const ui = EditorView.theme(
     ".cm-diagnosticAction + .cm-diagnosticAction": { marginTop: "0" },
     ".cm-diagnosticSource": { display: "none" },
     ".cm-tooltip.cm-webstorm": {
-      padding: "4px",
+      padding: "0",
       boxShadow: "0 10px 30px #0007",
       overflow: "visible",
     },
@@ -176,24 +176,6 @@ const ui = EditorView.theme(
       textOverflow: "ellipsis",
     },
     ".cm-webstorm .cm-returns": { marginLeft: "auto", paddingLeft: "16px", color: "var(--text-dim)" },
-    // The docs beside the list read as one card with it: flush, one divider, the same height as the list.
-    ".cm-tooltip.cm-completionInfo": {
-      padding: "0",
-      width: "max-content",
-      maxWidth: "420px",
-      boxShadow: "0 10px 30px #0007",
-      border: "1px solid var(--border)",
-      borderLeft: "none",
-      minHeight: "calc(100% + 2px)",
-      borderRadius: "0 var(--radius) var(--radius) 0",
-      marginLeft: "-4px !important",
-      top: "-1px !important",
-      bottom: "auto !important",
-    },
-    ".cm-tooltip.cm-completionInfo.cm-completionInfo-left": {
-      borderRadius: "var(--radius) 0 0 var(--radius)",
-      marginRight: "-4px !important",
-    },
     "&.cm-focused .cm-matchingBracket, .cm-matchingBracket": {
       backgroundColor: "var(--brace-match)",
       color: "var(--brace-match-text)",

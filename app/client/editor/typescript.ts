@@ -18,6 +18,7 @@ import { completion, type Option } from "./completion";
 import { registrySources } from "./registry";
 import { registryStatus } from "./registryStatus";
 import { renderInfo, type Info } from "./hover";
+import { lintHover, quietLintTooltip } from "./lintHover";
 import { signatureHelp, type Signature } from "./signature";
 import { strikeDeprecated } from "./deprecatedStrike";
 import { dim, unusedDim, unusedRanges } from "./unusedDim";
@@ -334,6 +335,7 @@ export function typeScript({ root, path, onNavigate, onEnvironment, onSymbol }: 
     {
       delay: 500,
       needsRefresh: rechecked,
+      tooltipFilter: quietLintTooltip,
     },
   );
 
@@ -429,6 +431,7 @@ export function typeScript({ root, path, onNavigate, onEnvironment, onSymbol }: 
 
   return [
     diagnostics,
+    lintHover,
     unusedDim,
     refresh,
     symbolMarks((view, offset) => ask<{ from: number; to: number }[] | null>(view, "highlights", offset)),

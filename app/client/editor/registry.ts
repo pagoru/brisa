@@ -29,7 +29,6 @@ export function ago(iso: string, now = Date.now()): string {
 
 /** The card beside the list: what the package is, and exactly what accepting changes. Nothing is written before that. */
 export function card(hit: RegistryHit, config = "deno.json"): HTMLElement {
-  // The same card as hover docs (hover.ts), with the package's own facts under the header.
   const root = element("div", "", "cm-type-info registry-card");
   const head = element("div", "", "head");
   head.append(element("span", hit.kind === "class" ? "C" : "ƒ", "ic fn"), element("span", hit.name, "name"), element("span", hit.kind, "badge"));
@@ -43,16 +42,23 @@ export function card(hit: RegistryHit, config = "deno.json"): HTMLElement {
   root.append(chips);
   if (hit.signature) root.append(element("pre", hit.signature, "signature"));
   const docs = element("div", "", "docs");
-  if (hit.description) docs.append(element("p", hit.description));
-  if (hit.doc) docs.append(element("p", hit.doc, "doc"));
+  const text = [hit.description, hit.doc].filter(Boolean).join(" ");
+  if (text) docs.append(element("p", text));
   const sec = element("div", "", "sec");
   sec.append(element("h5", `Adds to ${config}`), element("pre", `"${hit.id}": "${hit.value}"`, "add"));
   docs.append(sec);
   docs.append(element("div", `and inserts: import { ${hit.name} } from "${hit.specifier}";`, "foot"));
   root.append(docs);
-  const foot = element("div", "", "ft");
-  foot.append(element("span", "Enter adds · Esc closes"), element("span", hit.link));
-  root.append(foot);
+  const actions = element("div", "", "actions");
+  const add = element("button", "Add import", "primary");
+  add.dataset.act = "add";
+  const back = element("button", "Back", "ghost");
+  back.dataset.act = "back";
+  const link = element("a", `Open on ${hit.link.includes("npmjs") ? "npmjs.com" : "jsr.io"} ↗`);
+  (link as HTMLAnchorElement).href = hit.link;
+  (link as HTMLAnchorElement).target = "_blank";
+  actions.append(add, back, link);
+  root.append(actions);
   return root;
 }
 
@@ -99,7 +105,7 @@ const pause = (context: CompletionContext, ms: number) =>
   });
 
 /** The registries searched, each on its own so each shows its own progress. Add npm here later. */
-const REGISTRIES = [
+export const REGISTRIES = [
   { id: "std", label: "@std", heading: "Search: Deno standard library (jsr.io)", rank: 2 },
   { id: "jsr", label: "JSR", heading: "Search: JSR packages (jsr.io)", rank: 3 },
 ] as const;

@@ -1,5 +1,5 @@
 /** The search progress at the bottom of the completion popup: a spinner for each registry, then what it found. */
-import { completionStatus, currentCompletions } from "@codemirror/autocomplete";
+import { completionStatus } from "@codemirror/autocomplete";
 import { StateEffect, StateField } from "@codemirror/state";
 import { showTooltip, ViewPlugin, type EditorView, type Tooltip } from "@codemirror/view";
 import { STATUS_EVENT, type Status } from "./registry";
@@ -23,6 +23,9 @@ const field = StateField.define<Status | null>({
       return { pos: state.selection.main.head, above: true, strictSide: true, arrow: false, create: () => ({ dom: render(status, "registry-status") }) };
     }),
 });
+
+/** The search progress for the footer of the dialog: a spinner or a mark for each registry, then a word. */
+export const progressDom = (status: Status) => render(status, "cp-progress");
 
 const names: Record<string, string> = { std: "@std", jsr: "JSR", npm: "npm" };
 
@@ -57,59 +60,28 @@ function render(status: Status, className: string) {
 }
 
 /** `Tab accept · Ctrl+Space search packages`, with the keys drawn as keys. */
-function keys() {
+export function keysHint() {
   const dom = document.createElement("span");
-  dom.className = "registry-keys";
+  dom.className = "cp-keys";
   const key = (text: string) => {
     const k = document.createElement("kbd");
     k.textContent = text;
     return k;
   };
   const mod = /Mac/.test(navigator.platform) ? "Cmd" : "Ctrl";
-  dom.append(key("Tab"), " accept · ", key(mod), "+", key("Space"), " search packages · ", key("Esc"), " close");
+  dom.append(key("Tab"), " accept · ", key("↑"), key("↓"), " move · ", key(mod), "+", key("Space"), " search packages · ", key("Esc"), " close");
   return dom;
 }
 
 const bridge = ViewPlugin.define((view: EditorView) => {
   let hide: number | undefined;
   let status: Status | null = null;
-  let frame = 0;
-
-  /** The footer is a child of the popup's tooltip, beside its list, which the popup redraws on its own. */
-  const footer = () => {
-    frame = 0;
-    const popup = document.querySelector<HTMLElement>(".cm-tooltip-autocomplete");
-    const mine = popup?.querySelector(":scope > .registry-foot");
-    if (!popup) return;
-    const next = status ? render(status, "registry-foot") : bar();
-    // Keys on the left, as in the design; the search progress, or what the list holds, on the right.
-    const right = [...next.childNodes];
-    next.replaceChildren(keys(), ...right);
-    if (mine) mine.replaceWith(next);
-    else popup.append(next);
-  };
-  const bar = () => {
-    const dom = document.createElement("div");
-    dom.className = "registry-foot";
-    const rows = currentCompletions(view.state) as unknown as { section?: { name: string } | string }[];
-    const count = (name: string) => rows.filter((r) => (typeof r.section === "string" ? r.section : r.section?.name) === name).length;
-    const note = document.createElement("span");
-    note.className = "registry-note";
-    const parts = [["Local", count("Local")], ["Installed", count("Installed libraries")]].filter(([, n]) => n);
-    note.textContent = parts.map(([name, n]) => `${name} ${n}`).join(" · ") || `${rows.length} items`;
-    dom.append(note);
-    return dom;
-  };
-  const later = () => {
-    if (!frame) frame = requestAnimationFrame(footer);
-  };
 
   const show = (event: Event) => {
     if (!view.hasFocus) return;
     status = (event as CustomEvent<Status | null>).detail;
     window.clearTimeout(hide);
     view.dispatch({ effects: set.of(status) });
-    later();
     if (!status) return;
     const busy = Object.values(status.progress).some((p) => p.state === "searching");
     // Without a popup the status is only a hint; it leaves when the search ends.
@@ -123,11 +95,9 @@ const bridge = ViewPlugin.define((view: EditorView) => {
         status = null;
         queueMicrotask(() => view.dispatch({ effects: set.of(null) }));
       }
-      later();
     },
     destroy() {
       window.removeEventListener(STATUS_EVENT, show);
-      cancelAnimationFrame(frame);
       window.clearTimeout(hide);
     },
   };

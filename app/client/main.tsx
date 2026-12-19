@@ -3,6 +3,7 @@ import "@xterm/xterm/css/xterm.css";
 import "./tokens.css";
 import "./app.css";
 import "./editor/registry.css";
+import "./editor/completionPanel.css";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
 import { initialProject } from "./backend";

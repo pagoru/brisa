@@ -2114,13 +2114,3 @@ button.status-item:hover {
   background: var(--accent);
   color: #fff;
 }
-
-/* The completion list and its docs are one card: the list's facing corners are square while docs are open. */
-body:has(.cm-completionInfo:not(.cm-completionInfo-left)) .cm-tooltip-autocomplete.cm-webstorm {
-  border-top-right-radius: 0;
-  border-bottom-right-radius: 0;
-}
-body:has(.cm-completionInfo-left) .cm-tooltip-autocomplete.cm-webstorm {
-  border-top-left-radius: 0;
-  border-bottom-left-radius: 0;
-}
