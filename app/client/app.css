@@ -1381,12 +1381,33 @@ button.primary {
   padding-left: 28px;
 }
 
+.problems .tree {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* Long messages wrap onto more lines instead of ending in "...". */
+.problems .row.problem {
+  height: auto;
+  min-height: calc(22px * var(--ui-scale));
+  min-width: 0;
+  align-items: flex-start;
+  padding-top: 2px;
+  padding-bottom: 2px;
+}
+
 .problem-message {
   flex: 1;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.problems .row.problem .hint {
+  flex: none;
+}
+
+.problems .row.problem .dot {
+  margin-top: calc(6px * var(--ui-scale));
 }
 
 .problems .dot {
