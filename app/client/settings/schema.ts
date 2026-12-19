@@ -128,6 +128,8 @@ export const settings = {
     "Searches and the packages they read are kept on this computer for 24 hours, so a repeated search is instant and works offline. Clear forgets them."),
   "registry.trigger": choice("Find packages", "typing", { typing: "While typing, after a pause, and on Ctrl+Space", manual: "Only on Ctrl+Space" },
     "While typing, the word you stopped on goes to jsr.io after a short pause (a word of three letters or more). Choose Ctrl+Space to send a word only when you ask."),
+  "registry.delay": number("Package search delay", 450, [100, 3000, 50],
+    "How many milliseconds typing must pause on a bare word (like cons or console on its own, not after a dot, a declaration or an operator) before packages are searched. Ctrl+Space ignores it. To turn the search off, use Find packages above, the two registry toggles, or Only on Ctrl+Space.", { unit: "ms" }),
   "ai.completion.enabled": toggle("Inline completion", false,
     "Suggests how the code goes on, in gray after the cursor, with a model that runs in Ollama. Tab or Right accepts, Esc dismisses. The text around the cursor goes to the address below and nowhere else."),
   "ai.completion.endpoint": field("Ollama address", "http://localhost:11434", "Where Ollama listens."),
