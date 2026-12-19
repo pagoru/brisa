@@ -1,8 +1,10 @@
 # Project templates
 
-**New Project… > New** creates a project from a starter template: a hello world file and the root config that runs it. Pick **Empty** for no files at all.
+**New Project…** opens on the **New** tab (the first one, and the default). It creates a project from a starter template: a hello world file and the root config that runs it. Pick **Empty** for no files at all.
 
-Choose a language, then either a folder and name (the project is `<folder>/<name>`, new or empty, and `git init` runs) or **Temporary**, which makes a [temporary project](temp-projects.md). Run it from the Tasks card or Shift+F10.
+Each language shows its logo, name and one line about its files. Below the list are the files the template creates (click one to read it) and the command that runs it, with **Copy**.
+
+Then either keep **Temporary** (the default; see [temporary projects](temp-projects.md)) or uncheck it and give a folder and name: the project is `<folder>/<name>`, new or empty, and **Initialize git** runs `git init`. Run it from the Tasks card or Shift+F10.
 
 | Template | Files | Run |
 | --- | --- | --- |
@@ -13,10 +15,10 @@ Choose a language, then either a folder and name (the project is `<folder>/<name
 | PHP | `index.php`, `composer.json`, `.gitignore` | script `start` |
 | Empty | none | none |
 
-Cmd+Shift+N and `brisa --temp` skip the dialog and use Deno.
+Cmd+Shift+N, File > New Temp Project, the project menu and `brisa --temp` all open this same dialog on the New tab. Nothing is created until you press **Create and Open**.
 
 ## Adding a language
 
 When a language gets support, add its template in `app/core/src/templates.rs` (`TEMPLATES`) and a row above. Use the config its tooling reads for tasks, such as `deno.json` tasks or `package.json` scripts. Lua, once merged, needs a `main.lua` row.
 
-Code: `app/core/src/templates.rs`, `project_create` in `app/core/src/projects.rs`, `app/client/NewProject.tsx`.
+The **From GitHub** tab has the folder to clone into and, when `gh` is not signed in, the [sign-in](github-account.md). Code: `app/core/src/templates.rs`, `project_create` in `app/core/src/projects.rs`, `app/client/NewProject.tsx`.

@@ -1,9 +1,11 @@
-/** New Project: from a folder on this computer, or by cloning a GitHub repository. */
+/** New Project: from a language template, from a folder on this computer, or by cloning a GitHub repository. */
 import { open } from "@tauri-apps/plugin-dialog";
 import { message } from "./dialog";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { gitBranches, projectClone, projectCreate, projectGitInit, tempCreate, templateList, type GithubRepo, type TemplateChoice } from "./backend";
+import { GithubAccount } from "./GithubAccount";
+import { fileIcon, githubMark, languageIcon } from "./icons";
 import { folderPath } from "./folderPath";
 import { shortPath } from "./project";
 import { RepoList, useRepos } from "./RepoList";
@@ -22,7 +24,7 @@ export function repoName(input: string) {
 type Props = { onClose: () => void; onCreate: (root: string) => void; initial?: { address: string; name: string } };
 
 export function NewProject({ onClose, onCreate, initial }: Props) {
-  const [tab, setTab] = useState<"folder" | "github" | "new">(initial ? "github" : "folder");
+  const [tab, setTab] = useState<"folder" | "github" | "new">(initial ? "github" : "new");
   const [busy, setBusy] = useState(false);
   const fail = (title: string) => (e: unknown) => message(String(e), { title, kind: "error" });
 
@@ -51,7 +53,10 @@ export function NewProject({ onClose, onCreate, initial }: Props) {
   // New: a starter template, in a folder or temporary
   const [templates, setTemplates] = useState<TemplateChoice[]>([]);
   const [template, setTemplate] = useState("deno");
-  const [temporary, setTemporary] = useState(false);
+  const [temporary, setTemporary] = useState(true);
+  const [fileAt, setFileAt] = useState(0);
+  const [gitInit, setGitInit] = useState(true);
+  const chosen = templates.find((t) => t.id === template);
   const [newName, setNewName] = useState("");
   const [newParent, setNewParent] = useState(() => localStorage.getItem(PARENT) ?? "");
   useEffect(() => void templateList().then(setTemplates, fail("Could not list templates")), []);
@@ -63,7 +68,7 @@ export function NewProject({ onClose, onCreate, initial }: Props) {
     setBusy(true);
     try {
       if (temporary) return onCreate(await tempCreate(template));
-      const root = await projectCreate(newParent, newName.trim(), template);
+      const root = await projectCreate(newParent, newName.trim(), template, gitInit);
       localStorage.setItem(PARENT, newParent);
       onCreate(root);
     } catch (e) {
@@ -77,7 +82,8 @@ export function NewProject({ onClose, onCreate, initial }: Props) {
   const [address, setAddress] = useState(initial?.address ?? "");
   const [name, setName] = useState<string>();
   const [parent, setParent] = useState(() => localStorage.getItem(PARENT) ?? "");
-  const { repos, why } = useRepos(tab === "github");
+  const [signedIn, setSignedIn] = useState<boolean>();
+  const { repos, why } = useRepos(tab === "github" && signedIn === true);
   const folderName = name ?? repoName(address);
   const chooseParent = async () => {
     const picked = await open({ directory: true, title: "Clone Into Folder" });
@@ -102,19 +108,54 @@ export function NewProject({ onClose, onCreate, initial }: Props) {
       <div className="dialog wide new-project" onKeyDown={(e) => e.key === "Escape" && !busy && onClose()}>
         <strong>New Project</strong>
         <div className="tabs">
-          <button className={tab === "folder" ? "on" : ""} onClick={() => setTab("folder")}>From folder</button>
-          <button className={tab === "github" ? "on" : ""} onClick={() => setTab("github")}>From GitHub</button>
           <button className={tab === "new" ? "on" : ""} onClick={() => setTab("new")}>New</button>
+          <button className={tab === "folder" ? "on" : ""} onClick={() => setTab("folder")}>From folder</button>
+          <button className={tab === "github" ? "on" : ""} onClick={() => setTab("github")}>{githubMark}From GitHub</button>
         </div>
         {tab === "new" ? (
           <>
-            <div className="field">
-              <span className="hint">Language</span>
-              <select value={template} onChange={(e) => setTemplate(e.target.value)}>
-                {templates.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
-                <option value="empty">Empty</option>
-              </select>
+            <div className="languages">
+              {templates.map((t) => (
+                <div
+                  key={t.id}
+                  className={`language${t.id === template ? " on" : ""}`}
+                  onClick={() => (setTemplate(t.id), setFileAt(0))}
+                >
+                  {languageIcon(t.id)}
+                  <span>
+                    <b>{t.label}</b>
+                    <span className="hint">{t.desc}</span>
+                  </span>
+                </div>
+              ))}
+              <div className={`language${template === "empty" ? " on" : ""}`} onClick={() => (setTemplate("empty"), setFileAt(0))}>
+                {languageIcon("empty")}
+                <span>
+                  <b>Empty</b>
+                  <span className="hint">No files, no config</span>
+                </span>
+              </div>
             </div>
+            <div className="preview">
+              <div className="tree">
+                {chosen?.files.map((f, i) => (
+                  <div key={f.path} className={i === fileAt ? "on" : ""} onClick={() => setFileAt(i)}>
+                    {fileIcon(f.path)}
+                    {f.path}
+                  </div>
+                ))}
+                {!chosen?.files.length && <div className="hint">An empty folder</div>}
+              </div>
+              <pre>{chosen?.files[fileAt]?.content ?? "Nothing is created. Add files from the terminal."}</pre>
+            </div>
+            {chosen?.run && (
+              <div className="command">
+                <span className="prompt">$</span>
+                <code>{chosen.run}</code>
+                <span className="hint">Shift+F10 runs it</span>
+                <button onClick={() => void navigator.clipboard.writeText(chosen.run)}>Copy</button>
+              </div>
+            )}
             <label className="choice">
               <input type="checkbox" checked={temporary} onChange={(e) => setTemporary(e.target.checked)} />
               <span>
@@ -132,6 +173,10 @@ export function NewProject({ onClose, onCreate, initial }: Props) {
                   <span className="hint">Folder name</span>
                   <input value={newName} onChange={(e) => setNewName(e.target.value)} />
                 </div>
+                <label className="choice">
+                  <input type="checkbox" checked={gitInit} onChange={(e) => setGitInit(e.target.checked)} />
+                  <span><b>Initialize git</b></span>
+                </label>
               </>
             )}
             <div className="buttons">
@@ -163,13 +208,20 @@ export function NewProject({ onClose, onCreate, initial }: Props) {
           </>
         ) : (
           <>
+            {signedIn === false && (
+              <div className="banner">
+                <span className="hint">Sign in to GitHub to list your repositories, or paste an address.</span>
+                <GithubAccount compact onChange={(login) => setSignedIn(!!login)} />
+              </div>
+            )}
+            {signedIn === undefined && <GithubAccount compact onChange={(login) => setSignedIn(!!login)} />}
             <input
               autoFocus
               value={address}
               placeholder="Search your repositories, or paste owner/name or an address"
               onChange={(e) => (setAddress(e.target.value), setName(undefined))}
             />
-            <RepoList repos={repos} why={why} filter={address} onPick={pick} />
+            {signedIn === true && <RepoList repos={repos} why={why} filter={address} onPick={pick} />}
             <div className="field">
               <input readOnly value={parent ? shortPath(parent) : ""} placeholder="Folder to clone into" />
               <button onClick={chooseParent} disabled={busy}>Choose…</button>

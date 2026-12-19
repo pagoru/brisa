@@ -107,9 +107,9 @@ pub async fn project_clone(address: String, parent: String, name: String) -> Res
     .await
 }
 
-/// Creates `parent/name` (new or empty) with a starter template and `git init`. Returns the folder.
+/// Creates `parent/name` (new or empty) with a starter template, and `git init` unless told not to. Returns the folder.
 #[tauri::command]
-pub async fn project_create(parent: String, name: String, template: String) -> Result<String> {
+pub async fn project_create(parent: String, name: String, template: String, git_init: bool) -> Result<String> {
     check_name(&name)?;
     blocking(move || {
         let target = Path::new(&parent).join(&name);
@@ -119,7 +119,9 @@ pub async fn project_create(parent: String, name: String, template: String) -> R
         fs::create_dir_all(&target).map_err(|e| e.to_string())?;
         crate::templates::write(&target, &template)?;
         let root = target.to_string_lossy().into_owned();
-        crate::git::run::change(&root, &["init", "--quiet"], None)?;
+        if git_init {
+            crate::git::run::change(&root, &["init", "--quiet"], None)?;
+        }
         Ok(root)
     })
     .await

@@ -1,0 +1,12 @@
+.github-account { display: flex; flex-direction: column; gap: 10px; }
+.github-account .who { display: flex; gap: 8px; align-items: center; }
+.github-account .who button { margin-left: auto; display: inline-flex; gap: 6px; align-items: center; }
+.github-account .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--icon-red, #e5645a); flex: none; }
+.github-account .dot.on { background: var(--icon-green, #7fd48b); }
+.github-account .device { display: flex; flex-direction: column; gap: 8px; }
+.github-account .code {
+  text-align: center; font: 700 22px ui-monospace, Menlo, monospace; letter-spacing: 3px;
+  padding: 10px; border: 1px solid var(--border, rgba(255, 255, 255, 0.15)); border-radius: 8px; user-select: text;
+}
+.github-account .problem { color: var(--icon-red, #e5645a); white-space: pre-wrap; }
+.github-account button.link { background: none; border: 0; padding: 0; color: var(--accent); cursor: pointer; }

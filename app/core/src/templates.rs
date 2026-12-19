@@ -7,6 +7,10 @@ type Result<T> = std::result::Result<T, String>;
 pub struct Template {
     pub id: &'static str,
     pub label: &'static str,
+    /// One line for the language list.
+    pub desc: &'static str,
+    /// What runs it, as typed in a terminal (Shift+F10 runs the same task).
+    pub run: &'static str,
     /// Path (relative to the project) and content.
     pub files: &'static [(&'static str, &'static str)],
 }
@@ -16,6 +20,8 @@ pub const DEFAULT: &str = "deno";
 pub const TEMPLATES: &[Template] = &[
     Template {
         id: "deno",
+        desc: "TypeScript · deno.json task",
+        run: "deno task start",
         label: "Deno (TypeScript)",
         files: &[
             ("main.ts", "console.log(\"Hello, world!\");\n"),
@@ -24,6 +30,8 @@ pub const TEMPLATES: &[Template] = &[
     },
     Template {
         id: "node-js",
+        desc: "JavaScript · package.json script",
+        run: "npm start",
         label: "Node.js (JavaScript)",
         files: &[
             ("index.js", "console.log(\"Hello, world!\");\n"),
@@ -35,6 +43,8 @@ pub const TEMPLATES: &[Template] = &[
     },
     Template {
         id: "node-ts",
+        desc: "TypeScript · package.json script (Node 22.18+)",
+        run: "npm start",
         label: "Node.js (TypeScript)",
         files: &[
             ("index.ts", "const name: string = \"world\";\nconsole.log(`Hello, ${name}!`);\n"),
@@ -46,6 +56,8 @@ pub const TEMPLATES: &[Template] = &[
     },
     Template {
         id: "rust",
+        desc: "Cargo.toml · src/main.rs",
+        run: "cargo run",
         label: "Rust",
         files: &[
             (
@@ -58,6 +70,8 @@ pub const TEMPLATES: &[Template] = &[
     },
     Template {
         id: "php",
+        desc: "composer.json script",
+        run: "composer run start",
         label: "PHP",
         files: &[
             ("index.php", "<?php\n\necho \"Hello, world!\\n\";\n"),
@@ -74,11 +88,29 @@ pub const TEMPLATES: &[Template] = &[
 pub struct Choice {
     id: &'static str,
     label: &'static str,
+    desc: &'static str,
+    run: &'static str,
+    files: Vec<File>,
+}
+
+#[derive(serde::Serialize)]
+pub struct File {
+    path: &'static str,
+    content: &'static str,
 }
 
 #[tauri::command]
 pub fn template_list() -> Vec<Choice> {
-    TEMPLATES.iter().map(|t| Choice { id: t.id, label: t.label }).collect()
+    TEMPLATES
+        .iter()
+        .map(|t| Choice {
+            id: t.id,
+            label: t.label,
+            desc: t.desc,
+            run: t.run,
+            files: t.files.iter().map(|(path, content)| File { path, content }).collect(),
+        })
+        .collect()
 }
 
 /// Writes a template into `root`. `empty` (or no id) writes nothing.

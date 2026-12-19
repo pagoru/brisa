@@ -30,6 +30,7 @@ Start here. Every doc in the project lives under `/docs` and is linked from an i
 | [language-servers.md](language-servers.md) | Rust and PHP through language servers, and how to add a language |
 | [php-arrays.md](php-arrays.md) | PHP array keys, value types, string suggestions and Go to Definition |
 | [languages.md](languages.md) | Settings > Languages: what is installed, and options |
+| [github-account.md](github-account.md) | Settings > GitHub: sign in and out with the `gh` command |
 | [project-templates.md](project-templates.md) | Starter templates per language in New Project |
 | [symbols.md](symbols.md) | Go to definition, find usages, rename |
 | [usages-cache.md](usages-cache.md) | Background index and remembered answers for Find Usages |

@@ -5,7 +5,7 @@ use std::{
     fs::{self, File},
     io,
     path::{Path, PathBuf},
-    sync::{Mutex, OnceLock},
+    sync::Mutex,
     time::{SystemTime, UNIX_EPOCH},
 };
 use tauri::{AppHandle, Manager, State};
@@ -25,8 +25,6 @@ struct Session {
 #[derive(Default)]
 pub struct Temp {
     session: Mutex<Option<Session>>,
-    /// The project made for `brisa --temp`, so a UI reload gets the same one.
-    launched: OnceLock<String>,
 }
 
 fn base(app: &AppHandle) -> Result<PathBuf> {
@@ -66,15 +64,6 @@ fn create(app: &AppHandle, temp: &Temp, template: &str) -> Result<String> {
     fs::create_dir(&root).map_err(err)?;
     crate::templates::write(&root, template)?;
     Ok(root.to_string_lossy().into_owned())
-}
-
-/// The project for `brisa --temp`.
-pub fn launched(app: &AppHandle) -> Option<String> {
-    let temp = app.state::<Temp>();
-    if temp.launched.get().is_none() {
-        let _ = temp.launched.set(create(app, &temp, crate::templates::DEFAULT).ok()?);
-    }
-    temp.launched.get().cloned()
 }
 
 /// Only a project made by this run may be deleted or moved.

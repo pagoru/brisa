@@ -27,6 +27,7 @@ mod stats;
 mod sync;
 mod sync_github;
 mod tasks;
+mod github;
 mod temp;
 mod templates;
 mod terminal;
@@ -105,6 +106,7 @@ fn main() {
         .manage(lsp::Servers::default())
         .manage(update::Updater::new())
         .manage(temp::Temp::default())
+        .manage(github::Login::default())
         .manage(http::Running::default())
         .manage(ai::Asked::default())
         .manage(chrome::Chrome::default())
@@ -264,6 +266,10 @@ fn main() {
             update::open_window,
             temp::temp_create,
             templates::template_list,
+            github::github_status,
+            github::github_login,
+            github::github_login_cancel,
+            github::github_logout,
             projects::project_create,
             temp::temp_discard,
             temp::temp_save,
