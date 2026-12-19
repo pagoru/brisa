@@ -12,7 +12,7 @@ import type { Position } from "../project";
 import { buffers, unsaved } from "./buffers";
 import { classSource } from "./classNames";
 import { cssInfo } from "./classInfo";
-import { inClassString } from "./classContext";
+import { inClassString, nearString } from "./classContext";
 import { componentAttribute } from "./jsxAttribute";
 import { completion, type Option } from "./completion";
 import { registrySources } from "./registry";
@@ -100,6 +100,8 @@ const typed = new Map<string, number>();
 
 type Scan = { stop: () => void };
 const scans = new Map<string, Scan & { timer: number }>();
+/** How long nothing is typed before the project is indexed. */
+const INDEX_REST_MS = 20_000;
 const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
 /** Checks every source file of the project, one at a time, leaving the service free while someone types. */
@@ -139,7 +141,9 @@ function scanLater(root: string, delay: number) {
       // JSON files are checked here, not by the type service.
       const json = stopped ? [] : await jsonFiles(root, open, () => stopped, pause);
       if (!stopped) keepOnly(root, new Set([...all, ...json, ...servedFiles(root)]));
-      // Last, so searching for usages finds the whole project loaded.
+      // Last, so searching for usages finds the whole project loaded. Building a program cannot be interrupted, and
+      // the editor's service is the one that does it: so only after a long rest, never between keystrokes.
+      while (!stopped && (isTyping() || Date.now() - (typed.get(root) ?? 0) < INDEX_REST_MS)) await pause(2000);
       if (!stopped) await call(root, "index");
     } catch {
       // The service stopped meanwhile.
@@ -388,9 +392,11 @@ export function typeScript({ root, path, onNavigate, onEnvironment, onSymbol }: 
 
   const complete = async (context: CompletionContext) => {
     const tree = ensureSyntaxTree(context.state, context.pos, 50);
-    if (tree && inClassString(tree, context.state.doc.toString(), context.pos)) return classNames(context);
+    // The whole text is read only where it is needed: a keystroke in plain code reads a line.
+    if (tree && nearString(tree, context.pos) && inClassString(tree, context.state.doc.toString(), context.pos)) return classNames(context);
     // The quotes of an import have their own source (specifiers.ts).
-    if (specifierAt(context.state.doc.toString(), context.pos)) return null;
+    const row = context.state.doc.lineAt(context.pos);
+    if (specifierAt(row.text, context.pos - row.from)) return null;
     const word = context.matchBefore(/[\w$]*/)!;
     const afterDot = context.matchBefore(/\.[\w$]*/);
     if (!context.explicit && !afterDot && word.from === word.to) return null;

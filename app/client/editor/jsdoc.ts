@@ -1,5 +1,5 @@
 /** JSDoc blocks drawn as formatted docs (the hover card), with the raw comment shown while the cursor touches it. */
-import { type EditorState, type Range, StateField } from "@codemirror/state";
+import { type EditorState, type Range, StateField, type Transaction } from "@codemirror/state";
 import { Decoration, type DecorationSet, EditorView, WidgetType } from "@codemirror/view";
 import { declarationHeader, renderDocs } from "./hover";
 
@@ -70,19 +70,48 @@ class Docs extends WidgetType {
   }
 }
 
-function build(state: EditorState): DecorationSet {
+type Block = [number, number, string];
+type Field = { blocks: Block[]; set: DecorationSet };
+
+function decorate(state: EditorState, blocks: Block[]): DecorationSet {
   const touched = (from: number, to: number) => state.selection.ranges.some((r) => r.from <= to && r.to >= from);
   const ranges: Range<Decoration>[] = [];
-  for (const [from, to, declaration] of findBlocks(state)) {
+  for (const [from, to, declaration] of blocks) {
     if (touched(from, to)) continue;
     ranges.push(Decoration.replace({ widget: new Docs(state.sliceDoc(from, to), declaration, from), block: true }).range(from, to));
   }
   return Decoration.set(ranges);
 }
 
+const build = (state: EditorState): Field => {
+  const blocks = findBlocks(state);
+  return { blocks, set: decorate(state, blocks) };
+};
+
+/** Whether an edit can add, remove or change a block: it touches one (or the line under it), or has a comment mark in it. */
+export function reshapes(tr: Transaction, blocks: Block[]): boolean {
+  let found = false;
+  tr.changes.iterChanges((fromA, toA, _fromB, _toB, inserted) => {
+    if (found) return;
+    const gone = toA > fromA ? tr.startState.sliceDoc(fromA, toA) : "";
+    if (/[/*]/.test(gone) || /[/*]/.test(inserted.toString())) found = true;
+    // Up to the end of the declaration line, whose text the widget shows.
+    else found = blocks.some(([from, to, line]) => fromA <= to + 1 + line.length + 1 && toA >= from);
+  });
+  return found;
+}
+
 export const jsdocBlocks = () =>
-  StateField.define<DecorationSet>({
+  StateField.define<Field>({
     create: build,
-    update: (value, tr) => (tr.docChanged || tr.selection ? build(tr.state) : value),
-    provide: (f) => EditorView.decorations.from(f),
+    update: (value, tr) => {
+      if (tr.docChanged) {
+        if (reshapes(tr, value.blocks)) return build(tr.state);
+        // Same blocks, moved: no need to read the whole text again.
+        const blocks = value.blocks.map(([from, to, line]): Block => [tr.changes.mapPos(from, 1), tr.changes.mapPos(to, -1), line]);
+        return { blocks, set: decorate(tr.state, blocks) };
+      }
+      return tr.selection ? { blocks: value.blocks, set: decorate(tr.state, value.blocks) } : value;
+    },
+    provide: (f) => EditorView.decorations.from(f, (value) => value.set),
   });

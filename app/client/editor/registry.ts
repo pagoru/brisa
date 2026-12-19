@@ -193,7 +193,7 @@ export function registrySources({ root, path, allowed, onTyping, delay }: Option
     if (!allowed(registry.id) || (!context.explicit && !onTyping())) return null;
     const word = context.matchBefore(/[\w$]*/);
     if (!word || word.to - word.from < (context.explicit ? 2 : TYPING_MIN_LETTERS)) return null;
-    if (!isBareIdentifier(context.state.sliceDoc(0, word.from))) return null;
+    if (!isBareIdentifier(context.state.sliceDoc(Math.max(0, word.from - 200), word.from))) return null;
     const query = context.state.sliceDoc(word.from, word.to);
     if (!context.explicit) {
       await pause(context, delay?.() ?? TYPING_PAUSE_MS);
