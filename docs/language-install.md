@@ -11,6 +11,7 @@ Only downloads into its own cache. It never runs a system package manager, `sudo
 | deno | Latest release, dl.deno.land, SHA-256 checked | `~/.cache/brisa/toolchains/deno/<version>/` |
 | node | Latest LTS, nodejs.org, SHA-256 checked | `~/.cache/brisa/toolchains/node/<version>/` |
 | rust-analyzer | Latest GitHub release. No checksum is published, so only HTTPS vouches for it | `~/.cache/brisa/tools/rust-analyzer/` |
+| lua-language-server | Latest GitHub release of LuaLS. No checksum is published, so only HTTPS vouches for it | `~/.cache/brisa/tools/lua-language-server/` |
 | intelephense | npm, with its dependencies. Installs Node first if there is none | `~/.cache/brisa/tools/intelephense/` |
 
 Windows: `%LOCALAPPDATA%\BrisaCommand` instead of `~/.cache/brisa`. Delete a folder to remove the program. A program already found is never downloaded again.

@@ -127,6 +127,8 @@ export const settings = {
 
   "languages.php.enabled": inGroup("PHP", toggle("Use a language server", true, "Starts Intelephense, or else phpactor, in projects with a composer.json.")),
   "languages.php.path": inGroup("PHP", field("Path of the server", "", "The whole path of Intelephense or phpactor, when the one found is not the one you want.")),
+  "languages.lua.enabled": inGroup("Lua", toggle("Use lua-language-server", true, "Starts it in projects with a .luarc.json, main.lua or conf.lua.")),
+  "languages.lua.path": inGroup("Lua", field("Path of lua-language-server", "", "The whole path of the program, when the one found is not the one you want.")),
   "languages.php.container": inGroup("PHP", field("Docker container", "",
     "The name of the container with PHP and Composer. Empty uses the ones installed here, or else a running container that uses this project's files. For one project only, set it in its brisa.json.")),
   "languages.php.arrayKeys": inGroup("PHP", toggle("Infer array keys", true,

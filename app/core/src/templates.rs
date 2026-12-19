@@ -82,6 +82,16 @@ pub const TEMPLATES: &[Template] = &[
             (".gitignore", "/vendor\n"),
         ],
     },
+    Template {
+        id: "lua",
+        desc: "main.lua · .luarc.json",
+        run: "lua main.lua",
+        label: "Lua",
+        files: &[
+            ("main.lua", "print(\"Hello, world!\")\n"),
+            (".luarc.json", "{\n  \"$schema\": \"https://raw.githubusercontent.com/LuaLS/vscode-lua/master/setting/schema.json\"\n}\n"),
+        ],
+    },
 ];
 
 #[derive(serde::Serialize)]

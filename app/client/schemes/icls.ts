@@ -60,6 +60,10 @@ const LANGUAGE: Record<Language, Partial<Record<Kind | Extra, string[]>>> = {
     function: ["org.rust.FUNCTION"], call: ["org.rust.FUNCTION_CALL", "org.rust.FUNCTION"], variable: ["org.rust.IDENTIFIER"],
     parameter: ["org.rust.PARAMETER"], special: ["org.rust.MACRO"], typeParameter: ["org.rust.LIFETIME"], className: ["org.rust.STRUCT"],
   },
+  lua: {
+    keyword: ["LUA_KEYWORD"], string: ["LUA_STRING"], number: ["LUA_NUMBER"], comment: ["LUA_COMMENT", "LUA_SHORT_COMMENT"],
+    function: ["LUA_GLOBAL_FUNCTION"], variable: ["LUA_LOCAL_VAR"], parameter: ["LUA_PARAMETER"],
+  },
 };
 
 const COLORS: Partial<Record<Place, string>> = {
