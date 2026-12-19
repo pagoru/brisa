@@ -66,3 +66,4 @@ Next id: 0061
 | 0059 | bug | done | p2 | editor | Ctrl+Backspace after a word on an indented line must keep the indentation to its left |
 | 0060 | bug | done | p2 | editor | Hover, error/warning and completion popups must cap their height to the free space and scroll |
 | 0061 | feature | done | p2 | editor | Render JSDoc blocks as formatted docs in library files, raw comment shown under the cursor |
+| 0062 | feature | in-progress | p2 | editor | Import specifiers complete deno.json aliases, prefix folders (also outside the root) and relative paths |
