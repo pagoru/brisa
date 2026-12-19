@@ -64,6 +64,7 @@ export const languages: Language[] = [
   {
     id: "lua",
     name: "Lua",
+    short: "Projects with a .luarc.json or main.lua",
     about: "Used in projects with a .luarc.json, main.lua or conf.lua. Syntax colors work without it.",
     server: true,
     servers: ["lua-language-server"],
