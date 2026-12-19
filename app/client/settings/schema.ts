@@ -178,6 +178,8 @@ export const settings = {
     { unit: "lines" }),
 
   "git.fileColors": toggle("File colors", true, "Color changed, new and ignored files in the Project card."),
+  "git.changesTree": toggle("Changes as a tree", true,
+    "Group changed files by folder in the Changes card, with a checkbox per folder. Off shows a flat list."),
   "git.autoFetchMinutes": number("Fetch every", 5, [0, 120, 1],
     "Fetches and prunes every remote of the open projects in the background. 0 turns it off.", { unit: "min" }),
 

@@ -120,6 +120,14 @@
   padding-left: calc(22px * var(--ui-scale));
 }
 
+.git-commit-side .row.folder {
+  cursor: pointer;
+}
+
+.git-commit-side .row.folder .hint {
+  margin-left: auto;
+}
+
 .row.deleted .name {
   color: var(--text-dim);
   text-decoration: line-through;
