@@ -670,15 +670,6 @@
   padding-block: 8px;
 }
 
-.settings .languages-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 10px;
-  color: var(--text-dim);
-}
-
 .settings .languages-split {
   display: grid;
   grid-template-columns: calc(250px * var(--ui-scale)) minmax(0, 1fr);

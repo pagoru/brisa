@@ -1,6 +1,6 @@
 # Installing language tools
 
-Settings > Languages installs what each language needs with one click. **Install** is next to a missing program, **Install all** is at the top of the Tools card of each language, and **Install all** in the header of the page installs it for every language. A run is one [background task](background-tasks.md) with its steps and any error; **Retry** runs it again. Afterwards the page looks for the programs again.
+Settings > Languages installs what each language needs with one click. **Install** is next to a missing program and **Install all** at the top of the Tools card of each language. A run is one [background task](background-tasks.md) with its steps and any error; **Retry** runs it again. Afterwards the page looks for the programs again.
 
 ## What Brisa installs
 

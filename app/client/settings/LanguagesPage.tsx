@@ -2,10 +2,9 @@
 import { useEffect, useReducer, useState, type ReactNode } from "react";
 import { languagePrograms, type LanguageProgram } from "../backend";
 import type { Language } from "../languages/languages";
-import { installable, installPrograms, INSTALLED } from "../languages/install";
+import { INSTALLED } from "../languages/install";
 import { useProject } from "../project";
-import { ErrorText } from "../ErrorText";
-import { iconOf, LanguagePanel, lookAt, stateOf } from "./LanguagePanel";
+import { iconOf, LanguagePanel, stateOf } from "./LanguagePanel";
 import { setting } from "./store";
 
 type Props = {
@@ -23,8 +22,6 @@ export function LanguagesPage({ shown, open, rows, pathOf }: Props) {
   const [found, setFound] = useState<Record<string, LanguageProgram[]>>({});
   const [problems, setProblems] = useState<Record<string, string>>({});
   const [asked, again] = useReducer((n: number) => n + 1, 0);
-  const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState("");
   const container = setting("languages.php.container");
   const paths = shown.map(pathOf).join("\n");
 
@@ -47,26 +44,9 @@ export function LanguagesPage({ shown, open, rows, pathOf }: Props) {
   }, [root, paths, container, open, asked]);
 
   const language = shown.find((it) => it.id === selected) ?? shown[0];
-  const lacking = shown.reduce((n, it) => n + lookAt(it, found[it.id]).missing.length, 0);
   if (!language) return null;
   return (
     <div className="languages-page">
-      <div className="languages-top">
-        <p>{lacking ? `${lacking} tool${lacking === 1 ? "" : "s"} Brisa can download ${lacking === 1 ? "is" : "are"} missing.` : "Everything Brisa can download is installed."}</p>
-        <button
-          className="action"
-          disabled={busy || !lacking}
-          title={`Downloads ${installable().join(", ")} into Brisa’s own cache, skipping what is already found.`}
-          onClick={() => {
-            setBusy(true);
-            setFailed("");
-            void installPrograms(installable()).then((e) => (setFailed(e ?? ""), setBusy(false)));
-          }}
-        >
-          {busy ? "Installing…" : "Install all"}
-        </button>
-      </div>
-      {failed && <ErrorText title="Install all" text={failed} />}
       <div className="languages-split">
         <div className="languages-list" role="listbox" aria-label="Languages">
           {shown.map((it) => {
