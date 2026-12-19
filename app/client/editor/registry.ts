@@ -138,25 +138,7 @@ type Options = {
   path: string;
   /** Whether the lookup of a registry (`std`, `jsr`, `npm`) is turned on, and the file is not for the web. Read at each request. */
   allowed: (registry: string) => boolean;
-  /** Whether a pause in typing asks too, and not only Ctrl+Space. Read at each request. */
-  onTyping: () => boolean;
-  /** How long to wait after typing stops, in milliseconds. Read at each request. */
-  delay?: () => number;
 };
-
-/** Typing this long a pause, and a word this long, ask for packages without Ctrl+Space. */
-export const TYPING_PAUSE_MS = 450;
-export const TYPING_MIN_LETTERS = 3;
-
-/** Waits for `ms`, or until the editor moves on (the next key press aborts the request). */
-const pause = (context: CompletionContext, ms: number) =>
-  new Promise<void>((done) => {
-    const timer = setTimeout(done, ms);
-    context.addEventListener("abort", () => {
-      clearTimeout(timer);
-      done();
-    });
-  });
 
 /** The registries searched, each on its own so each shows its own progress. `kinds`: in which projects it applies. */
 export const REGISTRIES = [
@@ -175,11 +157,11 @@ const publish = (status: Status | null) => window.dispatchEvent(new CustomEvent(
 let searches = 0;
 
 /**
- * Rows of packages that export the word before the cursor, one source per registry. Asked on Ctrl+Space, and after
- * a pause in typing unless the setting says otherwise. A name from the file, or one the project already lists, is
+ * Rows of packages that export the word before the cursor, one source per registry. Asked only on Ctrl+Space, never
+ * while typing. A name from the file, or one the project already lists, is
  * not looked up. A search is given up, its request too, when the popup closes or the word changes.
  */
-export function registrySources({ root, path, allowed, onTyping, delay }: Options): CompletionSource[] {
+export function registrySources({ root, path, allowed }: Options): CompletionSource[] {
   /** The lookup of the current word, shared by the sources so the config is read once and the status is one. */
   let current: { query: string; config: Promise<RegistryConfig | null>; status: Status } | null = null;
   const start = (query: string) => {
@@ -189,16 +171,12 @@ export function registrySources({ root, path, allowed, onTyping, delay }: Option
     return current;
   };
   return REGISTRIES.map((registry): CompletionSource => async (context: CompletionContext) => {
-    // Ctrl+Space always asks. While typing, only when the setting says so, after a pause, for a longer word.
-    if (!allowed(registry.id) || (!context.explicit && !onTyping())) return null;
+    // Outside lookups (network) only on Ctrl+Space, never while typing.
+    if (!allowed(registry.id) || !context.explicit) return null;
     const word = context.matchBefore(/[\w$]*/);
-    if (!word || word.to - word.from < (context.explicit ? 2 : TYPING_MIN_LETTERS)) return null;
+    if (!word || word.to - word.from < 2) return null;
     if (!isBareIdentifier(context.state.sliceDoc(Math.max(0, word.from - 200), word.from))) return null;
     const query = context.state.sliceDoc(word.from, word.to);
-    if (!context.explicit) {
-      await pause(context, delay?.() ?? TYPING_PAUSE_MS);
-      if (context.aborted) return null;
-    }
     const lookup = start(query);
     // Not in this turn: the editor is still updating, and a source runs inside that update.
     await Promise.resolve();

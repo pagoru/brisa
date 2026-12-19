@@ -474,7 +474,7 @@ export function typeScript({ root, path, onNavigate, onEnvironment, onSymbol }: 
     symbolMarks((view, offset) => ask<{ from: number; to: number }[] | null>(view, "highlights", offset)),
     typeColors((view) => ask<TypeColor[]>(view, "colors"), rechecked),
     // A name the language service would import by itself is still searched for, so the import is never taken unseen.
-    completion(complete, [specifierSource({ root, path }), ...registrySources({ root, path, allowed: registryAllowed, onTyping: () => setting("registry.trigger") === "typing", delay: () => Number(setting("registry.delay")) })], () => !registryOn()),
+    completion(complete, [specifierSource({ root, path }), ...registrySources({ root, path, allowed: registryAllowed })], () => !registryOn()),
     registryStatus,
     hover,
     dismissHover,
