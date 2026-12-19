@@ -1,12 +1,12 @@
 ---
 id: "0062"
 type: feature
-status: in-progress
+status: done
 priority: p2
 area: editor
 summary: Inside import "<cursor>" in TS/JS, Ctrl+Space and typing list deno.json aliases, prefix folders and relative paths
 assignee: "claude"
-resolution: ""
+resolution: "PR #307"
 created: 2026-12-19
 ---
 
