@@ -1,12 +1,12 @@
 ---
 id: "0051"
 type: feature
-status: in-progress
+status: done
 priority: p2
 area: editor
 summary: Restyle hover docs, error/warning tooltips, signature help and completion rows to one Islands card design
 assignee: "claude"
-resolution: ""
+resolution: "PR #300"
 created: 2026-12-19
 ---
 
