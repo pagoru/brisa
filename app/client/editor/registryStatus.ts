@@ -1,7 +1,7 @@
 /** The search progress at the bottom of the completion popup: a spinner for each registry, then what it found. */
 import { completionStatus } from "@codemirror/autocomplete";
 import { StateEffect, StateField } from "@codemirror/state";
-import { showTooltip, ViewPlugin, type EditorView, type Tooltip } from "@codemirror/view";
+import { ViewPlugin, type EditorView } from "@codemirror/view";
 import { STATUS_EVENT, type Status } from "./registry";
 
 const set = StateEffect.define<Status | null>();
@@ -13,15 +13,6 @@ const field = StateField.define<Status | null>({
     for (const e of tr.effects) if (e.is(set)) return e.value;
     return value;
   },
-  // Where no popup is open yet (the language service had no rows), the status shows on its own above the cursor.
-  // It hides as soon as the popup exists, which carries it as its footer.
-  provide: (f) =>
-    showTooltip.compute([f, "selection"], (state): Tooltip | null => {
-      const status = state.field(f);
-      // Never beside the popup: its footer carries the progress.
-      if (!status || completionStatus(state)) return null;
-      return { pos: state.selection.main.head, above: true, strictSide: true, arrow: false, create: () => ({ dom: render(status, "registry-status") }) };
-    }),
 });
 
 /** The search progress for the footer of the dialog: a spinner or a mark for each registry, then a word. */
