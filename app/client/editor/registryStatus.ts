@@ -18,7 +18,8 @@ const field = StateField.define<Status | null>({
   provide: (f) =>
     showTooltip.compute([f, "selection"], (state): Tooltip | null => {
       const status = state.field(f);
-      if (!status) return null;
+      // Never beside the popup: its footer carries the progress.
+      if (!status || completionStatus(state)) return null;
       return { pos: state.selection.main.head, above: true, strictSide: true, arrow: false, create: () => ({ dom: render(status, "registry-status") }) };
     }),
 });

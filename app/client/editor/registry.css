@@ -12,8 +12,6 @@
 .registry-status, .registry-foot { display: flex; align-items: center; justify-content: space-between; gap: 14px; white-space: nowrap; font-size: 11px; color: var(--text); }
 .registry-status { padding: 4px 8px; background: var(--raised); border: 1px solid var(--border); border-radius: 6px; }
 .registry-foot { padding: 5px 10px; border-top: 1px solid var(--border); }
-/* While the popup is open, its footer shows the search, not the box above the cursor. */
-body:has(.cm-tooltip-autocomplete) .cm-tooltip:has(> .registry-status) { display: none; }
 .registry-list { display: flex; gap: 12px; align-items: center; }
 .registry-row { display: inline-flex; align-items: center; gap: 5px; }
 .registry-row.failed { color: var(--text-dim); }
