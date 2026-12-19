@@ -127,6 +127,11 @@ export function branchMenu(
     },
     "separator",
     ...(branch.remote ? [] : [{
+      label: "Update",
+      disabled: branch.current || elsewhere || !/behind/.test(branch.track) || /ahead/.test(branch.track),
+      run: () => void updateBranches(root, branch.name),
+    }]),
+    ...(branch.remote ? [] : [{
       label: "Rename…",
       run: () =>
         prompt({
@@ -143,4 +148,16 @@ export function branchMenu(
       run: () => void remove(root, branch),
     },
   ];
+}
+
+/** Fetches, then fast-forwards the local branches that are only behind. Says what it did. */
+export async function updateBranches(root: string, only?: string) {
+  await attempt(root, "Update failed", async () => {
+    await git.fetch(root, true);
+    const done = await git.updateBranches(root, only);
+    await message(
+      done.length ? `Updated ${done.join(", ")}.` : "Nothing to update: no other branch is only behind its upstream.",
+      { title: "Update branches" },
+    );
+  });
 }

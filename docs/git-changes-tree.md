@@ -9,3 +9,8 @@ The Changes card groups files by folder, as the file tree does. Setting **Change
 - Commit takes the checked files, so a checked folder commits everything under it.
 
 Code: `app/client/git/changeTree.ts` builds the rows (tested in `changeTree.test.ts`), `Changes.tsx` draws them.
+
+## Resize and update branches
+
+- Drag the divider between the file list and the diff to resize the list (double-click resets); the width is saved per project, as in Log.
+- **Pull ▾ > Update Other Branches** (Changes and Log) fetches, then fast-forwards every local branch that is only behind its upstream. The current branch, branches checked out in another worktree, and branches with local commits are left alone. In Log, right-click a local branch > **Update** does one.

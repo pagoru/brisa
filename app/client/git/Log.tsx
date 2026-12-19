@@ -1,3 +1,4 @@
+import { useSplit } from "./Splitter";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { isMod } from "../keys";
@@ -25,11 +26,7 @@ const DEFAULT_SIDE = 220;
 
 export function Log({ root, active, current }: { root: string; active: boolean; current: string }) {
   const [from, setFrom] = useState<string | null>(null);
-  const sideKey = `brisa.git.branchesWidth:${root}`;
-  const [side, setSide] = useState(() => {
-    const saved = Number(localStorage.getItem(sideKey));
-    return saved ? Math.max(MIN_SIDE, Math.min(MAX_SIDE, saved)) : DEFAULT_SIDE;
-  });
+  const { width: side, splitter } = useSplit(`brisa.git.branchesWidth:${root}`, DEFAULT_SIDE, MIN_SIDE, MAX_SIDE);
   const [limit, setLimit] = useState(PAGE);
   const [query, setQuery] = useState("");
   /** The last one clicked, whose details show, and everything picked with ⌘ or ⇧. */
@@ -106,39 +103,7 @@ export function Log({ root, active, current }: { root: string; active: boolean; 
         onMenu={(e, branch) => openMenu(e, branchMenu(root, branch, current, setQuestion, setRebasing))}
         onNew={() => setQuestion(newBranch(root, "HEAD", current || "HEAD"))}
       />
-      <div
-        className="git-splitter"
-        role="separator"
-        aria-orientation="vertical"
-        title="Drag to resize, double-click to reset"
-        onDoubleClick={() => {
-          setSide(DEFAULT_SIDE);
-          localStorage.removeItem(sideKey);
-        }}
-        onPointerDown={(e) => {
-          e.preventDefault();
-          const startX = e.clientX;
-          const start = side;
-          let width = start;
-          const target = e.currentTarget;
-          target.setPointerCapture(e.pointerId);
-          target.classList.add("dragging");
-          const move = (ev: PointerEvent) => {
-            width = Math.max(MIN_SIDE, Math.min(MAX_SIDE, start + ev.clientX - startX));
-            setSide(width);
-          };
-          const up = () => {
-            target.classList.remove("dragging");
-            target.removeEventListener("pointermove", move);
-            target.removeEventListener("pointerup", up);
-            target.removeEventListener("pointercancel", up);
-            localStorage.setItem(sideKey, String(width));
-          };
-          target.addEventListener("pointermove", move);
-          target.addEventListener("pointerup", up);
-          target.addEventListener("pointercancel", up);
-        }}
-      />
+      {splitter}
       <div className="git-history">
         <div className="git-bar">
           <input

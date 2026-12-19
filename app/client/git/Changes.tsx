@@ -1,8 +1,9 @@
 import { ask } from "../dialog";
 import { K, isMod } from "../keys";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import * as git from "./api";
 import { DiffView, type Selection } from "./DiffView";
+import { useSplit } from "./Splitter";
 import { FileRow } from "./FileRow";
 import { changeRows } from "./changeTree";
 import { chevron, folderIcon } from "../icons";
@@ -48,6 +49,7 @@ export function Changes({ root, repo, onOpen, onHistory, focus, active }: Props)
       return next;
     });
   const box = useRef<HTMLTextAreaElement>(null);
+  const { width: side, splitter } = useSplit(`brisa.git.changesWidth:${root}`, 380, 200, 800);
 
   useEffect(() => localStorage.setItem(key, message), [message]);
   useEffect(() => {
@@ -227,7 +229,7 @@ export function Changes({ root, repo, onOpen, onHistory, focus, active }: Props)
 
   return (
     <div className="git-changes">
-      <div className="git-commit-side">
+      <div className="git-commit-side" style={{ "--side-w": `${side}px` } as CSSProperties}>
         <Stopped root={root} repo={repo} />
         <div className="tree">
           {groups.map((group) => (
@@ -324,6 +326,7 @@ export function Changes({ root, repo, onOpen, onHistory, focus, active }: Props)
           </div>
         </div>
       </div>
+      {file && splitter}
       {file && (
         <DiffView
           title={file.path}

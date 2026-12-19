@@ -98,7 +98,7 @@
 .git-commit-side {
   display: flex;
   flex-direction: column;
-  width: min(calc(380px * var(--ui-scale)), 40%);
+  width: var(--side-w, min(calc(380px * var(--ui-scale)), 40%));
   flex: none;
   min-height: 0;
 }
@@ -109,7 +109,7 @@
 
 .git-changes > .diff {
   flex: 1;
-  border-left: 1px solid var(--hover);
+  min-width: 0;
 }
 
 .git-commit-side .tree {
@@ -585,6 +585,9 @@ button.secondary:disabled {
 @container (max-width: 400px) {
   .git-changes {
     flex-direction: column;
+  }
+  .git-changes > .git-splitter {
+    display: none;
   }
   .git-commit-side {
     width: auto;
