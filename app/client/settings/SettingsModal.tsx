@@ -9,8 +9,7 @@ import { GithubAccount } from "../GithubAccount";
 import { languages } from "../languages/languages";
 import { AcceptKeys } from "../ai/AcceptKeys";
 import { Control } from "./controls";
-import { InstallEverything } from "./InstallEverything";
-import { LanguagePanel } from "./LanguagePanel";
+import { LanguagesPage } from "./LanguagesPage";
 import { EditorPreview, TerminalPreview } from "./Preview";
 import { ProjectPanel } from "./ProjectPanel";
 import { PreviewDataPanel } from "./PreviewDataPanel";
@@ -175,16 +174,24 @@ export function SettingsModal({ page, asked, open, onClose }: Props) {
               {!searching && id === "editor" && <EditorPreview values={state.values} />}
               {!searching && id === "terminal" && <TerminalPreview values={state.values} />}
               {!searching && id === "update" && <UpdatePanel channel={state.values["update.channel"]} />}
-              {id === "languages" && !searching && <InstallEverything />}
-              {id === "languages" && named.map((it) => (
-                <Fragment key={it.id}>
-                  <h3>{it.name}</h3>
-                  <LanguagePanel language={it} path={it.server ? state.values[`languages.${it.id}.path` as "languages.rust.path"] : ""} open={open} />
-                  <div className="group">
-                    {keys.filter((key) => key.startsWith(`languages.${it.id}.`)).map((key) => <Row key={key} name={key} state={state} />)}
-                  </div>
-                </Fragment>
-              ))}
+              {id === "languages" && named.length > 0 && (
+                <LanguagesPage
+                  shown={named}
+                  open={open}
+                  pathOf={(it) => (it.server ? state.values[`languages.${it.id}.path` as "languages.rust.path"] : "")}
+                  rows={(it) => {
+                    const own = keys.filter((key) => key.startsWith(`languages.${it.id}.`));
+                    return own.length > 0 && (
+                      <>
+                        <h3>Settings</h3>
+                        <div className="group">
+                          {own.map((key) => <Row key={key} name={key} state={state} />)}
+                        </div>
+                      </>
+                    );
+                  }}
+                />
+              )}
               {subgroups(found(id).filter((key) => id !== "languages" || !named.some((it) => key.startsWith(`languages.${it.id}.`)))).map(([title, names]) => (
                 <Fragment key={title}>
                   {title && <h3>{title}</h3>}

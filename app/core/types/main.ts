@@ -47,7 +47,7 @@ function signature() {
  * problems only while this stays the same.
  */
 function fingerprint() {
-  const hash = createHash("sha1").update(ts.version).update(current);
+  const hash = createHash("sha1").update(ts.version).update("floating-1").update(current);
   const dirs = new Set([root, ...project.scopes.map((scope) => scope.dir)]);
   for (const dir of dirs) {
     for (const name of ["tsconfig.json", "deno.json", "deno.jsonc", "package.json"]) hash.update(ts.sys.readFile(join(dir, name)) ?? "-");
@@ -487,7 +487,7 @@ function handle({ id, names, method, path, content, offset = 0, name = "", sheet
     // Wide services hold the whole project, so scanning it never grows the editors' own.
     const service = serviceFor(path, true);
     const source = service.getProgram()?.getSourceFile(path);
-    const found: Problem[] = [...diagnose(service, path), ...crossRuntime(path)];
+    const found: Problem[] = [...diagnose(service, path, false, project.envOf(path) === "deno"), ...crossRuntime(path)];
     return {
       env: project.envOf(path),
       deps: Object.fromEntries(depsOf(path).map((f) => [f, stamp(f)])),
@@ -504,7 +504,7 @@ function handle({ id, names, method, path, content, offset = 0, name = "", sheet
     return { env: project.envOf(path), diagnostics: diagnose(service, path, true) };
   }
   if (method === "diagnostics") {
-    return { env: project.envOf(path), diagnostics: [...diagnose(service, path), ...crossRuntime(path)] };
+    return { env: project.envOf(path), diagnostics: [...diagnose(service, path, false, project.envOf(path) === "deno"), ...crossRuntime(path)] };
   }
   if (method === "colors") return colors(service, path);
   if (method === "deprecated") return deprecated(service, path);

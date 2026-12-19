@@ -137,6 +137,9 @@ export const settings = {
     "Completes the keys of arrays, and the members of objects inside them, from the code that builds them. It needs no language server.")),
   "languages.php.version": inGroup("PHP", field("PHP version", "", "The version the code is for, such as 8.3.0. Empty takes the one of the container. Only Intelephense reads it; phpactor takes it from composer.json.")),
 
+  "languages.typescript.floatingPromises": inGroup("TypeScript", toggle("Warn on promise misuse", true,
+    "Warns when a call that returns a Promise is left without await, .catch, return or void, and when await is used on a value that is no Promise. Quick fixes add await or void, or remove await.")),
+
   "files.showIgnored": toggle("Show ignored files", true,
     "List what git ignores, dimmed, in the Project card. The card's eye button overrides this for one project."),
   "files.selectOpened": toggle("Always select opened file", true,

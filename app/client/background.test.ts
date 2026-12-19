@@ -46,3 +46,16 @@ Deno.test("the rail button stays red until the failure is seen or dismissed", ()
   equal(railState([failed], new Set([1]), 5000).failed, false);
   equal(railState([{ ...failed, dismissed: true }], new Set(), 5000).failed, false);
 });
+
+Deno.test("clearing finished tasks redraws soon, not when the oldest one expires", { sanitizeOps: false, sanitizeResources: false }, async () => {
+  const { startTask, dismissFinished, currentTasks } = await import("./background.ts");
+  const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+  startTask("Done job").done();
+  startTask("Failed job").fail("boom");
+  await wait(300);
+  // The redraw after this leaves a far-off timer for the tasks' expiry.
+  equal(currentTasks().length, 2);
+  dismissFinished();
+  await wait(300);
+  equal(currentTasks().length, 0);
+});
