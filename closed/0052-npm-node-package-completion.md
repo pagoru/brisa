@@ -1,12 +1,12 @@
 ---
 id: "0052"
 type: feature
-status: in-progress
+status: done
 priority: p2
 area: editor
 summary: Ctrl+Space also finds npm packages, writes them to deno.json (npm:) or package.json, and offers npm install in Node projects
 assignee: "claude"
-resolution: ""
+resolution: "PR #301"
 created: 2026-12-19
 ---
 
