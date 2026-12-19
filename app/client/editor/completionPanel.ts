@@ -121,6 +121,9 @@ export const completionPanel = (icon: (c: Completion) => HTMLElement) =>
       const typed = /[\w$]*$/.exec(view.state.sliceDoc(Math.max(0, head - 80), head))![0].length;
       const at = view.coordsAtPos(head - typed) ?? view.coordsAtPos(head);
       if (!at) return;
+      // The columns scroll when the card is taller than the room above or below the text (the footer takes ~40px).
+      const room = Math.max(at.top, innerHeight - at.bottom) - 6 - 8 - 44;
+      panel.style.setProperty("--cp-max", `${Math.max(120, Math.min(340, room))}px`);
       const width = panel.offsetWidth, height = panel.offsetHeight;
       const left = Math.max(8, Math.min(at.left - 40, innerWidth - width - 8));
       const below = at.bottom + 6;

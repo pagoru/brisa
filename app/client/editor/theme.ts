@@ -26,7 +26,7 @@ const ui = EditorView.theme(
     ".cm-tooltip": { backgroundColor: "var(--raised)", border: "1px solid var(--border)", borderRadius: "var(--radius)" },
     ".cm-type-info": {
       maxWidth: "560px",
-      maxHeight: "380px",
+      maxHeight: "min(380px, 50vh)",
       overflow: "auto",
       padding: "0 0 8px",
       userSelect: "text",
@@ -110,7 +110,12 @@ const ui = EditorView.theme(
     // Errors and warnings: a stripe, the kind and rule as badges, quick fixes as rows.
     ".cm-tooltip-lint": { margin: 0, padding: 0, listStyle: "none", maxWidth: "520px" },
     ".cm-hover-stack > .cm-type-info:not(:first-child)": { borderTop: "1px solid var(--border)", paddingTop: "2px" },
-    ".cm-tooltip.cm-tooltip-hover": { overflow: "hidden", boxShadow: "0 10px 30px #0007" },
+    // CodeMirror sets the tooltip's height to the free space; the card scrolls inside it (docs/editor-popups.md).
+    ".cm-tooltip.cm-tooltip-hover": {
+      overflow: "auto", overscrollBehavior: "contain", maxHeight: "min(70vh, 640px)", boxShadow: "0 10px 30px #0007",
+      scrollbarWidth: "thin", scrollbarColor: "var(--border) transparent",
+    },
+    ".cm-tooltip-hover .cm-type-info": { maxHeight: "none", overflow: "visible" },
     ".cm-diagnostic": {
       padding: "9px 12px 8px", marginLeft: "0", borderLeft: "none",
       font: "12.5px/1.45 var(--font-ui)", userSelect: "text", WebkitUserSelect: "text",

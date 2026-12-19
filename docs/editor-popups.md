@@ -23,3 +23,7 @@ The completion dialog (`editor/completionPanel.ts`) is one card: the list on the
 ## JSDoc in the file
 
 `editor/jsdoc.ts` draws each `/** */` block that sits right above code as the same card as the hover docs (`renderDocs` in `hover.ts`: Markdown with tables and lists, sections, Deprecated note), with the declaration's kind and name as header. It is a block replace decoration; while the selection touches the comment, or after Edit comment, the raw text shows. Setting `editor.renderJsdoc`: Off, Library files (default: node_modules, the Deno cache, `.d.ts`) or All files. TS/JS only.
+
+## Long content (issue 0060)
+
+Hover and error/warning cards scroll: CodeMirror shrinks the tooltip to the free space (capped at 70% of the window) and the tooltip scrolls with a thin scrollbar, staying open while the pointer is over it. The completion list and preview cap at the room above or below the text (`--cp-max`).

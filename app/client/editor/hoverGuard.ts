@@ -21,6 +21,9 @@ export function dismissHovers() {
 
 const modifiers = new Set(["Meta", "Control", "Alt", "Shift"]);
 const onKey = (e: KeyboardEvent) => modifiers.has(e.key) || dismissHovers();
+/** Scrolling or clicking inside a popup (its scrollbar, its text) must not close it. */
+const inside = (e: Event) => e.target instanceof Element && !!e.target.closest(".cm-tooltip-hover");
+const outside = (e: Event) => inside(e) || dismissHovers();
 const onHide = () => document.hidden && dismissHovers();
 
 let listening = false;
@@ -30,9 +33,9 @@ function listen() {
   window.addEventListener("blur", dismissHovers);
   document.addEventListener("visibilitychange", onHide);
   document.addEventListener("keydown", onKey, true);
-  document.addEventListener("mousedown", dismissHovers, true);
-  document.addEventListener("scroll", dismissHovers, true);
-  document.addEventListener("wheel", dismissHovers, { capture: true, passive: true });
+  document.addEventListener("mousedown", outside, true);
+  document.addEventListener("scroll", outside, true);
+  document.addEventListener("wheel", outside, { capture: true, passive: true });
   document.documentElement.addEventListener("mouseleave", dismissHovers);
 }
 
