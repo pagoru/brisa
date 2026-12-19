@@ -400,7 +400,15 @@ function importEdit(path: string, offset: number, name: string, source = "") {
   if (!found) return null;
   const file = ts.createSourceFile(path, text, ts.ScriptTarget.ESNext);
   const last = file.statements.filter(ts.isImportDeclaration).at(-1);
+  const scope = project.scopeOf(path);
+  /** A path that climbs out of the folder is written with the import map's name for it, if the config has one. */
+  const aliased = (insert: string) =>
+    insert.replace(/(["'])(\.\.\/[^"'\n]*)\1/, (all, quote: string, spec: string) => {
+      const alias = scope?.kind === "deno" ? project.aliasFor(scope, resolve(dirname(path), spec)) : undefined;
+      return alias ? `${quote}${alias}${quote}` : all;
+    });
   return found.map(({ span, newText }) => {
+    newText = aliased(newText);
     const fresh = span.length === 0 && /^\s*import\b/.test(newText);
     if (!fresh || !last) return { from: span.start, to: span.start + span.length, insert: newText };
     return { from: last.end, to: last.end, insert: `\n${newText.trim()}` };
