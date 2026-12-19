@@ -71,5 +71,5 @@ Next id: 0068
 | 0064 | bug | done | p2 | editor | The background problems check must skip files ignored by .gitignore (and other git excludes) and noise folders |
 | 0065 | feature | done | p2 | other | Mark global views with an icon, keep them the same in every project, and sync them between computers |
 | 0066 | bug | done | p1 | editor | Typing in the editor became slow; per-keystroke work must stay small and cancel stale work |
-| 0067 | feature | in-progress | p2 | rail | Empty space in the right rail drags the window like the header |
+| 0067 | feature | done | p2 | rail | Empty space in the right rail drags the window like the header |
 | 0067 | bug | in-progress | p1 | other | The whole app is slow in full screen because the animated project glow covers too many pixels |

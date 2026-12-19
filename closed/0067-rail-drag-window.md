@@ -1,12 +1,12 @@
 ---
 id: "0067"
 type: feature
-status: in-progress
+status: done
 priority: p2         # p0 | p1 | p2 | p3
 area: rail
 summary: Empty space in the right rail drags the window like the header
 assignee: ""
-resolution: ""
+resolution: "PR #312"
 created: 2026-12-19
 ---
 
