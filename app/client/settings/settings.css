@@ -683,7 +683,28 @@
   display: grid;
   grid-template-columns: calc(250px * var(--ui-scale)) minmax(0, 1fr);
   gap: 12px;
-  height: max(calc(320px * var(--ui-scale)), calc(min(700px * var(--ui-scale), 88vh) - 190px));
+  flex: 1;
+  min-height: calc(320px * var(--ui-scale));
+}
+
+.settings .column:has(.languages-page) {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.settings section:has(.languages-page) {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.settings .languages-page {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
 }
 
 .settings .languages-list,
@@ -698,7 +719,7 @@
   gap: 2px;
   padding: 4px;
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: calc(var(--radius) + 4px);
   background: color-mix(in srgb, var(--island) 85%, transparent);
 }
 
@@ -708,11 +729,14 @@
   align-items: center;
   gap: 10px;
   padding: 7px 8px;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
   text-align: left;
 }
 
 .settings .language-item.on {
   background: var(--selection);
+  border-color: var(--border);
 }
 
 .settings .language-item .text {
@@ -798,7 +822,7 @@
 @container (max-width: 760px) {
   .settings .languages-split {
     grid-template-columns: 1fr;
-    height: auto;
+    flex: none;
   }
 
   .settings .languages-list {
