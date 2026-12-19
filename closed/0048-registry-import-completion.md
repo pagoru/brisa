@@ -1,12 +1,12 @@
 ---
 id: "0048"
 type: feature
-status: in-progress
+status: done
 priority: p2
 area: editor
 summary: Ctrl+Space also finds @std, JSR and npm packages that export the typed name, previews them, and adds the import and the config entry
 assignee: "claude"
-resolution: ""
+resolution: "PR #297"
 created: 2026-12-19
 ---
 
