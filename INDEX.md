@@ -49,4 +49,4 @@ Next id: 0045
 | 0042 | bug | done | p3 | other | The close (×) button in project lists is not centered |
 | 0043 | feature | open | p2 | git | Three-column merge view to resolve conflicts (local, result, incoming) |
 | 0044 | feature | in-progress | p2 | settings | Settings > Languages shows a list of languages and the selected one's page, and Settings scrolls where it overflows |
-| 0045 | bug | in-progress | p3 | other | Dialogs such as New Project paint square corners over the rounded Linux window |
+| 0045 | bug | done | p3 | other | Dialogs such as New Project paint square corners over the rounded Linux window |

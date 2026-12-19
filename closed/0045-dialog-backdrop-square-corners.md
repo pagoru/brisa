@@ -1,12 +1,12 @@
 ---
 id: "0045"
 type: bug
-status: in-progress
+status: done
 priority: p3
 area: other
 summary: Dialogs such as New Project paint square corners over the rounded Linux window
 assignee: "claude"
-resolution: n/a
+resolution: PR #294
 created: 2026-12-19
 ---
 
