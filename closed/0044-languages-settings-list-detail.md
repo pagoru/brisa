@@ -1,12 +1,12 @@
 ---
 id: "0044"
 type: feature
-status: in-progress
+status: done
 priority: p2
 area: settings
 summary: Settings > Languages shows a list of languages and the selected one's page, and Settings scrolls where it overflows
 assignee: "claude"
-resolution: ""
+resolution: PR #293
 created: 2026-12-19
 ---
 
