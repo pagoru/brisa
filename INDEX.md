@@ -47,3 +47,4 @@ Next id: 0043
 | 0040 | feature | in-progress | p2 | other | New Project offers a starter template per language (or Empty), temporary or not |
 | 0041 | feature | done | p2 | settings | One-click install of the programs each language needs, from Settings > Languages |
 | 0042 | bug | done | p3 | other | The close (×) button in project lists is not centered |
+| 0043 | feature | open | p2 | git | Three-column merge view to resolve conflicts (local, result, incoming) |
