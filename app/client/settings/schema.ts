@@ -113,6 +113,10 @@ export const settings = {
   "editor.formatOnSave": toggle("Format on save", true,
     K("⌘S formats the file with the Prettier pinned in brisa.json, when it is pinned. ⌥⌘L formats at any time.")),
 
+  "registry.enabled": toggle("Find packages from completion", true,
+    "Completion in a Deno project also looks for the typed name in the standard library and on JSR, and shows a preview before it adds the import and the deno.json entry. Only the word you typed goes to jsr.io, see the setting below for when."),
+  "registry.trigger": choice("Find packages", "typing", { typing: "While typing, after a pause, and on Ctrl+Space", manual: "Only on Ctrl+Space" },
+    "While typing, the word you stopped on goes to jsr.io after a short pause (a word of three letters or more). Choose Ctrl+Space to send a word only when you ask."),
   "ai.completion.enabled": toggle("Inline completion", false,
     "Suggests how the code goes on, in gray after the cursor, with a model that runs in Ollama. Tab or Right accepts, Esc dismisses. The text around the cursor goes to the address below and nowhere else."),
   "ai.completion.endpoint": field("Ollama address", "http://localhost:11434", "Where Ollama listens."),

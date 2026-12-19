@@ -23,7 +23,7 @@ const track = ViewPlugin.define((view) => {
 });
 
 /** A name that only one library exports needs no choosing: it is taken at once. */
-function wrap(source: CompletionSource): CompletionSource {
+function wrap(source: CompletionSource, autoImport: () => boolean): CompletionSource {
   return async (context) => {
     const sql = sqlCompletion(context);
     if (sql) return sql;
@@ -36,7 +36,7 @@ function wrap(source: CompletionSource): CompletionSource {
     const word = context.state.sliceDoc(result.from, context.pos);
     const exact = result.options.filter((o) => o.label === word) as Option[];
     const [only] = exact;
-    if (exact.length !== 1 || (!only.module && !only.attribute) || view.state.doc !== context.state.doc || typeof only.apply !== "function") {
+    if (exact.length !== 1 || (!(only.module && autoImport()) && !only.attribute) || view.state.doc !== context.state.doc || typeof only.apply !== "function") {
       return result;
     }
     setTimeout(() => (only.apply as Function)(view, only, result.from, context.pos));
@@ -68,6 +68,8 @@ const KINDS: Record<string, [string, string]> = {
   variant: ["v", "yellow"],
   module: ["M", "gray"],
   alias: ["a", "gray"],
+  /** A row from a package registry, not from the project. */
+  search: ["⌕", "yellow"],
 };
 
 const span = (className: string, text: string) => {
@@ -85,10 +87,11 @@ function icon(completion: Completion) {
   return node;
 }
 
-export const completion = (source: CompletionSource) => [
+/** `more` are sources that are asked beside the main one, such as package registries; their rows join the list. */
+export const completion = (source: CompletionSource, more: CompletionSource[] = [], autoImport: () => boolean = () => true) => [
   track,
   autocompletion({
-    override: [wrap(source)],
+    override: [wrap(source, autoImport), ...more],
     icons: false,
     maxRenderedOptions: 100,
     tooltipClass: () => "cm-webstorm",

@@ -306,3 +306,39 @@ export const ptyPorts = () => invoke<Record<string, number[]>>("pty_ports");
 export type Presence = { project: string | null; card: string };
 /** Discord Rich Presence. `null` clears it. Silent when Discord is not running. */
 export const presenceSet = (presence: Presence | null) => invoke<void>("presence_set", { presence }).catch(() => {});
+
+/** A package that exports a name, from `registry_search`: what the preview card shows, and what to add. */
+export type RegistryHit = {
+  source: "std" | "jsr";
+  scope: string;
+  package: string;
+  id: string;
+  specifier: string;
+  name: string;
+  kind: string;
+  signature: string;
+  doc: string;
+  version: string;
+  description: string;
+  score: number | null;
+  compat: { deno: boolean; node: boolean; bun: boolean; browser: boolean; workerd: boolean };
+  updated: string;
+  repo: string;
+  value: string;
+  link: string;
+};
+/** Packages of one registry (`std` or `jsr`) that export a name like `query`. Asks jsr.io, so call it on request only. */
+export const registrySearch = (registry: string, query: string) => invoke<RegistryHit[]>("registry_search", { registry, query });
+/** The `deno.json` that governs a file, relative to the project, or `null` when none does. */
+export const registryConfig = (root: string, file: string) => invoke<string | null>("registry_config", { root, file });
+/** Adds the package to the `deno.json` that governs the file; answers where the open file should import the name, unless it does. */
+export const registryApply = (root: string, file: string, content: string, hit: RegistryHit) =>
+  invoke<{ at: number; text: string } | null>("registry_apply", {
+    root,
+    file,
+    content,
+    name: hit.name,
+    specifier: hit.specifier,
+    key: hit.id,
+    value: hit.value,
+  });
