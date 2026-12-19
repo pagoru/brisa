@@ -1,12 +1,12 @@
 ---
 id: "0039"
 type: feature
-status: in-progress
+status: done
 priority: p2
 area: editor
 summary: Support Lua with syntax colors and lua-language-server
 assignee: "claude"
-resolution: ""
+resolution: "PR #289"
 created: 2026-12-19
 ---
 

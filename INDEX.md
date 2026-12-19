@@ -43,7 +43,7 @@ Next id: 0045
 | 0036 | bug | done | p3 | settings | Range sliders in Settings show the text I-beam cursor |
 | 0037 | bug | done | p2 | rail | An app update sometimes does not show as a background task |
 | 0038 | bug | done | p2 | install | After restarting into an update on Linux the screen glitches and the rounded window is broken |
-| 0039 | feature | in-progress | p2 | editor | Support Lua with syntax colors and lua-language-server |
+| 0039 | feature | done | p2 | editor | Support Lua with syntax colors and lua-language-server |
 | 0040 | feature | done | p2 | other | New Project offers a starter template per language (or Empty), temporary or not |
 | 0041 | feature | done | p2 | settings | One-click install of the programs each language needs, from Settings > Languages |
 | 0042 | bug | done | p3 | other | The close (×) button in project lists is not centered |
