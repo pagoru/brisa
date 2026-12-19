@@ -156,8 +156,12 @@ type Options = { root: string; path: string };
 /** Rows for what is typed inside an import's quotes. Typing opens it after a quote or a slash; Ctrl+Space anywhere. */
 export function specifierSource({ root, path }: Options): CompletionSource {
   return async (context: CompletionContext) => {
-    const found = specifierAt(context.state.doc.toString(), context.pos);
+    const row = context.state.doc.lineAt(context.pos);
+    const found = specifierAt(row.text, context.pos - row.from);
     if (!found) return null;
+    // Positions are in the document, not in the line.
+    found.from += row.from;
+    found.to += row.from;
     const config = await configImports(root, path);
     if (context.aborted) return null;
     const { rows, replace } = await specifierRows({

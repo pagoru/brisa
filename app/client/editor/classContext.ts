@@ -20,6 +20,9 @@ const THROUGH = new Set([
   "ArgList",
 ]);
 
+/** Whether the cursor can be in a string at all, which a keystroke in plain code answers without reading the text. */
+export const nearString = (tree: Tree, pos: number) => ["String", "TemplateString", "JSXAttributeValue"].includes(tree.resolveInner(pos, -1).name);
+
 /** The string node the cursor is in, not at its edges. */
 function stringAt(tree: Tree, doc: string, pos: number) {
   const node = tree.resolveInner(pos, -1);

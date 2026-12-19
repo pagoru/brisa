@@ -216,6 +216,9 @@ export const settings = {
   "debug.previewFrames": toggle("Log Preview frames", false,
     "Records what Chrome sends to the Preview and what the canvas shows (sizes, clicks, page changes). Read it below, turn off when done."),
 
+  "debug.typingTiming": toggle("Log typing timings", false,
+    "Writes how long key presses take to show, the window's long tasks and the commands sent to the app to .brisa/typing-timing.txt in the project. Restart Brisa after turning it on."),
+
   "debug.stallLog": toggle("Log window freezes", false,
     "Writes each frame that takes over 200 ms to .brisa/stalls.txt in the project, with the commands and events just before it. Restart Brisa after turning it on."),
 

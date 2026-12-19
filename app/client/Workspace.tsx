@@ -40,6 +40,7 @@ import { StatsCard } from "./stats/StatsCard";
 import { HttpCard } from "./http/HttpCard";
 import { SettingsModal } from "./settings/SettingsModal";
 import { setSettingsProject, setting, useSettings, onSettings } from "./settings/store";
+import { watchTyping as logTyping } from "./typingTiming";
 import { watchStalls } from "./stall";
 import { closeTabs, tabMenu } from "./tabs";
 import { isTemp, saveAsProject, type Flush } from "./temp";
@@ -391,6 +392,7 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
   useEffect(() => {
     watch(root).catch((e) => setError(String(e)));
     if (setting("debug.stallLog")) watchStalls(() => root);
+    if (setting("debug.typingTiming")) logTyping(() => root);
     // The workflow runs of earlier sessions, with their marks.
     void loadHistory(root);
     // Coalesce bursts (installs, builds) into one UI refresh.
