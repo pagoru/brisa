@@ -85,10 +85,11 @@ function icon(completion: Completion) {
   return node;
 }
 
-export const completion = (source: CompletionSource) => [
+/** `more` are sources that are asked beside the main one, such as package registries; their rows join the list. */
+export const completion = (source: CompletionSource, more: CompletionSource[] = []) => [
   track,
   autocompletion({
-    override: [wrap(source)],
+    override: [wrap(source), ...more],
     icons: false,
     maxRenderedOptions: 100,
     tooltipClass: () => "cm-webstorm",

@@ -1,0 +1,30 @@
+# Package completion (@std and JSR)
+
+In a Deno project, Ctrl+Space on a name that is not imported yet also looks for it in the Deno standard library and on [JSR](https://jsr.io). Typing alone never asks.
+
+## Use
+
+1. Type a name of at least two letters, such as `parseArgs`, and press Ctrl+Space.
+2. Rows from `@std` come first, then other JSR packages, after what the project already has. Each shows where it comes from at the right.
+3. Selecting a row opens a preview card beside the list, and nothing is written yet: package, scope, GitHub repo, version, update date, description, runtimes it supports, score, how the name is declared with its doc comment, and the exact `deno.json` line.
+4. Enter adds it: the `imports` of `deno.json` gets `"@std/cli": "jsr:@std/cli@^1.0.9"` (the rest of the file stays as it was), and `import { parseArgs } from "@std/cli";` goes after the last import. A name the file already imports is not added twice. A name exported from a sub-path imports from it (`@std/cli/parse-args`).
+
+If the project has no `deno.json`, the row says so in a failed [background task](background-tasks.md) and the editor is left with the name only.
+
+## How it finds names
+
+The standard library is read once and kept for 24 hours (`registry/std-index.json` in Brisa's cache folder): every `@std` package's exports, found from its `_meta.json` and source files, following `export *`. Other packages come from a JSR search by name and description, then their exports are read the same way and only packages that really export the name are listed. Answers for a word are kept for 24 hours too. A name that no package's name or description matches is not found outside `@std`.
+
+Offline or failing lookups show as one failed background task and leave the rest of the list as it is.
+
+## Privacy and setting
+
+`registry.enabled` (Settings > Editor, on by default) turns it off. Requests go only to `api.jsr.io` and `jsr.io`, only on Ctrl+Space, and carry only the typed word. No telemetry. Not used in web (browser or Node) files.
+
+## Later
+
+npm packages (`npm:` in `deno.json`, `package.json` for Node projects) and crates for Rust projects, on the same row and card.
+
+## Code
+
+`app/core/src/registry.rs` (requests, cache, `deno.json` edit), `registry_scan.rs` (export scan, import placement, with tests), `app/client/editor/registry.ts` and `registry.css` (source and card).

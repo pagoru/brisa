@@ -15,6 +15,8 @@ import { cssInfo } from "./classInfo";
 import { inClassString } from "./classContext";
 import { componentAttribute } from "./jsxAttribute";
 import { completion, type Option } from "./completion";
+import { registrySource } from "./registry";
+import { setting } from "../settings/store";
 import { renderInfo, type Info } from "./hover";
 import { strikeDeprecated } from "./deprecatedStrike";
 import { dim, unusedDim, unusedRanges } from "./unusedDim";
@@ -230,6 +232,8 @@ const braces = (name: string, quoted = false) => (view: EditorView, _: unknown, 
 const textual = (type?: string) => !!type && /^(string|number)( \| undefined)?$/.test(type);
 
 export function typeScript({ root, path, onNavigate, onEnvironment, onSymbol }: Options) {
+  /** What the type service made of this file: "deno", "web" or "universal". */
+  let env = "";
   const ask = <T>(view: EditorView, method: string, offset?: number) =>
     call<T>(root, method, { path, content: view.state.doc.toString(), offset });
 
@@ -255,6 +259,7 @@ export function typeScript({ root, path, onNavigate, onEnvironment, onSymbol }: 
       }
       await whenIdle();
       const result = await ask<{ env: string; diagnostics: Found[] }>(view, "diagnostics");
+      env = result.env;
       onEnvironment(result.env);
       const end = view.state.doc.length;
       const doc = view.state.doc;
@@ -363,7 +368,7 @@ export function typeScript({ root, path, onNavigate, onEnvironment, onSymbol }: 
     refresh,
     symbolMarks((view, offset) => ask<{ from: number; to: number }[] | null>(view, "highlights", offset)),
     typeColors((view) => ask<TypeColor[]>(view, "colors"), rechecked),
-    completion(complete),
+    completion(complete, [registrySource({ root, allowed: () => setting("registry.enabled") && env !== "web" })]),
     hover,
     dismissHover,
     symbolActions({

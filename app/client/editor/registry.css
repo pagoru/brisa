@@ -1,0 +1,13 @@
+.registry-card { width: 360px; padding: 10px 12px; font-size: 12px; line-height: 1.45; color: var(--text); }
+.registry-card h3 { margin: 0; font-size: 13px; font-weight: 600; display: flex; gap: 6px; align-items: baseline; }
+.registry-card .version { font-weight: 400; color: var(--text-dim); font-size: 11px; }
+.registry-card .meta { color: var(--text-dim); font-size: 11px; margin: 1px 0 6px; }
+.registry-card .chips { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0; }
+.registry-card .chip { padding: 0 7px; border-radius: 9px; background: var(--raised); font-size: 10.5px; }
+.registry-card .chip.off { color: var(--text-dim); text-decoration: line-through; }
+.registry-card pre { margin: 6px 0; padding: 6px 8px; border-radius: 6px; background: var(--raised); font: 11.5px/1.5 var(--mono, monospace); white-space: pre-wrap; word-break: break-word; }
+.registry-card pre.add { color: var(--icon-green, #5fb878); }
+.registry-card .label { color: var(--text-dim); font-size: 11px; margin-top: 6px; }
+.registry-card .doc { margin: 4px 0; }
+.registry-card .foot { margin-top: 6px; color: var(--text-dim); font-size: 11px; }
+.cm-webstorm .cm-kind.registry { --kind: var(--icon-yellow, #e0b34a); }

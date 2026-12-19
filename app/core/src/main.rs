@@ -20,6 +20,8 @@ mod ports;
 mod presence;
 mod problems_cache;
 mod projects;
+mod registry;
+mod registry_scan;
 mod schemes;
 mod search;
 mod settings;
@@ -110,6 +112,7 @@ fn main() {
         .manage(github::Login::default())
         .manage(http::Running::default())
         .manage(ai::Asked::default())
+        .manage(registry::Cache::default())
         .manage(chrome::Chrome::default())
         .manage(chrome::Store::default())
         .manage(pages::Pages::default())
@@ -134,6 +137,8 @@ fn main() {
             ai::ai_complete,
             ai::ai_cancel,
             ai::ai_status,
+            registry::registry_search,
+            registry::registry_apply,
             archive::archive_list,
             archive::archive_read,
             archive::archive_stamp,
