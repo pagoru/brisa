@@ -2,7 +2,14 @@
 import { useState } from "react";
 import { SchemePicker } from "../schemes/SchemePicker";
 import { monospaceFonts } from "./fonts";
+import { registryClearCache } from "../backend";
+import { message } from "../dialog";
 import type { Definition } from "./schema";
+
+/** What a `button` setting does, by its `action`. */
+const actions: Record<string, () => Promise<void>> = {
+  "registry.clearCache": () => registryClearCache().then(() => message("Saved package searches were cleared.", { title: "Package search cache" })),
+};
 
 type Props = { definition: Definition; value: unknown; disabled: boolean; onChange: (value: unknown) => void };
 
@@ -12,6 +19,13 @@ export function Control({ definition: it, ...props }: Props) {
   if (it.type === "font") return <FontPicker {...props} />;
   if (it.type === "field") return <TextField label={it.label} fallback={it.default} {...props} />;
   if (it.type === "scheme") return <SchemePicker {...props} value={props.value as string} />;
+  if (it.type === "button") {
+    return (
+      <button className="setting-button" disabled={props.disabled} onClick={() => void actions[it.action]?.().catch((e) => message(String(e), { title: it.label, kind: "error" }))}>
+        {it.button}
+      </button>
+    );
+  }
   if (it.type === "text" || it.type === "keys") return null;
   const options = Object.entries(it.options);
   const themes = it.label === "Theme";

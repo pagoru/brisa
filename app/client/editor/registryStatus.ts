@@ -28,6 +28,7 @@ function render(status: Status, className: string) {
   let busy = false;
   let failed = false;
   for (const [id, p] of Object.entries(status.progress)) {
+    if (p.state === "cancelled") continue;
     const row = document.createElement("span");
     row.className = `registry-row ${p.state}`;
     const mark = document.createElement("span");
@@ -45,7 +46,7 @@ function render(status: Status, className: string) {
   const note = document.createElement("span");
   note.className = "registry-note";
   const noConfig = Object.values(status.progress).find((p) => p.error?.startsWith("No deno.json"));
-  note.textContent = noConfig ? "No deno.json for this file" : busy ? "Searching…" : failed ? "Offline?" : "Search done";
+  note.textContent = noConfig ? "No deno.json or package.json for this file" : busy ? "Searching…" : failed ? "Offline?" : "Search done";
   dom.append(list, note);
   return dom;
 }

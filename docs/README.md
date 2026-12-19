@@ -17,7 +17,8 @@ Start here. Every doc in the project lives under `/docs` and is linked from an i
 | [project-cards.md](project-cards.md) | Hash color on project menu cards |
 | [editor.md](editor.md) | Color highlighting, completion and hover popups |
 | [ai-completion.md](ai-completion.md) | Inline completion with a local Ollama model |
-| [registry-completion.md](registry-completion.md) | Ctrl+Space finds @std and JSR packages, previews them, adds the import |
+| [registry-completion.md](registry-completion.md) | Ctrl+Space finds @std, JSR and npm packages, previews them, adds the import and the config entry |
+| [registry-cache.md](registry-cache.md) | Package search: cancel, timeouts, saved cache |
 | [class-names.md](class-names.md) | Class name completion in `className`: Tailwind and project stylesheets |
 | [change-markers.md](change-markers.md) | Green/blue/red change markers in the editor gutter, rollback |
 | [deprecated.md](deprecated.md) | Strikethrough on `@deprecated` names |

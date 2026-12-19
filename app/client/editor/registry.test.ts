@@ -1,4 +1,4 @@
-import { ago, card } from "./registry.ts";
+import { ago, card, isKnown } from "./registry.ts";
 
 const equal = (actual: unknown, expected: unknown) => {
   if (JSON.stringify(actual) !== JSON.stringify(expected)) {
@@ -35,4 +35,49 @@ Deno.test("the card names the change before it is made", () => {
   equal(texts.includes('"@std/cli": "jsr:@std/cli@^1.0.9"'), true);
   equal(texts.includes('and inserts: import { parseArgs } from "@std/cli";'), true);
   equal(nodes.filter((n) => n.className === "chip off").length, 2);
+});
+
+Deno.test("names the project already has are not searched", () => {
+  const doc = [
+    'import { parseArgs } from "@std/cli";',
+    'import express, { Router } from "express"',
+    "import type {",
+    "  Foo,",
+    '} from "./foo"',
+    "const { one, two } = obj;",
+    "function local(arg: string) {}",
+    "const run = (item) => item;",
+  ].join("\n");
+  for (const word of ["parseArgs", "express", "Router", "Foo", "one", "two", "local", "arg", "item", "run"]) equal([word, isKnown(doc, word)], [word, true]);
+  for (const word of ["lodash", "cli", "foo", "Rout"]) equal([word, isKnown(doc, word)], [word, false]);
+  // A package the config lists is installed, whatever its spelling.
+  equal(isKnown("", "reactQuery", ["@tanstack/react-query"]), true);
+  equal(isKnown("", "vueRouter", ["vue-router"]), true);
+  equal(isKnown("", "zod", ["react"]), false);
+  equal(isKnown("", ""), false);
+});
+
+Deno.test("the card for npm says where the package goes", () => {
+  const nodes: { textContent: string; className: string }[] = [];
+  (globalThis as { document?: unknown }).document = {
+    createElement: () => {
+      const node = { textContent: "", className: "", append() {} };
+      nodes.push(node);
+      return node;
+    },
+  };
+  const hit = {
+    source: "npm", scope: "", package: "express", id: "express", specifier: "express", name: "express", kind: "package", signature: "", doc: "",
+    version: "5.1.0", description: "Fast", score: 92, compat: { deno: false, node: false, bun: false, browser: false, workerd: false },
+    updated: "", repo: "", value: "npm:express@^5.1.0", range: "^5.1.0", link: "https://www.npmjs.com/package/express",
+  };
+  card(hit as never, "package.json", "node");
+  const texts = nodes.map((n) => n.textContent);
+  equal(texts.includes('"express": "^5.1.0"'), true);
+  equal(texts.includes("Enter adds to the dependencies of package.json:"), true);
+  equal(texts.includes('and inserts: import express from "express";'), true);
+  equal(nodes.some((n) => n.className === "chip off"), false);
+  nodes.length = 0;
+  card(hit as never, "deno.json", "deno");
+  equal(nodes.map((n) => n.textContent).includes('"express": "npm:express@^5.1.0"'), true);
 });

@@ -294,6 +294,8 @@ export function typeScript({ root, path, onNavigate, onEnvironment, onSymbol }: 
   /** What the type service made of this file: "deno", "web" or "universal". */
   let env = "";
   const registryOn = () => setting("registry.enabled") && env !== "web";
+  /** Each registry has its own setting: `std` and `jsr` are searched together. */
+  const registryAllowed = (id: string) => registryOn() && setting(id === "npm" ? "registry.npm.enabled" : "registry.jsr.enabled");
   const ask = <T>(view: EditorView, method: string, offset?: number) =>
     call<T>(root, method, { path, content: view.state.doc.toString(), offset });
 
@@ -451,7 +453,7 @@ export function typeScript({ root, path, onNavigate, onEnvironment, onSymbol }: 
     symbolMarks((view, offset) => ask<{ from: number; to: number }[] | null>(view, "highlights", offset)),
     typeColors((view) => ask<TypeColor[]>(view, "colors"), rechecked),
     // A name the language service would import by itself is still searched for, so the import is never taken unseen.
-    completion(complete, registrySources({ root, path, allowed: registryOn, onTyping: () => setting("registry.trigger") === "typing" }), () => !registryOn()),
+    completion(complete, registrySources({ root, path, allowed: registryAllowed, onTyping: () => setting("registry.trigger") === "typing" }), () => !registryOn()),
     registryStatus,
     hover,
     dismissHover,
