@@ -1,12 +1,12 @@
 ---
 id: "0059"
 type: bug
-status: in-progress
+status: done
 priority: p2
 area: editor
 summary: Ctrl+Backspace after a word on an indented line must keep the indentation to its left
 assignee: "claude"
-resolution: ""
+resolution: "PR #304"
 created: 2026-12-19
 ---
 
