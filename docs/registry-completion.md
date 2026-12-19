@@ -4,7 +4,7 @@ A name that is not imported yet is also looked for in the Deno standard library,
 
 ## Use
 
-1. Type a name of at least two letters, such as `parseArgs` or `express`, and press Ctrl+Space.
+1. Type a name of at least two letters on its own, such as `parseArgs` or `express`, and press Ctrl+Space.
 2. While it searches, the footer of the popup shows a spinner for each registry (`@std`, `JSR`, `npm`), then how many each found, or that it failed. With no popup yet, the same shows in a small box above the cursor.
 3. After what the project already offers (local names, then installed libraries) come the headings, each marked with a ⌕: **Deno standard library**, **JSR packages**, **npm packages**. Each row shows the import path at the right.
 4. Selecting a row opens a preview card: package, version, GitHub repo, update date, description, score, and exactly what Enter changes. Nothing is written before that.
@@ -23,6 +23,8 @@ In a Node project, after a new dependency Brisa asks whether to install it, and 
 
 ## What is never searched
 
+Only a standalone word is searched: `cons` on its own line, or `ex` in `const d = ex` or `x + ex`. Never after a member access (`console.log`) or where a name is declared (`const a`, `function f`, `class C`). To disable the search: `registry.enabled`, the two registry toggles, or `registry.trigger` = manual. `registry.delay` (default 450 ms, 100 to 3000) sets the pause before a typed word is searched.
+
 Local names and installed libraries come first and stay local. A word is not looked up when the file declares or imports it (including destructured names and parameters), or when the nearest config lists a package of that name (`deno.json` imports, `package.json` dependencies and `devDependencies`, also from a `package.json` beside a `deno.json`). Names such as `vue-router` match `vueRouter`.
 
 ## How it finds names
@@ -31,7 +33,7 @@ Local names and installed libraries come first and stay local. A word is not loo
 
 ## Privacy and settings
 
-`registry.enabled` turns everything off; `registry.jsr.enabled` and `registry.npm.enabled` each turn off their registries (Settings > Editor). Requests go only to `api.jsr.io`, `jsr.io` and `registry.npmjs.org`, and carry only the typed word. Set `registry.trigger` to `manual` to send a word only on Ctrl+Space. No telemetry. Not used in web (browser) files. Crates for Rust are not included.
+`registry.enabled` turns everything off; `registry.jsr.enabled` and `registry.npm.enabled` each turn off their registries (Settings > Editor). Requests go to `api.jsr.io`, `jsr.io` and `registry.npmjs.org`, and carry only the typed word. Set `registry.trigger` to `manual` to send a word only on Ctrl+Space. No telemetry. Not used in web files. Crates for Rust are not included.
 
 ## Code
 

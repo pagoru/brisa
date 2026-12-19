@@ -90,6 +90,16 @@ export function isKnown(doc: string, word: string, known: string[] = []): boolea
   return false;
 }
 
+/**
+ * Whether the word that ends `before` stands alone as a value, like `ex` in `const d = ex` or `cons` on its own line.
+ * Never after a member access (`console.log`), or where a name is declared (`const a`, `function f`, `class C`).
+ */
+export function isBareIdentifier(before: string): boolean {
+  const text = before.trimEnd();
+  if (/[.@#\\]$/.test(text)) return false;
+  return !/(?<![\w$.])(?:const|let|var|function|class|interface|type|enum|namespace|import|as|new|extends|implements)$/.test(text);
+}
+
 /** Tells the type service to fetch a package's types now, ahead of other work. `spec` is empty when they are already installed. */
 const prepareTypes = (root: string, path: string, spec: string) =>
   window.dispatchEvent(new CustomEvent("brisa:prepare-types", { detail: { root, path, spec } }));
@@ -130,6 +140,8 @@ type Options = {
   allowed: (registry: string) => boolean;
   /** Whether a pause in typing asks too, and not only Ctrl+Space. Read at each request. */
   onTyping: () => boolean;
+  /** How long to wait after typing stops, in milliseconds. Read at each request. */
+  delay?: () => number;
 };
 
 /** Typing this long a pause, and a word this long, ask for packages without Ctrl+Space. */
@@ -167,7 +179,7 @@ let searches = 0;
  * a pause in typing unless the setting says otherwise. A name from the file, or one the project already lists, is
  * not looked up. A search is given up, its request too, when the popup closes or the word changes.
  */
-export function registrySources({ root, path, allowed, onTyping }: Options): CompletionSource[] {
+export function registrySources({ root, path, allowed, onTyping, delay }: Options): CompletionSource[] {
   /** The lookup of the current word, shared by the sources so the config is read once and the status is one. */
   let current: { query: string; config: Promise<RegistryConfig | null>; status: Status } | null = null;
   const start = (query: string) => {
@@ -181,9 +193,10 @@ export function registrySources({ root, path, allowed, onTyping }: Options): Com
     if (!allowed(registry.id) || (!context.explicit && !onTyping())) return null;
     const word = context.matchBefore(/[\w$]*/);
     if (!word || word.to - word.from < (context.explicit ? 2 : TYPING_MIN_LETTERS)) return null;
+    if (!isBareIdentifier(context.state.sliceDoc(0, word.from))) return null;
     const query = context.state.sliceDoc(word.from, word.to);
     if (!context.explicit) {
-      await pause(context, TYPING_PAUSE_MS);
+      await pause(context, delay?.() ?? TYPING_PAUSE_MS);
       if (context.aborted) return null;
     }
     const lookup = start(query);

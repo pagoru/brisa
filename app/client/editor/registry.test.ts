@@ -1,4 +1,4 @@
-import { ago, card, isKnown } from "./registry.ts";
+import { ago, card, isBareIdentifier, isKnown } from "./registry.ts";
 
 const equal = (actual: unknown, expected: unknown) => {
   if (JSON.stringify(actual) !== JSON.stringify(expected)) {
@@ -80,4 +80,13 @@ Deno.test("the card for npm says where the package goes", () => {
   nodes.length = 0;
   card(hit as never, "deno.json", "deno");
   equal(nodes.map((n) => n.textContent).includes('"express": "npm:express@^5.1.0"'), true);
+});
+
+Deno.test("only a word that stands alone is looked up", () => {
+  for (const yes of ["", "\n", "const d = ", "x = ", "foo(", "a, ", "something + 3 + ", "a +\n  ", "return ", "foo();\n", "if (x)\n  "]) {
+    equal([yes, isBareIdentifier(yes)], [yes, true]);
+  }
+  for (const no of ["console.", "console?.", "const ", "let ", "var ", "function ", "class ", "export const ", "@", "x.y."]) {
+    equal([no, isBareIdentifier(no)], [no, false]);
+  }
 });
