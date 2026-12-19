@@ -21,6 +21,7 @@ Shown with their command or link, and the line "Brisa cannot install this one it
 
 - **cargo, rustc**: rustup changes your shell profile and `~/.cargo`.
 - **php, composer, phpactor**: PHP is built per system, and phpactor and Composer need it.
+- **lua-language-server**: install it with `brew install lua-language-server` or from https://luals.github.io.
 
 ## How installed programs are found
 

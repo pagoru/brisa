@@ -91,6 +91,7 @@ const languageIcons: Record<string, ReactNode> = {
   "node-ts": badge("blue", "TS"),
   rust: badge("orange", "RS"),
   php: badge("purple", "PHP", 6),
+  lua: badge("blue", "LUA", 6),
 };
 export const languageIcon = (id: string) => languageIcons[id] ?? svg("gray", <path {...line} d="M2.5 3.5h11v9h-11z" strokeDasharray="2 2" />);
 

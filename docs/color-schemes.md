@@ -27,7 +27,7 @@ A scheme applies at once to editors, diffs, code blocks in Markdown, search resu
 | `base` | Another scheme, Brisa's or yours, that gives what this one leaves out. Darcula if missing |
 | `editor` | `background`, `text`, `selection`, `cursor`, `activeLine`, `lineNumbers`, `searchMatch`, `bracket`, `bracketText` |
 | `tokens` | `keyword`, `string`, `number`, `comment`, `doc`, `function`, `property`, `type`, `typeParameter`, `tag`, `attribute`, `value`, `punctuation`, `global`, `meta`, `special`, `link`, `heading` |
-| `languages` | What a language changes: `"php": { "variable": "#9876aa" }`, for `js` (also TypeScript), `php`, `css`, `html`, `json`, `yaml` and `rust`, in editors and diffs |
+| `languages` | What a language changes: `"php": { "variable": "#9876aa" }`, for `js` (also TypeScript), `php`, `css`, `html`, `json`, `yaml`, `rust` and `lua`, in editors and diffs |
 
 `tokens` also takes finer kinds: `className`, `variable`, `parameter`, `constant`, `call`, `escape`, `regexp`, `operator`, `bracket`, `docTag`. One left out looks as it does in the themes.
 
