@@ -37,6 +37,7 @@ Gaps: no automatic imports in completion, semantic colors, inlay hints, code act
 1. An entry in `app/client/lsp/servers.ts`: files, manifest, install hint, whether it is `optional`, options and valid names.
 2. Its programs in `app/core/src/languages.rs`. Only those, or the path the user sets, can be started.
 3. Its page in `app/client/languages/languages.ts`, and `languages.<id>.enabled` and `.path` in the [settings](languages.md).
+4. Its one-click install, as in [language-install.md](language-install.md).
 
 ## Code
 

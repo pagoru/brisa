@@ -32,10 +32,10 @@ export function Welcome({ onShow, onOpen, onNewTemp, onNewProject }: Props) {
                 </button>
               )}
               <button title={pinned ? "Unpin" : "Pin"} onClick={(e) => (e.stopPropagation(), togglePin(path))}>
-                {pinned ? "★" : "☆"}
+                {pinned ? icons.starFilled : icons.star}
               </button>
               <button title="Remove from history" onClick={(e) => (e.stopPropagation(), forget(path))}>
-                ×
+                {icons.close}
               </button>
             </div>
           ))}

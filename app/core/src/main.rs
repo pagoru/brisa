@@ -9,6 +9,7 @@ mod files;
 mod format;
 mod git;
 mod http;
+mod language_install;
 mod languages;
 mod lsp;
 mod open;
@@ -253,6 +254,7 @@ fn main() {
             types::types_send,
             types::types_stop,
             languages::language_programs,
+            language_install::language_install,
             php::php_place,
             php_index::php_index,
             lsp::lsp_start,

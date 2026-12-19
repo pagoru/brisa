@@ -119,6 +119,13 @@ export const githubMark = (
 );
 
 export const icons = {
+  star: glyph("M8 2.5 9.7 6l3.8.5-2.8 2.7.7 3.8L8 11.2 4.6 13l.7-3.8L2.5 6.5 6.3 6z"),
+  /** Pinned: the star, filled. */
+  starFilled: (
+    <svg className="icon" viewBox="0 0 16 16" aria-hidden>
+      <path {...line} fill="currentColor" strokeLinejoin="round" d="M8 2.5 9.7 6l3.8.5-2.8 2.7.7 3.8L8 11.2 4.6 13l.7-3.8L2.5 6.5 6.3 6z" />
+    </svg>
+  ),
   branch: glyph("M5 5.3v5.4M5 2.7a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 0 0 0-2.6ZM5 10.7a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 0 0 0-2.6ZM11 4.2a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 0 0 0-2.6ZM11 6.8c0 2.6-6 1.4-6 3.9"),
   log: glyph("M3 4h10M3 8h10M3 12h6"),
   editor: glyph("M5.5 4.5 2 8l3.5 3.5M10.5 4.5 14 8l-3.5 3.5"),
@@ -180,6 +187,6 @@ export const viewIcons: Record<string, ReactNode> = {
   files: glyph("M2.5 4.5h4l1.5 1.5h5.5v6.5h-11z"),
   search: icons.search,
   eye: icons.eye,
-  star: glyph("M8 2.5 9.7 6l3.8.5-2.8 2.7.7 3.8L8 11.2 4.6 13l.7-3.8L2.5 6.5 6.3 6z"),
+  star: icons.star,
   add: glyph("M2.5 3h11v5M2.5 3v10H8M6.5 3v10M11.5 10v5M9 12.5h5"),
 };

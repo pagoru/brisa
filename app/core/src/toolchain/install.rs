@@ -43,7 +43,7 @@ fn err(e: impl std::fmt::Display) -> String {
     e.to_string()
 }
 
-fn run(program: &str, args: &[&std::ffi::OsStr]) -> Result<Vec<u8>, String> {
+pub fn run(program: &str, args: &[&std::ffi::OsStr]) -> Result<Vec<u8>, String> {
     let output = crate::spawn::command(program)
         .args(args)
         .stdin(Stdio::null())
@@ -55,13 +55,13 @@ fn run(program: &str, args: &[&std::ffi::OsStr]) -> Result<Vec<u8>, String> {
     Err(String::from_utf8_lossy(&output.stderr).trim().to_owned())
 }
 
-fn fetch(url: &str) -> Result<Vec<u8>, String> {
+pub fn fetch(url: &str) -> Result<Vec<u8>, String> {
     let flags = "-fsSL --proto =https --retry 2 --connect-timeout 20 --max-time 600";
     let args: Vec<_> = flags.split(' ').chain([url]).map(AsRef::as_ref).collect();
     run("curl", &args)
 }
 
-fn extract(archive: &Path, into: &Path, strip: bool) -> Result<(), String> {
+pub fn extract(archive: &Path, into: &Path, strip: bool) -> Result<(), String> {
     fs::create_dir_all(into).map_err(err)?;
     let zip = archive.extension().is_some_and(|e| e == "zip");
     // GNU tar does not read zip files; the tar of macOS and Windows does.

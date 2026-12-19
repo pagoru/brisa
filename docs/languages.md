@@ -6,9 +6,13 @@ Settings > Languages has a section for each language with its own support. It sa
 - Each program shows its path and version, with the command or page to get it when it is missing.
 - **Does not work** is a program that is there but fails. A common one is rustup's `rust-analyzer`, which exists before the component is installed: `rustup component add rust-analyzer`.
 
+## Installing
+
+Missing programs have **Install**, and each language **Install all**: see [language-install.md](language-install.md).
+
 ## Where programs are looked for
 
-The project's pinned [toolchain](project-settings.md) first, then the `PATH`, then the usual folders, since apps started from a menu have a short `PATH`: `~/.cargo/bin`, `~/.local/bin`, `~/.deno/bin`, `~/.bun/bin`, `~/.npm-global/bin`, Composer's `vendor/bin`, Homebrew, `/usr/local/bin` and the Node versions of nvm, newest first.
+The project's pinned [toolchain](project-settings.md) first, then the `PATH`, then the usual folders, since apps started from a menu have a short `PATH`: `~/.cargo/bin`, `~/.local/bin`, `~/.deno/bin`, `~/.bun/bin`, `~/.npm-global/bin`, Composer's `vendor/bin`, Homebrew, `/usr/local/bin` and the Node versions of nvm, newest first. Last come the programs [Brisa installed](language-install.md).
 
 A server made for Node runs with the `node` in its own folder, or else the first one found. The `node` that Deno puts in the `PATH` of its tasks is Deno itself, and is skipped: Intelephense fails in it.
 
