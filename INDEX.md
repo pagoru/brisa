@@ -1,6 +1,6 @@
 # Index
 
-Next id: 0045
+Next id: 0047
 
 | Id | Type | Status | Priority | Area | Summary |
 | --- | --- | --- | --- | --- | --- |
@@ -50,3 +50,4 @@ Next id: 0045
 | 0043 | feature | open | p2 | git | Three-column merge view to resolve conflicts (local, result, incoming) |
 | 0044 | feature | in-progress | p2 | settings | Settings > Languages shows a list of languages and the selected one's page, and Settings scrolls where it overflows |
 | 0045 | bug | done | p3 | other | Dialogs such as New Project paint square corners over the rounded Linux window |
+| 0046 | bug | in-progress | p2 | other | A new project opens main.ts whatever its template; each template should declare its own entry file |
