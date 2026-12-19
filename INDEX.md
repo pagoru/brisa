@@ -73,4 +73,4 @@ Next id: 0068
 | 0066 | bug | done | p1 | editor | Typing in the editor became slow; per-keystroke work must stay small and cancel stale work |
 | 0067 | feature | done | p2 | rail | Empty space in the right rail drags the window like the header |
 | 0067 | bug | done | p1 | other | The whole app is slow in full screen because the animated project glow covers too many pixels |
-| 0068 | bug | in-progress | p1 | editor | Package searches outside the project (JSR, npm, std) must run only on Ctrl+Space, never while typing |
+| 0068 | bug | done | p1 | editor | Package searches outside the project (JSR, npm, std) must run only on Ctrl+Space, never while typing |

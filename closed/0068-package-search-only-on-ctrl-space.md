@@ -1,12 +1,12 @@
 ---
 id: "0068"
 type: bug
-status: in-progress
+status: done
 priority: p1
 area: editor
 summary: Package searches outside the project (JSR, npm, std) must run only on Ctrl+Space, never while typing
 assignee: "claude"
-resolution: ""
+resolution: "PR #314"
 created: 2026-12-19
 ---
 
