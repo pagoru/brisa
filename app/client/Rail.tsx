@@ -89,9 +89,10 @@ export function Rail({ dock }: { dock?: DockviewApi }) {
   };
 
   return (
-    <nav ref={nav} className={"rail" + (dragging !== undefined ? " dragging" : "")} aria-label="Cards">
+    <nav ref={nav} className={"rail" + (dragging !== undefined ? " dragging" : "")} aria-label="Cards" data-tauri-drag-region="deep">
       {order.map((name, at) => {
         const marks = {
+          "data-tauri-drag-region": "false",
           "data-at": at,
           onPointerDown: (e: React.PointerEvent) => press(e, at),
           onDragStart: (e: React.DragEvent) => e.preventDefault(),

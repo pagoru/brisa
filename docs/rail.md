@@ -6,6 +6,8 @@ Default order: Project, Tasks, Changes, Log, Terminal, Web Preview, Problems, St
 
 Settings is not on the rail: it is the gear at the top right of the header ([settings.md](settings.md)).
 
+Empty space in the rail drags the window and a double-click toggles maximize, like the header. Buttons, spaces and dividers keep their own click and drag.
+
 ## Arrange
 
 - Drag a button to move it. A blue line shows where it lands.
