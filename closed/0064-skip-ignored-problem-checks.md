@@ -1,12 +1,12 @@
 ---
 id: "0064"
 type: bug
-status: in-progress
+status: done
 priority: p2
 area: editor
 summary: The background problems check must skip files ignored by .gitignore (and other git excludes) and noise folders
 assignee: "claude"
-resolution: ""
+resolution: PR #309
 created: 2026-12-19
 ---
 
