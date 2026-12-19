@@ -1,12 +1,12 @@
 ---
 id: "0060"
 type: bug
-status: in-progress
+status: done
 priority: p2
 area: editor
 summary: Hover, error/warning and completion popups must cap their height to the free space and scroll
 assignee: "claude"
-resolution: ""
+resolution: "PR #305"
 created: 2026-12-19
 ---
 
