@@ -35,3 +35,5 @@ The background scan skips files git ignores (all `.gitignore`s, `.git/info/exclu
 Problems are saved per project and shown at once on open, see [problems-cache.md](problems-cache.md).
 
 Code: `app/core/types/problems.ts` (sorting), `app/client/problems/` (store, badge, card), scan in `app/client/editor/typescript.ts`.
+
+Clicking a problem opens the file in an editor card, never as a tab of the Problems card (Problems is a list card like Project).
