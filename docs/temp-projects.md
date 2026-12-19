@@ -4,11 +4,11 @@ A throwaway project to try code without picking a folder. Files can import each 
 
 ## Open one
 
-- Cmd+Shift+N, or File > New Temp Project (macOS).
-- The project menu in the title bar, or the start screen.
-- `brisa --temp` opens one in a new window.
+- Cmd+Shift+N, or File > New Project… (macOS): the dialog opens on the New tab with **Temporary** checked.
+- **New Project…** in the project menu, the start screen or Search Everywhere; there is no separate temp button.
+- `brisa --temp` opens a new window that asks for it.
 
-It starts with `main.ts` open and a `start` task, so Shift+F10 runs it with Deno. Add files from the terminal.
+The New Project dialog opens on its New tab to choose a [language template](project-templates.md) or Empty. The Deno one starts with `main.ts` open and a `start` task, so Shift+F10 runs it. Add files from the terminal.
 
 ## What "temporary" means
 

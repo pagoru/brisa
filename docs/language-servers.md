@@ -51,3 +51,5 @@ Gaps: no automatic imports in completion, semantic colors, inlay hints, code act
 | `app/client/editor/symbolActions.ts` | Definition, usages and rename, shared with TypeScript |
 
 Tests: `lsp/lsp.test.ts`, `lsp/session.test.ts` (against a made-up server), and in `lsp.rs`.
+
+A new language also needs a starter template: see [project-templates.md](project-templates.md).

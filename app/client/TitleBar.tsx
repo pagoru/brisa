@@ -37,7 +37,6 @@ type Props = {
   onSwitchProject: (root: string) => void;
   onCloseProject: (root: string) => void;
   onOpenProject: () => void;
-  onNewTemp: () => void;
   onNewProject: () => void;
   /** Set for a temporary project. */
   onSaveAs?: () => void;
@@ -164,8 +163,7 @@ export function TitleBar({ root, shown, recent, dock, file, error, ...props }: P
     items.length ? ["separator", { heading }, ...items] : [];
   const projectItems: Item[] = [
     { label: "Open Folder…", hint: shortcut("OpenFile"), icon: folderIcon(false), run: props.onOpenProject },
-    { label: "New Project…", icon: icons.plus, run: props.onNewProject },
-    { label: "New Temp Project", hint: shortcut("Brisa.NewTempProject"), icon: icons.plus, run: props.onNewTemp },
+    { label: "New Project…", hint: shortcut("Brisa.NewTempProject"), icon: icons.plus, run: props.onNewProject },
     ...(props.onSaveAs ? [{ label: "Save as Project…", icon: folderIcon(true), run: props.onSaveAs }] : []),
     ...section("Open", props.openProjects.filter((p) => !isTemp(p)).map(openItem)),
     ...section("Temporary", props.openProjects.filter(isTemp).map(openItem)),

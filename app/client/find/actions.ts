@@ -36,7 +36,6 @@ type Context = {
   recent: Recent[];
   onSwitchProject: (root: string) => void;
   onOpenProject: () => void;
-  onNewTemp: () => void;
   onNewProject: () => void;
   onSaveAs?: () => void;
   onFindInFiles: () => void;
@@ -98,8 +97,7 @@ export function actionList(c: Context): Action[] {
     { label: "Normal Editor Text", keys: shortcut("EditorResetFontSize"), run: resetZoom },
     { label: "Reset Card Layout…", run: () => void resetLayout(dock) },
     { label: "Open Folder…", keys: shortcut("OpenFile"), run: c.onOpenProject },
-    { label: "New Project…", run: c.onNewProject },
-    { label: "New Temp Project", keys: shortcut("Brisa.NewTempProject"), run: c.onNewTemp },
+    { label: "New Project…", keys: shortcut("Brisa.NewTempProject"), run: c.onNewProject },
     ...(c.onSaveAs ? [{ label: "Save as Project…", run: c.onSaveAs }] : []),
     ...projects.filter((p) => p !== root).map((path) => ({
       label: `Switch to ${baseName(path)}${isTemp(path) ? " (temporary)" : ""}`,

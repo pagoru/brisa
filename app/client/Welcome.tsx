@@ -6,9 +6,9 @@ import { SharedProjects } from "./sync/SharedProjects";
 import { forget, togglePin, useRecent } from "./recent";
 import { withShortcut } from "./keymap";
 
-type Props = { onShow: (root: string) => void; onOpen: () => void; onNewTemp: () => void; onNewProject: () => void };
+type Props = { onShow: (root: string) => void; onOpen: () => void; onNewProject: () => void };
 
-export function Welcome({ onShow, onOpen, onNewTemp, onNewProject }: Props) {
+export function Welcome({ onShow, onOpen, onNewProject }: Props) {
   const recent = useRecent();
   return (
     <div className="center" data-tauri-drag-region="deep">
@@ -17,8 +17,7 @@ export function Welcome({ onShow, onOpen, onNewTemp, onNewProject }: Props) {
       <button className="primary" onClick={onOpen}>
         {withShortcut("Open Folder", "OpenFile")}
       </button>
-      <button onClick={onNewProject}>New Project…</button>
-      <button onClick={onNewTemp}>{withShortcut("New Temp Project", "Brisa.NewTempProject")}</button>
+      <button onClick={onNewProject}>{withShortcut("New Project…", "Brisa.NewTempProject")}</button>
       <SharedProjects onlyMissing />
       {recent.length > 0 && (
         <div className="history" data-tauri-drag-region="false">

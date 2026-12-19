@@ -172,7 +172,23 @@ export const saveWorkspace = (root: string, json: string) => invoke<void>("save_
 /** Local state in `<project>/.brisa/<name>.json`, which git ignores. `name` is lowercase letters and dashes. */
 export const loadCache = (root: string, name: string) => invoke<string | null>("load_cache", { root, name });
 export const saveCache = (root: string, name: string, json: string) => invoke<void>("save_cache", { root, name, json });
-export const tempCreate = () => invoke<string>("temp_create");
+export const tempCreate = (template?: string) => invoke<string>("temp_create", { template });
+export type TemplateChoice = {
+  id: string;
+  label: string;
+  desc: string;
+  run: string;
+  files: { path: string; content: string }[];
+};
+export type GithubStatus = { installed: boolean; version: string; login: string | null };
+export const githubStatus = () => invoke<GithubStatus>("github_status");
+/** Opens the browser and returns the one-time code. The `github-login` event says how it ended. */
+export const githubLogin = () => invoke<string>("github_login");
+export const githubLoginCancel = () => invoke<void>("github_login_cancel");
+export const githubLogout = () => invoke<void>("github_logout");
+export const templateList = () => invoke<TemplateChoice[]>("template_list");
+export const projectCreate = (parent: string, name: string, template: string, gitInit: boolean) =>
+  invoke<string>("project_create", { parent, name, template, gitInit });
 export const tempDiscard = (root: string) => invoke<void>("temp_discard", { root });
 export const tempSave = (root: string, dest: string) => invoke<void>("temp_save", { root, dest });
 export const watch = (root: string) => invoke<void>("watch", { root });

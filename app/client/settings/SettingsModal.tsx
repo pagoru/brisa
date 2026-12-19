@@ -5,6 +5,7 @@ import { icons } from "../icons";
 import { baseName, useProject } from "../project";
 import { schemePath, useSchemes } from "../schemes/store";
 import { SyncPanel } from "../sync/SyncPanel";
+import { GithubAccount } from "../GithubAccount";
 import { languages } from "../languages/languages";
 import { AcceptKeys } from "../ai/AcceptKeys";
 import { Control } from "./controls";
@@ -39,6 +40,7 @@ const subgroups = (names: Key[]) => {
 
 /** The Sync page is not a list of settings; these words find it in search. */
 const SYNC = "sync settings repository github git computers conflict";
+const GITHUB = "github account sign in login log out gh cli repositories clone";
 const PROJECT = "project brisa.json toolchain pin version deno node typescript prettier format ignore";
 
 type Props = { page?: string; asked: number; open: boolean; onClose: () => void };
@@ -87,6 +89,7 @@ export function SettingsModal({ page, asked, open, onClose }: Props) {
   const hits = (id: string) => found(id).length || (id === "languages" ? named.length : 0);
   const shown = categories.filter(({ id }) => (searching ? hits(id) > 0 : id === category));
   const sync = searching ? words.every((word) => SYNC.includes(word)) : category === "sync";
+  const github = searching ? words.every((word) => GITHUB.includes(word)) : category === "github";
   const project = searching ? words.every((word) => PROJECT.includes(word)) : category === "project";
 
   const openJson = () => void settingsFile().then(openFile, (e) => message(String(e), { kind: "error" }));
@@ -123,6 +126,16 @@ export function SettingsModal({ page, asked, open, onClose }: Props) {
             </button>
           ))}
           <button
+            className={!searching && category === "github" ? "current" : ""}
+            disabled={searching && !github}
+            onClick={() => {
+              setQuery("");
+              go("github");
+            }}
+          >
+            GitHub
+          </button>
+          <button
             className={!searching && category === "sync" ? "current" : ""}
             disabled={searching && !sync}
             onClick={() => {
@@ -155,7 +168,7 @@ export function SettingsModal({ page, asked, open, onClose }: Props) {
       <div className="page" ref={pageBox} onScroll={(e) => open && scrolls.current.set(lastCategory.current, e.currentTarget.scrollTop)}>
         <div className="column">
           <Problems state={state} openJson={openJson} />
-          {shown.length === 0 && !sync && !project && <div className="none">No settings match “{query}”</div>}
+          {shown.length === 0 && !sync && !project && !github && <div className="none">No settings match “{query}”</div>}
           {shown.map(({ id, label }) => (
             <section key={id}>
               <h2>{label}</h2>
@@ -191,6 +204,12 @@ export function SettingsModal({ page, asked, open, onClose }: Props) {
             <section>
               <h2>Project</h2>
               <ProjectPanel />
+            </section>
+          )}
+          {github && (
+            <section>
+              <h2>GitHub</h2>
+              <GithubAccount />
             </section>
           )}
           {sync && (

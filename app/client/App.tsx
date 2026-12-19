@@ -4,7 +4,7 @@ import { isAction } from "./keymap";
 import { open } from "@tauri-apps/plugin-dialog";
 import { ask, message } from "./dialog";
 import { useCallback, useEffect, useState } from "react";
-import { tempCreate, tempDiscard, updateStart, watchUpdates } from "./backend";
+import { tempDiscard, updateStart, watchUpdates } from "./backend";
 import { folderPath, folderPaths } from "./folderPath";
 import { remember, useRecent } from "./recent";
 import { restartWhenInstalled, setRestartContext, useRestarting } from "./restart";
@@ -31,7 +31,7 @@ function restore(folder: string | null): Projects {
 }
 
 /** `folder` comes from the command line and is shown first. */
-export function App({ folder }: { folder: string | null }) {
+export function App({ folder, chooseTemp = false }: { folder: string | null; chooseTemp?: boolean }) {
   const [projects, setProjects] = useState(() => restore(folder));
   // A project starts the first time it is shown, then keeps running in the background.
   const [started, setStarted] = useState(() => new Set([projects.shown]));
@@ -57,7 +57,7 @@ export function App({ folder }: { folder: string | null }) {
   const restarting = useRestarting() && <div className="restarting" role="status">Restarting…</div>;
 
   const history = useRecent();
-  const [creating, setCreating] = useState<false | { address?: string; name?: string }>(false);
+  const [creating, setCreating] = useState<false | { address?: string; name?: string }>(chooseTemp ? {} : false);
   const newProject = useCallback(() => setCreating({}), []);
   const syncing = useSync().enabled;
 
@@ -85,9 +85,7 @@ export function App({ folder }: { folder: string | null }) {
     if (picked) show(picked);
   }, [show]);
 
-  const newTemp = useCallback(() => {
-    tempCreate().then(show, (e) => message(String(e), { title: "Could not create a temporary project", kind: "error" }));
-  }, [show]);
+  const newTemp = useCallback(() => setCreating({}), []);
 
   /** The saved folder takes the temporary project's place. */
   const onSaved = useCallback((from: string, to: string) => {
@@ -159,7 +157,7 @@ export function App({ folder }: { folder: string | null }) {
   if (!projects.open.length) {
     return (
       <>
-        <Welcome onShow={show} onOpen={openProject} onNewTemp={newTemp} onNewProject={newProject} />
+        <Welcome onShow={show} onOpen={openProject} onNewProject={newProject} />
         {dialog}
         {restarting}
         <BackgroundTasks />
@@ -182,7 +180,6 @@ export function App({ folder }: { folder: string | null }) {
               onSwitchProject={show}
               onCloseProject={close}
               onOpenProject={openProject}
-              onNewTemp={newTemp}
               onNewProject={newProject}
               onSaved={onSaved}
             />

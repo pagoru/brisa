@@ -450,12 +450,12 @@ pub async fn missing_folders(paths: Vec<String>) -> Vec<String> {
         .collect()
 }
 
-/// The folder given on the command line, as in `brisa .`, or a new one for `brisa --temp`.
+/// The folder given on the command line, as in `brisa .`. `--temp` comes back as is: the window asks which template.
 #[tauri::command(async)]
-pub fn initial_project(app: AppHandle) -> Option<String> {
+pub fn initial_project() -> Option<String> {
     let path = std::env::args().nth(1).filter(|arg| arg.as_str() != crate::NEW_WINDOW)?;
     if path == "--temp" {
-        return crate::temp::launched(&app);
+        return Some(path);
     }
     let path = fs::canonicalize(path).ok().filter(|p| p.is_dir())?;
     Some(path.to_string_lossy().into_owned())

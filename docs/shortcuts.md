@@ -6,7 +6,7 @@ The keys of the default keymap, WebStorm's, listed with macOS names. Brisa shows
 | --- | --- |
 | Cmd+, | Settings |
 | Cmd+O | Open folder |
-| Cmd+Shift+N | New temporary project |
+| Cmd+Shift+N | New Project… (opens on the New tab) |
 | Cmd+Option+[ / ] | Previous / next project |
 | Shift, Shift | [Search everywhere](search.md) |
 | Cmd+Shift+O | Search file names |

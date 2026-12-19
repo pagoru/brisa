@@ -28,7 +28,9 @@ mod stats;
 mod sync;
 mod sync_github;
 mod tasks;
+mod github;
 mod temp;
+mod templates;
 mod terminal;
 mod toolchain;
 mod types;
@@ -38,12 +40,12 @@ mod workflows;
 
 use tauri::{Emitter, Manager};
 
-/// Adds New Temp Project to the File menu. Other systems have no menu bar.
+/// Adds New Project… (Cmd+Shift+N) to the File menu. Other systems have no menu bar.
 #[cfg(target_os = "macos")]
 fn menu(app: &tauri::AppHandle) -> tauri::Result<()> {
     use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
     let menu = Menu::default(app)?;
-    let new_temp = MenuItem::with_id(app, NEW_TEMP, "New Temp Project", true, Some("Cmd+Shift+N"))?;
+    let new_temp = MenuItem::with_id(app, NEW_TEMP, "New Project…", true, Some("Cmd+Shift+N"))?;
     let items = menu.items()?;
     let file = items
         .iter()
@@ -105,6 +107,7 @@ fn main() {
         .manage(lsp::Servers::default())
         .manage(update::Updater::new())
         .manage(temp::Temp::default())
+        .manage(github::Login::default())
         .manage(http::Running::default())
         .manage(ai::Asked::default())
         .manage(chrome::Chrome::default())
@@ -264,6 +267,12 @@ fn main() {
             update::update_restart,
             update::open_window,
             temp::temp_create,
+            templates::template_list,
+            github::github_status,
+            github::github_login,
+            github::github_login_cancel,
+            github::github_logout,
+            projects::project_create,
             temp::temp_discard,
             temp::temp_save,
             open::open_url,
