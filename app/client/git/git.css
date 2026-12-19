@@ -63,6 +63,12 @@
 .dialog input[type="checkbox"] {
   accent-color: var(--accent);
   margin: 0 4px 0 0;
+  cursor: pointer;
+}
+
+.git input[type="checkbox"]:disabled,
+.dialog input[type="checkbox"]:disabled {
+  cursor: default;
 }
 
 .git button:disabled,
