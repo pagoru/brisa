@@ -63,7 +63,7 @@ export const languages: Language[] = [
     server: true,
     servers: ["lua-language-server"],
     programs: {
-      "lua-language-server": { use: "Language server: problems, completion, hover, definitions, usages and renames", install: "brew install lua-language-server, or https://luals.github.io" },
+      "lua-language-server": { auto: true, use: "Language server: problems, completion, hover, definitions, usages and renames", install: "brew install lua-language-server, or https://luals.github.io" },
     },
     words: "lua luau love2d neovim lua-language-server luals language server lsp",
   },

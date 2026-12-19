@@ -40,7 +40,7 @@ Gaps: no automatic imports in completion, semantic colors, inlay hints, code act
 brew install lua-language-server
 ```
 
-Brisa cannot install it for you yet: see [language-install.md](language-install.md). Gaps: no Tasks entries, formatting or run support.
+Settings > Languages [installs it](language-install.md) with one click. Gaps: no Tasks entries, formatting or run support.
 
 ## Adding a language
 
