@@ -1,12 +1,12 @@
 ---
 id: "0066"
 type: bug
-status: in-progress
+status: done
 priority: p1
 area: editor
 summary: Typing in the editor became slow; per-keystroke work must stay small and cancel stale work
 assignee: "claude"
-resolution: ""
+resolution: "PR #311"
 created: 2026-12-19
 ---
 

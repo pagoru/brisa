@@ -70,4 +70,4 @@ Next id: 0067
 | 0063 | feature | done | p2 | git | Show changed files in the Changes card as a folder tree with folder checkboxes, so whole folders can be committed or restored |
 | 0064 | bug | done | p2 | editor | The background problems check must skip files ignored by .gitignore (and other git excludes) and noise folders |
 | 0065 | feature | done | p2 | other | Mark global views with an icon, keep them the same in every project, and sync them between computers |
-| 0066 | bug | in-progress | p1 | editor | Typing in the editor became slow; per-keystroke work must stay small and cancel stale work |
+| 0066 | bug | done | p1 | editor | Typing in the editor became slow; per-keystroke work must stay small and cancel stale work |
