@@ -1,12 +1,12 @@
 ---
 id: "0058"
 type: feature
-status: in-progress
+status: done
 priority: p2
 area: editor
 summary: Auto-import in TS/JS writes local file paths with their extension (./a.ts, ./b.js), not extensionless
 assignee: "claude"
-resolution: ""
+resolution: "PR #303"
 created: 2026-12-19
 ---
 
