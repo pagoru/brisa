@@ -1,12 +1,12 @@
 ---
 id: "0041"
 type: feature
-status: in-progress
+status: done
 priority: p2
 area: settings
 summary: One-click install of the programs each language needs, from Settings > Languages
 assignee: "claude"
-resolution: ""
+resolution: PR #292
 created: 2026-12-19
 ---
 
