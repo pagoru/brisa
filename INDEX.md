@@ -51,4 +51,4 @@ Next id: 0047
 | 0044 | feature | in-progress | p2 | settings | Settings > Languages shows a list of languages and the selected one's page, and Settings scrolls where it overflows |
 | 0045 | bug | done | p3 | other | Dialogs such as New Project paint square corners over the rounded Linux window |
 | 0046 | bug | done | p2 | other | A new project opens main.ts whatever its template; each template should declare its own entry file |
-| 0047 | bug | in-progress | p3 | other | Dialog and restarting-screen corners still exceed the window radius on Linux |
+| 0047 | bug | done | p3 | other | Dialog and restarting-screen corners still exceed the window radius on Linux |

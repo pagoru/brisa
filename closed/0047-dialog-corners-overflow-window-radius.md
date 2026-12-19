@@ -1,12 +1,12 @@
 ---
 id: "0047"
 type: bug
-status: in-progress
+status: done
 priority: p3
 area: other
 summary: Dialog and restarting-screen corners still exceed the window radius on Linux
 assignee: "claude"
-resolution: ""
+resolution: PR #296
 created: 2026-12-19
 ---
 
