@@ -18,7 +18,7 @@ import { completion, type Option } from "./completion";
 import { registrySources } from "./registry";
 import { registryStatus } from "./registryStatus";
 import { renderInfo, type Info } from "./hover";
-import { lintHover, quietLintTooltip } from "./lintHover";
+import { lintAt, lintCard, quietLintTooltip } from "./lintHover";
 import { signatureHelp, type Signature } from "./signature";
 import { strikeDeprecated } from "./deprecatedStrike";
 import { dim, unusedDim, unusedRanges } from "./unusedDim";
@@ -413,10 +413,25 @@ export function typeScript({ root, path, onNavigate, onEnvironment, onSymbol }: 
     };
   };
 
-  const hover = hoverTooltip(async (view, offset) => {
+  // One card per place: the errors and warnings there, then what the name is.
+  const hover = hoverTooltip(async (view, offset, side) => {
+    const lint = lintAt(view, offset, side);
     const info = await ask<Info | null>(view, "hover", offset).catch(nothing);
-    if (!info) return null;
-    return { pos: info.from, end: info.to, above: false, create: () => ({ dom: renderInfo(info) }) };
+    if (!info && !lint) return null;
+    const from = Math.min(info?.from ?? Infinity, lint?.from ?? Infinity);
+    const to = Math.max(info?.to ?? 0, lint?.to ?? 0);
+    return {
+      pos: from,
+      end: to,
+      above: false,
+      create: (v: EditorView) => {
+        const dom = document.createElement("div");
+        dom.className = "cm-hover-stack";
+        if (lint) dom.append(lintCard(v, lint.found));
+        if (info) dom.append(renderInfo(info));
+        return { dom };
+      },
+    };
   });
 
   /** A jump to another file changes the document under the hover, with no mouse move to dismiss it. */
@@ -431,7 +446,6 @@ export function typeScript({ root, path, onNavigate, onEnvironment, onSymbol }: 
 
   return [
     diagnostics,
-    lintHover,
     unusedDim,
     refresh,
     symbolMarks((view, offset) => ask<{ from: number; to: number }[] | null>(view, "highlights", offset)),

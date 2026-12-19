@@ -28,13 +28,20 @@ function card(view: EditorView, found: { d: Diagnostic; from: number; to: number
   return list;
 }
 
-export const lintHover = hoverTooltip((view, pos, side) => {
+/** The diagnostics that cover a position, and the span they cover. */
+export function lintAt(view: EditorView, pos: number, side: number) {
   const found: { d: Diagnostic; from: number; to: number }[] = [];
   forEachDiagnostic(view.state, (d, from, to) => {
     if (from <= pos && to >= pos && (from !== to || (side < 0 ? pos > from : pos < to)) && !(from === to && pos !== from)) found.push({ d, from, to });
   });
   if (!found.length) return null;
-  const start = Math.min(...found.map((f) => f.from));
-  const end = Math.max(...found.map((f) => f.to));
-  return { pos: start, end, above: false, create: (v) => ({ dom: card(v, found) }) };
+  return { found, from: Math.min(...found.map((f) => f.from)), to: Math.max(...found.map((f) => f.to)) };
+}
+
+export const lintCard = card;
+
+/** For editors without a type hover of their own. */
+export const lintHover = hoverTooltip((view, pos, side) => {
+  const hit = lintAt(view, pos, side);
+  return hit && { pos: hit.from, end: hit.to, above: false, create: (v) => ({ dom: card(v, hit.found) }) };
 });
