@@ -62,7 +62,7 @@ Start here. Every doc in the project lives under `/docs` and is linked from an i
 | [shortcuts.md](shortcuts.md) | Keyboard shortcuts |
 | [editor-word-delete.md](editor-word-delete.md) | Word delete chunks |
 | [new-project.md](new-project.md) | New Project: from a folder or by cloning from GitHub |
-| [temp-projects.md](temp-projects.md) | Throwaway projects: New Temp Project, Save as Project |
+| [temp-projects.md](temp-projects.md) | Throwaway projects: the Temporary option of New Project, Save as Project |
 | [color-schemes.md](color-schemes.md) | Colors of the code: choosing, writing and importing schemes |
 | [settings.md](settings.md) | User settings, `settings.json`, precedence |
 | [sync/](sync/README.md) | Settings sync between computers |

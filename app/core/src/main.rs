@@ -40,12 +40,12 @@ mod workflows;
 
 use tauri::{Emitter, Manager};
 
-/// Adds New Temp Project to the File menu. Other systems have no menu bar.
+/// Adds New Project… (Cmd+Shift+N) to the File menu. Other systems have no menu bar.
 #[cfg(target_os = "macos")]
 fn menu(app: &tauri::AppHandle) -> tauri::Result<()> {
     use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
     let menu = Menu::default(app)?;
-    let new_temp = MenuItem::with_id(app, NEW_TEMP, "New Temp Project", true, Some("Cmd+Shift+N"))?;
+    let new_temp = MenuItem::with_id(app, NEW_TEMP, "New Project…", true, Some("Cmd+Shift+N"))?;
     let items = menu.items()?;
     let file = items
         .iter()

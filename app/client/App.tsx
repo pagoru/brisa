@@ -157,7 +157,7 @@ export function App({ folder, chooseTemp = false }: { folder: string | null; cho
   if (!projects.open.length) {
     return (
       <>
-        <Welcome onShow={show} onOpen={openProject} onNewTemp={newTemp} onNewProject={newProject} />
+        <Welcome onShow={show} onOpen={openProject} onNewProject={newProject} />
         {dialog}
         {restarting}
         <BackgroundTasks />
@@ -180,7 +180,6 @@ export function App({ folder, chooseTemp = false }: { folder: string | null; cho
               onSwitchProject={show}
               onCloseProject={close}
               onOpenProject={openProject}
-              onNewTemp={newTemp}
               onNewProject={newProject}
               onSaved={onSaved}
             />

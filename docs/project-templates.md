@@ -15,7 +15,7 @@ Then either keep **Temporary** (the default; see [temporary projects](temp-proje
 | PHP | `index.php`, `composer.json`, `.gitignore` | script `start` |
 | Empty | none | none |
 
-Cmd+Shift+N, File > New Temp Project, the project menu and `brisa --temp` all open this same dialog on the New tab. Nothing is created until you press **Create and Open**.
+Cmd+Shift+N, File > New Project…, the project menu, the welcome screen, Search Everywhere and `brisa --temp` all open this same dialog on the New tab. Nothing is created until you press **Create and Open**.
 
 ## Adding a language
 
