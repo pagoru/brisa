@@ -1,6 +1,6 @@
 # Index
 
-Next id: 0043
+Next id: 0045
 
 | Id | Type | Status | Priority | Area | Summary |
 | --- | --- | --- | --- | --- | --- |
@@ -48,3 +48,4 @@ Next id: 0043
 | 0041 | feature | done | p2 | settings | One-click install of the programs each language needs, from Settings > Languages |
 | 0042 | bug | done | p3 | other | The close (×) button in project lists is not centered |
 | 0043 | feature | open | p2 | git | Three-column merge view to resolve conflicts (local, result, incoming) |
+| 0044 | feature | in-progress | p2 | settings | Settings > Languages shows a list of languages and the selected one's page, and Settings scrolls where it overflows |
