@@ -57,3 +57,4 @@ Next id: 0047
 | 0050 | bug | done | p2 | rail | Clear in the Background Tasks list does nothing for minutes, and new tasks also show late |
 | 0051 | feature | in-progress | p2 | editor | Restyle hover docs, error/warning tooltips, signature help and completion rows to one Islands card design |
 | 0052 | feature | in-progress | p2 | editor | Ctrl+Space also finds npm packages, writes them to deno.json (npm:) or package.json, and offers npm install in Node projects |
+| 0053 | feature | in-progress | p2 | editor | Ctrl+Space also finds crates (Rust), Packagist packages (PHP) and LuaRocks (Lua) and adds them to Cargo.toml, composer.json or the rockspec |
