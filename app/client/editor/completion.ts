@@ -13,6 +13,8 @@ export type Option = Completion & {
   module?: string;
   /** An attribute of a tag: Ctrl+Space on its full name writes the value part too. */
   attribute?: boolean;
+  /** A word shown as a small badge in place of the round icon, for rows from outside the project (`JSR`, `@std`). */
+  badge?: string;
 };
 
 /** Every editor with the completion popup, to find the one a request came from. */
@@ -80,6 +82,8 @@ const span = (className: string, text: string) => {
 };
 
 function icon(completion: Completion) {
+  const badge = (completion as Option).badge;
+  if (badge) return span("cm-badge", badge);
   const [letter, color] = KINDS[(completion as Option).kind ?? ""] ?? ["", ""];
   // Not every kind has an icon; keywords have none, as in WebStorm.
   const node = span(letter ? "cm-kind" : "cm-kind none", letter);

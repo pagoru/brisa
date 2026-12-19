@@ -147,6 +147,11 @@ const ui = EditorView.theme(
       display: "block", padding: "8px 8px 3px", border: "none", opacity: 1,
       font: "600 10px var(--font-ui)", color: "var(--text-dim)", textTransform: "uppercase", letterSpacing: ".06em",
     },
+    ".cm-webstorm .cm-badge": {
+      flex: "none", marginRight: "8px", padding: "1px 6px", borderRadius: "4px",
+      font: "600 9px var(--font-ui)", textTransform: "uppercase", letterSpacing: ".04em",
+      background: "color-mix(in srgb, var(--icon-yellow, #e0b34a) 20%, transparent)", color: "var(--icon-yellow, #e0b34a)",
+    },
     ".cm-webstorm .cm-kind.none": { border: "1px solid transparent", background: "none" },
     ".cm-webstorm .cm-completionLabel": { flex: "none" },
     ".cm-class-css": {
@@ -179,6 +184,7 @@ const ui = EditorView.theme(
       boxShadow: "0 10px 30px #0007",
       border: "1px solid var(--border)",
       borderLeft: "none",
+      minHeight: "calc(100% + 2px)",
       borderRadius: "0 var(--radius) var(--radius) 0",
       marginLeft: "-4px !important",
       top: "-1px !important",
