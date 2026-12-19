@@ -100,8 +100,8 @@ const pause = (context: CompletionContext, ms: number) =>
 
 /** The registries searched, each on its own so each shows its own progress. Add npm here later. */
 const REGISTRIES = [
-  { id: "std", label: "@std", heading: "Search: Deno standard library (jsr.io)", rank: 1 },
-  { id: "jsr", label: "JSR", heading: "Search: JSR packages (jsr.io)", rank: 2 },
+  { id: "std", label: "@std", heading: "Search: Deno standard library (jsr.io)", rank: 2 },
+  { id: "jsr", label: "JSR", heading: "Search: JSR packages (jsr.io)", rank: 3 },
 ] as const;
 
 /** What the status tooltip shows for each registry. */

@@ -1,5 +1,5 @@
 /** The search progress at the bottom of the completion popup: a spinner for each registry, then what it found. */
-import { completionStatus } from "@codemirror/autocomplete";
+import { completionStatus, currentCompletions } from "@codemirror/autocomplete";
 import { StateEffect, StateField } from "@codemirror/state";
 import { showTooltip, ViewPlugin, type EditorView, type Tooltip } from "@codemirror/view";
 import { STATUS_EVENT, type Status } from "./registry";
@@ -56,6 +56,20 @@ function render(status: Status, className: string) {
   return dom;
 }
 
+/** `Tab accept · Ctrl+Space search packages`, with the keys drawn as keys. */
+function keys() {
+  const dom = document.createElement("span");
+  dom.className = "registry-keys";
+  const key = (text: string) => {
+    const k = document.createElement("kbd");
+    k.textContent = text;
+    return k;
+  };
+  const mod = /Mac/.test(navigator.platform) ? "Cmd" : "Ctrl";
+  dom.append(key("Tab"), " accept · ", key(mod), "+", key("Space"), " search packages · ", key("Esc"), " close");
+  return dom;
+}
+
 const bridge = ViewPlugin.define((view: EditorView) => {
   let hide: number | undefined;
   let status: Status | null = null;
@@ -66,13 +80,25 @@ const bridge = ViewPlugin.define((view: EditorView) => {
     frame = 0;
     const popup = document.querySelector<HTMLElement>(".cm-tooltip-autocomplete");
     const mine = popup?.querySelector(":scope > .registry-foot");
-    if (!popup || !status) {
-      mine?.remove();
-      return;
-    }
-    const next = render(status, "registry-foot");
+    if (!popup) return;
+    const next = status ? render(status, "registry-foot") : bar();
+    // Keys on the left, as in the design; the search progress, or what the list holds, on the right.
+    const right = [...next.childNodes];
+    next.replaceChildren(keys(), ...right);
     if (mine) mine.replaceWith(next);
     else popup.append(next);
+  };
+  const bar = () => {
+    const dom = document.createElement("div");
+    dom.className = "registry-foot";
+    const rows = currentCompletions(view.state) as unknown as { section?: { name: string } | string }[];
+    const count = (name: string) => rows.filter((r) => (typeof r.section === "string" ? r.section : r.section?.name) === name).length;
+    const note = document.createElement("span");
+    note.className = "registry-note";
+    const parts = [["Local", count("Local")], ["Installed", count("Installed libraries")]].filter(([, n]) => n);
+    note.textContent = parts.map(([name, n]) => `${name} ${n}`).join(" · ") || `${rows.length} items`;
+    dom.append(note);
+    return dom;
   };
   const later = () => {
     if (!frame) frame = requestAnimationFrame(footer);

@@ -17,3 +17,5 @@ Hover docs, error and warning tooltips, and signature help share one card style 
 ## Completion
 
 Package completion (registry.ts) shows its preview in the same card, and list headings use the same small caps.
+
+The completion list has Local and Installed libraries headings, tinted square kind icons, and a footer with the keys (Tab accept, Ctrl+Space search packages, Esc close) and counts (or the package search progress). The old box above the cursor shows only while no popup is open.

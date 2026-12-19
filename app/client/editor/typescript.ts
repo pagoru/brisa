@@ -401,6 +401,8 @@ export function typeScript({ root, path, onNavigate, onEnvironment, onSymbol }: 
         module: e.source,
         // Keeps TypeScript's order among equally good matches.
         boost: -i / 1000,
+        // Headings as in the design: what is in scope, then what a library offers. Not after a dot.
+        section: afterDot ? undefined : e.source ? { name: "Installed libraries", rank: 1 } : { name: "Local", rank: 0 },
         info: e.kind === "keyword" ? undefined : () => docs(e.label, e.source),
         // Booleans stay bare (`disabled`), like other flags.
         apply: e.source ? importing(e.label, e.source) : withValue(e) ? braces(e.label, textual(e.type)) : undefined,
