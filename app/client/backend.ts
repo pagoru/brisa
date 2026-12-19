@@ -329,10 +329,13 @@ export type RegistryHit = {
 };
 /** Packages of the standard library and JSR that export a name like `query`. Asks jsr.io, so call it on request only. */
 export const registrySearch = (query: string) => invoke<RegistryHit[]>("registry_search", { query });
-/** Adds the package to the project's `deno.json`; answers where the open file should import the name, unless it does. */
-export const registryApply = (root: string, content: string, hit: RegistryHit) =>
+/** The `deno.json` that governs a file, relative to the project, or `null` when none does. */
+export const registryConfig = (root: string, file: string) => invoke<string | null>("registry_config", { root, file });
+/** Adds the package to the `deno.json` that governs the file; answers where the open file should import the name, unless it does. */
+export const registryApply = (root: string, file: string, content: string, hit: RegistryHit) =>
   invoke<{ at: number; text: string } | null>("registry_apply", {
     root,
+    file,
     content,
     name: hit.name,
     specifier: hit.specifier,

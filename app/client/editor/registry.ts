@@ -1,7 +1,7 @@
 /** Completion rows from the standard library and JSR for names the project does not import yet (docs/registry-completion.md). */
 import type { Completion, CompletionContext, CompletionSource } from "@codemirror/autocomplete";
 import type { EditorView } from "@codemirror/view";
-import { registryApply, registrySearch, type RegistryHit } from "../backend";
+import { registryApply, registryConfig, registrySearch, type RegistryHit } from "../backend";
 import { track } from "../background";
 import type { Option } from "./completion";
 
@@ -28,8 +28,9 @@ export function ago(iso: string, now = Date.now()): string {
 }
 
 /** The card beside the list: what the package is, and exactly what accepting changes. Nothing is written before that. */
-export function card(hit: RegistryHit): HTMLElement {
+export function card(hit: RegistryHit, config = "deno.json"): HTMLElement {
   const root = element("div", "", "registry-card");
+  root.append(element("div", `Search result from jsr.io: not in your project yet`, "search"));
   const title = element("h3", hit.id);
   title.append(element("span", `v${hit.version}`, "version"));
   root.append(title);
@@ -42,7 +43,7 @@ export function card(hit: RegistryHit): HTMLElement {
   root.append(chips);
   if (hit.signature) root.append(element("pre", hit.signature));
   if (hit.doc) root.append(element("div", hit.doc, "doc"));
-  root.append(element("div", "Enter adds to deno.json imports:", "label"));
+  root.append(element("div", `Enter adds to the imports of ${config}:`, "label"));
   root.append(element("pre", `"${hit.id}": "${hit.value}"`, "add"));
   root.append(element("div", `and inserts: import { ${hit.name} } from "${hit.specifier}";`, "foot"));
   root.append(element("div", hit.link, "foot"));
@@ -50,7 +51,7 @@ export function card(hit: RegistryHit): HTMLElement {
 }
 
 /** Takes the name, then adds the package to `deno.json` and the import to the file. Nothing changes if the project has no `deno.json`. */
-const adding = (root: string, hit: RegistryHit) => (view: EditorView, _: Completion, from: number, to: number) => {
+const adding = (root: string, path: string, hit: RegistryHit) => (view: EditorView, _: Completion, from: number, to: number) => {
   view.dispatch({
     changes: { from, to, insert: hit.name },
     selection: { anchor: from + hit.name.length },
@@ -58,7 +59,7 @@ const adding = (root: string, hit: RegistryHit) => (view: EditorView, _: Complet
   });
   const content = view.state.doc.toString();
   // A failure shows as a background task, with what to do.
-  track("Adding a package", () => registryApply(root, content, hit), { detail: hit.id }).then(
+  track("Adding a package", () => registryApply(root, path, content, hit), { detail: hit.id }).then(
     (edit) => {
       // Typing on in the meantime would move what the edit points at.
       if (edit && view.state.doc.toString() === content) view.dispatch({ changes: { from: edit.at, insert: edit.text }, userEvent: "input.complete" });
@@ -69,32 +70,38 @@ const adding = (root: string, hit: RegistryHit) => (view: EditorView, _: Complet
 
 type Options = {
   root: string;
+  /** The open file, to find the `deno.json` that governs it. */
+  path: string;
   /** Whether the lookup is turned on, and the file is Deno's. Read at each request. */
   allowed: () => boolean;
 };
 
 /** Rows of packages that export the word before the cursor. Asked only on Ctrl+Space, never while typing. */
-export function registrySource({ root, allowed }: Options): CompletionSource {
+export function registrySource({ root, path, allowed }: Options): CompletionSource {
   return async (context: CompletionContext) => {
     if (!context.explicit || !allowed()) return null;
     const word = context.matchBefore(/[\w$]*/);
     if (!word || word.to - word.from < 2) return null;
     const query = context.state.sliceDoc(word.from, word.to);
+    // A package is added to the nearest deno.json, which in a monorepo is not always the project's own.
+    const config = await registryConfig(root, path).catch(() => null);
+    if (!config) return null;
     // The first lookup reads the standard library from jsr.io, which takes a while; the task says so. Failures, such as
     // being offline, show there and leave the rest of the list as it is.
-    const hits = await track("Looking up packages", () => registrySearch(query), { key: "registry-search", detail: query }).catch(() => [] as RegistryHit[]);
+    const hits = await track(`Searching jsr.io for ${query}`, () => registrySearch(query), { key: "registry-search", detail: "Deno standard library and JSR" }).catch(() => [] as RegistryHit[]);
     if (context.aborted || hits.length === 0) return null;
     return {
       from: word.from,
       options: hits.map((hit, i): Option => ({
         label: hit.name,
-        kind: hit.kind === "function" ? "function" : hit.kind,
-        returns: `${hit.source === "std" ? "@std" : "JSR"} ${hit.specifier}`,
-        module: hit.specifier,
-        // Below what the project already has, in the order the service gave.
-        boost: -1000 - i,
-        info: () => card(hit),
-        apply: adding(root, hit),
+        kind: "search",
+        detail: hit.kind,
+        returns: hit.specifier,
+        // Own headings, so it reads as a search of an outside registry, below what the project already offers.
+        section: hit.source === "std" ? { name: "Search: Deno standard library (jsr.io)", rank: 1 } : { name: "Search: JSR packages (jsr.io)", rank: 2 },
+        boost: -i,
+        info: () => card(hit, config),
+        apply: adding(root, path, hit),
       })),
     };
   };

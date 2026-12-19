@@ -68,6 +68,8 @@ const KINDS: Record<string, [string, string]> = {
   variant: ["v", "yellow"],
   module: ["M", "gray"],
   alias: ["a", "gray"],
+  /** A row from a package registry, not from the project. */
+  search: ["⌕", "yellow"],
 };
 
 const span = (className: string, text: string) => {

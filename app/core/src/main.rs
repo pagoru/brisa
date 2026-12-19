@@ -139,6 +139,7 @@ fn main() {
             ai::ai_status,
             registry::registry_search,
             registry::registry_apply,
+            registry::registry_config,
             archive::archive_list,
             archive::archive_read,
             archive::archive_stamp,

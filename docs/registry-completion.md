@@ -5,11 +5,13 @@ In a Deno project, Ctrl+Space on a name that is not imported yet also looks for 
 ## Use
 
 1. Type a name of at least two letters, such as `parseArgs`, and press Ctrl+Space.
-2. Rows from `@std` come first, then other JSR packages, after what the project already has. Each shows where it comes from at the right.
-3. Selecting a row opens a preview card beside the list, and nothing is written yet: package, scope, GitHub repo, version, update date, description, runtimes it supports, score, how the name is declared with its doc comment, and the exact `deno.json` line.
-4. Enter adds it: the `imports` of `deno.json` gets `"@std/cli": "jsr:@std/cli@^1.0.9"` (the rest of the file stays as it was), and `import { parseArgs } from "@std/cli";` goes after the last import. A name the file already imports is not added twice. A name exported from a sub-path imports from it (`@std/cli/parse-args`).
+2. After what the project already offers, two headings follow, marked with a ⌕: **Search: Deno standard library (jsr.io)** first, then **Search: JSR packages (jsr.io)**. Each row shows the import path at the right, and the background task says it is searching jsr.io.
+3. Selecting a row opens a preview card beside the list, and nothing is written yet: package, scope, GitHub repo, version, update date, description, runtimes it supports, score, how the name is declared with its doc comment, and the exact line and the config file it goes to.
+4. Enter adds it: the `imports` of the nearest `deno.json` (or `deno.jsonc`) at or above the open file gets `"@std/cli": "jsr:@std/cli@^1.0.9"` (the rest of the file stays as it was), and `import { parseArgs } from "@std/cli";` goes after the last import. A name the file already imports is not added twice. A name exported from a sub-path imports from it (`@std/cli/parse-args`).
 
-If the project has no `deno.json`, the row says so in a failed [background task](background-tasks.md) and the editor is left with the name only.
+If no `deno.json` governs the file, no search rows are offered.
+
+Rows for files in Brisa's cache of remote types (`.brisa/types/remote/`) are hidden from the normal list, and import paths show without leading `../` and with package names for `node_modules`.
 
 ## How it finds names
 

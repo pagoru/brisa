@@ -33,6 +33,16 @@ import { isTyping, whenIdle } from "../typing";
 import { servedFiles } from "../lsp/session";
 import { symbolActions } from "./symbolActions";
 
+/** Inside the cache where Brisa keeps the types of remote modules. */
+const isTypeCache = (source: string) => /\.brisa\/types\/remote\//.test(source);
+
+/** A module path as people say it: no leading `../`, and a package name for what sits in `node_modules`. */
+export function readable(source: string): string {
+  const modules = source.match(/node_modules\/((?:@[^/]+\/)?[^/]+)/);
+  if (modules) return modules[1];
+  return source.replace(/^(\.\.\/)+/, "").replace(/^\.\//, "");
+}
+
 export type Location = { path: string } & Position;
 
 /** What the editor asks its card to show over it. */
@@ -323,6 +333,8 @@ export function typeScript({ root, path, onNavigate, onEnvironment, onSymbol }: 
     // A newer keystroke replaces this request in the service, which then answers "cancelled".
     const entries = await call<Entry[] | null>(root, "complete", { path, content, offset: context.pos, imports: context.explicit }).catch(nothing);
     if (!entries || context.aborted) return null;
+    // Files of Brisa's cache of remote types are not places to import from; the registry rows add those packages properly.
+    const shown = entries.filter((e) => !e.source || !isTypeCache(e.source));
     /** The docs of the selected row, fetched when it is selected. */
     const docs = async (name: string, source?: string) => {
       const found = await call<Info | null>(root, "completionDetails", { path, content, offset: context.pos, name, source });
@@ -330,11 +342,11 @@ export function typeScript({ root, path, onNavigate, onEnvironment, onSymbol }: 
     };
     return {
       from: word.from,
-      options: entries.map((e, i): Option => ({
+      options: shown.map((e, i): Option => ({
         label: e.label,
         kind: e.kind,
         detail: e.params,
-        returns: e.source ?? e.type,
+        returns: e.source ? readable(e.source) : e.type,
         module: e.source,
         // Keeps TypeScript's order among equally good matches.
         boost: -i / 1000,
@@ -368,7 +380,7 @@ export function typeScript({ root, path, onNavigate, onEnvironment, onSymbol }: 
     refresh,
     symbolMarks((view, offset) => ask<{ from: number; to: number }[] | null>(view, "highlights", offset)),
     typeColors((view) => ask<TypeColor[]>(view, "colors"), rechecked),
-    completion(complete, [registrySource({ root, allowed: () => setting("registry.enabled") && env !== "web" })]),
+    completion(complete, [registrySource({ root, path, allowed: () => setting("registry.enabled") && env !== "web" })]),
     hover,
     dismissHover,
     symbolActions({

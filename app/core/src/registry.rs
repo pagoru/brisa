@@ -462,28 +462,55 @@ pub async fn registry_search(
     Ok(hits)
 }
 
-fn config_of(root: &str) -> Option<PathBuf> {
-    ["deno.json", "deno.jsonc"]
-        .iter()
-        .map(|n| PathBuf::from(root).join(n))
-        .find(|p| p.is_file())
+/// The `deno.json` (or `deno.jsonc`) that governs `file`: the nearest one in its folder or above it, up to `root`.
+fn config_of(root: &str, file: &str) -> Option<PathBuf> {
+    let root = PathBuf::from(root);
+    let mut dir = PathBuf::from(file);
+    dir.pop();
+    if !dir.starts_with(&root) {
+        dir = root.clone();
+    }
+    loop {
+        if let Some(found) = ["deno.json", "deno.jsonc"]
+            .iter()
+            .map(|n| dir.join(n))
+            .find(|p| p.is_file())
+        {
+            return Some(found);
+        }
+        if dir == root || !dir.pop() {
+            return None;
+        }
+    }
 }
 
-/// Adds `key: value` to the `imports` of the project's `deno.json`, and returns where `name` is imported
+/// Which config file a package would be added to for `file`, relative to the project, or `None` when no `deno.json` governs it.
+#[tauri::command]
+pub fn registry_config(root: String, file: String) -> Option<String> {
+    let found = config_of(&root, &file)?;
+    found
+        .strip_prefix(&root)
+        .ok()
+        .map(|p| p.to_string_lossy().replace('\\', "/"))
+}
+
+/// Adds `key: value` to the `imports` of the `deno.json` that governs `file`, and returns where `name` is imported
 /// in `content` (the open file). `None` when the file already imports it.
 #[tauri::command]
 pub fn registry_apply(
     root: String,
+    file: String,
     content: String,
     name: String,
     specifier: String,
     key: String,
     value: String,
 ) -> Result<Option<ImportEdit>> {
-    let file = config_of(&root).ok_or("This project has no deno.json to add the package to.")?;
-    let text = fs::read_to_string(&file).map_err(|e| e.to_string())?;
+    let config = config_of(&root, &file)
+        .ok_or("No deno.json governs this file, so there is nowhere to add the package.")?;
+    let text = fs::read_to_string(&config).map_err(|e| e.to_string())?;
     if let Some(changed) = scan::add_import(&text, &key, &value)? {
-        fs::write(&file, changed).map_err(|e| e.to_string())?;
+        fs::write(&config, changed).map_err(|e| e.to_string())?;
     }
     Ok(scan::import_edit(&content, &name, &specifier, false)
         .map(|(at, text)| ImportEdit { at, text }))
@@ -532,6 +559,35 @@ mod tests {
             ("1.0.9", Some(100), true, false, "denoland/std")
         );
         assert!(package_of(&serde_json::json!({"scope":"x","name":"y"})).is_none());
+    }
+
+    #[test]
+    fn finds_the_nearest_config() {
+        let dir = std::env::temp_dir().join(format!("brisa-registry-{}", std::process::id()));
+        let sub = dir.join("apps/api/src");
+        fs::create_dir_all(&sub).unwrap();
+        fs::write(dir.join("deno.json"), "{}").unwrap();
+        let (root, file) = (
+            dir.to_string_lossy().to_string(),
+            sub.join("main.ts").to_string_lossy().to_string(),
+        );
+        assert_eq!(
+            registry_config(root.clone(), file.clone()).as_deref(),
+            Some("deno.json")
+        );
+        fs::write(dir.join("apps/api/deno.jsonc"), "{}").unwrap();
+        assert_eq!(
+            registry_config(root.clone(), file).as_deref(),
+            Some("apps/api/deno.jsonc")
+        );
+        assert!(
+            registry_config(
+                root,
+                dir.join("..").join("x.ts").to_string_lossy().to_string()
+            )
+            .is_some()
+        );
+        fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]

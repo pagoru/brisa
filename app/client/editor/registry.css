@@ -11,3 +11,5 @@
 .registry-card .doc { margin: 4px 0; }
 .registry-card .foot { margin-top: 6px; color: var(--text-dim); font-size: 11px; }
 .cm-webstorm .cm-kind.registry { --kind: var(--icon-yellow, #e0b34a); }
+.registry-card .search { margin: -2px 0 6px; padding: 2px 6px; border-radius: 4px; background: var(--raised); color: var(--icon-yellow, #e0b34a); font-size: 10.5px; text-transform: uppercase; letter-spacing: .05em; }
+.cm-tooltip-autocomplete ul li[role="option"] .cm-kind.search { font-size: 11px; }
