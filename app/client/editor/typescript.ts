@@ -1,7 +1,7 @@
 /** Editor side of the TypeScript service: errors, hover, completion, going to a definition, usages and renames. */
 import type { CompletionContext } from "@codemirror/autocomplete";
 import { ensureSyntaxTree } from "@codemirror/language";
-import { linter, setDiagnostics, type Diagnostic } from "@codemirror/lint";
+import { linter, setDiagnostics, type Action, type Diagnostic } from "@codemirror/lint";
 import { StateEffect } from "@codemirror/state";
 import { closeHoverTooltips, EditorView, hoverTooltip, ViewPlugin, type ViewUpdate } from "@codemirror/view";
 import type { Answer } from "../../core/types/classTypes.ts";
@@ -25,6 +25,7 @@ import { checkOrder, staleFiles } from "../problems/cache";
 import { adoptFingerprint, clearSaved, countHits, dropCache, flush, forget, loadCache, remember } from "../problems/persist";
 import { typeColors, type TypeColor } from "./typeColors";
 import { isMod } from "../keys";
+import { setting } from "../settings/store";
 import { symbolMarks } from "./symbolMarks";
 import { record } from "../latency";
 import { isTyping, whenIdle } from "../typing";
@@ -101,7 +102,7 @@ function scanLater(root: string, delay: number) {
         try {
           const { diagnostics, deps } = await call<{ diagnostics: Problem[]; deps: Record<string, string> }>(root, "problems", { path: file });
           if (stopped) return;
-          setFile(root, file, diagnostics);
+          setFile(root, file, withFloating(diagnostics));
           remember(root, file, { stamp: stamps[file] ?? "", deps, problems: diagnostics });
         } catch {
           // A file that cannot be checked has no problems to show.
@@ -131,6 +132,30 @@ export async function clearProblemsCache() {
 }
 
 export const recheck = StateEffect.define<null>();
+
+const FLOATING = 90100;
+/** Without the unawaited-promise warnings while their setting is off. */
+const NEEDLESS = 90101;
+const withFloating = <T extends { code?: number }>(found: T[]): T[] =>
+  setting("languages.typescript.floatingPromises") ? found : found.filter((d) => d.code !== FLOATING && d.code !== NEEDLESS);
+
+/** Quick fix of an `await` with no effect: takes out the keyword and the space after it. */
+const removeAwait: Action = {
+  name: "Remove await",
+  apply: (view, from) => {
+    const length = /^await\s+/.exec(view.state.sliceDoc(from, from + 40))?.[0].length;
+    if (length) view.dispatch({ changes: { from, to: from + length }, userEvent: "delete" });
+  },
+};
+
+/** Quick fixes of that warning: write `await ` or `void ` before the call. */
+const floatingFixes = (canAwait?: boolean): Action[] => {
+  const put = (name: string, text: string): Action => ({
+    name,
+    apply: (view, from) => view.dispatch({ changes: { from, insert: text }, userEvent: "input.complete" }),
+  });
+  return [...(canAwait ? [put("Add await", "await ")] : []), put("Mark as ignored with void", "void ")];
+};
 
 export function startTypeScript(root: string) {
   const onLine = (line: string) => {
@@ -235,13 +260,14 @@ export function typeScript({ root, path, onNavigate, onEnvironment, onSymbol }: 
 
   const rechecked = (update: ViewUpdate) => update.transactions.some((t) => t.effects.some((e) => e.is(recheck)));
 
-  type Found = { from: number; to: number; error: boolean; message: string; code?: number };
+  type Found = { from: number; to: number; error: boolean; message: string; code?: number; canAwait?: boolean };
   const shown = (found: Found[], end: number) =>
-    found.map<Diagnostic>((d) => ({
+    withFloating(found).map<Diagnostic>((d) => ({
       from: Math.min(d.from, end),
       to: Math.min(d.to, end),
       severity: d.error ? "error" : "warning",
       message: d.message,
+      actions: d.code === FLOATING ? floatingFixes(d.canAwait) : d.code === NEEDLESS ? [removeAwait] : undefined,
     }));
 
   const diagnostics = linter(
@@ -259,7 +285,7 @@ export function typeScript({ root, path, onNavigate, onEnvironment, onSymbol }: 
       const end = view.state.doc.length;
       const doc = view.state.doc;
       view.dispatch({ effects: dim.of(unusedRanges(result.diagnostics, end)) });
-      setFile(root, path, result.diagnostics.map((d) => {
+      setFile(root, path, withFloating(result.diagnostics).map((d) => {
         const line = doc.lineAt(Math.min(d.from, end));
         return { ...d, line: line.number, column: Math.min(d.from, end) - line.from };
       }));
