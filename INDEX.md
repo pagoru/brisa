@@ -1,6 +1,6 @@
 # Index
 
-Next id: 0047
+Next id: 0061
 
 | Id | Type | Status | Priority | Area | Summary |
 | --- | --- | --- | --- | --- | --- |
@@ -64,3 +64,4 @@ Next id: 0047
 | 0057 | feature | open | p2 | settings | Settings shows how much disk each Brisa cache uses and clears each one, or all, with a button |
 | 0058 | feature | done | p2 | editor | Auto-import in TS/JS writes local file paths with their extension (./a.ts, ./b.js), not extensionless |
 | 0059 | bug | done | p2 | editor | Ctrl+Backspace after a word on an indented line must keep the indentation to its left |
+| 0060 | bug | in-progress | p2 | editor | Hover, error/warning and completion popups must cap their height to the free space and scroll |
