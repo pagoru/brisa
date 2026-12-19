@@ -130,6 +130,8 @@ button.primary {
   --tone: calc(var(--glow-lightness) + var(--lift, 0)) calc(var(--glow-chroma) * var(--saturation, 1)) var(--hue);
   background: radial-gradient(closest-side, oklch(var(--tone)), oklch(var(--tone) / 0.45) 50%, transparent);
   animation: var(--glow-period, 20s) steps(var(--glow-steps, 100)) infinite;
+  /* Its own layer, so a step moves the picture and does not draw it again. */
+  will-change: transform;
 }
 
 /* Spread along the header and the left side, where the window is not code. */
@@ -174,27 +176,27 @@ button.primary {
 
 /* Closed loops, in percent of the blob itself. The steps are per leg. */
 @keyframes glow-1 {
-  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
-  33% { transform: translate3d(55%, 12%, 0) scale(1.2); }
-  66% { transform: translate3d(20%, 45%, 0) scale(0.85); }
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  33% { transform: translate3d(55%, 12%, 0); }
+  66% { transform: translate3d(20%, 45%, 0); }
 }
 
 @keyframes glow-2 {
-  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
-  33% { transform: translate3d(-45%, 20%, 0) scale(0.85); }
-  66% { transform: translate3d(50%, 8%, 0) scale(1.15); }
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  33% { transform: translate3d(-45%, 20%, 0); }
+  66% { transform: translate3d(50%, 8%, 0); }
 }
 
 @keyframes glow-3 {
-  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
-  33% { transform: translate3d(35%, -55%, 0) scale(0.9); }
-  66% { transform: translate3d(65%, 5%, 0) scale(1.2); }
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  33% { transform: translate3d(35%, -55%, 0); }
+  66% { transform: translate3d(65%, 5%, 0); }
 }
 
 @keyframes glow-4 {
-  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
-  33% { transform: translate3d(-60%, 5%, 0) scale(1.2); }
-  66% { transform: translate3d(-5%, 65%, 0) scale(0.9); }
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  33% { transform: translate3d(-60%, 5%, 0); }
+  66% { transform: translate3d(-5%, 65%, 0); }
 }
 
 :root[data-glow-motion="slow"] {
@@ -212,6 +214,7 @@ button.primary {
 }
 
 .resting .glow i,
+.glow-large .glow i,
 .project[inert] .glow i {
   animation-play-state: paused;
 }
