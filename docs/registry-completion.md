@@ -1,6 +1,6 @@
 # Package completion (@std, JSR and npm)
 
-A name that is not imported yet is also looked for in the Deno standard library, on [JSR](https://jsr.io) and on [npm](https://www.npmjs.com): on Ctrl+Space, and, by default, when typing stops for about half a second on a word of three letters or more (`registry.trigger`: `typing` or `manual`).
+A name that is not imported yet is also looked for in the Deno standard library, on [JSR](https://jsr.io) and on [npm](https://www.npmjs.com): only on Ctrl+Space, never while typing (typing sends nothing to the network).
 
 ## Use
 
@@ -23,7 +23,7 @@ In a Node project, after a new dependency Brisa asks whether to install it, and 
 
 ## What is never searched
 
-Only a standalone word is searched: `cons` on its own line, or `ex` in `const d = ex` or `x + ex`. Never after a member access (`console.log`) or where a name is declared (`const a`, `function f`, `class C`). To disable the search: `registry.enabled`, the two registry toggles, or `registry.trigger` = manual. `registry.delay` (default 450 ms, 100 to 3000) sets the pause before a typed word is searched.
+Only a standalone word is searched: `cons` on its own line, or `ex` in `const d = ex` or `x + ex`. Never after a member access (`console.log`) or where a name is declared (`const a`, `function f`, `class C`). To disable the search: `registry.enabled`, the two registry toggles, or just do not press Ctrl+Space.
 
 The order is always: local names, then files of the project, then installed libraries, then the registries, which never come before what is already on disk. A word is not looked up when the file declares or imports it (including destructured names and parameters), or when the nearest config lists a package of that name (`deno.json` imports, `package.json` dependencies and `devDependencies`, also from a `package.json` beside a `deno.json`). Names such as `vue-router` match `vueRouter`.
 
@@ -33,7 +33,7 @@ The order is always: local names, then files of the project, then installed libr
 
 ## Privacy and settings
 
-`registry.enabled` turns everything off; `registry.jsr.enabled` and `registry.npm.enabled` each turn off their registries (Settings > Editor). Requests go to `api.jsr.io`, `jsr.io` and `registry.npmjs.org`, and carry only the typed word. Set `registry.trigger` to `manual` to send a word only on Ctrl+Space. No telemetry. Not used in web files. Crates for Rust are not included.
+`registry.enabled` turns everything off; `registry.jsr.enabled` and `registry.npm.enabled` each turn off their registries (Settings > Editor). Requests go to `api.jsr.io`, `jsr.io` and `registry.npmjs.org`, and carry only the typed word. A word is sent only when you press Ctrl+Space. No telemetry. Not used in web files. Crates for Rust are not included.
 
 ## Code
 
