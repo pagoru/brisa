@@ -1,12 +1,12 @@
 ---
 id: "0046"
 type: bug
-status: in-progress
+status: done
 priority: p2
 area: other
 summary: A new project opens main.ts whatever its template; each template should declare its own entry file
 assignee: "claude"
-resolution: ""
+resolution: "PR #295"
 created: 2026-12-19
 ---
 
