@@ -538,7 +538,7 @@ export function FilesCard({ api, containerApi, params }: IDockviewPanelProps<{ a
       onMouseLeave={() => (hovered.current = false)}
       onKeyDown={(e) => keys.current(e)}
     >
-      <div className="row" data-path={root} data-dir="1">
+      <div className="row" data-path={root} data-dir="1" style={{ paddingLeft: "calc(14px * var(--ui-scale))" }}>
         {folderIcon(false)}
         <strong>{baseName(root)}</strong>
         <span className="hint">{shortPath(root)}</span>

@@ -108,11 +108,11 @@ export function noteEditor(panel?: IDockviewPanel) {
   if (panel && ["editor", "empty"].includes(panel.view.contentComponent ?? "") && !stashed(panel)) lastEditor = panel;
 }
 
-/** Where a new editor goes: in the last selected editor card, else the first one, else above the terminal, else beside the tree. */
+/** Where a new editor goes: in the last selected editor card, else the first one, else above the terminal, else beside the tree. Problems, like Project, never takes it. */
 function editorPosition(api: DockviewApi) {
   const active = activeCard(api);
   const last = lastEditor && api.panels.includes(lastEditor) && !stashed(lastEditor) ? lastEditor : undefined;
-  const isEditor = (p?: IDockviewPanel) => !!p && !stashed(p) && ["editor", "empty", "changes", "log", "history", "stats", "problems", "docker", "ai"].includes(p?.view.contentComponent ?? "");
+  const isEditor = (p?: IDockviewPanel) => !!p && !stashed(p) && ["editor", "empty", "changes", "log", "history", "stats", "docker", "ai"].includes(p?.view.contentComponent ?? "");
   const editor = isEditor(active) ? active : last ?? api.panels.find(isEditor);
   if (editor) return { referencePanel: editor, direction: "within" as const };
   const terminal = byComponent(api, "terminal")[0];

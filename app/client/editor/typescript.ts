@@ -109,8 +109,9 @@ function scanLater(root: string, delay: number) {
   const run = async () => {
     const task = startTask("Checking problems", { key: `scan:${root}`, cancel: () => (stopped = true) });
     try {
-      const all = await call<string[]>(root, "sources");
-      const { fingerprint, files: stamps } = await call<{ fingerprint: string; files: Record<string, string> }>(root, "stamps");
+      const includeIgnored = !!setting("problems.includeIgnored");
+      const all = await call<string[]>(root, "sources", { includeIgnored });
+      const { fingerprint, files: stamps } = await call<{ fingerprint: string; files: Record<string, string> }>(root, "stamps", { includeIgnored });
       if (stopped) return;
       // Only what changed since the last check, and what imports it: the rest keeps its cached problems.
       const cache = adoptFingerprint(root, fingerprint);

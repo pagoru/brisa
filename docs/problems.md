@@ -30,6 +30,10 @@ Imports like `./footer.module.scss`, `./app.css`, `./logo.svg` or `?raw` / `?url
 
 Open editors report on every edit, after a short pause. The rest of the project is checked in the background, one file at a time, open files first, after the type service starts and after files change on disk. The scan waits while someone is typing, so it never slows typing (see [typing.md](typing.md)).
 
+The background scan skips files git ignores (all `.gitignore`s, `.git/info/exclude`, global excludes, asked from `git ls-files --exclude-standard`), tracked files excepted, and generated folders (`node_modules`, `dist`, `build`, `target` and the like, also outside git). Problems already shown for a file that became ignored are dropped at the next scan. Settings > Editor > Check ignored files (`problems.includeIgnored`, off) brings ignored files back. Code: `app/core/types/ignored.ts`.
+
 Problems are saved per project and shown at once on open, see [problems-cache.md](problems-cache.md).
 
 Code: `app/core/types/problems.ts` (sorting), `app/client/problems/` (store, badge, card), scan in `app/client/editor/typescript.ts`.
+
+Clicking a problem opens the file in an editor card, never as a tab of the Problems card (Problems is a list card like Project).

@@ -11,6 +11,7 @@ import { Remote } from "./remote.ts";
 import { deprecated } from "./deprecated.ts";
 import { colors } from "./colors.ts";
 import { diagnose, type Problem } from "./problems.ts";
+import { checkable } from "./ignored.ts";
 import { AMBIENT, AMBIENT_NAME, assetAt, assetFile, hasViteTypes } from "./assets.ts";
 import { isDeclaration, renamePlan, usages } from "./usages.ts";
 import { RequestQueue } from "./queue.ts";
@@ -446,6 +447,8 @@ type Request = {
   content?: string;
   offset?: number;
   name?: string;
+  /** The background check also takes files that git ignores. */
+  includeIgnored?: boolean;
   /** Stylesheet to read a class's rules from, and the class list the editor already holds. */
   sheet?: string;
   known?: string;
@@ -489,7 +492,7 @@ function rescan() {
   return null;
 }
 
-function handle({ id, names, method, path, content, offset = 0, name = "", sheet, known, buffers = {}, source, imports }: Request): unknown | Promise<unknown> {
+function handle({ id, names, method, path, content, offset = 0, name = "", sheet, known, buffers = {}, source, imports, includeIgnored }: Request): unknown | Promise<unknown> {
   if (method === "refresh") return rescan();
   // A package was just added: read the config again and fetch the package's types now, ahead of any checking,
   // so the first check that names it already finds them. `name` is its specifier (`npm:x@^1`), empty after an install.
@@ -510,9 +513,9 @@ function handle({ id, names, method, path, content, offset = 0, name = "", sheet
 
   if (method === "classes") return classes.list(path, known);
   if (method === "classCss") return classes.css(path, name, sheet);
-  if (method === "sources") return project.sources.filter(inProject);
+  if (method === "sources") return checkable(root, project.sources.filter(inProject), includeIgnored);
   if (method === "stamps") {
-    return { fingerprint: fingerprint(), files: Object.fromEntries(project.sources.filter(inProject).map((f) => [f, stamp(f)])) };
+    return { fingerprint: fingerprint(), files: Object.fromEntries(checkable(root, project.sources.filter(inProject), includeIgnored).map((f) => [f, stamp(f)])) };
   }
   if (method === "problems") {
     // Wide services hold the whole project, so scanning it never grows the editors' own.
