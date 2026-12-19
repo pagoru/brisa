@@ -59,3 +59,7 @@ To stay cheap, the blobs are plain gradients that only move (no blur filter, no 
 ## Corners
 
 Cards, tabs, buttons, menus and rows share one radius, `--radius` in `app/client/tokens.css`.
+
+## Glow in a big window
+
+The glow blobs only move (`translate`, no `scale`, own layer with `will-change`), so a step does not draw the gradients again. Above about 1920 x 1200 CSS pixels (full screen) the colors hold still (`.glow-large`), since moving blobs that size made the whole window slow (issue 0067). Settings > Glow > Motion: Off does the same at any size.

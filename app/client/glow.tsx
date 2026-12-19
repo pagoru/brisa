@@ -38,6 +38,9 @@ export function projectTint(name: string, colors: number, spread: Spread) {
   return tint as CSSProperties;
 }
 
+/** Window area, in CSS pixels, above which the glow holds still (about 1920 x 1200). */
+const LARGE = 2_300_000;
+
 /** Sets the project's colors, and rests the animation while another app is in front. */
 export function useProjectGlow(name: string, colors: number, spread: Spread) {
   useEffect(() => {
@@ -53,6 +56,18 @@ export function useProjectGlow(name: string, colors: number, spread: Spread) {
       page.style.setProperty(`--glow-saturation-${i + 1}`, String(saturation));
     });
   }, [name, colors, spread]);
+
+  // A big window (full screen) has too many pixels to move on every step: the colors stay where they are.
+  useEffect(() => {
+    const page = document.documentElement;
+    const size = () => page.classList.toggle("glow-large", window.innerWidth * window.innerHeight > LARGE);
+    size();
+    window.addEventListener("resize", size);
+    return () => {
+      window.removeEventListener("resize", size);
+      page.classList.remove("glow-large");
+    };
+  }, []);
 
   useEffect(() => {
     if (!name) return;
