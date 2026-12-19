@@ -17,6 +17,7 @@ import { componentAttribute } from "./jsxAttribute";
 import { completion, type Option } from "./completion";
 import { registrySources } from "./registry";
 import { registryStatus } from "./registryStatus";
+import { specifierAt, specifierSource } from "./specifiers";
 import { renderInfo, type Info } from "./hover";
 import { lintAt, lintCard, quietLintTooltip } from "./lintHover";
 import { signatureHelp, type Signature } from "./signature";
@@ -384,6 +385,8 @@ export function typeScript({ root, path, onNavigate, onEnvironment, onSymbol }: 
   const complete = async (context: CompletionContext) => {
     const tree = ensureSyntaxTree(context.state, context.pos, 50);
     if (tree && inClassString(tree, context.state.doc.toString(), context.pos)) return classNames(context);
+    // The quotes of an import have their own source (specifiers.ts).
+    if (specifierAt(context.state.doc.toString(), context.pos)) return null;
     const word = context.matchBefore(/[\w$]*/)!;
     const afterDot = context.matchBefore(/\.[\w$]*/);
     if (!context.explicit && !afterDot && word.from === word.to) return null;
@@ -461,7 +464,7 @@ export function typeScript({ root, path, onNavigate, onEnvironment, onSymbol }: 
     symbolMarks((view, offset) => ask<{ from: number; to: number }[] | null>(view, "highlights", offset)),
     typeColors((view) => ask<TypeColor[]>(view, "colors"), rechecked),
     // A name the language service would import by itself is still searched for, so the import is never taken unseen.
-    completion(complete, registrySources({ root, path, allowed: registryAllowed, onTyping: () => setting("registry.trigger") === "typing", delay: () => Number(setting("registry.delay")) }), () => !registryOn()),
+    completion(complete, [specifierSource({ root, path }), ...registrySources({ root, path, allowed: registryAllowed, onTyping: () => setting("registry.trigger") === "typing", delay: () => Number(setting("registry.delay")) })], () => !registryOn()),
     registryStatus,
     hover,
     dismissHover,

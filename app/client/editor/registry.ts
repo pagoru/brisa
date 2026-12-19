@@ -96,7 +96,7 @@ export function isKnown(doc: string, word: string, known: string[] = []): boolea
  */
 export function isBareIdentifier(before: string): boolean {
   const text = before.trimEnd();
-  if (/[.@#\\]$/.test(text)) return false;
+  if (/[.@#\\'"`]$/.test(text)) return false;
   return !/(?<![\w$.])(?:const|let|var|function|class|interface|type|enum|namespace|import|as|new|extends|implements)$/.test(text);
 }
 
