@@ -625,7 +625,7 @@ function Folder(props: Props) {
   return (
     <>
       {adding && (
-        <div className="row" style={{ paddingLeft: `calc(${4 + props.depth * 14}px * var(--ui-scale))` }}>
+        <div className="row" style={{ paddingLeft: `calc(${14 + props.depth * 14}px * var(--ui-scale))` }}>
           <span className="chevron" />
           {adding.dir ? folderIcon(false) : fileIcon("")}
           <NameInput
@@ -716,7 +716,7 @@ const Node = memo(function Node({ entry, ...props }: Props & { entry: Entry }) {
       <div
         ref={row}
         className={classes.filter(Boolean).join(" ")}
-        style={{ paddingLeft: `calc(${4 + props.depth * 14}px * var(--ui-scale))` }}
+        style={{ paddingLeft: `calc(${14 + props.depth * 14}px * var(--ui-scale))` }}
         data-path={entry.path}
         data-dir={entry.dir ? "1" : undefined}
         onClick={click}
