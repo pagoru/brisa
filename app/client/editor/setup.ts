@@ -32,6 +32,7 @@ import { tagMarks } from "./tagMarks";
 import { tagInfo } from "./tagInfo";
 import { componentInfo, deprecatedStrike, isTypeScript, typeScript, type Location, type SymbolPopup } from "./typescript";
 import { darcula } from "./theme";
+import { isLibraryFile, jsdocBlocks, type JsdocMode } from "./jsdoc";
 import { problemMarks } from "./problemMarks";
 import { yamlColors } from "./yamlColors";
 import { sqlStrings } from "./sql";
@@ -86,6 +87,12 @@ function difference(view: EditorView, content: string) {
 /** Undo history per file, kept when the card is rebuilt (moved, restored, shown again). */
 const histories = new Map<string, { doc: string; history: unknown }>();
 
+/** Whether the Render JSDoc setting asks for formatted docs in this file. */
+const renderJsdoc = (path: string) => {
+  const mode = setting("editor.renderJsdoc") as JsdocMode;
+  return mode === "all" || (mode === "libraries" && isLibraryFile(path));
+};
+
 export function createEditor(parent: HTMLElement, options: Options) {
   const language = new Compartment();
   // Keep the file's own line endings.
@@ -102,6 +109,7 @@ export function createEditor(parent: HTMLElement, options: Options) {
       setting("editor.wordWrap") ? EditorView.lineWrapping : [],
       setting("editor.indentGuides") ? indentGuides : [],
       isTypeScript(options.path) && setting("editor.strikeDeprecated") ? deprecatedStrike(options) : [],
+      isTypeScript(options.path) && renderJsdoc(options.path) ? jsdocBlocks() : [],
       setting("editor.colorHighlight") ? colorHighlight(options.path, setting("editor.colorPicker")) : [],
       setting("editor.sqlInStrings") ? sqlStrings(options.path) : [],
       EditorView.darkTheme.of(setting("appearance.theme") !== "light"),
