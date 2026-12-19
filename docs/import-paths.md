@@ -19,3 +19,7 @@ The nearest `deno.json` or `deno.jsonc` (comments and trailing commas allowed): 
 ## Code
 
 `app/client/editor/specifiers.ts`; tests in `specifiers.test.ts`.
+
+## Auto-import uses the alias
+
+When Ctrl+Space adds an import of a file that lives outside the current folder (`../…`), the path is written with the import map's name if one covers it: `"@shared/": "../../../shared/src/"` gives `import { getResponse } from "@shared/utils/response.utils.ts"`, not `../../../../../../shared/src/utils/response.utils.ts`. The longest matching `prefix/` key wins; an exact key that names the file is used as is. Files in the same or a deeper folder keep `./`. Code: `aliasFor` in `app/core/types/scopes.ts`.

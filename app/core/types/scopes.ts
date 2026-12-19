@@ -138,6 +138,25 @@ export class Project {
     }
   }
 
+  /**
+   * The import-map name for a file: `@shared/utils/a.ts` for `../../../shared/src/utils/a.ts`, by the longest
+   * `prefix/` key whose folder holds it, or an exact key that names the file. `undefined` if none does.
+   */
+  aliasFor(scope: Scope, target: string): string | undefined {
+    let best: { key: string; rest: string } | undefined;
+    for (const [key, value] of Object.entries(scope.imports)) {
+      if (typeof value !== "string" || isExternal(value) || value.startsWith("node:")) continue;
+      const at = resolve(scope.importBase, value);
+      if (!key.endsWith("/")) {
+        if (at === target) return key;
+        continue;
+      }
+      const folder = at.endsWith("/") ? at : `${at}/`;
+      if (target.startsWith(folder) && (!best || key.length > best.key.length)) best = { key, rest: target.slice(folder.length) };
+    }
+    return best && best.key + best.rest;
+  }
+
   private localTarget(from: string, spec: string): string | undefined {
     if (isRelative(spec)) return existing(resolve(dirname(from), spec));
     const scope = this.scopeOf(from);
