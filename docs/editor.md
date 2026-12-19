@@ -65,7 +65,7 @@ The popups below are for TypeScript and JavaScript. Rust, PHP and Lua have compl
 
 Only the first 40 rows get parameters and a type, to stay fast.
 
-Ctrl+Space also offers names that are not imported yet, from the project's libraries and from its own TS/JS files (exported consts, functions, classes, types, interfaces, enums, defaults). Choosing one adds the import: it joins an existing import from the same module, or goes after the last import, in the file's quote style. The path is the shortest one: a tsconfig alias such as `shared/...` over a deep `../../..` path, and `./` for a neighbor. The files are read only when Ctrl+Space asks, and the list is rebuilt after a file change.
+Ctrl+Space also offers names that are not imported yet, from the project's libraries and from its own TS/JS files (exported consts, functions, classes, types, interfaces, enums, defaults). Choosing one adds the import: it joins an existing import from the same module, or goes after the last import, in the file's quote style. The path is the shortest one: a tsconfig alias such as `shared/...` over a deep `../../..` path, and `./` for a neighbor. The path keeps the file's extension (`./a.ts`, `./b.js`, `./c.tsx`, `./d/index.ts`), never an extensionless one. The files are read only when Ctrl+Space asks, and the list is rebuilt after a file change.
 
 Code: `app/client/editor/completion.ts`, and `app/core/types/main.ts` for the service.
 
