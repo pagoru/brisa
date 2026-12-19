@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { fileIcon } from "../icons";
 import { baseName } from "../project";
 import type { Change } from "./api";
@@ -6,6 +6,7 @@ import type { Change } from "./api";
 type Props = {
   change: Change;
   selected: boolean;
+  style?: CSSProperties;
   onSelect: () => void;
   onOpen?: () => void;
   onMenu?: (x: number, y: number) => void;
@@ -16,12 +17,13 @@ type Props = {
 };
 
 /** A changed file, colored by what happened to it. */
-export function FileRow({ change, selected, onSelect, onOpen, onMenu, children, actions }: Props) {
+export function FileRow({ change, style, selected, onSelect, onOpen, onMenu, children, actions }: Props) {
   const name = baseName(change.path);
   const kind = change.kind === "renamed" ? "modified" : change.kind;
   return (
     <div
       className={["row", kind, selected && "selected"].filter(Boolean).join(" ")}
+      style={style}
       title={change.old ? `${change.old} → ${change.path}` : change.path}
       onClick={onSelect}
       onDoubleClick={() => change.kind !== "deleted" && onOpen?.()}

@@ -261,6 +261,29 @@ pub async fn git_rename_branch(root: String, branch: String, to: String) -> Resu
     write(root, args(&["branch", "-m", &branch, &to])).await
 }
 
+/// Fast-forwards local branches that are only behind their upstream, without switching to them.
+/// Only `branch` when given, else every one except the current branch and those checked out in
+/// another worktree. Returns the names updated. Run a fetch first for what the remote has now.
+#[tauri::command]
+pub async fn git_update_branches(root: String, branch: Option<String>) -> Result<Vec<String>, String> {
+    blocking(move || update(&root, branch.as_deref())).await
+}
+
+pub fn update(root: &str, branch: Option<&str>) -> Result<Vec<String>, String> {
+    let mut done = Vec::new();
+    for r in list(root)? {
+        let behind = r.track.contains("behind") && !r.track.contains("ahead");
+        let wanted = branch.map_or(true, |b| b == r.name);
+        if r.remote.is_some() || r.current || r.worktree.is_some() || !behind || !wanted {
+            continue;
+        }
+        let spec = format!("refs/remotes/{}:refs/heads/{}", r.upstream, r.name);
+        change(root, &["fetch", "--no-tags", ".", &spec], None)?;
+        done.push(r.name);
+    }
+    Ok(done)
+}
+
 /// How many commits only this local branch reaches: what deleting it would orphan.
 pub fn unique(root: &str, branch: &str) -> Result<u32, String> {
     let full = format!("refs/heads/{branch}");

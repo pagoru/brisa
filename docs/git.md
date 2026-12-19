@@ -10,6 +10,7 @@ Git is two cards, each opened, moved and closed on its own. **Changes**: ⌘9, �
 - **Amend** (checkbox above the message) replaces the last commit and fills in its message. With no file checked it only changes the message. Amending a commit that is on a remote asks first.
 - The message is kept per project, even if you close the app. After a commit it stays in the box as the last message, selected, so typing replaces it.
 - Double-click a file to open it.
+- Files are grouped in a folder tree with a checkbox per folder: see [Changes tree](git-changes-tree.md).
 - Right-click a file: **Open Diff**, **Stage**, **Unstage** or **Restore…**. Restore throws away the file's changes, staged ones too, after asking; a new file that was added is deleted. A `staged` mark shows what the index has.
 - **Commit and Push** commits, then pushes.
 - During a merge, rebase, cherry-pick or revert, committing includes everything git staged.

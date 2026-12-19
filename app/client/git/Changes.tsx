@@ -1,9 +1,13 @@
 import { ask } from "../dialog";
 import { K, isMod } from "../keys";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import * as git from "./api";
 import { DiffView, type Selection } from "./DiffView";
+import { useSplit } from "./Splitter";
 import { FileRow } from "./FileRow";
+import { changeRows } from "./changeTree";
+import { chevron, folderIcon } from "../icons";
+import { setting } from "../settings/store";
 import { Conflict, Stopped } from "./Conflicts";
 import { ContextMenu, type MenuAt } from "./popups";
 import { attempt, useGitData } from "./repo";
@@ -33,7 +37,19 @@ export function Changes({ root, repo, onOpen, onHistory, focus, active }: Props)
   const [busy, setBusy] = useState(false);
   const [selected, setSelected] = useState("");
   const [menu, setMenu] = useState<MenuAt>();
+  /** Folders collapsed in the tree, per project. */
+  const closedKey = `brisa.changes.closed:${root}`;
+  const [closed, setClosed] = useState(() => new Set<string>(JSON.parse(localStorage.getItem(closedKey) ?? "[]")));
+  const asTree = setting("git.changesTree");
+  const fold = (path: string) =>
+    setClosed((before) => {
+      const next = new Set(before);
+      if (!next.delete(path)) next.add(path);
+      localStorage.setItem(closedKey, JSON.stringify([...next]));
+      return next;
+    });
   const box = useRef<HTMLTextAreaElement>(null);
+  const { width: side, splitter } = useSplit(`brisa.git.changesWidth:${root}`, 380, 200, 800);
 
   useEffect(() => localStorage.setItem(key, message), [message]);
   useEffect(() => {
@@ -145,6 +161,42 @@ export function Changes({ root, repo, onOpen, onHistory, focus, active }: Props)
     await attempt(root, "Restore failed", () => git.restore(root, change.path));
   };
 
+  const restoreFolder = async (name: string, files: git.Change[]) => {
+    const list = files.filter((c) => c.kind !== "untracked" && c.kind !== "conflict");
+    if (!list.length) return;
+    const sure = await ask(
+      `Throw away the changes to ${list.length} ${list.length === 1 ? "file" : "files"} in ${name}, staged ones too? New files that were added are deleted. This cannot be undone.`,
+      { title: "Restore folder", kind: "warning", okLabel: "Restore" },
+    );
+    if (!sure) return;
+    set(list, false);
+    await attempt(root, "Restore failed", async () => {
+      for (const c of list) await git.restore(root, c.path);
+    });
+  };
+
+  const openFolderMenu = (name: string, files: git.Change[], x: number, y: number) => {
+    const stage = (on: boolean) => () =>
+      void attempt(root, on ? "Stage failed" : "Unstage failed", async () => {
+        for (const c of files) {
+          if (c.kind !== "conflict" && (on ? c.unstaged : c.staged)) await git.stage(root, c.path, on);
+        }
+      });
+    setMenu({
+      x,
+      y,
+      items: [
+        { label: "Select All", run: () => set(files.filter((c) => c.kind !== "conflict"), true) },
+        { label: "Deselect All", run: () => set(files, false) },
+        "separator",
+        { label: "Stage", run: stage(true) },
+        { label: "Unstage", run: stage(false) },
+        "separator",
+        { label: "Restore…", disabled: files.every((c) => c.kind === "untracked" || c.kind === "conflict"), run: () => void restoreFolder(name, files) },
+      ],
+    });
+  };
+
   const openMenu = (change: git.Change, x: number, y: number) => {
     setSelected(change.path);
     const conflict = change.kind === "conflict";
@@ -177,7 +229,7 @@ export function Changes({ root, repo, onOpen, onHistory, focus, active }: Props)
 
   return (
     <div className="git-changes">
-      <div className="git-commit-side">
+      <div className="git-commit-side" style={{ "--side-w": `${side}px` } as CSSProperties}>
         <Stopped root={root} repo={repo} />
         <div className="tree">
           {groups.map((group) => (
@@ -191,26 +243,58 @@ export function Changes({ root, repo, onOpen, onHistory, focus, active }: Props)
                 />
                 {group.title} ({group.files.length})
               </label>
-              {group.files.map((change) => (
-                <FileRow
-                  key={change.path}
-                  change={change}
-                  selected={change.path === file?.path}
-                  onSelect={() => setSelected(change.path)}
-                  onOpen={() => onOpen(`${repo.top}/${change.path}`)}
-                  onMenu={(x, y) => openMenu(change, x, y)}
-                  actions={change.kind === "conflict"
-                    ? <Conflict root={root} repo={repo} path={change.path} />
-                    : undefined}
-                >
-                  <Check
-                    on={checked(change)}
-                    some={some(change)}
-                    disabled={change.kind === "conflict"}
-                    onChange={(on) => set([change], on)}
-                  />
-                </FileRow>
-              ))}
+              {(asTree ? changeRows(group.files, closed) : group.files.map((change) => ({ type: "file" as const, change, depth: 0 }))).map((row) => {
+                const pad = { paddingLeft: `calc(${22 + row.depth * 14}px * var(--ui-scale))` };
+                if (row.type === "folder") {
+                  const open = !closed.has(row.path);
+                  return (
+                    <div
+                      key={`d:${row.path}`}
+                      className="row folder"
+                      style={pad}
+                      title={row.path}
+                      onClick={() => fold(row.path)}
+                      onContextMenu={(e) => {
+                        e.preventDefault();
+                        openFolderMenu(row.path, row.files, e.clientX, e.clientY);
+                      }}
+                    >
+                      <Check
+                        on={row.files.every(checked)}
+                        some={row.files.some((c) => checked(c) || some(c))}
+                        disabled={row.files.every((c) => c.kind === "conflict")}
+                        onChange={(on) => set(row.files.filter((c) => c.kind !== "conflict"), on)}
+                      />
+                      {chevron(open)}
+                      {folderIcon(false)}
+                      <span className="name">{row.name}</span>
+                      <span className="hint">{row.files.length}</span>
+                    </div>
+                  );
+                }
+                const change = row.change;
+                return (
+                  <FileRow
+                    key={change.path}
+                    change={change}
+                    style={pad}
+                    selected={change.path === file?.path}
+                    onSelect={() => setSelected(change.path)}
+                    onOpen={() => onOpen(`${repo.top}/${change.path}`)}
+                    onMenu={(x, y) => openMenu(change, x, y)}
+                    actions={change.kind === "conflict"
+                      ? <Conflict root={root} repo={repo} path={change.path} />
+                      : asTree ? <span /> : undefined}
+                  >
+                    <Check
+                      on={checked(change)}
+                      some={some(change)}
+                      disabled={change.kind === "conflict"}
+                      onChange={(on) => set([change], on)}
+                    />
+                  </FileRow>
+                );
+              })}
             </section>
           ))}
           {repo.changes.length === 0 && <div className="center">Nothing to commit</div>}
@@ -242,6 +326,7 @@ export function Changes({ root, repo, onOpen, onHistory, focus, active }: Props)
           </div>
         </div>
       </div>
+      {file && splitter}
       {file && (
         <DiffView
           title={file.path}

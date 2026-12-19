@@ -214,6 +214,7 @@ fn main() {
             git::branches::git_create_branch,
             git::branches::git_checkout,
             git::branches::git_rename_branch,
+            git::branches::git_update_branches,
             git::branches::git_unique_commits,
             git::branches::git_delete_branch,
             git::branches::git_delete_remote_branch,

@@ -591,3 +591,29 @@ fn reports_an_ignored_folder_as_one_entry() {
     ignored.sort();
     assert_eq!(ignored, ["/.env", "/node_modules"]);
 }
+
+#[test]
+fn updates_only_branches_that_are_behind() {
+    let repo = Repo::new();
+    repo.write("a.txt", "1");
+    repo.commit_all("one");
+    repo.git(&["config", "remote.o.url", "."]);
+    repo.git(&["config", "remote.o.fetch", "+refs/heads/*:refs/remotes/o/*"]);
+    for name in ["behind", "ahead"] {
+        repo.git(&["branch", name]);
+        repo.git(&["update-ref", &format!("refs/remotes/o/{name}"), "HEAD"]);
+        repo.git(&["branch", "--set-upstream-to", &format!("o/{name}"), name]);
+    }
+    repo.write("a.txt", "2");
+    repo.commit_all("two");
+    // `behind` lags its upstream; `ahead` has a commit its upstream lacks.
+    repo.git(&["update-ref", "refs/remotes/o/behind", "HEAD"]);
+    repo.git(&["checkout", "-q", "ahead"]);
+    repo.write("b.txt", "x");
+    repo.commit_all("local");
+    repo.git(&["checkout", "-q", "main"]);
+
+    assert_eq!(branches::update(repo.root(), None).unwrap(), vec!["behind"]);
+    assert_eq!(repo.git(&["rev-parse", "behind"]), repo.git(&["rev-parse", "main"]));
+    assert!(branches::update(repo.root(), None).unwrap().is_empty());
+}
