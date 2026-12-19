@@ -1,12 +1,12 @@
 ---
 id: "0050"
 type: bug
-status: in-progress
+status: done
 priority: p2
 area: rail
 summary: Clear in the Background Tasks list does nothing for minutes, and new tasks also show late
 assignee: "claude"
-resolution: ""
+resolution: PR #299
 created: 2026-12-19
 ---
 
