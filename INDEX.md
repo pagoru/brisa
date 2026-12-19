@@ -61,3 +61,4 @@ Next id: 0047
 | 0054 | feature | open | p2 | editor | Ctrl+Space also finds Packagist packages in PHP files and adds them to composer.json |
 | 0055 | feature | open | p2 | editor | Ctrl+Space also finds LuaRocks in Lua files, inserts a require line and adds them to the rockspec |
 | 0056 | bug | in-progress | p2 | editor | Package search must run only for a bare identifier, not after a dot, a declaration or an operator; add a delay setting |
+| 0057 | feature | open | p2 | settings | Settings shows how much disk each Brisa cache uses and clears each one, or all, with a button |
