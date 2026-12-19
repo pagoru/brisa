@@ -1373,8 +1373,12 @@ button.primary {
   min-height: 0;
 }
 
-.problem {
-  padding-left: 18px;
+.problems .row {
+  padding-left: 14px;
+}
+
+.problems .row.problem {
+  padding-left: 28px;
 }
 
 .problem-message {
