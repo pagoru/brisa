@@ -1,12 +1,12 @@
 ---
 id: "0040"
 type: feature
-status: in-progress
+status: done
 priority: p2
 area: other
 summary: New Project offers a starter template per language (or Empty), temporary or not
 assignee: "claude"
-resolution: ""
+resolution: "PR #290"
 created: 2026-12-19
 ---
 
