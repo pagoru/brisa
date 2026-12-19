@@ -158,6 +158,9 @@ export const settings = {
   "languages.typescript.floatingPromises": inGroup("TypeScript", toggle("Warn on promise misuse", true,
     "Warns when a call that returns a Promise is left without await, .catch, return or void, and when await is used on a value that is no Promise. Quick fixes add await or void, or remove await.")),
 
+  "problems.includeIgnored": toggle("Check ignored files", false,
+    "The background problems check also takes files that .gitignore (or another git ignore rule) hides. Off by default; generated folders such as node_modules stay skipped. Takes effect at the next check."),
+
   "files.showIgnored": toggle("Show ignored files", true,
     "List what git ignores, dimmed, in the Project card. The card's eye button overrides this for one project."),
   "files.selectOpened": toggle("Always select opened file", true,
