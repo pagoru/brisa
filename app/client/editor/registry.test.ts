@@ -61,7 +61,7 @@ Deno.test("the card for npm says where the package goes", () => {
   const nodes: { textContent: string; className: string }[] = [];
   (globalThis as { document?: unknown }).document = {
     createElement: () => {
-      const node = { textContent: "", className: "", append() {} };
+      const node = { textContent: "", className: "", dataset: {}, append() {} };
       nodes.push(node);
       return node;
     },
@@ -74,7 +74,7 @@ Deno.test("the card for npm says where the package goes", () => {
   card(hit as never, "package.json", "node");
   const texts = nodes.map((n) => n.textContent);
   equal(texts.includes('"express": "^5.1.0"'), true);
-  equal(texts.includes("Enter adds to the dependencies of package.json:"), true);
+  equal(texts.includes("Adds to dependencies of package.json"), true);
   equal(texts.includes('and inserts: import express from "express";'), true);
   equal(nodes.some((n) => n.className === "chip off"), false);
   nodes.length = 0;
