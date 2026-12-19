@@ -1,12 +1,12 @@
 ---
 id: "0063"
 type: feature
-status: in-progress
+status: done
 priority: p2
 area: git
 summary: Show changed files in the Changes card as a folder tree with folder checkboxes, so whole folders can be committed or restored
 assignee: "claude"
-resolution: ""
+resolution: "PR #308"
 created: 2026-12-19
 ---
 
