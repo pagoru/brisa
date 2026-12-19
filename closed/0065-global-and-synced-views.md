@@ -1,12 +1,12 @@
 ---
 id: "0065"
 type: feature
-status: in-progress
+status: done
 priority: p2
 area: other
 summary: Mark global views with an icon, keep them the same in every project, and sync them between computers
 assignee: "claude"
-resolution: ""
+resolution: PR #310
 created: 2026-12-19
 ---
 
