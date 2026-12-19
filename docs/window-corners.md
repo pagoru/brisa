@@ -9,3 +9,5 @@
 Linux code: `app/client/roundedWindow.ts` toggles the class. GTK can report the old state on the resize event, so it reads the state again at 0, 120, 400 and 1000 ms after each resize or focus change, and a window that fills its monitor stays square (0032). `transparent` is set in `app/core/tauri.linux.conf.json`. Untested on real Wayland and X11.
 
 Restart (0038): the old window is hidden before exit and the new process starts 300 ms after the old one ends. The page starts with `html.round` and drops it only when the window reports maximized or full screen.
+
+Dialogs (0045): full-window backdrops (`.scrim`, `.app-dialog-backdrop`, `.settings-backdrop`, `.find-backdrop`, `.restarting`) are `position: fixed`, so `#root` does not clip them. Under `html.round` they get the same radius.

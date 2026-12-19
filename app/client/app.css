@@ -32,6 +32,15 @@ html.round #root {
   overflow: hidden;
 }
 
+/* Full-window backdrops are fixed, so #root does not clip them; round them the same way. */
+html.round .scrim,
+html.round .app-dialog-backdrop,
+html.round .settings-backdrop,
+html.round .find-backdrop,
+html.round .restarting {
+  border-radius: calc(var(--radius) + var(--gap));
+}
+
 /* Glass: the window is translucent, so only the background behind the cards is; cards stay solid. */
 html[data-glass],
 html[data-glass] body {
