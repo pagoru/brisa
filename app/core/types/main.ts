@@ -361,6 +361,25 @@ function hover(service: ts.LanguageService, path: string, offset: number) {
   };
 }
 
+/** The overloads of the call around the offset, split so the editor can mark the parameter being typed. */
+function signatureHelp(service: ts.LanguageService, path: string, offset: number) {
+  const help = service.getSignatureHelpItems(path, offset, {});
+  if (!help) return null;
+  const text = (parts: ts.SymbolDisplayPart[]) => parts.map((p): [string, string] => [p.text, p.kind]);
+  return {
+    from: help.applicableSpan.start,
+    selected: help.selectedItemIndex,
+    argument: help.argumentIndex,
+    items: help.items.map((item) => ({
+      prefix: text(item.prefixDisplayParts),
+      separator: ts.displayPartsToString(item.separatorDisplayParts),
+      suffix: text(item.suffixDisplayParts),
+      params: item.parameters.map((p) => ({ parts: text(p.displayParts), docs: ts.displayPartsToString(p.documentation) })),
+      docs: ts.displayPartsToString(item.documentation),
+    })),
+  };
+}
+
 const IMPORTS: ts.UserPreferences = {
   includeCompletionsForModuleExports: true,
   includeCompletionsWithInsertText: true,
@@ -509,6 +528,7 @@ function handle({ id, names, method, path, content, offset = 0, name = "", sheet
   if (method === "colors") return colors(service, path);
   if (method === "deprecated") return deprecated(service, path);
   if (method === "hover") return hover(service, path, offset);
+  if (method === "signature") return signatureHelp(service, path, offset);
   if (method === "highlights") {
     // Every use of the name under the caret in this file, the import that brings it in included.
     const found = service.getDocumentHighlights(path, offset, [path]) ?? [];

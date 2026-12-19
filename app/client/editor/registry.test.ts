@@ -19,7 +19,7 @@ Deno.test("the card names the change before it is made", () => {
   const nodes: { tag: string; text: string; className: string; children: unknown[] }[] = [];
   // A minimal document: only what `card` uses.
   const make = (tag: string) => {
-    const node = { tag, textContent: "", className: "", children: [] as unknown[], append(...c: unknown[]) { this.children.push(...c); } };
+    const node = { tag, textContent: "", className: "", children: [] as unknown[], dataset: {}, append(...c: unknown[]) { this.children.push(...c); } };
     nodes.push(node as never);
     return node;
   };

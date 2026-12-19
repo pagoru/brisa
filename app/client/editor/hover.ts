@@ -21,7 +21,7 @@ const element = (tag: string, text = "", className = "") => {
 };
 
 /** Colors for the kinds TypeScript names; the rest keeps the text color. */
-const KINDS: Record<string, string> = {
+export const KINDS: Record<string, string> = {
   keyword: "keyword",
   stringLiteral: "string",
   numericLiteral: "number",
@@ -97,22 +97,64 @@ function markdown(parent: HTMLElement, text: string) {
   });
 }
 
+/** The kind a signature starts with, and the letter its icon shows. */
+const ICONS: Record<string, [string, string]> = {
+  function: ["ƒ", "fn"], method: ["m", "fn"], property: ["p", "prop"], class: ["C", "type"], interface: ["I", "type"],
+  type: ["T", "type"], enum: ["E", "type"], const: ["c", "var"], let: ["v", "var"], var: ["v", "var"],
+  parameter: ["p", "var"], module: ["M", "mod"], namespace: ["M", "mod"], alias: ["a", "mod"],
+};
+
+/** `(method) Foo.bar(): void` or `function parseArgs<T>(…)`: its kind and name, when it has them. */
+export function describe(code: string) {
+  const label = /^\(([\w ]+)\) /.exec(code)?.[1];
+  const rest = label ? code.slice(label.length + 3) : code;
+  const word = /^(?:(?:export|declare|async|abstract|default)\s+)*(function|class|interface|type|enum|namespace|const|let|var)\s+/.exec(rest);
+  const kind = (label ?? word?.[1] ?? "").replace(/^local /, "").replace(/^(getter|setter)$/, "property");
+  const name = /^([\w$.]+)/.exec(word ? rest.slice(word[0].length) : rest)?.[1];
+  return { kind, name: kind || word ? name : undefined };
+}
+
+function header(info: Info, dom: HTMLElement, deprecated: boolean) {
+  const { kind, name } = describe(info.code);
+  if (!name) return;
+  const [letter, tone] = ICONS[kind] ?? ["•", "mod"];
+  const row = dom.appendChild(element("div", "", "head"));
+  row.append(element("span", letter, `ic ${tone}`), element("span", name, "name"));
+  if (kind) row.append(element("span", kind, "badge"));
+  if (deprecated) row.append(element("span", "deprecated", "badge warn"));
+}
+
+/** A section of the card: a small caption, then its content. */
+function section(parent: HTMLElement, title: string) {
+  const node = parent.appendChild(element("div", "", "sec"));
+  node.appendChild(element("h5", title));
+  return node;
+}
+
+const TAGS: Record<string, string> = { returns: "Returns", return: "Returns", throws: "Throws", see: "See", since: "Since", default: "Default" };
+
 export function renderInfo(info: Info) {
   const { docs, tags = [] } = info;
   const dom = element("div", "", "cm-type-info");
+  const deprecated = tags.find((t) => t.name === "deprecated");
+  header(info, dom, !!deprecated);
   dom.appendChild(signature(info));
   const body = element("div", "", "docs");
   markdown(body, docs);
-  for (const { name, text } of tags) {
-    const tag = body.appendChild(element("div", "", "tag"));
-    tag.appendChild(element("b", `@${name}`));
-    if (name === "example" && !text.includes("```")) {
-      tag.appendChild(block(text));
-    } else if (name === "param" || name === "template") {
+  if (deprecated) markdown(body.appendChild(element("div", "", "deprecated")), deprecated.text ? `Deprecated: ${deprecated.text}` : "Deprecated");
+  const params = tags.filter((t) => t.name === "param" || t.name === "template");
+  if (params.length) {
+    const table = section(body, "Parameters").appendChild(element("div", "", "params"));
+    for (const { text } of params) {
       const [, subject, rest] = /^(\S*)\s*(?:-\s*)?([\s\S]*)$/.exec(text)!;
-      tag.append(" ", element("code", subject, "hl-parameter"));
-      markdown(tag, rest);
-    } else markdown(tag, text);
+      table.appendChild(element("code", subject, "hl-parameter"));
+      markdown(table.appendChild(element("div")), rest);
+    }
+  }
+  for (const { name, text } of tags) {
+    if (name === "param" || name === "template" || name === "deprecated") continue;
+    if (name === "example" && !text.includes("```")) section(body, "Example").appendChild(block(text));
+    else markdown(section(body, TAGS[name] ?? name[0].toUpperCase() + name.slice(1)), text);
   }
   if (body.childNodes.length) dom.appendChild(body);
   return dom;

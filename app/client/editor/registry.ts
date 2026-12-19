@@ -29,24 +29,36 @@ export function ago(iso: string, now = Date.now()): string {
 
 /** The card beside the list: what the package is, and exactly what accepting changes. Nothing is written before that. */
 export function card(hit: RegistryHit, config = "deno.json"): HTMLElement {
-  const root = element("div", "", "registry-card");
-  root.append(element("div", `Search result from jsr.io: not in your project yet`, "search"));
-  const title = element("h3", hit.id);
-  title.append(element("span", `v${hit.version}`, "version"));
-  root.append(title);
+  const root = element("div", "", "cm-type-info registry-card");
+  const head = element("div", "", "head");
+  head.append(element("span", hit.kind === "class" ? "C" : "ƒ", "ic fn"), element("span", hit.name, "name"), element("span", hit.kind, "badge"));
+  head.append(element("span", `${hit.id} · v${hit.version}`, "counter"));
+  root.append(head);
   const when = ago(hit.updated);
   root.append(element("div", [`Scope @${hit.scope}`, hit.repo && `GitHub ${hit.repo}`, when && `updated ${when}`].filter(Boolean).join(" · "), "meta"));
-  if (hit.description) root.append(element("div", hit.description));
   const chips = element("div", "", "chips");
   for (const runtime of RUNTIMES) chips.append(element("span", runtime, hit.compat[runtime] ? "chip" : "chip off"));
   if (hit.score !== null) chips.append(element("span", `score ${hit.score}%`, "chip"));
   root.append(chips);
-  if (hit.signature) root.append(element("pre", hit.signature));
-  if (hit.doc) root.append(element("div", hit.doc, "doc"));
-  root.append(element("div", `Enter adds to the imports of ${config}:`, "label"));
-  root.append(element("pre", `"${hit.id}": "${hit.value}"`, "add"));
-  root.append(element("div", `and inserts: import { ${hit.name} } from "${hit.specifier}";`, "foot"));
-  root.append(element("div", hit.link, "foot"));
+  if (hit.signature) root.append(element("pre", hit.signature, "signature"));
+  const docs = element("div", "", "docs");
+  const text = [hit.description, hit.doc].filter(Boolean).join(" ");
+  if (text) docs.append(element("p", text));
+  const sec = element("div", "", "sec");
+  sec.append(element("h5", `Adds to ${config}`), element("pre", `"${hit.id}": "${hit.value}"`, "add"));
+  docs.append(sec);
+  docs.append(element("div", `and inserts: import { ${hit.name} } from "${hit.specifier}";`, "foot"));
+  root.append(docs);
+  const actions = element("div", "", "actions");
+  const add = element("button", "Add import", "primary");
+  add.dataset.act = "add";
+  const back = element("button", "Back", "ghost");
+  back.dataset.act = "back";
+  const link = element("a", `Open on ${hit.link.includes("npmjs") ? "npmjs.com" : "jsr.io"} ↗`);
+  (link as HTMLAnchorElement).href = hit.link;
+  (link as HTMLAnchorElement).target = "_blank";
+  actions.append(add, back, link);
+  root.append(actions);
   return root;
 }
 
@@ -93,9 +105,9 @@ const pause = (context: CompletionContext, ms: number) =>
   });
 
 /** The registries searched, each on its own so each shows its own progress. Add npm here later. */
-const REGISTRIES = [
-  { id: "std", label: "@std", heading: "Search: Deno standard library (jsr.io)", rank: 1 },
-  { id: "jsr", label: "JSR", heading: "Search: JSR packages (jsr.io)", rank: 2 },
+export const REGISTRIES = [
+  { id: "std", label: "@std", heading: "Search: Deno standard library (jsr.io)", rank: 2 },
+  { id: "jsr", label: "JSR", heading: "Search: JSR packages (jsr.io)", rank: 3 },
 ] as const;
 
 /** What the status tooltip shows for each registry. */
@@ -162,7 +174,8 @@ export function registrySources({ root, path, allowed, onTyping }: Options): Com
       options: hits.map((hit, i): Option => ({
         label: hit.name,
         kind: "search",
-        detail: hit.kind,
+        badge: registry.label,
+        detail: `\u2002${hit.kind}`,
         returns: hit.specifier,
         // Own headings, so it reads as a search of an outside registry, below what the project already offers.
         section: { name: registry.heading, rank: registry.rank },

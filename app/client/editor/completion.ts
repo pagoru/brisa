@@ -3,6 +3,7 @@ import { acceptCompletion, autocompletion, startCompletion, type Completion, typ
 import { Prec } from "@codemirror/state";
 import { type EditorView, keymap, ViewPlugin } from "@codemirror/view";
 import { sqlCompletion } from "./sql";
+import { completionPanel } from "./completionPanel";
 
 export type Option = Completion & {
   /** The kind TypeScript names, such as `method` or `const`. */
@@ -13,6 +14,8 @@ export type Option = Completion & {
   module?: string;
   /** An attribute of a tag: Ctrl+Space on its full name writes the value part too. */
   attribute?: boolean;
+  /** A word shown as a small badge in place of the round icon, for rows from outside the project (`JSR`, `@std`). */
+  badge?: string;
 };
 
 /** Every editor with the completion popup, to find the one a request came from. */
@@ -79,7 +82,9 @@ const span = (className: string, text: string) => {
   return node;
 };
 
-function icon(completion: Completion) {
+export function icon(completion: Completion) {
+  const badge = (completion as Option).badge;
+  if (badge) return span(`cm-badge ${badge.replace("@", "")}`, badge);
   const [letter, color] = KINDS[(completion as Option).kind ?? ""] ?? ["", ""];
   // Not every kind has an icon; keywords have none, as in WebStorm.
   const node = span(letter ? "cm-kind" : "cm-kind none", letter);
@@ -88,13 +93,21 @@ function icon(completion: Completion) {
 }
 
 /** `more` are sources that are asked beside the main one, such as package registries; their rows join the list. */
+/** The docs of a row go to the dialog (completionPanel.ts), not to CodeMirror's own popup, which is hidden. */
+const toPanel = (source: CompletionSource): CompletionSource => async (context) => {
+  const result = await source(context);
+  if (!result) return result;
+  return { ...result, options: result.options.map((o) => ({ ...o, docs: o.info, info: undefined })) };
+};
+
 export const completion = (source: CompletionSource, more: CompletionSource[] = [], autoImport: () => boolean = () => true) => [
   track,
+  completionPanel(icon),
   autocompletion({
-    override: [wrap(source, autoImport), ...more],
+    override: [toPanel(wrap(source, autoImport)), ...more.map(toPanel)],
     icons: false,
     maxRenderedOptions: 100,
-    tooltipClass: () => "cm-webstorm",
+    tooltipClass: () => "cm-webstorm cm-native-hidden",
     addToOptions: [
       // Before the label, and after the parameters.
       { render: icon, position: 20 },

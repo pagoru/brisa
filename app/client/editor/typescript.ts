@@ -18,6 +18,8 @@ import { completion, type Option } from "./completion";
 import { registrySources } from "./registry";
 import { registryStatus } from "./registryStatus";
 import { renderInfo, type Info } from "./hover";
+import { lintAt, lintCard, quietLintTooltip } from "./lintHover";
+import { signatureHelp, type Signature } from "./signature";
 import { strikeDeprecated } from "./deprecatedStrike";
 import { dim, unusedDim, unusedRanges } from "./unusedDim";
 import { startTask } from "../background";
@@ -169,6 +171,28 @@ const floatingFixes = (canAwait?: boolean): Action[] => {
   return [...(canAwait ? [put("Add await", "await ")] : []), put("Mark as ignored with void", "void ")];
 };
 
+/** The text of an error or warning, with its kind and rule as badges above it, and `code` pieces set apart. */
+function diagnosticCard(d: { error: boolean; message: string; code?: number }) {
+  const dom = document.createElement("div");
+  const head = dom.appendChild(document.createElement("div"));
+  head.className = "cm-diag-head";
+  const badge = (text: string, extra = "") => {
+    const node = head.appendChild(document.createElement("span"));
+    node.className = `cm-diag-badge ${extra}`;
+    node.textContent = text;
+  };
+  badge(d.error ? "Error" : "Warning", "cm-diag-sev");
+  badge("ts");
+  if (d.code && d.code < 90000) badge(`TS${d.code}`);
+  const text = dom.appendChild(document.createElement("div"));
+  d.message.split(/'([^'\n]{1,80})'/).forEach((piece, i) => {
+    if (!(i % 2)) return text.append(piece);
+    const code = text.appendChild(document.createElement("code"));
+    code.textContent = piece;
+  });
+  return dom;
+}
+
 export function startTypeScript(root: string) {
   const onLine = (line: string) => {
     const reply: Reply = JSON.parse(line);
@@ -282,6 +306,7 @@ export function typeScript({ root, path, onNavigate, onEnvironment, onSymbol }: 
       to: Math.min(d.to, end),
       severity: d.error ? "error" : "warning",
       message: d.message,
+      renderMessage: () => diagnosticCard(d),
       actions: d.code === FLOATING ? floatingFixes(d.canAwait) : d.code === NEEDLESS ? [removeAwait] : undefined,
     }));
 
@@ -310,6 +335,7 @@ export function typeScript({ root, path, onNavigate, onEnvironment, onSymbol }: 
     {
       delay: 500,
       needsRefresh: rechecked,
+      tooltipFilter: quietLintTooltip,
     },
   );
 
@@ -377,6 +403,8 @@ export function typeScript({ root, path, onNavigate, onEnvironment, onSymbol }: 
         module: e.source,
         // Keeps TypeScript's order among equally good matches.
         boost: -i / 1000,
+        // Headings as in the design: what is in scope, then what a library offers. Not after a dot.
+        section: afterDot ? undefined : e.source ? { name: "Installed libraries", rank: 1 } : { name: "Local", rank: 0 },
         info: e.kind === "keyword" ? undefined : () => docs(e.label, e.source),
         // Booleans stay bare (`disabled`), like other flags.
         apply: e.source ? importing(e.label, e.source) : withValue(e) ? braces(e.label, textual(e.type)) : undefined,
@@ -385,10 +413,25 @@ export function typeScript({ root, path, onNavigate, onEnvironment, onSymbol }: 
     };
   };
 
-  const hover = hoverTooltip(async (view, offset) => {
+  // One card per place: the errors and warnings there, then what the name is.
+  const hover = hoverTooltip(async (view, offset, side) => {
+    const lint = lintAt(view, offset, side);
     const info = await ask<Info | null>(view, "hover", offset).catch(nothing);
-    if (!info) return null;
-    return { pos: info.from, end: info.to, above: false, create: () => ({ dom: renderInfo(info) }) };
+    if (!info && !lint) return null;
+    const from = Math.min(info?.from ?? Infinity, lint?.from ?? Infinity);
+    const to = Math.max(info?.to ?? 0, lint?.to ?? 0);
+    return {
+      pos: from,
+      end: to,
+      above: false,
+      create: (v: EditorView) => {
+        const dom = document.createElement("div");
+        dom.className = "cm-hover-stack";
+        if (lint) dom.append(lintCard(v, lint.found));
+        if (info) dom.append(renderInfo(info));
+        return { dom };
+      },
+    };
   });
 
   /** A jump to another file changes the document under the hover, with no mouse move to dismiss it. */
@@ -412,6 +455,7 @@ export function typeScript({ root, path, onNavigate, onEnvironment, onSymbol }: 
     registryStatus,
     hover,
     dismissHover,
+    signatureHelp((view, offset) => ask<Signature | null>(view, "signature", offset)),
     symbolActions({
       definition: (view, offset) => ask<Location | { declaration: true } | null>(view, "definition", offset),
       usages: (view, offset) => about<Usages | null>(view, "usages", offset),

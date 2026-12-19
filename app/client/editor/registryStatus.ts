@@ -1,7 +1,7 @@
 /** The search progress at the bottom of the completion popup: a spinner for each registry, then what it found. */
 import { completionStatus } from "@codemirror/autocomplete";
 import { StateEffect, StateField } from "@codemirror/state";
-import { showTooltip, ViewPlugin, type EditorView, type Tooltip } from "@codemirror/view";
+import { ViewPlugin, type EditorView } from "@codemirror/view";
 import { STATUS_EVENT, type Status } from "./registry";
 
 const set = StateEffect.define<Status | null>();
@@ -13,15 +13,10 @@ const field = StateField.define<Status | null>({
     for (const e of tr.effects) if (e.is(set)) return e.value;
     return value;
   },
-  // Where no popup is open yet (the language service had no rows), the status shows on its own above the cursor.
-  // It hides as soon as the popup exists, which carries it as its footer.
-  provide: (f) =>
-    showTooltip.compute([f, "selection"], (state): Tooltip | null => {
-      const status = state.field(f);
-      if (!status) return null;
-      return { pos: state.selection.main.head, above: true, strictSide: true, arrow: false, create: () => ({ dom: render(status, "registry-status") }) };
-    }),
 });
+
+/** The search progress for the footer of the dialog: a spinner or a mark for each registry, then a word. */
+export const progressDom = (status: Status) => render(status, "cp-progress");
 
 const names: Record<string, string> = { std: "@std", jsr: "JSR", npm: "npm" };
 
@@ -55,34 +50,29 @@ function render(status: Status, className: string) {
   return dom;
 }
 
+/** `Tab accept · Ctrl+Space search packages`, with the keys drawn as keys. */
+export function keysHint() {
+  const dom = document.createElement("span");
+  dom.className = "cp-keys";
+  const key = (text: string) => {
+    const k = document.createElement("kbd");
+    k.textContent = text;
+    return k;
+  };
+  const mod = /Mac/.test(navigator.platform) ? "Cmd" : "Ctrl";
+  dom.append(key("Tab"), " accept · ", key("↑"), key("↓"), " move · ", key(mod), "+", key("Space"), " search packages · ", key("Esc"), " close");
+  return dom;
+}
+
 const bridge = ViewPlugin.define((view: EditorView) => {
   let hide: number | undefined;
   let status: Status | null = null;
-  let frame = 0;
-
-  /** The footer is a child of the popup's tooltip, beside its list, which the popup redraws on its own. */
-  const footer = () => {
-    frame = 0;
-    const popup = document.querySelector<HTMLElement>(".cm-tooltip-autocomplete");
-    const mine = popup?.querySelector(":scope > .registry-foot");
-    if (!popup || !status) {
-      mine?.remove();
-      return;
-    }
-    const next = render(status, "registry-foot");
-    if (mine) mine.replaceWith(next);
-    else popup.append(next);
-  };
-  const later = () => {
-    if (!frame) frame = requestAnimationFrame(footer);
-  };
 
   const show = (event: Event) => {
     if (!view.hasFocus) return;
     status = (event as CustomEvent<Status | null>).detail;
     window.clearTimeout(hide);
     view.dispatch({ effects: set.of(status) });
-    later();
     if (!status) return;
     const busy = Object.values(status.progress).some((p) => p.state === "searching");
     // Without a popup the status is only a hint; it leaves when the search ends.
@@ -96,11 +86,9 @@ const bridge = ViewPlugin.define((view: EditorView) => {
         status = null;
         queueMicrotask(() => view.dispatch({ effects: set.of(null) }));
       }
-      later();
     },
     destroy() {
       window.removeEventListener(STATUS_EVENT, show);
-      cancelAnimationFrame(frame);
       window.clearTimeout(hide);
     },
   };
