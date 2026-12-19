@@ -351,21 +351,36 @@ fn matching(query: &str, name: &str) -> Option<u8> {
     }
 }
 
-async fn search(app: &AppHandle, cache: &Cache, query: &str) -> Result<Vec<Hit>> {
-    let client = http()?;
-    let mut hits: Vec<(u8, Hit)> = Vec::new();
-    let std = std_index(app, cache, &client).await;
-    if let Ok(index) = &std {
-        for (name, rows) in &index.names {
-            if let Some(rank) = matching(query, name) {
-                hits.extend(
-                    rows.iter()
-                        .map(|(i, e)| (rank, hit("std", &index.packages[*i], e))),
-                );
-            }
+fn ranked(mut hits: Vec<(u8, Hit)>) -> Vec<Hit> {
+    // By how well the name matches, then by score.
+    hits.sort_by(|a, b| {
+        (a.0, std::cmp::Reverse(a.1.score), &a.1.id).cmp(&(
+            b.0,
+            std::cmp::Reverse(b.1.score),
+            &b.1.id,
+        ))
+    });
+    hits.into_iter().map(|(_, h)| h).take(LIMIT).collect()
+}
+
+/// The standard library's exports that match.
+async fn search_std(app: &AppHandle, cache: &Cache, query: &str) -> Result<Vec<Hit>> {
+    let index = std_index(app, cache, &http()?).await?;
+    let mut hits = Vec::new();
+    for (name, rows) in &index.names {
+        if let Some(rank) = matching(query, name) {
+            hits.extend(
+                rows.iter()
+                    .map(|(i, e)| (rank, hit("std", &index.packages[*i], e))),
+            );
         }
     }
-    // Other packages: those whose name or description match, then the ones that really export the name.
+    Ok(ranked(hits))
+}
+
+/// Other packages: those whose name or description match, then the ones that really export the name.
+async fn search_jsr(query: &str) -> Result<Vec<Hit>> {
+    let client = http()?;
     let found = json(
         &client,
         &format!(
@@ -373,55 +388,36 @@ async fn search(app: &AppHandle, cache: &Cache, query: &str) -> Result<Vec<Hit>>
             urlencode(query)
         ),
     )
-    .await;
-    if let Ok(found) = &found {
-        let candidates: Vec<Package> = found["items"]
-            .as_array()
-            .map(|a| {
-                a.iter()
-                    .filter_map(package_of)
-                    .filter(|p| p.scope != "std")
-                    .collect()
-            })
-            .unwrap_or_default();
-        let mut tasks = JoinSet::new();
-        for package in candidates {
-            let client = client.clone();
-            tasks.spawn(async move {
-                let entries = entries_of(&client, &package).await;
-                (package, entries)
-            });
-        }
-        while let Some(Ok((package, entries))) = tasks.join_next().await {
-            let mut taken = HashSet::new();
-            for entry in entries {
-                if let Some(rank) = matching(query, &entry.export.name)
-                    && taken.insert(entry.export.name.clone())
-                {
-                    hits.push((rank, hit("jsr", &package, &entry)));
-                }
+    .await?;
+    let candidates: Vec<Package> = found["items"]
+        .as_array()
+        .map(|a| {
+            a.iter()
+                .filter_map(package_of)
+                .filter(|p| p.scope != "std")
+                .collect()
+        })
+        .unwrap_or_default();
+    let mut tasks = JoinSet::new();
+    for package in candidates {
+        let client = client.clone();
+        tasks.spawn(async move {
+            let entries = entries_of(&client, &package).await;
+            (package, entries)
+        });
+    }
+    let mut hits = Vec::new();
+    while let Some(Ok((package, entries))) = tasks.join_next().await {
+        let mut taken = HashSet::new();
+        for entry in entries {
+            if let Some(rank) = matching(query, &entry.export.name)
+                && taken.insert(entry.export.name.clone())
+            {
+                hits.push((rank, hit("jsr", &package, &entry)));
             }
         }
     }
-    if let (Err(e), Err(_)) = (&std, &found) {
-        return Err(e.clone());
-    }
-    // The standard library first, then by how well the name matches, then by score.
-    hits.sort_by(|a, b| {
-        (
-            a.1.source != "std",
-            a.0,
-            std::cmp::Reverse(a.1.score),
-            &a.1.id,
-        )
-            .cmp(&(
-                b.1.source != "std",
-                b.0,
-                std::cmp::Reverse(b.1.score),
-                &b.1.id,
-            ))
-    });
-    Ok(hits.into_iter().map(|(_, h)| h).take(LIMIT).collect())
+    Ok(ranked(hits))
 }
 
 fn urlencode(text: &str) -> String {
@@ -436,33 +432,39 @@ fn urlencode(text: &str) -> String {
         .collect()
 }
 
-/// Packages that export a name like `query`: the standard library first, then other JSR packages.
-/// Answers are kept for 24 hours. Fails with what to do when jsr.io cannot be reached.
+/// Packages of one registry that export a name like `query`: `std` is the Deno standard library, `jsr` the other
+/// JSR packages. Each registry is asked on its own, so the editor can show progress for each. Answers are kept for
+/// 24 hours. Fails with what to do when jsr.io cannot be reached.
 #[tauri::command]
 pub async fn registry_search(
     app: AppHandle,
     cache: State<'_, Cache>,
+    registry: String,
     query: String,
 ) -> Result<Vec<Hit>> {
     let query = query.trim().to_string();
     if query.len() < 2 || query.len() > 100 {
         return Ok(Vec::new());
     }
-    if let Some((made, hits)) = cache.searches.lock().unwrap().get(&query)
+    let key = format!("{registry}:{query}");
+    if let Some((made, hits)) = cache.searches.lock().unwrap().get(&key)
         && made.elapsed().is_ok_and(|age| age < FRESH)
     {
         return Ok(hits.clone());
     }
-    let hits = search(&app, &cache, &query).await?;
+    let hits = match registry.as_str() {
+        "std" => search_std(&app, &cache, &query).await?,
+        "jsr" => search_jsr(&query).await?,
+        other => return Err(format!("Unknown registry {other}")),
+    };
     cache
         .searches
         .lock()
         .unwrap()
-        .insert(query, (SystemTime::now(), hits.clone()));
+        .insert(key, (SystemTime::now(), hits.clone()));
     Ok(hits)
 }
 
-/// The `deno.json` (or `deno.jsonc`) that governs `file`: the nearest one in its folder or above it, up to `root`.
 fn config_of(root: &str, file: &str) -> Option<PathBuf> {
     let root = PathBuf::from(root);
     let mut dir = PathBuf::from(file);

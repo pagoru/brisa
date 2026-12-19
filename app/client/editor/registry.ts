@@ -76,19 +76,58 @@ type Options = {
   allowed: () => boolean;
 };
 
-/** Rows of packages that export the word before the cursor. Asked only on Ctrl+Space, never while typing. */
-export function registrySource({ root, path, allowed }: Options): CompletionSource {
-  return async (context: CompletionContext) => {
+/** The registries searched, each on its own so each shows its own progress. Add npm here later. */
+const REGISTRIES = [
+  { id: "std", label: "@std", heading: "Search: Deno standard library (jsr.io)", rank: 1 },
+  { id: "jsr", label: "JSR", heading: "Search: JSR packages (jsr.io)", rank: 2 },
+] as const;
+
+/** What the status tooltip shows for each registry. */
+export type Progress = "searching" | "done" | "failed";
+export type Status = { query: string; progress: Record<string, { state: Progress; count: number; error?: string }> };
+export const STATUS_EVENT = "brisa:registry-status";
+const publish = (status: Status | null) => window.dispatchEvent(new CustomEvent(STATUS_EVENT, { detail: status }));
+
+/**
+ * Rows of packages that export the word before the cursor, one source per registry. Asked only on Ctrl+Space, never
+ * while typing, and always when it is: a name from the file, or one the project imports, is not looked up, but any
+ * other name is, even if the language service would import it by itself.
+ */
+export function registrySources({ root, path, allowed }: Options): CompletionSource[] {
+  /** The lookup of the current word, shared by the sources so the config is read once and the status is one. */
+  let current: { query: string; config: Promise<string | null>; status: Status } | null = null;
+  const start = (query: string) => {
+    if (current?.query === query) return current;
+    const status: Status = { query, progress: Object.fromEntries(REGISTRIES.map((r) => [r.id, { state: "searching" as Progress, count: 0 }])) };
+    current = { query, config: registryConfig(root, path).catch(() => null), status };
+    return current;
+  };
+  return REGISTRIES.map((registry): CompletionSource => async (context: CompletionContext) => {
     if (!context.explicit || !allowed()) return null;
     const word = context.matchBefore(/[\w$]*/);
     if (!word || word.to - word.from < 2) return null;
     const query = context.state.sliceDoc(word.from, word.to);
+    const lookup = start(query);
     // A package is added to the nearest deno.json, which in a monorepo is not always the project's own.
-    const config = await registryConfig(root, path).catch(() => null);
-    if (!config) return null;
-    // The first lookup reads the standard library from jsr.io, which takes a while; the task says so. Failures, such as
-    // being offline, show there and leave the rest of the list as it is.
-    const hits = await track(`Searching jsr.io for ${query}`, () => registrySearch(query), { key: "registry-search", detail: "Deno standard library and JSR" }).catch(() => [] as RegistryHit[]);
+    const config = await lookup.config;
+    if (!config) {
+      publish(null);
+      return null;
+    }
+    const mine = lookup.status.progress[registry.id];
+    mine.state = "searching";
+    publish({ ...lookup.status });
+    let hits: RegistryHit[] = [];
+    try {
+      hits = await track(`Searching ${registry.label} on jsr.io for ${query}`, () => registrySearch(registry.id, query), { key: `registry-${registry.id}`, detail: query });
+      mine.state = "done";
+      mine.count = hits.length;
+    } catch (error) {
+      // Offline or refused: shown in the status and the background task; the rest of the list stays.
+      mine.state = "failed";
+      mine.error = String(error);
+    }
+    publish({ ...lookup.status });
     if (context.aborted || hits.length === 0) return null;
     return {
       from: word.from,
@@ -98,11 +137,11 @@ export function registrySource({ root, path, allowed }: Options): CompletionSour
         detail: hit.kind,
         returns: hit.specifier,
         // Own headings, so it reads as a search of an outside registry, below what the project already offers.
-        section: hit.source === "std" ? { name: "Search: Deno standard library (jsr.io)", rank: 1 } : { name: "Search: JSR packages (jsr.io)", rank: 2 },
+        section: { name: registry.heading, rank: registry.rank },
         boost: -i,
         info: () => card(hit, config),
         apply: adding(root, path, hit),
       })),
     };
-  };
+  });
 }

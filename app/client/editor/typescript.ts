@@ -15,7 +15,8 @@ import { cssInfo } from "./classInfo";
 import { inClassString } from "./classContext";
 import { componentAttribute } from "./jsxAttribute";
 import { completion, type Option } from "./completion";
-import { registrySource } from "./registry";
+import { registrySources } from "./registry";
+import { registryStatus } from "./registryStatus";
 import { setting } from "../settings/store";
 import { renderInfo, type Info } from "./hover";
 import { strikeDeprecated } from "./deprecatedStrike";
@@ -244,6 +245,7 @@ const textual = (type?: string) => !!type && /^(string|number)( \| undefined)?$/
 export function typeScript({ root, path, onNavigate, onEnvironment, onSymbol }: Options) {
   /** What the type service made of this file: "deno", "web" or "universal". */
   let env = "";
+  const registryOn = () => setting("registry.enabled") && env !== "web";
   const ask = <T>(view: EditorView, method: string, offset?: number) =>
     call<T>(root, method, { path, content: view.state.doc.toString(), offset });
 
@@ -380,7 +382,9 @@ export function typeScript({ root, path, onNavigate, onEnvironment, onSymbol }: 
     refresh,
     symbolMarks((view, offset) => ask<{ from: number; to: number }[] | null>(view, "highlights", offset)),
     typeColors((view) => ask<TypeColor[]>(view, "colors"), rechecked),
-    completion(complete, [registrySource({ root, path, allowed: () => setting("registry.enabled") && env !== "web" })]),
+    // A name the language service would import by itself is still searched for, so the import is never taken unseen.
+    completion(complete, registrySources({ root, path, allowed: registryOn }), () => !registryOn()),
+    registryStatus,
     hover,
     dismissHover,
     symbolActions({
