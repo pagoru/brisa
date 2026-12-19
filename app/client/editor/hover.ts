@@ -86,15 +86,48 @@ function markdown(parent: HTMLElement, text: string) {
     if (!body) return;
     if (i % 2) return parent.appendChild(block(body));
     for (const part of body.split(/\n{2,}/)) {
+      const lines = part.split("\n");
+      if (lines.every((l) => /^\s*\|/.test(l))) {
+        table(parent, lines);
+        continue;
+      }
+      if (lines.every((l) => /^\s*[-*] /.test(l) || /^\s{2,}\S/.test(l))) {
+        const list = parent.appendChild(element("ul"));
+        for (const l of lines) {
+          if (/^\s*[-*] /.test(l)) inline(list.appendChild(element("li")), l.replace(/^\s*[-*] /, ""));
+          else inline(list.lastElementChild as HTMLElement, ` ${l.trim()}`);
+        }
+        continue;
+      }
       const paragraph = parent.appendChild(element("p"));
-      const heading = /^#+ /.test(part);
-      if (heading) paragraph.className = "heading";
-      part.replace(/^#+ /, "").split(/`([^`\n]+)`/).forEach((piece, j) => {
-        if (j % 2) paragraph.appendChild(element("code", piece, "inline"));
-        else prose(paragraph, piece);
-      });
+      const level = /^(#+) /.exec(part)?.[1].length;
+      if (level) paragraph.className = `heading h${Math.min(level, 3)}`;
+      inline(paragraph, level ? part.replace(/^#+ /, "") : part.replace(/\n/g, " "));
     }
   });
+}
+
+/** `code` spans, links and plain text. */
+function inline(parent: HTMLElement, text: string) {
+  text.split(/`([^`\n]+)`/).forEach((piece, j) => {
+    if (j % 2) parent.appendChild(element("code", piece, "inline"));
+    else prose(parent, piece);
+  });
+}
+
+/** A Markdown table: the first row is the header, a row of dashes follows it. */
+function table(parent: HTMLElement, lines: string[]) {
+  const cells = (l: string) => l.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map((c) => c.trim());
+  const [head, ...rest] = lines;
+  const rows = rest.filter((l) => !/^[\s|:-]+$/.test(l));
+  const node = parent.appendChild(element("table"));
+  const top = node.appendChild(element("thead")).appendChild(element("tr"));
+  for (const c of cells(head)) inline(top.appendChild(element("th")), c);
+  const body = node.appendChild(element("tbody"));
+  for (const r of rows) {
+    const row = body.appendChild(element("tr"));
+    for (const c of cells(r)) inline(row.appendChild(element("td")), c);
+  }
 }
 
 /** The kind a signature starts with, and the letter its icon shows. */
@@ -133,13 +166,10 @@ function section(parent: HTMLElement, title: string) {
 
 const TAGS: Record<string, string> = { returns: "Returns", return: "Returns", throws: "Throws", see: "See", since: "Since", default: "Default" };
 
-export function renderInfo(info: Info) {
-  const { docs, tags = [] } = info;
-  const dom = element("div", "", "cm-type-info");
-  const deprecated = tags.find((t) => t.name === "deprecated");
-  header(info, dom, !!deprecated);
-  dom.appendChild(signature(info));
+/** The docs text and its tags as sections; undefined when there is nothing to show. */
+export function renderDocs(docs: string, tags: { name: string; text: string }[] = []) {
   const body = element("div", "", "docs");
+  const deprecated = tags.find((t) => t.name === "deprecated");
   markdown(body, docs);
   if (deprecated) markdown(body.appendChild(element("div", "", "deprecated")), deprecated.text ? `Deprecated: ${deprecated.text}` : "Deprecated");
   const params = tags.filter((t) => t.name === "param" || t.name === "template");
@@ -156,6 +186,22 @@ export function renderInfo(info: Info) {
     if (name === "example" && !text.includes("```")) section(body, "Example").appendChild(block(text));
     else markdown(section(body, TAGS[name] ?? name[0].toUpperCase() + name.slice(1)), text);
   }
+  return body;
+}
+
+export function renderInfo(info: Info) {
+  const { docs, tags = [] } = info;
+  const dom = element("div", "", "cm-type-info");
+  header(info, dom, tags.some((t) => t.name === "deprecated"));
+  dom.appendChild(signature(info));
+  const body = renderDocs(docs, tags);
   if (body.childNodes.length) dom.appendChild(body);
   return dom;
+}
+
+/** The header row for a declaration line (`export async function load(`), for a card with no signature. */
+export function declarationHeader(code: string, deprecated: boolean) {
+  const dom = element("div");
+  header({ from: 0, to: 0, code, docs: "" }, dom, deprecated);
+  return dom.firstElementChild;
 }

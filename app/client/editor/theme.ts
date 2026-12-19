@@ -72,6 +72,23 @@ const ui = EditorView.theme(
       border: "1px solid color-mix(in srgb, var(--ansi-bright-yellow, #e5b95c) 40%, transparent)",
     },
     ".cm-type-info .deprecated p": { margin: 0 },
+    ".cm-type-info table": { borderCollapse: "collapse", margin: "8px 0 0", fontSize: "12px", display: "block", overflowX: "auto" },
+    ".cm-type-info th, .cm-type-info td": { border: "1px solid var(--border)", padding: "3px 8px", textAlign: "left", verticalAlign: "top" },
+    ".cm-type-info th": { background: "var(--island)", fontWeight: "600" },
+    ".cm-type-info ul": { margin: "6px 0 0", paddingLeft: "18px" },
+    ".cm-type-info p.h1": { fontSize: "14px" },
+    ".cm-type-info p.h2": { fontSize: "13px" },
+    // A JSDoc block drawn in the file, in place of its comment.
+    ".cm-jsdoc": {
+      position: "relative", maxWidth: "min(760px, 100%)", maxHeight: "none", overflow: "visible", margin: "4px 0",
+      boxSizing: "border-box", background: "var(--raised)", border: "1px solid var(--border)", borderRadius: "var(--radius)",
+      cursor: "default",
+    },
+    ".cm-jsdoc .edit": {
+      position: "absolute", top: "6px", right: "8px", opacity: "0", font: "11px var(--font-ui)", padding: "1px 8px",
+      color: "var(--text-dim)", background: "var(--island)", border: "1px solid var(--border)", borderRadius: "4px",
+    },
+    ".cm-jsdoc:hover .edit": { opacity: "1" },
     ".cm-type-info .hl-keyword": { color: "var(--syn-keyword)" },
     ".cm-type-info .hl-string": { color: "var(--syn-string)" },
     ".cm-type-info .hl-number": { color: "var(--syn-number)" },
