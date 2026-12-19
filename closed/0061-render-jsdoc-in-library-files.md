@@ -1,12 +1,12 @@
 ---
 id: "0061"
 type: feature
-status: in-progress
+status: done
 priority: p2
 area: editor
 summary: Render JSDoc blocks as formatted docs in library files, with the raw comment revealed under the cursor
 assignee: "claude"
-resolution: ""
+resolution: "PR #306"
 created: 2026-12-19
 ---
 
