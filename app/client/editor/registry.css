@@ -1,18 +1,16 @@
-.registry-card { width: 360px; padding: 10px 12px; font-size: 12px; line-height: 1.45; color: var(--text); }
-.registry-card h3 { margin: 0; font-size: 13px; font-weight: 600; display: flex; gap: 6px; align-items: baseline; }
-.registry-card .version { font-weight: 400; color: var(--text-dim); font-size: 11px; }
-.registry-card .meta { color: var(--text-dim); font-size: 11px; margin: 1px 0 6px; }
-.registry-card .chips { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0; }
-.registry-card .chip { padding: 0 7px; border-radius: 9px; background: var(--raised); font-size: 10.5px; }
+/* The preview card reuses the hover card (.cm-type-info, theme.ts); only what is its own is here. */
+.registry-card { width: 400px; padding-bottom: 0; }
+.registry-card .meta { color: var(--text-dim); font-size: 11px; padding: 1px 12px 0 40px; }
+.registry-card .chips { display: flex; flex-wrap: wrap; gap: 5px; padding: 7px 12px 0; }
+.registry-card .chip { padding: 2px 8px; border-radius: 10px; background: var(--hover); font-size: 10.5px; color: var(--icon-green, #5fb878); }
 .registry-card .chip.off { color: var(--text-dim); text-decoration: line-through; }
-.registry-card pre { margin: 6px 0; padding: 6px 8px; border-radius: 6px; background: var(--raised); font: 11.5px/1.5 var(--mono, monospace); white-space: pre-wrap; word-break: break-word; }
 .registry-card pre.add { color: var(--icon-green, #5fb878); }
-.registry-card .label { color: var(--text-dim); font-size: 11px; margin-top: 6px; }
-.registry-card .doc { margin: 4px 0; }
 .registry-card .foot { margin-top: 6px; color: var(--text-dim); font-size: 11px; }
+.registry-card .ft { display: flex; justify-content: space-between; gap: 12px; margin-top: 8px; padding: 6px 12px; border-top: 1px solid var(--border); color: var(--text-dim); font-size: 11px; }
 .cm-webstorm .cm-kind.registry { --kind: var(--icon-yellow, #e0b34a); }
-.registry-card .search { margin: -2px 0 6px; padding: 2px 6px; border-radius: 4px; background: var(--raised); color: var(--icon-yellow, #e0b34a); font-size: 10.5px; text-transform: uppercase; letter-spacing: .05em; }
 .cm-tooltip-autocomplete ul li[role="option"] .cm-kind.search { font-size: 11px; }
+/* Headings of the list: small caps like the card captions. */
+.cm-tooltip-autocomplete .cm-completionSection { padding: 6px 8px 2px; font: 600 10px var(--font-ui); color: var(--text-dim); text-transform: uppercase; letter-spacing: .06em; }
 .registry-status, .registry-foot { display: flex; align-items: center; justify-content: space-between; gap: 14px; white-space: nowrap; font-size: 11px; color: var(--text); }
 .registry-status { padding: 4px 8px; background: var(--raised); border: 1px solid var(--border); border-radius: 6px; }
 .registry-foot { padding: 5px 10px; border-top: 1px solid var(--border); }

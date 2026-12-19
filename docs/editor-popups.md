@@ -14,6 +14,6 @@ Hover docs, error and warning tooltips, and signature help share one card style 
 
 `editor/signature.ts`: typing `(` or `,` in a call asks the type service (`signature`) and shows the signature above the caret with the current parameter marked, and its doc below. Up and Down switch overloads, Esc closes. It follows the caret while open.
 
-## Not yet
+## Completion
 
-Rust and PHP language servers keep their text popups; markdown from them goes through the same card in a later change.
+Package completion (registry.ts) shows its preview in the same card, and list headings use the same small caps.

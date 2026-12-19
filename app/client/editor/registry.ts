@@ -29,24 +29,30 @@ export function ago(iso: string, now = Date.now()): string {
 
 /** The card beside the list: what the package is, and exactly what accepting changes. Nothing is written before that. */
 export function card(hit: RegistryHit, config = "deno.json"): HTMLElement {
-  const root = element("div", "", "registry-card");
-  root.append(element("div", `Search result from jsr.io: not in your project yet`, "search"));
-  const title = element("h3", hit.id);
-  title.append(element("span", `v${hit.version}`, "version"));
-  root.append(title);
+  // The same card as hover docs (hover.ts), with the package's own facts under the header.
+  const root = element("div", "", "cm-type-info registry-card");
+  const head = element("div", "", "head");
+  head.append(element("span", hit.kind === "class" ? "C" : "ƒ", "ic fn"), element("span", hit.name, "name"), element("span", hit.kind, "badge"));
+  head.append(element("span", `${hit.id} · v${hit.version}`, "counter"));
+  root.append(head);
   const when = ago(hit.updated);
   root.append(element("div", [`Scope @${hit.scope}`, hit.repo && `GitHub ${hit.repo}`, when && `updated ${when}`].filter(Boolean).join(" · "), "meta"));
-  if (hit.description) root.append(element("div", hit.description));
   const chips = element("div", "", "chips");
   for (const runtime of RUNTIMES) chips.append(element("span", runtime, hit.compat[runtime] ? "chip" : "chip off"));
   if (hit.score !== null) chips.append(element("span", `score ${hit.score}%`, "chip"));
   root.append(chips);
-  if (hit.signature) root.append(element("pre", hit.signature));
-  if (hit.doc) root.append(element("div", hit.doc, "doc"));
-  root.append(element("div", `Enter adds to the imports of ${config}:`, "label"));
-  root.append(element("pre", `"${hit.id}": "${hit.value}"`, "add"));
-  root.append(element("div", `and inserts: import { ${hit.name} } from "${hit.specifier}";`, "foot"));
-  root.append(element("div", hit.link, "foot"));
+  if (hit.signature) root.append(element("pre", hit.signature, "signature"));
+  const docs = element("div", "", "docs");
+  if (hit.description) docs.append(element("p", hit.description));
+  if (hit.doc) docs.append(element("p", hit.doc, "doc"));
+  const sec = element("div", "", "sec");
+  sec.append(element("h5", `Adds to ${config}`), element("pre", `"${hit.id}": "${hit.value}"`, "add"));
+  docs.append(sec);
+  docs.append(element("div", `and inserts: import { ${hit.name} } from "${hit.specifier}";`, "foot"));
+  root.append(docs);
+  const foot = element("div", "", "ft");
+  foot.append(element("span", "Enter adds · Esc closes"), element("span", hit.link));
+  root.append(foot);
   return root;
 }
 
