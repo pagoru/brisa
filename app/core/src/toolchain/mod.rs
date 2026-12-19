@@ -1,7 +1,7 @@
 //! The versions a project pins in `brisa.json`, and the environment that makes them the ones used.
 //! Anything started for a project goes through [`environment`] or [`apply`].
 
-mod install;
+pub mod install;
 pub mod jsonc;
 pub mod shell;
 pub mod suggest;
@@ -63,6 +63,11 @@ impl Tool {
 pub struct Pin {
     pub tool: Tool,
     pub version: String,
+}
+
+/// Where Brisa keeps programs it installs for languages (not pinned): `~/.cache/brisa/tools`.
+pub fn tools() -> PathBuf {
+    cache().with_file_name("tools")
 }
 
 /// Where downloads are kept: `~/.cache/brisa/toolchains`.

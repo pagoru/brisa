@@ -9,7 +9,8 @@ export type Language = {
   /** Only one of these is needed. */
   servers: string[];
   /** `contained`: it can also be in a Docker container. */
-  programs: Record<string, { use: string; install?: string; contained?: boolean }>;
+  /** `auto`: Brisa can download it into its own cache (a list in app/core/src/language_install.rs). */
+  programs: Record<string, { use: string; install?: string; contained?: boolean; auto?: boolean }>;
   /** More words that find it in the search. */
   words: string;
 };
@@ -22,9 +23,9 @@ export const languages: Language[] = [
     server: false,
     servers: [],
     programs: {
-      deno: { use: "Runs the service", install: "https://docs.deno.com/runtime/getting_started/installation" },
+      deno: { use: "Runs the service", auto: true, install: "https://docs.deno.com/runtime/getting_started/installation" },
       typescript: { use: "Compiler behind problems and completion. Deno downloads it" },
-      node: { use: "Runs the project's own scripts. Not needed by the editor", install: "https://nodejs.org/en/download" },
+      node: { use: "Runs the project's own scripts. Not needed by the editor", auto: true, install: "https://nodejs.org/en/download" },
     },
     words: "typescript javascript tsx jsx deno node language server lsp",
   },
@@ -35,7 +36,7 @@ export const languages: Language[] = [
     server: true,
     servers: ["rust-analyzer"],
     programs: {
-      "rust-analyzer": { use: "Language server: problems, completion, hover, definitions, usages and renames", install: "rustup component add rust-analyzer" },
+      "rust-analyzer": { auto: true, use: "Language server: problems, completion, hover, definitions, usages and renames", install: "rustup component add rust-analyzer" },
       cargo: { use: "Builds, runs and tests", install: "https://rustup.rs" },
       rustc: { use: "Compiler", install: "https://rustup.rs" },
     },
@@ -48,7 +49,7 @@ export const languages: Language[] = [
     server: true,
     servers: ["intelephense", "phpactor"],
     programs: {
-      intelephense: { use: "Language server: problems, completion, hover, definitions and usages. It runs here with Node and needs no PHP. Renaming needs its paid license", install: "npm install -g intelephense" },
+      intelephense: { auto: true, use: "Language server: problems, completion, hover, definitions and usages. It runs here with Node and needs no PHP. Renaming needs its paid license", install: "npm install -g intelephense" },
       phpactor: { use: "Another language server, free, used when Intelephense is missing. It needs PHP on this computer, not in a container", install: "https://phpactor.readthedocs.io/en/master/usage/standalone.html" },
       php: { use: "Says which version the code is for, and runs Composer", contained: true, install: "https://www.php.net/manual/en/install.php" },
       composer: { use: "Runs the scripts of composer.json, listed in Tasks", contained: true, install: "https://getcomposer.org/download/" },
