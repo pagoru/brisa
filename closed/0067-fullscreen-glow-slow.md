@@ -1,12 +1,12 @@
 ---
 id: "0067"
 type: bug
-status: in-progress
+status: done
 priority: p1
 area: other
 summary: The whole app is slow in full screen because the animated project glow covers too many pixels
 assignee: "claude"
-resolution: ""
+resolution: "PR #313"
 created: 2026-12-19
 ---
 
