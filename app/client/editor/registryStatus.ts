@@ -35,7 +35,7 @@ function render(status: Status) {
       p.state === "searching"
         ? `Searching ${names[id] ?? id} on jsr.io…`
         : p.state === "failed"
-          ? `${names[id] ?? id}: could not search (offline?)`
+          ? `${names[id] ?? id}: ${p.error?.startsWith("No deno.json") ? p.error : "could not search (offline?)"}`
           : `${names[id] ?? id}: ${p.count} found`;
     if (p.error) row.title = p.error;
     row.append(mark, text);
@@ -55,7 +55,7 @@ const bridge = ViewPlugin.define((view: EditorView) => {
     const busy = Object.values(status.progress).some((p) => p.state === "searching");
     const failed = Object.values(status.progress).some((p) => p.state === "failed");
     // Results speak for themselves; a failure stays a little longer.
-    if (!busy) hide = window.setTimeout(() => view.dispatch({ effects: set.of(null) }), failed ? 4000 : 600);
+    if (!busy) hide = window.setTimeout(() => view.dispatch({ effects: set.of(null) }), failed ? 5000 : 1500);
   };
   window.addEventListener(STATUS_EVENT, show);
   return { destroy: () => window.removeEventListener(STATUS_EVENT, show) };

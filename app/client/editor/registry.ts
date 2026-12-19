@@ -99,6 +99,7 @@ export function registrySources({ root, path, allowed }: Options): CompletionSou
   const start = (query: string) => {
     if (current?.query === query) return current;
     const status: Status = { query, progress: Object.fromEntries(REGISTRIES.map((r) => [r.id, { state: "searching" as Progress, count: 0 }])) };
+    // The folder is read again for each new word, as a deno.json may have been added.
     current = { query, config: registryConfig(root, path).catch(() => null), status };
     return current;
   };
@@ -108,15 +109,21 @@ export function registrySources({ root, path, allowed }: Options): CompletionSou
     if (!word || word.to - word.from < 2) return null;
     const query = context.state.sliceDoc(word.from, word.to);
     const lookup = start(query);
+    const mine = lookup.status.progress[registry.id];
+    mine.state = "searching";
+    mine.count = 0;
+    mine.error = undefined;
+    // Not in this turn: the editor is still updating, and a source runs inside that update.
+    await Promise.resolve();
+    publish({ ...lookup.status });
     // A package is added to the nearest deno.json, which in a monorepo is not always the project's own.
     const config = await lookup.config;
     if (!config) {
-      publish(null);
+      mine.state = "failed";
+      mine.error = "No deno.json governs this file, so nothing can be added.";
+      publish({ ...lookup.status });
       return null;
     }
-    const mine = lookup.status.progress[registry.id];
-    mine.state = "searching";
-    publish({ ...lookup.status });
     let hits: RegistryHit[] = [];
     try {
       hits = await track(`Searching ${registry.label} on jsr.io for ${query}`, () => registrySearch(registry.id, query), { key: `registry-${registry.id}`, detail: query });
