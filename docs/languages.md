@@ -1,6 +1,6 @@
 # Languages
 
-Settings > Languages has a section for each language with its own support. It says what to install, what was found, and how it is doing in the open project.
+Settings > Languages lists the languages on the left, each with its logo, a line about it and what it lacks (**Ready**, **2 to install**). The one selected shows its page on the right: what to install, what was found, how it is doing in the open project, and its settings. The list, the page and the sidebar scroll on their own; long paths and commands scroll sideways.
 
 - **In this project**: whether the [language server](language-servers.md) runs, and why not. **Restart** starts it again. **Check again** looks for the programs once more, as after installing one.
 - Each program shows its path and version, with the command or page to get it when it is missing.

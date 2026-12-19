@@ -3,6 +3,8 @@ export type Language = {
   /** As in `languages.<id>.*` and in app/core/src/languages.rs. */
   id: string;
   name: string;
+  /** One line for the list in Settings > Languages. */
+  short: string;
   about: string;
   /** Has a language server in lsp/servers.ts, rather than Brisa's own service. */
   server: boolean;
@@ -19,6 +21,7 @@ export const languages: Language[] = [
   {
     id: "typescript",
     name: "TypeScript",
+    short: "TypeScript and JavaScript, run with Deno",
     about: "TypeScript and JavaScript use Brisa's own service. It needs Deno and no language server.",
     server: false,
     servers: [],
@@ -32,6 +35,7 @@ export const languages: Language[] = [
   {
     id: "rust",
     name: "Rust",
+    short: "Projects with a Cargo.toml",
     about: "Used in projects with a Cargo.toml.",
     server: true,
     servers: ["rust-analyzer"],
@@ -45,6 +49,7 @@ export const languages: Language[] = [
   {
     id: "php",
     name: "PHP",
+    short: "Projects with a composer.json",
     about: "The server needs a composer.json. Syntax colors and array key suggestions work without it.",
     server: true,
     servers: ["intelephense", "phpactor"],
@@ -59,6 +64,7 @@ export const languages: Language[] = [
   {
     id: "lua",
     name: "Lua",
+    short: "Projects with a .luarc.json or main.lua",
     about: "Used in projects with a .luarc.json, main.lua or conf.lua. Syntax colors work without it.",
     server: true,
     servers: ["lua-language-server"],
