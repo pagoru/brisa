@@ -25,20 +25,17 @@ html.round body {
   background: transparent;
 }
 
-html.round #root {
-  background: var(--window);
+/* One clip for everything: portals and fixed overlays live in body, so body rounds and clips them all.
+   `contain: paint` makes body the containing block of fixed descendants, so nothing can exceed the radius. */
+html.round body {
   /* Concentric with the cards: their radius plus the gap to the edge. */
   border-radius: calc(var(--radius) + var(--gap));
   overflow: hidden;
+  contain: paint;
 }
 
-/* Full-window backdrops are fixed, so #root does not clip them; round them the same way. */
-html.round .scrim,
-html.round .app-dialog-backdrop,
-html.round .settings-backdrop,
-html.round .find-backdrop,
-html.round .restarting {
-  border-radius: calc(var(--radius) + var(--gap));
+html.round #root {
+  background: var(--window);
 }
 
 /* Glass: the window is translucent, so only the background behind the cards is; cards stay solid. */

@@ -10,4 +10,4 @@ Linux code: `app/client/roundedWindow.ts` toggles the class. GTK can report the 
 
 Restart (0038): the old window is hidden before exit and the new process starts 300 ms after the old one ends. The page starts with `html.round` and drops it only when the window reports maximized or full screen.
 
-Dialogs (0045): full-window backdrops (`.scrim`, `.app-dialog-backdrop`, `.settings-backdrop`, `.find-backdrop`, `.restarting`) are `position: fixed`, so `#root` does not clip them. Under `html.round` they get the same radius.
+Dialogs (0045, 0047): portals and fixed overlays live in `body`, outside `#root`, so per-overlay radii (0045) still let corners overflow. Under `html.round`, `body` has the radius, `overflow: hidden` and `contain: paint`, which clips every descendant (fixed ones too) at the one rounded edge. `#root` only paints the background.
