@@ -4,6 +4,7 @@ import * as git from "./api";
 import { ContextMenu, type MenuAt, type MenuItem } from "./popups";
 import { attempt, operate } from "./repo";
 import { push } from "./sync";
+import { updateBranches } from "./branchActions";
 
 export function Toolbar({ root }: { root: string }) {
   const [busy, setBusy] = useState("");
@@ -32,6 +33,11 @@ export function Toolbar({ root }: { root: string }) {
         onClick={open([
           { label: "Pull with Rebase", run: run("Pulling", () => operate(root, "Pull", () => git.pull(root, true))) },
           { label: "Pull with Merge", run: run("Pulling", () => operate(root, "Pull", () => git.pull(root, false))) },
+          "separator",
+          {
+            label: "Update Other Branches",
+            run: run("Updating", () => updateBranches(root)),
+          },
         ])}
       >
         Pull ▾

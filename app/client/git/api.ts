@@ -76,6 +76,9 @@ export type Revision = { hash: string; author: string; time: number; subject: st
 export const fileLog = (path: string, limit: number) => invoke<Revision[]>("git_file_log", { path, limit });
 export const checkout = (root: string, remote: string | null, branch: string, mode: CheckoutMode) =>
   invoke<string | null>("git_checkout", { root, remote, branch, mode });
+/** Fast-forwards local branches that are only behind their upstream; returns the names. */
+export const updateBranches = (root: string, branch?: string) =>
+  invoke<string[]>("git_update_branches", { root, branch: branch ?? null });
 export const renameBranch = (root: string, branch: string, to: string) =>
   invoke<void>("git_rename_branch", { root, branch, to });
 export const uniqueCommits = (root: string, branch: string) => invoke<number>("git_unique_commits", { root, branch });

@@ -63,6 +63,12 @@
 .dialog input[type="checkbox"] {
   accent-color: var(--accent);
   margin: 0 4px 0 0;
+  cursor: pointer;
+}
+
+.git input[type="checkbox"]:disabled,
+.dialog input[type="checkbox"]:disabled {
+  cursor: default;
 }
 
 .git button:disabled,
@@ -92,7 +98,7 @@
 .git-commit-side {
   display: flex;
   flex-direction: column;
-  width: min(calc(380px * var(--ui-scale)), 40%);
+  width: var(--side-w, min(calc(380px * var(--ui-scale)), 40%));
   flex: none;
   min-height: 0;
 }
@@ -103,7 +109,7 @@
 
 .git-changes > .diff {
   flex: 1;
-  border-left: 1px solid var(--hover);
+  min-width: 0;
 }
 
 .git-commit-side .tree {
@@ -118,6 +124,14 @@
 
 .git-commit-side .row:not(.hint) {
   padding-left: calc(22px * var(--ui-scale));
+}
+
+.git-commit-side .row.folder {
+  cursor: pointer;
+}
+
+.git-commit-side .row.folder .hint {
+  margin-left: auto;
 }
 
 .row.deleted .name {
@@ -571,6 +585,9 @@ button.secondary:disabled {
 @container (max-width: 400px) {
   .git-changes {
     flex-direction: column;
+  }
+  .git-changes > .git-splitter {
+    display: none;
   }
   .git-commit-side {
     width: auto;
