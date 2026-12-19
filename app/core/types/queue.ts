@@ -10,6 +10,7 @@ export const PRIORITY: Record<string, number> = {
   importEdit: 0,
   completionDetails: 0,
   hover: 0,
+  signature: 0,
   definition: 0,
   close: 0,
   syntax: 0,
@@ -29,7 +30,7 @@ export const PRIORITY: Record<string, number> = {
 };
 
 /** Only the newest of these per file matters: the editor has moved on from the older ones. */
-const REPLACED = new Set(["complete", "hover"]);
+const REPLACED = new Set(["complete", "hover", "signature"]);
 
 /** How long background work waits after an editing request. */
 export const QUIET_MS = 800;

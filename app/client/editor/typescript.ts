@@ -18,6 +18,7 @@ import { completion, type Option } from "./completion";
 import { registrySources } from "./registry";
 import { registryStatus } from "./registryStatus";
 import { renderInfo, type Info } from "./hover";
+import { signatureHelp, type Signature } from "./signature";
 import { strikeDeprecated } from "./deprecatedStrike";
 import { dim, unusedDim, unusedRanges } from "./unusedDim";
 import { startTask } from "../background";
@@ -169,6 +170,28 @@ const floatingFixes = (canAwait?: boolean): Action[] => {
   return [...(canAwait ? [put("Add await", "await ")] : []), put("Mark as ignored with void", "void ")];
 };
 
+/** The text of an error or warning, with its kind and rule as badges above it, and `code` pieces set apart. */
+function diagnosticCard(d: { error: boolean; message: string; code?: number }) {
+  const dom = document.createElement("div");
+  const head = dom.appendChild(document.createElement("div"));
+  head.className = "cm-diag-head";
+  const badge = (text: string, extra = "") => {
+    const node = head.appendChild(document.createElement("span"));
+    node.className = `cm-diag-badge ${extra}`;
+    node.textContent = text;
+  };
+  badge(d.error ? "Error" : "Warning", "cm-diag-sev");
+  badge("ts");
+  if (d.code && d.code < 90000) badge(`TS${d.code}`);
+  const text = dom.appendChild(document.createElement("div"));
+  d.message.split(/'([^'\n]{1,80})'/).forEach((piece, i) => {
+    if (!(i % 2)) return text.append(piece);
+    const code = text.appendChild(document.createElement("code"));
+    code.textContent = piece;
+  });
+  return dom;
+}
+
 export function startTypeScript(root: string) {
   const onLine = (line: string) => {
     const reply: Reply = JSON.parse(line);
@@ -282,6 +305,7 @@ export function typeScript({ root, path, onNavigate, onEnvironment, onSymbol }: 
       to: Math.min(d.to, end),
       severity: d.error ? "error" : "warning",
       message: d.message,
+      renderMessage: () => diagnosticCard(d),
       actions: d.code === FLOATING ? floatingFixes(d.canAwait) : d.code === NEEDLESS ? [removeAwait] : undefined,
     }));
 
@@ -412,6 +436,7 @@ export function typeScript({ root, path, onNavigate, onEnvironment, onSymbol }: 
     registryStatus,
     hover,
     dismissHover,
+    signatureHelp((view, offset) => ask<Signature | null>(view, "signature", offset)),
     symbolActions({
       definition: (view, offset) => ask<Location | { declaration: true } | null>(view, "definition", offset),
       usages: (view, offset) => about<Usages | null>(view, "usages", offset),
