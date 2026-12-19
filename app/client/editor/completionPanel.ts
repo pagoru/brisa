@@ -157,7 +157,7 @@ export const completionPanel = (icon: (c: Completion) => HTMLElement) =>
       body.append(list, pane);
       const foot = el("div", "cp-foot");
       const counts = (name: string) => rows.filter((r) => sectionOf(r).name === name).length;
-      const summary = [["Local", counts("Local")], ["Installed", counts("Installed libraries")]].filter(([, n]) => n);
+      const summary = [["Local", counts("Local")], ["Project", counts("Project files")], ["Installed", counts("Installed libraries")]].filter(([, n]) => n);
       foot.append(keysHint(), status ? progressDom(status) : el("span", "cp-note", summary.map(([a, b]) => `${a} ${b}`).join(" · ")));
       panel.replaceChildren(body, foot);
       shown = current;

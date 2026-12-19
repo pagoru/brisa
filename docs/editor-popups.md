@@ -18,7 +18,7 @@ Hover docs, error and warning tooltips, and signature help share one card style 
 
 Package completion (registry.ts) shows its preview in the same card, and list headings use the same small caps.
 
-The completion dialog (`editor/completionPanel.ts`) is one card: the list on the left (Local, Installed libraries, then a search section per registry with shimmer placeholders while it loads, badges `@std`/`JSR`/`npm`), the preview of the selected row on the right (package facts, what it adds to `deno.json`, Add import), and a footer with the keys in the accent color and the search progress or counts. CodeMirror still decides the rows, the selection and Tab; its own tooltip is hidden. Error and warning tooltips open below the text (`editor/lintHover.ts`) and flip above near the bottom of the window.
+The completion dialog (`editor/completionPanel.ts`) is one card: the list on the left (Local, Project files, Installed libraries, then a search section per registry with shimmer placeholders while it loads, badges `@std`/`JSR`/`npm`), the preview of the selected row on the right (package facts, what it adds to `deno.json`, Add import), and a footer with the keys in the accent color and the search progress or counts. CodeMirror still decides the rows, the selection and Tab; its own tooltip is hidden. Error and warning tooltips open below the text (`editor/lintHover.ts`) and flip above near the bottom of the window.
 
 ## JSDoc in the file
 

@@ -160,9 +160,9 @@ const pause = (context: CompletionContext, ms: number) =>
 
 /** The registries searched, each on its own so each shows its own progress. `kinds`: in which projects it applies. */
 export const REGISTRIES = [
-  { id: "std", label: "@std", host: "jsr.io", heading: "Search: Deno standard library (jsr.io)", rank: 2, kinds: ["deno"] },
-  { id: "jsr", label: "JSR", host: "jsr.io", heading: "Search: JSR packages (jsr.io)", rank: 3, kinds: ["deno"] },
-  { id: "npm", label: "npm", host: "npmjs.com", heading: "Search: npm packages (npmjs.com)", rank: 4, kinds: ["deno", "node"] },
+  { id: "std", label: "@std", host: "jsr.io", heading: "Search: Deno standard library (jsr.io)", rank: 3, kinds: ["deno"] },
+  { id: "jsr", label: "JSR", host: "jsr.io", heading: "Search: JSR packages (jsr.io)", rank: 4, kinds: ["deno"] },
+  { id: "npm", label: "npm", host: "npmjs.com", heading: "Search: npm packages (npmjs.com)", rank: 5, kinds: ["deno", "node"] },
 ] as const;
 
 /** What the status tooltip shows for each registry. */

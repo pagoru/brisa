@@ -41,6 +41,9 @@ import { symbolActions } from "./symbolActions";
 const isTypeCache = (source: string) => /\.brisa\/types\/remote\//.test(source);
 
 /** A module path as people say it: no leading `../`, and a package name for what sits in `node_modules`. */
+/** Whether an auto-import source is a file of the project, not a package: `./a.ts`, `../x`, or a path outside node_modules. */
+export const isProjectFile = (source: string) => !/node_modules\//.test(source) && /^(\.{1,2}\/|\/|[A-Za-z]:[\\/])/.test(source);
+
 export function readable(source: string): string {
   const modules = source.match(/node_modules\/((?:@[^/]+\/)?[^/]+)/);
   if (modules) return modules[1];
@@ -417,7 +420,7 @@ export function typeScript({ root, path, onNavigate, onEnvironment, onSymbol }: 
         // Keeps TypeScript's order among equally good matches.
         boost: -i / 1000,
         // Headings as in the design: what is in scope, then what a library offers. Not after a dot.
-        section: afterDot ? undefined : e.source ? { name: "Installed libraries", rank: 1 } : { name: "Local", rank: 0 },
+        section: afterDot ? undefined : e.source ? (isProjectFile(e.source) ? { name: "Project files", rank: 1 } : { name: "Installed libraries", rank: 2 }) : { name: "Local", rank: 0 },
         info: e.kind === "keyword" ? undefined : () => docs(e.label, e.source),
         // Booleans stay bare (`disabled`), like other flags.
         apply: e.source ? importing(e.label, e.source) : withValue(e) ? braces(e.label, textual(e.type)) : undefined,
