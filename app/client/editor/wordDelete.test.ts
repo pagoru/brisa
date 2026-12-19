@@ -3,8 +3,9 @@ import { wordDeleteStart } from "./wordDelete";
 
 const run = (s: string) => s.slice(0, wordDeleteStart(s));
 
-Deno.test("word plus its indentation on a lone line", () => {
-  assertEquals(run("<form\n   onCli"), "<form\n");
+Deno.test("indentation stays when the word on the line goes", () => {
+  assertEquals(run("<form\n   onCli"), "<form\n   ");
+  assertEquals(run("const a = {\n\tfoo"), "const a = {\n\t");
 });
 Deno.test("word with the space after it", () => {
   assertEquals(run("<div "), "<");

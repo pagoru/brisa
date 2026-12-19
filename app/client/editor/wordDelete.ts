@@ -24,10 +24,6 @@ export function wordDeleteStart(before: string): number {
     // A run of punctuation such as `")}`.
     while (i > 0 && !WORD.test(before[i - 1]) && !SPACE.test(before[i - 1])) i--;
   }
-  // Also drop indentation left alone before it on the line.
-  let j = i;
-  while (j > 0 && (before[j - 1] === " " || before[j - 1] === "\t")) j--;
-  if (j === 0 || before[j - 1] === "\n") return j;
   return i;
 }
 
