@@ -1,12 +1,12 @@
 ---
 id: "0056"
 type: bug
-status: in-progress
+status: done
 priority: p2         # p0 | p1 | p2 | p3
 area: editor
 summary: Package search must run only for a bare identifier, not after a dot, a declaration or an operator; add a delay setting
 assignee: "claude"
-resolution: ""
+resolution: "PR #302"
 created: 2026-12-19
 ---
 
