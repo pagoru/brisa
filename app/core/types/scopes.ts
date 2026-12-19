@@ -123,6 +123,13 @@ export class Project {
       .sort((a, b) => b.dir.length - a.dir.length)[0];
   }
 
+  /** The nearest deno scope above a file, even when a closer web (package.json) scope owns the file. */
+  denoScopeOf(file: string): Scope | undefined {
+    return this.scopes
+      .filter((s) => s.kind === "deno" && file.startsWith(s.dir + "/"))
+      .sort((a, b) => b.dir.length - a.dir.length)[0];
+  }
+
   /** Deno import map rules: exact keys, `prefix/` keys, and `jsr:`/`npm:` keys covering `key/subpath`. */
   mapImport(scope: Scope, spec: string): string | undefined {
     const map = scope.imports;

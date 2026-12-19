@@ -401,11 +401,11 @@ function importEdit(path: string, offset: number, name: string, source = "") {
   if (!found) return null;
   const file = ts.createSourceFile(path, text, ts.ScriptTarget.ESNext);
   const last = file.statements.filter(ts.isImportDeclaration).at(-1);
-  const scope = project.scopeOf(path);
+  const scope = project.denoScopeOf(path);
   /** A path that climbs out of the folder is written with the import map's name for it, if the config has one. */
   const aliased = (insert: string) =>
     insert.replace(/(["'])(\.\.\/[^"'\n]*)\1/, (all, quote: string, spec: string) => {
-      const alias = scope?.kind === "deno" ? project.aliasFor(scope, resolve(dirname(path), spec)) : undefined;
+      const alias = scope ? project.aliasFor(scope, resolve(dirname(path), spec)) : undefined;
       return alias ? `${quote}${alias}${quote}` : all;
     });
   return found.map(({ span, newText }) => {
