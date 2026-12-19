@@ -4,7 +4,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { DockviewReact, type DockviewApi, type DockviewReadyEvent, type DockviewTheme, type IDockviewHeaderActionsProps, type IDockviewPanel } from "dockview-react";
 import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useAutoFetch } from "./git/autoFetch";
-import { loadWorkspace, saveWorkspace, unwatch, watch } from "./backend";
+import { loadWorkspace, saveWorkspace, templateEntry, unwatch, watch } from "./backend";
 import { EditorCard } from "./cards/EditorCard";
 import { FilesCard } from "./cards/FilesCard";
 import { DevtoolsCard } from "./cards/DevtoolsCard";
@@ -310,7 +310,10 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
     } catch {
       event.api.clear();
       defaultLayout(event.api);
-      if (temp) openEditor(event.api, `${root}/main.ts`);
+      if (temp) {
+        const entry = await templateEntry(root).catch(() => null);
+        if (entry) openEditor(event.api, entry);
+      }
     }
     api.current = event.api;
     showLayersAtOnce(event.api);

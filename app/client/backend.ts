@@ -178,6 +178,7 @@ export type TemplateChoice = {
   label: string;
   desc: string;
   run: string;
+  entry: string;
   files: { path: string; content: string }[];
 };
 export type GithubStatus = { installed: boolean; version: string; login: string | null };
@@ -186,6 +187,7 @@ export const githubStatus = () => invoke<GithubStatus>("github_status");
 export const githubLogin = () => invoke<string>("github_login");
 export const githubLoginCancel = () => invoke<void>("github_login_cancel");
 export const githubLogout = () => invoke<void>("github_logout");
+export const templateEntry = (root: string) => invoke<string | null>("template_entry", { root });
 export const templateList = () => invoke<TemplateChoice[]>("template_list");
 export const projectCreate = (parent: string, name: string, template: string, gitInit: boolean) =>
   invoke<string>("project_create", { parent, name, template, gitInit });
