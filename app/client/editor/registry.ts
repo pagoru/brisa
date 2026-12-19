@@ -74,7 +74,23 @@ type Options = {
   path: string;
   /** Whether the lookup is turned on, and the file is Deno's. Read at each request. */
   allowed: () => boolean;
+  /** Whether a pause in typing asks too, and not only Ctrl+Space. Read at each request. */
+  onTyping: () => boolean;
 };
+
+/** Typing this long a pause, and a word this long, ask for packages without Ctrl+Space. */
+export const TYPING_PAUSE_MS = 450;
+export const TYPING_MIN_LETTERS = 3;
+
+/** Waits for `ms`, or until the editor moves on (the next key press aborts the request). */
+const pause = (context: CompletionContext, ms: number) =>
+  new Promise<void>((done) => {
+    const timer = setTimeout(done, ms);
+    context.addEventListener("abort", () => {
+      clearTimeout(timer);
+      done();
+    });
+  });
 
 /** The registries searched, each on its own so each shows its own progress. Add npm here later. */
 const REGISTRIES = [
@@ -93,7 +109,7 @@ const publish = (status: Status | null) => window.dispatchEvent(new CustomEvent(
  * while typing, and always when it is: a name from the file, or one the project imports, is not looked up, but any
  * other name is, even if the language service would import it by itself.
  */
-export function registrySources({ root, path, allowed }: Options): CompletionSource[] {
+export function registrySources({ root, path, allowed, onTyping }: Options): CompletionSource[] {
   /** The lookup of the current word, shared by the sources so the config is read once and the status is one. */
   let current: { query: string; config: Promise<string | null>; status: Status } | null = null;
   const start = (query: string) => {
@@ -104,10 +120,15 @@ export function registrySources({ root, path, allowed }: Options): CompletionSou
     return current;
   };
   return REGISTRIES.map((registry): CompletionSource => async (context: CompletionContext) => {
-    if (!context.explicit || !allowed()) return null;
+    // Ctrl+Space always asks. While typing, only when the setting says so, after a pause, for a longer word.
+    if (!allowed() || (!context.explicit && !onTyping())) return null;
     const word = context.matchBefore(/[\w$]*/);
-    if (!word || word.to - word.from < 2) return null;
+    if (!word || word.to - word.from < (context.explicit ? 2 : TYPING_MIN_LETTERS)) return null;
     const query = context.state.sliceDoc(word.from, word.to);
+    if (!context.explicit) {
+      await pause(context, TYPING_PAUSE_MS);
+      if (context.aborted) return null;
+    }
     const lookup = start(query);
     const mine = lookup.status.progress[registry.id];
     mine.state = "searching";

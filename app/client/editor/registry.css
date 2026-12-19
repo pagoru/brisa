@@ -13,10 +13,16 @@
 .cm-webstorm .cm-kind.registry { --kind: var(--icon-yellow, #e0b34a); }
 .registry-card .search { margin: -2px 0 6px; padding: 2px 6px; border-radius: 4px; background: var(--raised); color: var(--icon-yellow, #e0b34a); font-size: 10.5px; text-transform: uppercase; letter-spacing: .05em; }
 .cm-tooltip-autocomplete ul li[role="option"] .cm-kind.search { font-size: 11px; }
-.registry-status { padding: 4px 8px; font-size: 11px; color: var(--text); background: var(--panel, #2b2d30); border: 1px solid var(--border); border-radius: 6px; display: flex; flex-direction: column; gap: 2px; }
-.registry-row { display: flex; align-items: center; gap: 6px; }
+.registry-status, .registry-foot { display: flex; align-items: center; justify-content: space-between; gap: 14px; white-space: nowrap; font-size: 11px; color: var(--text); }
+.registry-status { padding: 4px 8px; background: var(--raised); border: 1px solid var(--border); border-radius: 6px; }
+.registry-foot { padding: 5px 10px; border-top: 1px solid var(--border); }
+/* While the popup is open, its footer shows the search, not the box above the cursor. */
+.editor-popups:has(.cm-tooltip-autocomplete) .cm-tooltip:has(> .registry-status) { display: none; }
+.registry-list { display: flex; gap: 12px; align-items: center; }
+.registry-row { display: inline-flex; align-items: center; gap: 5px; }
 .registry-row.failed { color: var(--text-dim); }
-.registry-mark { width: 10px; text-align: center; color: var(--icon-green, #5fb878); }
+.registry-note { color: var(--text-dim); }
+.registry-mark { color: var(--icon-green, #5fb878); font-weight: 600; }
 .registry-row.failed .registry-mark { color: var(--icon-red, #e06c75); }
 .registry-spinner { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--border); border-top-color: var(--accent); animation: registry-spin .7s linear infinite; }
 @keyframes registry-spin { to { transform: rotate(360deg); } }
