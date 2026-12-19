@@ -17,7 +17,6 @@ import { componentAttribute } from "./jsxAttribute";
 import { completion, type Option } from "./completion";
 import { registrySources } from "./registry";
 import { registryStatus } from "./registryStatus";
-import { setting } from "../settings/store";
 import { renderInfo, type Info } from "./hover";
 import { strikeDeprecated } from "./deprecatedStrike";
 import { dim, unusedDim, unusedRanges } from "./unusedDim";
