@@ -472,18 +472,27 @@ async function findNames(id: number, path: string, query: NameQuery, buffers: Re
   return { spots, tailwind: !!(await classes.css(path, query.name)) };
 }
 
+/** Reads the project's scopes and configs again; services are rebuilt only when the setup changed. */
+function rescan() {
+  versions.clear();
+  project = scan();
+  classes.refresh();
+  optionsCache.clear();
+  libraryRoots.clear();
+  projectRoots.clear();
+  const next = signature();
+  if (next !== current) (services.clear(), usageCache.clear());
+  current = next;
+  return null;
+}
+
 function handle({ id, names, method, path, content, offset = 0, name = "", sheet, known, buffers = {}, source, imports }: Request): unknown | Promise<unknown> {
-  if (method === "refresh") {
-    versions.clear();
-    project = scan();
-    classes.refresh();
-    optionsCache.clear();
-    libraryRoots.clear();
-    projectRoots.clear();
-    // Language services follow file changes themselves; rebuild them only when the setup changed.
-    const next = signature();
-    if (next !== current) (services.clear(), usageCache.clear());
-    current = next;
+  if (method === "refresh") return rescan();
+  // A package was just added: read the config again and fetch the package's types now, ahead of any checking,
+  // so the first check that names it already finds them. `name` is its specifier (`npm:x@^1`), empty after an install.
+  if (method === "prepare") {
+    rescan();
+    if (name) remote.find(name);
     return null;
   }
   // Before the overlays: stylesheets and pages are no sources, and nothing would take them out again.

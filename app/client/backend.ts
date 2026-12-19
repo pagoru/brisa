@@ -309,7 +309,7 @@ export const presenceSet = (presence: Presence | null) => invoke<void>("presence
 
 /** A package that exports a name, from `registry_search`: what the preview card shows, and what to add. */
 export type RegistryHit = {
-  source: "std" | "jsr";
+  source: "std" | "jsr" | "npm";
   scope: string;
   package: string;
   id: string;
@@ -325,20 +325,32 @@ export type RegistryHit = {
   updated: string;
   repo: string;
   value: string;
+  /** The range for a package.json, `^version`. */
+  range: string;
   link: string;
 };
-/** Packages of one registry (`std` or `jsr`) that export a name like `query`. Asks jsr.io, so call it on request only. */
-export const registrySearch = (registry: string, query: string) => invoke<RegistryHit[]>("registry_search", { registry, query });
-/** The `deno.json` that governs a file, relative to the project, or `null` when none does. */
-export const registryConfig = (root: string, file: string) => invoke<string | null>("registry_config", { root, file });
-/** Adds the package to the `deno.json` that governs the file; answers where the open file should import the name, unless it does. */
+/** Packages of one registry (`std`, `jsr` or `npm`) that export a name like `query`. Asks the registry, so call it on request only. `id` numbers the search for `registryCancel`. */
+export const registrySearch = (id: number, registry: string, query: string) => invoke<RegistryHit[]>("registry_search", { id, registry, query });
+/** Gives up a search: its request stops. The search then fails with "cancelled". */
+export const registryCancel = (id: number) => invoke<void>("registry_cancel", { id }).catch(() => {});
+export type RegistryConfig = { path: string; kind: "deno" | "node"; known: string[] };
+/** The `deno.json` or `package.json` that governs a file, and the names it already lists; `null` when none does. */
+export const registryConfig = (root: string, file: string) => invoke<RegistryConfig | null>("registry_config", { root, file });
+export type RegistryApplied = { edit: { at: number; text: string } | null; install: string | null };
+/** Adds the package to the config that governs the file; answers where the open file should import the name, and the folder to `npm install` in for a new dependency. */
 export const registryApply = (root: string, file: string, content: string, hit: RegistryHit) =>
-  invoke<{ at: number; text: string } | null>("registry_apply", {
+  invoke<RegistryApplied>("registry_apply", {
     root,
     file,
     content,
+    source: hit.source,
     name: hit.name,
     specifier: hit.specifier,
     key: hit.id,
     value: hit.value,
+    range: hit.range,
   });
+/** Runs the project's package manager `install` in a folder of the project, with the pinned Node. */
+export const registryInstall = (root: string, dir: string) => invoke<string>("registry_install", { root, dir });
+/** Forgets the saved package searches. */
+export const registryClearCache = () => invoke<void>("registry_cache_clear");

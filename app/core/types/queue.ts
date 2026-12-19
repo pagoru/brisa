@@ -13,6 +13,8 @@ export const PRIORITY: Record<string, number> = {
   signature: 0,
   definition: 0,
   close: 0,
+  // A package was just added: its types come before everything else.
+  prepare: 0,
   syntax: 0,
   diagnostics: 1,
   colors: 1,

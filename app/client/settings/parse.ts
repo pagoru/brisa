@@ -43,7 +43,7 @@ function reject(key: Key, value: unknown): string | undefined {
   const got = JSON.stringify(value);
   if (it.type === "boolean") return typeof value === "boolean" ? undefined : `must be true or false, not ${got}`;
   if (it.type === "font") return typeof value === "string" ? undefined : `must be a font name in quotes, not ${got}`;
-  if (it.type === "text" || it.type === "field" || it.type === "scheme") return typeof value === "string" ? undefined : `must be text in quotes, not ${got}`;
+  if (it.type === "text" || it.type === "field" || it.type === "scheme" || it.type === "button") return typeof value === "string" ? undefined : `must be text in quotes, not ${got}`;
   if (it.type === "keys") return value && typeof value === "object" && !Array.isArray(value) ? undefined : `must be an object: { "Action": ["Mod-k"] }, not ${got}`;
   if (it.type === "choice") {
     if (typeof value === "string" && Object.hasOwn(it.options, value)) return;

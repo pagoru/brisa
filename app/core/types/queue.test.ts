@@ -1,4 +1,4 @@
-import { RequestQueue } from "./queue.ts";
+import { priorityOf, RequestQueue } from "./queue.ts";
 
 const equal = (actual: unknown, expected: unknown) => {
   if (JSON.stringify(actual) !== JSON.stringify(expected)) {
@@ -38,4 +38,8 @@ Deno.test("background work waits a moment after an editing request", () => {
   equal(queue.next(1000), 800);
   equal(queue.next(1100), 700);
   equal((queue.next(1800) as { id: number }).id, 2);
+});
+
+Deno.test("a package that was just added is prepared before anything else", () => {
+  if (priorityOf("prepare") !== 0) throw new Error("prepare must run with the editing requests");
 });

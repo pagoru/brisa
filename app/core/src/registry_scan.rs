@@ -227,9 +227,52 @@ fn object_of(text: &str, key: &str) -> Option<(usize, usize)> {
 /// Adds `"name": "value"` to the `imports` of a `deno.json` (or `deno.jsonc`), keeping everything else as it
 /// was. Returns `None` when `name` is already there.
 pub fn add_import(text: &str, name: &str, value: &str) -> Result<Option<String>, String> {
+    add_entry(text, "imports", name, value)
+}
+
+/// The same for the `dependencies` of a `package.json`.
+pub fn add_dependency(text: &str, name: &str, value: &str) -> Result<Option<String>, String> {
+    add_entry(text, "dependencies", name, value)
+}
+
+/// The keys of an object (`imports`, `dependencies`) in a config file, without parsing the rest.
+pub fn keys_of(text: &str, section: &str) -> Vec<String> {
+    let Some((open, close)) = object_of(text, section) else {
+        return Vec::new();
+    };
+    let inner = &text[open + 1..close];
+    let mut out = Vec::new();
+    let (mut depth, mut i) = (0usize, 0usize);
+    let bytes = inner.as_bytes();
+    while i < bytes.len() {
+        match bytes[i] {
+            b'{' | b'[' => depth += 1,
+            b'}' | b']' => depth = depth.saturating_sub(1),
+            b'"' => {
+                let start = i + 1;
+                i += 1;
+                while i < bytes.len() && bytes[i] != b'"' {
+                    if bytes[i] == b'\\' {
+                        i += 1;
+                    }
+                    i += 1;
+                }
+                let after = inner[(i + 1).min(inner.len())..].trim_start();
+                if depth == 0 && after.starts_with(':') {
+                    out.push(inner[start..i.min(inner.len())].to_string());
+                }
+            }
+            _ => {}
+        }
+        i += 1;
+    }
+    out
+}
+
+fn add_entry(text: &str, section: &str, name: &str, value: &str) -> Result<Option<String>, String> {
     let entry = |pad: &str| format!("{pad}\"{name}\": \"{value}\"");
     let unit = indent_of(text);
-    if let Some((open, close)) = object_of(text, "imports") {
+    if let Some((open, close)) = object_of(text, section) {
         let inner = &text[open + 1..close];
         if inner.contains(&format!("\"{name}\"")) {
             return Ok(None);
@@ -254,8 +297,8 @@ pub fn add_import(text: &str, name: &str, value: &str) -> Result<Option<String>,
         out.push_str(&text[close..]);
         return Ok(Some(out));
     }
-    let start = text.find('{').ok_or("deno.json is not an object")?;
-    let end = text.rfind('}').ok_or("deno.json is not an object")?;
+    let start = text.find('{').ok_or("The config file is not an object")?;
+    let end = text.rfind('}').ok_or("The config file is not an object")?;
     let inner = &text[start + 1..end];
     let body = inner.trim_end();
     let comma = if body.trim().is_empty() || body.ends_with(',') {
@@ -264,7 +307,7 @@ pub fn add_import(text: &str, name: &str, value: &str) -> Result<Option<String>,
         ","
     };
     let block = format!(
-        "{unit}\"imports\": {{\n{}\n{unit}}}",
+        "{unit}\"{section}\": {{\n{}\n{unit}}}",
         entry(&format!("{unit}{unit}"))
     );
     Ok(Some(format!(
@@ -318,6 +361,18 @@ pub fn import_edit(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn lists_keys_and_adds_dependencies() {
+        let t = "{\n  \"dependencies\": {\n    \"a\": \"^1\",\n    \"@b/c\": \"^2\"\n  }\n}\n";
+        assert_eq!(keys_of(t, "dependencies"), vec!["a", "@b/c"]);
+        assert!(keys_of(t, "imports").is_empty());
+        let out = add_dependency(t, "d", "^3").unwrap().unwrap();
+        assert_eq!(keys_of(&out, "dependencies"), vec!["a", "@b/c", "d"]);
+        assert!(add_dependency(t, "a", "^9").unwrap().is_none());
+        let out = add_dependency("{}", "d", "^3").unwrap().unwrap();
+        assert_eq!(keys_of(&out, "dependencies"), vec!["d"]);
+    }
 
     #[test]
     fn scans_declarations_with_docs() {

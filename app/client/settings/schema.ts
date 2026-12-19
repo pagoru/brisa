@@ -28,7 +28,9 @@ type Field = Base & { type: "field"; default: string };
 type KeyOverrides = Base & { type: "keys"; default: Record<string, string[]> };
 /** A color scheme by id: one of Brisa's or a file of `schemes/`, so any text is allowed. */
 type SchemeName = Base & { type: "scheme"; default: string };
-export type Definition = SchemeName | Toggle | Numeric | Choice | Font | Text | Field | KeyOverrides;
+/** A button that runs an action (see `controls.tsx`). Holds no value. */
+type Button = Base & { type: "button"; default: string; action: string; button: string };
+export type Definition = SchemeName | Toggle | Numeric | Choice | Font | Text | Field | KeyOverrides | Button;
 
 const toggle = (label: string, value: boolean, description: string): Toggle =>
   ({ type: "boolean", label, default: value, description });
@@ -41,6 +43,9 @@ const font = (label: string, description: string): Font => ({ type: "font", labe
 const text = (label: string, value: string, description: string): Text => ({ type: "text", label, default: value, description });
 
 const field = (label: string, value: string, description: string): Field => ({ type: "field", label, default: value, description });
+
+const button = (label: string, action: string, text: string, description: string): Button =>
+  ({ type: "button", label, default: "", action, button: text, description });
 
 const inGroup = <T extends Definition>(group: string, it: T): T => ({ ...it, group });
 
@@ -114,7 +119,13 @@ export const settings = {
     K("⌘S formats the file with the Prettier pinned in brisa.json, when it is pinned. ⌥⌘L formats at any time.")),
 
   "registry.enabled": toggle("Find packages from completion", true,
-    "Completion in a Deno project also looks for the typed name in the standard library and on JSR, and shows a preview before it adds the import and the deno.json entry. Only the word you typed goes to jsr.io, see the setting below for when."),
+    "Completion also looks for the typed name in the Deno standard library, on JSR and on npm, and shows a preview before it adds the import and the deno.json or package.json entry. Only the word you typed goes to the registry, see the settings below for when."),
+  "registry.jsr.enabled": toggle("Search JSR", true,
+    "Looks in the Deno standard library and on JSR (jsr.io) in Deno projects. Needs Find packages from completion."),
+  "registry.npm.enabled": toggle("Search npm", true,
+    "Looks on npm (registry.npmjs.org) in Deno and Node projects. In a Node project the package goes to package.json, and you are asked before it is installed. Needs Find packages from completion."),
+  "registry.cache": button("Package search cache", "registry.clearCache", "Clear",
+    "Searches and the packages they read are kept on this computer for 24 hours, so a repeated search is instant and works offline. Clear forgets them."),
   "registry.trigger": choice("Find packages", "typing", { typing: "While typing, after a pause, and on Ctrl+Space", manual: "Only on Ctrl+Space" },
     "While typing, the word you stopped on goes to jsr.io after a short pause (a word of three letters or more). Choose Ctrl+Space to send a word only when you ask."),
   "ai.completion.enabled": toggle("Inline completion", false,
