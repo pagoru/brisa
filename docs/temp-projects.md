@@ -8,7 +8,7 @@ A throwaway project to try code without picking a folder. Files can import each 
 - **New Project…** in the project menu, the start screen or Search Everywhere; there is no separate temp button.
 - `brisa --temp` opens a new window that asks for it.
 
-The New Project dialog opens on its New tab to choose a [language template](project-templates.md) or Empty. The Deno one starts with `main.ts` open and a `start` task, so Shift+F10 runs it. Add files from the terminal.
+The New Project dialog opens on its New tab to choose a [language template](project-templates.md) or Empty. The template's entry file (`main.ts` for Deno, `src/main.rs` for Rust, and so on) opens, and Empty opens nothing. The Deno one has a `start` task, so Shift+F10 runs it. Add files from the terminal.
 
 ## What "temporary" means
 

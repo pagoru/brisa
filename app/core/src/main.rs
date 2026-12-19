@@ -268,6 +268,7 @@ fn main() {
             update::open_window,
             temp::temp_create,
             templates::template_list,
+            templates::template_entry,
             github::github_status,
             github::github_login,
             github::github_login_cancel,
