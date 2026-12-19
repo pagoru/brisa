@@ -1,12 +1,12 @@
 ---
 id: "0049"
 type: feature
-status: in-progress
+status: done
 priority: p2
 area: editor
 summary: Warn in JS/TS when a Promise-returning call is a statement that is not awaited, handled, returned or voided
 assignee: "claude"
-resolution: ""
+resolution: "PR #298"
 created: 2026-12-19
 ---
 

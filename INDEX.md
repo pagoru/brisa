@@ -53,5 +53,5 @@ Next id: 0047
 | 0046 | bug | done | p2 | other | A new project opens main.ts whatever its template; each template should declare its own entry file |
 | 0047 | bug | done | p3 | other | Dialog and restarting-screen corners still exceed the window radius on Linux |
 | 0048 | feature | in-progress | p2 | editor | Ctrl+Space also finds @std, JSR and npm packages that export the typed name, previews them, and adds the import and the config entry |
-| 0049 | feature | in-progress | p2 | editor | Warn in JS/TS when a Promise-returning call is a statement that is not awaited, handled, returned or voided |
+| 0049 | feature | done | p2 | editor | Warn in JS/TS when a Promise-returning call is a statement that is not awaited, handled, returned or voided |
 | 0050 | bug | done | p2 | rail | Clear in the Background Tasks list does nothing for minutes, and new tasks also show late |
