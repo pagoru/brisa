@@ -8,13 +8,13 @@ type Read = <K extends Key>(key: K) => Values[K];
 
 export type Server = {
   /** As app/core/src/languages.rs knows it, and in its settings, `languages.<id>.*`. */
-  id: "rust" | "php";
+  id: "rust" | "php" | "lua";
   name: string;
   /** The protocol's name for the language. */
   language: string;
   handles: (path: string) => boolean;
-  /** The file that says a project uses the language. */
-  manifest: string;
+  /** The files that say a project uses the language: any one of them. */
+  manifests: string[];
   /** Not told about when it is not installed: the editor is useful without it. */
   optional?: boolean;
   /** How to get it, shown when it does not start. */
@@ -34,6 +34,10 @@ const RUST_WORDS = new Set(
     "override priv try typeof unsized virtual yield _").split(" "),
 );
 
+const LUA_WORDS = new Set(
+  ("and break do else elseif end false for function goto if in local nil not or repeat return then true until while").split(" "),
+);
+
 /** Cargo finds the members of a workspace itself, so only its top manifest is given. */
 export function cargoProjects(manifests: Manifest[]) {
   const all = manifests.filter((m) => m.name === "Cargo.toml");
@@ -47,7 +51,7 @@ export const servers: Server[] = [
     name: "rust-analyzer",
     language: "rust",
     handles: (path) => path.endsWith(".rs"),
-    manifest: "Cargo.toml",
+    manifests: ["Cargo.toml"],
     install: "Install it with `rustup component add rust-analyzer`, then retry.",
     // Brisa does not report file changes, so the server watches the disk itself.
     options: (manifests, setting) => ({
@@ -64,7 +68,7 @@ export const servers: Server[] = [
     name: "PHP language server",
     language: "php",
     handles: isPhp,
-    manifest: "composer.json",
+    manifests: ["composer.json"],
     optional: true,
     install: "Install Intelephense (`npm install -g intelephense`) or phpactor, then retry.",
     options: () => ({}),
@@ -77,6 +81,16 @@ export const servers: Server[] = [
       return { files, ...(phpVersion ? { environment: { phpVersion } } : {}) };
     },
     isName: (name) => /^\$?[\p{ID_Start}_]\p{ID_Continue}*$/u.test(name),
+  },
+  {
+    id: "lua",
+    name: "lua-language-server",
+    language: "lua",
+    handles: (path) => path.endsWith(".lua"),
+    manifests: [".luarc.json", ".luarc.jsonc", "main.lua", "conf.lua"],
+    install: "Install lua-language-server (`brew install lua-language-server`, or https://luals.github.io), then retry.",
+    options: () => ({}),
+    isName: (name) => /^[A-Za-z_][A-Za-z0-9_]*$/.test(name) && !LUA_WORDS.has(name),
   },
 ];
 

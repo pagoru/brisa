@@ -59,3 +59,10 @@ Code: `app/core/src/php.rs`, `app/client/php/container.ts`.
 Changing a server setting restarts that language's servers. **Infer array keys** takes effect on the next request without a restart. A `path` has to be whole (`~/` works) and cannot come from a project's `brisa.json`, so opening somebody's project does not choose what runs.
 
 Code: `app/core/src/languages.rs` (finding), `app/client/languages/languages.ts` (what each page says), `app/client/settings/LanguagePanel.tsx`.
+
+## Lua
+
+| Setting | Default |
+| --- | --- |
+| `languages.lua.enabled` | `true` |
+| `languages.lua.path` | `""`: the `lua-language-server` found |

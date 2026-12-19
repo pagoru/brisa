@@ -18,7 +18,7 @@ type Result<T> = std::result::Result<T, String>;
 static BUSY: Mutex<()> = Mutex::new(());
 
 /// The programs Brisa can download. Anything else (rustup, PHP) needs a system installer.
-pub const INSTALLABLE: &[&str] = &["deno", "node", "rust-analyzer", "intelephense"];
+pub const INSTALLABLE: &[&str] = &["deno", "node", "rust-analyzer", "intelephense", "lua-language-server"];
 
 fn err(e: impl std::fmt::Display) -> String {
     e.to_string()
@@ -30,6 +30,7 @@ pub fn own_folders() -> Vec<PathBuf> {
     let mut all = vec![
         tools.join("rust-analyzer/bin"),
         tools.join("intelephense/node_modules/.bin"),
+        tools.join("lua-language-server/bin"),
     ];
     for tool in ["deno", "node"] {
         let mut versions: Vec<_> = fs::read_dir(toolchain::cache().join(tool))
@@ -140,6 +141,45 @@ fn rust_analyzer(progress: &Channel<String>) -> Result<String> {
     done.map(|_| "rust-analyzer".into())
 }
 
+/// LuaLS's own release build. It keeps its files next to the program, so the whole folder is kept.
+/// The release publishes no checksums, so only HTTPS vouches for it.
+fn lua_language_server(progress: &Channel<String>) -> Result<String> {
+    let arch = match std::env::consts::ARCH {
+        "aarch64" => "arm64",
+        _ => "x64",
+    };
+    let system = match std::env::consts::OS {
+        "macos" => "darwin",
+        "windows" => "win32",
+        _ => "linux",
+    };
+    let wanted = format!("-{system}-{arch}.");
+    let _ = progress.send("Looking for lua-language-server…".into());
+    let release = fetch("https://api.github.com/repos/LuaLS/lua-language-server/releases/latest")?;
+    let release: serde_json::Value = serde_json::from_slice(&release).map_err(err)?;
+    let (name, url) = release["assets"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|a| Some((a["name"].as_str()?, a["browser_download_url"].as_str()?)))
+        .find(|(name, _)| name.contains(&wanted) && (name.ends_with(".tar.gz") || name.ends_with(".zip")))
+        .ok_or("No lua-language-server build for this computer")?;
+    let _ = progress.send(format!("Downloading {name}…"));
+    let data = fetch(url)?;
+    let staging = toolchain::tools().join(format!(".lua-language-server-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&staging);
+    let unpacked = staging.join("files");
+    fs::create_dir_all(&staging).map_err(err)?;
+    let archive = staging.join(name);
+    fs::write(&archive, data).map_err(err)?;
+    let program = format!("lua-language-server{}", std::env::consts::EXE_SUFFIX);
+    let done = install::extract(&archive, &unpacked, false)
+        .and_then(|_| executable(&unpacked.join("bin").join(&program)))
+        .and_then(|_| replace(&unpacked, &toolchain::tools().join("lua-language-server")));
+    let _ = fs::remove_dir_all(&staging);
+    done.map(|_| "lua-language-server".into())
+}
+
 /// Intelephense from npm, with its dependencies, running on Node. Installs Node first when there is none.
 fn intelephense(progress: &Channel<String>) -> Result<String> {
     let npm = match crate::languages::find("npm") {
@@ -187,6 +227,7 @@ pub fn install_program(program: &str, progress: &Channel<String>) -> Result<Stri
         "deno" => runtime(Tool::Deno, progress),
         "node" => runtime(Tool::Node, progress),
         "rust-analyzer" => rust_analyzer(progress),
+        "lua-language-server" => lua_language_server(progress),
         _ => intelephense(progress),
     }
 }

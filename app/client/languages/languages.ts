@@ -61,4 +61,15 @@ export const languages: Language[] = [
     },
     words: "php docker container composer intelephense phpactor phtml inc module install drupal language server lsp array keys phpdoc",
   },
+  {
+    id: "lua",
+    name: "Lua",
+    about: "Used in projects with a .luarc.json, main.lua or conf.lua. Syntax colors work without it.",
+    server: true,
+    servers: ["lua-language-server"],
+    programs: {
+      "lua-language-server": { auto: true, use: "Language server: problems, completion, hover, definitions, usages and renames", install: "brew install lua-language-server, or https://luals.github.io" },
+    },
+    words: "lua luau love2d neovim lua-language-server luals language server lsp",
+  },
 ];

@@ -206,7 +206,7 @@ async function look(root: string) {
   // Closed meanwhile.
   if (!mine) return;
   for (const server of servers) {
-    if (!mine.has(server) && enabled(server) && manifests.some((m) => m.name === server.manifest)) begin(root, server, manifests);
+    if (!mine.has(server) && enabled(server) && manifests.some((m) => server.manifests.includes(m.name))) begin(root, server, manifests);
   }
 }
 

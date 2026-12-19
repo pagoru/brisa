@@ -53,7 +53,9 @@ fn programs(language: &str) -> &'static [Program] {
         tool("php"),
         tool("composer"),
     ];
+    const LUA: &[Program] = &[server("lua-language-server", &[], true)];
     match language {
+        "lua" => LUA,
         "rust" => RUST,
         "php" => PHP,
         _ => &[],

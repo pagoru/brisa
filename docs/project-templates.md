@@ -13,12 +13,13 @@ Then either keep **Temporary** (the default; see [temporary projects](temp-proje
 | Node.js (TypeScript) | `index.ts`, `package.json` | script `start` (`node index.ts`, needs Node 22.18 or newer) |
 | Rust | `Cargo.toml`, `src/main.rs`, `.gitignore` | `cargo run` |
 | PHP | `index.php`, `composer.json`, `.gitignore` | script `start` |
+| Lua | `main.lua`, `.luarc.json` | `lua main.lua` (needs `lua` on the `PATH`; Lua has no task file, so it is not in the Tasks card) |
 | Empty | none | none |
 
 Cmd+Shift+N, File > New Project…, the project menu, the welcome screen, Search Everywhere and `brisa --temp` all open this same dialog on the New tab. Nothing is created until you press **Create and Open**.
 
 ## Adding a language
 
-When a language gets support, add its template in `app/core/src/templates.rs` (`TEMPLATES`) and a row above. Use the config its tooling reads for tasks, such as `deno.json` tasks or `package.json` scripts. Lua, once merged, needs a `main.lua` row.
+When a language gets support, add its template in `app/core/src/templates.rs` (`TEMPLATES`) and a row above. Use the config its tooling reads for tasks, such as `deno.json` tasks or `package.json` scripts.
 
 The **From GitHub** tab has the folder to clone into and, when `gh` is not signed in, the [sign-in](github-account.md). Code: `app/core/src/templates.rs`, `project_create` in `app/core/src/projects.rs`, `app/client/NewProject.tsx`.

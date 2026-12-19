@@ -111,7 +111,7 @@ export function syntaxSpecs(path: string): Spec[] {
 export const classOf = ({ kind, extra }: Spec) => [kind, extra].flatMap((it) => (it ? [`syn-${it}`] : [])).join(" ");
 
 /** Languages that a scheme can color apart. */
-export const LANGUAGES = ["js", "php", "css", "html", "json", "yaml", "rust"] as const;
+export const LANGUAGES = ["js", "php", "css", "html", "json", "yaml", "rust", "lua"] as const;
 export type Language = (typeof LANGUAGES)[number];
 
 export function languageOf(path: string): Language | undefined {
@@ -122,5 +122,6 @@ export function languageOf(path: string): Language | undefined {
   if (/^(html?|xml|svg|vue|svelte)$/.test(extension)) return "html";
   if (/^json[c5]?$/.test(extension)) return "json";
   if (/^ya?ml$/.test(extension)) return "yaml";
+  if (extension === "lua") return "lua";
   return extension === "rs" ? "rust" : undefined;
 }
