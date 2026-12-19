@@ -83,8 +83,10 @@ Deno.test("the card for npm says where the package goes", () => {
 });
 
 Deno.test("only a word that stands alone is looked up", () => {
-  for (const yes of ["", "\n", "const a = 1;\n", "  ", "function f() {\n  ", "foo();\n", "if (x)\n  "]) equal([yes, isBareIdentifier(yes)], [yes, true]);
-  for (const no of ["console.", "console?.", "const ", "let ", "something + 3 + ", "x = ", "foo(", "a,", "a +\n  ", "import { ", "x: ", "@"]) {
+  for (const yes of ["", "\n", "const d = ", "x = ", "foo(", "a, ", "something + 3 + ", "a +\n  ", "return ", "foo();\n", "if (x)\n  "]) {
+    equal([yes, isBareIdentifier(yes)], [yes, true]);
+  }
+  for (const no of ["console.", "console?.", "const ", "let ", "var ", "function ", "class ", "export const ", "@", "x.y."]) {
     equal([no, isBareIdentifier(no)], [no, false]);
   }
 });

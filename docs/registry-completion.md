@@ -23,7 +23,7 @@ In a Node project, after a new dependency Brisa asks whether to install it, and 
 
 ## What is never searched
 
-Only a bare word is searched: `cons` or `console` on its own at the start of a statement. Never after a member access (`console.log`), in a declaration (`const a`), or inside an expression (`something + 3 + `). To disable the search: `registry.enabled`, the two registry toggles, or `registry.trigger` = manual. `registry.delay` (default 450 ms, 100 to 3000) sets the pause before a typed word is searched.
+Only a standalone word is searched: `cons` on its own line, or `ex` in `const d = ex` or `x + ex`. Never after a member access (`console.log`) or where a name is declared (`const a`, `function f`, `class C`). To disable the search: `registry.enabled`, the two registry toggles, or `registry.trigger` = manual. `registry.delay` (default 450 ms, 100 to 3000) sets the pause before a typed word is searched.
 
 Local names and installed libraries come first and stay local. A word is not looked up when the file declares or imports it (including destructured names and parameters), or when the nearest config lists a package of that name (`deno.json` imports, `package.json` dependencies and `devDependencies`, also from a `package.json` beside a `deno.json`). Names such as `vue-router` match `vueRouter`.
 

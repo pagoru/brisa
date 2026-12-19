@@ -91,14 +91,13 @@ export function isKnown(doc: string, word: string, known: string[] = []): boolea
 }
 
 /**
- * Whether the word that ends `before` stands alone as a statement, like `cons` or `console` on its own line. A word after
- * a member access (`console.log`), a declaration (`const a`), an operator or a comma (`x + 3 + `) is never looked up.
+ * Whether the word that ends `before` stands alone as a value, like `ex` in `const d = ex` or `cons` on its own line.
+ * Never after a member access (`console.log`), or where a name is declared (`const a`, `function f`, `class C`).
  */
 export function isBareIdentifier(before: string): boolean {
-  const line = before.slice(before.lastIndexOf("\n") + 1);
-  if (line.trim() !== "") return false;
-  const prev = before.trimEnd().slice(-1);
-  return prev === "" || !"+-*/%=<>&|^!?:,.([~@#\\".includes(prev);
+  const text = before.trimEnd();
+  if (/[.@#\\]$/.test(text)) return false;
+  return !/(?<![\w$.])(?:const|let|var|function|class|interface|type|enum|namespace|import|as|new|extends|implements)$/.test(text);
 }
 
 /** Tells the type service to fetch a package's types now, ahead of other work. `spec` is empty when they are already installed. */
