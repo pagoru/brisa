@@ -142,6 +142,11 @@ const ui = EditorView.theme(
       font: "700 9px/15px var(--font-ui)",
       textAlign: "center",
     },
+    // The list headings (library, search) as small captions, over CodeMirror's own bordered ones.
+    ".cm-tooltip.cm-tooltip-autocomplete.cm-webstorm > ul > completion-section": {
+      display: "block", padding: "8px 8px 3px", border: "none", opacity: 1,
+      font: "600 10px var(--font-ui)", color: "var(--text-dim)", textTransform: "uppercase", letterSpacing: ".06em",
+    },
     ".cm-webstorm .cm-kind.none": { border: "1px solid transparent", background: "none" },
     ".cm-webstorm .cm-completionLabel": { flex: "none" },
     ".cm-class-css": {

@@ -9,13 +9,11 @@
 .registry-card .ft { display: flex; justify-content: space-between; gap: 12px; margin-top: 8px; padding: 6px 12px; border-top: 1px solid var(--border); color: var(--text-dim); font-size: 11px; }
 .cm-webstorm .cm-kind.registry { --kind: var(--icon-yellow, #e0b34a); }
 .cm-tooltip-autocomplete ul li[role="option"] .cm-kind.search { font-size: 11px; }
-/* Headings of the list: small caps like the card captions. */
-.cm-tooltip-autocomplete .cm-completionSection { padding: 6px 8px 2px; font: 600 10px var(--font-ui); color: var(--text-dim); text-transform: uppercase; letter-spacing: .06em; }
 .registry-status, .registry-foot { display: flex; align-items: center; justify-content: space-between; gap: 14px; white-space: nowrap; font-size: 11px; color: var(--text); }
 .registry-status { padding: 4px 8px; background: var(--raised); border: 1px solid var(--border); border-radius: 6px; }
 .registry-foot { padding: 5px 10px; border-top: 1px solid var(--border); }
 /* While the popup is open, its footer shows the search, not the box above the cursor. */
-.editor-popups:has(.cm-tooltip-autocomplete) .cm-tooltip:has(> .registry-status) { display: none; }
+body:has(.cm-tooltip-autocomplete) .cm-tooltip:has(> .registry-status) { display: none; }
 .registry-list { display: flex; gap: 12px; align-items: center; }
 .registry-row { display: inline-flex; align-items: center; gap: 5px; }
 .registry-row.failed { color: var(--text-dim); }

@@ -168,7 +168,7 @@ export function registrySources({ root, path, allowed, onTyping }: Options): Com
       options: hits.map((hit, i): Option => ({
         label: hit.name,
         kind: "search",
-        detail: hit.kind,
+        detail: `\u2002${hit.kind}`,
         returns: hit.specifier,
         // Own headings, so it reads as a search of an outside registry, below what the project already offers.
         section: { name: registry.heading, rank: registry.rank },
