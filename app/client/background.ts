@@ -41,6 +41,8 @@ let next = 1;
 let tasks: Task[] = [];
 let snapshot: readonly Task[] = [];
 let timer: ReturnType<typeof setTimeout> | undefined;
+/** When the pending redraw fires. */
+let timerAt = 0;
 let last = 0;
 const listeners = new Set<() => void>();
 
@@ -69,6 +71,7 @@ export function nextChange(list: readonly Task[], now: number) {
 
 function flush() {
   timer = undefined;
+  timerAt = 0;
   last = Date.now();
   const now = last;
   tasks = tasks.filter((t) => !t.dismissed && !(t.status !== "running" && now - (t.ended ?? now) >= EXPIRE_MS));
@@ -87,9 +90,16 @@ function flush() {
 
 /** Redraws are gathered: at most one per gap, and a slower one while typing. */
 function schedule(wait = 0) {
-  if (timer !== undefined) return;
   const gap = isTyping() ? BUSY_GAP : GAP;
-  timer = setTimeout(flush, Math.max(wait, last + gap - Date.now(), 0));
+  const delay = Math.max(wait, last + gap - Date.now(), 0);
+  const at = Date.now() + delay;
+  // A pending redraw may be far off (a task about to expire): a change must not wait for it.
+  if (timer !== undefined) {
+    if (timerAt <= at) return;
+    clearTimeout(timer);
+  }
+  timerAt = at;
+  timer = setTimeout(flush, delay);
 }
 
 export type Handle = {
@@ -191,6 +201,9 @@ export function dismissFailed() {
   tasks = tasks.slice();
   schedule();
 }
+
+/** The tasks as of the last redraw. */
+export const currentTasks = () => snapshot;
 
 const subscribe = (listener: () => void) => {
   listeners.add(listener);
