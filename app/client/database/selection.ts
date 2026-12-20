@@ -111,3 +111,6 @@ export function counted(all: Picked, columns: number) {
   const [count, name] = cells === all.length * columns ? [all.length, "row"] : [cells, "cell"];
   return `${count} ${name}${count === 1 ? "" : "s"}`;
 }
+
+/** Two columns with the same rows in both, as a JSON object needs. */
+export const arePairs = (all: Picked) => all.length > 0 && all.every(({ columns }) => columns.length === 2 && columns.join() === all[0].columns.join());

@@ -8,6 +8,8 @@ pub enum Format {
     Csv,
     Tsv,
     Json,
+    /// One object, from two columns.
+    Object,
     Sql,
 }
 
@@ -59,9 +61,38 @@ pub fn separated(names: &[String], rows: &[Vec<Field>], separator: char) -> Stri
     all
 }
 
+fn quoted(text: &str) -> String {
+    serde_json::Value::from(text).to_string()
+}
+
+/// In JSON. A number is as the server wrote it, with all its digits.
+fn value(field: &Field) -> String {
+    match field {
+        Field::Number(number) => number.clone(),
+        field => field.text().map_or("null".into(), quoted),
+    }
+}
+
+/// One object: the first column has its keys and the second their values. Refuses what would lose some.
+pub fn object(names: &[String], rows: &[Vec<Field>]) -> Result<String, String> {
+    if names.len() != 2 || rows.iter().flatten().any(|f| *f == Field::Absent) {
+        return Err("A JSON object takes two columns, with the same rows in both: the first has the keys and the second the values.".into());
+    }
+    let mut seen = std::collections::HashSet::new();
+    let mut lines = Vec::new();
+    for row in rows {
+        let key = row[0].text().ok_or_else(|| format!("{} is NULL in some row, and a key of a JSON object cannot be.", names[0]))?;
+        if !seen.insert(key) {
+            let key: String = key.chars().take(80).collect();
+            return Err(format!("{} has {} more than once, and a JSON object would keep only one. Use a JSON array.", names[0], quoted(&key)));
+        }
+        lines.push(format!("  {}: {}", quoted(key), value(&row[1])));
+    }
+    Ok(if lines.is_empty() { "{}\n".into() } else { format!("{{\n{}\n}}\n", lines.join(",\n")) })
+}
+
 /// A list with an object for each row, in the order of the columns. A repeated name gets a number.
 pub fn json(names: &[String], rows: &[Vec<Field>]) -> String {
-    let text = |text: &str| serde_json::Value::from(text).to_string();
     let mut keys: Vec<String> = Vec::new();
     for name in names {
         let mut key = name.clone();
@@ -76,14 +107,7 @@ pub fn json(names: &[String], rows: &[Vec<Field>]) -> String {
         let fields: Vec<_> = keys
             .iter()
             .zip(row)
-            .map(|(key, field)| {
-                let value = match field {
-                    // As the server wrote it, with all its digits.
-                    Field::Number(number) => number.clone(),
-                    field => field.text().map_or("null".into(), text),
-                };
-                format!("{}: {value}", text(key))
-            })
+            .map(|(key, field)| format!("{}: {}", quoted(key), value(field)))
             .collect();
         format!("  {{{}}}", fields.join(", "))
     };
@@ -117,5 +141,22 @@ mod tests {
         assert_eq!(text, "[\n  {\"id\": 18446744073709551615, \"id_3\": 1.50, \"id_2\": \"007\", \"n\": null, \"t\": \"a\\\"\\n🌊\"}\n]\n");
         serde_json::from_str::<serde_json::Value>(&text).unwrap();
         assert_eq!(json(&names(&["a"]), &[]), "[]\n");
+    }
+
+    #[test]
+    fn two_columns_make_one_object() {
+        let head = names(&["k", "v"]);
+        let text = |t: &str| Field::Text(t.into());
+        let rows = [vec![number("1"), text("a \"b\"")], vec![text(""), Field::Null], vec![text("ñ"), number("2.50")]];
+        let made = object(&head, &rows).unwrap();
+        assert_eq!(made, "{\n  \"1\": \"a \\\"b\\\"\",\n  \"\": null,\n  \"ñ\": 2.50\n}\n");
+        serde_json::from_str::<serde_json::Value>(&made).unwrap();
+        assert_eq!(object(&head, &[]).unwrap(), "{}\n");
+
+        let refused = |names: &[String], rows: &[Vec<Field>]| object(names, rows).unwrap_err();
+        assert!(refused(&head[..1], &[]).contains("two columns"));
+        assert!(refused(&head, &[vec![text("a"), Field::Absent]]).contains("two columns"));
+        assert!(refused(&head, &[vec![Field::Null, text("a")]]).contains("k is NULL"));
+        assert!(refused(&head, &[vec![text("a"), text("1")], vec![text("a"), text("2")]]).contains("k has \"a\" more than once"));
     }
 }

@@ -1076,6 +1076,7 @@ impl Driver for MySql {
                 Format::Csv => export::separated(&names, &rows, ','),
                 Format::Tsv => export::separated(&names, &rows, '\t'),
                 Format::Json => export::json(&names, &rows),
+                Format::Object => export::object(&names, &rows)?,
                 Format::Sql => insert(from.as_deref().unwrap_or("table_name"), &names, &fixed, &rows),
             })
         })

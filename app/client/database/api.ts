@@ -94,7 +94,7 @@ export const dbHold = (id: string, key: string, row: string) => invoke<void>("db
 export const dbRelease = (id: string, key: string) => invoke<void>("db_release", { id, key });
 /** All changes or none. Answers in how many rows. */
 export const dbApply = (id: string, key: string, changes: Change[]) => invoke<number>("db_apply", { id, key, changes });
-export type Format = "csv" | "tsv" | "json" | "sql";
+export type Format = "csv" | "tsv" | "json" | "object" | "sql";
 /** Rows as text, with their long values whole. Found by `keys` where there are any. `columns` has the chosen ones of each row, or nothing for all. */
 export const dbExport = (id: string, key: string, rows: number[], keys: string[], columns: number[][], format: Format) =>
   invoke<string>("db_export", { id, key, rows, keys, columns, format });

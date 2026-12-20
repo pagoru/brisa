@@ -112,6 +112,10 @@
   -webkit-user-select: none;
 }
 
+.db-warn {
+  color: var(--error);
+}
+
 .db-cut {
   min-width: 0;
   overflow: hidden;

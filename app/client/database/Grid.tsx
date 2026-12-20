@@ -6,7 +6,7 @@ import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { dbCell, dbExport, type Cell, type Format, type Rows, type Whole } from "./api";
 import { withBreaks, type Edit, type Edits } from "./edits";
 import { cellText, failure, said, sorts, sum } from "./format";
-import { counted, Field, picked as pickedOf, type Chosen, type Kind, type Spot, type Step } from "./selection";
+import { arePairs, counted, Field, picked as pickedOf, type Chosen, type Kind, type Spot, type Step } from "./selection";
 import { ask } from "./store";
 
 export type Editing = {
@@ -35,8 +35,11 @@ type Props = {
   bar?: ReactNode;
 };
 
-const FORMATS: Record<Format, string> = { csv: "CSV", tsv: "TSV", json: "JSON", sql: "SQL inserts" };
+const FORMATS: Record<Format, string> = { csv: "CSV", tsv: "TSV", json: "JSON array", object: "JSON object", sql: "SQL inserts" };
 const FORMAT = "brisa.database.format";
+/** The row of a message that is about no value. */
+const NOWHERE = -1;
+const NO_PAIRS = "A JSON object takes two columns, with the same rows in both: the first has the keys and the second the values.";
 
 type LineProps = {
   cells: Cell[];
@@ -137,7 +140,12 @@ export function Grid({ id, name, rows, page = rows, first = 0, order = "", onOrd
     // Other rows start at the top.
     if (scroll.current) scroll.current.scrollTop = 0;
   }, [page]);
-  useEffect(() => setCopied(""), [page, chosen, format]);
+  /** What a copy could not do is told until the next one, or until something else is chosen. */
+  const forget = () => {
+    setCopied("");
+    setShown((now) => (now?.row === NOWHERE ? undefined : now));
+  };
+  useEffect(forget, [page, chosen, format]);
   const typing = !!input || shown?.draft !== undefined;
   useEffect(() => editing?.typing(typing), [typing]);
 
@@ -227,6 +235,8 @@ export function Grid({ id, name, rows, page = rows, first = 0, order = "", onOrd
     );
     return sum(cells);
   }, [picked, rows, editing?.edits]);
+  /** The format does not take what would be copied. */
+  const unfit = format === "object" && ids.length > 0 && !(picked.length ? arePairs(picked) : rows.columns.length === 2);
   /** Columns with every cell chosen. */
   const whole = useMemo(() => new Set(rows.columns.flatMap((_, i) => (masks.length && masks.every((mask) => mask[i] === "1") ? [i] : []))), [masks]);
   useEffect(() => {
@@ -244,12 +254,14 @@ export function Grid({ id, name, rows, page = rows, first = 0, order = "", onOrd
 
   const failed = (e: unknown) => {
     setCopied("");
-    setShown({ title: "Copy", row: 0, column: 0, error: said(failure(e)) });
+    setShown({ title: "Copy", row: NOWHERE, column: 0, error: said(failure(e)) });
   };
   const copyCells = async (cells = picked) => {
     const { length } = rows.columns;
     const all = cells.length ? cells : ids.map((_, row) => ({ row, columns: rows.columns.map((_, i) => i) }));
+    if (format === "object" && !arePairs(all)) return failed(NO_PAIRS);
     const columns = all.every((row) => row.columns.length === length) ? [] : all.map((row) => row.columns);
+    forget();
     setCopied("Copying…");
     try {
       await writeText(await ask(id, dbExport(id, name, all.map((row) => row.row), rows.keys.length ? all.map((row) => rows.keys[row.row]) : [], columns, format)));
@@ -474,6 +486,7 @@ export function Grid({ id, name, rows, page = rows, first = 0, order = "", onOrd
         <span className="db-gap" />
         {total !== undefined && <span className="hint" title="Sum of the selected numbers">Sum <b>{total}</b></span>}
         <span className="hint">{copied || (picked.length > 0 && `${counted(picked, rows.columns.length)} selected`)}</span>
+        {unfit && <span className="db-warn" title={NO_PAIRS}>Select two columns</span>}
         <select
           aria-label="Format to copy rows in"
           value={format}
