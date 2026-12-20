@@ -1,12 +1,12 @@
 ---
 id: "0070"
 type: bug
-status: in-progress
+status: done
 priority: p1
 area: editor
 summary: The background problems check starts seconds after each save while still working; it must wait for a longer rest
 assignee: claude
-resolution: ""
+resolution: PR #316
 created: 2026-12-20
 ---
 

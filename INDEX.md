@@ -75,4 +75,4 @@ Next id: 0068
 | 0067 | bug | done | p1 | other | The whole app is slow in full screen because the animated project glow covers too many pixels |
 | 0068 | bug | done | p1 | editor | Package searches outside the project (JSR, npm, std) must run only on Ctrl+Space, never while typing |
 | 0069 | bug | done | p1 | editor | "Checking problems" runs in a loop after every auto fetch and freezes typing; git-only changes must not rescan |
-| 0070 | bug | in-progress | p1 | editor | The background problems check starts seconds after each save while still working; it must wait for a longer rest |
+| 0070 | bug | done | p1 | editor | The background problems check starts seconds after each save while still working; it must wait for a longer rest |
