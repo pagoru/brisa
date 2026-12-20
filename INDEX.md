@@ -76,5 +76,5 @@ Next id: 0073
 | 0068 | bug | done | p1 | editor | Package searches outside the project (JSR, npm, std) must run only on Ctrl+Space, never while typing |
 | 0069 | bug | done | p1 | editor | "Checking problems" runs in a loop after every auto fetch and freezes typing; git-only changes must not rescan |
 | 0070 | bug | done | p1 | editor | The background problems check starts seconds after each save while still working; it must wait for a longer rest |
-| 0071 | bug | in-progress | p1 | editor | Pasting text in an editor with the pointer over the file tree pastes the copied file instead |
+| 0071 | bug | done | p1 | editor | Pasting text in an editor with the pointer over the file tree pastes the copied file instead |
 | 0072 | bug | in-progress | p1 | editor | A running file check holds up the completion of the next key in the type service |

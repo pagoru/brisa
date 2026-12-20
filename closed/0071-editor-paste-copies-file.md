@@ -1,12 +1,12 @@
 ---
 id: "0071"
 type: bug
-status: in-progress
+status: done
 priority: p1
 area: editor
 summary: Pasting text in an editor with the pointer over the file tree pastes the copied file instead
 assignee: claude
-resolution: ""
+resolution: PR #317
 created: 2026-12-20
 ---
 
