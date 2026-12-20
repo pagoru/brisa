@@ -112,9 +112,6 @@
 }
 
 .db-long {
-  box-sizing: border-box;
-  width: 0;
-  min-width: 100%;
   white-space: normal;
 }
 
@@ -133,16 +130,20 @@
 }
 
 .db-connect {
-  /* Only as wide as the card: the rows around it may be wider. */
-  box-sizing: border-box;
-  width: 0;
-  min-width: 100%;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 8px;
   padding: 6px 24px 10px;
   white-space: normal;
+}
+
+/* In the tree, only as wide as the card: the rows around may be wider. */
+.tree .db-connect,
+.tree .db-long {
+  box-sizing: border-box;
+  width: 0;
+  min-width: 100%;
 }
 
 .db-connect .db-error {
