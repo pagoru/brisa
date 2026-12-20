@@ -53,3 +53,5 @@ A `key` replaces a running task with the same key.
 | Settings sync | Syncing settings |
 
 Not wired yet: Prettier runs, find in project, preview start, cache loads.
+
+`quiet` tasks (automatic fetch, settings sync, problems check) show while they run and when they fail, but leave no "Finished" entry on success (issue 0070).

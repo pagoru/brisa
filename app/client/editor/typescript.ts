@@ -133,7 +133,7 @@ function scanLater(root: string, delay: number) {
       // be "checked" again by every scan, the same file each time.
       const order = checkOrder(all, cache, staleFiles(cache, fingerprint, stamps), open).filter((f) => !(open.has(f) && buffers.has(f)));
       countHits(all.length - order.length);
-      if (order.length) shown = startTask("Checking problems", { key: `scan:${root}`, cancel: () => (stopped = true) });
+      if (order.length) shown = startTask("Checking problems", { key: `scan:${root}`, quiet: true, cancel: () => (stopped = true) });
       let checked = 0;
       for (const file of order) {
         // Never in the way of typing: not while keys are pressed, and not right after an editor check.
