@@ -12,3 +12,7 @@ What runs per key press, and how it is kept small. Issue 0066.
 ## Measuring
 
 Turn on `debug.typingTiming` (Settings, Debug) and restart Brisa. `.brisa/typing-timing.txt` in the project then holds the time from key press to the second frame (p50, p95, max), the window's long tasks, and how often each command was sent to the app. Combine it with `debug.stallLog` for what froze a frame.
+
+## Git-only changes (issue 0069)
+
+The file watcher emits `git-changed` (not `fs-changed`) when a burst touched only `.git`, and the auto fetch tells views the same way (`changed(root, true)`). The type service ignores such `brisa:fs` events, so a fetch never starts a project scan. A scan with nothing stale shows no "Checking problems" task.
