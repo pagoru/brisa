@@ -506,6 +506,8 @@ export function FilesCard({ api, containerApi, params }: IDockviewPanelProps<{ a
       const t = e.target as HTMLElement;
       // Real text fields (rename, search, settings) keep their keys; the editor does not count.
       if (t.closest?.("input, textarea, select") && !t.closest(".cm-editor")) return;
+      // In an editor these keys are about its text, even with the pointer over the tree.
+      if (t.closest?.(".cm-editor") && (e.metaKey || e.ctrlKey || ["Delete", "Backspace"].includes(e.key))) return;
       keys.current(e);
     };
     window.addEventListener("keydown", onKey, true);
