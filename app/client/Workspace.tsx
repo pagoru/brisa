@@ -397,11 +397,13 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
     // The workflow runs of earlier sessions, with their marks.
     void loadHistory(root);
     // Coalesce bursts (installs, builds) into one UI refresh.
-    const listenFor = (name: string, gitOnly: boolean) => {
     let pending: number | undefined;
     let first: number | undefined;
-    return listen<string>(name, ({ payload }) => {
+    // Whether every change of this burst was git's own (a fetch): then the type service has nothing to check.
+    let gitOnly = true;
+    const listenFor = (name: string, git: boolean) => listen<string>(name, ({ payload }) => {
       if (payload !== root) return;
+      if (!git) gitOnly = false;
       // Waits for the burst to end (an install, a process that starts and writes its files), at most 3 s.
       first ??= Date.now();
       clearTimeout(pending);
@@ -409,10 +411,14 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
         pending = undefined;
         first = undefined;
         // Refreshes of the tree, git status and the type service wait for a pause in typing.
-        whenQuiet(`fs:${root}`, () => changed(root, gitOnly));
+        // Read when it runs, so a file change that waited for a pause is not lost to a later fetch.
+        whenQuiet(`fs:${root}`, () => {
+          const only = gitOnly;
+          gitOnly = true;
+          changed(root, only);
+        });
       }, Math.min(400, Math.max(0, 3000 - (Date.now() - first))));
     });
-    };
     const offs = [listenFor("fs-changed", false), listenFor("git-changed", true)];
 
     // Shortcuts that act on cards, from the keymap chosen in Settings. Editor ones are in editor/keymap.ts.
