@@ -1,6 +1,6 @@
 # Index
 
-Next id: 0073
+Next id: 0074
 
 | Id | Type | Status | Priority | Area | Summary |
 | --- | --- | --- | --- | --- | --- |
@@ -78,3 +78,4 @@ Next id: 0073
 | 0070 | bug | done | p1 | editor | The background problems check starts seconds after each save while still working; it must wait for a longer rest |
 | 0071 | bug | done | p1 | editor | Pasting text in an editor with the pointer over the file tree pastes the copied file instead |
 | 0072 | bug | in-progress | p1 | editor | A running file check holds up the completion of the next key in the type service |
+| 0073 | feature | open | p2 | other | Database panel: SQL completion, row editing, saved queries, sorting, live refresh and hidden schemas |
