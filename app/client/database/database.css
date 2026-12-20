@@ -1,0 +1,317 @@
+.database {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  background: var(--island);
+}
+
+.db-bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  white-space: nowrap;
+}
+
+.db-gap {
+  flex: 1;
+}
+
+.db-bar button,
+.db-buttons button,
+.db-file button,
+.db-button {
+  padding: 3px 10px;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.db-buttons button,
+.db-file button,
+.db-button {
+  background: var(--raised);
+}
+
+.db-bar button:hover:enabled,
+.db-bar [aria-selected="true"] {
+  background: var(--hover);
+}
+
+.database button.main {
+  background: var(--accent);
+  color: #fff;
+}
+
+.database button:disabled,
+.db-button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.database input:not([type="checkbox"]),
+.database select,
+.db-connect input:not([type="checkbox"]) {
+  min-width: 0;
+  padding: 3px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--island);
+  color: var(--text);
+  font: inherit;
+  outline-color: var(--accent);
+}
+
+.db-find,
+.database .db-where {
+  flex: 1;
+}
+
+.database .db-where {
+  font-family: var(--font-code);
+}
+
+.db-part {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.db-part[hidden] {
+  display: none;
+}
+
+.db-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--text-dim);
+}
+
+.db-dot.open {
+  background: var(--ansi-green);
+}
+
+.db-chevron {
+  display: inline-flex;
+  flex: none;
+  justify-content: center;
+  width: 14px;
+}
+
+.db-note {
+  padding: 6px 12px;
+  color: var(--text-dim);
+}
+
+.db-long {
+  white-space: normal;
+}
+
+.db-error,
+.db-good {
+  padding: 6px 12px;
+  color: var(--error);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.db-good {
+  color: var(--ansi-green);
+}
+
+.db-connect {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 6px 24px 10px;
+  white-space: normal;
+}
+
+.db-connect .db-error {
+  padding: 0;
+}
+
+.db-ask {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 460px;
+  text-align: left;
+}
+
+.db-ask p,
+.db-form p {
+  margin: 0;
+}
+
+.db-ask code {
+  user-select: text;
+  -webkit-user-select: text;
+  overflow-wrap: anywhere;
+}
+
+.db-buttons {
+  display: flex;
+  gap: 8px;
+}
+
+.db-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 560px;
+  padding: 12px;
+  overflow: auto;
+}
+
+.db-form > label:not(.db-check) {
+  display: grid;
+  grid-template-columns: 90px 1fr;
+  align-items: center;
+}
+
+.db-check,
+.db-ask label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.db-file {
+  display: flex;
+  gap: 6px;
+  min-width: 0;
+}
+
+.db-file input {
+  flex: 1;
+}
+
+.db-editor {
+  flex: 0 0 40%;
+  min-height: 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.db-grid {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.db-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.db-scroll table {
+  border-collapse: separate;
+  border-spacing: 0;
+  font-family: var(--font-code);
+  font-size: 0.95em;
+}
+
+.db-scroll th,
+.db-scroll td {
+  max-width: 360px;
+  padding: 2px 8px;
+  overflow: hidden;
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: pre;
+}
+
+.db-scroll td {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.db-scroll th {
+  color: var(--text-dim);
+  font-weight: normal;
+}
+
+.db-scroll thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--raised);
+  color: var(--text);
+}
+
+.db-scroll thead button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.db-scroll [aria-sort="ascending"] button::after {
+  content: " ↑";
+}
+
+.db-scroll [aria-sort="descending"] button::after {
+  content: " ↓";
+}
+
+.db-scroll tbody tr:hover {
+  background: var(--hover);
+}
+
+.db-scroll td.null {
+  color: var(--text-dim);
+  font-style: italic;
+}
+
+.db-scroll td.number {
+  text-align: right;
+}
+
+.db-scroll td.part {
+  cursor: pointer;
+}
+
+.db-structure {
+  padding: 0 12px 12px;
+}
+
+.db-structure h4 {
+  margin: 12px 0 6px;
+}
+
+.db-value {
+  display: flex;
+  flex: 0 0 40%;
+  flex-direction: column;
+  min-height: 0;
+  border-top: 1px solid var(--border);
+}
+
+.db-value pre {
+  flex: 1;
+  margin: 0;
+  padding: 4px 12px 12px;
+  overflow: auto;
+  font-family: var(--font-code);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+  -webkit-user-select: text;
+}

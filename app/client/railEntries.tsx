@@ -5,7 +5,7 @@
 import type { DockviewApi } from "dockview-react";
 import type { ReactNode } from "react";
 import { icons } from "./icons";
-import { byComponent, newTerminal, showAi, showDocker, showFiles, showGit, showHttp, showPreview, showEditor, showProblems, showStats, showTasks } from "./project";
+import { byComponent, newTerminal, showAi, showDatabase, showDocker, showFiles, showGit, showHttp, showPreview, showEditor, showProblems, showStats, showTasks } from "./project";
 import type { Values } from "./settings/schema";
 
 /** `id` names the button in `rail.order` (the component when absent); */
@@ -30,6 +30,7 @@ export const railEntries: RailEntry[] = [
   { component: "stats", label: "Statistics", icon: icons.chart, open: showStats },
   { component: "http", label: "HTTP Responses", icon: icons.http, open: (api) => showHttp(api) },
   { component: "docker", label: "Docker", icon: icons.containers, open: showDocker },
+  { component: "database", label: "Database", icon: icons.database, open: showDatabase },
   { component: "ai", label: "AI Completion", icon: icons.sparkle, open: showAi, when: (values) => values["ai.completion.enabled"] },
 ];
 

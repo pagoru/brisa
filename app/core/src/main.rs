@@ -3,6 +3,7 @@
 mod ai;
 mod archive;
 mod chrome;
+mod db;
 mod deeplink;
 mod docker;
 mod files;
@@ -82,6 +83,10 @@ fn runtime() {
 pub const NEW_WINDOW: &str = "--new-window";
 
 fn main() {
+    // `ssh` asks for a passphrase or about a host by starting this program.
+    if db::tunnel::askpass() {
+        return;
+    }
     runtime();
     let builder = tauri::Builder::default();
     // A second launch hands its arguments to the running app and exits: a `brisa://` link is
@@ -113,6 +118,7 @@ fn main() {
         .manage(http::Running::default())
         .manage(ai::Asked::default())
         .manage(registry::Cache::default())
+        .manage(db::Databases::default())
         .manage(chrome::Chrome::default())
         .manage(chrome::Store::default())
         .manage(pages::Pages::default())
@@ -243,6 +249,21 @@ fn main() {
             git::sync::git_push,
             git::sync::git_stash,
             tasks::find_manifests,
+            db::db_connections,
+            db::db_save,
+            db::db_remove,
+            db::db_test,
+            db::db_open,
+            db::db_close,
+            db::db_opened,
+            db::db_schemas,
+            db::db_objects,
+            db::db_table,
+            db::db_page,
+            db::db_query,
+            db::db_cell,
+            db::db_forget,
+            db::db_cancel,
             docker::compose_files,
             docker::compose_services,
             docker::compose_containers,
@@ -303,6 +324,7 @@ fn main() {
             if let tauri::RunEvent::Exit = event {
                 // Terminals first: what runs in them may be writing to a temporary project.
                 terminal::close_all(&app.state());
+                app.state::<db::Databases>().close_all();
                 window_state::forget();
                 temp::clear(app);
                 chrome::note_exit(app);

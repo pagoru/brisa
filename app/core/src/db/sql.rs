@@ -1,0 +1,211 @@
+//! Just enough of SQL's surface to find where a statement starts and ends, and whether it can only read.
+
+use std::ops::Range;
+
+#[derive(Debug, PartialEq)]
+pub struct Statement {
+    /// In bytes, without the `;`.
+    pub range: Range<usize>,
+    /// Lowercase, outside strings, names in backticks and comments.
+    words: Vec<String>,
+    /// It has a `/*! ... */` comment, which MySQL runs.
+    hidden: bool,
+}
+
+const READS: [&str; 9] = [
+    "select", "show", "describe", "desc", "explain", "with", "table", "values", "help",
+];
+
+impl Statement {
+    /// Whether it runs without asking. The session is read only as well, so this only has to catch what
+    /// such a session lets through: files written by the server, `SET GLOBAL`, `KILL`...
+    pub fn only_reads(&self) -> bool {
+        let first = self.words.first().map(String::as_str).unwrap_or_default();
+        READS.contains(&first)
+            && !self.hidden
+            && !self.words.iter().any(|w| w == "outfile" || w == "dumpfile")
+    }
+
+    pub fn starts_with(&self, word: &str) -> bool {
+        self.words.first().is_some_and(|w| w == word)
+    }
+
+    /// Its body has statements of its own, each with a `;`.
+    fn is_routine(&self) -> bool {
+        self.starts_with("create")
+            && self.words.iter().take(8).any(|w| {
+                ["procedure", "function", "trigger", "event"].contains(&w.as_str())
+            })
+    }
+}
+
+/// The end of what a quote at `at` opens. A doubled quote is part of it; so is an escaped one, except in names.
+fn quoted(bytes: &[u8], at: usize) -> usize {
+    let quote = bytes[at];
+    let mut i = at + 1;
+    while i < bytes.len() {
+        if bytes[i] == b'\\' && quote != b'`' {
+            i += 2;
+        } else if bytes[i] != quote {
+            i += 1;
+        } else if bytes.get(i + 1) == Some(&quote) {
+            i += 2;
+        } else {
+            return i + 1;
+        }
+    }
+    bytes.len()
+}
+
+fn find(bytes: &[u8], from: usize, end: &[u8]) -> usize {
+    bytes[from.min(bytes.len())..]
+        .windows(end.len())
+        .position(|w| w == end)
+        .map_or(bytes.len(), |n| from + n + end.len())
+}
+
+/// The statements of a text. One with only comments is none.
+pub fn statements(text: &str) -> Vec<Statement> {
+    let bytes = text.as_bytes();
+    let is_word = |b: u8| b.is_ascii_alphanumeric() || b == b'_' || b == b'$' || b >= 0x80;
+    let mut found = Vec::new();
+    let mut words = Vec::new();
+    let mut hidden = false;
+    let mut start: Option<usize> = None;
+    let mut end = 0;
+    let mut i = 0;
+    while i <= bytes.len() {
+        if i == bytes.len() || bytes[i] == b';' {
+            if let Some(from) = start.take() {
+                found.push(Statement {
+                    range: from..end,
+                    words: std::mem::take(&mut words),
+                    hidden: std::mem::take(&mut hidden),
+                });
+            }
+            i += 1;
+            continue;
+        }
+        let rest = &bytes[i..];
+        let dashes = rest.starts_with(b"--") && rest.get(2).is_none_or(|b| b.is_ascii_whitespace() || b.is_ascii_control());
+        if bytes[i].is_ascii_whitespace() {
+            i += 1;
+            continue;
+        }
+        if bytes[i] == b'#' || dashes {
+            i = find(bytes, i, b"\n");
+            continue;
+        }
+        let comment = rest.starts_with(b"/*");
+        // MariaDB's own mark is `/*M!`.
+        let runs = rest.starts_with(b"/*!") || rest.starts_with(b"/*M!");
+        if comment && !runs {
+            i = find(bytes, i + 2, b"*/");
+            continue;
+        }
+        start.get_or_insert(i);
+        if comment {
+            hidden = true;
+            i = find(bytes, i + 2, b"*/");
+        } else if matches!(bytes[i], b'\'' | b'"' | b'`') {
+            i = quoted(bytes, i).min(bytes.len());
+        } else if is_word(bytes[i]) {
+            let from = i;
+            while i < bytes.len() && is_word(bytes[i]) {
+                i += 1;
+            }
+            words.push(text[from..i].to_lowercase());
+        } else {
+            i += 1;
+        }
+        end = i;
+    }
+    found
+}
+
+/// The one statement to run: where the cursor is (in UTF-16 units, as the editor counts), or the whole text.
+pub fn pick(text: &str, cursor: Option<usize>) -> Result<(String, Statement), String> {
+    let mut all = statements(text);
+    let chosen = match cursor {
+        Some(cursor) => {
+            let mut units = 0;
+            let at = text
+                .char_indices()
+                .find(|(_, c)| {
+                    units += c.len_utf16();
+                    units > cursor
+                })
+                .map_or(text.len(), |(i, _)| i);
+            // Right after a `;` the statement before it counts, as long as the cursor is on its line.
+            let near = |s: &Statement| {
+                s.range.end < at && text[s.range.end..at].chars().all(|c| c == ';' || c == ' ' || c == '\t')
+            };
+            all.iter()
+                .position(|s| s.range.start <= at && at <= s.range.end)
+                .or_else(|| all.iter().position(near))
+                .or_else(|| all.iter().position(|s| s.range.start > at))
+                .or(all.len().checked_sub(1))
+        }
+        None if all.first().is_some_and(Statement::is_routine) => {
+            let end = all.last().map_or(0, |s| s.range.end);
+            all[0].range.end = end;
+            // Its last `END;` may be followed by nothing, so the text ends where the routine does.
+            Some(0)
+        }
+        None if all.len() > 1 => return Err("Select one statement at a time.".into()),
+        None => (!all.is_empty()).then_some(0),
+    };
+    let statement = all.swap_remove(chosen.ok_or("There is no statement to run.")?);
+    Ok((text[statement.range.clone()].to_owned(), statement))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn split(text: &str) -> Vec<&str> {
+        statements(text).into_iter().map(|s| &text[s.range]).collect()
+    }
+
+    #[test]
+    fn splits_outside_strings_and_comments() {
+        assert_eq!(split("select 1; select 2 ;\n"), ["select 1", "select 2"]);
+        assert_eq!(split(r#"select ';', "a\";", `b;``;` ; x"#), [r#"select ';', "a\";", `b;``;`"#, "x"]);
+        assert_eq!(split("-- a;\nselect 1 # b;\n+ 1 /* c; */; -- d"), ["select 1 # b;\n+ 1"]);
+        assert_eq!(split("select 5--1; select 2"), ["select 5--1", "select 2"]);
+        assert_eq!(split("select 'ñ;🌊'; y"), ["select 'ñ;🌊'", "y"]);
+        for open in ["select 'a\\", "select `a", "/* a", "/*! a", "--", "select \"", ";;;", ""] {
+            statements(open);
+        }
+    }
+
+    #[test]
+    fn tells_reads_from_writes() {
+        let reads = |text: &str| statements(text)[0].only_reads();
+        assert!(reads("SELECT * FROM a"));
+        assert!(reads("(select 1) union (select 2)"));
+        assert!(reads("/* x */ show tables"));
+        assert!(reads("select 'into outfile'"));
+        for text in ["delete from a", "set global x = 1", "kill 3", "select 1 into outfile '/x'", "/*!50000 drop table a */", "select 1 /*! into outfile 'x' */", "begin"] {
+            assert!(!reads(text), "{text}");
+        }
+    }
+
+    #[test]
+    fn picks_the_statement_at_the_cursor() {
+        let text = "select 'ñ🌊';\n\nselect 2; select 3";
+        let at = |cursor| pick(text, Some(cursor)).unwrap().0;
+        assert_eq!(at(0), "select 'ñ🌊'");
+        assert_eq!(at(13), "select 'ñ🌊'");
+        assert_eq!(at(14), "select 2");
+        assert_eq!(at(17), "select 2");
+        assert_eq!(at(100), "select 3");
+        assert!(pick(text, None).is_err());
+        assert!(pick(" -- nothing", Some(3)).is_err());
+        assert_eq!(pick("select 1;", None).unwrap().0, "select 1");
+        let routine = "create procedure p() begin select 1; select 2; end";
+        let (text, statement) = pick(routine, None).unwrap();
+        assert_eq!(text, routine);
+        assert!(!statement.only_reads());
+    }
+}
