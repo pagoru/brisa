@@ -83,7 +83,9 @@ window.addEventListener("brisa:fs", (event) => {
     rescanned.set(root, Date.now());
     return call(root, "refresh").then(() => {
       window.dispatchEvent(new Event("brisa:types"));
-      scanLater(root, 2000);
+      // Only after a rest from saving (each save restarts the wait), so it never runs in the middle of work.
+      const rest = Number(setting("problems.scanDelay")) * 1000;
+      if (rest > 0) scanLater(root, rest);
     }, () => {});
   };
   const wait = Math.max(1500, RESCAN_EVERY - (Date.now() - (rescanned.get(root) ?? 0)));

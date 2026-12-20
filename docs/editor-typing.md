@@ -16,3 +16,7 @@ Turn on `debug.typingTiming` (Settings, Debug) and restart Brisa. `.brisa/typing
 ## Git-only changes (issue 0069)
 
 The file watcher emits `git-changed` (not `fs-changed`) when a burst touched only `.git`, and the auto fetch tells views the same way (`changed(root, true)`). The type service ignores such `brisa:fs` events, so a fetch never starts a project scan. A scan with nothing stale shows no "Checking problems" task.
+
+## Scan after a rest (issue 0070)
+
+A file change (a save) no longer starts the project scan 2 s after the type service refreshes. The scan waits `problems.scanDelay` seconds (default 90, 0 = only when the project opens); the next refresh cancels a waiting scan and starts the wait again, so nothing runs while files are saved every minute. Open editors still check as you type.
