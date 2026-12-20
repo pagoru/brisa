@@ -1,12 +1,12 @@
 ---
 id: "0069"
 type: bug
-status: in-progress
+status: done
 priority: p1
 area: editor
 summary: "Checking problems" runs in a loop after every auto fetch and freezes typing; git-only changes must not rescan
 assignee: claude
-resolution: ""
+resolution: PR #315
 created: 2026-12-20
 ---
 
