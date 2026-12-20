@@ -136,9 +136,20 @@ function configFor(
   return { options, roots };
 }
 
+/**
+ * Remembers what module resolution found, per set of options. Without it every program update (each file that is
+ * opened) looked at the disk again for every import of every file: a second or more of stat calls. A scan forgets it.
+ */
+const resolutions = new Map<ts.CompilerOptions, ts.ModuleResolutionCache>();
+function resolutionCache(options: ts.CompilerOptions) {
+  let cache = resolutions.get(options);
+  if (!cache) resolutions.set(options, cache = ts.createModuleResolutionCache(root, (f) => f, options));
+  return cache;
+}
+
 /** Module resolution: import maps and remote modules for Deno code, node_modules for the rest. */
 function resolveImport(spec: string, from: string, options: ts.CompilerOptions): ts.ResolvedModuleFull | undefined {
-  const standard = (name: string) => ts.resolveModuleName(name, from, options, ts.sys).resolvedModule;
+  const standard = (name: string) => ts.resolveModuleName(name, from, options, ts.sys, resolutionCache(options)).resolvedModule;
   if (isRelative(spec)) return standard(spec);
 
   const scope = project.scopeOf(from);
@@ -162,7 +173,7 @@ function resolveImport(spec: string, from: string, options: ts.CompilerOptions):
   const cached = remote.npm.get(packageName(spec));
   if (cached) return standard(join(cached, spec.slice(packageName(spec).length)));
   for (const web of project.scopes.filter((s) => s.packageDeps?.has(packageName(spec)))) {
-    const found = ts.resolveModuleName(spec, join(web.dir, "_.ts"), options, ts.sys).resolvedModule;
+    const found = ts.resolveModuleName(spec, join(web.dir, "_.ts"), options, ts.sys, resolutionCache(options)).resolvedModule;
     if (found) return found;
   }
 }
@@ -228,10 +239,12 @@ function projectFiles(env: Env, scope: Scope | undefined): string[] {
  */
 const VERSION_FOR = 1500;
 const versions = new Map<string, { at: number; version: string }>();
+const LIBRARY = /[\\/](node_modules|\.brisa[\\/]types|typescript[\\/]lib)[\\/]/;
 function diskVersion(file: string) {
   const now = Date.now();
   const known = versions.get(file);
-  if (known && now - known.at < VERSION_FOR) return known.version;
+  // Installed packages and the type cache change only with an install, which sends a `refresh` (it forgets these).
+  if (known && (now - known.at < VERSION_FOR || LIBRARY.test(file))) return known.version;
   let version: string;
   try {
     version = String(statSync(file).mtimeMs);
@@ -485,6 +498,7 @@ async function findNames(id: number, path: string, query: NameQuery, buffers: Re
 /** Reads the project's scopes and configs again; services are rebuilt only when the setup changed. */
 function rescan() {
   versions.clear();
+  resolutions.clear();
   project = scan();
   classes.refresh();
   optionsCache.clear();
