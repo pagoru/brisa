@@ -1,5 +1,6 @@
 /** How failures, values and sorting read in the cards. */
-import type { Cell, Failure, Order } from "./api";
+import type { Cell, Connection, Failure, Schema } from "./api";
+import { KEYWORDS } from "../editor/sqlText";
 
 /** A command fails with a `Failure`; anything else is a bug or a lost backend, shown as it is. */
 export const failure = (e: unknown): Failure =>
@@ -20,11 +21,34 @@ export function cellText(cell: Cell) {
   return `${cell.text.replace(/\r\n|[\r\n]/g, "↵")}${all ? "" : "…"}`;
 }
 
-/** Ascending, descending, then as the table comes. */
-export function nextOrder(order: Order | null, column: string): Order | null {
-  if (order?.column !== column) return { column, descending: false };
-  return order.descending ? null : { column, descending: true };
+/** A column in SQL, in backticks only when it needs them. */
+export const quoted = (column: string) =>
+  /^[a-z_][\w$]*$/i.test(column) && !KEYWORDS.includes(column.toUpperCase()) ? column : `\`${column.replaceAll("`", "``")}\``;
+
+export type Sort = { column: string; descending: boolean };
+
+/** The columns that an `ORDER BY` names, for the arrows in the header. An expression shows none. */
+export function sorts(order: string): Sort[] {
+  const found: Sort[] = [];
+  // Between backticks a comma is part of the name.
+  for (const part of order.match(/(?:`(?:[^`]|``)*`|[^,`])+/g) ?? []) {
+    const [, name, way] = /^\s*(`(?:[^`]|``)+`|[\w$\u0080-\uffff]+)(?:\s+(asc|desc))?\s*$/i.exec(part) ?? [];
+    if (!name) return [];
+    found.push({ column: name[0] === "`" ? name.slice(1, -1).replaceAll("``", "`") : name, descending: way?.toLowerCase() === "desc" });
+  }
+  return found;
 }
+
+/** Ascending, descending, then as the table comes. */
+export function nextOrder(order: string, column: string): string {
+  const all = sorts(order);
+  const now = all.length === 1 && all[0].column.toLowerCase() === column.toLowerCase() ? all[0] : undefined;
+  return now?.descending ? "" : now ? `${quoted(column)} desc` : quoted(column);
+}
+
+/** Whether a database shows in the tree. The server's own do not, unless asked for. */
+export const isShown = (c: Connection, { name, system }: Schema) =>
+  !!c.shown?.includes(name) || (!c.hidden?.includes(name) && (!system || c.database === name));
 
 /** `rows` is an estimate of the server. */
 export const about = (rows: number) =>

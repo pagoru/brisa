@@ -17,6 +17,9 @@ export type Connection = {
   ca: string;
   ssh: Ssh | null;
   keep: Keep;
+  /** Databases that show though they are the server's own, and others that do not. */
+  shown?: string[];
+  hidden?: string[];
 };
 /** Absent ones come from where the connection keeps them. */
 export type Secrets = { password?: string; ssh?: string };
@@ -29,11 +32,25 @@ export type Failure =
   | { kind: "cancelled" };
 
 export type Cell = null | string | { text: string; size: number; binary: boolean };
-export type Head = { name: string; number: boolean };
-export type Rows = { columns: Head[]; rows: Cell[][]; more: boolean; affected: number | null; took: number };
+export type Head = { name: string; number: boolean; editable: boolean };
+export type Rows = {
+  columns: Head[];
+  rows: Cell[][];
+  more: boolean;
+  affected: number | null;
+  took: number;
+  /** What tells each row apart, where they can be changed. */
+  keys: string[];
+  /** Why the rows of a table cannot be changed. */
+  fixed: string | null;
+};
 export type Whole = { text: string; size: number; binary: boolean; cut: boolean };
-export type Order = { column: string; descending: boolean };
-export type Page = { schema: string; table: string; filter: string; order: Order | null; offset: number };
+export type Page = { schema: string; table: string; filter: string; order: string; offset: number };
+export type Schema = { name: string; system: boolean };
+/** Tables with their columns. */
+export type Names = [string, string[]][];
+export type Change = { key: string; cells: { column: string; value: string | null; before?: string }[] };
+export type SavedQuery = { schema: string; name: string };
 export type DbObject = { name: string; view: boolean; rows: number | null; comment: string };
 export type Column = { name: string; type: string; nullable: boolean; default: string | null; key: boolean; extra: string; comment: string };
 export type Table = {
@@ -58,7 +75,9 @@ export const dbOpen = (root: string, id: string, secrets: Secrets, trusted: stri
   withVault(() => invoke<Failure | null>("db_open", { root, id, secrets, trusted, keep }));
 export const dbClose = (id: string) => invoke<void>("db_close", { id });
 export const dbOpened = () => invoke<string[]>("db_opened");
-export const dbSchemas = (id: string) => invoke<string[]>("db_schemas", { id });
+export const dbSchemas = (id: string) => invoke<Schema[]>("db_schemas", { id });
+export const dbShowSchema = (root: string, id: string, schema: string, visible: boolean) => invoke<void>("db_show_schema", { root, id, schema, visible });
+export const dbNames = (id: string, schema: string) => invoke<Names>("db_names", { id, schema });
 export const dbObjects = (id: string, schema: string) => invoke<DbObject[]>("db_objects", { id, schema });
 export const dbTable = (id: string, schema: string, table: string) => invoke<Table>("db_table", { id, schema, table });
 /** `key` names the rows for `dbCell`, until `dbForget`. */
@@ -66,6 +85,22 @@ export const dbPage = (id: string, key: string, page: Page) => invoke<Rows>("db_
 /** Without `cursor` the text must be one statement. */
 export const dbQuery = (id: string, key: string, schema: string, text: string, cursor: number | null, write: boolean) =>
   invoke<Rows>("db_query", { id, key, schema, text, cursor, write });
+/** The part of a text that `dbQuery` would run. */
+export const dbOutline = (text: string, cursor: number | null) => invoke<[number, number] | null>("db_outline", { text, cursor });
+/** The page as a query, to go on from there. */
+export const dbPageText = (id: string, page: Page) => invoke<string>("db_page_text", { id, page });
+/** Remembers a row as it is now. `dbApply` refuses to change one that is no longer so. */
+export const dbHold = (id: string, key: string, row: string) => invoke<void>("db_hold", { id, key, row });
+export const dbRelease = (id: string, key: string) => invoke<void>("db_release", { id, key });
+/** All changes or none. Answers in how many rows. */
+export const dbApply = (id: string, key: string, changes: Change[]) => invoke<number>("db_apply", { id, key, changes });
+export const dbQueries = (id: string) => invoke<SavedQuery[]>("db_queries", { id });
+export const dbQueryCreate = (id: string, schema: string, name: string, text: string) => invoke<string>("db_query_create", { id, schema, name, text });
+export const dbQueryRead = (id: string, schema: string, name: string) => invoke<string>("db_query_read", { id, schema, name });
+export const dbQueryWrite = (id: string, schema: string, name: string, text: string) => invoke<void>("db_query_write", { id, schema, name, text });
+export const dbQueryRename = (id: string, schema: string, name: string, to: string, next: string) =>
+  invoke<string>("db_query_rename", { id, schema, name, to, new: next });
+export const dbQueryRemove = (id: string, schema: string, name: string) => invoke<void>("db_query_remove", { id, schema, name });
 export const dbCell = (id: string, key: string, row: number, column: number) => invoke<Whole>("db_cell", { id, key, row, column });
 export const dbForget = (id: string, key: string) => invoke<void>("db_forget", { id, key });
 export const dbCancel = (id: string, lane: Lane) => invoke<void>("db_cancel", { id, lane });

@@ -2,6 +2,7 @@
 //! databases is behind `Driver`; nothing else here knows MySQL.
 
 mod mysql;
+mod queries;
 mod sql;
 mod store;
 #[cfg(test)]
@@ -14,6 +15,7 @@ use std::{
     pin::Pin,
     sync::{Arc, Mutex},
 };
+use queries::Queries;
 use store::{Connection, Keep, Kind, Secret};
 use tauri::State;
 
@@ -49,6 +51,13 @@ impl From<&str> for Failure {
 pub type Result<T> = std::result::Result<T, Failure>;
 pub type Boxed<'a, T> = Pin<Box<dyn Future<Output = Result<T>> + Send + 'a>>;
 
+#[derive(Debug, PartialEq, Serialize)]
+pub struct Schema {
+    name: String,
+    /// The server's own, hidden unless asked for.
+    system: bool,
+}
+
 #[derive(Debug, Serialize)]
 pub struct Object {
     name: String,
@@ -58,7 +67,7 @@ pub struct Object {
     comment: String,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Clone, Debug, Serialize)]
 pub struct Column {
     name: String,
     #[serde(rename = "type")]
@@ -112,6 +121,8 @@ pub enum Cell {
 pub struct Head {
     name: String,
     number: bool,
+    /// Its values can be changed, in rows that can.
+    editable: bool,
 }
 
 #[derive(Debug, Default, Serialize)]
@@ -124,6 +135,10 @@ pub struct Rows {
     affected: Option<u64>,
     /// Milliseconds.
     took: u64,
+    /// For a table whose rows can be changed: what tells each one apart, whatever is read later.
+    keys: Vec<String>,
+    /// Why the rows of a table cannot be changed.
+    fixed: Option<String>,
 }
 
 /// A value on its own.
@@ -136,10 +151,20 @@ pub struct Whole {
     cut: bool,
 }
 
-#[derive(Clone, Debug, Deserialize)]
-pub struct Order {
+/// New values for a row that was held.
+#[derive(Debug, Deserialize)]
+pub struct Change {
+    key: String,
+    cells: Vec<NewCell>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct NewCell {
     column: String,
-    descending: bool,
+    /// `None` is `NULL`.
+    value: Option<String>,
+    /// The whole old value, when the grid only had its start.
+    before: Option<String>,
 }
 
 /// Which rows of a table to read.
@@ -149,7 +174,8 @@ pub struct Page {
     table: String,
     /// A condition in SQL, as after `WHERE`.
     filter: String,
-    order: Option<Order>,
+    /// What to sort by in SQL, as after `ORDER BY`.
+    order: String,
     offset: u64,
 }
 
@@ -161,15 +187,26 @@ pub enum Lane {
     Query,
 }
 
-/// One open connection to a database. Everything is read only, except `query` with `write`.
+/// One open connection to a database. Everything is read only, except `query` with `write`, and `apply`.
 pub trait Driver: Send + Sync {
-    fn schemas(&self) -> Boxed<'_, Vec<String>>;
+    fn schemas(&self) -> Boxed<'_, Vec<Schema>>;
+    /// Tables and views with their columns, for completion.
+    fn names<'a>(&'a self, schema: &'a str) -> Boxed<'a, Vec<(String, Vec<String>)>>;
     fn objects<'a>(&'a self, schema: &'a str) -> Boxed<'a, Vec<Object>>;
     fn table<'a>(&'a self, schema: &'a str, table: &'a str) -> Boxed<'a, Table>;
     /// `key` names the result for `cell`, until it is replaced or forgotten.
     fn page<'a>(&'a self, key: &'a str, page: &'a Page) -> Boxed<'a, Rows>;
     fn query<'a>(&'a self, key: &'a str, schema: &'a str, text: &'a str, cursor: Option<usize>, write: bool) -> Boxed<'a, Rows>;
     fn cell<'a>(&'a self, key: &'a str, row: usize, column: usize) -> Boxed<'a, Whole>;
+    /// Remembers a row of a page as it is now, for `apply` to tell whether someone else changed it.
+    /// Again for a row that was held, it takes the place of what was remembered.
+    fn hold(&self, key: &str, row: &str) -> Result<()>;
+    /// Forgets all rows that `hold` remembers for a page.
+    fn release(&self, key: &str);
+    /// Changes held rows, all or none. Answers how many.
+    fn apply<'a>(&'a self, key: &'a str, changes: &'a [Change]) -> Boxed<'a, usize>;
+    /// The query of a page as a person would write it.
+    fn text(&self, page: &Page) -> String;
     fn forget(&self, key: &str);
     fn cancel(&self, lane: Lane) -> Boxed<'_, ()>;
 }
@@ -246,6 +283,10 @@ pub async fn db_connections(root: String) -> Result<Vec<Connection>> {
     blocking(move || store::list(&root)).await
 }
 
+fn trash(path: &std::path::Path) -> Result<()> {
+    Ok(crate::files::to_trash(path)?)
+}
+
 /// Why the system's keychain cannot be used, if so.
 #[tauri::command]
 pub async fn db_keychain() -> Result<Option<Failure>> {
@@ -269,7 +310,9 @@ pub async fn db_remove(root: String, id: String, state: State<'_, Databases>) ->
         let keep = store::find(&root, &id)?.keep;
         store::remove(&root, &id)?;
         store::forget(&id, Secret::Database, keep)?;
-        store::forget(&id, Secret::Ssh, keep)
+        store::forget(&id, Secret::Ssh, keep)?;
+        // To the Trash, not gone: they are the user's work.
+        Queries::of(&id)?.folder().map_or(Ok(()), |folder| trash(&folder))
     })
     .await
 }
@@ -314,8 +357,79 @@ pub async fn db_opened(state: State<'_, Databases>) -> Result<Vec<String>> {
 }
 
 #[tauri::command]
-pub async fn db_schemas(id: String, state: State<'_, Databases>) -> Result<Vec<String>> {
+pub async fn db_schemas(id: String, state: State<'_, Databases>) -> Result<Vec<Schema>> {
     state.get(&id)?.driver.schemas().await
+}
+
+#[tauri::command]
+pub async fn db_show_schema(root: String, id: String, schema: String, visible: bool) -> Result<()> {
+    blocking(move || store::show(&root, &id, &schema, visible)).await
+}
+
+#[tauri::command]
+pub async fn db_names(id: String, schema: String, state: State<'_, Databases>) -> Result<Vec<(String, Vec<String>)>> {
+    state.get(&id)?.driver.names(&schema).await
+}
+
+/// Which part of a text a run would take, in UTF-16 units: with `cursor` the statement there, else the only one.
+#[tauri::command]
+pub async fn db_outline(text: String, cursor: Option<usize>) -> Option<(usize, usize)> {
+    sql::outline(&text, cursor)
+}
+
+#[tauri::command]
+pub async fn db_hold(id: String, key: String, row: String, state: State<'_, Databases>) -> Result<()> {
+    state.get(&id)?.driver.hold(&key, &row)
+}
+
+#[tauri::command]
+pub async fn db_release(id: String, key: String, state: State<'_, Databases>) -> Result<()> {
+    if let Ok(open) = state.get(&id) {
+        open.driver.release(&key);
+    }
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn db_apply(id: String, key: String, changes: Vec<Change>, state: State<'_, Databases>) -> Result<usize> {
+    state.get(&id)?.driver.apply(&key, &changes).await
+}
+
+#[tauri::command]
+pub async fn db_page_text(id: String, page: Page, state: State<'_, Databases>) -> Result<String> {
+    Ok(state.get(&id)?.driver.text(&page))
+}
+
+#[tauri::command]
+pub async fn db_queries(id: String) -> Result<Vec<queries::Query>> {
+    blocking(move || Queries::of(&id)?.list()).await
+}
+
+/// Answers its name.
+#[tauri::command]
+pub async fn db_query_create(id: String, schema: String, name: String, text: String) -> Result<String> {
+    blocking(move || Queries::of(&id)?.create(&schema, &name, &text)).await
+}
+
+#[tauri::command]
+pub async fn db_query_read(id: String, schema: String, name: String) -> Result<String> {
+    blocking(move || Queries::of(&id)?.read(&schema, &name)).await
+}
+
+#[tauri::command]
+pub async fn db_query_write(id: String, schema: String, name: String, text: String) -> Result<()> {
+    blocking(move || Queries::of(&id)?.write(&schema, &name, &text)).await
+}
+
+/// Answers its new name.
+#[tauri::command]
+pub async fn db_query_rename(id: String, schema: String, name: String, to: String, new: String) -> Result<String> {
+    blocking(move || Queries::of(&id)?.rename(&schema, &name, &to, &new)).await
+}
+
+#[tauri::command]
+pub async fn db_query_remove(id: String, schema: String, name: String) -> Result<()> {
+    blocking(move || trash(&Queries::of(&id)?.path(&schema, &name)?)).await
 }
 
 #[tauri::command]

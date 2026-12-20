@@ -159,6 +159,14 @@ pub fn pick(text: &str, cursor: Option<usize>) -> Result<(String, Statement), St
     Ok((text[statement.range.clone()].to_owned(), statement))
 }
 
+/// What `pick` would run, in UTF-16 units. `None` when it would refuse.
+pub fn outline(text: &str, cursor: Option<usize>) -> Option<(usize, usize)> {
+    let (_, statement) = pick(text, cursor).ok()?;
+    let units = |text: &str| text.encode_utf16().count();
+    let from = units(&text[..statement.range.start]);
+    Some((from, from + units(&text[statement.range])))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -189,6 +197,20 @@ mod tests {
         for text in ["delete from a", "set global x = 1", "kill 3", "select 1 into outfile '/x'", "/*!50000 drop table a */", "select 1 /*! into outfile 'x' */", "begin"] {
             assert!(!reads(text), "{text}");
         }
+    }
+
+    #[test]
+    fn outlines_what_it_picks() {
+        let text = "select 'ñ🌊';\n select * from a where id > 50;";
+        let utf16: Vec<u16> = text.encode_utf16().collect();
+        let shown = |cursor| outline(text, cursor).map(|(from, to)| String::from_utf16(&utf16[from..to]).unwrap());
+        for cursor in [0, 13, 20, 99] {
+            assert_eq!(shown(Some(cursor)), Some(pick(text, Some(cursor)).unwrap().0));
+        }
+        assert_eq!(shown(Some(20)).unwrap(), "select * from a where id > 50");
+        assert_eq!(shown(None), None, "two statements are not run together");
+        assert_eq!(outline(" select 1 ;", None), Some((1, 9)));
+        assert_eq!(outline("-- nothing", Some(0)), None);
     }
 
     #[test]

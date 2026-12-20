@@ -1,6 +1,6 @@
 /** The project's connections and which are open, shared by the database cards. Nothing here connects by itself. */
 import { useEffect, useSyncExternalStore } from "react";
-import { dbConnections, dbOpened, type Connection, type Failure } from "./api";
+import { dbConnections, dbOpened, dbQueries, type Connection, type Failure, type SavedQuery } from "./api";
 import { failure, said } from "./format";
 
 type State = {
@@ -11,10 +11,12 @@ type State = {
   lost: Readonly<Record<string, string>>;
   /** What a connection has to say. */
   notes: Readonly<Record<string, string>>;
+  /** The saved queries of each connection. */
+  queries: Readonly<Record<string, SavedQuery[]>>;
   error: string;
 };
 
-let state: State = { root: "", open: new Set(), lost: {}, notes: {}, error: "" };
+let state: State = { root: "", open: new Set(), lost: {}, notes: {}, queries: {}, error: "" };
 const listeners = new Set<() => void>();
 
 function set(change: Partial<State>) {
@@ -29,6 +31,11 @@ export async function refresh(root: string) {
   } catch (e) {
     set({ root, connections: state.root === root ? state.connections : undefined, error: said(failure(e)) });
   }
+}
+
+export async function refreshQueries(id: string) {
+  const found = await dbQueries(id);
+  set({ queries: { ...state.queries, [id]: found } });
 }
 
 export function opened(id: string, note = "") {

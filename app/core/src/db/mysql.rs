@@ -1,7 +1,7 @@
 //! MySQL 8, and MariaDB as far as it is the same.
 
 use super::{
-    Boxed, Cell, Column, Driver, Failure, ForeignKey, Head, Index, Lane, Object, Page, Result, Rows, Table, Whole, sql,
+    Boxed, Cell, Change, Column, Driver, Failure, ForeignKey, Head, Index, Lane, Object, Page, Result, Rows, Schema, Table, Whole, sql,
     store::{Connection, Secret, Tls},
 };
 use mysql_async::{Conn, Opts, OptsBuilder, SslOpts, Value, consts::ColumnType, prelude::Queryable};
@@ -9,7 +9,7 @@ use std::{
     collections::HashMap,
     path::PathBuf,
     sync::{
-        Mutex,
+        Arc, Mutex,
         atomic::{AtomicBool, AtomicU32, Ordering},
     },
     time::{Duration, Instant},
@@ -26,6 +26,9 @@ const WHOLE: usize = 5_000_000;
 const KEPT: usize = 64_000_000;
 const WAIT: Duration = Duration::from_secs(20);
 const BINARY: u16 = 63;
+const SYSTEM: [&str; 4] = ["information_schema", "mysql", "performance_schema", "sys"];
+/// Columns that completion knows, of a database with more than anyone would type.
+const NAMES: usize = 50_000;
 
 impl From<mysql_async::Error> for Failure {
     fn from(e: mysql_async::Error) -> Self {
@@ -105,8 +108,20 @@ macro_rules! with {
 struct Kept {
     rows: Vec<Vec<Value>>,
     binary: Vec<bool>,
-    /// For a table: its page, columns and which of them find a row again.
+    /// For a table: its page and columns.
     table: Option<(Page, Vec<Column>)>,
+    /// Which columns find a row again, when its rows can be changed.
+    key: Vec<usize>,
+}
+
+/// A row as it was when someone started to change it.
+struct Held {
+    page: Page,
+    columns: Vec<Column>,
+    binary: Vec<bool>,
+    key: Vec<usize>,
+    /// As `select` gives them, with the sizes at the end.
+    values: Vec<Value>,
 }
 
 pub struct MySql {
@@ -114,6 +129,8 @@ pub struct MySql {
     browse: Line,
     query: Line,
     kept: Mutex<HashMap<String, Kept>>,
+    /// By the name of the page, then by what tells the row apart.
+    held: Mutex<HashMap<String, HashMap<String, Arc<Held>>>>,
     /// The database the query connection is in.
     current: Lock<String>,
 }
@@ -202,7 +219,7 @@ fn head(column: &mysql_async::Column) -> Head {
         MYSQL_TYPE_TINY | MYSQL_TYPE_SHORT | MYSQL_TYPE_LONG | MYSQL_TYPE_LONGLONG | MYSQL_TYPE_INT24 | MYSQL_TYPE_FLOAT
             | MYSQL_TYPE_DOUBLE | MYSQL_TYPE_DECIMAL | MYSQL_TYPE_NEWDECIMAL | MYSQL_TYPE_YEAR
     );
-    Head { name: column.name_str().into_owned(), number }
+    Head { name: column.name_str().into_owned(), number, editable: false }
 }
 
 /// The type without its length: `varchar(80)` is `varchar`.
@@ -226,6 +243,14 @@ fn select(page: &Page, columns: &[Column]) -> Result<String> {
     if sql::statements(&page.filter).len() > 1 {
         return Err("A filter is one condition.".into());
     }
+    let mut text = format!("SELECT {} FROM {}", list(columns), source(page));
+    if let Some(order) = ordering(page, columns)? {
+        text += &format!(" ORDER BY {order}");
+    }
+    Ok(format!("{text} LIMIT {} OFFSET {}", PAGE + 1, page.offset))
+}
+
+fn list(columns: &[Column]) -> String {
     let mut list: Vec<String> = columns
         .iter()
         .map(|c| {
@@ -240,11 +265,7 @@ fn select(page: &Page, columns: &[Column]) -> Result<String> {
         })
         .collect();
     list.extend(columns.iter().filter(|c| is_long(&c.kind)).map(|c| format!("OCTET_LENGTH({})", name(&c.name))));
-    let mut text = format!("SELECT {} FROM {}", list.join(", "), source(page));
-    if let Some(order) = ordering(page, columns) {
-        text += &format!(" ORDER BY {order}");
-    }
-    Ok(format!("{text} LIMIT {} OFFSET {}", PAGE + 1, page.offset))
+    list.join(", ")
 }
 
 /// The table with its filter, on lines of its own: it may end in a comment.
@@ -253,13 +274,181 @@ fn source(page: &Page) -> String {
     if page.filter.trim().is_empty() { table } else { format!("{table} WHERE (\n{}\n)", page.filter) }
 }
 
+/// The columns and directions of an order that is only names. `None` for anything else, as a call.
+fn plain(order: &str) -> Option<Vec<(String, bool)>> {
+    let mut all = Vec::new();
+    for part in order.split(',') {
+        let part = part.trim();
+        let (column, way) = match part.strip_prefix('`') {
+            Some(rest) => rest.split_once('`')?,
+            None => part.split_once(char::is_whitespace).unwrap_or((part, "")),
+        };
+        if column.is_empty() || !column.chars().all(|c| c.is_alphanumeric() || c == '_' || c == '$' || (c == ' ' && part.starts_with('`'))) {
+            return None;
+        }
+        let descending = match way.trim().to_lowercase().as_str() {
+            "" | "asc" => false,
+            "desc" => true,
+            _ => return None,
+        };
+        all.push((column.to_owned(), descending));
+    }
+    Some(all)
+}
+
 /// The primary key always takes part, or rows could move between pages.
-fn ordering(page: &Page, columns: &[Column]) -> Option<String> {
-    let way = if page.order.as_ref().is_some_and(|o| o.descending) { " DESC" } else { "" };
-    let first = page.order.as_ref().map(|o| o.column.as_str());
-    let keys = columns.iter().filter(|c| c.key).map(|c| c.name.as_str()).filter(|k| Some(*k) != first);
-    let all: Vec<_> = first.into_iter().chain(keys).map(|c| format!("{}{way}", name(c))).collect();
-    (!all.is_empty()).then(|| all.join(", "))
+fn ordering(page: &Page, columns: &[Column]) -> Result<Option<String>> {
+    let order = page.order.trim();
+    if sql::statements(order).len() > 1 {
+        return Err("An order is a list of columns, as id desc.".into());
+    }
+    let named = plain(order).unwrap_or_default();
+    let way = if named.last().is_some_and(|(_, descending)| *descending) { " DESC" } else { "" };
+    let keys = columns.iter().filter(|c| c.key && !named.iter().any(|(n, _)| n.eq_ignore_ascii_case(&c.name)));
+    let keys: Vec<_> = keys.map(|c| format!("{}{way}", name(&c.name))).collect();
+    Ok(match (order.is_empty(), keys.is_empty()) {
+        (true, true) => None,
+        (true, false) => Some(keys.join(", ")),
+        // On lines of its own: it may end in a comment.
+        (false, true) => Some(format!("{order}\n")),
+        (false, false) => Some(format!("{order}\n, {}", keys.join(", "))),
+    })
+}
+
+fn is_generated(column: &Column) -> bool {
+    // `DEFAULT_GENERATED` only says that the default is an expression.
+    column.extra.to_uppercase().split(' ').any(|w| w == "GENERATED")
+}
+
+/// The columns that tell a row apart, or why none do.
+async fn identity(conn: &mut Conn, page: &Page, columns: &[Column]) -> Result<std::result::Result<Vec<usize>, &'static str>> {
+    // A long one may be cut, and then it is not the value to look for.
+    let exact = |key: &[usize]| !key.is_empty() && key.iter().all(|i| !is_long(&columns[*i].kind) && !is_shape(&columns[*i].kind));
+    let primary: Vec<usize> = (0..columns.len()).filter(|i| columns[*i].key).collect();
+    if exact(&primary) {
+        return Ok(Ok(primary));
+    }
+    let found: Vec<(String, Option<String>)> = conn
+        .exec(
+            "SELECT INDEX_NAME, COLUMN_NAME FROM information_schema.STATISTICS \
+             WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ? AND NON_UNIQUE = 0 ORDER BY INDEX_NAME, SEQ_IN_INDEX",
+            (&page.schema, &page.table),
+        )
+        .await?;
+    let indexes = grouped(
+        found,
+        |index: &(String, Vec<Option<String>>), row| index.0 == row.0,
+        |row| (row.0.clone(), Vec::new()),
+        |index, row| index.1.push(row.1),
+    );
+    let places = |names: Vec<Option<String>>| -> Option<Vec<usize>> {
+        // Many rows can have `NULL` in a unique index.
+        names.into_iter().map(|name| columns.iter().position(|c| Some(&c.name) == name.as_ref() && !c.nullable)).collect()
+    };
+    if let Some(key) = indexes.into_iter().filter_map(|(_, names)| places(names)).find(|key| exact(key)) {
+        return Ok(Ok(key));
+    }
+    let kind: Option<String> = conn
+        .exec_first("SELECT TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ?", (&page.schema, &page.table))
+        .await?;
+    Ok(Err(if kind.is_some_and(|k| k.contains("VIEW")) {
+        "The rows of a view cannot be changed here."
+    } else {
+        "Rows can only be changed in a table with a primary or unique key."
+    }))
+}
+
+/// A value inside a statement. In hexadecimal, so nothing in it needs escaping whatever the server's mode.
+fn literal(value: &Value, binary: bool) -> String {
+    let Value::Bytes(bytes) = value else { return value.as_sql(false) };
+    let number = |b: &u8| b.is_ascii_digit() || b"+-.eE".contains(b);
+    if !binary && bytes.first().is_some_and(|b| b.is_ascii_digit() || *b == b'-') && bytes.iter().all(number) && std::str::from_utf8(bytes).is_ok_and(|t| t.parse::<f64>().is_ok()) {
+        // Kept as text when it may be one: an index on text is not used for a number.
+        return format!("'{}'", String::from_utf8_lossy(bytes));
+    }
+    let hex = &hex(bytes)[2..];
+    if binary { format!("x'{hex}'") } else { format!("_utf8mb4 x'{hex}'") }
+}
+
+/// What tells a row apart from the others of its table.
+fn apart(values: &[Value], key: &[usize], binary: &[bool]) -> String {
+    key.iter().map(|i| literal(&values[*i], binary[*i])).collect::<Vec<_>>().join(",")
+}
+
+/// Changes all rows in one transaction, or none. The connection is in a read only session, which this leaves for a moment.
+async fn send(conn: &mut Conn, rows: &[(&Change, Arc<Held>)]) -> Result<()> {
+    // Else a server may cut a value that does not fit, and only warn.
+    conn.query_drop("SET SESSION sql_mode = CONCAT_WS(',', NULLIF(@@sql_mode, ''), 'STRICT_ALL_TABLES')").await?;
+    conn.query_drop("START TRANSACTION READ WRITE").await?;
+    let mut result = Ok(());
+    for (change, held) in rows {
+        result = update(conn, change, held).await;
+        if result.is_err() {
+            break;
+        }
+    }
+    let Err(e) = result else {
+        return conn.query_drop("COMMIT").await.map_err(|e| match Failure::from(e) {
+            Failure::Lost { message } => lost(&format!("{message} It is not known whether the changes were saved: look at the rows.")),
+            e => e,
+        });
+    };
+    if !matches!(e, Failure::Lost { .. }) {
+        conn.query_drop("ROLLBACK").await.map_err(|e| lost(&e.to_string()))?;
+    }
+    Err(match e {
+        Failure::Message { message } => format!("{message} Nothing was saved.").into(),
+        Failure::Writes => "The server is read only.".into(),
+        e => e,
+    })
+}
+
+async fn update(conn: &mut Conn, change: &Change, held: &Held) -> Result<()> {
+    let table = format!("{}.{}", name(&held.page.schema), name(&held.page.table));
+    let test: Vec<_> = held.key.iter().map(|i| format!("{} = {}", name(&held.columns[*i].name), literal(&held.values[*i], held.binary[*i]))).collect();
+    let test = test.join(" AND ");
+    let row = || {
+        let of = |i: &usize| match show(&held.values[*i], held.binary[*i], None) {
+            Cell::Text(text) | Cell::Part { text, .. } => format!("{} {text}", held.columns[*i].name),
+            Cell::Null => String::new(),
+        };
+        held.key.iter().map(of).collect::<Vec<_>>().join(", ")
+    };
+    let mut whole = Vec::new();
+    let mut sets = Vec::new();
+    let mut values = Vec::new();
+    for cell in &change.cells {
+        let column = held.columns.iter().find(|c| c.name == cell.column).ok_or_else(|| format!("There is no column {}.", cell.column))?;
+        if is_long(&column.kind) {
+            whole.push((column, cell.before.as_deref()));
+        }
+        sets.push(format!("{} = ?", name(&column.name)));
+        values.push(cell.value.as_ref().map_or(Value::NULL, |text| Value::Bytes(text.clone().into_bytes())));
+    }
+    if sets.is_empty() {
+        return Ok(());
+    }
+    // Locked until the end, and read as the grid reads, to compare the same.
+    let extra: String = whole.iter().map(|(c, _)| format!(", {}", name(&c.name))).collect();
+    let now: Vec<mysql_async::Row> = conn.query(format!("SELECT {}{extra} FROM {table} WHERE {test} FOR UPDATE", list(&held.columns))).await?;
+    let [now] = &now[..] else {
+        return Err(format!("The row {} is no longer there.", row()).into());
+    };
+    let now: Vec<_> = (0..now.len()).map(|i| now.as_ref(i).cloned().unwrap_or(Value::NULL)).collect();
+    let (seen, now) = now.split_at(held.values.len());
+    // Where the grid had only the start, what the user saw whole is what counts.
+    let same = |((_, before), now): (&(&Column, Option<&str>), &Value)| match (before, now) {
+        (Some(before), Value::Bytes(bytes)) => String::from_utf8_lossy(bytes) == *before,
+        (Some(_), _) => false,
+        (None, _) => true,
+    };
+    if seen != held.values || !whole.iter().zip(now).all(same) {
+        return Err(format!("Someone else changed the row {} in the meantime.", row()).into());
+    }
+    conn.exec_drop(format!("UPDATE {table} SET {} WHERE {test}", sets.join(", ")), values).await.map_err(|e| match Failure::from(e) {
+        Failure::Message { message } => format!("{message}, in the row {}.", row()).into(),
+        e => e,
+    })
 }
 
 async fn columns(conn: &mut Conn, schema: &str, table: &str) -> Result<Vec<Column>> {
@@ -362,16 +551,15 @@ async fn describe(conn: &mut Conn, schema: &str, table: &str) -> Result<Table> {
 
 async fn read_page(conn: &mut Conn, page: &Page) -> Result<(Rows, Kept)> {
     let columns = columns(conn, &page.schema, &page.table).await?;
-    if let Some(order) = &page.order
-        && !columns.iter().any(|c| c.name == order.column)
-    {
-        return Err(format!("There is no column {}.", order.column).into());
-    }
+    let key = identity(conn, page, &columns).await?;
     let text = select(page, &columns)?;
     let start = Instant::now();
     let result = conn.query_iter(text).await?;
-    let heads: Vec<_> = result.columns_ref().iter().take(columns.len()).map(head).collect();
+    let mut heads: Vec<_> = result.columns_ref().iter().take(columns.len()).map(head).collect();
     let binary: Vec<_> = result.columns_ref().iter().take(columns.len()).map(is_binary).collect();
+    for ((head, column), binary) in heads.iter_mut().zip(&columns).zip(&binary) {
+        head.editable = !binary && !is_shape(&column.kind) && !is_generated(column);
+    }
     let rows: Vec<mysql_async::Row> = result.collect_and_drop().await?;
     let more = rows.len() > PAGE;
     let rows: Vec<Vec<Value>> = rows.into_iter().take(PAGE).map(mysql_async::Row::unwrap).collect();
@@ -395,9 +583,15 @@ async fn read_page(conn: &mut Conn, page: &Page) -> Result<(Rows, Kept)> {
                 .collect()
         })
         .collect();
+    let took = start.elapsed().as_millis() as u64;
+    let (key, fixed) = match key {
+        Ok(key) => (key, None),
+        Err(why) => (Vec::new(), Some(why.to_owned())),
+    };
+    let keys = if key.is_empty() { Vec::new() } else { rows.iter().map(|row| apart(row, &key, &binary)).collect() };
     Ok((
-        Rows { columns: heads, rows: shown, more, affected: None, took: start.elapsed().as_millis() as u64 },
-        Kept { rows, binary, table: Some((page.clone(), columns)) },
+        Rows { columns: heads, rows: shown, more, affected: None, took, keys, fixed },
+        Kept { rows, binary, table: Some((page.clone(), columns)), key },
     ))
 }
 
@@ -411,6 +605,7 @@ impl MySql {
             browse: Line::new(browse),
             query: Line::new(query),
             kept: Mutex::default(),
+            held: Mutex::default(),
             current: Lock::new(connection.database.clone()),
         })
     }
@@ -487,7 +682,10 @@ impl MySql {
         } else {
             result.drop_result().await?;
         }
-        Ok((Rows { columns: heads, rows: shown, more, affected, took }, Kept { rows, binary, table: None }))
+        Ok((
+            Rows { columns: heads, rows: shown, more, affected, took, ..Rows::default() },
+            Kept { rows, binary, table: None, key: Vec::new() },
+        ))
     }
 
     fn keep(&self, key: &str, (rows, kept): (Rows, Kept)) -> Rows {
@@ -515,7 +713,7 @@ impl MySql {
         let keys: Vec<_> = columns.iter().zip(values).filter(|(c, _)| c.key).collect();
         if keys.is_empty() {
             // The best there is: the same place in the same order.
-            let order = ordering(page, columns).map(|o| format!(" ORDER BY {o}")).unwrap_or_default();
+            let order = ordering(page, columns)?.map(|o| format!(" ORDER BY {o}")).unwrap_or_default();
             let at = page.offset + row as u64;
             return Ok(Err((format!("{head} {}{order} LIMIT 1 OFFSET {at}", source(page)), vec![])));
         }
@@ -535,10 +733,33 @@ fn whole(value: &Value, binary: bool, size: Option<u64>) -> Whole {
 }
 
 impl Driver for MySql {
-    fn schemas(&self) -> Boxed<'_, Vec<String>> {
+    fn schemas(&self) -> Boxed<'_, Vec<Schema>> {
         Box::pin(async move {
             with!(self.browse, |conn| async {
-                Ok(conn.query("SELECT SCHEMA_NAME FROM information_schema.SCHEMATA ORDER BY SCHEMA_NAME").await?)
+                let found: Vec<String> = conn.query("SELECT SCHEMA_NAME FROM information_schema.SCHEMATA ORDER BY SCHEMA_NAME").await?;
+                Ok(found.into_iter().map(|name| Schema { system: SYSTEM.contains(&name.to_lowercase().as_str()), name }).collect())
+            })
+        })
+    }
+
+    fn names<'a>(&'a self, schema: &'a str) -> Boxed<'a, Vec<(String, Vec<String>)>> {
+        Box::pin(async move {
+            with!(self.browse, |conn| async {
+                let found: Vec<(String, String)> = conn
+                    .exec(
+                        format!(
+                            "SELECT TABLE_NAME, COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ? \
+                             ORDER BY TABLE_NAME, ORDINAL_POSITION LIMIT {NAMES}"
+                        ),
+                        (schema,),
+                    )
+                    .await?;
+                Ok(grouped(
+                    found,
+                    |table: &(String, Vec<String>), row| table.0 == row.0,
+                    |row| (row.0.clone(), Vec::new()),
+                    |table, row| table.1.push(row.1),
+                ))
             })
         })
     }
@@ -606,8 +827,50 @@ impl Driver for MySql {
         })
     }
 
+    fn hold(&self, key: &str, row: &str) -> Result<()> {
+        let mut held = self.held.lock().unwrap();
+        let rows = held.entry(key.into()).or_default();
+        let all = self.kept.lock().unwrap();
+        let found = all.get(key).filter(|k| !k.key.is_empty()).and_then(|kept| {
+            let values = kept.rows.iter().find(|values| apart(values, &kept.key, &kept.binary) == row)?;
+            let (page, columns) = kept.table.clone()?;
+            Some(Held { page, columns, binary: kept.binary.clone(), key: kept.key.clone(), values: values.clone() })
+        });
+        rows.insert(row.into(), Arc::new(found.ok_or("This row is no longer there. Reload the rows.")?));
+        Ok(())
+    }
+
+    fn release(&self, key: &str) {
+        self.held.lock().unwrap().remove(key);
+    }
+
+    fn apply<'a>(&'a self, key: &'a str, changes: &'a [Change]) -> Boxed<'a, usize> {
+        Box::pin(async move {
+            let rows: Vec<_> = {
+                let held = self.held.lock().unwrap();
+                let find = |c: &'a Change| Some((c, held.get(key)?.get(&c.key)?.clone()));
+                changes.iter().map(find).collect::<Option<_>>().ok_or("These changes were made on rows that are no longer there. Discard them.")?
+            };
+            with!(self.browse, |conn| send(conn, &rows))?;
+            self.release(key);
+            Ok(rows.len())
+        })
+    }
+
+    fn text(&self, page: &Page) -> String {
+        let mut text = format!("SELECT *\nFROM {}", name(&page.table));
+        for (word, part) in [("WHERE", &page.filter), ("ORDER BY", &page.order)] {
+            if !part.trim().is_empty() {
+                text += &format!("\n{word} {}", part.trim());
+            }
+        }
+        // On a line of its own: what comes before may end in a comment.
+        text + "\n;\n"
+    }
+
     fn forget(&self, key: &str) {
         self.kept.lock().unwrap().remove(key);
+        self.release(key);
     }
 
     fn cancel(&self, lane: Lane) -> Boxed<'_, ()> {
@@ -627,27 +890,50 @@ impl Driver for MySql {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::db::Order;
 
     fn column(name: &str, kind: &str, key: bool) -> Column {
         Column { name: name.into(), kind: kind.into(), nullable: true, default: None, key, extra: String::new(), comment: String::new() }
     }
 
+    fn page() -> Page {
+        Page { schema: "a`b".into(), table: "t".into(), filter: String::new(), order: String::new(), offset: 400 }
+    }
+
     #[test]
     fn a_page_is_ordered_by_its_key_and_cuts_long_values() {
-        let mut page = Page { schema: "a`b".into(), table: "t".into(), filter: String::new(), order: None, offset: 400 };
+        let mut page = page();
         let columns = [column("id", "int unsigned", true), column("x", "longtext", false), column("p", "point", false)];
         assert_eq!(
             select(&page, &columns).unwrap(),
             "SELECT `id`, LEFT(`x`, 300) AS `x`, ST_AsText(`p`) AS `p`, OCTET_LENGTH(`x`) FROM `a``b`.`t` ORDER BY `id` LIMIT 201 OFFSET 400"
         );
-        page.order = Some(Order { column: "x".into(), descending: true });
+        page.order = "x desc".into();
         page.filter = "id > 3 -- all".into();
         let text = select(&page, &columns).unwrap();
-        assert!(text.contains("WHERE (\nid > 3 -- all\n) ORDER BY `x` DESC, `id` DESC LIMIT"), "{text}");
+        assert!(text.contains("WHERE (\nid > 3 -- all\n) ORDER BY x desc\n, `id` DESC LIMIT"), "{text}");
         page.filter = "1); drop table t".into();
         assert!(select(&page, &columns).is_err());
-        assert_eq!(ordering(&Page { order: None, ..page }, &[column("a", "int", false)]), None);
+    }
+
+    #[test]
+    fn an_order_is_any_sql_and_keeps_the_key() {
+        let columns = [column("id", "int", true), column("x", "int", false)];
+        let order = |text: &str| ordering(&Page { order: text.into(), ..page() }, &columns).ok().flatten().unwrap_or_default();
+        assert_eq!(order(""), "`id`");
+        assert_eq!(order("ID desc"), "ID desc\n");
+        assert_eq!(order("`x` asc, id DESC"), "`x` asc, id DESC\n");
+        assert_eq!(order("rand() -- why"), "rand() -- why\n, `id`");
+        assert_eq!(order("x + id desc"), "x + id desc\n, `id`");
+        assert!(ordering(&Page { order: "x; drop table t".into(), ..page() }, &columns).is_err());
+        assert_eq!(ordering(&page(), &[column("a", "int", false)]).unwrap(), None);
+    }
+
+    #[test]
+    fn values_in_a_statement_need_no_escaping() {
+        let of = |text: &[u8], binary| literal(&Value::Bytes(text.to_vec()), binary);
+        assert_eq!((of(b"42", false), of(b"-1.5e3", false)), ("'42'".into(), "'-1.5e3'".into()));
+        assert_eq!(of(b"a'\\", false), "_utf8mb4 x'61275c'");
+        assert_eq!((of(b"42", true), of(b"", false), of(b"-", false)), ("x'3432'".into(), "_utf8mb4 x''".into(), "_utf8mb4 x'2d'".into()));
     }
 
     #[test]

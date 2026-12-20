@@ -114,6 +114,10 @@ fn trash_inside(root: &str, path: &str) -> Result<()> {
         return done;
     }
     zips::check_saved(Path::new(path))?;
+    to_trash(Path::new(path))
+}
+
+pub fn to_trash(path: &Path) -> Result<()> {
     #[allow(unused_mut)]
     let mut context = trash::TrashContext::default();
     // The default asks Finder to do it, which needs a permission to control Finder.

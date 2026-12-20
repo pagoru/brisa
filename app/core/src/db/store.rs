@@ -73,6 +73,11 @@ pub struct Connection {
     pub ssh: Option<Ssh>,
     #[serde(default)]
     pub keep: Keep,
+    /// Databases that show though the server made them for itself, and others that do not.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub shown: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub hidden: Vec<String>,
 }
 
 type All = BTreeMap<String, Vec<Connection>>;
@@ -106,6 +111,15 @@ fn save(root: &str, connection: Connection) -> Result<()> {
         None => list.push(connection),
     }
     write(&all)
+}
+
+/// Shows or hides a database of a connection.
+pub fn show(root: &str, id: &str, schema: &str, visible: bool) -> Result<()> {
+    let mut c = find(root, id)?;
+    c.shown.retain(|s| s != schema);
+    c.hidden.retain(|s| s != schema);
+    if visible { &mut c.shown } else { &mut c.hidden }.push(schema.into());
+    save(root, c)
 }
 
 pub fn remove(root: &str, id: &str) -> Result<()> {
