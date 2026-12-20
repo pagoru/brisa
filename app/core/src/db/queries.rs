@@ -105,6 +105,12 @@ impl Queries {
         unreachable!()
     }
 
+    /// The one of a database that was written last.
+    pub fn latest(&self, schema: &str) -> Result<Option<String>> {
+        let time = |q: &Query| self.file(schema, &q.name).ok()?.metadata().ok()?.modified().ok();
+        Ok(self.list()?.into_iter().filter(|q| q.schema == schema).max_by_key(time).map(|q| q.name))
+    }
+
     pub fn create(&self, schema: &str, name: &str, text: &str) -> Result<String> {
         let name = self.free(schema, name)?;
         let file = self.file(schema, &name)?;
@@ -179,6 +185,11 @@ mod tests {
         all.write("shop", "Query", "select 'ñ'").unwrap();
         assert_eq!(all.read("shop", "Query").unwrap(), "select 'ñ'");
         assert!(all.write("shop", "gone", "x").is_err());
+
+        let old = fs::File::options().write(true).open(all.path("shop", "Query 2").unwrap()).unwrap();
+        old.set_modified(std::time::SystemTime::UNIX_EPOCH).unwrap();
+        assert_eq!(all.latest("shop").unwrap().as_deref(), Some("Query"));
+        assert_eq!(all.latest("gone").unwrap(), None);
 
         assert!(all.rename("shop", "Query", "shop", "Query 2").is_err());
         assert!(all.rename("shop", "Query", "shop", " ").is_err());

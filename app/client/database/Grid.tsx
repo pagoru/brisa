@@ -1,10 +1,12 @@
 /** Rows of a table or a query, and a value on its own below them. */
-import { memo, useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
+import { memo, useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from "react";
 import { ContextMenu, type MenuAt } from "../git/popups";
 import { size } from "../http/body";
-import { dbCell, type Cell, type Rows, type Whole } from "./api";
+import { writeText } from "@tauri-apps/plugin-clipboard-manager";
+import { dbCell, dbExport, type Cell, type Format, type Rows, type Whole } from "./api";
 import { withBreaks, type Edit, type Edits } from "./edits";
 import { cellText, failure, said, sorts } from "./format";
+import { rowsTo } from "./selection";
 import { ask } from "./store";
 
 export type Editing = {
@@ -28,7 +30,12 @@ type Props = {
   order?: string;
   onOrder?: (column: string) => void;
   editing?: Editing;
+  /** More for the bar below. */
+  bar?: ReactNode;
 };
+
+const FORMATS: Record<Format, string> = { csv: "CSV", tsv: "TSV", json: "JSON", sql: "SQL inserts" };
+const FORMAT = "brisa.database.format";
 
 type LineProps = {
   cells: Cell[];
@@ -38,11 +45,12 @@ type LineProps = {
   edits?: Edits[string];
   /** The column that is being typed in. */
   typing?: number;
+  chosen: boolean;
   done: (value?: string) => void;
 };
 
-const Line = memo(({ cells, row, at, columns, edits, typing, done }: LineProps) => (
-  <tr>
+const Line = memo(({ cells, row, at, columns, edits, typing, chosen, done }: LineProps) => (
+  <tr aria-selected={chosen} data-row={row}>
     <th>{at}</th>
     {cells.map((old, i) => {
       const edit = edits?.[columns[i].name];
@@ -103,7 +111,12 @@ function useWidths(columns: Rows["columns"]) {
   return { table, widths, drag, reset: () => setAll(undefined) };
 }
 
-export function Grid({ id, name, rows, page = rows, first = 0, order = "", onOrder, editing }: Props) {
+export function Grid({ id, name, rows, page = rows, first = 0, order = "", onOrder, editing, bar }: Props) {
+  const [chosen, setChosen] = useState<ReadonlySet<string>>(new Set());
+  /** Where a range starts. */
+  const anchor = useRef<string>(undefined);
+  const [format, setFormat] = useState(() => (localStorage.getItem(FORMAT) ?? "csv") as Format);
+  const [copied, setCopied] = useState("");
   const [shown, setShown] = useState<Shown>();
   const [input, setInput] = useState<{ key: string; column: number; old: Cell }>();
   const [menu, setMenu] = useState<MenuAt>();
@@ -114,7 +127,9 @@ export function Grid({ id, name, rows, page = rows, first = 0, order = "", onOrd
   useEffect(() => {
     setShown(undefined);
     setInput(undefined);
+    setChosen(new Set());
   }, [page]);
+  useEffect(() => setCopied(""), [page, chosen, format]);
   const typing = !!input || shown?.draft !== undefined;
   useEffect(() => editing?.typing(typing), [typing]);
 
@@ -192,6 +207,8 @@ export function Grid({ id, name, rows, page = rows, first = 0, order = "", onOrd
     const at = cellAt(e.target);
     if (!at) return;
     e.preventDefault();
+    const mine = chosen.has(ids[at.row]) ? picked : [at.row];
+    if (mine !== picked) setChosen(new Set([ids[at.row]]));
     const copy = async () => {
       const text = at.edit ? at.edit.value : typeof at.old === "string" ? at.old : at.old && (await ask(id, dbCell(id, name, at.row, at.column))).text;
       await navigator.clipboard.writeText(text ?? "NULL");
@@ -200,6 +217,7 @@ export function Grid({ id, name, rows, page = rows, first = 0, order = "", onOrd
       x: e.clientX,
       y: e.clientY,
       items: [
+        { label: mine.length > 1 ? `Copy ${mine.length} Rows as ${FORMATS[format]}` : `Copy Row as ${FORMATS[format]}`, run: () => void copyRows(mine) },
         { label: "Copy Value", run: () => void copy().catch((e) => setShown({ title: at.head.name, row: at.row, column: at.column, error: said(failure(e)) })) },
         ...(editing
           ? [
@@ -213,7 +231,58 @@ export function Grid({ id, name, rows, page = rows, first = 0, order = "", onOrd
       ],
     });
   };
+  const ids = useMemo(() => rows.rows.map((_, i) => rows.keys[i] ?? String(i)), [rows]);
+  const picked = ids.flatMap((one, i) => (chosen.has(one) ? [i] : []));
+  const copyRows = async (places = picked.length ? picked : ids.map((_, i) => i)) => {
+    setCopied("Copying…");
+    try {
+      await writeText(await ask(id, dbExport(id, name, places, rows.keys.length ? places.map((i) => rows.keys[i]) : [], format)));
+      setCopied(`${places.length} ${places.length === 1 ? "row" : "rows"} copied`);
+    } catch (e) {
+      setCopied("");
+      setShown({ title: "Copy", row: 0, column: 0, error: said(failure(e)) });
+    }
+  };
+  const onKey = (e: KeyboardEvent) => {
+    if (e.target !== e.currentTarget) return;
+    const key = e.key.toLowerCase();
+    const mod = (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey;
+    if (mod && key === "a") setChosen(new Set(ids));
+    // Text that is marked is what one means to copy.
+    else if (mod && key === "c" && picked.length && !String(getSelection())) void copyRows();
+    else if (key === "escape" && chosen.size) setChosen(new Set());
+    else return;
+    e.preventDefault();
+    e.stopPropagation();
+  };
+  /** Chooses rows: one, or with Shift those up to it, or with Ctrl one more or less. By their numbers also by dragging. */
+  const onMouseDown = (e: MouseEvent) => {
+    const target = e.target as Element;
+    if (e.button !== 0 || target.closest("input, thead")) return;
+    const at = Number(target.closest<HTMLElement>("tr")?.dataset.row ?? NaN);
+    const one = ids[at];
+    if (one === undefined) return;
+    const mod = e.ctrlKey || e.metaKey;
+    const number = !!target.closest("th");
+    // Else the browser marks the text in between.
+    if (e.shiftKey || mod || number) {
+      e.preventDefault();
+      getSelection()?.removeAllRanges();
+      (e.currentTarget as HTMLElement).focus({ preventScroll: true });
+    }
+    setChosen(rowsTo(ids, chosen, anchor.current, one, { range: e.shiftKey, add: mod }));
+    if (!e.shiftKey) anchor.current = one;
+    if (!number) return;
+    const base = mod ? chosen : new Set<string>();
+    const move = (to: globalThis.MouseEvent) => {
+      const over = ids[Number((to.target as Element).closest?.<HTMLElement>("tr[data-row]")?.dataset.row ?? NaN)];
+      if (over !== undefined && table.current?.contains(to.target as Node)) setChosen(rowsTo(ids, base, anchor.current, over, { range: true, add: mod }));
+    };
+    addEventListener("mousemove", move);
+    addEventListener("mouseup", () => removeEventListener("mousemove", move), { once: true });
+  };
   const onClick = (e: MouseEvent) => {
+    if (e.shiftKey || e.ctrlKey || e.metaKey) return;
     const at = cellAt(e.target);
     if (at && !at.edit && at.old && typeof at.old === "object") void open(at, false);
   };
@@ -225,12 +294,12 @@ export function Grid({ id, name, rows, page = rows, first = 0, order = "", onOrd
 
   return (
     <div className="db-grid">
-      <div className="db-scroll" onClick={onClick} onDoubleClick={onDoubleClick} onContextMenu={onMenu}>
+      <div className="db-scroll" tabIndex={0} onKeyDown={onKey} onMouseDown={onMouseDown} onClick={onClick} onDoubleClick={onDoubleClick} onContextMenu={onMenu}>
         <table ref={table} className={widths && "fixed"} style={widths && { width: widths.reduce((a, b) => a + b, 0) }}>
           {widths && <colgroup>{widths.map((width, i) => <col key={i} style={{ width }} />)}</colgroup>}
           <thead>
             <tr>
-              <th />
+              <th title="Select all rows" onClick={() => setChosen(new Set(ids))} />
               {rows.columns.map((c, i) => {
                 const down = sorted.get(c.name.toLowerCase());
                 return (
@@ -245,7 +314,8 @@ export function Grid({ id, name, rows, page = rows, first = 0, order = "", onOrd
           <tbody>
             {rows.rows.map((cells, i) => (
               <Line
-                key={rows.keys[i] ?? i}
+                key={ids[i]}
+                chosen={chosen.has(ids[i])}
                 cells={cells}
                 row={i}
                 at={first + i + 1}
@@ -290,6 +360,21 @@ export function Grid({ id, name, rows, page = rows, first = 0, order = "", onOrd
             : !shown.error && <pre>{shown.value?.text ?? "Reading…"}</pre>}
         </div>
       )}
+      <div className="db-bar db-foot">
+        {bar}
+        <span className="db-gap" />
+        <span className="hint">{copied || (picked.length > 0 && `${picked.length} selected`)}</span>
+        <select
+          aria-label="Format to copy rows in"
+          value={format}
+          onChange={(e) => (setFormat(e.target.value as Format), localStorage.setItem(FORMAT, e.target.value))}
+        >
+          {Object.entries(FORMATS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+        </select>
+        <button disabled={!ids.length} title="Copy the selected rows, or all that are shown" onClick={() => void copyRows()}>
+          {picked.length ? "Copy Selected" : "Copy All"}
+        </button>
+      </div>
       {menu && <ContextMenu at={menu} onClose={() => setMenu(undefined)} />}
     </div>
   );

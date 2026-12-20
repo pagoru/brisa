@@ -94,6 +94,14 @@ export const dbHold = (id: string, key: string, row: string) => invoke<void>("db
 export const dbRelease = (id: string, key: string) => invoke<void>("db_release", { id, key });
 /** All changes or none. Answers in how many rows. */
 export const dbApply = (id: string, key: string, changes: Change[]) => invoke<number>("db_apply", { id, key, changes });
+export type Format = "csv" | "tsv" | "json" | "sql";
+/** Rows as text, with their long values whole. Found by `keys` where there are any. */
+export const dbExport = (id: string, key: string, rows: number[], keys: string[], format: Format) => invoke<string>("db_export", { id, key, rows, keys, format });
+export type Joined = { end: number | null; from: number; text: string };
+/** Where a query goes after the others of a text. */
+export const dbQueryJoin = (text: string, more: string) => invoke<Joined>("db_query_join", { text, more });
+/** The query of a database that was written last. */
+export const dbQueryLatest = (id: string, schema: string) => invoke<string | null>("db_query_latest", { id, schema });
 export const dbQueries = (id: string) => invoke<SavedQuery[]>("db_queries", { id });
 export const dbQueryCreate = (id: string, schema: string, name: string, text: string) => invoke<string>("db_query_create", { id, schema, name, text });
 export const dbQueryRead = (id: string, schema: string, name: string) => invoke<string>("db_query_read", { id, schema, name });

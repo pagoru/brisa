@@ -98,6 +98,24 @@
   padding: 0 6px;
 }
 
+.db-foot {
+  flex-wrap: wrap;
+}
+
+.db-scroll:focus {
+  outline: none;
+}
+
+.db-scroll tr[aria-selected="true"] > * {
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+.db-scroll tbody th {
+  cursor: default;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
 .db-cut {
   min-width: 0;
   overflow: hidden;

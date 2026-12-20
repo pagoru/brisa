@@ -247,6 +247,32 @@ async fn edits(db: &mysql::MySql, schema: &str) {
     // The session is read only again.
     assert_eq!(db.query("q", schema, "DELETE FROM e", None, false).await.unwrap_err(), Failure::Writes);
 
+    // Rows as text, with long values whole, in the order that was asked.
+    write("INSERT INTO e (id, name, f, d, t, j, long_one, raw) VALUES (1, 'a, \"b\"', 0.1, 1.5, '2026-01-02 03:04:05.678', '{\"a\": \"it''s\"}', REPEAT('ñ\\\\\\'\\n', 300), x'00ff'), (2, '', NULL, NULL, NULL, NULL, REPEAT('z', 400), NULL)").await;
+    let rows = db.page("e", &page("e", "id")).await.unwrap();
+    let keys = [rows.keys[1].clone(), rows.keys[0].clone()];
+    let csv = db.export("e", &[], &keys, Format::Csv).await.unwrap();
+    let start = format!("id,name,f,d,t,j,long_one,raw,twice,born\n2,\"\",,,,,{},,2,", "z".repeat(400));
+    assert!(csv.starts_with(&start) && csv.contains("\"a, \"\"b\"\"\"") && csv.contains(&"ñ\\'\n".repeat(300)), "{csv}");
+    let json: serde_json::Value = serde_json::from_str(&db.export("e", &[0, 1], &[], Format::Json).await.unwrap()).unwrap();
+    assert_eq!((&json[0]["d"], &json[0]["raw"], &json[1]["f"]), (&serde_json::json!(1.5), &serde_json::json!("0x00ff"), &serde_json::Value::Null));
+    // The insert makes the same rows again.
+    let insert = db.export("e", &[], &keys, Format::Sql).await.unwrap();
+    assert!(insert.starts_with("INSERT INTO `e` (`id`, `name`") && !insert.contains("`twice`"), "{insert}");
+    let sums = "SELECT SUM(CRC32(CONCAT_WS('|', id, name, f, d, t, j, long_one, HEX(raw), born))) FROM e WHERE id < 3";
+    let sum = async || db.query("q", schema, sums, None, false).await.unwrap().rows;
+    let before = sum().await;
+    write("DELETE FROM e WHERE id < 3").await;
+    write(&insert).await;
+    assert_eq!(sum().await, before);
+    assert!(db.export("e", &[], &["gone".into()], Format::Csv).await.is_err());
+    // From a query: its one table, or none.
+    db.query("q", schema, "SELECT id, id AS n FROM e WHERE id < 2", None, false).await.unwrap();
+    assert_eq!(db.export("q", &[0], &[], Format::Sql).await.unwrap(), "INSERT INTO `e` (`id`, `n`) VALUES\n  (1, 1);\n");
+    db.query("q", schema, "SELECT 1 AS a", None, false).await.unwrap();
+    assert_eq!(db.export("q", &[0], &[], Format::Tsv).await.unwrap(), "a\n1\n");
+    assert!(db.export("q", &[0], &[], Format::Sql).await.unwrap().starts_with("INSERT INTO `table_name`"));
+
     // Which rows can be told apart.
     write("CREATE TABLE u (a INT NOT NULL, b VARCHAR(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL, c INT, UNIQUE KEY k (c), UNIQUE KEY z (a, b))").await;
     write("INSERT INTO u VALUES (1, '007', NULL), (1, '7', NULL)").await;
@@ -262,6 +288,6 @@ async fn edits(db: &mysql::MySql, schema: &str) {
     // A page as a query gives the same rows.
     let asked = Page { filter: "id > 5 -- big".into(), ..page("e", "id desc") };
     let query = db.text(&asked);
-    assert_eq!(query, "SELECT *\nFROM `e`\nWHERE id > 5 -- big\nORDER BY id desc\n;\n");
+    assert_eq!(query, "SELECT *\nFROM `e`\nWHERE id > 5 -- big\nORDER BY id desc;\n");
     assert_eq!(db.query("q", schema, &query, None, false).await.unwrap().rows.len(), 1);
 }

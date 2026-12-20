@@ -1,6 +1,7 @@
 //! The Database cards: connections, their tables and rows, and queries. See docs/database.md. What differs between
 //! databases is behind `Driver`; nothing else here knows MySQL.
 
+mod export;
 mod mysql;
 mod queries;
 mod sql;
@@ -15,6 +16,7 @@ use std::{
     pin::Pin,
     sync::{Arc, Mutex},
 };
+use export::Format;
 use queries::Queries;
 use store::{Connection, Keep, Kind, Secret};
 use tauri::State;
@@ -207,6 +209,8 @@ pub trait Driver: Send + Sync {
     fn apply<'a>(&'a self, key: &'a str, changes: &'a [Change]) -> Boxed<'a, usize>;
     /// The query of a page as a person would write it.
     fn text(&self, page: &Page) -> String;
+    /// Rows as text, with their long values whole. `keys` finds them where `Rows` has some, else `rows` by place.
+    fn export<'a>(&'a self, key: &'a str, rows: &'a [usize], keys: &'a [String], format: Format) -> Boxed<'a, String>;
     fn forget(&self, key: &str);
     fn cancel(&self, lane: Lane) -> Boxed<'_, ()>;
 }
@@ -398,6 +402,22 @@ pub async fn db_apply(id: String, key: String, changes: Vec<Change>, state: Stat
 #[tauri::command]
 pub async fn db_page_text(id: String, page: Page, state: State<'_, Databases>) -> Result<String> {
     Ok(state.get(&id)?.driver.text(&page))
+}
+
+#[tauri::command]
+pub async fn db_export(id: String, key: String, rows: Vec<usize>, keys: Vec<String>, format: Format, state: State<'_, Databases>) -> Result<String> {
+    state.get(&id)?.driver.export(&key, &rows, &keys, format).await
+}
+
+#[tauri::command]
+pub async fn db_query_join(text: String, more: String) -> sql::Joined {
+    sql::join(&text, &more)
+}
+
+/// The query of a database that was written last.
+#[tauri::command]
+pub async fn db_query_latest(id: String, schema: String) -> Result<Option<String>> {
+    blocking(move || Queries::of(&id)?.latest(&schema)).await
 }
 
 #[tauri::command]

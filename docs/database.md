@@ -23,7 +23,7 @@ Click a table to open it in a card:
 - **Structure**: columns, indexes and foreign keys.
 - **Create Statement**.
 
-Drag the edge of a header to resize its column; double-click it for automatic widths. **Auto refresh** reads the rows again one second after each answer, only while the card is in front, and turns off when a read fails. **To Query** saves what you see as a query, to go on from there. **Cancel** stops a slow read.
+Drag the edge of a header to resize its column; double-click it for automatic widths. **Auto refresh** reads the rows again every second, only while the card is in front, and turns off when a read fails. It never asks while a read is under way, and after a slow one it waits as long as that took. **To Query** adds what you see to the end of the last query, to go on from there. **Cancel** stops a slow read.
 
 ## Changing rows
 
@@ -31,25 +31,16 @@ Double-click a value to change it, or right-click it for `NULL` or an empty text
 
 It takes a primary or unique key to find the row again. Views, binary and generated columns are only read.
 
-## Queries
-
-**New Query** is in the menu of a connection or database. Queries save themselves and are listed under their database, where you can rename them or move them to the Trash. They are files in `queries`, next to `settings.json`; removing their connection moves them to the Trash too.
-
-Cmd/Ctrl+Enter runs what the green box shows: the statement at the cursor, or only the selected text. Tables, columns and aliases complete as you type.
-
-- The first 1000 rows are shown; the rest is not read.
-- The session stays the same between runs, so variables and transactions work.
-- **What changes something asks first.** Sessions are read only on the server itself; a statement that could write runs in a writable one only after you confirm it.
-- To run a `CREATE PROCEDURE` or another statement with `;` inside, select all of it.
+[database-queries.md](database-queries.md) has the queries, and how to copy rows in other formats.
 
 ## Limits
 
-- No adding or deleting rows in the grid, no export.
+- No adding or deleting rows in the grid.
 - Changes that were not saved are lost if the card closes or the connection is lost.
 - If Brisa is killed, the `ssh` of an open tunnel may stay until its connection ends.
 
 ## Code
 
-`app/core/src/db`: `mod.rs` (commands and the `Driver` interface, the only thing the rest knows), `mysql.rs`, `tunnel.rs`, `store.rs` (connections and their passwords), `queries.rs` (saved queries), `sql.rs` (where statements start and end: what runs and what the box shows). `app/client/database`: the cards.
+`app/core/src/db`: `mod.rs` (commands and the `Driver` interface, the only thing the rest knows), `mysql.rs`, `tunnel.rs`, `store.rs` (connections and their passwords), `queries.rs` (saved queries), `export.rs` (rows as text), `sql.rs` (where statements start and end: what runs and what the box shows). `app/client/database`: the cards.
 
 The tests of `db/tests.rs` need a server: `BRISA_TEST_MYSQL=user:password@host:port`, or Docker, which starts one. They make a database of their own and drop it. Without either they are skipped.

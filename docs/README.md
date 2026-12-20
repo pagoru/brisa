@@ -62,7 +62,8 @@ Start here. Every doc in the project lives under `/docs` and is linked from an i
 | [archives.md](archives.md) | Browse and preview zip and tar archives |
 | [archives-editing.md](archives-editing.md) | Edit a zip like a project: undo, save, save as copy |
 | [search.md](search.md) | Search everywhere, find in file and project |
-| [database.md](database.md) | Database card: connections, SSH tunnels, tables, changing rows and queries |
+| [database.md](database.md) | Database card: connections, SSH tunnels, tables and changing rows |
+| [database-queries.md](database-queries.md) | Saved queries, what runs, and copying rows as CSV, TSV, JSON or SQL |
 | [secrets.md](secrets.md) | Where passwords are saved: keychain or encrypted file |
 | [docker.md](docker.md) | Docker card: Compose services, start, stop and logs |
 | [workflows.md](workflows.md) | Run a GitHub workflow on this computer |

@@ -2,7 +2,7 @@
 import type { DockviewApi } from "dockview-react";
 import { bring, editorPosition } from "../project";
 import type { Connection } from "./api";
-import { createQuery, moveQuery, removeQuery, type Place } from "./queries";
+import { addToLatest, createQuery, moveQuery, removeQuery, type Place } from "./queries";
 
 export type TableParams = { connection: string; schema: string; table: string };
 export type QueryParams = Place;
@@ -28,6 +28,10 @@ export function openQuery(api: DockviewApi, q: Place) {
 
 export const newQuery = async (api: DockviewApi, connection: string, schema: string, name = "Query", text = "") =>
   openQuery(api, await createQuery(connection, schema, name, text));
+
+/** Adds a query to the end of the last one, and shows it there. */
+export const addQuery = async (api: DockviewApi, connection: string, schema: string, text: string) =>
+  openQuery(api, await addToLatest(connection, schema, text));
 
 /** Renames a query, or moves it to another database, with its card if it is open. */
 export async function changeQuery(api: DockviewApi, q: Place, schema: string, name: string) {

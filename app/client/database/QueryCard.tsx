@@ -21,7 +21,7 @@ import { Connect } from "./Connect";
 import { failure, isShown, said } from "./format";
 import { Grid } from "./Grid";
 import { runOutline, toRun } from "./outline";
-import { flush, saveLater } from "./queries";
+import { edits, flush, saveLater, startOf } from "./queries";
 import { ask, useDatabases } from "./store";
 import "./database.css";
 
@@ -55,6 +55,7 @@ export function QueryCard({ api, containerApi, params }: IDockviewPanelProps<Que
       parent: place.current!,
       state: EditorState.create({
         doc: text,
+        selection: { anchor: Math.min(startOf(now.current), text.length) },
         extensions: [
           Prec.highest(keymap.of([runs])),
           baseActions,
@@ -74,7 +75,19 @@ export function QueryCard({ api, containerApi, params }: IDockviewPanelProps<Que
       }),
     });
     view.current = editor;
+    editor.dispatch({ effects: EditorView.scrollIntoView(editor.state.selection.main.head, { y: "center" }) });
+    const done = edits(() => now.current, {
+      text: () => editor.state.doc.toString(),
+      change: ({ end, from, text: more }) => {
+        const { length } = editor.state.doc;
+        const at = from + (end === null ? 0 : 1) + more.length - more.trimStart().length;
+        const end1 = end === null ? [] : [{ from: end, insert: ";" }];
+        editor.dispatch({ changes: [...end1, { from, to: length, insert: more }], selection: { anchor: at }, effects: EditorView.scrollIntoView(at, { y: "center" }) });
+        editor.focus();
+      },
+    });
     return () => {
+      done();
       view.current = undefined;
       editor.destroy();
       void flush(now.current);

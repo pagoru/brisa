@@ -2,6 +2,7 @@
 
 use super::{
     Boxed, Cell, Change, Column, Driver, Failure, ForeignKey, Head, Index, Lane, Object, Page, Result, Rows, Schema, Table, Whole, sql,
+    export::{self, Field, Format},
     store::{Connection, Secret, Tls},
 };
 use mysql_async::{Conn, Opts, OptsBuilder, SslOpts, Value, consts::ColumnType, prelude::Queryable};
@@ -26,6 +27,8 @@ const WHOLE: usize = 5_000_000;
 const KEPT: usize = 64_000_000;
 const WAIT: Duration = Duration::from_secs(20);
 const BINARY: u16 = 63;
+/// Bytes that go to the clipboard at once, at most.
+const EXPORT: usize = 64 << 20;
 const SYSTEM: [&str; 4] = ["information_schema", "mysql", "performance_schema", "sys"];
 /// Columns that completion knows, of a database with more than anyone would type.
 const NAMES: usize = 50_000;
@@ -112,6 +115,10 @@ struct Kept {
     table: Option<(Page, Vec<Column>)>,
     /// Which columns find a row again, when its rows can be changed.
     key: Vec<usize>,
+    names: Vec<String>,
+    numbers: Vec<bool>,
+    /// The one table that all columns come from.
+    from: Option<String>,
 }
 
 /// A row as it was when someone started to change it.
@@ -560,6 +567,7 @@ async fn read_page(conn: &mut Conn, page: &Page) -> Result<(Rows, Kept)> {
     for ((head, column), binary) in heads.iter_mut().zip(&columns).zip(&binary) {
         head.editable = !binary && !is_shape(&column.kind) && !is_generated(column);
     }
+    let (names, numbers) = heads.iter().map(|h| (h.name.clone(), h.number)).unzip();
     let rows: Vec<mysql_async::Row> = result.collect_and_drop().await?;
     let more = rows.len() > PAGE;
     let rows: Vec<Vec<Value>> = rows.into_iter().take(PAGE).map(mysql_async::Row::unwrap).collect();
@@ -591,7 +599,7 @@ async fn read_page(conn: &mut Conn, page: &Page) -> Result<(Rows, Kept)> {
     let keys = if key.is_empty() { Vec::new() } else { rows.iter().map(|row| apart(row, &key, &binary)).collect() };
     Ok((
         Rows { columns: heads, rows: shown, more, affected: None, took, keys, fixed },
-        Kept { rows, binary, table: Some((page.clone(), columns)), key },
+        Kept { rows, binary, table: Some((page.clone(), columns)), key, names, numbers, from: Some(page.table.clone()) },
     ))
 }
 
@@ -649,6 +657,8 @@ impl MySql {
         let mut result = conn.query_iter(text).await?;
         let heads: Vec<_> = result.columns_ref().iter().map(head).collect();
         let binary: Vec<_> = result.columns_ref().iter().map(is_binary).collect();
+        let (names, numbers) = heads.iter().map(|h| (h.name.clone(), h.number)).unzip();
+        let from = single(result.columns_ref());
         let mut rows = Vec::new();
         let mut shown = Vec::new();
         let mut bytes = 0;
@@ -684,7 +694,7 @@ impl MySql {
         }
         Ok((
             Rows { columns: heads, rows: shown, more, affected, took, ..Rows::default() },
-            Kept { rows, binary, table: None, key: Vec::new() },
+            Kept { rows, binary, table: None, key: Vec::new(), names, numbers, from },
         ))
     }
 
@@ -721,6 +731,177 @@ impl MySql {
         let text = format!("{head} {}.{} WHERE {}", name(&page.schema), name(&page.table), test.join(" AND "));
         Ok(Err((text, keys.into_iter().map(|(_, v)| v.clone()).collect())))
     }
+}
+
+/// Rows to export, apart from what is kept, which the next read changes.
+struct Taken {
+    names: Vec<String>,
+    from: Option<String>,
+    /// Columns that the server fills in by itself.
+    fixed: Vec<bool>,
+    rows: Vec<TakenRow>,
+    table: Option<(Page, Vec<Column>)>,
+    binary: Vec<bool>,
+    key: Vec<usize>,
+}
+
+struct TakenRow {
+    place: usize,
+    /// What tells it apart, as a condition too.
+    key: Option<(String, String)>,
+    fields: Vec<Field>,
+    /// Columns of which only the start is here.
+    cut: Vec<usize>,
+}
+
+impl MySql {
+    fn take(&self, key: &str, rows: &[usize], keys: &[String]) -> Result<Taken> {
+        let gone = || Failure::from("These rows are no longer there. Reload them.");
+        let all = self.kept.lock().unwrap();
+        let kept = all.get(key).ok_or_else(gone)?;
+        let columns = kept.table.as_ref().map(|(_, columns)| &columns[..]);
+        let long: Vec<usize> = columns.map_or(Vec::new(), |all| (0..all.len()).filter(|i| is_long(&all[*i].kind)).collect());
+        let places: Vec<usize> = if keys.is_empty() {
+            rows.to_vec()
+        } else {
+            let known: HashMap<_, _> = kept.rows.iter().enumerate().map(|(i, row)| (apart(row, &kept.key, &kept.binary), i)).collect();
+            keys.iter().map(|k| known.get(k).copied()).collect::<Option<_>>().ok_or_else(gone)?
+        };
+        let count = kept.names.len();
+        let mut size = 0;
+        let mut taken = Vec::new();
+        for place in places {
+            let values = kept.rows.get(place).ok_or_else(gone)?;
+            let mut cut = Vec::new();
+            for (i, value) in values[..count].iter().enumerate() {
+                let Value::Bytes(bytes) = value else { continue };
+                // Sizes of the long ones come after all columns, in order.
+                let whole = match long.iter().position(|l| *l == i).map(|n| &values[count + n]) {
+                    Some(Value::Bytes(size)) => std::str::from_utf8(size).ok().and_then(|s| s.parse().ok()).unwrap_or(usize::MAX),
+                    _ => bytes.len(),
+                };
+                // What a query read is cut at `WHOLE`, so one of that size may be more.
+                if whole > WHOLE || (columns.is_none() && whole == WHOLE) {
+                    return Err(format!("The value of {} in row {} is too long to copy.", kept.names[i], place + 1).into());
+                }
+                size += whole;
+                if whole > bytes.len() {
+                    cut.push(i);
+                }
+            }
+            if size > EXPORT {
+                return Err("These rows are too large to copy together. Choose fewer.".into());
+            }
+            let fields = (0..count)
+                .map(|i| match &values[i] {
+                    Value::NULL => Field::Null,
+                    value if columns.is_some_and(|all| is_shape(&all[i].kind)) => Field::Shape(whole(value, false, None).text),
+                    value => field(value, kept.binary[i], kept.numbers[i]),
+                })
+                .collect();
+            let key = columns.filter(|_| !kept.key.is_empty()).map(|all| {
+                let test = kept.key.iter().map(|i| format!("{} = {}", name(&all[*i].name), literal(&values[*i], kept.binary[*i])));
+                (apart(values, &kept.key, &kept.binary), test.collect::<Vec<_>>().join(" AND "))
+            });
+            taken.push(TakenRow { place, key, fields, cut });
+        }
+        Ok(Taken {
+            names: kept.names.clone(),
+            from: kept.from.clone(),
+            fixed: columns.map_or(vec![false; count], |all| all.iter().map(is_generated).collect()),
+            rows: taken,
+            table: kept.table.clone(),
+            binary: kept.binary.clone(),
+            key: kept.key.clone(),
+        })
+    }
+
+    /// Reads the long values that are cut, many rows at a time where a key finds them.
+    async fn complete(&self, key: &str, taken: &mut Taken) -> Result<()> {
+        let Some((page, columns)) = &taken.table else { return Ok(()) };
+        let mut cut: Vec<&mut TakenRow> = taken.rows.iter_mut().filter(|row| !row.cut.is_empty()).collect();
+        if taken.key.is_empty() {
+            for row in cut {
+                for i in std::mem::take(&mut row.cut) {
+                    let value = self.cell(key, row.place, i).await?;
+                    row.fields[i] = if value.binary { Field::Binary(value.text) } else { Field::Text(value.text) };
+                }
+            }
+            return Ok(());
+        }
+        let long: Vec<usize> = (0..columns.len()).filter(|i| cut.iter().any(|row| row.cut.contains(i))).collect();
+        let list: Vec<_> = taken.key.iter().chain(&long).map(|i| name(&columns[*i].name)).collect();
+        let key_binary: Vec<bool> = taken.key.iter().map(|i| taken.binary[*i]).collect();
+        let key_places: Vec<usize> = (0..taken.key.len()).collect();
+        for some in cut.chunks_mut(20) {
+            let tests: Vec<_> = some.iter().filter_map(|row| row.key.as_ref()).map(|(_, test)| format!("({test})")).collect();
+            let text = format!("SELECT {} FROM {}.{} WHERE {}", list.join(", "), name(&page.schema), name(&page.table), tests.join(" OR "));
+            let found: Vec<mysql_async::Row> = with!(self.browse, |conn| async { Ok(conn.query(text).await?) })?;
+            let mut found: HashMap<String, Vec<Value>> = found
+                .into_iter()
+                .map(mysql_async::Row::unwrap)
+                .map(|values| (apart(&values, &key_places, &key_binary), values))
+                .collect();
+            for row in some {
+                let values = row.key.as_ref().and_then(|(key, _)| found.remove(key)).ok_or("A row is no longer there. Reload the rows.")?;
+                for i in &row.cut {
+                    let place = taken.key.len() + long.iter().position(|l| l == i).unwrap_or_default();
+                    row.fields[*i] = field(&values[place], taken.binary[*i], false);
+                }
+            }
+        }
+        Ok(())
+    }
+}
+
+fn field(value: &Value, binary: bool, number: bool) -> Field {
+    match value {
+        Value::NULL => Field::Null,
+        Value::Bytes(bytes) if binary => Field::Binary(hex(bytes)),
+        value if number => export::number(&whole(value, false, None).text),
+        value => Field::Text(whole(value, false, None).text),
+    }
+}
+
+/// One statement with all rows. Columns that are `fixed` cannot be given a value.
+fn insert(table: &str, names: &[String], fixed: &[bool], rows: &[Vec<Field>]) -> String {
+    fn given<'a, T>(all: &'a [T], fixed: &'a [bool]) -> impl Iterator<Item = &'a T> {
+        all.iter().zip(fixed).filter(|(_, fixed)| !**fixed).map(|(one, _)| one)
+    }
+    if rows.is_empty() {
+        return String::new();
+    }
+    let quote = |text: &str| {
+        let mut all = String::from("'");
+        for c in text.chars() {
+            match c {
+                '\'' => all += "''",
+                '\\' => all += "\\\\",
+                '\0' => all += "\\0",
+                '\n' => all += "\\n",
+                '\r' => all += "\\r",
+                '\x1a' => all += "\\Z",
+                c => all.push(c),
+            }
+        }
+        all + "'"
+    };
+    let value = |field: &Field| match field {
+        Field::Null => "NULL".into(),
+        Field::Number(number) => number.clone(),
+        Field::Text(text) => quote(text),
+        Field::Binary(hex) => format!("x'{}'", &hex[2..]),
+        Field::Shape(text) => format!("ST_GeomFromText({})", quote(text)),
+    };
+    let list: Vec<_> = given(names, fixed).map(|n| name(n)).collect();
+    let rows: Vec<_> = rows.iter().map(|row| format!("  ({})", given(row, fixed).map(value).collect::<Vec<_>>().join(", "))).collect();
+    format!("INSERT INTO {} ({}) VALUES\n{};\n", name(table), list.join(", "), rows.join(",\n"))
+}
+
+/// The table behind all columns, if it is only one.
+fn single(columns: &[mysql_async::Column]) -> Option<String> {
+    let first = columns.first()?.org_table_str().into_owned();
+    (!first.is_empty() && columns.iter().all(|c| c.org_table_str() == first)).then_some(first)
 }
 
 fn whole(value: &Value, binary: bool, size: Option<u64>) -> Whole {
@@ -864,8 +1045,22 @@ impl Driver for MySql {
                 text += &format!("\n{word} {}", part.trim());
             }
         }
-        // On a line of its own: what comes before may end in a comment.
-        text + "\n;\n"
+        sql::close(&text)
+    }
+
+    fn export<'a>(&'a self, key: &'a str, rows: &'a [usize], keys: &'a [String], format: Format) -> Boxed<'a, String> {
+        Box::pin(async move {
+            let mut taken = self.take(key, rows, keys)?;
+            self.complete(key, &mut taken).await?;
+            let Taken { names, rows, from, fixed, .. } = taken;
+            let rows: Vec<Vec<Field>> = rows.into_iter().map(|row| row.fields).collect();
+            Ok(match format {
+                Format::Csv => export::separated(&names, &rows, ','),
+                Format::Tsv => export::separated(&names, &rows, '\t'),
+                Format::Json => export::json(&names, &rows),
+                Format::Sql => insert(from.as_deref().unwrap_or("table_name"), &names, &fixed, &rows),
+            })
+        })
     }
 
     fn forget(&self, key: &str) {
@@ -934,6 +1129,20 @@ mod tests {
         assert_eq!((of(b"42", false), of(b"-1.5e3", false)), ("'42'".into(), "'-1.5e3'".into()));
         assert_eq!(of(b"a'\\", false), "_utf8mb4 x'61275c'");
         assert_eq!((of(b"42", true), of(b"", false), of(b"-", false)), ("x'3432'".into(), "_utf8mb4 x''".into(), "_utf8mb4 x'2d'".into()));
+    }
+
+    #[test]
+    fn rows_become_one_insert() {
+        let names = ["id", "a`b", "twice"].map(String::from);
+        let rows = [
+            vec![Field::Number("1".into()), Field::Text("it's a\\b\n".into()), Field::Number("2".into())],
+            vec![Field::Number("2".into()), Field::Binary("0x00ff".into()), Field::Null],
+        ];
+        assert_eq!(
+            insert("t", &names, &[false, false, true], &rows),
+            "INSERT INTO `t` (`id`, `a``b`) VALUES\n  (1, 'it''s a\\\\b\\n'),\n  (2, x'00ff');\n"
+        );
+        assert_eq!(insert("t", &names, &[false; 3], &[]), "");
     }
 
     #[test]

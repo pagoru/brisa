@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { createViewer } from "../editor/viewer";
 import { useProject } from "../project";
 import { dbApply, dbCancel, dbForget, dbHold, dbPage, dbPageText, dbRelease, dbTable, type Page, type Rows, type Table } from "./api";
-import { newQuery, type TableParams } from "./cards";
+import { addQuery, type TableParams } from "./cards";
 import { partLanguage } from "./completion";
 import { Connect } from "./Connect";
 import { changes, counted, edited, type Edits } from "./edits";
@@ -44,7 +44,7 @@ export function TableCard({ api, containerApi, params }: IDockviewPanelProps<Tab
           name={api.id}
           params={params}
           visible={visible && tab === "rows"}
-          toQuery={(text) => newQuery(containerApi, params.connection, params.schema, params.table, text)}
+          toQuery={(text) => addQuery(containerApi, params.connection, params.schema, text)}
         />
       </div>
       {tab !== "rows" && <Structure params={params} create={tab === "create"} />}
@@ -68,6 +68,8 @@ function RowsTab({ name, params: { connection: id, schema, table }, visible, toQ
   const turn = useRef(0);
   /** Reads that the server has not answered. */
   const asked = useRef(0);
+  /** How long a live read waits: as long as the last one took, so a slow one leaves the server half of the time free. */
+  const pause = useRef(1000);
   const fail = (e: unknown) => setError(said(failure(e)));
 
   /** Reads the page. With `quiet` it is the same again, and nothing shows it. Answers whether it went well. */
@@ -78,6 +80,7 @@ function RowsTab({ name, params: { connection: id, schema, table }, visible, toQ
       setError("");
     }
     asked.current++;
+    const start = performance.now();
     try {
       const value = await ask(id, dbPage(id, name, page));
       if (mine === turn.current) setRows({ page, value });
@@ -87,6 +90,7 @@ function RowsTab({ name, params: { connection: id, schema, table }, visible, toQ
       return false;
     } finally {
       asked.current--;
+      pause.current = Math.max(1000, performance.now() - start);
       if (mine === turn.current) setBusy(undefined);
     }
   };
@@ -96,18 +100,19 @@ function RowsTab({ name, params: { connection: id, schema, table }, visible, toQ
     void dbForget(id, name).catch(() => {});
   }, []);
 
-  // A second after each answer, so a slow server is never asked twice at a time.
+  // Only after the answer to the one before, so a slow server never has two at a time.
   useEffect(() => {
     if (!live || !visible || typing || busy) return;
     let timer = 0;
     let gone = false;
     const next = () => {
       timer = window.setTimeout(async () => {
-        const good = document.hidden || await read(true);
+        // One that was asked before this started may still be under way.
+        const good = document.hidden || asked.current > 0 || await read(true);
         if (gone) return;
         if (good) next();
         else setLive(false);
-      }, 1000);
+      }, pause.current);
     };
     next();
     return () => {
@@ -160,6 +165,29 @@ function RowsTab({ name, params: { connection: id, schema, table }, visible, toQ
   const count = rows?.value.rows.length ?? 0;
   const from = rows?.page.offset ?? 0;
   const dirty = Object.keys(edits).length > 0;
+  const bar = (
+    <>
+        <button disabled={!!busy || from === 0} onClick={() => void go({ offset: 0 })}>First</button>
+        <button disabled={!!busy || from === 0} onClick={() => void go({ offset: Math.max(0, from - 200) })}>Previous</button>
+        <button disabled={!!busy || !rows?.value.more} onClick={() => void go({ offset: from + count })}>Next</button>
+        <label className="db-live" title="Read the rows again every second, or less often if it takes longer">
+          <input type="checkbox" checked={live} onChange={(e) => (setLive(e.target.checked), setError(""))} /> Auto refresh
+        </label>
+        <span className="hint">{busy === "reading" ? "Reading…" : rows && count > 0 ? `${from + 1}–${from + count}, ${rows.value.took} ms` : ""}</span>
+        {/* Last, so nothing moves under the mouse. */}
+        {busy === "reading" && <button onClick={() => void dbCancel(id, "browse").catch(fail)}>Cancel</button>}
+        <span className="db-gap" />
+        {dirty
+          ? (
+            <>
+              <span className="hint">{counted(edits)}</span>
+              <button disabled={busy === "saving"} onClick={drop}>Discard</button>
+              <button className="main" disabled={!!busy} onClick={() => void save()}>{busy === "saving" ? "Saving…" : "Save Changes"}</button>
+            </>
+          )
+          : rows?.value.fixed && <span className="hint db-cut" title={rows.value.fixed}>{rows.value.fixed}</span>}
+    </>
+  );
   return (
     <>
       <form className="db-bar" onSubmit={(e) => (e.preventDefault(), apply())}>
@@ -168,7 +196,7 @@ function RowsTab({ name, params: { connection: id, schema, table }, visible, toQ
         <code className="hint">ORDER BY</code>
         <SqlField label="ORDER BY" hint="As id desc" value={order} language={language} onChange={setOrder} onEnter={apply} />
         <button>{filter === page.filter && order === page.order ? "Reload" : "Apply"}</button>
-        <button type="button" title="Save this as a query, to add things to it" onClick={query}>To Query</button>
+        <button type="button" title="Add this to the end of the last query, to go on from there" onClick={query}>To Query</button>
       </form>
       {error && <div className="db-error">{error}</div>}
       {rows
@@ -181,6 +209,7 @@ function RowsTab({ name, params: { connection: id, schema, table }, visible, toQ
             first={from}
             order={page.order}
             onOrder={sort}
+            bar={bar}
             editing={{
               edits,
               hold: (row) => ask(id, dbHold(id, name, row)),
@@ -189,27 +218,12 @@ function RowsTab({ name, params: { connection: id, schema, table }, visible, toQ
             }}
           />
         )
-        : <div className="db-grid" />}
-      <div className="db-bar">
-        <button disabled={!!busy || from === 0} onClick={() => void go({ offset: 0 })}>First</button>
-        <button disabled={!!busy || from === 0} onClick={() => void go({ offset: Math.max(0, from - 200) })}>Previous</button>
-        <button disabled={!!busy || !rows?.value.more} onClick={() => void go({ offset: from + count })}>Next</button>
-        {busy === "reading" && <button onClick={() => void dbCancel(id, "browse").catch(fail)}>Cancel</button>}
-        <label className="db-live" title="Read the rows again every second">
-          <input type="checkbox" checked={live} onChange={(e) => (setLive(e.target.checked), setError(""))} /> Auto refresh
-        </label>
-        <span className="hint">{busy === "reading" ? "Reading…" : rows && count > 0 ? `${from + 1}–${from + count}, ${rows.value.took} ms` : ""}</span>
-        <span className="db-gap" />
-        {dirty
-          ? (
-            <>
-              <span className="hint">{counted(edits)}</span>
-              <button disabled={busy === "saving"} onClick={drop}>Discard</button>
-              <button className="main" disabled={!!busy} onClick={() => void save()}>{busy === "saving" ? "Saving…" : "Save Changes"}</button>
-            </>
-          )
-          : rows?.value.fixed && <span className="hint db-cut" title={rows.value.fixed}>{rows.value.fixed}</span>}
-      </div>
+        : (
+          <>
+            <div className="db-grid" />
+            <div className="db-bar">{bar}</div>
+          </>
+        )}
     </>
   );
 }
