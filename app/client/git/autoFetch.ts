@@ -16,7 +16,7 @@ export function useAutoFetch(root: string) {
       if (isTyping()) return whenQuiet(`fetch:${root}`, run);
       busy = true;
       // Failures stay quiet: offline, no repository or no credentials. The Fetch button reports them.
-      git.fetch(root, true).then(() => changed(root), () => {}).finally(() => (busy = false));
+      git.fetch(root, true).then(() => changed(root, true), () => {}).finally(() => (busy = false));
     };
     const schedule = () => {
       const next = setting("git.autoFetchMinutes");
