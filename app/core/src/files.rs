@@ -488,19 +488,26 @@ pub fn watch(root: String, app: AppHandle, state: State<Watcher>) -> Result<()> 
     // A burst (a checkout, an install) is one message: the first event starts a short wait, and the
     // ones that come during it are folded in. Thousands of messages would each wake the window.
     let pending = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+    // Whether the burst touched anything outside `.git`: a fetch or a status refresh is only git's own.
+    let worktree = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
     let mut watcher = notify::recommended_watcher(move |event: notify::Result<notify::Event>| {
         let Ok(event) = event else { return };
         if event.kind.is_access() || event.paths.iter().all(|p| noise(p)) {
             return;
         }
+        let outside = event.paths.iter().any(|p| !noise(p) && !p.components().any(|c| c.as_os_str() == ".git"));
+        if outside {
+            worktree.store(true, std::sync::atomic::Ordering::SeqCst);
+        }
         if pending.swap(true, std::sync::atomic::Ordering::SeqCst) {
             return;
         }
-        let (app, changed, pending) = (app.clone(), changed.clone(), pending.clone());
+        let (app, changed, pending, worktree) = (app.clone(), changed.clone(), pending.clone(), worktree.clone());
         std::thread::spawn(move || {
             std::thread::sleep(std::time::Duration::from_millis(100));
             pending.store(false, std::sync::atomic::Ordering::SeqCst);
-            let _ = app.emit("fs-changed", &changed);
+            let files = worktree.swap(false, std::sync::atomic::Ordering::SeqCst);
+            let _ = app.emit(if files { "fs-changed" } else { "git-changed" }, &changed);
         });
     })
     .map_err(err)?;

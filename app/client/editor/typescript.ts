@@ -7,6 +7,7 @@ import { closeHoverTooltips, EditorView, hoverTooltip, ViewPlugin, type ViewUpda
 import type { Answer } from "../../core/types/classTypes.ts";
 import type { Plan, Usages } from "../../core/types/usages.ts";
 import { prepareToolchain, sendTypes, startTypes, stopTypes } from "../backend";
+import { isGitOnly } from "../git/repo";
 import type { MenuItem } from "../git/popups";
 import type { Position } from "../project";
 import { buffers, unsaved } from "./buffers";
@@ -74,6 +75,8 @@ const timers = new Map<string, number>();
 const rescanned = new Map<string, number>();
 const RESCAN_EVERY = 45_000;
 window.addEventListener("brisa:fs", (event) => {
+  // A fetch or a status refresh changes no source: no new scan (it used to loop with the auto fetch).
+  if (isGitOnly(event)) return;
   const root = (event as CustomEvent<string>).detail;
   clearTimeout(timers.get(root));
   const refresh = () => {
@@ -109,7 +112,12 @@ function scanLater(root: string, delay: number) {
   scans.get(root)?.stop();
   let stopped = false;
   const run = async () => {
-    const task = startTask("Checking problems", { key: `scan:${root}`, cancel: () => (stopped = true) });
+    // Shown only when something needs checking: a scan with nothing stale used to flood the task list.
+    let shown: ReturnType<typeof startTask> | undefined;
+    const task = {
+      update: (info: Parameters<ReturnType<typeof startTask>["update"]>[0]) => shown?.update(info),
+      done: () => shown?.done(),
+    };
     try {
       const includeIgnored = !!setting("problems.includeIgnored");
       const all = await call<string[]>(root, "sources", { includeIgnored });
@@ -119,15 +127,17 @@ function scanLater(root: string, delay: number) {
       const cache = adoptFingerprint(root, fingerprint);
       forget(root, new Set(all));
       const open = new Set(Object.keys(unsaved(root)));
-      const order = checkOrder(all, cache, staleFiles(cache, fingerprint, stamps), open);
+      // Unsaved files held by an editor report their own problems and are never cached: left in the list they would
+      // be "checked" again by every scan, the same file each time.
+      const order = checkOrder(all, cache, staleFiles(cache, fingerprint, stamps), open).filter((f) => !(open.has(f) && buffers.has(f)));
       countHits(all.length - order.length);
+      if (order.length) shown = startTask("Checking problems", { key: `scan:${root}`, cancel: () => (stopped = true) });
       let checked = 0;
       for (const file of order) {
         // Never in the way of typing: not while keys are pressed, and not right after an editor check.
         while (!stopped && (isTyping() || Date.now() - (typed.get(root) ?? 0) < 3000)) await pause(isTyping() ? 300 : 700);
         if (stopped) return;
         task.update({ done: checked++, total: order.length, detail: file.slice(root.length + 1) });
-        if (open.has(file) && buffers.has(file)) continue;
         try {
           const { diagnostics, deps } = await call<{ diagnostics: Problem[]; deps: Record<string, string> }>(root, "problems", { path: file });
           if (stopped) return;
