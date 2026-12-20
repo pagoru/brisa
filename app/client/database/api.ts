@@ -1,7 +1,10 @@
 /** The database commands of `app/core/src/db`, and what they answer. */
 import { invoke } from "@tauri-apps/api/core";
+import { withVault } from "../vault";
 
 export type Ssh = { host: string; port: number | null; user: string; key: string };
+/** Where its passwords are: nowhere, in the system's keychain or in Brisa's encrypted file. */
+export type Keep = "none" | "keychain" | "file";
 export type Connection = {
   id: string;
   name: string;
@@ -13,8 +16,9 @@ export type Connection = {
   tls: "off" | "on" | "verify";
   ca: string;
   ssh: Ssh | null;
+  keep: Keep;
 };
-/** Absent ones come from the keychain. */
+/** Absent ones come from where the connection keeps them. */
 export type Secrets = { password?: string; ssh?: string };
 
 export type Failure =
@@ -41,12 +45,17 @@ export type Table = {
 export type Lane = "browse" | "query";
 
 export const dbConnections = (root: string) => invoke<Connection[]>("db_connections", { root });
-export const dbSave = (root: string, connection: Connection, secrets: Secrets) => invoke<void>("db_save", { root, connection, secrets });
-export const dbRemove = (root: string, id: string) => invoke<void>("db_remove", { root, id });
-export const dbTest = (connection: Connection, secrets: Secrets, trusted: string[]) => invoke<void>("db_test", { connection, secrets, trusted });
+/** Why the system's keychain cannot be used, if so. */
+export const dbKeychain = () => invoke<Failure | null>("db_keychain");
 /** Answers why the password could not be saved, if so. */
-export const dbOpen = (root: string, id: string, secrets: Secrets, trusted: string[], remember: boolean) =>
-  invoke<Failure | null>("db_open", { root, id, secrets, trusted, remember });
+export const dbSave = (root: string, connection: Connection, secrets: Secrets) =>
+  withVault(() => invoke<Failure | null>("db_save", { root, connection, secrets }));
+export const dbRemove = (root: string, id: string) => invoke<void>("db_remove", { root, id });
+export const dbTest = (root: string, connection: Connection, secrets: Secrets, trusted: string[]) =>
+  withVault(() => invoke<void>("db_test", { root, connection, secrets, trusted }));
+/** With `keep`, the typed secrets are saved there. Answers why they could not be, if so. */
+export const dbOpen = (root: string, id: string, secrets: Secrets, trusted: string[], keep?: Keep) =>
+  withVault(() => invoke<Failure | null>("db_open", { root, id, secrets, trusted, keep }));
 export const dbClose = (id: string) => invoke<void>("db_close", { id });
 export const dbOpened = () => invoke<string[]>("db_opened");
 export const dbSchemas = (id: string) => invoke<string[]>("db_schemas", { id });

@@ -1,23 +1,29 @@
 /** Opens a connection, and asks what that needs: a password, or whether an SSH host is the right one. */
 import { useState, type FormEvent } from "react";
-import { dbOpen, type Connection, type Failure, type Secrets } from "./api";
+import { dbOpen, type Connection, type Failure, type Keep, type Secrets } from "./api";
 import { failure, said } from "./format";
-import { opened } from "./store";
+import { KeepSelect, useNoKeychain } from "./Keep";
+import { opened, refresh } from "./store";
 
-type Attempt = (secrets: Secrets, trusted: string[], remember: boolean) => Promise<void>;
+type Given = { secrets: Secrets; trusted: string[]; keep?: Keep };
+type Attempt = (given: Given) => Promise<void>;
 
-/** Runs `attempt`, again with each answer. `form` already has the password fields, so they are not asked twice. */
-export function useAttempt(attempt: Attempt, form = false) {
+/** Runs `attempt`, again with each answer. `kept` is where the passwords go now; without it there is a form that already has them, so they are not asked twice. */
+export function useAttempt(attempt: Attempt, kept?: Keep) {
+  const form = !kept;
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<Failure>();
-  const [given, setGiven] = useState<{ secrets: Secrets; trusted: string[]; remember: boolean }>({ secrets: {}, trusted: [], remember: false });
+  const [given, setGiven] = useState<Given>({ secrets: {}, trusted: [] });
+  const noKeychain = useNoKeychain();
+  const [chosen, setChosen] = useState<Keep>();
+  const keep = chosen ?? (kept === "keychain" && noKeychain ? "none" : kept ?? "none");
 
   const start = async (next = given) => {
     setGiven(next);
     setBusy(true);
     setProblem(undefined);
     try {
-      await attempt(next.secrets, next.trusted, next.remember);
+      await attempt(next);
       return true;
     } catch (e) {
       setProblem(failure(e));
@@ -32,7 +38,7 @@ export function useAttempt(attempt: Attempt, form = false) {
     if (problem?.kind !== "password") return;
     const data = new FormData(e.currentTarget);
     const key = problem.secret === "ssh" ? "ssh" : "password";
-    void start({ ...given, secrets: { ...given.secrets, [key]: String(data.get("secret") ?? "") }, remember: given.remember || data.has("remember") });
+    void start({ ...given, secrets: { ...given.secrets, [key]: String(data.get("secret") ?? "") }, keep });
   };
 
   const trouble = problem && (
@@ -52,7 +58,7 @@ export function useAttempt(attempt: Attempt, form = false) {
         <form key={problem.secret} className="db-ask" onSubmit={submit}>
           <p>{problem.message}</p>
           <input name="secret" type="password" autoFocus aria-label="Password" placeholder={problem.secret === "ssh" ? "SSH password or passphrase" : "Database password"} />
-          <label><input name="remember" type="checkbox" defaultChecked /> Save in the system’s keychain</label>
+          <label>Save it <KeepSelect value={keep} noKeychain={noKeychain} onChange={setChosen} /></label>
           <div className="db-buttons">
             <button className="main">Connect</button>
             <button type="button" onClick={() => setProblem(undefined)}>Cancel</button>
@@ -66,10 +72,11 @@ export function useAttempt(attempt: Attempt, form = false) {
 
 /** What a card shows in place of its content while its connection is closed. */
 export function Connect({ root, connection, lost }: { root: string; connection: Connection; lost?: string }) {
-  const { busy, trouble, start, asking } = useAttempt(async (secrets, trusted, remember) => {
-    const unsaved = await dbOpen(root, connection.id, secrets, trusted, remember);
+  const { busy, trouble, start, asking } = useAttempt(async ({ secrets, trusted, keep }) => {
+    const unsaved = await dbOpen(root, connection.id, secrets, trusted, keep);
     opened(connection.id, unsaved ? `Connected, but the password was not saved. ${said(unsaved)}` : "");
-  });
+    if (keep) void refresh(root);
+  }, connection.keep);
   return (
     <div className="db-connect">
       {lost && !trouble && !busy && <div className="db-error">{lost}</div>}

@@ -4,7 +4,7 @@ import { LanguageDescription } from "@codemirror/language";
 import { languages } from "@codemirror/language-data";
 import { Compartment, EditorState, Prec } from "@codemirror/state";
 import { EditorView, keymap } from "@codemirror/view";
-import { ask as confirm } from "@tauri-apps/plugin-dialog";
+import { ask as confirm } from "../dialog";
 import { basicSetup } from "codemirror";
 import type { IDockviewPanelProps } from "dockview-react";
 import { useEffect, useRef, useState } from "react";

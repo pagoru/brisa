@@ -1,9 +1,11 @@
 /** Adds or edits a connection. */
 import { open } from "@tauri-apps/plugin-dialog";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { dbSave, dbTest, type Connection, type Secrets, type Ssh } from "./api";
 import { useAttempt } from "./Connect";
 import { failure, said } from "./format";
+import { KeepHint, KeepSelect, useNoKeychain } from "./Keep";
+import { note as tell } from "./store";
 
 const fresh = (): Connection => ({
   id: crypto.randomUUID(),
@@ -16,6 +18,7 @@ const fresh = (): Connection => ({
   tls: "on",
   ca: "",
   ssh: null,
+  keep: "keychain",
 });
 
 export function Form({ root, old, onDone }: { root: string; old?: Connection; onDone: (saved?: Connection) => void }) {
@@ -23,7 +26,11 @@ export function Form({ root, old, onDone }: { root: string; old?: Connection; on
   /** Absent while not touched, so an old password stays. */
   const [secrets, setSecrets] = useState<Secrets>({});
   const [note, setNote] = useState("");
-  const test = useAttempt((_, trusted) => dbTest(c, secrets, trusted), true);
+  const test = useAttempt(({ trusted }) => dbTest(root, c, secrets, trusted));
+  const noKeychain = useNoKeychain();
+  useEffect(() => {
+    if (noKeychain && !old) setC((c) => (c.keep === "keychain" ? { ...c, keep: "none" } : c));
+  }, [noKeychain]);
 
   const change = (part: Partial<Connection>) => {
     setC({ ...c, ...part });
@@ -38,21 +45,24 @@ export function Form({ root, old, onDone }: { root: string; old?: Connection; on
   const save = async () => {
     const saved = { ...c, name: c.name.trim() || `${c.database || c.user}@${c.ssh?.host || c.host}` };
     try {
-      await dbSave(root, saved, secrets);
+      const unsaved = await dbSave(root, saved, secrets);
+      tell(saved.id, unsaved ? `The connection was saved, but not its password. ${said(unsaved)}` : "");
       onDone(saved);
     } catch (e) {
       setNote(said(failure(e)));
     }
   };
 
-  const keep = old ? "Unchanged" : "Asked when it connects";
+  const unchanged = old && old.keep !== "none" ? "Unchanged" : "Asked when it connects";
   return (
     <form className="db-form" onSubmit={(e) => (e.preventDefault(), void save())}>
       <label>Name <input autoFocus value={c.name} placeholder="Optional" onChange={(e) => change({ name: e.target.value })} /></label>
       <label>Host <input required value={c.host} onChange={(e) => change({ host: e.target.value.trim() })} /></label>
       <label>Port <input required inputMode="numeric" value={c.port || ""} onChange={(e) => change({ port: port(e.target.value) })} /></label>
       <label>User <input value={c.user} onChange={(e) => change({ user: e.target.value })} /></label>
-      <label>Password <input type="password" autoComplete="off" value={secrets.password ?? ""} placeholder={keep} onChange={(e) => setSecrets({ ...secrets, password: e.target.value })} /></label>
+      <label>Password <input type="password" autoComplete="off" value={secrets.password ?? ""} placeholder={unchanged} onChange={(e) => setSecrets({ ...secrets, password: e.target.value })} /></label>
+      <label>Save it <KeepSelect value={c.keep} noKeychain={noKeychain} onChange={(keep) => change({ keep })} /></label>
+      <KeepHint value={c.keep} noKeychain={noKeychain} />
       <label>Database <input value={c.database} placeholder="Optional" onChange={(e) => change({ database: e.target.value })} /></label>
       <label>
         Encryption
@@ -88,10 +98,9 @@ export function Form({ root, old, onDone }: { root: string; old?: Connection; on
               <button type="button" onClick={() => void pick((key) => ssh({ key }))}>Browse…</button>
             </span>
           </label>
-          <label>Passphrase <input type="password" autoComplete="off" value={secrets.ssh ?? ""} placeholder={old ? "Unchanged" : "Of the key, or the SSH password"} onChange={(e) => setSecrets({ ...secrets, ssh: e.target.value })} /></label>
+          <label>Passphrase <input type="password" autoComplete="off" value={secrets.ssh ?? ""} placeholder={old && old.keep !== "none" ? "Unchanged" : "Of the key, or the SSH password"} onChange={(e) => setSecrets({ ...secrets, ssh: e.target.value })} /></label>
         </>
       )}
-      <p className="hint">Passwords are saved in the system’s keychain.</p>
       {test.trouble}
       {note && <div className={note === "It works." ? "db-good" : "db-error"}>{note}</div>}
       <div className="db-buttons">

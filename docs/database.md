@@ -6,7 +6,7 @@ The Database card connects to databases and looks inside them. MySQL 8 for now. 
 
 - **Add Connection…** asks for host, port, user, password, an optional database and the encryption. **Test** connects and closes again. Right-click a connection to edit, disconnect or remove it.
 - Connections belong to a project and are kept on this computer, in `databases.json` next to `settings.json`. A repository cannot bring one along, and nothing connects until you ask for it.
-- Passwords are in the system's keychain: Keychain on macOS, Credential Manager on Windows, the Secret Service (KWallet, GNOME Keyring) on Linux. Without one, or while it is locked, they are asked for when connecting.
+- **Save it** chooses where the password goes: nowhere, the system's keychain or Brisa's encrypted file. See [secrets.md](secrets.md). One that is not saved is asked for when connecting.
 - Encryption: **any certificate** hides the traffic but does not prove who answers; **check the certificate** does, with an optional authority file.
 
 ## SSH tunnel
@@ -39,6 +39,6 @@ Going far into a big table, or sorting by a column without an index, takes the s
 
 ## Code
 
-`app/core/src/db`: `mod.rs` (commands and the `Driver` interface, the only thing the rest knows), `mysql.rs`, `tunnel.rs`, `store.rs` (connections and keychain), `sql.rs` (where statements start and end). `app/client/database`: the cards.
+`app/core/src/db`: `mod.rs` (commands and the `Driver` interface, the only thing the rest knows), `mysql.rs`, `tunnel.rs`, `store.rs` (connections and their passwords), `sql.rs` (where statements start and end). `app/client/database`: the cards.
 
 The tests of `db/tests.rs` need a server: `BRISA_TEST_MYSQL=user:password@host:port`, or Docker, which starts one. They make a database of their own and drop it. Without either they are skipped.

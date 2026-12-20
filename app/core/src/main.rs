@@ -38,6 +38,7 @@ mod terminal;
 mod toolchain;
 mod types;
 mod update;
+mod vault;
 mod window_state;
 mod workflows;
 
@@ -249,6 +250,8 @@ fn main() {
             git::sync::git_push,
             git::sync::git_stash,
             tasks::find_manifests,
+            vault::vault_unlock,
+            db::db_keychain,
             db::db_connections,
             db::db_save,
             db::db_remove,

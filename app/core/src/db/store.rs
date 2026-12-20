@@ -1,7 +1,8 @@
 //! The connections of each project, in `databases.json` next to the user's settings and never in the project: a
-//! repository cannot bring one along. Passwords are in the system's keychain.
+//! repository cannot bring one along. Passwords are never there: `Keep` says where they are.
 
 use super::{Failure, Result};
+use crate::vault::{self, VAULT};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -24,6 +25,19 @@ pub enum Tls {
     On,
     /// The certificate must be valid for the host.
     Verify,
+}
+
+/// Where the passwords of a connection are kept.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Keep {
+    /// Nowhere: they are asked for.
+    None,
+    /// The system's.
+    #[default]
+    Keychain,
+    /// Brisa's encrypted file.
+    File,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -57,6 +71,8 @@ pub struct Connection {
     #[serde(default)]
     pub ca: String,
     pub ssh: Option<Ssh>,
+    #[serde(default)]
+    pub keep: Keep,
 }
 
 type All = BTreeMap<String, Vec<Connection>>;
@@ -82,7 +98,7 @@ pub fn find(root: &str, id: &str) -> Result<Connection> {
     found.ok_or_else(|| Failure::from("This connection was removed."))
 }
 
-pub fn save(root: &str, connection: Connection) -> Result<()> {
+fn save(root: &str, connection: Connection) -> Result<()> {
     let mut all = all()?;
     let list = all.entry(root.to_owned()).or_default();
     match list.iter_mut().find(|c| c.id == connection.id) {
@@ -134,30 +150,97 @@ fn explain(e: keyring::Error) -> Failure {
     .into()
 }
 
-/// `None` when none is saved, or there is no keychain: then it is asked for.
-pub fn secret(id: &str, secret: Secret) -> Result<Option<String>> {
-    if keyring::Entry::store_status().is_err() {
-        return Ok(None);
-    }
-    match entry(id, secret)?.get_password() {
-        Ok(text) => Ok(Some(text)),
-        Err(keyring::Error::NoEntry) => Ok(None),
-        Err(e) => Err(explain(e)),
+impl From<vault::Error> for Failure {
+    fn from(e: vault::Error) -> Self {
+        match e {
+            vault::Error::Locked { exists } => Self::Vault { exists },
+            vault::Error::Message(message) => message.into(),
+        }
     }
 }
 
-/// `None` forgets it.
-pub fn keep(id: &str, secret: Secret, text: Option<&str>) -> Result<()> {
-    if let Some(text) = text {
-        return entry(id, secret)?.set_password(text).map_err(explain);
+/// The name in the encrypted file, which is for all of Brisa.
+fn name(id: &str, secret: Secret) -> String {
+    match secret {
+        Secret::Database => format!("database {id}"),
+        Secret::Ssh => format!("database {id} ssh"),
     }
-    if keyring::Entry::store_status().is_err() {
-        return Ok(());
+}
+
+/// Why the system's keychain cannot be used, if so.
+pub fn no_keychain() -> Option<Failure> {
+    keyring::Entry::store_status().is_err().then(|| explain(keyring::Error::NoDefaultStore))
+}
+
+/// `None` when none is saved, or there is no keychain: then it is asked for.
+pub fn secret(id: &str, secret: Secret, keep: Keep) -> Result<Option<String>> {
+    match keep {
+        Keep::None => Ok(None),
+        Keep::File => Ok(VAULT.get(&name(id, secret))?),
+        Keep::Keychain if no_keychain().is_some() => Ok(None),
+        Keep::Keychain => match entry(id, secret)?.get_password() {
+            Ok(text) => Ok(Some(text)),
+            Err(keyring::Error::NoEntry) => Ok(None),
+            Err(e) => Err(explain(e)),
+        },
     }
-    match entry(id, secret)?.delete_credential() {
-        Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
-        Err(e) => Err(explain(e)),
+}
+
+fn keep(id: &str, secret: Secret, keep: Keep, text: &str) -> Result<()> {
+    match keep {
+        Keep::None => Ok(()),
+        Keep::File => Ok(VAULT.set(&name(id, secret), text)?),
+        Keep::Keychain => entry(id, secret)?.set_password(text).map_err(explain),
     }
+}
+
+pub fn forget(id: &str, secret: Secret, keep: Keep) -> Result<()> {
+    match keep {
+        Keep::None => Ok(()),
+        Keep::File => Ok(VAULT.forget(&name(id, secret))?),
+        Keep::Keychain if no_keychain().is_some() => Ok(()),
+        Keep::Keychain => match entry(id, secret)?.delete_credential() {
+            Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
+            Err(e) => Err(explain(e)),
+        },
+    }
+}
+
+/// Saves a connection and its secrets. A secret that is `None` stays as it was, also when it moves to another place; an
+/// empty one is forgotten. Answers why a secret could not be saved: the connection is, all the same.
+pub fn put(root: &str, connection: Connection, secrets: [(Secret, Option<String>); 2]) -> Result<Option<Failure>> {
+    let (id, to) = (connection.id.clone(), connection.keep);
+    let from = list(root)?.into_iter().find(|c| c.id == id).map(|c| c.keep);
+    let moves = from.filter(|from| *from != to);
+    let mut gone = Vec::new();
+    let mut unsaved = None;
+    for (which, typed) in secrets {
+        let text = match (typed, moves) {
+            (Some(text), _) => text,
+            (None, Some(from)) if to != Keep::None => secret(&id, which, from)?.unwrap_or_default(),
+            (None, _) => continue,
+        };
+        if text.is_empty() {
+            gone.push(which);
+        } else if let Err(e) = keep(&id, which, to, &text) {
+            // Nothing is lost while it can still be answered: the old place has what it had.
+            if moves.is_some() || matches!(e, Failure::Vault { .. }) {
+                return Err(e);
+            }
+            unsaved = Some(e);
+        }
+    }
+    save(root, connection)?;
+    if let Some(from) = moves {
+        for which in [Secret::Database, Secret::Ssh] {
+            forget(&id, which, from)?;
+        }
+    } else {
+        for which in gone {
+            forget(&id, which, to)?;
+        }
+    }
+    Ok(unsaved)
 }
 
 #[cfg(test)]
@@ -168,7 +251,7 @@ mod tests {
     fn reads_what_it_wrote_and_fills_in_the_rest() {
         let text = r#"{"id":"a","name":"x","host":"h","port":3306,"user":"u","ssh":{"host":"jump"}}"#;
         let c: Connection = serde_json::from_str(text).unwrap();
-        assert_eq!((c.kind, c.tls), (Kind::MySql, Tls::On));
+        assert_eq!((c.kind, c.tls, c.keep), (Kind::MySql, Tls::On, Keep::Keychain));
         assert_eq!(c.ssh.as_ref().unwrap().port, None);
         let again: Connection = serde_json::from_str(&serde_json::to_string(&c).unwrap()).unwrap();
         assert_eq!(c, again);

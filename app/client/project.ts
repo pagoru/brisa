@@ -113,13 +113,15 @@ export function editorPosition(api: DockviewApi) {
   const active = activeCard(api);
   const last = lastEditor && api.panels.includes(lastEditor) && !stashed(lastEditor) ? lastEditor : undefined;
   const isEditor = (p?: IDockviewPanel) => !!p && !stashed(p) && ["editor", "empty", "changes", "log", "history", "stats", "docker", "ai", "dbtable", "dbquery"].includes(p?.view.contentComponent ?? "");
-  // Tables open beside the Database card only when there is no better place.
-  const editor = isEditor(active) ? active : last ?? api.panels.find(isEditor) ?? byComponent(api, "database").find((p) => !stashed(p));
+  const editor = isEditor(active) ? active : last ?? api.panels.find(isEditor);
   if (editor) return { referencePanel: editor, direction: "within" as const };
   const terminal = byComponent(api, "terminal")[0];
   if (terminal) return { referencePanel: terminal, direction: "above" as const };
   const files = byComponent(api, "files")[0];
   if (files) return { referencePanel: files, direction: "right" as const };
+  // Tables, when the card they come from is all there is.
+  const database = byComponent(api, "database")[0];
+  if (database) return { referencePanel: database, direction: "right" as const };
 }
 
 /** Where a card opened from the rail goes: as a tab in the selected card, else `fallback`. */

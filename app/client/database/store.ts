@@ -9,7 +9,7 @@ type State = {
   open: ReadonlySet<string>;
   /** Why a connection closed, by its id. */
   lost: Readonly<Record<string, string>>;
-  /** What an open connection has to say. */
+  /** What a connection has to say. */
   notes: Readonly<Record<string, string>>;
   error: string;
 };
@@ -36,10 +36,12 @@ export function opened(id: string, note = "") {
   set({ open: new Set([...state.open, id]), lost, notes: { ...state.notes, [id]: note } });
 }
 
+export const note = (id: string, text: string) => set({ notes: { ...state.notes, [id]: text } });
+
 export function closed(id: string, why = "") {
   const open = new Set(state.open);
   open.delete(id);
-  set({ open, lost: { ...state.lost, [id]: why } });
+  set({ open, lost: { ...state.lost, [id]: why }, notes: { ...state.notes, [id]: "" } });
 }
 
 /** Asks an open connection. If it turns out to be lost, every card of it offers to connect again. */

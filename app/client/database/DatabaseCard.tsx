@@ -1,6 +1,6 @@
 /** The project's database connections, with their databases and tables. */
 import type { IDockviewPanelProps } from "dockview-react";
-import { ask as confirm } from "@tauri-apps/plugin-dialog";
+import { ask as confirm, message } from "../dialog";
 import { useEffect, useState, type MouseEvent, type ReactNode } from "react";
 import { ContextMenu, type MenuAt, type MenuItem } from "../git/popups";
 import { chevron, icons } from "../icons";
@@ -50,7 +50,7 @@ export function DatabaseCard({ containerApi }: IDockviewPanelProps) {
   };
   const remove = async (c: Connection) => {
     if (!await confirm(`Remove the connection ${c.name} and its saved passwords? The database itself is not touched.`, { title: "Database", kind: "warning", okLabel: "Remove" })) return;
-    await dbRemove(root, c.id).catch((e) => confirm(said(failure(e)), { title: "Database", kind: "error" }));
+    await dbRemove(root, c.id).catch((e) => message(said(failure(e)), { title: "Database", kind: "error" }));
     closed(c.id);
     await refresh(root);
   };
@@ -89,7 +89,7 @@ export function DatabaseCard({ containerApi }: IDockviewPanelProps) {
                 <b>{c.name}</b>
                 <span className="hint">{c.user}@{c.host}{c.ssh && ` via ${c.ssh.host}`}</span>
               </Row>
-              {isOpen && expanded.has(c.id) && notes[c.id] && <div className="db-note db-long">{notes[c.id]}</div>}
+              {expanded.has(c.id) && notes[c.id] && <div className="db-note db-long">{notes[c.id]}</div>}
               {expanded.has(c.id) && (isOpen
                 ? <Schemas connection={c} filter={filter} onMenu={onMenu} onTable={(schema, table) => openTable(containerApi, c, schema, table)} onQuery={(schema) => openQuery(containerApi, c, schema)} />
                 : <Connect root={root} connection={c} lost={lost[c.id]} />)}

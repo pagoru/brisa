@@ -47,6 +47,7 @@ fn connection(address: &str) -> (Connection, String) {
         tls: Tls::On,
         ca: String::new(),
         ssh: None,
+        keep: store::Keep::None,
     };
     (connection, password.into())
 }

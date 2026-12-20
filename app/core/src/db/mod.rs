@@ -14,7 +14,7 @@ use std::{
     pin::Pin,
     sync::{Arc, Mutex},
 };
-use store::{Connection, Kind, Secret};
+use store::{Connection, Keep, Kind, Secret};
 use tauri::State;
 
 /// What went wrong, so that the card can offer what to do about it.
@@ -25,6 +25,8 @@ pub enum Failure {
     /// The connection is gone. Opening it again may help.
     Lost { message: String },
     Password { secret: Secret, message: String },
+    /// The encrypted file with the passwords is closed, or does not exist yet.
+    Vault { exists: bool },
     /// `ssh` does not know the host.
     HostKey { host: String, fingerprint: String },
     /// The statement may change something: run it again with `write`.
@@ -193,11 +195,17 @@ impl Databases {
     }
 }
 
-/// What the user typed. What is missing comes from the keychain.
+/// What the user typed. What is missing comes from where the connection keeps it.
 #[derive(Default, Deserialize)]
 pub struct Secrets {
     password: Option<String>,
     ssh: Option<String>,
+}
+
+impl Secrets {
+    fn each(self) -> [(Secret, Option<String>); 2] {
+        [(Secret::Database, self.password), (Secret::Ssh, self.ssh)]
+    }
 }
 
 /// The keychain may wait for the user to unlock it.
@@ -206,14 +214,19 @@ async fn blocking<T: Send + 'static>(work: impl FnOnce() -> Result<T> + Send + '
     done.map_err(|e| Failure::from(e.to_string()))?
 }
 
-async fn connect(connection: Connection, typed: Secrets, trusted: Vec<String>) -> Result<Open> {
+/// `from` is where the secrets are, which a connection that is being edited may not say.
+async fn connect(connection: Connection, typed: Secrets, trusted: Vec<String>, from: Keep) -> Result<Open> {
     let id = connection.id.clone();
     let has_ssh = connection.ssh.is_some();
     let secrets = blocking(move || {
-        Ok(Secrets {
+        let saved = |which| match store::secret(&id, which, from) {
+            Err(e @ Failure::Vault { .. }) => Err(e),
             // A keychain that stays locked is like one without the password: it is asked for.
-            password: typed.password.or_else(|| store::secret(&id, Secret::Database).ok().flatten()),
-            ssh: typed.ssh.or_else(|| has_ssh.then(|| store::secret(&id, Secret::Ssh).ok().flatten()).flatten()),
+            found => Ok(found.ok().flatten()),
+        };
+        Ok(Secrets {
+            password: if typed.password.is_some() { typed.password } else { saved(Secret::Database)? },
+            ssh: if typed.ssh.is_some() || !has_ssh { typed.ssh } else { saved(Secret::Ssh)? },
         })
     })
     .await?;
@@ -233,62 +246,59 @@ pub async fn db_connections(root: String) -> Result<Vec<Connection>> {
     blocking(move || store::list(&root)).await
 }
 
-/// A secret that is `None` stays as it was; an empty one is forgotten.
+/// Why the system's keychain cannot be used, if so.
 #[tauri::command]
-pub async fn db_save(root: String, connection: Connection, secrets: Secrets, state: State<'_, Databases>) -> Result<()> {
+pub async fn db_keychain() -> Result<Option<Failure>> {
+    blocking(|| Ok(store::no_keychain())).await
+}
+
+/// See `store::put`.
+#[tauri::command]
+pub async fn db_save(root: String, connection: Connection, secrets: Secrets, state: State<'_, Databases>) -> Result<Option<Failure>> {
     let id = connection.id.clone();
-    blocking(move || {
-        for (secret, text) in [(Secret::Database, &secrets.password), (Secret::Ssh, &secrets.ssh)] {
-            if let Some(text) = text {
-                store::keep(&connection.id, secret, Some(text.as_str()).filter(|t| !t.is_empty()))?;
-            }
-        }
-        store::save(&root, connection)
-    })
-    .await?;
+    let unsaved = blocking(move || store::put(&root, connection, secrets.each())).await?;
     // It was opened with the old values.
     state.0.lock().unwrap().remove(&id);
-    Ok(())
+    Ok(unsaved)
 }
 
 #[tauri::command]
 pub async fn db_remove(root: String, id: String, state: State<'_, Databases>) -> Result<()> {
     state.0.lock().unwrap().remove(&id);
     blocking(move || {
+        let keep = store::find(&root, &id)?.keep;
         store::remove(&root, &id)?;
-        store::keep(&id, Secret::Database, None)?;
-        store::keep(&id, Secret::Ssh, None)
+        store::forget(&id, Secret::Database, keep)?;
+        store::forget(&id, Secret::Ssh, keep)
     })
     .await
 }
 
 /// Connects with what is in the form, and closes again.
 #[tauri::command]
-pub async fn db_test(connection: Connection, secrets: Secrets, trusted: Vec<String>) -> Result<()> {
-    connect(connection, secrets, trusted).await.map(drop)
+pub async fn db_test(root: String, connection: Connection, secrets: Secrets, trusted: Vec<String>) -> Result<()> {
+    let id = connection.id.clone();
+    let from = blocking(move || Ok(store::find(&root, &id).map_or(Keep::None, |c| c.keep))).await?;
+    connect(connection, secrets, trusted, from).await.map(drop)
 }
 
-/// `remember` saves the typed secrets once they worked. Returns why that failed: the connection is open all the same.
+/// `keep` saves the typed secrets there once they worked. Answers why that failed: the connection is open all the same.
 #[tauri::command]
-pub async fn db_open(root: String, id: String, secrets: Secrets, trusted: Vec<String>, remember: bool, state: State<'_, Databases>) -> Result<Option<Failure>> {
-    let (folder, name) = (root, id.clone());
-    let connection = blocking(move || store::find(&folder, &name)).await?;
-    let kept = Secrets { password: secrets.password.clone(), ssh: secrets.ssh.clone() };
-    let open = connect(connection, secrets, trusted).await?;
-    state.0.lock().unwrap().insert(id.clone(), Arc::new(open));
-    if !remember {
-        return Ok(None);
-    }
-    let saved = blocking(move || {
-        for (secret, text) in [(Secret::Database, kept.password), (Secret::Ssh, kept.ssh)] {
-            if let Some(text) = text {
-                store::keep(&id, secret, Some(&text))?;
-            }
+pub async fn db_open(root: String, id: String, secrets: Secrets, trusted: Vec<String>, keep: Option<Keep>, state: State<'_, Databases>) -> Result<Option<Failure>> {
+    let (folder, name) = (root.clone(), id.clone());
+    let connection = blocking(move || {
+        if keep == Some(Keep::File) {
+            crate::vault::VAULT.ready()?;
         }
-        Ok(())
+        store::find(&folder, &name)
     })
-    .await;
-    Ok(saved.err())
+    .await?;
+    let kept = Secrets { password: secrets.password.clone(), ssh: secrets.ssh.clone() };
+    let from = connection.keep;
+    let open = connect(connection.clone(), secrets, trusted, from).await?;
+    state.0.lock().unwrap().insert(id, Arc::new(open));
+    let Some(keep) = keep else { return Ok(None) };
+    Ok(blocking(move || store::put(&root, Connection { keep, ..connection }, kept.each())).await.unwrap_or_else(Some))
 }
 
 #[tauri::command]

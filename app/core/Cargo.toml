@@ -42,11 +42,22 @@ tokio = { version = "1", features = ["macros", "sync", "rt-multi-thread", "net",
 mysql_async = { version = "0.37", default-features = false, features = ["default-rustls"] }
 keyring = "4"
 
+# The encrypted file for secrets (vault.rs): the same library that TLS uses, and a slow hash for its password.
+aws-lc-rs = { version = "1", default-features = false, features = ["aws-lc-sys", "alloc"] }
+argon2 = "0.5"
+
 [target.'cfg(any(target_os = "linux", target_os = "macos", windows))'.dependencies]
 tauri-plugin-single-instance = { version = "2", features = ["deep-link"] }
 
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
+
+# Without it, opening the secrets takes seconds in a debug build.
+[profile.dev.package.argon2]
+opt-level = 3
+
+[profile.dev.package.blake2]
+opt-level = 3
 
 [profile.release]
 strip = true
