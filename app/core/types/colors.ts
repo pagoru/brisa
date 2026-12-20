@@ -3,6 +3,7 @@
  * It also repairs what the editor's grammar cannot parse, such as generic signatures in interfaces.
  */
 import ts from "typescript";
+import { check } from "./interrupt.ts";
 
 export type Kind =
   | "keyword"
@@ -137,7 +138,10 @@ export function colors(service: ts.LanguageService, path: string): Color[] {
   const checker = program.getTypeChecker();
   const found: Color[] = [];
 
+  let seen = 0;
   const visit = (node: ts.Node): void => {
+    // A key was pressed: the editor needs the service, and asks again later.
+    if (++seen % 64 === 0) check();
     // Comments are the editor's, and so are the names of JSX tags and attributes.
     if (node.kind >= ts.SyntaxKind.FirstJSDocNode && node.kind <= ts.SyntaxKind.LastJSDocNode) return;
     if (ts.isJsxOpeningLikeElement(node)) return void visit(node.attributes);

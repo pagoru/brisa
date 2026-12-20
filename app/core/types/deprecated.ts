@@ -1,5 +1,6 @@
 /** Names whose declaration carries a JSDoc `@deprecated` tag: the declaration itself and every use. */
 import ts from "typescript";
+import { check } from "./interrupt.ts";
 
 export type Range = { from: number; to: number };
 
@@ -30,7 +31,9 @@ export function deprecated(service: ts.LanguageService, path: string): Range[] {
   }
 
   // Declarations are not reported as uses, so read their own tag.
+  let seen = 0;
   const visit = (node: ts.Node): void => {
+    if (++seen % 256 === 0) check();
     const name = (node as { name?: ts.Node }).name;
     if (name && isName(name) && declares(node) && ts.getJSDocDeprecatedTag(node)) add(name);
     ts.forEachChild(node, visit);

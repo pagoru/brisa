@@ -43,3 +43,16 @@ Deno.test("background work waits a moment after an editing request", () => {
 Deno.test("a package that was just added is prepared before anything else", () => {
   if (priorityOf("prepare") !== 0) throw new Error("prepare must run with the editing requests");
 });
+
+Deno.test("a newer check of a file answers the older ones too", () => {
+  const queue = new RequestQueue<ReturnType<typeof req> & { also?: number[] }>();
+  equal(queue.push(req(1, "diagnostics"), 0), []);
+  equal(queue.push(req(2, "colors"), 0), []);
+  equal(queue.push(req(3, "diagnostics"), 0), []);
+  equal(queue.push(req(4, "diagnostics", "/other.ts"), 0), []);
+  const first = queue.next(0) as { id: number; also?: number[] };
+  equal([first.id, first.also], [2, undefined]);
+  const second = queue.next(0) as { id: number; also?: number[] };
+  equal([second.id, second.also], [3, [1]]);
+  equal(order(queue), [4]);
+});

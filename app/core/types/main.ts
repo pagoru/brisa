@@ -14,7 +14,8 @@ import { diagnose, type Problem } from "./problems.ts";
 import { checkable } from "./ignored.ts";
 import { AMBIENT, AMBIENT_NAME, assetAt, assetFile, hasViteTypes } from "./assets.ts";
 import { isDeclaration, renamePlan, usages } from "./usages.ts";
-import { RequestQueue } from "./queue.ts";
+import { CHECKS, RequestQueue } from "./queue.ts";
+import * as interrupt from "./interrupt.ts";
 import { Classes } from "./classes.ts";
 import type { NameAnswer, NameQuery } from "./classText.ts";
 import { ClassUses } from "./classUses.ts";
@@ -266,6 +267,7 @@ function serviceFor(file: string, wide = false, libs = false) {
         const text = overlays.get(f)?.text ?? ts.sys.readFile(f);
         return text === undefined ? undefined : ts.ScriptSnapshot.fromString(text);
       },
+      getCancellationToken: () => ({ isCancellationRequested: interrupt.wanted }),
       getCurrentDirectory: () => scope?.dir ?? root,
       getDefaultLibFileName: ts.getDefaultLibFilePath,
       fileExists: (f) => ambient.includes(f) || overlays.has(f) || ts.sys.fileExists(f),
@@ -459,6 +461,8 @@ type Request = {
   buffers?: Record<string, string>;
   /** The class or id whose rules or uses to find. */
   names?: NameQuery;
+  /** Older asks for the same check that this answer serves too. */
+  also?: number[];
 };
 
 function overlay(path: string, content: string) {
@@ -651,11 +655,14 @@ async function drain() {
         continue;
       }
       try {
+        interrupt.begin(CHECKS.has(next.method));
         const result = await handle(next);
         if (result === MORE) queue.push(next);
-        else reply({ id: next.id, result: result ?? null });
+        else for (const id of [next.id, ...(next.also ?? [])]) reply({ id, result: result ?? null });
       } catch (error) {
-        reply({ id: next.id, error: String(error) });
+        // A key arrived during a long check: it goes back in line, behind the editing requests.
+        if (interrupt.isInterrupted(error)) queue.push(next);
+        else for (const id of [next.id, ...(next.also ?? [])]) reply({ id, error: String(error) });
       }
       await new Promise((done) => setTimeout(done, 0));
     }
@@ -664,15 +671,13 @@ async function drain() {
   }
 }
 
-let buffer = "";
-for await (const chunk of Deno.stdin.readable.pipeThrough(new TextDecoderStream())) {
-  buffer += chunk;
-  for (let end; (end = buffer.indexOf("\n")) >= 0;) {
-    const request: Request = JSON.parse(buffer.slice(0, end));
-    buffer = buffer.slice(end + 1);
-    // A newer request of the same kind replaced these: the client ignores a cancelled answer.
-    for (const old of queue.push(request)) reply({ id: old.id, error: "cancelled" });
-  }
+// The requests are read in a worker, which also raises the interrupt flag (interrupt.ts).
+const input = new Worker(new URL("./stdin.ts", import.meta.url), { type: "module" });
+input.onmessage = ({ data: request }: MessageEvent<Request | null>) => {
+  if (request === null) return input.terminate();
+  // A newer request of the same kind replaced these: the client ignores a cancelled answer.
+  for (const old of queue.push(request)) reply({ id: old.id, error: "cancelled" });
   wake?.();
   void drain();
-}
+};
+input.postMessage(interrupt.memory);
