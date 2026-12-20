@@ -34,7 +34,7 @@ import { isMod } from "../keys";
 import { setting } from "../settings/store";
 import { symbolMarks } from "./symbolMarks";
 import { record } from "../latency";
-import { isTyping, whenIdle } from "../typing";
+import { isTyping, sinceTyped, whenIdle } from "../typing";
 import { servedFiles } from "../lsp/session";
 import { symbolActions } from "./symbolActions";
 
@@ -83,7 +83,9 @@ window.addEventListener("brisa:fs", (event) => {
     rescanned.set(root, Date.now());
     return call(root, "refresh").then(() => {
       window.dispatchEvent(new Event("brisa:types"));
-      scanLater(root, 2000);
+      // Only after a rest from saving (each save restarts the wait), so it never runs in the middle of work.
+      const rest = Number(setting("problems.scanDelay")) * 1000;
+      if (rest > 0) scanLater(root, rest);
     }, () => {});
   };
   const wait = Math.max(1500, RESCAN_EVERY - (Date.now() - (rescanned.get(root) ?? 0)));
@@ -105,6 +107,8 @@ type Scan = { stop: () => void };
 const scans = new Map<string, Scan & { timer: number }>();
 /** How long nothing is typed before the project is indexed. */
 const INDEX_REST_MS = 20_000;
+/** The scan checks a file only after this long without a key press or an editor check: one file can take a second or more, and a key must not wait behind it. */
+const QUIET_MS = 10_000;
 const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
 /** Checks every source file of the project, one at a time, leaving the service free while someone types. */
@@ -131,11 +135,11 @@ function scanLater(root: string, delay: number) {
       // be "checked" again by every scan, the same file each time.
       const order = checkOrder(all, cache, staleFiles(cache, fingerprint, stamps), open).filter((f) => !(open.has(f) && buffers.has(f)));
       countHits(all.length - order.length);
-      if (order.length) shown = startTask("Checking problems", { key: `scan:${root}`, cancel: () => (stopped = true) });
+      if (order.length) shown = startTask("Checking problems", { key: `scan:${root}`, quiet: true, cancel: () => (stopped = true) });
       let checked = 0;
       for (const file of order) {
         // Never in the way of typing: not while keys are pressed, and not right after an editor check.
-        while (!stopped && (isTyping() || Date.now() - (typed.get(root) ?? 0) < 3000)) await pause(isTyping() ? 300 : 700);
+        while (!stopped && (isTyping() || Date.now() - (typed.get(root) ?? 0) < QUIET_MS || sinceTyped() < QUIET_MS)) await pause(isTyping() ? 300 : 700);
         if (stopped) return;
         task.update({ done: checked++, total: order.length, detail: file.slice(root.length + 1) });
         try {

@@ -115,6 +115,8 @@ type Options = {
   cancel?: () => void;
   /** Starting the same key again replaces the one that is running. */
   key?: string;
+  /** Automatic upkeep: shown while it runs and when it fails, but a success leaves nothing in the list. */
+  quiet?: boolean;
 };
 
 const keyed = new Map<string, Task>();
@@ -150,6 +152,7 @@ export function startTask(label: string, options: Options = {}): Handle {
       change(() => {
         task.status = "done";
         task.ended = Date.now();
+        if (options.quiet) task.dismissed = true;
       }),
     fail: (error) =>
       change(() => {

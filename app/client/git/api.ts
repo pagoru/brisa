@@ -107,7 +107,7 @@ export const step = (root: string, how: "continue" | "skip" | "abort") => invoke
 export const resolve = (root: string, path: string, side: "ours" | "theirs" | "edited") =>
   invoke<void>("git_resolve", { root, path, side });
 export const fetch = (root: string, background = false) =>
-  track("Fetching", () => invoke<void>("git_fetch", { root, background }), { detail: baseName(root), key: `fetch:${root}`, retry: () => void fetch(root, background).catch(() => {}) });
+  track("Fetching", () => invoke<void>("git_fetch", { root, background }), { detail: baseName(root), key: `fetch:${root}`, quiet: background, retry: () => void fetch(root, background).catch(() => {}) });
 export const pull = (root: string, rebase: boolean) =>
   track("Pulling", () => invoke<Outcome>("git_pull", { root, rebase }), { detail: baseName(root), key: `pull:${root}` });
 export const pushPlan = (root: string) => invoke<Push>("git_push_plan", { root });

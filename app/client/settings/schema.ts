@@ -157,6 +157,10 @@ export const settings = {
   "problems.includeIgnored": toggle("Check ignored files", false,
     "The background problems check also takes files that .gitignore (or another git ignore rule) hides. Off by default; generated folders such as node_modules stay skipped. Takes effect at the next check."),
 
+  "problems.scanDelay": number("Check other files after", 90, [0, 600, 10],
+    "Seconds without saving or typing before the background problems check looks at the project again after a file changed. Each save restarts the wait, so nothing runs while you work. Files open in an editor are always checked as you type. 0 checks only when the project opens. Seconds.",
+    { unit: "s" }),
+
   "files.showIgnored": toggle("Show ignored files", true,
     "List what git ignores, dimmed, in the Project card. The card's eye button overrides this for one project."),
   "files.selectOpened": toggle("Always select opened file", true,

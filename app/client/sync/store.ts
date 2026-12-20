@@ -186,7 +186,7 @@ export function syncNow(keepMine = false): Promise<void> {
   clearTimeout(timer);
   lastRun = Date.now();
   set({ status: { kind: "syncing" } });
-  const report = startTask("Syncing settings", { key: "sync", retry: () => void syncNow() });
+  const report = startTask("Syncing settings", { key: "sync", quiet: true, retry: () => void syncNow() });
   running = cycle(keepMine)
     .then((status) => (status.kind === "ok" ? projectsCycle() : status))
     .then((status) => (status.kind === "ok" ? schemesCycle() : status))
