@@ -127,7 +127,9 @@ function scanLater(root: string, delay: number) {
       const cache = adoptFingerprint(root, fingerprint);
       forget(root, new Set(all));
       const open = new Set(Object.keys(unsaved(root)));
-      const order = checkOrder(all, cache, staleFiles(cache, fingerprint, stamps), open);
+      // Unsaved files held by an editor report their own problems and are never cached: left in the list they would
+      // be "checked" again by every scan, the same file each time.
+      const order = checkOrder(all, cache, staleFiles(cache, fingerprint, stamps), open).filter((f) => !(open.has(f) && buffers.has(f)));
       countHits(all.length - order.length);
       if (order.length) shown = startTask("Checking problems", { key: `scan:${root}`, cancel: () => (stopped = true) });
       let checked = 0;
@@ -136,7 +138,6 @@ function scanLater(root: string, delay: number) {
         while (!stopped && (isTyping() || Date.now() - (typed.get(root) ?? 0) < 3000)) await pause(isTyping() ? 300 : 700);
         if (stopped) return;
         task.update({ done: checked++, total: order.length, detail: file.slice(root.length + 1) });
-        if (open.has(file) && buffers.has(file)) continue;
         try {
           const { diagnostics, deps } = await call<{ diagnostics: Problem[]; deps: Record<string, string> }>(root, "problems", { path: file });
           if (stopped) return;
