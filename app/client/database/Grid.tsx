@@ -1,12 +1,12 @@
 /** Rows of a table or a query, and a value on its own below them. */
 import { memo, useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from "react";
-import { ContextMenu, type MenuAt } from "../git/popups";
+import { ContextMenu, type MenuAt, type MenuItem } from "../git/popups";
 import { size } from "../http/body";
 import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { dbCell, dbExport, type Cell, type Format, type Rows, type Whole } from "./api";
 import { withBreaks, type Edit, type Edits } from "./edits";
 import { cellText, failure, said, sorts } from "./format";
-import { rowsTo } from "./selection";
+import { counted, Field, picked as pickedOf, type Chosen, type Kind, type Spot, type Step } from "./selection";
 import { ask } from "./store";
 
 export type Editing = {
@@ -28,7 +28,8 @@ type Props = {
   page?: unknown;
   first?: number;
   order?: string;
-  onOrder?: (column: string) => void;
+  /** Without a column, as the table comes. */
+  onOrder?: (column?: string, descending?: boolean) => void;
   editing?: Editing;
   /** More for the bar below. */
   bar?: ReactNode;
@@ -45,19 +46,23 @@ type LineProps = {
   edits?: Edits[string];
   /** The column that is being typed in. */
   typing?: number;
-  chosen: boolean;
-  done: (value?: string) => void;
+  /** Which of its cells are chosen. */
+  mask: string;
+  /** The column where the keys are. */
+  cursor?: number;
+  /** `back` gives the keys to the grid again. */
+  done: (value?: string, back?: boolean) => void;
 };
 
-const Line = memo(({ cells, row, at, columns, edits, typing, chosen, done }: LineProps) => (
-  <tr aria-selected={chosen} data-row={row}>
-    <th>{at}</th>
+const Line = memo(({ cells, row, at, columns, edits, typing, mask, cursor, done }: LineProps) => (
+  <tr data-row={row}>
+    <th className={mask && !mask.includes("0") ? "chosen" : undefined}>{at}</th>
     {cells.map((old, i) => {
       const edit = edits?.[columns[i].name];
       const cell = edit ? edit.value : old;
-      const kind = cell === null ? "null" : typeof cell === "object" ? "part" : columns[i].number ? "number" : "";
+      const kind = `${cell === null ? "null" : typeof cell === "object" ? "part" : columns[i].number ? "number" : ""}${edit ? " edited" : ""}${cursor === i ? " cursor" : ""}`;
       return (
-        <td key={i} data-at={`${row} ${i}`} className={edit ? `${kind} edited` : kind} title={edit ? `Was ${cellText(old)}` : undefined}>
+        <td key={i} data-at={`${row} ${i}`} className={kind} aria-selected={mask[i] === "1"} title={edit ? `Was ${cellText(old)}` : undefined}>
           {cellText(cell)}
           {typing === i && <Input value={typeof cell === "string" ? cell : ""} done={done} />}
         </td>
@@ -66,18 +71,18 @@ const Line = memo(({ cells, row, at, columns, edits, typing, chosen, done }: Lin
   </tr>
 ));
 
-function Input({ value, done }: { value: string; done: (value?: string) => void }) {
+function Input({ value, done }: { value: string; done: LineProps["done"] }) {
   const over = useRef(false);
-  const end = (text?: string) => {
+  const end = (text?: string, back = false) => {
     if (over.current) return;
     over.current = true;
     // Untouched, a `NULL` is not an empty text.
-    done(text === value ? undefined : text);
+    done(text === value ? undefined : text, back);
   };
   const onKey = (e: KeyboardEvent<HTMLInputElement>) => {
     e.stopPropagation();
-    if (e.key === "Enter" && !e.nativeEvent.isComposing) end(e.currentTarget.value);
-    else if (e.key === "Escape") end();
+    if (e.key === "Enter" && !e.nativeEvent.isComposing) end(e.currentTarget.value, true);
+    else if (e.key === "Escape") end(undefined, true);
   };
   return <input autoFocus spellCheck={false} defaultValue={value} onFocus={(e) => e.currentTarget.select()} onKeyDown={onKey} onBlur={(e) => end(e.currentTarget.value)} />;
 }
@@ -112,9 +117,10 @@ function useWidths(columns: Rows["columns"]) {
 }
 
 export function Grid({ id, name, rows, page = rows, first = 0, order = "", onOrder, editing, bar }: Props) {
-  const [chosen, setChosen] = useState<ReadonlySet<string>>(new Set());
-  /** Where a range starts. */
-  const anchor = useRef<string>(undefined);
+  const [chosen, setChosen] = useState<Chosen>([]);
+  const scroll = useRef<HTMLDivElement>(null);
+  /** The keys moved the cursor, so it has to be in sight. */
+  const moved = useRef(false);
   const [format, setFormat] = useState(() => (localStorage.getItem(FORMAT) ?? "csv") as Format);
   const [copied, setCopied] = useState("");
   const [shown, setShown] = useState<Shown>();
@@ -127,7 +133,9 @@ export function Grid({ id, name, rows, page = rows, first = 0, order = "", onOrd
   useEffect(() => {
     setShown(undefined);
     setInput(undefined);
-    setChosen(new Set());
+    setChosen([]);
+    // Other rows start at the top.
+    if (scroll.current) scroll.current.scrollTop = 0;
   }, [page]);
   useEffect(() => setCopied(""), [page, chosen, format]);
   const typing = !!input || shown?.draft !== undefined;
@@ -184,14 +192,15 @@ export function Grid({ id, name, rows, page = rows, first = 0, order = "", onOrd
       setShown({ title: at.head.name, row: at.row, column: at.column, error: said(failure(e)) });
     }
   };
-  const done = useRef<(value?: string) => void>(() => {});
-  done.current = (value) => {
+  const done = useRef<LineProps["done"]>(() => {});
+  done.current = (value, back) => {
     setInput(undefined);
+    if (back) scroll.current?.focus({ preventScroll: true });
     if (!input || value === undefined) return;
     const column = rows.columns[input.column].name;
     editing!.change(input.key, column, input.old, { ...editing!.edits[input.key]?.[column], value });
   };
-  const finish = useRef((value?: string) => done.current(value)).current;
+  const finish = useRef<LineProps["done"]>((value, back) => done.current(value, back)).current;
   const accept = () => {
     const { key, column, value, draft } = shown!;
     const row = rows.keys.indexOf(key!);
@@ -203,83 +212,172 @@ export function Grid({ id, name, rows, page = rows, first = 0, order = "", onOrd
     setShown(undefined);
   };
 
-  const onMenu = (e: MouseEvent) => {
-    const at = cellAt(e.target);
-    if (!at) return;
-    e.preventDefault();
-    const mine = chosen.has(ids[at.row]) ? picked : [at.row];
-    if (mine !== picked) setChosen(new Set([ids[at.row]]));
-    const copy = async () => {
-      const text = at.edit ? at.edit.value : typeof at.old === "string" ? at.old : at.old && (await ask(id, dbCell(id, name, at.row, at.column))).text;
-      await navigator.clipboard.writeText(text ?? "NULL");
-    };
-    setMenu({
-      x: e.clientX,
-      y: e.clientY,
-      items: [
-        { label: mine.length > 1 ? `Copy ${mine.length} Rows as ${FORMATS[format]}` : `Copy Row as ${FORMATS[format]}`, run: () => void copyRows(mine) },
-        { label: "Copy Value", run: () => void copy().catch((e) => setShown({ title: at.head.name, row: at.row, column: at.column, error: said(failure(e)) })) },
-        ...(editing
-          ? [
-            "separator" as const,
-            { label: "Edit", disabled: !at.can, hint: "Double click", run: () => void start(at) },
-            { label: "Set to NULL", disabled: !at.can, run: () => void set(at, null) },
-            { label: "Set to Empty Text", disabled: !at.can, run: () => void set(at, "") },
-            { label: "Undo Change", disabled: !at.edit, run: () => editing.change(at.key!, at.head.name, at.old) },
-          ]
-          : []),
-      ],
-    });
-  };
   const ids = useMemo(() => rows.rows.map((_, i) => rows.keys[i] ?? String(i)), [rows]);
-  const picked = ids.flatMap((one, i) => (chosen.has(one) ? [i] : []));
-  const copyRows = async (places = picked.length ? picked : ids.map((_, i) => i)) => {
+  const field = useMemo(() => new Field(ids, rows.columns.length), [ids, rows.columns.length]);
+  const masks = useMemo(() => field.masks(chosen), [field, chosen]);
+  const picked = useMemo(() => pickedOf(masks), [masks]);
+  const cursor = useMemo(() => field.head(chosen), [field, chosen]);
+  /** Columns with every cell chosen. */
+  const whole = useMemo(() => new Set(rows.columns.flatMap((_, i) => (masks.length && masks.every((mask) => mask[i] === "1") ? [i] : []))), [masks]);
+  useEffect(() => {
+    if (!moved.current || !cursor) return;
+    moved.current = false;
+    const box = scroll.current!;
+    const line = table.current!.tBodies[0].rows[cursor.row];
+    const cell = (chosen.at(-1)!.kind === "columns" ? table.current!.tHead!.rows[0] : line).cells[cursor.column + 1].getBoundingClientRect();
+    const view = box.getBoundingClientRect();
+    const top = view.top + table.current!.tHead!.offsetHeight;
+    const { kind } = chosen.at(-1)!;
+    if (kind !== "columns") box.scrollTop += Math.min(0, cell.top - top) || Math.max(0, cell.bottom - view.top - box.clientHeight);
+    if (kind !== "rows") box.scrollLeft += Math.min(0, cell.left - view.left) || Math.max(0, cell.right - view.left - box.clientWidth);
+  }, [cursor]);
+
+  const failed = (e: unknown) => {
+    setCopied("");
+    setShown({ title: "Copy", row: 0, column: 0, error: said(failure(e)) });
+  };
+  const copyCells = async (cells = picked) => {
+    const { length } = rows.columns;
+    const all = cells.length ? cells : ids.map((_, row) => ({ row, columns: rows.columns.map((_, i) => i) }));
+    const columns = all.every((row) => row.columns.length === length) ? [] : all.map((row) => row.columns);
     setCopied("Copying…");
     try {
-      await writeText(await ask(id, dbExport(id, name, places, rows.keys.length ? places.map((i) => rows.keys[i]) : [], format)));
-      setCopied(`${places.length} ${places.length === 1 ? "row" : "rows"} copied`);
+      await writeText(await ask(id, dbExport(id, name, all.map((row) => row.row), rows.keys.length ? all.map((row) => rows.keys[row.row]) : [], columns, format)));
+      setCopied(`${counted(all, length)} copied`);
     } catch (e) {
-      setCopied("");
-      setShown({ title: "Copy", row: 0, column: 0, error: said(failure(e)) });
+      failed(e);
     }
   };
+  /** A value as it is, without a format. */
+  const copyValue = async (at: At) => {
+    try {
+      const value = at.edit ? at.edit.value : at.old;
+      const found = value !== null && typeof value === "object" ? await ask(id, dbCell(id, name, at.row, at.column)) : undefined;
+      if (found?.cut) throw new Error("This value is too long to copy.");
+      await writeText(found ? found.text : value as string | null ?? "NULL");
+      setCopied("Value copied");
+    } catch (e) {
+      failed(e);
+    }
+  };
+  const cellOf = (row: number, column: number) => cellAt(table.current!.tBodies[0].rows[row]?.cells[column + 1] ?? document.body);
+
+  /** What is under the mouse: a cell, a row by its number, a column by its name, or everything by the corner. */
+  const spotAt = (target: EventTarget | null): { kind: Kind; spot: Spot } | "all" | undefined => {
+    const cell = target instanceof Element ? target.closest<HTMLTableCellElement>("td, th") : null;
+    if (!cell || !table.current?.contains(cell)) return;
+    const row = cell.closest<HTMLElement>("tr")!.dataset.row;
+    if (row !== undefined) {
+      const id = ids[Number(row)];
+      return id === undefined ? undefined : cell.tagName === "TH" ? { kind: "rows", spot: { row: id, column: 0 } } : { kind: "cells", spot: { row: id, column: cell.cellIndex - 1 } };
+    }
+    if (cell.cellIndex === 0) return "all";
+    // Without rows there is nothing to choose.
+    return ids.length ? { kind: "columns", spot: { row: ids[0], column: cell.cellIndex - 1 } } : undefined;
+  };
+  const onMouseDown = (e: MouseEvent) => {
+    if (e.button !== 0 || (e.target as Element).closest("input, .db-resize")) return;
+    const at = spotAt(e.target);
+    if (!at) return;
+    // Else the browser marks text. The focus ends what is typed in a cell.
+    e.preventDefault();
+    getSelection()?.removeAllRanges();
+    scroll.current!.focus({ preventScroll: true });
+    if (at === "all") return setChosen(field.all());
+    const next = field.click(chosen, at.kind, at.spot, { extend: e.shiftKey, add: e.ctrlKey || e.metaKey });
+    setChosen(next);
+    const last = next.at(-1)!;
+    let head = at.spot;
+    const move = (to: globalThis.MouseEvent) => {
+      const over = spotAt(to.target);
+      if (!over || over === "all") return;
+      // From a row number or a name, the mouse may go over the cells.
+      const spot = { row: over.kind === "columns" ? head.row : over.spot.row, column: over.kind === "rows" ? head.column : over.spot.column };
+      if (spot.row === head.row && spot.column === head.column) return;
+      head = spot;
+      setChosen([...next.slice(0, -1), { ...last, head }]);
+    };
+    addEventListener("mousemove", move);
+    addEventListener("mouseup", () => removeEventListener("mousemove", move), { once: true });
+  };
+
+  const STEPS: Record<string, [Step, Step]> = {
+    ArrowUp: ["up", "first"],
+    ArrowDown: ["down", "last"],
+    ArrowLeft: ["left", "start"],
+    ArrowRight: ["right", "end"],
+    PageUp: ["pageUp", "pageUp"],
+    PageDown: ["pageDown", "pageDown"],
+    Home: ["start", "first"],
+    End: ["end", "last"],
+  };
   const onKey = (e: KeyboardEvent) => {
-    if (e.target !== e.currentTarget) return;
+    if (e.target !== e.currentTarget || e.altKey) return;
+    const mod = e.ctrlKey || e.metaKey;
     const key = e.key.toLowerCase();
-    const mod = (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey;
-    if (mod && key === "a") setChosen(new Set(ids));
-    // Text that is marked is what one means to copy.
-    else if (mod && key === "c" && picked.length && !String(getSelection())) void copyRows();
-    else if (key === "escape" && chosen.size) setChosen(new Set());
+    const step = STEPS[e.key];
+    if (step) {
+      moved.current = true;
+      setChosen(field.step(chosen, step[mod ? 1 : 0], e.shiftKey));
+    } else if (mod && !e.shiftKey && key === "a") setChosen(field.all());
+    else if (mod && !e.shiftKey && key === "c" && picked.length) {
+      const one = picked.length === 1 && picked[0].columns.length === 1 && cellOf(picked[0].row, picked[0].columns[0]);
+      void (one ? copyValue(one) : copyCells());
+    } else if (!mod && !e.shiftKey && (key === "enter" || key === "f2") && cursor) {
+      const at = cellOf(cursor.row, cursor.column);
+      if (at?.can) void start(at);
+      else if (at && at.old !== null) void open(at, false);
+    } else if (key === "escape" && chosen.length) setChosen([]);
     else return;
     e.preventDefault();
     e.stopPropagation();
   };
-  /** Chooses rows: one, or with Shift those up to it, or with Ctrl one more or less. By their numbers also by dragging. */
-  const onMouseDown = (e: MouseEvent) => {
-    const target = e.target as Element;
-    if (e.button !== 0 || target.closest("input, thead")) return;
-    const at = Number(target.closest<HTMLElement>("tr")?.dataset.row ?? NaN);
-    const one = ids[at];
-    if (one === undefined) return;
-    const mod = e.ctrlKey || e.metaKey;
-    const number = !!target.closest("th");
-    // Else the browser marks the text in between.
-    if (e.shiftKey || mod || number) {
-      e.preventDefault();
-      getSelection()?.removeAllRanges();
-      (e.currentTarget as HTMLElement).focus({ preventScroll: true });
+
+  const onMenu = (e: MouseEvent) => {
+    const at = spotAt(e.target);
+    if (!at || (e.target as Element).closest("input")) return;
+    e.preventDefault();
+    // A click outside of what is chosen chooses that.
+    let cells = picked;
+    if (at !== "all") {
+      const only = field.click([], at.kind, at.spot, { extend: false, add: false });
+      const wanted = pickedOf(field.masks(only));
+      const inside = wanted.every(({ row, columns }) => columns.every((i) => masks[row]?.[i] === "1"));
+      if (!inside) {
+        setChosen(only);
+        cells = wanted;
+      }
+    } else {
+      setChosen(field.all());
+      cells = pickedOf(field.masks(field.all()));
     }
-    setChosen(rowsTo(ids, chosen, anchor.current, one, { range: e.shiftKey, add: mod }));
-    if (!e.shiftKey) anchor.current = one;
-    if (!number) return;
-    const base = mod ? chosen : new Set<string>();
-    const move = (to: globalThis.MouseEvent) => {
-      const over = ids[Number((to.target as Element).closest?.<HTMLElement>("tr[data-row]")?.dataset.row ?? NaN)];
-      if (over !== undefined && table.current?.contains(to.target as Node)) setChosen(rowsTo(ids, base, anchor.current, over, { range: true, add: mod }));
-    };
-    addEventListener("mousemove", move);
-    addEventListener("mouseup", () => removeEventListener("mousemove", move), { once: true });
+    const copy = { label: `Copy ${counted(cells, rows.columns.length)} as ${FORMATS[format]}`, disabled: !cells.length, run: () => void copyCells(cells) };
+    const items: MenuItem[] = [copy];
+    const cell = cellAt(e.target);
+    const head = at !== "all" && at.kind === "columns" ? rows.columns[at.spot.column] : undefined;
+    if (cell) {
+      items.push({ label: "Copy Value", run: () => void copyValue(cell) });
+      if (editing) {
+        items.push(
+          "separator",
+          { label: "Edit", disabled: !cell.can, hint: "Enter", run: () => void start(cell) },
+          { label: "Set to NULL", disabled: !cell.can, run: () => void set(cell, null) },
+          { label: "Set to Empty Text", disabled: !cell.can, run: () => void set(cell, "") },
+          { label: "Undo Change", disabled: !cell.edit, run: () => editing.change(cell.key!, cell.head.name, cell.old) },
+        );
+      }
+    }
+    if (head && onOrder) {
+      const now = sorted.get(head.name.toLowerCase());
+      const mark = (on: boolean) => (on ? "✓" : undefined);
+      items.unshift(
+        { label: "Sort Ascending", hint: mark(now === false), run: () => onOrder(head.name) },
+        { label: "Sort Descending", hint: mark(now === true), run: () => onOrder(head.name, true) },
+        { label: "Do Not Sort", hint: mark(!order.trim()), run: () => onOrder() },
+        "separator",
+      );
+    }
+    setMenu({ x: e.clientX, y: e.clientY, items });
   };
   const onClick = (e: MouseEvent) => {
     if (e.shiftKey || e.ctrlKey || e.metaKey) return;
@@ -294,17 +392,17 @@ export function Grid({ id, name, rows, page = rows, first = 0, order = "", onOrd
 
   return (
     <div className="db-grid">
-      <div className="db-scroll" tabIndex={0} onKeyDown={onKey} onMouseDown={onMouseDown} onClick={onClick} onDoubleClick={onDoubleClick} onContextMenu={onMenu}>
+      <div ref={scroll} className="db-scroll db-cells" tabIndex={0} onKeyDown={onKey} onMouseDown={onMouseDown} onClick={onClick} onDoubleClick={onDoubleClick} onContextMenu={onMenu}>
         <table ref={table} className={widths && "fixed"} style={widths && { width: widths.reduce((a, b) => a + b, 0) }}>
           {widths && <colgroup>{widths.map((width, i) => <col key={i} style={{ width }} />)}</colgroup>}
           <thead>
             <tr>
-              <th title="Select all rows" onClick={() => setChosen(new Set(ids))} />
+              <th title="Select everything" />
               {rows.columns.map((c, i) => {
                 const down = sorted.get(c.name.toLowerCase());
                 return (
-                  <th key={i} title={c.name} aria-sort={!onOrder || down === undefined ? undefined : down ? "descending" : "ascending"}>
-                    {onOrder ? <button onClick={() => onOrder(c.name)}>{c.name}</button> : c.name}
+                  <th key={i} title={c.name} data-column={i} className={whole.has(i) ? "chosen" : undefined} aria-sort={!onOrder || down === undefined ? undefined : down ? "descending" : "ascending"}>
+                    {c.name}
                     <span className="db-resize" title="Drag to resize, double click for automatic widths" onPointerDown={(e) => drag(e, i + 1)} onDoubleClick={reset} />
                   </th>
                 );
@@ -315,7 +413,8 @@ export function Grid({ id, name, rows, page = rows, first = 0, order = "", onOrd
             {rows.rows.map((cells, i) => (
               <Line
                 key={ids[i]}
-                chosen={chosen.has(ids[i])}
+                mask={masks[i]}
+                cursor={cursor?.row === i ? cursor.column : undefined}
                 cells={cells}
                 row={i}
                 at={first + i + 1}
@@ -363,7 +462,7 @@ export function Grid({ id, name, rows, page = rows, first = 0, order = "", onOrd
       <div className="db-bar db-foot">
         {bar}
         <span className="db-gap" />
-        <span className="hint">{copied || (picked.length > 0 && `${picked.length} selected`)}</span>
+        <span className="hint">{copied || (picked.length > 0 && `${counted(picked, rows.columns.length)} selected`)}</span>
         <select
           aria-label="Format to copy rows in"
           value={format}
@@ -371,7 +470,7 @@ export function Grid({ id, name, rows, page = rows, first = 0, order = "", onOrd
         >
           {Object.entries(FORMATS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select>
-        <button disabled={!ids.length} title="Copy the selected rows, or all that are shown" onClick={() => void copyRows()}>
+        <button disabled={!ids.length} title="Copy what is selected, or all rows that are shown" onClick={() => void copyCells()}>
           {picked.length ? "Copy Selected" : "Copy All"}
         </button>
       </div>

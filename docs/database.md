@@ -19,7 +19,7 @@ The server's own databases (`information_schema`, `mysql`, `performance_schema`,
 
 Click a table to open it in a card:
 
-- **Rows**: 200 at a time, in the order of the primary key. `WHERE` takes a condition and `ORDER BY` an order, as `id desc`; Enter applies both. A click on a header writes the order for you. Long values are cut: click one to see it whole, up to 5 MB.
+- **Rows**: 200 at a time, in the order of the primary key. `WHERE` takes a condition and `ORDER BY` an order, as `id desc`; Enter applies both. Right-click a header to sort by it, up or down, or not at all. Long values are cut: click one to see it whole, up to 5 MB.
 - **Structure**: columns, indexes and foreign keys.
 - **Create Statement**.
 
@@ -27,7 +27,7 @@ Drag the edge of a header to resize its column; double-click it for automatic wi
 
 ## Changing rows
 
-Double-click a value to change it, or right-click it for `NULL` or an empty text. Nothing is sent until **Save Changes**; **Discard** forgets it all. All changes go in one transaction: if one fails, none is saved. A row that someone else changed since you started is reported, not overwritten.
+Double-click a value or press Enter on it to change it, or right-click it for `NULL` or an empty text. Nothing is sent until **Save Changes**; **Discard** forgets it all. All changes go in one transaction: if one fails, none is saved. A row that someone else changed since you started is reported, not overwritten.
 
 It takes a primary or unique key to find the row again. Views, binary and generated columns are only read.
 

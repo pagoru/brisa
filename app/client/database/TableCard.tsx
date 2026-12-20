@@ -8,7 +8,7 @@ import { addQuery, type TableParams } from "./cards";
 import { partLanguage } from "./completion";
 import { Connect } from "./Connect";
 import { changes, counted, edited, type Edits } from "./edits";
-import { failure, nextOrder, said } from "./format";
+import { failure, orderBy, said } from "./format";
 import { Grid } from "./Grid";
 import { SqlField } from "./SqlField";
 import { ask, useDatabases } from "./store";
@@ -127,8 +127,8 @@ function RowsTab({ name, params: { connection: id, schema, table }, visible, toQ
     setPage({ ...page, offset: 0, ...part });
   };
   const apply = () => void go({ filter, order });
-  const sort = (column: string) => {
-    const next = nextOrder(page.order, column);
+  const sort = (column?: string, descending = false) => {
+    const next = column === undefined ? "" : orderBy(column, descending);
     setOrder(next);
     void go({ order: next });
   };

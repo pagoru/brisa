@@ -39,12 +39,8 @@ export function sorts(order: string): Sort[] {
   return found;
 }
 
-/** Ascending, descending, then as the table comes. */
-export function nextOrder(order: string, column: string): string {
-  const all = sorts(order);
-  const now = all.length === 1 && all[0].column.toLowerCase() === column.toLowerCase() ? all[0] : undefined;
-  return now?.descending ? "" : now ? `${quoted(column)} desc` : quoted(column);
-}
+/** An `ORDER BY` of one column. */
+export const orderBy = (column: string, descending: boolean) => `${quoted(column)}${descending ? " desc" : ""}`;
 
 /** Whether a database shows in the tree. The server's own do not, unless asked for. */
 export const isShown = (c: Connection, { name, system }: Schema) =>

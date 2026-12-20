@@ -755,7 +755,7 @@ struct TakenRow {
 }
 
 impl MySql {
-    fn take(&self, key: &str, rows: &[usize], keys: &[String]) -> Result<Taken> {
+    fn take(&self, key: &str, rows: &[usize], keys: &[String], chosen: &[Vec<usize>]) -> Result<Taken> {
         let gone = || Failure::from("These rows are no longer there. Reload them.");
         let all = self.kept.lock().unwrap();
         let kept = all.get(key).ok_or_else(gone)?;
@@ -767,13 +767,17 @@ impl MySql {
             let known: HashMap<_, _> = kept.rows.iter().enumerate().map(|(i, row)| (apart(row, &kept.key, &kept.binary), i)).collect();
             keys.iter().map(|k| known.get(k).copied()).collect::<Option<_>>().ok_or_else(gone)?
         };
+        if !chosen.is_empty() && chosen.len() != places.len() {
+            return Err(gone());
+        }
         let count = kept.names.len();
         let mut size = 0;
         let mut taken = Vec::new();
-        for place in places {
+        for (n, place) in places.into_iter().enumerate() {
+            let wanted = |i: &usize| chosen.get(n).is_none_or(|columns| columns.contains(i));
             let values = kept.rows.get(place).ok_or_else(gone)?;
             let mut cut = Vec::new();
-            for (i, value) in values[..count].iter().enumerate() {
+            for (i, value) in values[..count].iter().enumerate().filter(|(i, _)| wanted(i)) {
                 let Value::Bytes(bytes) = value else { continue };
                 // Sizes of the long ones come after all columns, in order.
                 let whole = match long.iter().position(|l| *l == i).map(|n| &values[count + n]) {
@@ -794,6 +798,7 @@ impl MySql {
             }
             let fields = (0..count)
                 .map(|i| match &values[i] {
+                    _ if !wanted(&i) => Field::Absent,
                     Value::NULL => Field::Null,
                     value if columns.is_some_and(|all| is_shape(&all[i].kind)) => Field::Shape(whole(value, false, None).text),
                     value => field(value, kept.binary[i], kept.numbers[i]),
@@ -863,9 +868,13 @@ fn field(value: &Value, binary: bool, number: bool) -> Field {
     }
 }
 
+fn given<T>(all: Vec<T>, kept: &[bool]) -> Vec<T> {
+    all.into_iter().zip(kept).filter(|(_, kept)| **kept).map(|(one, _)| one).collect()
+}
+
 /// One statement with all rows. Columns that are `fixed` cannot be given a value.
 fn insert(table: &str, names: &[String], fixed: &[bool], rows: &[Vec<Field>]) -> String {
-    fn given<'a, T>(all: &'a [T], fixed: &'a [bool]) -> impl Iterator<Item = &'a T> {
+    fn free<'a, T>(all: &'a [T], fixed: &'a [bool]) -> impl Iterator<Item = &'a T> {
         all.iter().zip(fixed).filter(|(_, fixed)| !**fixed).map(|(one, _)| one)
     }
     if rows.is_empty() {
@@ -888,13 +897,15 @@ fn insert(table: &str, names: &[String], fixed: &[bool], rows: &[Vec<Field>]) ->
     };
     let value = |field: &Field| match field {
         Field::Null => "NULL".into(),
+        // As if the column were not named for this row.
+        Field::Absent => "DEFAULT".into(),
         Field::Number(number) => number.clone(),
         Field::Text(text) => quote(text),
         Field::Binary(hex) => format!("x'{}'", &hex[2..]),
         Field::Shape(text) => format!("ST_GeomFromText({})", quote(text)),
     };
-    let list: Vec<_> = given(names, fixed).map(|n| name(n)).collect();
-    let rows: Vec<_> = rows.iter().map(|row| format!("  ({})", given(row, fixed).map(value).collect::<Vec<_>>().join(", "))).collect();
+    let list: Vec<_> = free(names, fixed).map(|n| name(n)).collect();
+    let rows: Vec<_> = rows.iter().map(|row| format!("  ({})", free(row, fixed).map(value).collect::<Vec<_>>().join(", "))).collect();
     format!("INSERT INTO {} ({}) VALUES\n{};\n", name(table), list.join(", "), rows.join(",\n"))
 }
 
@@ -1048,12 +1059,19 @@ impl Driver for MySql {
         sql::close(&text)
     }
 
-    fn export<'a>(&'a self, key: &'a str, rows: &'a [usize], keys: &'a [String], format: Format) -> Boxed<'a, String> {
+    fn export<'a>(&'a self, key: &'a str, rows: &'a [usize], keys: &'a [String], columns: &'a [Vec<usize>], format: Format) -> Boxed<'a, String> {
         Box::pin(async move {
-            let mut taken = self.take(key, rows, keys)?;
+            let mut taken = self.take(key, rows, keys, columns)?;
             self.complete(key, &mut taken).await?;
             let Taken { names, rows, from, fixed, .. } = taken;
-            let rows: Vec<Vec<Field>> = rows.into_iter().map(|row| row.fields).collect();
+            // Only the columns that some row has.
+            let kept: Vec<bool> = (0..names.len()).map(|i| columns.is_empty() || columns.iter().any(|row| row.contains(&i))).collect();
+            let names = given(names, &kept);
+            let fixed = given(fixed, &kept);
+            let rows: Vec<Vec<Field>> = rows.into_iter().map(|row| given(row.fields, &kept)).collect();
+            if format == Format::Sql && fixed.iter().all(|f| *f) {
+                return Err("The server fills in these columns by itself, so they cannot be inserted.".into());
+            }
             Ok(match format {
                 Format::Csv => export::separated(&names, &rows, ','),
                 Format::Tsv => export::separated(&names, &rows, '\t'),

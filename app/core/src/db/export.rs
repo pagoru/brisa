@@ -13,6 +13,8 @@ pub enum Format {
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Field {
+    /// It was not chosen, though others of its row and column were.
+    Absent,
     Null,
     Number(String),
     Text(String),
@@ -23,10 +25,10 @@ pub enum Field {
 }
 
 impl Field {
-    /// `None` for `NULL`.
+    /// `None` for `NULL`, and what was not chosen.
     fn text(&self) -> Option<&str> {
         match self {
-            Field::Null => None,
+            Field::Null | Field::Absent => None,
             Field::Number(text) | Field::Text(text) | Field::Binary(text) | Field::Shape(text) => Some(text),
         }
     }

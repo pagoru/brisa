@@ -210,7 +210,8 @@ pub trait Driver: Send + Sync {
     /// The query of a page as a person would write it.
     fn text(&self, page: &Page) -> String;
     /// Rows as text, with their long values whole. `keys` finds them where `Rows` has some, else `rows` by place.
-    fn export<'a>(&'a self, key: &'a str, rows: &'a [usize], keys: &'a [String], format: Format) -> Boxed<'a, String>;
+    /// `columns` are the chosen ones of each row, or nothing for all.
+    fn export<'a>(&'a self, key: &'a str, rows: &'a [usize], keys: &'a [String], columns: &'a [Vec<usize>], format: Format) -> Boxed<'a, String>;
     fn forget(&self, key: &str);
     fn cancel(&self, lane: Lane) -> Boxed<'_, ()>;
 }
@@ -405,8 +406,8 @@ pub async fn db_page_text(id: String, page: Page, state: State<'_, Databases>) -
 }
 
 #[tauri::command]
-pub async fn db_export(id: String, key: String, rows: Vec<usize>, keys: Vec<String>, format: Format, state: State<'_, Databases>) -> Result<String> {
-    state.get(&id)?.driver.export(&key, &rows, &keys, format).await
+pub async fn db_export(id: String, key: String, rows: Vec<usize>, keys: Vec<String>, columns: Vec<Vec<usize>>, format: Format, state: State<'_, Databases>) -> Result<String> {
+    state.get(&id)?.driver.export(&key, &rows, &keys, &columns, format).await
 }
 
 #[tauri::command]

@@ -95,8 +95,9 @@ export const dbRelease = (id: string, key: string) => invoke<void>("db_release",
 /** All changes or none. Answers in how many rows. */
 export const dbApply = (id: string, key: string, changes: Change[]) => invoke<number>("db_apply", { id, key, changes });
 export type Format = "csv" | "tsv" | "json" | "sql";
-/** Rows as text, with their long values whole. Found by `keys` where there are any. */
-export const dbExport = (id: string, key: string, rows: number[], keys: string[], format: Format) => invoke<string>("db_export", { id, key, rows, keys, format });
+/** Rows as text, with their long values whole. Found by `keys` where there are any. `columns` has the chosen ones of each row, or nothing for all. */
+export const dbExport = (id: string, key: string, rows: number[], keys: string[], columns: number[][], format: Format) =>
+  invoke<string>("db_export", { id, key, rows, keys, columns, format });
 export type Joined = { end: number | null; from: number; text: string };
 /** Where a query goes after the others of a text. */
 export const dbQueryJoin = (text: string, more: string) => invoke<Joined>("db_query_join", { text, more });

@@ -1,5 +1,5 @@
 import type { Connection } from "./api.ts";
-import { about, cellText, failure, isShown, nextOrder, said, sorts } from "./format.ts";
+import { about, cellText, failure, isShown, orderBy, said, sorts } from "./format.ts";
 
 const equal = (a: unknown, b: unknown) => {
   if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${JSON.stringify(a)} is not ${JSON.stringify(b)}`);
@@ -13,12 +13,9 @@ Deno.test("a value is one line, and shows that it is cut", () => {
   equal(cellText({ text: "0x", size: 0, binary: true }), "0x");
 });
 
-Deno.test("a header sorts up, down and not at all", () => {
-  equal([nextOrder("", "a"), nextOrder("a", "a"), nextOrder("A DESC", "a")], ["a", "a desc", ""]);
-  equal([nextOrder("a desc", "b"), nextOrder("a, b", "a"), nextOrder("rand()", "a")], ["b", "a", "a"]);
-  // A name that SQL would read as something else.
-  equal([nextOrder("", "order"), nextOrder("`order`", "order"), nextOrder("", "a`b, c")], ["`order`", "`order` desc", "`a``b, c`"]);
-  equal(nextOrder(nextOrder("", "a`b, c"), "a`b, c"), "`a``b, c` desc");
+Deno.test("an order names its column as SQL needs it", () => {
+  equal([orderBy("a", false), orderBy("a", true), orderBy("order", true), orderBy("a`b, c", false)], ["a", "a desc", "`order` desc", "`a``b, c`"]);
+  equal(sorts(orderBy("a`b, c", true)), [{ column: "a`b, c", descending: true }]);
 });
 
 Deno.test("the header shows what is typed", () => {
