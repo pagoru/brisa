@@ -18,7 +18,7 @@ Next id: 0074
 | 0012 | feature | done | p2 | editor | Navigate back and forward between cursor places |
 | 0013 | feature | done | p3 | editor | Color and complete SQL inside strings |
 | 0014 | feature | done | p3 | editor | Infer PHP array keys and types like deep-assoc-completion |
-| 0015 | feature | open | p3 | other | Database panel, starting with MySQL |
+| 0015 | feature | in-progress | p3 | other | Database panel, starting with MySQL |
 | 0016 | feature | done | p3 | editor | Go from an HTML class to its CSS and back |
 | 0017 | feature | done | p3 | settings | Choose and define the color scheme of the code |
 | 0018 | feature | done | p3 | preview | Open an HTML file in the Web Preview from its menu |
@@ -78,4 +78,4 @@ Next id: 0074
 | 0070 | bug | done | p1 | editor | The background problems check starts seconds after each save while still working; it must wait for a longer rest |
 | 0071 | bug | done | p1 | editor | Pasting text in an editor with the pointer over the file tree pastes the copied file instead |
 | 0072 | bug | in-progress | p1 | editor | A running file check holds up the completion of the next key in the type service |
-| 0073 | feature | open | p2 | other | Database panel: SQL completion, row editing, saved queries, sorting, live refresh and hidden schemas |
+| 0073 | feature | in-progress | p2 | other | Database panel: SQL completion, row editing, saved queries, sorting, live refresh and hidden schemas |

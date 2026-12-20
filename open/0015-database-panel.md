@@ -1,11 +1,11 @@
 ---
 id: "0015"
 type: feature
-status: open
+status: in-progress
 priority: p3
 area: other
 summary: Database panel, starting with MySQL
-assignee: ""
+assignee: "cout970"
 resolution: ""
 created: 2026-12-18
 ---
@@ -50,3 +50,5 @@ n/a
 ## Notes
 
 The Docker card (0009) can later offer the databases of a project's containers. Editing cells in the grid is out of scope.
+
+2026-12-20: implemented in PR #319, waiting for approval. Close when it merges. Editing cells and the rest of the second step are in 0073.

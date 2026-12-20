@@ -1,11 +1,11 @@
 ---
 id: "0073"
 type: feature
-status: open
+status: in-progress
 priority: p2
 area: other
 summary: "Database panel: SQL completion, row editing, saved queries, sorting, live refresh and hidden schemas"
-assignee: ""
+assignee: "cout970"
 resolution: ""
 created: 2026-12-20
 ---
@@ -61,3 +61,5 @@ All schemas are listed. The text of a query lives only in its card. The editor h
 ## Notes
 
 Related: 0015, 0013 (SQL in strings). Can be done in several pull requests. Row editing was out of scope in 0015.
+
+2026-12-20: started on top of the branch of PR #319 (0015), which has to merge first.
