@@ -1,6 +1,5 @@
 /** Names whose declaration carries a JSDoc `@deprecated` tag: the declaration itself and every use. */
 import ts from "typescript";
-import { check } from "./interrupt.ts";
 
 export type Range = { from: number; to: number };
 
@@ -14,7 +13,7 @@ const declares = (node: ts.Node) =>
   ts.isMethodSignature(node) || ts.isPropertyDeclaration(node) || ts.isPropertySignature(node) ||
   ts.isGetAccessorDeclaration(node) || ts.isSetAccessorDeclaration(node) || ts.isParameter(node);
 
-export function deprecated(service: ts.LanguageService, path: string): Range[] {
+export function deprecated(service: ts.LanguageService, path: string, check: () => void = () => {}): Range[] {
   const source = service.getProgram()?.getSourceFile(path);
   if (!source) return [];
   const found = new Map<number, Range>();

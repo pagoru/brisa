@@ -544,8 +544,8 @@ function handle({ id, names, method, path, content, offset = 0, name = "", sheet
   if (method === "diagnostics") {
     return { env: project.envOf(path), diagnostics: [...diagnose(service, path, false, project.envOf(path) === "deno"), ...crossRuntime(path)] };
   }
-  if (method === "colors") return colors(service, path);
-  if (method === "deprecated") return deprecated(service, path);
+  if (method === "colors") return colors(service, path, interrupt.check);
+  if (method === "deprecated") return deprecated(service, path, interrupt.check);
   if (method === "hover") return hover(service, path, offset);
   if (method === "signature") return signatureHelp(service, path, offset);
   if (method === "highlights") {

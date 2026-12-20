@@ -3,7 +3,6 @@
  * It also repairs what the editor's grammar cannot parse, such as generic signatures in interfaces.
  */
 import ts from "typescript";
-import { check } from "./interrupt.ts";
 
 export type Kind =
   | "keyword"
@@ -131,7 +130,7 @@ function nameKind(checker: ts.TypeChecker, node: ts.Identifier | ts.PrivateIdent
   return imported || isGlobal(declared) ? "global" : "variable";
 }
 
-export function colors(service: ts.LanguageService, path: string): Color[] {
+export function colors(service: ts.LanguageService, path: string, check: () => void = () => {}): Color[] {
   const program = service.getProgram();
   const source = program?.getSourceFile(path);
   if (!program || !source) return [];
