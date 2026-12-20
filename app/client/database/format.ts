@@ -49,3 +49,24 @@ export const isShown = (c: Connection, { name, system }: Schema) =>
 /** `rows` is an estimate of the server. */
 export const about = (rows: number) =>
   rows < 1000 ? `~${rows}` : rows < 1e6 ? `~${Math.round(rows / 1000)}k` : `~${(rows / 1e6).toFixed(1)}M`;
+
+/** The sum of those that are numbers, with all its decimals. `undefined` with fewer than two, which need none. */
+export function sum(cells: Iterable<Cell>): string | undefined {
+  const numbers: string[] = [];
+  for (const cell of cells) {
+    const text = typeof cell === "string" ? cell.trim() : "";
+    if (/^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(text)) numbers.push(text);
+  }
+  if (numbers.length < 2) return;
+  if (numbers.some((n) => /e/i.test(n))) return String(numbers.reduce((all, n) => all + Number(n), 0));
+  // In whole units of the last decimal: 0.1 and 0.2 are 0.3, and long numbers keep their digits.
+  const decimals = Math.max(...numbers.map((n) => n.split(".")[1]?.length ?? 0));
+  const all = numbers.reduce((all, n) => {
+    const [whole, part = ""] = n.replace(/^[-+]/, "").split(".");
+    const units = BigInt(whole + part.padEnd(decimals, "0"));
+    return n[0] === "-" ? all - units : all + units;
+  }, 0n);
+  const digits = String(all < 0n ? -all : all).padStart(decimals + 1, "0");
+  const at = digits.length - decimals;
+  return `${all < 0n ? "-" : ""}${digits.slice(0, at)}${decimals ? `.${digits.slice(at)}` : ""}`;
+}

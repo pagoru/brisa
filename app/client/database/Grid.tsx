@@ -5,7 +5,7 @@ import { size } from "../http/body";
 import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { dbCell, dbExport, type Cell, type Format, type Rows, type Whole } from "./api";
 import { withBreaks, type Edit, type Edits } from "./edits";
-import { cellText, failure, said, sorts } from "./format";
+import { cellText, failure, said, sorts, sum } from "./format";
 import { counted, Field, picked as pickedOf, type Chosen, type Kind, type Spot, type Step } from "./selection";
 import { ask } from "./store";
 
@@ -217,6 +217,16 @@ export function Grid({ id, name, rows, page = rows, first = 0, order = "", onOrd
   const masks = useMemo(() => field.masks(chosen), [field, chosen]);
   const picked = useMemo(() => pickedOf(masks), [masks]);
   const cursor = useMemo(() => field.head(chosen), [field, chosen]);
+  /** Of the numbers that are chosen, as they show: with the changes that are not saved. */
+  const total = useMemo(() => {
+    const cells = picked.flatMap(({ row, columns }) =>
+      columns.map((i) => {
+        const edit = editing?.edits[rows.keys[row]]?.[rows.columns[i].name];
+        return edit ? edit.value : rows.rows[row][i];
+      })
+    );
+    return sum(cells);
+  }, [picked, rows, editing?.edits]);
   /** Columns with every cell chosen. */
   const whole = useMemo(() => new Set(rows.columns.flatMap((_, i) => (masks.length && masks.every((mask) => mask[i] === "1") ? [i] : []))), [masks]);
   useEffect(() => {
@@ -462,6 +472,7 @@ export function Grid({ id, name, rows, page = rows, first = 0, order = "", onOrd
       <div className="db-bar db-foot">
         {bar}
         <span className="db-gap" />
+        {total !== undefined && <span className="hint" title="Sum of the selected numbers">Sum <b>{total}</b></span>}
         <span className="hint">{copied || (picked.length > 0 && `${counted(picked, rows.columns.length)} selected`)}</span>
         <select
           aria-label="Format to copy rows in"

@@ -22,6 +22,7 @@ As in a spreadsheet. Click a cell, the number of a row or the name of a column, 
 - **Shift** with a click or the arrows moves the edge of the last area and keeps where it started, so the way back makes it smaller.
 - **Cmd/Ctrl** with a click adds a cell, row or column, or takes it out if it was selected.
 - The arrows, Page Up and Down, Home and End move the cursor; Cmd/Ctrl with them goes to the edge. Enter edits or opens the value, Escape selects nothing.
+- With two numbers or more selected, their **Sum** shows below. Empty cells, `NULL` and other text do not count.
 
 ## Copying rows
 

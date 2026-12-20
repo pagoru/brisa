@@ -1,5 +1,5 @@
 import type { Connection } from "./api.ts";
-import { about, cellText, failure, isShown, orderBy, said, sorts } from "./format.ts";
+import { about, cellText, failure, isShown, orderBy, said, sorts, sum } from "./format.ts";
 
 const equal = (a: unknown, b: unknown) => {
   if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${JSON.stringify(a)} is not ${JSON.stringify(b)}`);
@@ -36,3 +36,11 @@ Deno.test("failures of any shape have a text", () => {
 });
 
 Deno.test("estimates are short", () => equal([12, 4200, 2_000_000].map(about), ["~12", "~4k", "~2.0M"]));
+
+Deno.test("numbers add up exactly, and the rest is ignored", () => {
+  equal(sum(["0.1", "0.2", null, "", " ", "text", "12 a", "2026-01-02", { text: "5", size: 9, binary: false }]), "0.3");
+  equal([sum(["10.50", "-20", "+3"]), sum(["-0.05", "0.01"]), sum(["1.5", "-1.5"])], ["-6.50", "-0.04", "0.0"]);
+  equal(sum(["18446744073709551615", "1"]), "18446744073709551616");
+  equal(sum(["1e3", "0.5"]), "1000.5");
+  equal([sum([]), sum(["7", null])], [undefined, undefined]);
+});
