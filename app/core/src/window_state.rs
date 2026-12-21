@@ -246,7 +246,8 @@ pub fn restore(app: &AppHandle) {
 
 /// Window events: remember the new spot.
 pub fn track(window: &Window, event: &WindowEvent) {
-    if window.label() != "main" {
+    // A preview window must not overwrite where the main window was.
+    if window.label() != "main" || crate::preview_window_arg().is_some() {
         return;
     }
     let closing = matches!(

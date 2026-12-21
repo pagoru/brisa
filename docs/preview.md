@@ -4,6 +4,8 @@ Shows a running web project inside Brisa. Add it with the **+** button.
 
 Pages are drawn by the installed Chrome, Chromium or Edge. See [preview-chrome.md](preview-chrome.md).
 
+Settings > Preview can open it in a window of its own instead. See [preview-window.md](preview-window.md).
+
 ## Use
 
 - **Address bar**: type a URL and press Enter. `3000` or `localhost:3000` work too. Only `http` and `https`.

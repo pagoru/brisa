@@ -81,6 +81,20 @@ fn runtime() {
 /// Marks a process started for a window of its own: it does not forward to the running app.
 pub const NEW_WINDOW: &str = "--new-window";
 
+/// Marks a process that shows only the Web Preview of its folder: `--preview` or `--preview=<url>`.
+pub const PREVIEW_WINDOW: &str = "--preview";
+
+/// The address after `--preview=` (empty when none), or `None` when this is not a preview window.
+pub fn preview_window_arg() -> Option<String> {
+    std::env::args().find_map(|arg| {
+        if arg == PREVIEW_WINDOW {
+            Some(String::new())
+        } else {
+            arg.strip_prefix("--preview=").map(str::to_string)
+        }
+    })
+}
+
 fn main() {
     runtime();
     let builder = tauri::Builder::default();
@@ -276,6 +290,8 @@ fn main() {
             update::update_start,
             update::update_restart,
             update::open_window,
+            update::open_preview_window,
+            update::preview_window_mode,
             temp::temp_create,
             templates::template_list,
             templates::template_entry,

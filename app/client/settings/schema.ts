@@ -200,6 +200,9 @@ export const settings = {
   "viewBar.syncNew": toggle("Sync new global views between computers", false,
     "A view saved for all projects also follows you to your other computers through Settings > Sync, which must be on."),
 
+  "preview.ownWindow": toggle("Open Preview in its own window", false,
+    "Opens the Web Preview in a separate Brisa window instead of a card, so drawing its frames never takes time from the editor's window. Useful with heavy pages such as React apps. The card's Devtools and click-to-open-file are not in that window."),
+
   "preview.maxFps": number("Max frame rate", 30, [5, 60, 1],
     "Most frames per second drawn from the Web Preview. Lower values leave more CPU for typing.", { unit: "fps" }),
 

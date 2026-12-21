@@ -159,6 +159,10 @@ export const archiveWrite = (path: string, stamp: string, edits: { name: string;
   invoke<void>("archive_write", { path, stamp, edits });
 export const archiveStamp = (path: string) => invoke<string>("archive_stamp", { path });
 /** Serves the project's files on a port of their own until closed, for the Web Preview. */
+/** Opens the Web Preview of a project in a window of its own (a new process). */
+export const openPreviewWindow = (folder: string, url?: string) => invoke<void>("open_preview_window", { folder, url: url ?? null });
+/** Set when this window is a preview window: its address (empty when none). */
+export const previewWindowMode = () => invoke<string | null>("preview_window_mode");
 export const pagesOpen = (root: string) => invoke<{ id: number; origin: string }>("pages_open", { root });
 export const pagesClose = (id: number) => invoke<void>("pages_close", { id });
 /** Whether a file the preview loaded has changed since. */

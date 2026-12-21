@@ -51,7 +51,7 @@ import type { ProjectViews } from "./views/store";
 import { ViewBar } from "./views/ViewBar";
 import { GAP, spaced, splitGit, withoutSettings } from "./views/layout";
 import type { Recent } from "./recent";
-import { keepEditor, noteEditor, activeCard, leaveStash, stashed, loading, SETTINGS, baseName, hideStash, closeTaskTerminals, defaultLayout, IgnoredFiles, newTerminal, OpenFile, openEditor, ProjectContext, showFiles, showGit, showHttp, showPreview, showSettings, showTasks, type Project } from "./project";
+import { keepEditor, noteEditor, activeCard, leaveStash, stashed, loading, SETTINGS, baseName, hideStash, closeTaskTerminals, defaultLayout, IgnoredFiles, newTerminal, OpenFile, openEditor, ProjectContext, showFiles, showGit, showHttp, showPreview, rootOf, showSettings, showTasks, type Project } from "./project";
 import { showLayersAtOnce } from "./showNow";
 import { reportPresence } from "./presence";
 import { withShortcut } from "./keymap";
@@ -318,6 +318,7 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
       }
     }
     api.current = event.api;
+    rootOf.set(event.api, root);
     showLayersAtOnce(event.api);
     setDockApi(event.api);
     const isEditor = (panel?: IDockviewPanel) => panel?.view.contentComponent === "editor";

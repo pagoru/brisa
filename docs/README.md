@@ -54,6 +54,7 @@ Start here. Every doc in the project lives under `/docs` and is linked from an i
 | [project-settings.md](project-settings.md) | Settings > Project card, Prettier options and ignore files |
 | [preview.md](preview.md) | Web Preview card: design, devtools, dev server detection |
 | [preview-chrome.md](preview-chrome.md) | Web Preview: how Chrome draws it, and its limits |
+| [preview-window.md](preview-window.md) | Setting to open the Web Preview in its own window |
 | [preview-worker.md](preview-worker.md) | Preview frames decoded in a worker (on by default) |
 | [preview-links.md](preview-links.md) | Web Preview: link hover bubble and click behavior |
 | [preview-ports.md](preview-ports.md) | Web Preview: servers found from listening ports |

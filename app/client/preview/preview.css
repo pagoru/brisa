@@ -267,3 +267,10 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* The window that shows only the preview (PreviewWindow.tsx). */
+.preview-window { display: flex; flex-direction: column; height: 100vh; background: var(--bg, #1e1f22); }
+.preview-window-bar { flex: none; height: 32px; line-height: 32px; text-align: center; font-size: 12px; opacity: 0.7; user-select: none; }
+.preview-window > .preview { flex: 1; min-height: 0; }
+/* Devtools is a card of the main window. */
+.preview-window button[title="Show the developer tools in a card"] { display: none; }
