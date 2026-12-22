@@ -27,6 +27,8 @@ export type GithubAnswer = {
   labels: Label[];
   /** There are older ones than `limit`. */
   more: boolean;
+  /** Its default branch. Empty without one. */
+  main: string;
 };
 type Text = Pick<GithubIssue, "title" | "body">;
 /** `before` is the text the edit was made on: it is refused when someone changed it meanwhile. */
@@ -42,6 +44,9 @@ export const createIssue = (repo: string, title: string, body: string, labels: s
 export const editIssue = (repo: string, number: number, edit: Edit) => invoke<void>("github_issue_edit", { repo, number, edit });
 export const comments = (repo: string, number: number) => invoke<Comment[]>("github_issue_comments", { repo, number });
 export const comment = (repo: string, number: number, body: string) => invoke<void>("github_issue_comment", { repo, number, body });
+
+/** Without a `name`, GitHub gives the branch its own. Resolves to its name, once `origin` has it. */
+export const issueBranch = (root: string, repo: string, number: number, name: string | null, base: string) => invoke<string>("github_issue_branch", { root, repo, number, name, base });
 
 export function matchesGithub(issue: GithubIssue, query: string) {
   const text = [`#${issue.number}`, issue.title, issue.body, issue.author, issue.state, ...issue.assignees, ...issue.labels.map((l) => l.name)].join("\n").toLowerCase();
