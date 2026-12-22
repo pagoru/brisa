@@ -16,7 +16,7 @@ use tauri::Manager;
 const KEPT: Duration = Duration::from_secs(30 * 24 * 3600);
 
 /// FNV-1a: the same in every version, unlike the standard hasher.
-fn hash(text: &str) -> String {
+pub fn hash(text: &str) -> String {
     let mut hash: u64 = 0xcbf29ce484222325;
     for byte in text.bytes() {
         hash = (hash ^ byte as u64).wrapping_mul(0x100000001b3);

@@ -1,7 +1,8 @@
 /** The Markdown issues of the project's `issues` branch: by status, one at a time, and a form for a new one. */
 import { useDeferredValue, useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import { ContextMenu, type MenuAt } from "../git/popups";
-import { attempt, useGitData } from "../git/repo";
+import { attempt, changed, useGitData } from "../git/repo";
+import { whenQuiet } from "../typing";
 import { useSplit } from "../git/Splitter";
 import { chevron, icons } from "../icons";
 import { useProject } from "../project";
@@ -14,9 +15,40 @@ import { ResolveDialog } from "./ResolveDialog";
 
 const NEW = "new";
 
+const EVERY_MS = 5 * 60_000;
+/** Coming back to the window asks again, but not each time. */
+const RECENT_MS = 60_000;
+const asked = new Map<string, number>();
+
+/** Asks the remote. How it went is in what is read next. */
+async function refresh(root: string) {
+  asked.set(root, Date.now());
+  await issuesRead(root, true).catch(() => {});
+  changed(root, true);
+}
+
+/** Keeps the branch fresh while the card shows. */
+function useRemote(root: string, active: boolean) {
+  useEffect(() => {
+    if (!active) return;
+    const quiet = () => whenQuiet(`issues:${root}`, () => void refresh(root));
+    const back = () => Date.now() - (asked.get(root) ?? 0) > RECENT_MS && quiet();
+    back();
+    const timer = setInterval(quiet, EVERY_MS);
+    window.addEventListener("focus", back);
+    window.addEventListener("online", quiet);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("focus", back);
+      window.removeEventListener("online", quiet);
+    };
+  }, [root, active]);
+}
+
 export function BranchIssues({ visible }: { visible: boolean }) {
   const { root } = useProject();
   const { data, error } = useGitData(root, visible, () => issuesRead(root));
+  useRemote(root, visible);
   /** A path, the key of one that waits, `new`, or nothing. */
   const [shown, setShown] = useState("");
   const [note, setNote] = useState("");
@@ -74,16 +106,19 @@ export function BranchIssues({ visible }: { visible: boolean }) {
     );
   }
 
-  const current = [...waiting, ...issues].find((i) => i.path === shown);
+  // One that waited stays in view when it is sent.
+  const place = data.sent[shown] ?? shown;
+  const current = [...waiting, ...issues].find((i) => i.path === place);
+  const at = data.read ? new Date(data.read).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
   const adding = shown === NEW;
   const show = (path: string) => (setShown(path), setNote(""));
   // A filter that finds something closed shows it.
   const isOpen = (id: string) => !!query || !folded.has(id);
   const rows = groups.flatMap((g) => (isOpen(g.id) ? g.issues : []));
 
-  const save = (issue: Issue, text: string) =>
+  const save = (issue: Issue, text: string, before = issue.text) =>
     attempt(root, "Could not save the issue", async () => {
-      const path = await issuesUpdate(root, issue.path, issue.text, text);
+      const path = await issuesUpdate(root, issue.path, before, text);
       // Not when another one was picked meanwhile.
       setShown((now) => (now === issue.path ? path : now));
     });
@@ -122,7 +157,7 @@ export function BranchIssues({ visible }: { visible: boolean }) {
     const step = e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0;
     if (!step || !rows.length) return;
     e.preventDefault();
-    const at = rows.findIndex((i) => i.path === shown);
+    const at = rows.findIndex((i) => i.path === place);
     show(rows[at < 0 ? 0 : Math.max(0, Math.min(rows.length - 1, at + step))].path);
   };
 
@@ -132,11 +167,11 @@ export function BranchIssues({ visible }: { visible: boolean }) {
         <button className="primary" onClick={() => show(NEW)}>{draft && !adding ? "Continue New Issue" : "New Issue"}</button>
         <input value={filter} placeholder="Filter by text, number, p1, bug, editor…" aria-label="Filter issues" spellCheck={false} onChange={(e) => setFilter(e.target.value)} />
         <span className="git-gap" />
-        <span className={data.offline ? "git-head issues-offline" : "git-head"} title={`Read from ${data.remote || "this computer"} at ${new Date(data.read).toLocaleTimeString()}`}>
+        <span className={data.offline ? "git-head issues-offline" : "git-head"} title={`${data.remote ? `The issues branch of ${data.remote}` : "The issues branch"}${at && `, read at ${at}`}${data.offline && `\n${data.offline}`}`}>
           {data.offline ? icons.warning : icons.branch}
-          {data.offline ? `Offline, as of ${new Date(data.read).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}` : "issues"}
+          {data.offline ? at ? `Offline, as of ${at}` : "Offline" : "issues"}
         </span>
-        <button className="card-action" title="Read Again" aria-label="Read again" onClick={() => void attempt(root, "Could not read the issues", () => issuesRead(root, true))}>{icons.reload}</button>
+        <button className="card-action" title="Read Again" aria-label="Read again" onClick={() => void refresh(root)}>{icons.reload}</button>
       </div>
       <div className="issues-body">
         <div ref={list} className="tree issues-list" style={{ "--list-w": `${width}px` } as React.CSSProperties} tabIndex={0} onKeyDown={onKeyDown}>
@@ -159,7 +194,7 @@ export function BranchIssues({ visible }: { visible: boolean }) {
               {isOpen(group.id) && group.issues.map((issue) => (
                 <div
                   key={issue.path}
-                  className={issue.path === shown ? "row issue selected" : "row issue"}
+                  className={issue.path === place ? "row issue selected" : "row issue"}
                   title={issue.fields.summary}
                   onClick={() => show(issue.path)}
                   onContextMenu={(e) => openMenu(e, issue)}
@@ -183,21 +218,21 @@ export function BranchIssues({ visible }: { visible: boolean }) {
             draft={draft}
             onDraft={setDraft}
             busy={busy}
-            offline={data.offline}
+            offline={!!data.offline}
             onCancel={() => (setDraft(undefined), show(""))}
             onCreate={(text) => void create(text)}
           />
         )}
         {current && (
           <IssueView
-            key={current.path}
+            key={current.path.replace(/^\w+\//, "")}
             issue={current}
             template={template}
             note={note}
             twice={twice.has(current.id)}
             onBack={() => show("")}
             onStatus={(status) => setStatus(current, status)}
-            onSave={(text) => save(current, text)}
+            onSave={(text, before) => save(current, text, before)}
             onSend={() => void attempt(root, "Could not send", () => issuesSend(root))}
             onDiscard={() => void attempt(root, "Could not delete", () => issuesDiscard(root, current.path))}
           />

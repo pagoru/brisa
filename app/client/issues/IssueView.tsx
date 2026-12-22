@@ -1,8 +1,8 @@
 /** One issue: its fields as menus and its text as Markdown, or as source while it is edited. */
-import { useState } from "react";
 import { MarkdownPreview } from "../markdown/MarkdownPreview";
 import { icons } from "../icons";
 import { useProject } from "../project";
+import { useKept } from "./kept";
 import { typeMark } from "./marks";
 import { setField, statusName, withBody, type Issue, type Template } from "./parse";
 
@@ -13,7 +13,8 @@ type Props = {
   twice: boolean;
   onBack: () => void;
   onStatus: (status: string) => void;
-  onSave: (text: string) => Promise<boolean>;
+  /** `before` is the text the change was made on. */
+  onSave: (text: string, before: string) => Promise<boolean>;
   onSend: () => void;
   onDiscard: () => void;
 };
@@ -21,10 +22,10 @@ type Props = {
 export function IssueView({ issue, template, note, twice, onBack, onStatus, onSave, onSend, onDiscard }: Props) {
   const { root } = useProject();
   const { summary, assignee, created, resolution } = issue.fields;
-  const [edit, setEdit] = useState<{ summary: string; body: string }>();
+  const [edit, setEdit] = useKept<{ summary: string; body: string; before: string }>(`${root}/${issue.path.replace(/^\w+\//, "")}`);
   const waiting = !issue.id;
   const save = async () => {
-    if (edit && await onSave(withBody(setField(issue.text, "summary", edit.summary.trim()), edit.body))) setEdit(undefined);
+    if (edit && await onSave(withBody(setField(edit.before, "summary", edit.summary.trim()), edit.body), edit.before)) setEdit(undefined);
   };
 
   return (
@@ -43,7 +44,7 @@ export function IssueView({ issue, template, note, twice, onBack, onStatus, onSa
               <button className="primary" disabled={!edit.summary.trim()} onClick={() => void save()}>Save</button>
             </>
           )
-          : <button onClick={() => setEdit({ summary, body: issue.body })}>Edit</button>)}
+          : <button onClick={() => setEdit({ summary, body: issue.body, before: issue.text })}>Edit</button>)}
       </div>
       {waiting
         ? (
@@ -62,7 +63,7 @@ export function IssueView({ issue, template, note, twice, onBack, onStatus, onSa
                 <select
                   value={issue.fields[name]}
                   disabled={!!edit}
-                  onChange={(e) => (name === "status" ? onStatus(e.target.value) : void onSave(setField(issue.text, name, e.target.value)))}
+                  onChange={(e) => (name === "status" ? onStatus(e.target.value) : void onSave(setField(issue.text, name, e.target.value), issue.text))}
                 >
                   {!choices.includes(issue.fields[name]) && <option>{issue.fields[name]}</option>}
                   {choices.map((c) => <option key={c} value={c}>{name === "status" ? statusName(c) : c}</option>)}

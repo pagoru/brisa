@@ -8,16 +8,32 @@ export type Issues = {
   state: "ready" | "none" | "norepo";
   /** Its remote, such as `pagoru/brisa`; empty without one. */
   remote: string;
+  /** The commit that was read. */
+  commit: string;
   template: string;
   files: File[];
   /** Written here and not sent yet. */
   waiting: Waiting[];
-  /** Why the remote could not be read, and the time of what is shown. */
-  offline: boolean;
-  read: number;
+  /** Where those sent since Brisa started are now, by the key they waited under. */
+  sent: Record<string, string>;
+  /** Why the remote could not be read last time, or empty. */
+  offline: string;
+  /** When it was last read there, since Brisa started. */
+  read: number | null;
 };
 
-export const issuesRead = (root: string, fetch = false) => invoke<Issues>("issues_read", { root, fetch });
+/** The last answer of each project: the files come only when the branch moved. */
+const last = new Map<string, Issues>();
+
+/** With `fetch`, asks the remote first and sends what waits. */
+export async function issuesRead(root: string, fetch = false): Promise<Issues> {
+  const known = last.get(root);
+  const found = await invoke<Omit<Issues, "files"> & { files: File[] | null }>("issues_read", { root, fetch, known: known?.commit ?? "" });
+  const same = known && known.commit === found.commit;
+  const issues = { ...found, files: found.files ?? (same ? known.files : []), template: found.files || !same ? found.template : known.template };
+  last.set(root, issues);
+  return issues;
+}
 export const issuesInit = (root: string) => invoke<void>("issues_init", { root });
 /** `path` is null when it waits to be sent. `taken`: the number it would have had, when someone took it first. */
 export const issuesCreate = (root: string, text: string) => invoke<{ path: string | null; key: string; taken: string | null }>("issues_create", { root, text });

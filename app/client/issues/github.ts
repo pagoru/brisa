@@ -28,7 +28,9 @@ export type GithubAnswer = {
   /** There are older ones than `limit`. */
   more: boolean;
 };
-export type Edit = Partial<Pick<GithubIssue, "title" | "body" | "state" | "reason">> & { labels?: string[] };
+type Text = Pick<GithubIssue, "title" | "body">;
+/** `before` is the text the edit was made on: it is refused when someone changed it meanwhile. */
+export type Edit = { text?: Text; before?: Text; state?: GithubIssue["state"]; reason?: GithubIssue["reason"]; addLabel?: string; removeLabel?: string };
 
 /** `owner/name` of a GitHub address; empty for another host. */
 export const githubRepo = (origin?: string | null) => {

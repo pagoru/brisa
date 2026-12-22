@@ -10,6 +10,7 @@ import { isMod, K } from "../keys";
 import { comment, comments, createIssue, editIssue, matchesGithub, useGithubIssues, type Comment, type Edit, type GithubIssue, type Label } from "./github";
 import { MarkdownPreview } from "../markdown/MarkdownPreview";
 import { useProject } from "../project";
+import { useKept } from "./kept";
 import { statusMark } from "./marks";
 
 const PAGE = 100;
@@ -191,13 +192,13 @@ export function GithubIssues({ repo, visible }: { repo: string; visible: boolean
   );
 }
 
-type PickProps = { labels: Label[]; picked: string[]; disabled?: boolean; onChange: (names: string[]) => void };
+type PickProps = { labels: Label[]; picked: string[]; disabled?: boolean; onToggle: (name: string, on: boolean) => void };
 
-function LabelPicker({ labels, picked, disabled, onChange }: PickProps) {
+function LabelPicker({ labels, picked, disabled, onToggle }: PickProps) {
   return labels.map((l) => {
     const on = picked.includes(l.name);
     return (
-      <button key={l.name} type="button" className="issue-label" style={tint(l)} disabled={disabled} aria-pressed={on} onClick={() => onChange(on ? picked.filter((n) => n !== l.name) : [...picked, l.name])}>
+      <button key={l.name} type="button" className="issue-label" style={tint(l)} disabled={disabled} aria-pressed={on} onClick={() => onToggle(l.name, !on)}>
         {l.name}
       </button>
     );
@@ -226,7 +227,7 @@ function NewIssue({ draft, labels, busy, onDraft, onCancel, onCreate }: NewProps
           Description
           <textarea rows={12} value={draft.body} onChange={(e) => onDraft({ ...draft, body: e.target.value })} />
         </label>
-        {labels.length > 0 && <div className="issue-labels"><span>Labels</span><LabelPicker labels={labels} picked={draft.labels} onChange={(names) => onDraft({ ...draft, labels: names })} /></div>}
+        {labels.length > 0 && <div className="issue-labels"><span>Labels</span><LabelPicker labels={labels} picked={draft.labels} onToggle={(name, on) => onDraft({ ...draft, labels: on ? [...draft.labels, name] : draft.labels.filter((n) => n !== name) })} /></div>}
       </div>
       <div className="git-bar issue-foot">
         <span className="hint">Markdown. It is created on GitHub.</span>
@@ -252,10 +253,10 @@ type ViewProps = {
 
 function View({ repo, issue, labels, busy, onBack, onEdit, onMenu, onComment, onOpen }: ViewProps) {
   const { root } = useProject();
-  const [edit, setEdit] = useState<{ title: string; body: string }>();
+  const [edit, setEdit] = useKept<{ title: string; body: string; before: Pick<GithubIssue, "title" | "body"> }>(`${repo}#${issue.number}`);
   const [thread, setThread] = useState<Comment[]>();
   const [trouble, setTrouble] = useState("");
-  const [reply, setReply] = useState("");
+  const [reply = "", setReply] = useKept<string>(`${repo}#${issue.number} comment`);
   useEffect(() => {
     let gone = false;
     comments(repo, issue.number).then((found) => !gone && (setThread(found), setTrouble("")), (e) => !gone && setTrouble(String(e)));
@@ -274,12 +275,12 @@ function View({ repo, issue, labels, busy, onBack, onEdit, onMenu, onComment, on
           ? (
             <>
               <button onClick={() => setEdit(undefined)}>Cancel</button>
-              <button className="primary" disabled={busy || !edit.title.trim()} onClick={() => void onEdit(edit).then((ok) => ok && setEdit(undefined))}>Save</button>
+              <button className="primary" disabled={busy || !edit.title.trim()} onClick={() => void onEdit({ text: { title: edit.title.trim(), body: edit.body }, before: edit.before }).then((ok) => ok && setEdit(undefined))}>Save</button>
             </>
           )
           : (
             <>
-              <button onClick={() => setEdit({ title: issue.title, body: issue.body })}>Edit</button>
+              <button onClick={() => setEdit({ title: issue.title, body: issue.body, before: { title: issue.title, body: issue.body } })}>Edit</button>
               {issue.state === "open" ? <button disabled={busy} onClick={onMenu}>Close…</button> : <button disabled={busy} onClick={() => void onEdit({ state: "open" })}>Reopen</button>}
               <button className="card-action" title="Open on GitHub" aria-label="Open on GitHub" onClick={onOpen}>{icons.newWindow}</button>
             </>
@@ -287,7 +288,7 @@ function View({ repo, issue, labels, busy, onBack, onEdit, onMenu, onComment, on
       </div>
       <div className="git-bar issue-fields">
         <span className="hint">{[`${issue.author} on ${day(issue.created)}`, issue.assignees.length && `assigned to ${issue.assignees.join(", ")}`, issue.reason === "not_planned" && "not planned"].filter(Boolean).join(" · ")}</span>
-        <span className="issue-labels"><LabelPicker labels={labels} picked={issue.labels.map((l) => l.name)} disabled={busy} onChange={(names) => void onEdit({ labels: names })} /></span>
+        <span className="issue-labels"><LabelPicker labels={labels} picked={issue.labels.map((l) => l.name)} disabled={busy} onToggle={(name, on) => void onEdit(on ? { addLabel: name } : { removeLabel: name })} /></span>
       </div>
       {edit
         ? <textarea className="issue-source" value={edit.body} aria-label="Description" spellCheck={false} onChange={(e) => setEdit({ ...edit, body: e.target.value })} />
@@ -303,8 +304,8 @@ function View({ repo, issue, labels, busy, onBack, onEdit, onMenu, onComment, on
               </article>
             ))}
             <div className="issue-reply">
-              <textarea rows={3} value={reply} placeholder="Write a comment" aria-label="Write a comment" onChange={(e) => setReply(e.target.value)} />
-              <div><button disabled={busy || !reply.trim()} onClick={() => void onComment(reply.trim()).then((ok) => ok && setReply(""))}>Comment</button></div>
+              <textarea rows={3} value={reply} placeholder="Write a comment" aria-label="Write a comment" onChange={(e) => setReply(e.target.value || undefined)} />
+              <div><button disabled={busy || !reply.trim()} onClick={() => void onComment(reply.trim()).then((ok) => ok && setReply(undefined))}>Comment</button></div>
             </div>
           </div>
         )}
