@@ -121,4 +121,4 @@ Next id: 0074
 | 0112 | feature | done | p2 | editor | Completion leaves out files and folders git ignores, with a setting to show them |
 | 0113 | feature | done | p1 | terminal | Tasks keep running when their tab closes, with stop and rerun buttons, and their console opens again from anywhere |
 | 0114 | feature | done | p2 | rail | Settings page for the right rail, to show, hide and order its icons, spaces, lines and Background Tasks |
-| 0115 | feature | in-progress | p2 | editor | Color schemes tell names apart by role (parameter, local, static, constant, class, interface, enum, trait, primitive...) and can underline |
+| 0115 | feature | done | p2 | editor | Color schemes tell names apart by role (parameter, local, static, constant, class, interface, enum, trait, primitive...) and can underline |
