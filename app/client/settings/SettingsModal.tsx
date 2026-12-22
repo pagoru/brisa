@@ -53,6 +53,9 @@ const pages = sorted<{ id: string; label: string }>(
   (it) => it.label,
 );
 
+/** Settings that turn a whole page's feature on or off. Each is alone at the top of its page, and off hides the rest. */
+const switches: Partial<Record<string, Key>> = { preview: "preview.enabled" };
+
 type Props = {
   page?: string;
   asked: number;
@@ -170,9 +173,18 @@ export function SettingsModal({ page, asked, open, onClose, views, onViews }: Pr
         <div className="column">
           <Problems state={state} openJson={openJson} />
           {shown.length === 0 && !project && <div className="none">No settings match “{query}”</div>}
-          {shown.map(({ id, label }) => (
+          {shown.map(({ id, label }) => {
+            const main = searching ? undefined : switches[id];
+            const off = !!main && !state.values[main];
+            return (
             <section key={id}>
               <h2>{label}</h2>
+              {main && (
+                <div className="group page-switch">
+                  <Row name={main} state={state} />
+                </div>
+              )}
+              {off && <p className="page-off">Turn it on to see its settings.</p>}
               {!searching && id === "editor" && <EditorPreview values={state.values} />}
               {!searching && id === "terminal" && <TerminalPreview values={state.values} />}
               {!searching && id === "update" && <UpdatePanel channel={state.values["update.channel"]} />}
@@ -194,7 +206,7 @@ export function SettingsModal({ page, asked, open, onClose, views, onViews }: Pr
                   }}
                 />
               )}
-              {subgroups(found(id).filter((key) => id !== "languages" || !named.some((it) => key.startsWith(`languages.${it.id}.`)))).map(([title, names]) => (
+              {!off && subgroups(found(id).filter((key) => key !== main && (id !== "languages" || !named.some((it) => key.startsWith(`languages.${it.id}.`))))).map(([title, names]) => (
                 <Fragment key={title}>
                   {title && <h3>{title}</h3>}
                   <div className="group">
@@ -208,11 +220,12 @@ export function SettingsModal({ page, asked, open, onClose, views, onViews }: Pr
               {!searching && id === "ai" && <AcceptKeys />}
               {!searching && id === "editor" && <ProblemsCachePanel />}
               {!searching && id === "editor" && <TypingPanel />}
-              {!searching && id === "preview" && <PreviewDataPanel />}
+              {!searching && id === "preview" && !off && <PreviewDataPanel />}
               {!searching && id === "viewBar" && <div className="views-panel"><ViewsPanel project={views} onChange={onViews} /></div>}
               {!searching && id === "debug" && <FrameLogPanel />}
             </section>
-          ))}
+            );
+          })}
           {project && (
             <section>
               <h2>Project</h2>

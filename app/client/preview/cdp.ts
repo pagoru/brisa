@@ -133,6 +133,15 @@ onSettings(() => {
   if (browser) void invoke("chrome_start", { acceleration: next }).catch(() => {});
 });
 
+// Turning the preview off stops the browser. The next preview starts it again.
+let enabled = setting("preview.enabled");
+onSettings(() => {
+  const next = setting("preview.enabled");
+  if (next === enabled) return;
+  enabled = next;
+  if (!next && browser) void invoke("chrome_stop").catch(() => {});
+});
+
 /** Whether Chrome draws with the GPU. Unknown (`undefined`) when it cannot say. */
 export async function usesGpu(): Promise<boolean | undefined> {
   try {

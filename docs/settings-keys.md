@@ -46,6 +46,8 @@ The keys of [`settings.json`](settings.md).
 | `terminal.scrollback` | `10000` (100 to 100000) |
 | `git.fileColors` | `true` |
 | `git.autoFetchMinutes` | `5` (0 is off) |
+| `preview.enabled` | `true` |
+| `preview.ownWindow` | `false` |
 | `preview.hardwareAcceleration` | `auto`, `on`, `off` |
 | `update.auto` | `true` |
 | `update.channel` | `"canary"` |

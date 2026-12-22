@@ -4,6 +4,8 @@ import { setting } from "./settings/store";
 import { createContext, useContext } from "react";
 import type { DockviewApi, DockviewGroupPanel, IDockviewPanel } from "dockview-react";
 import type { Task } from "./tasks";
+import { openOutside, openPreviewWindow } from "./backend";
+import { message } from "./dialog";
 import { relativePath } from "./copyPath";
 import { STASH } from "./views/layout";
 
@@ -323,8 +325,23 @@ export function showAi(api: DockviewApi) {
   byComponent(api, "empty").forEach((p) => p.api.close());
 }
 
-/** With `url`, the card goes there. */
+/** The project folder of each Workspace's dock, for what must start another window. */
+export const rootOf = new WeakMap<DockviewApi, string>();
+
+/**
+ * With `url`, the card goes there. With `preview.ownWindow` on, the project's preview window does,
+ * and with the preview off, the system browser.
+ */
 export function showPreview(api: DockviewApi, url?: string) {
+  if (!setting("preview.enabled")) {
+    if (url) openOutside(url).catch((e) => message(String(e), { title: "Open in browser", kind: "error" }));
+    return;
+  }
+  const root = rootOf.get(api);
+  if (root && setting("preview.ownWindow")) {
+    openPreviewWindow(root, url).catch((e) => message(String(e), { title: "Web Preview", kind: "error" }));
+    return;
+  }
   openInPreview(api, url ? { url, page: undefined, asked: Date.now() } : undefined);
 }
 
@@ -348,6 +365,11 @@ function openInPreview(api: DockviewApi, to?: { url?: string; page?: string; ask
     params,
     position: atSelection(api, editor ? { referencePanel: editor, direction: "right" as const } : { direction: "right" as const }),
   });
+}
+
+/** Closes the Preview and its Devtools, also those that wait in the stash: the preview was turned off. */
+export function closePreview(api: DockviewApi) {
+  for (const id of ["devtools", "preview"]) api.getPanel(id)?.api.close();
 }
 
 /** Chrome's developer tools for a preview page, in a card under the preview. Shown again closes it. */
