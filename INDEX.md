@@ -93,3 +93,4 @@ Next id: 0074
 | 0085 | bug | done | p1 | editor | Typed text shows up to a second late with many files open |
 | 0086 | feature | in-progress | p2 | editor | Warn in JS/TS when a try has a finally but no catch, with a setting to turn it off |
 | 0087 | feature | in-progress | p2 | other | Issues card: see the issues of the `issues` branch by status, and file and update them inside Brisa |
+| 0088 | feature | in-progress | p2 | other | HTTP Requests panel like Insomnia, as an interface over the project's .http files |

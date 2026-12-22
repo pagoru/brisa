@@ -1,0 +1,51 @@
+---
+id: "0088"
+type: feature
+status: in-progress
+priority: p2
+area: other
+summary: HTTP Requests panel like Insomnia, as an interface over the project's .http files
+assignee: "claude (mockup first)"
+resolution: ""
+created: 2026-12-22
+---
+
+## Description
+
+A panel in the style of Insomnia to browse, edit and send the project's HTTP requests. It has no storage of its own: every request lives in a `.http` or `.rest` file, and every change made in the panel is an edit of that file's text. The user wants to approve a mockup before any code.
+
+## Steps to reproduce
+
+n/a
+
+## Expected
+
+- A card opened from the rail, with three parts: the project's request files and their requests, a form for the selected request, and its response.
+- The form edits method, address, query parameters, headers, authorization and body. Unchecking a header comments its line out.
+- An edit changes only the lines it is about. Comments, order and spacing of the rest of the file stay as they were.
+- If the file is open in an editor, the edit goes through that editor (undo works), and typing there updates the form.
+- New, rename, duplicate and delete a request; Copy as cURL; Open in File goes to its line.
+- Environment picker, with variables without a value marked.
+
+## Actual
+
+`.http` files run from the editor's gutter, and the HTTP Responses card shows the response and the history (docs/http.md). There is no list of the project's requests and no form.
+
+## Environment
+
+- Brisa version / commit: master 733a724
+- OS and version: all
+- Deno / Node versions: n/a
+
+## Acceptance criteria
+
+- [ ] Mockup approved by the user.
+- [ ] All `.http` and `.rest` files of the project are listed, ignored ones left out.
+- [ ] Every form edit round-trips through the file, with unit tests that the other lines are byte for byte the same.
+- [ ] Sending uses the existing `runRequest`, so variables, history and named responses work the same.
+- [ ] Works in a narrow card.
+- [ ] Docs updated (docs/http.md, docs/rail.md).
+
+## Notes
+
+The user suggested https://github.com/restcli/restcli to run requests "if needed". Brisa already sends requests itself (`app/core/src/http.rs`), so it is not needed: its last tagged release is 2.0.1 (December 2021), and that version needs Java installed. What it would add is response handler scripts (`> {% %}`), which Brisa skips.
