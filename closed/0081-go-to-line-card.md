@@ -1,12 +1,12 @@
 ---
 id: "0081"
 type: feature
-status: in-progress
+status: done
 priority: p2
 area: editor
 summary: Go to Line follows Brisa's card design instead of CodeMirror's default bar
 assignee: "claude"
-resolution: ""
+resolution: "PR #328"
 created: 2026-12-22
 ---
 
@@ -34,11 +34,11 @@ n/a
 
 ## Acceptance criteria
 
-- [ ] The card uses the app's variables, so it follows every theme and `appearance.fontSize`.
-- [ ] It opens with the current line selected; Enter goes, Esc closes, both return the focus to the text.
-- [ ] `12`, `12:5`, `+3`, `-3` and `50%` work; other input is marked and does nothing.
-- [ ] It does not move the text and works in either pane of a split editor (0075).
-- [ ] Docs updated.
+- [x] The card uses the app's variables, so it follows every theme and `appearance.fontSize`.
+- [x] It opens with the current line selected; Enter goes, Esc closes, both return the focus to the text.
+- [x] `12`, `12:5`, `+3`, `-3` and `50%` work; other input is marked and does nothing.
+- [x] It does not move the text and works in either pane of a split editor (0075).
+- [x] Docs updated.
 
 ## Notes
 

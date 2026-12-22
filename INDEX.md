@@ -86,5 +86,5 @@ Next id: 0074
 | 0078 | feature | done | p2 | settings | Every list in Settings is in alphabetical order: pages, languages, options, tools, fonts and schemes |
 | 0079 | feature | done | p2 | other | The window header shows the open file's path from the project folder instead of its absolute path |
 | 0080 | bug | open | p2 | settings | The package search settings (registry.enabled, registry.jsr.enabled, registry.npm.enabled) never show in Settings |
-| 0081 | feature | in-progress | p2 | editor | Go to Line follows Brisa's card design instead of CodeMirror's default bar |
+| 0081 | feature | done | p2 | editor | Go to Line follows Brisa's card design instead of CodeMirror's default bar |
 | 0082 | bug | in-progress | p2 | settings | The "Problems in settings.json" box fills the whole height of Settings > Languages |
