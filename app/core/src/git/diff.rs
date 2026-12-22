@@ -134,12 +134,14 @@ pub fn working(top: &str, change: &Change) -> Result<Vec<u8>, String> {
 
 #[tauri::command]
 pub async fn git_working_diff(root: String, path: String) -> Result<Diff, String> {
-    let found = super::changes::overview(&root).ok_or("Not a git repository")?;
-    let change = found.changes.iter().find(|c| c.path == path);
-    match change {
-        Some(change) => Ok(parse(&working(&found.top, change)?)),
-        None => Ok(parse(&[])),
-    }
+    super::run::blocking(move || {
+        let found = super::changes::overview(&root).ok_or("Not a git repository")?;
+        match found.changes.iter().find(|c| c.path == path) {
+            Some(change) => Ok(parse(&working(&found.top, change)?)),
+            None => Ok(parse(&[])),
+        }
+    })
+    .await
 }
 
 #[derive(serde::Serialize, Debug)]

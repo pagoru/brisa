@@ -10,9 +10,8 @@ import { buffers } from "../editor/buffers";
 import { formatEditor } from "../editor/format";
 import { createEditor } from "../editor/setup";
 import { SymbolPopups } from "../editor/SymbolPopups";
-import * as git from "../git/api";
 import { EditorError } from "./EditorError";
-import { originalText } from "../git/original";
+import { headText } from "../git/base";
 import { ContextMenu, type MenuAt } from "../git/popups";
 import { EnvironmentBar } from "../http/EnvironmentBar";
 import { isHttpFile } from "../http/parse";
@@ -300,19 +299,11 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
         editor.setBase(text);
         second?.setBase(text);
       };
-      const refreshBase = async () => {
+      const refreshBase = async (event?: Event) => {
         if (inZip) return;
         const turn = ++marking;
-        try {
-          const found = await git.overview(root);
-          const prefix = found ? found.top.replace(/\/$/, "") + "/" : "";
-          if (!found || !path.startsWith(prefix)) return setBase(null);
-          const [disk, diff] = await Promise.all([readFile(path), git.workingDiff(root, path.slice(prefix.length))]);
-          if (turn !== marking) return;
-          setBase(diff.binary || diff.truncated ? null : originalText(disk, diff.hunks));
-        } catch {
-          if (turn === marking) setBase(null);
-        }
+        const text = await headText(root, path, event).catch(() => null);
+        if (turn === marking) setBase(text);
       };
       void refreshBase();
       window.addEventListener("brisa:fs", refreshBase);

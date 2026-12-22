@@ -106,9 +106,13 @@ pub fn manifests(root: &str) -> Vec<Manifest> {
     files
 }
 
+fn find_manifests_now(root: String) -> Vec<Manifest> {
+    manifests(&root)
+}
+
 #[tauri::command]
 pub async fn find_manifests(root: String) -> Vec<Manifest> {
-    manifests(&root)
+    crate::git::run::blocking(move || Ok(find_manifests_now(root))).await.unwrap_or_default()
 }
 
 #[cfg(test)]
