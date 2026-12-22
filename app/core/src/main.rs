@@ -2,6 +2,7 @@
 
 mod ai;
 mod archive;
+mod chat;
 mod chrome;
 mod db;
 mod deeplink;
@@ -130,6 +131,7 @@ fn main() {
         .manage(github::Login::default())
         .manage(http::Running::default())
         .manage(ai::Asked::default())
+        .manage(chat::Chats::default())
         .manage(registry::Cache::default())
         .manage(db::Databases::default())
         .manage(chrome::Chrome::default())
@@ -158,6 +160,10 @@ fn main() {
             ai::ai_complete,
             ai::ai_cancel,
             ai::ai_status,
+            chat::chat_enable,
+            chat::chat_view,
+            chat::chat_look,
+            chat::chat_do,
             registry::registry_search,
             registry::registry_apply,
             registry::registry_config,
@@ -378,6 +384,7 @@ fn main() {
                 // Terminals first: what runs in them may be writing to a temporary project.
                 terminal::close_all(&app.state());
                 app.state::<db::Databases>().close_all();
+                chat::exit(app);
                 window_state::forget();
                 recovery::finish(app);
                 zips::keep_drafts(app);

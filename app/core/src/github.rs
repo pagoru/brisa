@@ -33,6 +33,15 @@ fn find() -> Option<(&'static str, String)> {
     })
 }
 
+/// The `gh` that runs, if any.
+pub fn program() -> Option<&'static str> {
+    static FOUND: std::sync::OnceLock<&str> = std::sync::OnceLock::new();
+    if let Some(found) = FOUND.get() {
+        return Some(found);
+    }
+    find().map(|(program, _)| *FOUND.get_or_init(|| program))
+}
+
 #[tauri::command]
 pub async fn github_status() -> Status {
     tokio::task::spawn_blocking(|| match find() {
