@@ -36,7 +36,7 @@ Right-click a branch for **Rebase onto**, or a commit to rewrite from there. Bot
 
 ## Conflicts
 
-When a merge, rebase, cherry-pick, revert or pull stops, Changes shows a bar with **Resolve Conflicts…** (the first conflicted file; **Continue** once there are none), **Skip** and **Abort**. **Resolve…** on a file, or a double-click, opens the [merge view](git-merge-view.md). Right-click it to settle it without:
+When a merge, rebase, cherry-pick, revert or pull stops, Changes shows a bar with **Resolve Conflicts** (the first conflicted file; **Continue** once there are none), **Skip** and **Abort**. **Resolve** on a file, or a double-click, opens the [merge view](git-merge-view.md). Right-click it to settle it without:
 
 - One entry for each side. In a rebase they read **Keep Base** and **Take Commit**; elsewhere **Keep Current** and **Take Incoming**.
 - **Mark as Resolved**, after editing it by hand (**Open File**). It refuses while conflict markers remain.

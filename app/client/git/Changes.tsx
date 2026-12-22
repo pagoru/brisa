@@ -207,7 +207,7 @@ export function Changes({ root, repo, onOpen, onHistory, focus, active }: Props)
       x,
       y,
       items: conflict ? [
-        { label: "Resolve…", run: () => merge.resolve(change.path) },
+        { label: "Resolve", run: () => merge.resolve(change.path) },
         "separator",
         ...conflictItems(root, repo, change.path),
         "separator",
@@ -303,7 +303,7 @@ export function Changes({ root, repo, onOpen, onHistory, focus, active }: Props)
                             }}
                             onDoubleClick={(e) => e.stopPropagation()}
                           >
-                            Resolve…
+                            Resolve
                           </button>
                         </>
                       )

@@ -44,7 +44,7 @@ export function Stopped({ root, repo, onResolve }: { root: string; repo: git.Ove
         {conflict ? "Settle the conflicted files, then continue." : "Continue when you are ready."}
       </span>
       {conflict
-        ? <button className="primary resolve" onClick={() => onResolve(conflict.path)}>Resolve Conflicts…</button>
+        ? <button className="primary resolve" onClick={() => onResolve(conflict.path)}>Resolve Conflicts</button>
         : <button className="primary" onClick={() => operate(root, "Continue", () => git.step(root, "continue"))}>Continue</button>}
       {operation !== "merge" && <button onClick={skip}>Skip</button>}
       <button onClick={abort}>Abort</button>
