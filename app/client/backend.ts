@@ -220,6 +220,12 @@ export const unwatch = (root: string) => invoke<void>("unwatch", { root });
 export type SettingsFile = { path: string; text: string | null };
 export const readSettings = () => invoke<{ user: SettingsFile; local: SettingsFile }>("settings_read");
 export const writeSettings = (text: string, local: boolean) => invoke<void>("settings_write", { text, local });
+/**
+ * Replaces a settings file that still holds `before`; false if it does not. With `version` it first
+ * copies the file to `settings.json.v<version>`.
+ */
+export const migrateSettings = (before: string, after: string, local: boolean, version?: number) =>
+  invoke<boolean>("settings_migrate", { before, after, local, version });
 export const writeSettingsSchema = (text: string) => invoke<void>("settings_write_schema", { text });
 /** `synced`: the views that also sync between computers (views-synced.json), else views.json. */
 export const viewsRead = (synced = false) => invoke<string | null>("views_read", { synced });
