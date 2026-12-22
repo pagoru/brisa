@@ -1,3 +1,4 @@
+use crate::output::Output;
 use portable_pty::{Child, MasterPty, PtySize, native_pty_system};
 #[cfg(unix)]
 use std::time::{Duration, Instant};
@@ -5,7 +6,7 @@ use std::{
     collections::HashMap,
     io::{Read, Write},
     path::Path,
-    sync::{Mutex, mpsc},
+    sync::{Arc, Mutex, mpsc},
 };
 use tauri::{
     State,
@@ -17,6 +18,7 @@ struct Pty {
     /// Keystrokes and pastes for the writer thread: the window never waits on a shell that is slow to read.
     input: mpsc::Sender<Vec<u8>>,
     child: Box<dyn Child + Send + Sync>,
+    output: Arc<Output>,
 }
 
 #[derive(Default)]
@@ -41,7 +43,7 @@ fn size(cols: u16, rows: u16) -> PtySize {
     }
 }
 
-/// Starts the user's login shell with the project's pinned versions. Output is streamed as raw bytes; an empty chunk means it exited.
+/// Starts the user's login shell with the project's pinned versions. Output is streamed as raw bytes, the next piece after `pty_ready`; an empty one means it exited.
 /// Off the main thread: it starts a process.
 #[tauri::command(async)]
 pub fn pty_spawn(
@@ -76,21 +78,11 @@ pub fn pty_spawn(
     }
     let mut reader = pair.master.try_clone_reader().map_err(err)?;
     let mut writer = pair.master.take_writer().map_err(err)?;
+    let printed = Arc::new(Output::default());
     let (input, queue) = mpsc::channel::<Vec<u8>>();
     std::thread::spawn(move || {
         for data in queue {
             if writer.write_all(&data).and_then(|_| writer.flush()).is_err() {
-                break;
-            }
-        }
-    });
-
-    std::thread::spawn(move || {
-        let mut buffer = [0u8; 16 * 1024];
-        loop {
-            let n = reader.read(&mut buffer).unwrap_or(0);
-            let sent = output.send(InvokeResponseBody::Raw(buffer[..n].to_vec()));
-            if n == 0 || sent.is_err() {
                 break;
             }
         }
@@ -102,9 +94,41 @@ pub fn pty_spawn(
             master: pair.master,
             input,
             child,
+            output: printed.clone(),
         },
     );
+
+    // Both start once the terminal is known, or the window's first `pty_ready` would find nothing.
+    let from = printed.clone();
+    std::thread::spawn(move || {
+        let mut buffer = [0u8; 16 * 1024];
+        loop {
+            let n = reader.read(&mut buffer).unwrap_or(0);
+            if n == 0 || !from.push(&buffer[..n]) {
+                break;
+            }
+        }
+        from.end();
+    });
+    std::thread::spawn(move || {
+        while let Some(piece) = printed.next() {
+            let last = piece.is_empty();
+            if output.send(InvokeResponseBody::Raw(piece)).is_err() || last {
+                break;
+            }
+        }
+        // Nobody listens any more: the reader must not wait for room.
+        printed.close();
+    });
     Ok(())
+}
+
+/// The window has handled the last piece of output and takes the next one.
+#[tauri::command]
+pub fn pty_ready(id: String, state: State<Terminals>) {
+    if let Some(pty) = state.0.lock().unwrap().get(&id) {
+        pty.output.ready();
+    }
 }
 
 #[tauri::command]
@@ -242,6 +266,7 @@ pub fn close_all(terminals: &Terminals) {
 }
 
 fn end(ptys: Vec<Pty>) {
+    ptys.iter().for_each(|pty| pty.output.close());
     #[cfg(unix)]
     stop_jobs(&ptys);
     for mut pty in ptys {
@@ -306,6 +331,7 @@ mod tests {
             master: pair.master,
             input,
             child,
+            output: Arc::default(),
         };
         terminals.0.lock().unwrap().insert("t".into(), pty);
         assert!(wait_for(&terminals, None));

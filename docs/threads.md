@@ -21,6 +21,7 @@ The list is only a registry in the webview (`background.ts`). Each entry reports
 
 - A command that starts a process or waits on the disk is never a plain `#[tauri::command] fn`: those run on the main thread. Use `async` plus `spawn_blocking`, or `#[tauri::command(async)]`.
 - Anything sent to a child process goes through its writer queue, never a direct write: a busy child with a full pipe would freeze the window.
+- What a child process prints goes to the window one piece at a time, the next after the window asks (see [terminal-output.md](terminal-output.md)).
 - Keep order where it matters (terminal input, service requests): queue, do not spawn a task per message.
 
 ## Finding a freeze

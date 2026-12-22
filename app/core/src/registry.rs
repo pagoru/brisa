@@ -811,7 +811,7 @@ pub struct Config {
 
 /// Which config file a package would be added to for `file`, or `None` when neither a `deno.json` nor a
 /// `package.json` governs it.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn registry_config(root: String, file: String) -> Option<Config> {
     let (found, kind) = config_of(&root, &file, false)?;
     let text = fs::read_to_string(&found).unwrap_or_default();
@@ -861,7 +861,7 @@ pub struct Applied {
 /// Adds the package to the config that governs `file`: `imports` of a `deno.json` (`key: value`, for npm too, as
 /// `npm:name@^version`), or `dependencies` of a `package.json` (`key: range`) when only that one governs an npm
 /// package. Returns where `name` is imported in `content` (the open file), unless it already is.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn registry_apply(
     root: String,
     file: String,
@@ -873,6 +873,9 @@ pub fn registry_apply(
     value: String,
     range: String,
 ) -> Result<Applied> {
+    // Off the main thread two of these can run at once, and the second must see what the first added.
+    static ONE: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
     let npm = source == "npm";
     let (config, kind) = config_of(&root, &file, !npm).ok_or(if npm {
         "No deno.json or package.json governs this file, so there is nowhere to add the package."

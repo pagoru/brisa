@@ -421,7 +421,7 @@ pub fn relaunch(app: &AppHandle) {
 }
 
 /// Opens `folder` in a new window, like `brisa <folder>`; this window stays as it is.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn open_window(app: AppHandle, folder: String) -> Result<(), String> {
     if !Path::new(&folder).is_dir() {
         return Err("That folder does not exist".into());
