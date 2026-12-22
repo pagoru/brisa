@@ -21,6 +21,7 @@ Start here. Every doc in the project lives under `/docs` and is linked from an i
 | [ai-completion.md](ai-completion.md) | Inline completion with a local Ollama model |
 | [registry-completion.md](registry-completion.md) | Ctrl+Space finds @std, JSR and npm packages, previews them, adds the import and the config entry |
 | [import-paths.md](import-paths.md) | Inside an import's quotes: deno.json aliases, mapped folders, relative paths and package.json names complete |
+| [completion-ignored.md](completion-ignored.md) | Completion leaves out files git ignores, and the setting |
 | [registry-cache.md](registry-cache.md) | Package search: cancel, timeouts, saved cache |
 | [class-names.md](class-names.md) | Class name completion in `className`: Tailwind and project stylesheets |
 | [html-strings.md](html-strings.md) | HTML inside strings: colors, completion, closing tags, what counts as HTML |
@@ -35,6 +36,7 @@ Start here. Every doc in the project lives under `/docs` and is linked from an i
 | [threads.md](threads.md) | Which thread or process runs what, rules for commands |
 | [terminal-output.md](terminal-output.md) | How task output reaches the window without slowing typing, terminal menu |
 | [typing-open-files.md](typing-open-files.md) | Why keys showed late with many files open, and the rules against it |
+| [running-tasks.md](running-tasks.md) | Tasks that outlive their tab: stop, rerun, consoles, how they end |
 | [background-tasks.md](background-tasks.md) | Rail button, ring and list for what runs in the background |
 | [problems.md](problems.md) | Errors and warnings: red files, counts, Problems card |
 | [todo.md](todo.md) | TODO and FIXME comments: what counts, the card, colors |
@@ -87,6 +89,7 @@ Start here. Every doc in the project lives under `/docs` and is linked from an i
 | [discord.md](discord.md) | Discord Rich Presence: what shows, settings, creating the Discord app |
 | [logo.md](logo.md) | The logo, its files and app icons |
 | [shortcuts.md](shortcuts.md) | Keyboard shortcuts |
+| [editor-width-line.md](editor-width-line.md) | The vertical line at Prettier's `printWidth`, and how it is found |
 | [editor-word-delete.md](editor-word-delete.md) | Word delete chunks |
 | [editor-comments.md](editor-comments.md) | Commenting and uncommenting lines, and `{/* */}` in JSX |
 | [editor-split.md](editor-split.md) | Split / Unsplit in the tab menu: the same file in two editors side by side |

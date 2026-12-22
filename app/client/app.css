@@ -784,6 +784,15 @@ html.round:not([data-glass]) .glow::after {
   z-index: 1000;
 }
 
+/* Text of a hover card is being selected: the card takes the pointer in the whole window, so that a drag past its
+   edge does not reach the editor (hoverGuard.ts). */
+.selecting-card .cm-tooltip-hover::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+}
+
 .body {
   display: flex;
   flex: 1;
@@ -1146,11 +1155,129 @@ html.round:not([data-glass]) .glow::after {
   text-decoration: underline;
 }
 
-.task .play {
-  color: var(--icon-green);
-  font-size: calc(9px * var(--ui-scale));
+.task-act {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: calc(20px * var(--ui-scale));
+  height: calc(20px * var(--ui-scale));
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--text-dim);
+  cursor: pointer;
+}
+
+.task-act:hover {
+  background: var(--hover);
+}
+
+.task-act svg {
   width: calc(14px * var(--ui-scale));
+  height: calc(14px * var(--ui-scale));
+}
+
+.task-act[data-kind="run"] {
+  color: var(--icon-green);
+}
+
+.task-act[data-kind="stop"] {
+  color: var(--icon-red);
+}
+
+.task-act[data-stopping] {
+  animation: task-stopping 1s ease-in-out infinite alternate;
+}
+
+@keyframes task-stopping {
+  to {
+    opacity: 0.35;
+  }
+}
+
+.tasks-tree .task-act[data-kind="run"],
+.tasks-tree .task-act[data-kind="stop"] {
+  margin-left: -4px;
+}
+
+.tasks-tree .task[data-live] .task-name {
+  color: var(--text-strong);
+}
+
+.tasks-tree .task[data-live] .task-name:hover {
+  text-decoration: none;
+}
+
+/* Stays at the right edge of the card, over a long command. */
+.task-again {
+  position: sticky;
+  right: 4px;
+  margin-left: auto;
+  border-radius: 4px;
+  background: var(--raised);
+  opacity: 0;
+}
+
+.task:hover .task-again,
+.task-again:focus-within {
+  opacity: 1;
+}
+
+.run-bar .task-line {
+  overflow: hidden;
+  color: var(--text-dim);
+  font-family: var(--font-code);
+  font-size: calc(12px * var(--ui-scale));
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.run-bar .run-state {
+  flex: none;
+  white-space: nowrap;
+}
+
+.rail-count {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  min-width: calc(14px * var(--ui-scale));
+  height: calc(14px * var(--ui-scale));
+  padding: 0 3px;
+  border-radius: 7px;
+  background: var(--icon-green);
+  color: #fff;
+  font-weight: 600;
+  font-size: calc(10px * var(--ui-scale));
+  line-height: calc(14px * var(--ui-scale));
   text-align: center;
+}
+
+.rail-tasks-list .run-row {
+  cursor: pointer;
+}
+
+.rail-tasks-list .run-row .status-mark {
+  flex: none;
+  width: calc(12px * var(--ui-scale));
+  text-align: center;
+}
+
+.run-row .status-mark:not([data-status]) {
+  color: var(--text-dim);
+}
+
+.run-row .spinner,
+.tasks-tree .task .spinner {
+  color: var(--icon-green);
+}
+
+.tasks-tree .task .spinner {
+  width: calc(10px * var(--ui-scale));
+  height: calc(10px * var(--ui-scale));
+  margin: 0 4px;
 }
 
 /* Editor, terminal, image */

@@ -686,6 +686,27 @@ fn reports_an_ignored_folder_as_one_entry() {
 }
 
 #[test]
+fn names_what_is_ignored_in_a_folder() {
+    let repo = Repo::new();
+    repo.write(".gitignore", "generated/\nmixed/\n*.gen.ts\n");
+    for path in ["src/a.ts", "src/b.gen.ts", "src/generated/c.ts", "mixed/tracked.ts"] {
+        repo.write(path, "");
+    }
+    repo.git(&["add", "-f", "mixed/tracked.ts"]);
+    let ignored = |folder: &str| {
+        let folder = repo.0.join(folder);
+        let mut found = tauri::async_runtime::block_on(super::git_ignored_in(folder.to_str().unwrap().into()));
+        found.sort();
+        found
+    };
+    assert_eq!(ignored("src"), ["b.gen.ts", "generated"]);
+    // A folder with a tracked file is not ignored, and neither is what is in a folder someone named on purpose.
+    assert!(ignored("").is_empty());
+    assert!(ignored("src/generated").is_empty());
+    assert!(ignored("missing").is_empty());
+}
+
+#[test]
 fn updates_only_branches_that_are_behind() {
     let repo = Repo::new();
     repo.write("a.txt", "1");

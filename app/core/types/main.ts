@@ -11,7 +11,7 @@ import { Remote } from "./remote.ts";
 import { deprecated } from "./deprecated.ts";
 import { colors } from "./colors.ts";
 import { diagnose, type Problem } from "./problems.ts";
-import { checkable } from "./ignored.ts";
+import { checkable, Ignored } from "./ignored.ts";
 import { AMBIENT, AMBIENT_NAME, assetAt, assetFile, hasViteTypes } from "./assets.ts";
 import { isDeclaration, renamePlan, usages } from "./usages.ts";
 import { CHECKS, RequestQueue } from "./queue.ts";
@@ -26,7 +26,8 @@ import { shortPath } from "./shortPath.ts";
 const root = Deno.args[0];
 const overlays = new Map<string, { text: string; version: number }>();
 const remote = new Remote(join(root, ".brisa/types"));
-const classes = new Classes(root, (file) => overlays.get(file)?.text);
+const ignored = new Ignored(root);
+const classes = new Classes(root, (file) => overlays.get(file)?.text, ignored);
 const classUses = new ClassUses(root);
 const registry = ts.createDocumentRegistry();
 const usageCache = new UsageCache();
@@ -222,12 +223,14 @@ function libraries(scope: Scope | undefined, options: ts.CompilerOptions, file: 
  * as imports. Remembered until the next scan, which is when files come and go.
  */
 const projectRoots = new Map<string, string[]>();
+/** Whether names of ignored files are offered too, as the last completion asked. */
+let offerIgnored = false;
 function projectFiles(env: Env, scope: Scope | undefined): string[] {
-  const key = `${env}|${scope?.dir ?? ""}`;
+  const key = `${env}|${scope?.dir ?? ""}|${offerIgnored}`;
   let found = projectRoots.get(key);
   if (!found) {
     // Sources outside the scope count too: shared code that tsconfig paths point to lives there.
-    found = project.sources.filter((f) => inProject(f) && !/\.d\.[mc]?ts$/.test(f) && project.envOf(f) === env);
+    found = project.sources.filter((f) => inProject(f) && !/\.d\.[mc]?ts$/.test(f) && project.envOf(f) === env && (offerIgnored || !ignored.has(f)));
     projectRoots.set(key, found);
   }
   return found;
@@ -460,7 +463,7 @@ type Request = {
   content?: string;
   offset?: number;
   name?: string;
-  /** The background check also takes files that git ignores. */
+  /** The background check, or completion, also takes files that git ignores. */
   includeIgnored?: boolean;
   /** Stylesheet to read a class's rules from, and the class list the editor already holds. */
   sheet?: string;
@@ -499,6 +502,7 @@ function rescan() {
   resolutions.clear();
   project = scan();
   classes.refresh();
+  ignored.refresh();
   optionsCache.clear();
   libraryRoots.clear();
   projectRoots.clear();
@@ -527,7 +531,7 @@ function handle({ id, names, method, path, content, offset = 0, name = "", sheet
     return null;
   }
 
-  if (method === "classes") return classes.list(path, known);
+  if (method === "classes") return classes.list(path, known, includeIgnored);
   if (method === "classCss") return classes.css(path, name, sheet);
   if (method === "sources") return checkable(root, project.sources.filter(inProject), includeIgnored);
   if (method === "stamps") {
@@ -569,11 +573,20 @@ function handle({ id, names, method, path, content, offset = 0, name = "", sheet
     const typed = /[\w$]*$/.exec((overlays.get(path)?.text ?? "").slice(0, offset))![0].toLowerCase();
     // Names no file imports yet come from the libraries, only when asked for and once a letter is typed.
     const offered = imports && typed !== "";
-    const list = (offered ? serviceFor(path, false, true) : service).getCompletionsAtPosition(
+    if (offered) offerIgnored = !!includeIgnored;
+    const from = offered ? serviceFor(path, false, true) : service;
+    const list = from.getCompletionsAtPosition(
       path,
       offset,
       offered ? IMPORTS : {},
     );
+    // An ignored file can still be part of the program, when an open file imports it. The entry file of a library
+    // stays: a package of the same repository is often used through its ignored build.
+    const entryFiles = new Set(offered ? libraries(project.scopeOf(path), from.getProgram()!.getCompilerOptions(), path) : []);
+    const hidden = (e: ts.CompletionEntry) => {
+      const file = e.data?.fileName;
+      return !offerIgnored && !!file && inProject(file) && !entryFiles.has(file) && ignored.has(file);
+    };
     // The first letter, then the others in order, so `gEBI` finds getElementById.
     const matches = (word: string) => {
       if (typed && word[0] !== typed[0]) return false;
@@ -585,7 +598,7 @@ function handle({ id, names, method, path, content, offset = 0, name = "", sheet
     const detailUntil = Date.now() + DETAIL_BUDGET_MS;
     const starts = (e: ts.CompletionEntry) => (e.name.toLowerCase().startsWith(typed) ? 0 : 1);
     return list?.entries
-      .filter((e) => matches(e.name.toLowerCase()))
+      .filter((e) => matches(e.name.toLowerCase()) && !hidden(e))
       .sort((a, b) => starts(a) - starts(b) || a.sortText.localeCompare(b.sortText) || a.name.localeCompare(b.name))
       .slice(0, 200)
       .map((e, i) => ({

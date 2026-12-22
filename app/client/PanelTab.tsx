@@ -6,6 +6,7 @@
 import { DockviewDefaultTab, type IDockviewPanelHeaderProps } from "dockview-react";
 import { useTerminalJob } from "./jobs";
 import { useProblems } from "./problems/store";
+import { isLive, useRuns } from "./runs";
 import { closeCards, pin, useProject } from "./project";
 import { useWorkflowStatus } from "./workflows";
 
@@ -15,8 +16,9 @@ export function PanelTab(props: IDockviewPanelHeaderProps<{ preview?: boolean }>
   const { root, persist } = useProject();
   const job = useTerminalJob(root, props.api.id);
   const status = useWorkflowStatus(root, props.api.id);
-  const running = !!job || status === "running";
-  const result = running ? undefined : status;
+  const task = useRuns(root).find((r) => r.id === props.api.id);
+  const running = !!job || status === "running" || isLive(task);
+  const result = running ? undefined : task?.state === "failed" ? "fail" as const : status;
   const preview = props.params.preview;
   const list = useProblems(root).files.get(props.api.id);
   const problem = list?.length ? (list.some((p) => p.error) ? "error" : "warning") : undefined;
@@ -26,7 +28,7 @@ export function PanelTab(props: IDockviewPanelHeaderProps<{ preview?: boolean }>
       data-running={running || undefined}
       data-workflow={result}
       data-problem={problem}
-      title={job ? `Running: ${job}` : result && RESULTS[result]}
+      title={task ? (isLive(task) ? `${task.task.name} is running. Closing this tab does not stop it.` : undefined) : job ? `Running: ${job}` : result && RESULTS[result]}
       closeActionOverride={() => closeCards(props.containerApi, [props.containerApi.getPanel(props.api.id)!])}
       style={preview ? { fontStyle: "italic" } : undefined}
       onDoubleClick={() => pin(props.containerApi.getPanel(props.api.id)) && persist()}

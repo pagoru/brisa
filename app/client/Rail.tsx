@@ -127,7 +127,7 @@ export function Rail({ dock }: { dock?: DockviewApi }) {
       })}
       <div className="rail-bottom">
         {chatEntry.when!(values) && <RailButton entry={chatEntry} dock={dock} marks={{ "data-tauri-drag-region": "false" }} />}
-        <RailTasks />
+        <RailTasks dock={dock} />
       </div>
       {menu && <ContextMenu at={menu} onClose={() => setMenu(undefined)} />}
     </nav>

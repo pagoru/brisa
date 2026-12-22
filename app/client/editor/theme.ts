@@ -117,15 +117,22 @@ const ui = EditorView.theme(
     },
     ".cm-tooltip-hover .cm-type-info": { maxHeight: "none", overflow: "visible" },
     ".cm-diagnostic": {
-      padding: "9px 12px 8px", marginLeft: "0", borderLeft: "none",
+      position: "relative", padding: "9px 12px 8px", marginLeft: "0", borderLeft: "none",
       font: "12.5px/1.45 var(--font-ui)", userSelect: "text", WebkitUserSelect: "text",
     },
+    ".cm-diag-copy": {
+      position: "absolute", top: "8px", right: "10px", opacity: "0", font: "11px var(--font-ui)", padding: "1px 8px",
+      color: "var(--text-dim)", background: "var(--island)", border: "1px solid var(--border)", borderRadius: "4px",
+    },
+    ".cm-diagnostic:hover .cm-diag-copy, .cm-diag-copy:focus-visible": { opacity: "1" },
     ".cm-diagnostic + .cm-diagnostic": { borderTop: "1px solid var(--border)" },
     ".cm-diagnostic-error": { "--diag": "var(--error)", borderLeft: "none" },
     ".cm-diagnostic-warning": { "--diag": "var(--ansi-bright-yellow, #e5b95c)", borderLeft: "none" },
     ".cm-diagnostic-info": { "--diag": "var(--text-dim)", borderLeft: "none" },
     ".cm-diag-head": { display: "flex", alignItems: "center", gap: "6px", marginBottom: "4px" },
     ".cm-diag-head .cm-diag-sev": { color: "var(--diag)", background: "color-mix(in srgb, var(--diag) 20%, transparent)" },
+    // Blocks inside an inline element: WebKit puts a click beside the text in the wrong line.
+    ".cm-diagnosticText": { display: "block" },
     ".cm-diagnosticText code": { fontFamily: "var(--font-code)", fontSize: "12px", background: "var(--island)", borderRadius: "4px", padding: "0 4px" },
     ".cm-diagnosticAction": {
       display: "block", width: "calc(100% + 24px)", margin: "4px -12px 0", padding: "4px 12px", textAlign: "left",

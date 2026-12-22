@@ -90,10 +90,6 @@ const subscribe = (listener: () => void) => {
 
 export const useJobs = () => useSyncExternalStore(subscribe, () => jobs);
 
-/** Whether the terminal in a card is running something now. Read while rendering with `useJobs`. */
-export const cardRunning = (root: string, card: string | undefined) =>
-  !!card && !!last[cards.get(cardKey(root, card)) ?? ""];
-
 /** What the terminal in a card is running, if it is a terminal and busy. */
 export const useTerminalJob = (root: string, card: string) =>
   useSyncExternalStore(subscribe, (): string | undefined => last[cards.get(cardKey(root, card)) ?? ""]);

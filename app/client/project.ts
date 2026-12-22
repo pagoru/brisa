@@ -20,8 +20,10 @@ export type Project = {
   /** Folders expanded in the file tree, saved with the layout. */
   expanded: Set<string>;
   persist: () => void;
-  /** Opens a new terminal card that runs the task. */
-  runTask: (task: Task) => void;
+  /** Starts a task and shows its console. One that already runs is only shown. */
+  runTask: (task: Pick<Task, "name" | "command" | "cwd">) => void;
+  /** Brings up a task's console. */
+  showRun: (id: string) => void;
   /** Brings up the HTTP card, leaving the keyboard in the editor. */
   showResponses: () => void;
   /** Shows a local address in the Web Preview card. */
@@ -183,11 +185,6 @@ export function openEditor(api: DockviewApi, path: string, goto?: Position, prev
 /** Commands waiting for their terminal. Not saved with the layout, so reopening a project runs nothing. */
 const pending = new Map<string, string>();
 
-/** The terminal card each task was last started in. */
-const taskCards = new Map<string, string>();
-const taskKey = (task: Pick<Task, "name" | "cwd">) => `${task.cwd}\n${task.name}`;
-export const cardOfTask = (task: Pick<Task, "name" | "cwd">) => taskCards.get(taskKey(task));
-
 export function takeCommand(id: string) {
   const command = pending.get(id);
   pending.delete(id);
@@ -198,10 +195,7 @@ export function newTerminal(api: DockviewApi, task?: Pick<Task, "name" | "comman
   const terminal = byComponent(api, "terminal")[0];
   const editor = api.panels.find((p) => ["editor", "empty"].includes(p.view.contentComponent));
   const id = `terminal-${crypto.randomUUID()}`;
-  if (task) {
-    pending.set(id, task.command);
-    taskCards.set(taskKey(task), id);
-  }
+  if (task) pending.set(id, task.command);
   api.addPanel({
     id,
     component: "terminal",

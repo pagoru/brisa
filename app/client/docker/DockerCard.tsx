@@ -105,7 +105,7 @@ export function DockerCard({ api }: IDockviewPanelProps) {
     refresh.current();
   };
   const follow = (name: string, command: string | undefined, cwd: string) => {
-    if (command) runTask({ name, command, cwd } as Parameters<typeof runTask>[0]);
+    if (command) runTask({ name, command, cwd });
   };
   const button = (label: string, title: string, doing: Action | undefined, action: Action, onClick: () => void, off = false) => (
     <button className={action === "remove" || action === "down" ? "danger" : undefined} title={title} disabled={!!doing || off} onClick={onClick}>

@@ -194,16 +194,56 @@ export const rerunIcon = glyph("M13 8a5 5 0 1 1-1.5-3.5M13 2.5v3h-3");
 export const stopIcon = glyph("M4.5 4.5h7v7h-7z");
 export const moreIcon = glyph("M3.5 8h.01M8 8h.01M12.5 8h.01");
 
-/** What a saved view can show in the title bar; `add` is the button that saves one. */
-export const viewIcons: Record<string, ReactNode> = {
-  layout: glyph("M2.5 3h11v10h-11zM6.5 3v10M6.5 9h7"),
-  code: glyph("M5.5 4.5 2 8l3.5 3.5M10.5 4.5 14 8l-3.5 3.5"),
-  git: icons.branch,
-  terminal: glyph("M3 4.5 6.5 8 3 11.5M8 11.5h5"),
-  run: icons.run,
-  files: glyph("M2.5 4.5h4l1.5 1.5h5.5v6.5h-11z"),
-  search: icons.search,
-  eye: icons.eye,
-  star: icons.star,
-  add: glyph("M2.5 3h11v5M2.5 3v10H8M6.5 3v10M11.5 10v5M9 12.5h5"),
+/** What a saved view can show in the title bar, as the groups of its dialog. The keys are saved: never rename one. */
+export const viewIconGroups: Record<string, Record<string, ReactNode>> = {
+  Layouts: {
+    layout: glyph("M2.5 3h11v10h-11zM6.5 3v10M6.5 9h7"),
+    single: glyph("M2.5 3h11v10h-11z"),
+    columns: glyph("M2.5 3h11v10h-11zM8 3v10"),
+    threeColumns: glyph("M2.5 3h11v10h-11zM6.2 3v10M9.8 3v10"),
+    rows: glyph("M2.5 3h11v10h-11zM2.5 8h11"),
+    grid: glyph("M2.5 3h11v10h-11zM8 3v10M2.5 8h11"),
+    leftSidebar: glyph("M2.5 3h11v10h-11zM5.8 3v10"),
+    rightSidebar: glyph("M2.5 3h11v10h-11zM10.2 3v10"),
+    bottomPanel: glyph("M2.5 3h11v10h-11zM2.5 10h11"),
+    twoBelow: glyph("M2.5 3h11v10h-11zM2.5 8h11M8 8v5"),
+  },
+  Subjects: {
+    code: glyph("M5.5 4.5 2 8l3.5 3.5M10.5 4.5 14 8l-3.5 3.5"),
+    git: icons.branch,
+    terminal: glyph("M3 4.5 6.5 8 3 11.5M8 11.5h5"),
+    run: icons.run,
+    files: glyph("M2.5 4.5h4l1.5 1.5h5.5v6.5h-11z"),
+    search: icons.search,
+    eye: icons.eye,
+    star: icons.star,
+    preview: icons.monitor,
+    phone: glyph("M5.5 1.8h5a1 1 0 0 1 1 1v10.4a1 1 0 0 1-1 1h-5a1 1 0 0 1-1-1V2.8a1 1 0 0 1 1-1ZM7.3 12h1.4"),
+    globe: glyph("M8 2.2a5.8 5.8 0 1 0 0 11.6A5.8 5.8 0 0 0 8 2.2ZM2.2 8h11.6M8 2.2c3.2 3.4 3.2 8.2 0 11.6M8 2.2c-3.2 3.4-3.2 8.2 0 11.6"),
+    requests: icons.http,
+    server: glyph("M2.5 3h11v4.2h-11zM2.5 8.8h11V13h-11zM5 5.1h.01M5 10.9h.01"),
+    database: icons.database,
+    containers: icons.containers,
+    chart: icons.chart,
+    tasks: icons.tasks,
+    log: icons.log,
+    bug: icons.issues,
+    warning: icons.warning,
+    flask: glyph("M6 2.5h4M6.8 2.5v4L3.3 12a1 1 0 0 0 .9 1.5h7.6a1 1 0 0 0 .9-1.5L9.2 6.5v-4M5 9.8h6"),
+    book: glyph("M8 4.3C6.5 3.2 4.5 2.9 2.2 3.1v9.2c2.3-.2 4.3.1 5.8 1.2 1.5-1.1 3.5-1.4 5.8-1.2V3.1C11.5 2.9 9.5 3.2 8 4.3ZM8 4.3v9.2"),
+    pencil: glyph("M3 13l.7-3L10.8 2.9l2.3 2.3L6 12.3ZM9.3 4.4l2.3 2.3"),
+    palette: glyph("M8 2.3a5.7 5.7 0 1 0 0 11.4c1.2 0 1.6-.8 1.2-1.7-.5-1.1.1-2.1 1.3-2.1h1.6c1 0 1.6-.8 1.6-1.9C13.7 4.8 11.2 2.3 8 2.3ZM5 8.6h.01M6.1 5.6h.01M9.6 5.2h.01"),
+    rocket: glyph("M6 9.9C6.4 6 8.7 3 13.2 2.8 13 7.3 10 9.6 6.1 10ZM6.7 7H4L2.6 9.3l3 .3M9 9.3V12l-2.3 1.4-.3-3M4.5 11.5l-1.8 1.8M10 6h.01"),
+    bolt: glyph("M9 2 3.5 9H8l-1 5 5.5-7H8z"),
+    chat: glyph("M2.5 3.2h11v7.6H7.6L4.8 13.3v-2.5H2.5z"),
+    lock: glyph("M3.5 7.3h9v6h-9zM5.3 7.3V5.2a2.7 2.7 0 0 1 5.4 0v2.1"),
+    settings: icons.settings,
+    home: glyph("M2.3 7.8 8 2.8l5.7 5M4 6.5v6.7h8V6.5M6.7 13.2V9.5h2.6v3.7"),
+  },
 };
+
+/** Every view icon by its saved name. */
+export const viewIcons: Record<string, ReactNode> = Object.assign({}, ...Object.values(viewIconGroups));
+
+/** The button that saves a view. */
+export const addViewIcon = glyph("M2.5 3h11v5M2.5 3v10H8M6.5 3v10M11.5 10v5M9 12.5h5");

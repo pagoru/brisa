@@ -110,6 +110,8 @@ export const initialProject = () => invoke<string | null>("initial_project");
 export const readDir = (path: string) => invoke<Entry[]>("read_dir", { path });
 export type GitStatus = Record<string, "modified" | "added" | "untracked" | "ignored">;
 export const gitStatus = (root: string) => invoke<GitStatus>("git_status", { root });
+/** Names of a folder that git ignores. Empty when the folder itself is ignored. */
+export const gitIgnoredIn = (folder: string) => invoke<string[]>("git_ignored_in", { folder });
 export type Branches = { current: string; local: string[]; remote: string[] };
 export const gitBranches = (root: string) => invoke<Branches | null>("git_branches", { root });
 /** The names PHP files declare and call; `known` has the stamps of the files already read. */
@@ -187,6 +189,8 @@ export const pagesChanged = (id: number) => invoke<boolean>("pages_changed", { i
 /** `null` when Prettier is not pinned in brisa.json or has no parser for the file. */
 export const formatText = (root: string, path: string, text: string, range?: { from: number; to: number }) =>
   invoke<string | null>("format_text", { root, path, text, range: range ? [range.from, range.to] : null });
+/** The `printWidth` Prettier's config files give each path. `null`: lines have no limit. */
+export const printWidths = (root: string, paths: string[]) => invoke<(number | null)[]>("print_widths", { root, paths });
 export const writeFile = (path: string, content: string) => invoke<void>("write_file", { path, content });
 export const loadWorkspace = (root: string) => invoke<string | null>("load_workspace", { root });
 export const saveWorkspace = (root: string, json: string) => invoke<void>("save_workspace", { root, json });
@@ -318,16 +322,19 @@ export const stopLsp = (root: string, server?: string) => invoke<void>("lsp_stop
 export const stopTypes = (root: string) => invoke<void>("types_stop", { root });
 
 /** `onData` gets one piece of output at a time; the next comes after `readyPty`. */
-export function spawnPty(id: string, cwd: string, cols: number, rows: number, onData: (data: Uint8Array) => void) {
+/** Starts a shell, or a `task` in one, which then ends with it. An empty piece of data is the end. */
+export function spawnPty(id: string, cwd: string, cols: number, rows: number, onData: (data: Uint8Array) => void, task?: string) {
   const output = new Channel<ArrayBuffer>();
   output.onmessage = (data) => onData(new Uint8Array(data));
-  return invoke<void>("pty_spawn", { id, cwd, cols, rows, output });
+  return invoke<void>("pty_spawn", { id, cwd, task, cols, rows, output });
 }
 export const writePty = (id: string, data: string) => invoke<void>("pty_write", { id, data });
 export const resizePty = (id: string, cols: number, rows: number) => invoke<void>("pty_resize", { id, cols, rows });
 /** The last output was handled: the next piece may come. */
 export const readyPty = (id: string) => invoke<void>("pty_ready", { id });
 export const killPty = (id: string) => invoke<void>("pty_kill", { id });
+/** The exit code of a task that ended. */
+export const ptyExitCode = (id: string) => invoke<number | null>("pty_exit_code", { id });
 /** What each busy terminal is running, by terminal id. */
 export const ptyJobs = () => invoke<Record<string, string>>("pty_jobs");
 

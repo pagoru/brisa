@@ -23,6 +23,7 @@ mod php_index;
 mod ports;
 mod preview_window;
 mod presence;
+mod print_width;
 mod problems_cache;
 mod recovery;
 mod projects;
@@ -250,6 +251,7 @@ fn main() {
             stats::stats_files,
             stats::stats_history,
             git::git_status,
+            git::git_ignored_in,
             git::git_branches,
             git::branches::git_refs,
             git::branches::git_create_branch,
@@ -329,11 +331,13 @@ fn main() {
             terminal::pty_kill,
             terminal::pty_jobs,
             terminal::pty_ports,
+            terminal::pty_exit_code,
             workflows::workflow_command,
             toolchain::toolchain_prepare,
             toolchain::toolchain_pins,
             toolchain::suggest::toolchain_suggest,
             format::format_text,
+            print_width::print_widths,
             types::types_start,
             types::types_send,
             types::types_stop,

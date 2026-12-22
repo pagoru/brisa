@@ -1,14 +1,14 @@
 /** The saved views in the title bar. Click shows one; right-click edits it. */
 import { ask, message } from "../dialog";
 import type { DockviewApi } from "dockview-react";
-import { useState, type RefObject } from "react";
+import { Fragment, useRef, useState, type KeyboardEvent, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { ContextMenu, type MenuAt } from "../git/popups";
 import { resetLayout } from "../find/actions";
 import { fitMinimized } from "../minimize";
 import { writeFile } from "../backend";
 import { cardsOff, hideStash, loading, showSettings, useProject } from "../project";
-import { icons, viewIcons } from "../icons";
+import { addViewIcon, icons, viewIconGroups, viewIcons } from "../icons";
 import { cardArea, holdLayout, showActiveTabs } from "./holdLayout";
 import { arrange, floats, type Saved, spaced, toGrid, visible, withoutCards, type Layout } from "./layout";
 import { setting } from "../settings/store";
@@ -212,7 +212,7 @@ export function ViewBar({ dock, value, onChange, onError }: Props) {
         title="Save the current layout as a view"
         onClick={() => setDraft({ name: "", icon: "layout" })}
       >
-        {viewIcons.add}
+        {addViewIcon}
         {none && <span>Save view</span>}
       </button>
       <button className="add" title="Views settings" aria-label="Views settings" onClick={() => showSettings("viewBar")}>
@@ -374,20 +374,7 @@ function ViewDialog({ draft, onChange, onSave, onClose }: DialogProps) {
           spellCheck={false}
           onChange={(e) => onChange({ ...draft, name: e.target.value })}
         />
-        <div className="view-icons" role="radiogroup" aria-label="Icon">
-          {Object.entries(viewIcons).filter(([name]) => name !== "add").map(([name, icon]) => (
-            <button
-              key={name}
-              type="button"
-              role="radio"
-              aria-checked={draft.icon === name}
-              aria-label={name}
-              onClick={() => onChange({ ...draft, icon: name })}
-            >
-              {icon}
-            </button>
-          ))}
-        </div>
+        <IconPicker value={draft.icon} onChange={(icon) => onChange({ ...draft, icon })} />
         <div className="buttons">
           <button type="button" onClick={onClose}>Cancel</button>
           <button className="primary" disabled={!draft.name.trim()}>Save</button>
@@ -395,5 +382,48 @@ function ViewDialog({ draft, onChange, onSave, onClose }: DialogProps) {
       </form>
     </div>,
     document.body,
+  );
+}
+
+/** "threeColumns" to "Three columns". */
+const iconLabel = (name: string) => name[0].toUpperCase() + name.slice(1).replace(/[A-Z]/g, (c) => " " + c.toLowerCase());
+
+/** One radio group: Tab stops at the chosen icon, and the arrow keys move the choice. */
+function IconPicker({ value, onChange }: { value: string; onChange: (icon: string) => void }) {
+  const box = useRef<HTMLDivElement>(null);
+  const names = Object.keys(viewIcons);
+  const chosen = value in viewIcons ? value : "layout";
+  const move = (e: KeyboardEvent) => {
+    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+    if (!step) return;
+    e.preventDefault();
+    const next = (names.indexOf(chosen) + step + names.length) % names.length;
+    onChange(names[next]);
+    box.current?.querySelectorAll("button")[next].focus();
+  };
+  return (
+    <div className="view-icons" role="radiogroup" aria-label="Icon" ref={box} onKeyDown={move}>
+      {Object.entries(viewIconGroups).map(([group, entries]) => (
+        <Fragment key={group}>
+          <span>{group}</span>
+          <div>
+            {Object.entries(entries).map(([name, icon]) => (
+              <button
+                key={name}
+                type="button"
+                role="radio"
+                aria-checked={chosen === name}
+                aria-label={iconLabel(name)}
+                title={iconLabel(name)}
+                tabIndex={chosen === name ? 0 : -1}
+                onClick={() => onChange(name)}
+              >
+                {icon}
+              </button>
+            ))}
+          </div>
+        </Fragment>
+      ))}
+    </div>
   );
 }

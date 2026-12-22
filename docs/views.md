@@ -13,13 +13,15 @@ A view is a saved arrangement of cards. Views sit in the [title bar](window.md).
 
 The right-click menu has: **Reset to Saved Layout**, **Pin Layout**, **Update to Current Layout**, **Rename / Change Icon…**, **Make Global (All Projects)…** or **Make Local to This Project…**, **Sync Between Computers**, **Manage Views in Settings…** and **Delete…**.
 
+The icon choice has two groups: layouts (columns, rows, grid, sidebars) and subjects (code, git, database, bug…). Point at one for its name. Icons are in `viewIconGroups` in `app/client/icons.tsx`; a view saves the icon's key, so never rename one.
+
 ## Scope
 
 - **This project:** kept in `<project>/.brisa/workspace.json`.
 - **All projects (global):** kept in `views.json`, in the same folder as [`settings.json`](settings.md). Change one in any project and it changes in every project and open window.
 - **Synced:** a global view can also follow you between computers. It moves to `views-synced.json`, which [settings sync](sync/README.md) carries. Needs sync on; setting `viewBar.syncNew` makes new global views start synced.
 
-Settings > Views lists all of them with a scope switch, a sync switch and its state (this computer only, up to date, syncing, offline, changed on two computers), and Delete.
+Settings > Views lists all of them with a scope switch, a sync switch and its state (this computer only, up to date, syncing, offline, changed on two computers), and Delete. While a view syncs, a gray spinner turns beside its state; once it is up to date, a blue cloud takes its place.
 
 The **+** button saves in the scope of `viewBar.saveAs` (default: this project).
 

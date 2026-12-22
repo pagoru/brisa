@@ -122,6 +122,8 @@ export const settings = {
   "editor.highlightActiveLine": inGroup("Display", toggle("Highlight current line", true, "Tint the line with the cursor.")),
   "editor.indentGuides": inGroup("Display", toggle("Indent guides", true,
     "Dotted lines at each indent level. The one around the cursor's block is brighter.")),
+  "editor.widthLine": inGroup("Display", toggle("Page width line", true,
+    "A vertical line after the last column Prettier allows: the project's printWidth, or 80.")),
   "editor.reindentPaste": inGroup("Indentation", toggle("Reindent on paste",
     true, "Pasted lines take the indentation of the line they land on. Cmd+Shift+V pastes as is.")),
   "editor.colorHighlight": inGroup("Colors", toggle("Highlight colors", true, "Paint color values in code with their own color.")),
@@ -142,6 +144,9 @@ export const settings = {
     "Project scans, git and file refreshes, auto fetch, preview reloads and syncing wait until you stop typing, so completion and type info answer first.")),
   "editor.autoBackticks": toggle("Automatic backticks", true,
     "Typing ${ inside quotes in TypeScript or JavaScript turns them into backticks."),
+
+  "editor.suggestIgnored": inGroup("Completion", toggle("Suggest ignored files", false,
+    "Completion also offers what git ignores: paths in imports, names to import and class names from ignored files and folders. Installed packages are always offered.")),
 
   "editor.findShowsReplace": toggle("Find shows replace", false,
     K("⌘F opens the find bar with the replace row too. The cursor stays in the find field.")),
