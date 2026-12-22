@@ -54,4 +54,6 @@ Only Find in Files, which also matches strings and names.
 
 ## Notes
 
-Open: whether the words should be a setting, and whether others (HACK, XXX) are wanted.
+The user approved the mock, with TODO and FIXME and no setting for the words.
+
+2026-12-22: PR #343.

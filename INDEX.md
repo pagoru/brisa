@@ -103,7 +103,7 @@ Next id: 0074
 | 0095 | bug | done | p1 | preview | The Elements tree of the Web Preview's Devtools does not scroll and keeps going back to the top |
 | 0096 | bug | open | p1 | preview | Devtools is empty with Chrome 158 or newer |
 | 0097 | feature | in-progress | p2 | other | TODO panel: every TODO and FIXME comment of the project, found with each language's own comment syntax |
-| 0098 | bug | open | p1 | editor | Clicking a row in Problems for a file that is already open selects the place but does not scroll to it |
+| 0098 | bug | in-progress | p1 | editor | Clicking a row in Problems for a file that is already open selects the place but does not scroll to it |
 | 0099 | feature | open | p3 | other | Chat profiles: name and picture, who is online, and the person's confirmed GitHub account |
 | 0100 | feature | open | p3 | other | Chat messages disappear after a number of days, 3 by default, by deleting the keys that open them |
 | 0101 | feature | open | p3 | other | The chat survives someone deleting branches or commits of its repository |

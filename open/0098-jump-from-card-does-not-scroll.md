@@ -1,11 +1,11 @@
 ---
 id: "0098"
 type: bug
-status: open
+status: in-progress
 priority: p1
 area: editor
 summary: "Clicking a row in Problems for a file that is already open selects the place but does not scroll to it"
-assignee: ""
+assignee: "claude"
 resolution: ""
 created: 2026-12-22
 ---
@@ -42,3 +42,5 @@ The selection is right, the scroll position is the old one.
 ## Notes
 
 `openEditor` (project.ts) activates the card, then sends `goto`. Activation plans `restoreScroll` for the next frame (`onDidActiveChange` in cards/EditorCard.tsx). CodeMirror scrolls to the target in that same frame, and `restoreScroll` (editor/setup.ts) then puts the old offset back, as the scroll event that updates `scrolled` has not come yet. Skipping `restoreScroll` right after `goTo` fixed it in the mock of 0097.
+
+2026-12-22: PR #343.
