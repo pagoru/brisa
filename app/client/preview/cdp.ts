@@ -1,12 +1,21 @@
 /** The DevTools protocol of the preview browser: one socket, one session per screen. */
 import { invoke } from "../invoke";
 import { onSettings, setting } from "../settings/store";
+import { shots } from "./shots";
 import { loadSnapshots, restoreCookies, restoreScript, seen, status, watchCookies, watchStorage } from "./persist";
 
 // deno-lint-ignore no-explicit-any
 type Data = any;
 export type Send = (method: string, params?: object) => Promise<Data>;
-export type Page = { id: string; send: Send; close: () => void };
+export type Page = {
+  id: string;
+  send: Send;
+  /** An exact PNG of the page, in base64. Fails while a size change waits. */
+  shoot: () => Promise<{ data: string }>;
+  /** Everything that sets the page's size goes through here: during a screenshot Chrome would undo it. */
+  resize: (apply: () => void) => void;
+  close: () => void;
+};
 
 type Browser = { send: (method: string, params?: object, session?: string) => Promise<Data>; events: Map<string, (method: string, params: Data) => void> };
 
@@ -177,6 +186,7 @@ export async function openPage(onEvent: (method: string, params: Data) => void, 
   return {
     id: targetId,
     send,
+    ...shots(() => send("Page.captureScreenshot", { format: "png" })),
     close: () => {
       stopWatching();
       refreshers.delete(refresh);

@@ -9,6 +9,7 @@ import { loading, useProject } from "../project";
 import { openPage, type Page } from "../preview/cdp";
 import { BUTTONS, keyEvent, modifiers } from "../preview/input";
 import { frameBlob } from "../preview/frame";
+import { sameShape } from "../preview/shots";
 import script from "../preview/page.js?raw";
 import { onSettings, setting } from "../settings/store";
 import { frameLog, frameLogOn } from "../preview/frameLog";
@@ -155,11 +156,13 @@ export function ChromeScreen(props: Props) {
       const order = ++drawn;
       const image = typeof data === "string" ? await createImageBitmap(frameBlob(type, data)) : data;
       const to = canvas.current;
+      // One of the size before a resize would be stretched: the next one, or the exact picture at rest, has the new size.
+      const fits = !!to && sameShape(image, to);
       if (frameLogOn() && to) {
         const css = to.getBoundingClientRect();
-        frameLog(`${type} bitmap ${image.width}x${image.height} canvas ${to.width}x${to.height} css ${css.width.toFixed(1)}x${css.height.toFixed(1)} dpr ${devicePixelRatio} ${order === drawn ? "drawn" : "skipped (older)"}`);
+        frameLog(`${type} bitmap ${image.width}x${image.height} canvas ${to.width}x${to.height} css ${css.width.toFixed(1)}x${css.height.toFixed(1)} dpr ${devicePixelRatio} ${order !== drawn ? "skipped (older)" : fits ? "drawn" : "skipped (old size)"}`);
       }
-      if (to && order === drawn) to.getContext("2d")!.drawImage(image, 0, 0, to.width, to.height);
+      if (to && fits && order === drawn) to.getContext("2d")!.drawImage(image, 0, 0, to.width, to.height);
       image.close();
     };
     /** Once the page rests, an exact picture replaces the last compressed one. */
@@ -171,7 +174,7 @@ export function ChromeScreen(props: Props) {
         // During a page change the screenshot can fail or be overtaken by a frame, and a still page sends no more frames:
         // try again, or the last compressed picture stays on screen.
         const again = () => { if (!gone && tries < 6) settle(tries + 1); };
-        void opened?.send("Page.captureScreenshot", { format: "png" })
+        void opened?.shoot()
           .then((shot) => order === drawn ? draw("png", shot.data) : again())
           .catch(again);
       }, tries ? 400 : 250);
@@ -291,19 +294,23 @@ export function ChromeScreen(props: Props) {
     }
     shown.current = { ratio };
     frameLog(`resize: page ${width}x${height} dpr ${ratio}, canvas ${to.width}x${to.height}`);
-    send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: ratio, mobile: false });
-    // The size change can reset the emulated theme, so it is set again.
-    showTheme();
-    cast.current.size = { width: to.width, height: to.height };
-    // A screencast that is already running keeps the size it started with, and sends frames at that old size, which are
-    // stretched to the new one (the blur after a resize). Stop it, so the start below takes the new size.
-    if (cast.current.on) send("Page.stopScreencast");
-    cast.current.on = false;
-    syncCast();
-    // The kept picture is stretched until now: replace it with a sharp one even if the page sends nothing.
-    cast.current.settle?.();
+    page.resize(() => {
+      send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: ratio, mobile: false });
+      // The size change can reset the emulated theme, so it is set again.
+      showTheme();
+      cast.current.size = { width: Math.round(width * ratio), height: Math.round(height * ratio) };
+      // A screencast that is already running keeps the size it started with, and sends frames at that old size.
+      // Stop it, so the start below takes the new size.
+      if (cast.current.on) send("Page.stopScreencast");
+      cast.current.on = false;
+      syncLatest.current();
+      // Replace the kept picture with a sharp one even if the page sends nothing.
+      cast.current.settle?.();
+    });
   }, [page, width, height, ratio]);
 
+  const syncLatest = useRef(syncCast);
+  syncLatest.current = syncCast;
   /** Runs the screencast only while the preview is on screen and nobody is typing elsewhere. */
   function syncCast() {
     const it = cast.current;
@@ -323,8 +330,6 @@ export function ChromeScreen(props: Props) {
       send("Page.stopScreencast");
     }
   }
-  const syncLatest = useRef(syncCast);
-  syncLatest.current = syncCast;
   useEffect(() => {
     const it = cast.current;
     const update = () => syncLatest.current();
