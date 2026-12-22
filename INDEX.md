@@ -81,3 +81,4 @@ Next id: 0074
 | 0073 | feature | in-progress | p2 | other | Database panel: SQL completion, row editing, saved queries, sorting, live refresh and hidden schemas |
 | 0074 | feature | in-progress | p2 | preview | Setting to open the Web Preview in its own window, so its frames never load the main window |
 | 0075 | feature | in-progress | p2 | editor | A Split item in the tab menu shows the same file in a second, read-only editor beside the first |
+| 0076 | feature | in-progress | p2 | preview | Setting in Settings > Preview to allow or disallow listening port detection |
