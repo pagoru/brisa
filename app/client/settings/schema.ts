@@ -200,6 +200,9 @@ export const settings = {
   "viewBar.syncNew": toggle("Sync new global views between computers", false,
     "A view saved for all projects also follows you to your other computers through Settings > Sync, which must be on."),
 
+  "preview.detectPorts": toggle("Detect listening ports", true,
+    "Reads the ports your terminals listen on and offers them in the Web Preview. Off still offers the addresses the terminal prints. One project can also turn off all detection in Project settings."),
+
   "preview.maxFps": number("Max frame rate", 30, [5, 60, 1],
     "Most frames per second drawn from the Web Preview. Lower values leave more CPU for typing.", { unit: "fps" }),
 
