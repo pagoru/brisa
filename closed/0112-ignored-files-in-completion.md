@@ -1,12 +1,12 @@
 ---
 id: "0112"
 type: feature
-status: in-progress
+status: done
 priority: p2
 area: editor
 summary: Completion leaves out files and folders git ignores, with a setting to show them
 assignee: "claude"
-resolution: ""
+resolution: "PR #353"
 created: 2026-12-22
 ---
 
@@ -36,10 +36,10 @@ n/a
 
 ## Acceptance criteria
 
-- [ ] Import paths, auto-imports and class names leave ignored files out by default.
-- [ ] Tracked files in an ignored folder, installed packages and import aliases are still offered.
-- [ ] A setting on the Editor page shows them again.
-- [ ] Docs updated.
+- [x] Import paths, auto-imports and class names leave ignored files out by default.
+- [x] Tracked files in an ignored folder, installed packages and import aliases are still offered.
+- [x] A setting on the Editor page shows them again.
+- [x] Docs updated.
 
 ## Notes
 

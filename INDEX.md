@@ -118,4 +118,4 @@ Next id: 0074
 | 0109 | feature | in-progress | p2 | editor | A vertical line in the editor at the page width limit of the project's Prettier config, after column 80 by default |
 
 | 0111 | bug | done | p2 | settings | The search box of Settings is squeezed small and does not look like the app's other fields |
-| 0112 | feature | in-progress | p2 | editor | Completion leaves out files and folders git ignores, with a setting to show them |
+| 0112 | feature | done | p2 | editor | Completion leaves out files and folders git ignores, with a setting to show them |
