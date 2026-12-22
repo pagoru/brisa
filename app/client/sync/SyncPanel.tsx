@@ -4,7 +4,7 @@ import { useState } from "react";
 import { syncCreateRepository, syncVisibility } from "../backend";
 import { setShared } from "../settings/store";
 import { definition, keys, type Key } from "../settings/schema";
-import type { Conflict } from "./merge";
+import { pathOf, type Conflict } from "./merge";
 import { SharedProjects } from "./SharedProjects";
 import { configure, dismiss, syncNow, useSync, type Status } from "./store";
 import "./sync.css";
@@ -165,7 +165,9 @@ function StatusLine({ status }: { status: Status }) {
 const show = (value: unknown) => (value === undefined ? "the default" : value === "" ? "Monaco" : JSON.stringify(value));
 
 function Note({ conflict: { key, kept, other, winner } }: { conflict: Conflict }) {
-  const label = (keys as string[]).includes(key) ? definition(key as Key).label : key;
+  const path = pathOf(key);
+  const [name, project] = Array.isArray(path) ? path : [path];
+  const label = (keys as string[]).includes(name) ? definition(name).label + (project ? `: ${project}` : "") : key;
   return (
     <div className="option">
       <div className="about">
@@ -180,7 +182,7 @@ function Note({ conflict: { key, kept, other, winner } }: { conflict: Conflict }
         <button
           className="action"
           onClick={() => {
-            setShared(key as Key, other);
+            setShared(path, other);
             dismiss(key);
           }}
         >

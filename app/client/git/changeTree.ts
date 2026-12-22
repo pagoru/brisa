@@ -1,19 +1,19 @@
 import type { Change } from "./api";
 
-export type Row =
-  | { type: "folder"; path: string; name: string; depth: number; files: Change[] }
-  | { type: "file"; change: Change; depth: number };
+type Row<T> =
+  | { type: "folder"; path: string; name: string; depth: number; files: T[] }
+  | { type: "file"; change: T; depth: number };
 
-type Node = { name: string; path: string; dirs: Map<string, Node>; files: Change[] };
+type Node<T> = { name: string; path: string; dirs: Map<string, Node<T>>; files: T[] };
 
-const all = (node: Node): Change[] => [...node.files, ...[...node.dirs.values()].flatMap(all)];
+const all = <T>(node: Node<T>): T[] => [...node.files, ...[...node.dirs.values()].flatMap(all)];
 
 /**
- * Changed files as a folder tree, folders first, each sorted by name. A folder holding only one
+ * Changed files, or others with a path, as a folder tree, folders first, each sorted by name. A folder holding only one
  * folder is joined with it (`a/b/c`), as in the file tree. Folders in `closed` hide their content.
  */
-export function changeRows(changes: Change[], closed: ReadonlySet<string>): Row[] {
-  const root: Node = { name: "", path: "", dirs: new Map(), files: [] };
+export function changeRows<T extends { path: string } = Change>(changes: T[], closed: ReadonlySet<string>): Row<T>[] {
+  const root: Node<T> = { name: "", path: "", dirs: new Map(), files: [] };
   for (const change of changes) {
     const parts = change.path.split("/");
     let at = root;
@@ -24,8 +24,8 @@ export function changeRows(changes: Change[], closed: ReadonlySet<string>): Row[
     }
     at.files.push(change);
   }
-  const rows: Row[] = [];
-  const walk = (node: Node, depth: number) => {
+  const rows: Row<T>[] = [];
+  const walk = (node: Node<T>, depth: number) => {
     const dirs = [...node.dirs.values()].sort((a, b) => a.name.localeCompare(b.name));
     for (let dir of dirs) {
       let name = dir.name;

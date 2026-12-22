@@ -90,7 +90,7 @@ export function TitleBar({ root, shown, recent, dock, file, error, ...props }: P
   const mistakes = [...problems, ...localProblems, ...projectProblems].filter((p) => !p.note).length + (settingsError ? 1 : 0);
   const projectOf = (name: string) => ({
     name,
-    tint: projectTint(name, values["appearance.glowColors"], values["appearance.glowSpread"]),
+    tint: projectTint(name, values),
   });
 
   const running = (task: Task) => cardRunning(root, cardOfTask(task));
@@ -244,7 +244,7 @@ export function TitleBar({ root, shown, recent, dock, file, error, ...props }: P
             <>
               {fileIcon(baseName(file))}
               <span className="file">{baseName(file)}</span>
-              <span className="path">[{shownPath(root, file)}]</span>
+              <span className="path">[{shownPath(root, file, inFolder.folder)}]</span>
             </>
           )}
       </div>

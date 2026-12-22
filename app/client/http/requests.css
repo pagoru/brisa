@@ -1,0 +1,124 @@
+.requests { height: 100%; background: var(--island); container-type: inline-size; }
+.req-parts { display: grid; grid-template-columns: var(--list) 1px minmax(0, 1fr); height: 100%; }
+.req-main { display: grid; grid-template-columns: minmax(0, 1fr) 1px var(--answer); min-width: 0; min-height: 0; }
+.req-list, .req-form { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.req-answer { min-width: 0; min-height: 0; }
+.req-split { position: relative; background: var(--border); cursor: col-resize; }
+.req-split::after { content: ""; position: absolute; inset: 0 -3px; z-index: 1; }
+
+.req-env .http-environment { justify-content: flex-start; padding: 6px 8px 2px; border: 0; }
+.req-env label { flex: 1; min-width: 0; }
+.req-env select { flex: 1; min-width: 0; text-overflow: ellipsis; }
+.req-find { display: flex; flex: none; gap: 4px; padding: 4px 8px; }
+.req-find input { flex: 1; min-width: 0; }
+.req-find button { display: flex; align-items: center; padding: 3px 6px; }
+.req-list .folder-filter { max-width: calc(100% - 16px); margin: 0 8px 4px; }
+.req-list .folder-filter > button:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.req-list .folder-filter > button { padding: 3px 8px; }
+.req-list .folder-picker { max-width: calc(100cqw - 16px); }
+.req-note { padding: 6px 12px; color: var(--text-dim); }
+
+.req-find input, .req-field, .requests select {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--island);
+  color: var(--text);
+  font: inherit;
+  outline-color: var(--accent);
+}
+.req-find input, .requests select { padding: 3px 8px; }
+
+.req-method { flex: none; width: calc(42px * var(--ui-scale)); color: var(--text-dim); font: 700 calc(10.5px * var(--ui-scale)) var(--font-ui); }
+.req-method.GET { color: var(--icon-green); }
+.req-method.POST { color: var(--icon-yellow); }
+.req-method.PUT { color: var(--icon-blue); }
+.req-method.PATCH { color: var(--icon-purple); }
+.req-method.DELETE { color: var(--icon-red); }
+.requests select.req-method { width: auto; font: 700 calc(12px * var(--ui-scale)) var(--font-ui); }
+.requests select.req-method:not(.GET, .POST, .PUT, .PATCH, .DELETE) { color: var(--text-dim); }
+.requests option { color: var(--text); }
+
+.req-title { display: flex; flex: none; align-items: center; gap: 8px; padding: 6px 10px 2px; white-space: nowrap; }
+.req-title b { flex: 0 1 auto; overflow: hidden; color: var(--text-strong); text-overflow: ellipsis; }
+.req-place { flex: 1 1 0; min-width: 0; margin-left: auto; overflow: hidden; color: var(--text-dim); font-size: calc(12px * var(--ui-scale)); text-align: right; text-overflow: ellipsis; }
+.req-back { display: none; align-items: center; gap: 4px; }
+.req-bar { display: flex; flex: none; align-items: stretch; gap: 6px; padding: 4px 10px 8px; }
+.req-bar select, .req-bar .req-send { height: calc(26px * var(--ui-scale)); padding-top: 0; padding-bottom: 0; }
+.req-send { background: var(--accent); color: #fff; padding: 3px 16px; }
+.req-send:hover { background: color-mix(in srgb, var(--accent) 88%, #fff); }
+.req-send:disabled { opacity: 0.5; }
+
+.req-field { position: relative; flex: 1; min-width: 0; height: calc(26px * var(--ui-scale)); font: calc(12px * var(--ui-scale)) / calc(24px * var(--ui-scale)) var(--font-code); }
+.req-field:focus-within { border-color: var(--accent); }
+.req-field input, .req-shade { position: absolute; inset: 0; box-sizing: border-box; width: 100%; height: 100%; padding: 0 8px; border: 0; background: none; font: inherit; letter-spacing: normal; }
+.req-shade { overflow: hidden; white-space: pre; pointer-events: none; }
+.req-field input { outline: none; color: transparent; caret-color: var(--caret); }
+.req-field input::placeholder { color: var(--text-dim); opacity: 0.7; }
+.requests .req-var, .requests .req-var span { color: var(--syn-meta); }
+.req-var.bad { text-decoration: underline wavy var(--error); text-underline-offset: 3px; }
+
+.req-form .http-tabs { overflow-x: auto; scrollbar-width: none; }
+.req-form .http-tabs button { flex: none; white-space: nowrap; }
+.req-dot { display: inline-block; width: 5px; height: 5px; margin: 0 0 2px 5px; border-radius: 50%; background: var(--accent); }
+.req-page { display: flex; flex: 1; flex-direction: column; min-height: 0; overflow: auto; }
+.req-pairs { display: flex; flex: none; flex-direction: column; gap: 4px; padding: 8px 10px; }
+.req-pair { display: flex; align-items: center; gap: 6px; }
+.req-pair > .req-field:nth-last-child(3) { flex: 0 1 36%; }
+.req-pair.off .req-field { opacity: 0.45; }
+.req-pair input[type="checkbox"] { flex: none; margin: 0; accent-color: var(--accent); }
+.req-x { padding: 1px 7px; color: var(--text-dim); }
+.req-x:disabled { visibility: hidden; }
+.req-sent { display: flex; flex-direction: column; gap: 3px; margin: 2px 10px 10px; font-size: calc(12px * var(--ui-scale)); }
+.req-sent code { font-family: var(--font-code); overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
+.req-fields { display: flex; flex-direction: column; gap: 8px; padding: 10px; }
+.req-fields label { display: grid; grid-template-columns: calc(72px * var(--ui-scale)) minmax(0, 1fr); align-items: center; }
+.req-fields select { justify-self: start; }
+.req-fields > .hint { margin-left: calc(72px * var(--ui-scale)); font-size: calc(12px * var(--ui-scale)); }
+.req-check { display: flex; align-items: center; gap: 6px; }
+.req-body { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+.req-kind { display: flex; flex: none; align-items: center; gap: 10px; padding: 8px 10px 4px; font-size: calc(12px * var(--ui-scale)); }
+.req-code { flex: 1; min-height: 0; }
+
+/* A narrower card puts the answer under the form; a narrow one also hides the list behind a button. */
+@container (max-width: 860px) {
+  .req-main { grid-template: minmax(0, 1fr) 1px minmax(0, 1fr) / minmax(0, 1fr); }
+  .req-main > .req-split { cursor: default; pointer-events: none; }
+}
+@container (max-width: 560px) {
+  .req-parts { grid-template-columns: minmax(0, 1fr); }
+  .req-parts > .req-split, .req-parts:not(.listing) > .req-list, .req-parts.listing > .req-main { display: none; }
+  .req-back { display: flex; }
+}
+
+.req-new { width: min(440px, 90vw); }
+.req-folders { height: calc(200px * var(--ui-scale)); overflow: auto; border: 1px solid var(--border); border-radius: var(--radius); }
+.req-folders .row { min-width: 0; }
+.req-new > .hint, .req-new > .error { overflow-wrap: anywhere; }
+
+.req-env { display: flex; align-items: center; }
+.req-env .http-environment { flex: 1; min-width: 0; padding-right: 4px; }
+.req-env > button { display: flex; flex: none; margin: 4px 8px 0 0; padding: 3px 6px; }
+.req-sent .req-set { align-self: flex-start; background: var(--raised); }
+.req-envs { width: min(820px, 92vw); max-width: none; }
+.req-envs-top { display: flex; align-items: center; gap: 12px; }
+.req-envs-top label { display: flex; align-items: center; gap: 6px; margin-left: auto; }
+.req-envs-top button { display: flex; align-items: center; gap: 4px; }
+.req-envs select { padding: 3px 8px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--island); color: var(--text); font: inherit; }
+.req-envs-table { max-height: 50vh; overflow: auto; scrollbar-gutter: stable; }
+.req-envs table { width: 100%; table-layout: fixed; border-spacing: 0 4px; }
+.req-envs th { padding: 0 6px 2px 0; color: var(--text-dim); font-weight: normal; text-align: left; white-space: nowrap; }
+.req-envs th button { padding: 2px 8px; color: var(--text); }
+.req-envs th button.chosen { background: color-mix(in srgb, var(--accent) 25%, transparent); color: var(--text-strong); }
+.req-envs td { padding: 0 6px 0 0; }
+.req-envs td.mark { text-align: center; }
+.req-envs .req-field { border: 1px solid var(--border); border-radius: var(--radius); background: var(--island); color: var(--text); }
+.req-envs .req-field:focus-within { border-color: var(--accent); }
+.req-envs .req-var { color: var(--syn-meta); }
+.req-envs .req-field input { border: 0; background: none; padding: 0 8px; margin: 0; }
+.req-envs .req-field input.plain { color: var(--syn-meta); }
+.req-envs-note { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 10px; border-radius: var(--radius); background: var(--hover); }
+.req-envs-note button { flex: none; background: var(--hover); }
+/* Under the menus and questions it opens itself. */
+.scrim.req-scrim { z-index: 999; }
+.req-envs .buttons .req-place { flex: none; margin: 0; }
+.req-envs .buttons .primary { margin-left: auto; }

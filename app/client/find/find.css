@@ -44,6 +44,7 @@
   gap: 4px;
 }
 
+.folder-picker input,
 .find-files input,
 .findbar input {
   background: var(--island);
@@ -60,6 +61,7 @@
   flex: 1;
 }
 
+.folder-picker input:focus,
 .find-files input:focus,
 .findbar input:focus {
   border-color: var(--accent);
@@ -116,6 +118,7 @@
   padding: 8px;
 }
 
+.folder-picker .match,
 .find-files .match {
   display: flex;
   gap: 10px;
@@ -123,10 +126,12 @@
   padding: 2px 8px;
 }
 
+.folder-picker .match:hover,
 .find-files .match:hover {
   background: var(--hover);
 }
 
+.folder-picker .match.active,
 .find-files .match.active {
   background: var(--selection);
 }

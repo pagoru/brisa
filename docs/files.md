@@ -1,5 +1,7 @@
 # Project card
 
+The funnel button shows [only the filtered folder](files-filter.md).
+
 ## Ignored files
 
 What git ignores is listed dimmed in olive, with everything inside an ignored folder. Ignored build and dependency folders, and all they hold, are also tinted orange. Outside a git repository nothing counts as ignored.
@@ -45,6 +47,7 @@ Drag a file or folder onto a folder in the Project card to move it. Click, Cmd/C
 Right-click any row, or empty space (acts on the project folder), in the Project card:
 
 - New File and New Folder: type the name in a row inside the folder (next to a file's parent). Files open after creation.
+- New Request File: opens the [HTTP Requests card](http-requests.md) to name a `.http` file in that folder.
 - Rename (Shift+F6), Move to Trash (asks first; also Delete or Cmd+Backspace on the selection, several items at once; the tree gets these keys whenever the pointer is over it, even if an editor has focus), Duplicate (`name copy.ext`).
 - Open in Preview, on HTML files: see [preview.md](preview.md#html-files-of-the-project).
 - Copy Path, Copy Relative Path, Reveal in File Manager. The two copy items are also in the menu of an editor tab; a file outside the project has only Copy Path.

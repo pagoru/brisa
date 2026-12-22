@@ -7,7 +7,7 @@ import { isZip, markZip } from "../archive/zip";
 import { ZipCard } from "../archive/ZipCard";
 import { archiveIsZip, readBytes, readFile, recoveryClear, recoveryHold, writeFile } from "../backend";
 import { projectBusy } from "../jobs";
-import { buffers } from "../editor/buffers";
+import { bufferChanged, buffers } from "../editor/buffers";
 import { cachedText, forgetText, keepText } from "../editor/fileCache";
 import { formatEditor } from "../editor/format";
 import { createEditor } from "../editor/setup";
@@ -285,6 +285,7 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
         onChange: () => {
           clearTimeout(changed);
           changed = window.setTimeout(() => {
+            bufferChanged(path);
             if (markdown) setSource(editor.text());
             // A reload from disk also changes the text, and leaves a preview as it is.
             if (dirty() && pin(containerApi.getPanel(api.id))) persist();
@@ -414,6 +415,7 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
           if (!keep) save(true);
           await queue;
         },
+        edit: (text) => editor.edit(text),
       });
       const unfollow = onSettings(() => {
         if (dirty()) schedule();

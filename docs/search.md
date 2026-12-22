@@ -44,7 +44,7 @@ A popup with matches grouped by file. Up and Down choose, Enter or a click opens
 
 ## Folder limit
 
-Find in Files, and the Files and Text parts of Search Everywhere, can look inside one folder only. Use **Folder: whole project** under the search field: type to filter the project's folders, Enter or a click picks one, **Whole project** or ✕ clears it. While set, the button shows the folder in the accent color. The Tasks card, the header task menu and the Actions tab use the same folder: they only list tasks from `package.json` and `deno.json` files inside it. In the file tree, right click a folder and pick **Filter from Here** (or **Clear Folder Filter**); the chosen folder is tinted and everything inside it softly.
+Find in Files, and the Files and Text parts of Search Everywhere, can look inside one folder only. Use **Folder: whole project** under the search field: type to filter the project's folders, Enter or a click picks one, **Whole project** or ✕ clears it. While set, the button shows the folder in the accent color. The Tasks card, the header task menu and the Actions tab use the same folder: they only list tasks from `package.json` and `deno.json` files inside it. So does the [HTTP Requests card](http-requests.md). In the file tree, right click a folder and pick **Filter from Here** (or **Clear Folder Filter**); the chosen folder is tinted and everything inside it softly. The funnel button [shows only that folder](files-filter.md).
 
 It is saved per project (in the app's local storage, keyed by the project path) and stays after closing the popup or the project, until cleared. Both popups share it.
 

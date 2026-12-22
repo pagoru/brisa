@@ -42,13 +42,25 @@ export function incomingProblems(text: string) {
 }
 
 export const changedAt = (key: string, changes: Change[]) =>
-  Math.max(0, ...changes.filter((c) => !same(valuesOf(c.before)[key], valuesOf(c.after)[key])).map((c) => c.time));
+  Math.max(0, ...changes.filter((c) => !same(flat(valuesOf(c.before))[key], flat(valuesOf(c.after))[key])).map((c) => c.time));
 
 const current = (text: string | null) => (text === null ? null : migrate(text).text);
 const currentChanges = (changes: Change[]) =>
   changes.map((it) => ({ ...it, before: current(it.before), after: current(it.after) }));
 
 const versionIn = (text: string | null) => Number(valuesOf(text).version) || 1;
+
+const COLORS = "appearance.projectColors" satisfies Key;
+
+/** Where a conflict's or a change's value is: a setting, or one project of the project colors. */
+export const pathOf = (key: string): Key | [Key, string] =>
+  key.startsWith(`${COLORS}.`) ? [COLORS, key.slice(COLORS.length + 1)] : (key as Key);
+
+/** Each project's colors count as a setting of their own, so two computers can change different projects. */
+function flat({ [COLORS]: colors, ...rest }: Values): Values {
+  if (typeof colors !== "object" || colors === null) return rest;
+  return { ...rest, ...Object.fromEntries(Object.entries(colors).map(([name, value]) => [`${COLORS}.${name}`, value])) };
+}
 
 /** Every side is migrated first, so that a renamed setting is the same one on both. */
 export function merge(found: Fetched): Merged {
@@ -63,9 +75,9 @@ export function merge(found: Fetched): Merged {
   // Nothing of ours to keep: take the file as it is, comments included.
   if (!local?.trim() || (!first && local === base)) return { kind: "merged", text: theirs, conflicts: [] };
 
-  const here = valuesOf(local);
-  const there = valuesOf(theirs);
-  const before = first ? {} : valuesOf(base);
+  const here = flat(valuesOf(local));
+  const there = flat(valuesOf(theirs));
+  const before = first ? {} : flat(valuesOf(base));
   const conflicts: Conflict[] = [];
   let text = local;
 
@@ -95,7 +107,7 @@ export function merge(found: Fetched): Merged {
           : { key, kept: ours, other, winner: "here" },
       );
     }
-    if (takeTheirs) text = edit(text, key as Key, other);
+    if (takeTheirs) text = edit(text, pathOf(key), other);
   }
   return { kind: "merged", text, conflicts };
 }

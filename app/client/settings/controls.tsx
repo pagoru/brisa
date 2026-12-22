@@ -12,7 +12,7 @@ export function Control({ definition: it, ...props }: Props) {
   if (it.type === "font") return <FontPicker {...props} />;
   if (it.type === "field") return <TextField label={it.label} fallback={it.default} {...props} />;
   if (it.type === "scheme") return <SchemePicker {...props} value={props.value as string} />;
-  if (it.type === "text" || it.type === "keys") return null;
+  if (it.type === "text" || it.type === "keys" || it.type === "projectColors") return null;
   const options = Object.entries(it.options);
   const themes = it.label === "Theme";
   return (

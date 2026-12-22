@@ -5,9 +5,21 @@ export type Buffer = {
   text: () => string;
   /** Takes the new text as an undoable edit, and saves it. */
   apply: (text: string) => Promise<void>;
+  /** Takes the new text as if it was typed there: undoable, and saved when auto save would. */
+  edit: (text: string) => void;
 };
 
 export const buffers = new Map<string, Buffer>();
+
+const listeners = new Set<(path: string) => void>();
+
+/** Called with the path of an open file shortly after its text changed. Returns what stops it. */
+export function onBuffer(listener: (path: string) => void) {
+  listeners.add(listener);
+  return () => void listeners.delete(listener);
+}
+
+export const bufferChanged = (path: string) => listeners.forEach((listener) => listener(path));
 
 /** What the type service is sent: its line endings are always `\n`. */
 export const unsaved = (root: string) =>

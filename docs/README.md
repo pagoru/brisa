@@ -10,8 +10,10 @@ Start here. Every doc in the project lives under `/docs` and is linked from an i
 | [releases.md](releases.md) | GitHub releases, installers for macOS, Linux, Windows |
 | [development.md](development.md) | Run the app, code layout, behavior, known gaps |
 | [window.md](window.md) | Title bar, project glow, corners |
+| [project-colors.md](project-colors.md) | A project's own background colors, and how they sync |
 | [window-state.md](window-state.md) | Window screen, size and position remembered |
 | [window-corners.md](window-corners.md) | Rounded window corners per OS |
+| [window-border.md](window-border.md) | The 1 px line around the window, in the color of the glow |
 | [window-glass.md](window-glass.md) | Translucent window background per OS |
 | [rail.md](rail.md) | Right rail of card buttons, drag order, spaces |
 | [project-cards.md](project-cards.md) | Hash color on project menu cards |
@@ -50,9 +52,11 @@ Start here. Every doc in the project lives under `/docs` and is linked from an i
 | [recovery.md](recovery.md) | Edits kept in memory, when files are written, and what a crash leaves |
 | [file-speed.md](file-speed.md) | Why opening and saving a file does not wait for git, with measurements |
 | [files.md](files.md) | Project card: ignored files, the opened file, moving files |
+| [files-filter.md](files-filter.md) | Project card: showing only the filtered folder |
 | [file-clipboard.md](file-clipboard.md) | Copy, cut, paste and drop files with the OS |
 | [markdown.md](markdown.md) | Markdown files: editor, split and preview |
 | [http.md](http.md) | Run requests from `.http` files, responses and history |
+| [http-requests.md](http-requests.md) | HTTP Requests card: a form over the `.http` files, and the environments table |
 | [archives.md](archives.md) | Browse and preview zip and tar archives |
 | [archives-editing.md](archives-editing.md) | Edit a zip like a project: undo, save, save as copy |
 | [search.md](search.md) | Search everywhere, find in file and project |

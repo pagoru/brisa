@@ -30,6 +30,7 @@ import { icons } from "./icons";
 import { applyMinimized, fitMinimized, isMinimized, toggleMaximize, toggleMinimize } from "./minimize";
 import { edgeHover, edgePress } from "./minimizeDrag";
 import { Rail } from "./Rail";
+import { useOnlyFolder, useSearchFolder } from "./find/folder";
 import { PanelTab } from "./PanelTab";
 import { moveRecent, rememberFile, renameRecent } from "./recentFiles";
 import { renamedLayout, type Renamed } from "./rename";
@@ -45,6 +46,7 @@ import { IssuesCard } from "./issues/IssuesCard";
 import { AiCard } from "./ai/AiCard";
 import { StatsCard } from "./stats/StatsCard";
 import { HttpCard } from "./http/HttpCard";
+import { RequestsCard } from "./http/RequestsCard";
 import { SettingsModal } from "./settings/SettingsModal";
 import { setSettingsProject, setting, useSettings, onSettings } from "./settings/store";
 import { watchTyping as logTyping } from "./typingTiming";
@@ -58,7 +60,7 @@ import type { ProjectViews } from "./views/store";
 import { ViewBar } from "./views/ViewBar";
 import { GAP, spaced, splitGit, withoutPreview, withoutSettings } from "./views/layout";
 import type { Recent } from "./recent";
-import { keepEditor, noteEditor, activeCard, leaveStash, stashed, loading, SETTINGS, baseName, hideStash, closeTaskTerminals, defaultLayout, IgnoredFiles, newTerminal, OpenFile, openEditor, ProjectContext, showFiles, showGit, showHttp, showPreview, closePreview, rootOf, showSettings, showTasks, type Project } from "./project";
+import { keepEditor, noteEditor, activeCard, leaveStash, stashed, loading, SETTINGS, baseName, hideStash, closeTaskTerminals, defaultLayout, IgnoredFiles, newTerminal, OpenFile, openEditor, ProjectContext, showFiles, showGit, showHttp, showPreview, closePreview, rootOf, showSettings, showTasks, type Project, useProject } from "./project";
 import { showLayersAtOnce } from "./showNow";
 import { reportPresence } from "./presence";
 import { withShortcut } from "./keymap";
@@ -82,7 +84,8 @@ const components = {
   ai: AiCard,
   problems: ProblemsCard,
   todo: TodoCard,
-  http: HttpCard,
+  http: () => <HttpCard />,
+  requests: RequestsCard,
   empty: () => <div className="center">Pick a file in the Project card</div>,
 };
 
@@ -95,6 +98,9 @@ const theme: DockviewTheme = { name: "islands", className: "dockview-theme-islan
 function CardActions({ activePanel, group, containerApi }: IDockviewHeaderActionsProps) {
   const { select } = useContext(OpenFile);
   const ignored = useContext(IgnoredFiles);
+  const { root } = useProject();
+  const [folder] = useSearchFolder(root);
+  const [only, setOnly] = useOnlyFolder(root);
   const [, update] = useState(0);
   // The icon follows however the card was maximized or restored.
   useEffect(() => {
@@ -143,6 +149,16 @@ function CardActions({ activePanel, group, containerApi }: IDockviewHeaderAction
   if (activePanel?.id !== "files") return both;
   return (
     <>
+      <button
+        className={only ? "card-action on" : "card-action"}
+        title={!folder ? "Show Only the Filtered Folder: right-click a folder and pick Filter from Here first" : only ? "Show the Whole Project" : `Show Only ${folder}`}
+        aria-label="Show Only the Filtered Folder"
+        aria-pressed={only}
+        disabled={!folder}
+        onClick={() => setOnly(!only)}
+      >
+        {icons.funnel}
+      </button>
       <button
         className="card-action"
         title={ignored.shown ? "Hide Ignored Files" : "Show Ignored Files"}
@@ -388,7 +404,7 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
   }, [isShown]);
 
   const { values } = useSettings();
-  useProjectGlow(isShown ? baseName(root) : "", values["appearance.glowColors"], values["appearance.glowSpread"]);
+  useProjectGlow(isShown ? baseName(root) : "", values);
   // The tab bar that a minimized card shrinks to follows the interface font size.
   useEffect(() => onSettings(() => api.current && !loading.on && fitMinimized(api.current)), []);
   useEffect(() => {

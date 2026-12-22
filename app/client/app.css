@@ -38,6 +38,18 @@ html.round #root {
   background: var(--window);
 }
 
+/* The window's border: 1 px that takes the glow's color under it. See docs/window-border.md.
+   This tint is what shows where there is no glow. On top, so dialogs stay inside the line. */
+html.round body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 200000;
+  border: 1px solid color-mix(in srgb, var(--text) 20%, transparent);
+  border-radius: inherit;
+  pointer-events: none;
+}
+
 /* Glass: the window is translucent, so only the background behind the cards is; cards stay solid. */
 html[data-glass],
 html[data-glass] body {
@@ -132,6 +144,39 @@ button.primary {
   animation: var(--glow-period, 20s) steps(var(--glow-steps, 100)) infinite;
   /* Its own layer, so a step moves the picture and does not draw it again. */
   will-change: transform;
+}
+
+/*
+ * The window's border over the glow: the veil stops 1 px before the edge, so the line is the bare glow.
+ * To make it vivid, the blobs are drawn further from the window's color (--strength) and the veil gets
+ * thicker by the same amount: inside nothing changes. No blend mode: WebKitGTK draws the line gray.
+ */
+html.round .glow::after {
+  inset: 1px;
+  border-radius: calc(var(--radius) + var(--gap) - 1px);
+}
+
+html.round:not([data-glass]) .glow {
+  --strength: 1.8;
+  /* The window's color, 0 to 1. */
+  --base: 0.12;
+}
+
+html.round:not([data-glass])[data-theme="light"] .glow {
+  /* Less room before a channel reaches 0, which would shift the colors inside. */
+  --strength: 1.25;
+  --base: 0.88;
+}
+
+html.round:not([data-glass]) .glow i {
+  opacity: 1;
+  --color: color(from oklch(var(--tone)) srgb calc(var(--base) + (r - var(--base)) * var(--strength))
+    calc(var(--base) + (g - var(--base)) * var(--strength)) calc(var(--base) + (b - var(--base)) * var(--strength)));
+  background: radial-gradient(closest-side, var(--color), rgb(from var(--color) r g b / 0.45) 50%, transparent);
+}
+
+html.round:not([data-glass]) .glow::after {
+  background: color-mix(in srgb, var(--window) calc(100% - 45% * var(--glow-intensity, 0.75) / var(--strength)), transparent);
 }
 
 /* Spread along the header and the left side, where the window is not code. */
@@ -338,12 +383,12 @@ button.primary {
   width: calc(20px * var(--ui-scale));
   height: calc(20px * var(--ui-scale));
   border-radius: var(--radius);
-  /* All of the project's tones: on a card from its own --tone-N, in the title bar from the window glow. */
+  /* All of the project's tones: on a card from its own --tone-N, in the title bar from the window's (glow.tsx). */
   background: linear-gradient(135deg,
-    oklch(0.6 0.14 var(--tone-1, var(--glow-hue-1, 260))),
-    oklch(0.6 0.14 var(--tone-2, var(--glow-hue-2, 300))),
-    oklch(0.6 0.14 var(--tone-3, var(--glow-hue-3, 220))),
-    oklch(0.6 0.14 var(--tone-4, var(--glow-hue-4, 340))));
+    oklch(0.6 var(--tone-1, 0.14 260)),
+    oklch(0.6 var(--tone-2, 0.14 300)),
+    oklch(0.6 var(--tone-3, 0.14 220)),
+    oklch(0.6 var(--tone-4, 0.14 340)));
   color: white;
   font-size: calc(10px * var(--ui-scale));
   font-weight: 700;
@@ -664,10 +709,10 @@ button.primary {
 /* Project cards: only the background carries the project's colors, with a soft glow that drifts. */
 .menu .item.project-card {
   /* All of the project's tones across the whole card; the first repeats at the end so the loop is seamless. */
-  --c1: oklch(0.6 0.14 var(--tone-1, 260) / 0.2);
-  --c2: oklch(0.6 0.14 var(--tone-2, 260) / 0.2);
-  --c3: oklch(0.6 0.14 var(--tone-3, 260) / 0.2);
-  --c4: oklch(0.6 0.14 var(--tone-4, 260) / 0.2);
+  --c1: oklch(0.6 var(--tone-1, 0.14 260) / 0.2);
+  --c2: oklch(0.6 var(--tone-2, 0.14 260) / 0.2);
+  --c3: oklch(0.6 var(--tone-3, 0.14 260) / 0.2);
+  --c4: oklch(0.6 var(--tone-4, 0.14 260) / 0.2);
   background: linear-gradient(90deg, var(--c1), var(--c2), var(--c3), var(--c4), var(--c1)) 0 0 / 200% 100% repeat-x;
   animation: tint-drift 16s linear infinite;
 }
@@ -1039,9 +1084,18 @@ button.primary {
   color: var(--text-dim);
 }
 
-.card-action:hover {
+.card-action:not(:disabled):hover {
   background: var(--hover);
   color: var(--text-strong);
+}
+
+.card-action:disabled {
+  opacity: 0.4;
+}
+
+/* The card is limited to the filtered folder. */
+.card-action.on {
+  color: var(--accent);
 }
 
 .chevron {
