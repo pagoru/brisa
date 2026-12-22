@@ -28,6 +28,7 @@ The keys of [`settings.json`](settings.md). Settings may show one on [another pa
 | `editor.autoBackticks` | `true` |
 | `editor.strikeDeprecated` | `true` |
 | `editor.sqlInStrings` | `true`: colors and completes [SQL inside strings](editor.md#sql-inside-strings) |
+| `editor.htmlInStrings` | `true`: colors, completes and closes [HTML inside strings](html-strings.md) |
 | `editor.colorHighlight` | `true` |
 | `editor.colorPicker` | `true` |
 | `editor.findShowsReplace` | `false`: Cmd+F also shows the [replace row](search.md) |
