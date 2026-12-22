@@ -4,9 +4,11 @@ The project's requests as a form, in the style of Insomnia. It keeps nothing of 
 
 ## Parts
 
-- **List**: the request files of the project, also not committed ones, without what git ignores. Click a request to open it, double-click to go to its line in the file, right-click for Send, Copy as cURL, Rename, Duplicate and Delete. **+** adds a request to the selected file, or a new file.
+- **List**: the request files of the project as a folder tree, also not committed ones, without what git ignores. A folder holding only one folder is joined with it. Click a request to open it, double-click to go to its line in the file, right-click for Send, Copy as cURL, Rename, Duplicate and Delete. **+** adds a request to the selected file, or a new file.
 - **Form**: method, address, Params, Headers, Auth and Body (JSON, Form, XML, Text or a File).
 - **Response**: the same tabs and history as the HTTP card. Picking a request shows its last kept response.
+
+**Folder: whole project** limits the list to one folder. It is the [folder filter](search.md) of the searches, the tasks and the Project card, so it changes in all of them; a folder's menu has **Filter from Here** too. The tree then starts inside that folder and new requests go there, while the open request stays open.
 
 The lines between the parts can be dragged. A narrower card puts the response under the form, and a narrow one hides the list behind **All requests**. ⌘⏎ sends.
 
@@ -46,6 +48,7 @@ In `app/client/http/`:
 | `RequestsCard.tsx` | List, menus and layout |
 | `RequestForm.tsx`, `Field.tsx` | The form, and a field with colored variables |
 | `edit.ts` | Changes one part of a request in a file's text (tests beside it) |
+| `requestTree.ts` | The rows of the tree, from `git/changeTree.ts` (tests beside it) |
 | `requestFiles.ts` | Reads the files, and writes edits to the editor or the disk |
 | `NewFileDialog.tsx` | Name and folder of a new file |
 | `EnvironmentsDialog.tsx`, `environments.ts` | The table, and its edits of the two JSON files |

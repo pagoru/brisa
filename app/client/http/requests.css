@@ -12,6 +12,10 @@
 .req-find { display: flex; flex: none; gap: 4px; padding: 4px 8px; }
 .req-find input { flex: 1; min-width: 0; }
 .req-find button { display: flex; align-items: center; padding: 3px 6px; }
+.req-list .folder-filter { max-width: calc(100% - 16px); margin: 0 8px 4px; }
+.req-list .folder-filter > button:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.req-list .folder-filter > button { padding: 3px 8px; }
+.req-list .folder-picker { max-width: calc(100cqw - 16px); }
 .req-note { padding: 6px 12px; color: var(--text-dim); }
 
 .req-find input, .req-field, .requests select {

@@ -4,9 +4,12 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEve
 import { createPath, listFiles, writeFile } from "../backend";
 import { relativePath } from "../copyPath";
 import { ask, message } from "../dialog";
+import "../find/find.css";
+import { inFolder, useSearchFolder } from "../find/folder";
+import { FolderFilter } from "../find/FolderFilter";
 import { changed } from "../git/repo";
 import { ContextMenu, NameDialog, type MenuAt, type Question } from "../git/popups";
-import { chevron, fileIcon, icons } from "../icons";
+import { chevron, fileIcon, folderIcon, icons } from "../icons";
 import { K } from "../keys";
 import { baseName, useProject } from "../project";
 import { append, bodyOf, duplicate, remove, setTitle } from "./edit";
@@ -18,6 +21,7 @@ import { NewFileDialog } from "./NewFileDialog";
 import { isHttpFile, parseHttp, type Parsed } from "./parse";
 import { RequestForm, type Tab } from "./RequestForm";
 import { useRequestFiles } from "./requestFiles";
+import { requestRows } from "./requestTree";
 import { asCurl, CHOSEN, chosenEnvironment, environments, open as openEntry, refresh, runRequest, update, useHttp } from "./store";
 import { environment, environmentNames, fill, REFERENCE } from "./variables";
 import "./http.css";
@@ -36,6 +40,8 @@ export function RequestsCard({ api, params: given }: IDockviewPanelProps<Params>
   const [picked, setPicked] = useState<Picked | undefined>(given.picked);
   const [closed, setClosed] = useState<ReadonlySet<string>>(new Set());
   const [filter, setFilter] = useState("");
+  /** The folder that searches, tasks and the Project card are limited to as well. */
+  const [folder, setFolder] = useSearchFolder(root);
   const [tab, setTab] = useState<Tab>("params");
   const [menu, setMenu] = useState<MenuAt>();
   const [question, setQuestion] = useState<Question>();
@@ -48,10 +54,13 @@ export function RequestsCard({ api, params: given }: IDockviewPanelProps<Params>
   const { pending, history } = useHttp(root);
   const card = useRef<HTMLDivElement>(null);
 
+  const relative = (path: string) => relativePath(root, path) ?? path;
+  const inside = Object.keys(files ?? {}).filter((path) => inFolder(relative(path), folder));
+
   useEffect(() => void refresh(root), [root]);
   useEffect(() => {
     if (!files || (picked && files[picked.path] !== undefined)) return;
-    const first = Object.keys(files)[0];
+    const first = inside[0] ?? Object.keys(files)[0];
     setPicked(first ? { path: first, index: 0 } : undefined);
   }, [files]);
   useEffect(() => {
@@ -178,6 +187,13 @@ export function RequestsCard({ api, params: given }: IDockviewPanelProps<Params>
 
   if (!files) return <div className="fill http" />;
   const wanted = filter.trim().toLowerCase();
+  const matching = (path: string) => parsed[path].requests.map((r, index) => ({ r, index })).filter(({ r }) => `${nameOf(r)} ${r.method} ${r.url}`.toLowerCase().includes(wanted));
+  // In a filtered folder the tree starts with what is in it: the button above names the folder.
+  const base = folder ? `${root}/${folder}` : root;
+  const rows = requestRows(inside.filter((path) => !wanted || matching(path).length), base, wanted ? [] : closed);
+  const toggle = (path: string) => setClosed((now) => { const next = new Set(now); if (!next.delete(path)) next.add(path); return next; });
+  /** Where a new request goes: the picked file, unless the filter hides it. */
+  const target = picked && inside.includes(picked.path) ? picked.path : inside[0];
   const list = (
     <div className="req-list">
       <div className="req-env">{picked && <EnvironmentBar root={root} path={picked.path} />}
@@ -188,29 +204,43 @@ export function RequestsCard({ api, params: given }: IDockviewPanelProps<Params>
         <button title="New request or file" onClick={(e) => {
           const at = e.currentTarget.getBoundingClientRect();
           setMenu({ x: at.left, y: at.bottom + 4, items: [
-            { label: "New Request", hint: picked && relativePath(root, picked.path) || undefined, disabled: !picked, run: () => picked && create(picked.path) },
-            { label: "New Request File…", run: () => newFile(picked ? folderOf(picked.path) : root) },
+            { label: "New Request", hint: target && relative(target), disabled: !target, run: () => create(target) },
+            { label: "New Request File…", run: () => newFile(target ? folderOf(target) : base) },
           ] });
         }}>{icons.plus}</button>
       </div>
+      <FolderFilter folder={folder} files={Object.keys(files).map(relative)} onChange={setFolder} />
       <div className="tree">
-        {Object.keys(files).map((path) => {
-          const rows = parsed[path].requests.map((r, index) => ({ r, index })).filter(({ r }) => `${nameOf(r)} ${r.method} ${r.url}`.toLowerCase().includes(wanted));
-          if (wanted && !rows.length) return null;
+        {rows.map((row) => {
+          if (row.type === "folder") {
+            const path = `${base}/${row.path}`;
+            return (
+              <div key={path} className="row" style={pad(row.depth)} title={path} onClick={() => toggle(path)}
+                onContextMenu={(e) => { e.preventDefault(); setMenu({ x: e.clientX, y: e.clientY, items: [
+                  { label: "New Request File Here…", run: () => newFile(path) },
+                  "separator",
+                  { label: "Filter from Here", run: () => setFolder(relative(path)) },
+                  ...folder ? [{ label: "Clear Folder Filter", run: () => setFolder("") }] : [],
+                ] }); }}>
+                <span className="chevron">{chevron(!!wanted || !closed.has(path))}</span>
+                {folderIcon(false)}
+                <span>{row.name}</span>
+              </div>
+            );
+          }
+          const path = row.change.full;
           const open = !!wanted || !closed.has(path);
           return (
             <section key={path}>
-              <div className="row" style={{ paddingLeft: 8 }} title={path}
-                onClick={() => setClosed((now) => { const next = new Set(now); if (!next.delete(path)) next.add(path); return next; })}
-                onDoubleClick={() => show(path)}
+              <div className="row" style={pad(row.depth)} title={path} onClick={() => toggle(path)} onDoubleClick={() => show(path)}
                 onContextMenu={(e) => { e.preventDefault(); setMenu({ x: e.clientX, y: e.clientY, items: [{ label: "New Request", run: () => create(path) }, { label: "New Request File Here…", run: () => newFile(folderOf(path)) }, { label: "Open File", run: () => show(path) }] }); }}>
                 <span className="chevron">{chevron(open)}</span>
                 {fileIcon(path)}
-                <span>{relativePath(root, path)}</span>
+                <span>{baseName(path)}</span>
               </div>
-              {open && rows.map(({ r, index }) => (
-                <div key={index} className={picked?.path === path && picked.index === index ? "row selected" : "row"} style={{ paddingLeft: 26 }}
-                title={`${r.method} ${r.url}`} onClick={() => pick(path, index)} onDoubleClick={() => show(path, { line: r.line, column: 0 })} onContextMenu={(e) => menuOf(e, path, index)}>
+              {open && matching(path).map(({ r, index }) => (
+                <div key={index} className={picked?.path === path && picked.index === index ? "row selected" : "row"} style={pad(row.depth, 20)}
+                  title={`${r.method} ${r.url}`} onClick={() => pick(path, index)} onDoubleClick={() => show(path, { line: r.line, column: 0 })} onContextMenu={(e) => menuOf(e, path, index)}>
                   <span className={`req-method ${r.method}`}>{short(r.method)}</span>
                   <span>{nameOf(r)}</span>
                 </div>
@@ -218,7 +248,8 @@ export function RequestsCard({ api, params: given }: IDockviewPanelProps<Params>
             </section>
           );
         })}
-        {!Object.keys(files).length && <div className="req-note">No .http files in this project yet.</div>}
+        {!inside.length && <div className="req-note">{folder ? `No .http files in ${folder}` : "No .http files in this project yet."}</div>}
+        {!!inside.length && !rows.length && <div className="req-note">No request matches</div>}
       </div>
     </div>
   );
@@ -269,6 +300,8 @@ export function RequestsCard({ api, params: given }: IDockviewPanelProps<Params>
   );
 }
 
+/** The indent of a row in the tree. */
+const pad = (depth: number, more = 0) => ({ paddingLeft: `calc(${6 + depth * 14 + more}px * var(--ui-scale))` });
 const folderOf = (path: string) => path.slice(0, path.lastIndexOf("/"));
 const nameOf = (r: Parsed) => r.title || r.name || r.url.replace(/^\{\{.*?\}\}/, "");
 /** Whether a sent address can be this one: its path without variables. */
