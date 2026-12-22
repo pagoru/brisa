@@ -2,7 +2,7 @@
 import { ask, message } from "../dialog";
 import type { DockviewApi } from "dockview-react";
 import { resetZoom, zoomIn, zoomOut } from "../editor/zoom";
-import { baseName, defaultLayout, newTerminal, openEditor, shortPath, showAi, showDatabase, showDocker, showFiles, showGit, showHistory, showHttp, showPage, showPreview, showSettings, showStats, showTasks, showTodos } from "../project";
+import { baseName, defaultLayout, newTerminal, openEditor, shortPath, showAi, showDatabase, showDocker, showFiles, showGit, showHistory, showHttp, showIssues, showPage, showPreview, showSettings, showStats, showTasks, showTodos } from "../project";
 import { previewEnabled } from "../preview/enabled";
 import { isPage } from "../preview/pages";
 import type { Recent } from "../recent";
@@ -68,6 +68,7 @@ export function actionList(c: Context): Action[] {
     { label: "Show TODO", run: () => showTodos(dock) },
     { label: "Show Statistics", run: () => showStats(dock) },
     { label: "Show Docker", run: () => showDocker(dock) },
+    { label: "Show Issues", run: () => showIssues(dock) },
     { label: "Show Database", run: () => showDatabase(dock) },
     ...(setting("ai.completion.enabled") ? [{ label: "Show AI Completion", run: () => showAi(dock) }] : []),
     { label: "Show HTTP Responses", run: () => showHttp(dock) },

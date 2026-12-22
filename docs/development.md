@@ -32,6 +32,7 @@ To try a checkout without live reload: `app/run-local.sh [folder | --temp]` (Lin
 | `app/*/http*` | [HTTP](http.md) |
 | `app/core/src/stats.rs`, `app/client/stats/` | [Statistics card](statistics.md) |
 | `app/core/src/tasks.rs` | Finds `package.json`, `deno.json`, `Cargo.toml` and `composer.json` files |
+| `app/core/src/issues/`, `app/client/issues/` | [Issues card](issues-card.md) |
 | `app/core/src/registry*.rs`, `app/client/editor/registry.ts` | [Package completion](registry-completion.md) |
 | `app/core/src/lsp.rs`, `app/client/lsp/` | [Language servers](language-servers.md) |
 | `app/core/src/languages.rs`, `app/client/languages/` | [Settings > Languages](languages.md) |

@@ -2,6 +2,8 @@
 
 Issues are Markdown files on the orphan branch `issues`, not GitHub Issues or a GitHub Project. The branch holds no code. Its `README.md` explains the format, and `TEMPLATE.md` is the file to copy.
 
+Brisa's [Issues card](issues-card.md) lists, files and updates them. By hand:
+
 ## Filing
 
 1. Check out the `issues` branch (or edit on GitHub).
