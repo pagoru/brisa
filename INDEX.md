@@ -91,7 +91,7 @@ Next id: 0074
 | 0083 | feature | done | p1 | editor | Files open and save without waiting; edits stay in memory and reach the disk less often, with a recovery copy |
 | 0084 | bug | done | p1 | other | Switching between views is still slow, above all with several projects open |
 | 0085 | bug | done | p1 | editor | Typed text shows up to a second late with many files open |
-| 0086 | feature | in-progress | p2 | editor | Warn in JS/TS when a try has a finally but no catch, with a setting to turn it off |
+| 0086 | feature | done | p2 | editor | Warn in JS/TS when a try has a finally but no catch, with a setting to turn it off |
 | 0087 | feature | in-progress | p2 | other | Issues card: see the issues of the `issues` branch by status, and file and update them inside Brisa |
 | 0088 | feature | in-progress | p2 | other | HTTP Requests panel like Insomnia, as an interface over the project's .http files |
 | 0089 | feature | done | p2 | settings | Every setting shows on the page of Settings where it belongs, such as background tasks outside Appearance |

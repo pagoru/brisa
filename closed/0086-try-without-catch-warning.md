@@ -1,12 +1,12 @@
 ---
 id: "0086"
 type: feature
-status: in-progress
+status: done
 priority: p2
 area: editor
 summary: Warn in JS/TS when a try has a finally but no catch, with a setting to turn it off
 assignee: "claude"
-resolution: ""
+resolution: "PR #335"
 created: 2026-12-22
 ---
 
@@ -39,10 +39,10 @@ No warning today.
 
 ## Acceptance criteria
 
-- [ ] The cases above, with tests, also for nested `try`.
-- [ ] The quick fix keeps the `finally` and the indentation.
-- [ ] The setting turns it off.
-- [ ] Docs updated.
+- [x] The cases above, with tests, also for nested `try`.
+- [x] The quick fix keeps the `finally` and the indentation.
+- [x] The setting turns it off.
+- [x] Docs updated.
 
 ## Notes
 
