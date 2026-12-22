@@ -1,227 +1,42 @@
-/** The Markdown issues of the project's `issues` branch: by status, one at a time, and a form for a new one. */
+/** The project's issues: those of its GitHub repository, and those Brisa keeps on the `issues` branch. */
 import type { IDockviewPanelProps } from "dockview-react";
-import { useDeferredValue, useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
-import { ContextMenu, type MenuAt } from "../git/popups";
-import { attempt, useGitData } from "../git/repo";
-import { useSplit } from "../git/Splitter";
-import { chevron, icons } from "../icons";
+import { useEffect, useState } from "react";
+import { overview } from "../git/api";
+import { useGitData } from "../git/repo";
+import { githubMark, logo } from "../icons";
 import { useProject } from "../project";
-import { issuesCreate, issuesDiscard, issuesInit, issuesRead, issuesSend, issuesUpdate } from "./api";
-import { IssueForm, type Draft } from "./IssueForm";
-import { IssueView } from "./IssueView";
-import { statusMark, typeMark } from "./marks";
-import { CLOSED, GROUPS, matches, parseIssue, parseTemplate, setField, sorted, statusName, type Issue } from "./parse";
-import { ResolveDialog } from "./ResolveDialog";
+import { BranchIssues } from "./BranchIssues";
+import { githubRepo } from "./github";
+import { GithubIssues } from "./GithubIssues";
 import "../git/git.css";
 import "./issues.css";
 
-const NEW = "new";
+type Tab = "github" | "brisa";
 
-export function IssuesCard({ api }: IDockviewPanelProps) {
+export function IssuesCard({ api, params }: IDockviewPanelProps<{ tab?: Tab }>) {
   const { root } = useProject();
   const [visible, setVisible] = useState(api.isVisible);
   useEffect(() => {
     const listener = api.onDidVisibilityChange((e) => setVisible(e.isVisible));
     return () => listener.dispose();
   }, [api]);
-
-  const { data, error } = useGitData(root, visible, () => issuesRead(root));
-  /** A path, the key of one that waits, `new`, or nothing. */
-  const [shown, setShown] = useState("");
-  const [note, setNote] = useState("");
-  const [draft, setDraft] = useState<Draft>();
-  const [folded, setFolded] = useState<ReadonlySet<string>>(new Set(CLOSED));
-  const [filter, setFilter] = useState("");
-  const query = useDeferredValue(filter.trim());
-  const [menu, setMenu] = useState<MenuAt>();
-  const [closing, setClosing] = useState<{ issue: Issue; status: string }>();
-  const [busy, setBusy] = useState(false);
-  const { width, splitter } = useSplit("issues.list", 420, 240, 900);
-  const list = useRef<HTMLDivElement>(null);
-
-  const issues = useMemo(() => (data?.files ?? []).map(parseIssue), [data?.files]);
-  const waiting = useMemo(() => (data?.waiting ?? []).map((w) => ({ ...parseIssue({ path: w.key, text: w.text }), id: "" })), [data?.waiting]);
-  const template = useMemo(() => parseTemplate(data?.template ?? ""), [data?.template]);
-  const twice = useMemo(() => {
-    const seen = new Set<string>();
-    return new Set(issues.map((i) => i.id).filter((id) => seen.has(id) || !seen.add(id)));
-  }, [issues]);
-  const groups = useMemo(() => {
-    const found = issues.filter((i) => matches(i, query));
-    const known = GROUPS.map(([id]) => id as string);
-    return [
-      { id: "waiting", name: "Waiting to Be Sent", issues: waiting.filter((i) => matches(i, query)) },
-      ...GROUPS.map(([id, name]) => ({
-        id: id as string,
-        name: name as string,
-        issues: sorted(found.filter((i) => i.fields.status === id || (id === "open" && !known.includes(i.fields.status))), id),
-      })),
-    ].filter((g) => g.issues.length);
-  }, [issues, waiting, query]);
-
-  useEffect(() => void list.current?.querySelector(".row.selected")?.scrollIntoView({ block: "nearest" }), [shown]);
-
-  if (error && !data) return <div className="center error">{error}</div>;
-  if (!data) return null;
-  if (data.state === "norepo") return <div className="center">This project is not a git repository</div>;
-  if (data.state === "none") {
-    return (
-      <div className="center issues-none">
-        <b>This project has no issues branch</b>
-        <span className="hint">
-          Issues are Markdown files on a branch of their own, named issues, so they stay out of your code and its history.
-          Brisa creates it with a template, an index and a README{data.remote ? `, and pushes it to ${data.remote}` : ""}. Your files and your current branch are not touched.
-        </span>
-        <button
-          className="primary"
-          disabled={busy}
-          onClick={async () => (setBusy(true), await attempt(root, "Could not create the branch", () => issuesInit(root)), setBusy(false))}
-        >
-          Create Issues Branch
-        </button>
-      </div>
-    );
-  }
-
-  const current = [...waiting, ...issues].find((i) => i.path === shown);
-  const adding = shown === NEW;
-  const show = (path: string) => (setShown(path), setNote(""));
-  // A filter that finds something closed shows it.
-  const isOpen = (id: string) => !!query || !folded.has(id);
-  const rows = groups.flatMap((g) => (isOpen(g.id) ? g.issues : []));
-
-  const save = (issue: Issue, text: string) =>
-    attempt(root, "Could not save the issue", async () => {
-      const path = await issuesUpdate(root, issue.path, issue.text, text);
-      // Not when another one was picked meanwhile.
-      setShown((now) => (now === issue.path ? path : now));
-    });
-  const setStatus = (issue: Issue, status: string) => {
-    if (CLOSED.includes(status)) return setClosing({ issue, status });
-    void save(issue, setField(setField(issue.text, "status", status), "resolution", ""));
-  };
-  const create = async (text: string) => {
-    setBusy(true);
-    await attempt(root, "Could not file the issue", async () => {
-      const { path, key, taken } = await issuesCreate(root, text);
-      setDraft(undefined);
-      setFilter("");
-      setShown(path ?? key);
-      setNote(path && taken ? `${taken} was taken while you were writing, so this one is ${path.replace(/^.*\/(\d+).*$/, "$1")}.` : "");
-    });
-    setBusy(false);
-  };
-  const openMenu = (e: MouseEvent, issue: Issue) => {
-    e.preventDefault();
-    const status = issue.fields.status;
-    setMenu({
-      x: e.clientX,
-      y: e.clientY,
-      items: issue.id
-        ? [
-          ...GROUPS.map(([id, name]) => ({ label: CLOSED.includes(id) ? `Mark as ${name}…` : `Mark as ${name}`, disabled: id === status, run: () => setStatus(issue, id) })),
-          "separator" as const,
-          { label: "Copy Number", run: () => void navigator.clipboard.writeText(issue.id) },
-          { label: "Copy Path", run: () => void navigator.clipboard.writeText(issue.path) },
-        ]
-        : [{ label: "Send Now", run: () => void attempt(root, "Could not send", () => issuesSend(root)) }, { label: "Delete", run: () => void attempt(root, "Could not delete", () => issuesDiscard(root, issue.path)) }],
-    });
-  };
-  const onKeyDown = (e: React.KeyboardEvent) => {
-    const step = e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0;
-    if (!step || !rows.length) return;
-    e.preventDefault();
-    const at = rows.findIndex((i) => i.path === shown);
-    show(rows[at < 0 ? 0 : Math.max(0, Math.min(rows.length - 1, at + step))].path);
-  };
+  const { data: git } = useGitData(root, visible, () => overview(root));
+  const repo = githubRepo(git?.origin);
+  // The tab stays with the project's layout.
+  const tab: Tab = repo && params.tab !== "brisa" ? "github" : "brisa";
+  if (git === undefined) return null;
 
   return (
-    <div className={current || adding ? "git issues has-one" : "git issues"}>
-      <div className="git-bar git-top">
-        <button className="primary" onClick={() => show(NEW)}>{draft && !adding ? "Continue New Issue" : "New Issue"}</button>
-        <input value={filter} placeholder="Filter by text, number, p1, bug, editor…" aria-label="Filter issues" spellCheck={false} onChange={(e) => setFilter(e.target.value)} />
-        <span className="git-gap" />
-        <span className={data.offline ? "git-head issues-offline" : "git-head"} title={`Read from ${data.remote || "this computer"} at ${new Date(data.read).toLocaleTimeString()}`}>
-          {data.offline ? icons.warning : icons.branch}
-          {data.offline ? `Offline, as of ${new Date(data.read).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}` : "issues"}
-        </span>
-        <button className="card-action" title="Read Again" aria-label="Read again" onClick={() => void attempt(root, "Could not read the issues", () => issuesRead(root, true))}>{icons.reload}</button>
-      </div>
-      <div className="issues-body">
-        <div ref={list} className="tree issues-list" style={{ "--list-w": `${width}px` } as React.CSSProperties} tabIndex={0} onKeyDown={onKeyDown}>
-          {groups.map((group) => (
-            <section key={group.id}>
-              <div
-                className="row issues-group"
-                onClick={() =>
-                  setFolded((now) => {
-                    const next = new Set(now);
-                    if (!next.delete(group.id)) next.add(group.id);
-                    return next;
-                  })}
-              >
-                <span className="chevron">{chevron(isOpen(group.id))}</span>
-                {statusMark(group.id)}
-                <b>{group.name}</b>
-                <span className="hint">{group.issues.length}</span>
-              </div>
-              {isOpen(group.id) && group.issues.map((issue) => (
-                <div
-                  key={issue.path}
-                  className={issue.path === shown ? "row issue selected" : "row issue"}
-                  title={issue.fields.summary}
-                  onClick={() => show(issue.path)}
-                  onContextMenu={(e) => openMenu(e, issue)}
-                >
-                  {typeMark(issue.fields.type)}
-                  <span className="hint issue-id">{issue.id || "new"}</span>
-                  <span className="issue-summary">{issue.fields.summary}</span>
-                  {twice.has(issue.id) && <span className="issue-twice" title={`Another issue is also number ${issue.id}`}>{icons.warning}</span>}
-                  <span className="hint issue-area">{issue.fields.area}</span>
-                  <span className={`issue-priority ${issue.fields.priority}`}>{issue.fields.priority}</span>
-                </div>
-              ))}
-            </section>
-          ))}
-          {!groups.length && <div className="git-note">{query ? "No issue matches." : "No issues yet."}</div>}
+    <div className="git issues">
+      {repo && (
+        <div className="issues-tabs" role="tablist">
+          <button role="tab" aria-selected={tab === "github"} title={`Issues of ${repo} on GitHub`} onClick={() => api.updateParameters({ tab: "github" })}>{githubMark}{repo}</button>
+          <button role="tab" aria-selected={tab === "brisa"} title="Issues on this repository's issues branch" onClick={() => api.updateParameters({ tab: "brisa" })}>{logo}Brisa</button>
         </div>
-        {(current || adding) && splitter}
-        {adding && (
-          <IssueForm
-            template={template}
-            draft={draft}
-            onDraft={setDraft}
-            busy={busy}
-            offline={data.offline}
-            onCancel={() => (setDraft(undefined), show(""))}
-            onCreate={(text) => void create(text)}
-          />
-        )}
-        {current && (
-          <IssueView
-            key={current.path}
-            issue={current}
-            template={template}
-            note={note}
-            twice={twice.has(current.id)}
-            onBack={() => show("")}
-            onStatus={(status) => setStatus(current, status)}
-            onSave={(text) => save(current, text)}
-            onSend={() => void attempt(root, "Could not send", () => issuesSend(root))}
-            onDiscard={() => void attempt(root, "Could not delete", () => issuesDiscard(root, current.path))}
-          />
-        )}
-      </div>
-      {menu && <ContextMenu at={menu} onClose={() => setMenu(undefined)} />}
-      {closing && (
-        <ResolveDialog
-          title={`Mark ${closing.issue.id} as ${statusName(closing.status)}`}
-          status={closing.status}
-          initial={closing.issue.fields.resolution}
-          onClose={() => setClosing(undefined)}
-          onDone={(resolution) => void save(closing.issue, setField(setField(closing.issue.text, "status", closing.status), "resolution", resolution))}
-        />
       )}
+      {/* Both stay, so what is being written in one is there after a look at the other. */}
+      {repo && <div className="issues-page" hidden={tab !== "github"}><GithubIssues key={repo} repo={repo} visible={visible && tab === "github"} /></div>}
+      <div className="issues-page" hidden={tab !== "brisa"}><BranchIssues visible={visible && tab === "brisa"} /></div>
     </div>
   );
 }

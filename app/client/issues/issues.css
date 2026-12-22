@@ -1,9 +1,9 @@
-.issues .git-top input {
+.issues-top input {
   flex: 0 1 calc(320px * var(--ui-scale));
   min-width: 0;
 }
 
-.issues .git-top button.primary {
+.issues-top button.primary {
   flex: none;
 }
 
@@ -12,6 +12,44 @@
 .issue-foot > .icon,
 .issue-twice {
   color: var(--icon-yellow);
+}
+
+.issues-tabs {
+  display: flex;
+  flex: none;
+  gap: 4px;
+  padding: 4px 6px 2px;
+}
+
+.issues-tabs button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  color: var(--text-dim);
+}
+
+.issues-tabs button[aria-selected="true"] {
+  background: var(--raised);
+  color: var(--text-strong);
+}
+
+.issues-tabs .logo svg {
+  display: block;
+  width: calc(16px * var(--ui-scale));
+  height: calc(16px * var(--ui-scale));
+}
+
+.issues-page {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.issues-page[hidden],
+.issues > [hidden] {
+  display: none;
 }
 
 .issues-body {
@@ -97,6 +135,7 @@
   color: var(--icon-blue);
 }
 
+.issue-mark.closed-done,
 .issue-mark.done {
   color: var(--icon-green);
 }
@@ -147,7 +186,8 @@
 }
 
 .issue-head > button:not(.card-action),
-.issue-note > button {
+.issue-note > button,
+.issue-reply button:not(.primary) {
   flex: none;
   padding: 0 12px;
   background: var(--raised);
@@ -256,6 +296,107 @@
 .issues-none .hint {
   max-width: calc(460px * var(--ui-scale));
   line-height: 1.5;
+}
+
+.issue-label {
+  flex: none;
+  padding: 0 7px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--label) 24%, transparent);
+  color: color-mix(in srgb, var(--label) 45%, var(--text-strong));
+  font-size: calc(11px * var(--ui-scale));
+  line-height: calc(18px * var(--ui-scale));
+}
+
+button.issue-label {
+  border: 1px solid transparent;
+  opacity: 0.55;
+}
+
+button.issue-label[aria-pressed="true"] {
+  border-color: color-mix(in srgb, var(--label) 70%, transparent);
+  opacity: 1;
+}
+
+.issue-labels {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.has-one .issues-list .issue-label,
+.has-one .issue-extra {
+  display: none;
+}
+
+.issue-extra {
+  flex: none;
+}
+
+.issue-thread {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.issue-thread .markdown-preview {
+  overflow: visible;
+}
+
+.issue-thread .markdown-body {
+  padding-bottom: 14px;
+}
+
+.issue-comment {
+  margin: 0 14px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.issue-comment > header {
+  display: flex;
+  gap: 8px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.issue-comment > header b {
+  color: var(--text-strong);
+  font-weight: 600;
+}
+
+.issue-comment .markdown-body {
+  padding: 8px 12px;
+}
+
+.issue-comment .markdown-body > :last-child {
+  margin-bottom: 0;
+}
+
+.issue-reply {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 14px 16px;
+}
+
+.issue-reply textarea {
+  resize: vertical;
+}
+
+.issue-reply > div {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.issues-signin {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: calc(460px * var(--ui-scale));
+  padding: 16px 14px;
 }
 
 /* One at a time in a narrow card: the list, or what was picked in it. */
