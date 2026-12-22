@@ -39,6 +39,19 @@ The box that lists them is as tall as its text on every page. A card's class tha
 
 See [settings-keys.md](settings-keys.md).
 
+## Pages
+
+An option shows on the page named like the first word of its key (`git.fileColors` on Git), unless `schema.ts` gives it another with `onPage`: put it where someone would look for what it changes. The key stays, so files keep working. `inGroup` puts it under a subheading. A page's main switch, such as Web Preview or Discord Rich Presence, is alone at the top and hides the rest when off.
+
+| Page | Also shows |
+| --- | --- |
+| Background tasks | `appearance.backgroundTasks`, `editor.pauseWhileTyping`, `problems.*` and the [problems cache](problems-cache.md) |
+| Editor | `registry.*`, under Package search |
+| Files | `editor.previewTabs`, under Project card |
+| Keymap | `editor.keymap`, `editor.keymapOverrides` |
+
+A test (`schema.test.ts`) fails when a listed option has no page.
+
 ## Order
 
 Every list in Settings is alphabetical by the name on screen: the pages in the sidebar, the languages and their tools, the subheadings, the options under each, fonts, color schemes, views and shared projects. Options without a subheading come first. Settings opens on Appearance.
@@ -49,4 +62,4 @@ The sorting is in `app/client/settings/order.ts`; use `sorted` for a new list.
 
 ## Adding a setting
 
-Add it to `app/client/settings/schema.ts`; the card, validation and JSON Schema follow. Read it with `setting("key")` and react with `onSettings`. Its place in the file does not matter, since the card sorts by label.
+Add it to `app/client/settings/schema.ts`; the card, validation and JSON Schema follow. Check that its [page](#pages) is right. Read it with `setting("key")` and react with `onSettings`. Its place in the file does not matter, since the card sorts by label.
