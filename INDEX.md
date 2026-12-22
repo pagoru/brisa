@@ -111,3 +111,4 @@ Next id: 0074
 | 0103 | feature | in-progress | p2 | git | Create a branch from a GitHub issue in the Issues card, named as GitHub does, and check it out |
 | 0104 | feature | done | p2 | settings | Choose the background colors of a single project in Settings, synced between computers |
 | 0105 | feature | done | p2 | other | A button in the Project panel shows only the filtered folder, with its files starting at the left edge |
+| 0106 | feature | in-progress | p2 | other | With a folder filter on, the header shows the open file's path from the filtered folder |
