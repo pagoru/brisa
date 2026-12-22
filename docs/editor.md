@@ -32,6 +32,10 @@ A SQL statement in a TypeScript, JavaScript, PHP or Rust string (templates, here
 
 Code: `app/client/editor/sqlText.ts` (detection and tokens), `sqlStrings.ts` (finding the strings) and `sql.ts` (editor).
 
+## HTML inside strings
+
+See [html-strings.md](html-strings.md).
+
 ## Deprecated names
 
 See [deprecated.md](deprecated.md).

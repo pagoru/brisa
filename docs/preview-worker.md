@@ -8,4 +8,4 @@ It is the same window, so it behaves the same on Wayland, macOS and Windows.
 
 Tried and dropped: a separate frameless window (Wayland cannot place it) and a Tauri child web view (misplaced on Linux, broke resizing).
 
-Not done: the screenshots that sharpen a resting page still travel through the main thread, and the Chrome process itself is not throttled. See [preview-chrome.md](preview-chrome.md#performance).
+Not done: the screenshots that sharpen a resting page still travel through the main thread, and the Chrome process itself is not throttled. See [preview-frames.md](preview-frames.md#performance).

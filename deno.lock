@@ -6,6 +6,7 @@
     "jsr:@std/internal@^1.0.12": "1.0.14",
     "npm:@codemirror/autocomplete@6": "6.20.4",
     "npm:@codemirror/commands@6": "6.11.2",
+    "npm:@codemirror/lang-html@^6.4.12": "6.4.12",
     "npm:@codemirror/lang-javascript@6": "6.2.5",
     "npm:@codemirror/lang-json@^6.0.2": "6.0.2",
     "npm:@codemirror/lang-markdown@6": "6.5.3",
@@ -969,6 +970,7 @@
       "dependencies": [
         "npm:@codemirror/autocomplete@6",
         "npm:@codemirror/commands@6",
+        "npm:@codemirror/lang-html@^6.4.12",
         "npm:@codemirror/lang-javascript@6",
         "npm:@codemirror/lang-json@^6.0.2",
         "npm:@codemirror/lang-markdown@6",

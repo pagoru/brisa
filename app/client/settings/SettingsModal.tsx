@@ -20,7 +20,7 @@ import { StoragePanel } from "./StoragePanel";
 import { UpdatePanel } from "./UpdatePanel";
 import { ViewsPanel } from "../views/ViewsPanel";
 import type { ProjectViews } from "../views/store";
-import { categories, definition, keys, type Key } from "./schema";
+import { categories, definition, keys, pageOf, type Key } from "./schema";
 import { sorted } from "./order";
 import type { Problem } from "./parse";
 import { VERSION } from "./migrations";
@@ -56,7 +56,7 @@ const pages = sorted<{ id: string; label: string }>(
 );
 
 /** Settings that turn a whole page's feature on or off. Each is alone at the top of its page, and off hides the rest. */
-const switches: Partial<Record<string, Key>> = { preview: "preview.enabled" };
+const switches: Partial<Record<string, Key>> = { discord: "discord.enabled", preview: "preview.enabled" };
 
 type Props = {
   page?: string;
@@ -106,7 +106,7 @@ export function SettingsModal({ page, asked, open, onClose, views, onViews }: Pr
 
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   const searching = words.length > 0;
-  const found = (id: string) => keys.filter((key) => key.startsWith(`${id}.`) && (!searching || matches(key, words)));
+  const found = (id: string) => keys.filter((key) => pageOf(key) === id && (!searching || matches(key, words)));
   /** The languages to show whole: on their page, and those a search names. */
   const named = sorted(languages, (it) => it.name).filter((it) => !searching || words.every((word) => it.words.includes(word)));
   const hits = (id: string) => found(id).length || (id === "languages" ? named.length : 0);
@@ -222,11 +222,11 @@ export function SettingsModal({ page, asked, open, onClose, views, onViews }: Pr
               {id === "storage" && <StoragePanel open={open} />}
               {id === "sync" && <SyncPanel />}
               {!searching && id === "ai" && <AcceptKeys />}
-              {!searching && id === "editor" && <ProblemsCachePanel />}
-              {!searching && id === "editor" && <TypingPanel />}
+              {!searching && id === "background" && <ProblemsCachePanel />}
               {!searching && id === "preview" && !off && <PreviewDataPanel />}
               {!searching && id === "viewBar" && <div className="views-panel"><ViewsPanel project={views} onChange={onViews} /></div>}
               {!searching && id === "debug" && <FrameLogPanel />}
+              {!searching && id === "debug" && <TypingPanel />}
             </section>
             );
           })}

@@ -2,8 +2,9 @@ import { javascriptLanguage, tsxLanguage, typescriptLanguage } from "@codemirror
 import { php } from "@codemirror/lang-php";
 import { rust } from "@codemirror/lang-rust";
 import { assertEquals } from "jsr:@std/assert";
-import { type Host, sqlHost, sqlMarks, sqlWordAt } from "./sqlStrings";
-import { HOLE, isSql } from "./sqlText";
+import { HOLE, type Host, hostOf } from "./hostStrings";
+import { sqlMarks, sqlWordAt } from "./sqlStrings";
+import { isSql } from "./sqlText";
 
 const PARSERS = { js: typescriptLanguage.parser, php: php().language.parser, rust: rust().language.parser };
 const slicer = (code: string) => (from: number, to: number) => code.slice(from, to);
@@ -95,7 +96,7 @@ Deno.test("keywords complete in the SQL of a string only", () => {
 });
 
 Deno.test("which files have SQL in their strings", () => {
-  assertEquals(["a.ts", "a.mjs", "a.tsx", "a.php", "a.inc", "a.rs", "a.sql", "a.py"].map(sqlHost),
+  assertEquals(["a.ts", "a.mjs", "a.tsx", "a.php", "a.inc", "a.rs", "a.sql", "a.py"].map(hostOf),
     ["js", "js", "js", "php", "php", "rust", undefined, undefined]);
 });
 

@@ -1,4 +1,4 @@
-/** How long the type service took to answer the editor, to show in Settings > Editor and to find slow spots. */
+/** How long the type service took to answer the editor, to show in Settings > Debug and to find slow spots. */
 
 export type Stat = { count: number; p50: number; p95: number; last: number };
 

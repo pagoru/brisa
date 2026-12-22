@@ -3,7 +3,8 @@ import type { Completion, CompletionContext, CompletionResult } from "@codemirro
 import { syntaxTree } from "@codemirror/language";
 import { EditorState, Facet, type Range } from "@codemirror/state";
 import { Decoration, EditorView, ViewPlugin, type ViewUpdate } from "@codemirror/view";
-import { type Host, sqlHost, sqlMarks, sqlWordAt } from "./sqlStrings";
+import { type Host, hostOf } from "./hostStrings";
+import { sqlMarks, sqlWordAt } from "./sqlStrings";
 import { KEYWORDS, type SqlKind, TYPES } from "./sqlText";
 
 const COLORS: Record<SqlKind, string> = {
@@ -48,11 +49,11 @@ const colors = (host: Host) =>
     { decorations: (value) => value.decorations },
   );
 
-const hostOf = Facet.define<Host, Host | undefined>({ combine: (values) => values[0] });
+const sqlHost = Facet.define<Host, Host | undefined>({ combine: (values) => values[0] });
 
 /** SQL keywords when the cursor is in a SQL string. `null` elsewhere, and with the setting off. */
 export function sqlCompletion({ state, pos, explicit }: CompletionContext): CompletionResult | null {
-  const host = state.facet(hostOf);
+  const host = state.facet(sqlHost);
   const at = host && sqlWordAt(syntaxTree(state), slicer(state), host, pos);
   if (!at || (!explicit && !at.word)) return null;
   const option = (type: string) => (word: string): Completion => ({ label: at.lower ? word.toLowerCase() : word, type });
@@ -66,6 +67,6 @@ const theme = EditorView.theme(Object.fromEntries(
 const completion = EditorState.languageData.of(() => [{ autocomplete: sqlCompletion }]);
 
 export function sqlStrings(path: string) {
-  const host = sqlHost(path);
-  return host ? [hostOf.of(host), colors(host), completion, theme] : [];
+  const host = hostOf(path);
+  return host ? [sqlHost.of(host), colors(host), completion, theme] : [];
 }

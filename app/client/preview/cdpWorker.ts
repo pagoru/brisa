@@ -1,5 +1,5 @@
 /**
- * Owns the DevTools socket in a Web Worker (Settings > Debug > Preview socket in a worker), so reading frames never
+ * Owns the DevTools socket in a Web Worker (Settings > Preview > Preview socket in a worker), so reading frames never
  * runs on the window's thread: the worker parses, decodes base64 and PNG, and hands over a ready bitmap.
  */
 const ctx = self as unknown as { postMessage(message: unknown, transfer?: Transferable[]): void; onmessage: ((e: MessageEvent) => void) | null };

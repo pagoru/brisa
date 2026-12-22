@@ -18,6 +18,7 @@ import { componentAttribute } from "./jsxAttribute";
 import { completion, type Option } from "./completion";
 import { registrySources } from "./registry";
 import { registryStatus } from "./registryStatus";
+import { inHtmlClass } from "./html";
 import { specifierAt, specifierSource } from "./specifiers";
 import { renderInfo, type Info } from "./hover";
 import { lintAt, lintCard, quietLintTooltip } from "./lintHover";
@@ -169,7 +170,7 @@ function scanLater(root: string, delay: number) {
   scans.set(root, { timer, stop: () => ((stopped = true), clearTimeout(timer)) });
 }
 
-/** Settings > Editor > Clear problems cache: forgets what is saved, and checks every open project again. */
+/** Settings > Background tasks > Clear problems cache: forgets what is saved, and checks every open project again. */
 export async function clearProblemsCache() {
   const freed = await clearSaved();
   for (const root of services.keys()) scanLater(root, 0);
@@ -425,6 +426,7 @@ export function typeScript({ root, path, onNavigate, onEnvironment, onSymbol }: 
     const tree = ensureSyntaxTree(context.state, context.pos, 50);
     // The whole text is read only where it is needed: a keystroke in plain code reads a line.
     if (tree && nearString(tree, context.pos) && inClassString(tree, context.state.doc.toString(), context.pos)) return classNames(context);
+    if (inHtmlClass(context.state, context.pos)) return classNames(context);
     // The quotes of an import have their own source (specifiers.ts).
     const row = context.state.doc.lineAt(context.pos);
     if (specifierAt(row.text, context.pos - row.from)) return null;
