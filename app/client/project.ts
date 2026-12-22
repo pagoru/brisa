@@ -310,6 +310,13 @@ export function showProblems(api: DockviewApi) {
   byComponent(api, "empty").forEach((p) => p.api.close());
 }
 
+export function showTodos(api: DockviewApi) {
+  const open = api.getPanel("todo");
+  if (open) return bring(api, open), open.api.setActive();
+  api.addPanel({ id: "todo", component: "todo", title: "TODO", position: atSelection(api, editorPosition(api)) });
+  byComponent(api, "empty").forEach((p) => p.api.close());
+}
+
 export function showStats(api: DockviewApi) {
   const open = api.getPanel("stats");
   if (open) return bring(api, open), open.api.setActive();
