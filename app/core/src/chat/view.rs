@@ -249,7 +249,7 @@ impl Engine {
             login: state.login,
             profile: state.profile,
             chats,
-            invitations: state.invitations,
+            invitations: self.found.lock().unwrap().iter().chain(&state.invitations).cloned().collect(),
             link,
         })
     }
@@ -269,7 +269,10 @@ impl Engine {
             let wrote = messages.iter().filter(|o| o.by == m.who.id() && o.note.is_none()).map(|o| o.at).max();
             let marks = || devices().filter_map(|d| d.here.as_ref());
             // Two minutes for the way and for clocks that differ.
-            let on = marks().any(|h| h.on && (h.time + h.every + 120) * 1000 > now);
+            let marked = marks().any(|h| h.on && (h.time + h.every + 120) * 1000 > now);
+            // Marks wait while GitHub's limit is used up, by messages for example.
+            let writing = wrote.is_some_and(|at| (at + 120) * 1000 > now && marks().all(|h| h.on || h.time < at));
+            let on = marked || writing;
             let hidden = devices().filter_map(|d| d.profile.as_ref()).max_by_key(|p| p.at).is_some_and(|p| !p.online);
             MemberView {
                 id: m.who.id(),

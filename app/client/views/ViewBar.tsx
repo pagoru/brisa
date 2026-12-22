@@ -7,10 +7,10 @@ import { ContextMenu, type MenuAt } from "../git/popups";
 import { resetLayout } from "../find/actions";
 import { fitMinimized } from "../minimize";
 import { writeFile } from "../backend";
-import { hideStash, loading, showSettings, useProject } from "../project";
+import { cardsOff, hideStash, loading, showSettings, useProject } from "../project";
 import { icons, viewIcons } from "../icons";
 import { cardArea, holdLayout, showActiveTabs } from "./holdLayout";
-import { arrange, floats, type Saved, spaced, toGrid, visible, withoutPreview, type Layout } from "./layout";
+import { arrange, floats, type Saved, spaced, toGrid, visible, withoutCards, type Layout } from "./layout";
 import { setting } from "../settings/store";
 import { getSync } from "../sync/store";
 import { makeGlobal, placeView, removeView, syncNew, useGlobalViews, withoutMark, type ProjectViews, type View } from "./store";
@@ -78,7 +78,7 @@ export function ViewBar({ dock, value, onChange, onError }: Props) {
       const release = holdLayout(area);
       try {
         timing?.mark("arrange");
-        api.fromJSON(spaced(setting("preview.enabled") ? layout : withoutPreview(layout)) as never, { reuseExistingPanels: true });
+        api.fromJSON(spaced(withoutCards(layout, cardsOff())) as never, { reuseExistingPanels: true });
         timing?.mark("fromJSON");
       } finally {
         loading.on = false;

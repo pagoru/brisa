@@ -43,6 +43,7 @@ import { QueryCard } from "./database/QueryCard";
 import { TableCard } from "./database/TableCard";
 import { DockerCard } from "./docker/DockerCard";
 import { IssuesCard } from "./issues/IssuesCard";
+import { ChatCard } from "./chat/ChatCard";
 import { AiCard } from "./ai/AiCard";
 import { StatsCard } from "./stats/StatsCard";
 import { HttpCard } from "./http/HttpCard";
@@ -58,9 +59,9 @@ import { TitleBar } from "./TitleBar";
 import { useToolchain } from "./toolchain";
 import type { ProjectViews } from "./views/store";
 import { ViewBar } from "./views/ViewBar";
-import { GAP, spaced, splitGit, withoutPreview, withoutSettings } from "./views/layout";
+import { GAP, spaced, splitGit, withoutCards, withoutSettings } from "./views/layout";
 import type { Recent } from "./recent";
-import { keepEditor, noteEditor, activeCard, leaveStash, stashed, loading, SETTINGS, baseName, hideStash, closeTaskTerminals, defaultLayout, IgnoredFiles, newTerminal, OpenFile, openEditor, ProjectContext, showFiles, showGit, showHttp, showPreview, closePreview, rootOf, showSettings, showTasks, type Project, useProject } from "./project";
+import { cardsOff, keepEditor, noteEditor, activeCard, leaveStash, stashed, loading, SETTINGS, baseName, hideStash, closeTaskTerminals, defaultLayout, IgnoredFiles, newTerminal, OpenFile, openEditor, ProjectContext, showFiles, showGit, showHttp, showPreview, closePreview, rootOf, showSettings, showTasks, type Project, useProject } from "./project";
 import { showLayersAtOnce } from "./showNow";
 import { reportPresence } from "./presence";
 import { withShortcut } from "./keymap";
@@ -78,6 +79,7 @@ const components = {
   stats: StatsCard,
   docker: DockerCard,
   issues: IssuesCard,
+  chat: ChatCard,
   database: DatabaseCard,
   dbtable: TableCard,
   dbquery: QueryCard,
@@ -336,7 +338,7 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
       latestShowIgnored.current = state.showIgnored;
       setShowIgnored(state.showIgnored);
       const layout = withoutSettings(splitGit(state.layout));
-      event.api.fromJSON(spaced(setting("preview.enabled") ? layout : withoutPreview(layout)) as never);
+      event.api.fromJSON(spaced(withoutCards(layout, cardsOff())) as never);
       latestViews.current = { own: state.views ?? [], current: state.view ?? "", states: state.viewStates ?? {} };
       setViews(latestViews.current);
       closeTaskTerminals(event.api);
@@ -410,6 +412,9 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
   useEffect(() => {
     if (!values["preview.enabled"] && dockApi) closePreview(dockApi);
   }, [values["preview.enabled"], dockApi]);
+  useEffect(() => {
+    if (!values["chat.enabled"]) dockApi?.getPanel("chat")?.api.close();
+  }, [values["chat.enabled"], dockApi]);
   // Settings follow the shown project, whose brisa.json may override them.
   useEffect(() => {
     if (isShown) setSettingsProject(root);

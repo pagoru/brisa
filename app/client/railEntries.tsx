@@ -4,8 +4,9 @@
  */
 import type { DockviewApi } from "dockview-react";
 import type { ReactNode } from "react";
+import { ChatIcon } from "./chat/ChatIcon";
 import { icons } from "./icons";
-import { byComponent, newTerminal, showAi, showDatabase, showDocker, showFiles, showGit, showRequests, showIssues, showPreview, showEditor, showProblems, showStats, showTasks, showTodos } from "./project";
+import { byComponent, newTerminal, showAi, showChat, showDatabase, showDocker, showFiles, showGit, showRequests, showIssues, showPreview, showEditor, showProblems, showStats, showTasks, showTodos } from "./project";
 import type { Values } from "./settings/schema";
 
 /** `id` names the button in `rail.order` (the component when absent); */
@@ -35,6 +36,9 @@ export const railEntries: RailEntry[] = [
   { component: "database", label: "Database", icon: icons.database, open: showDatabase },
   { component: "ai", label: "AI Completion", icon: icons.sparkle, open: showAi, when: (values) => values["ai.completion.enabled"] },
 ];
+
+/** Always at the bottom, above the line of Background Tasks, so it is not part of the order. */
+export const chatEntry: RailEntry = { component: "chat", label: "Chat", icon: <ChatIcon />, open: showChat, when: (values) => values["chat.enabled"] };
 
 export const railId = (e: RailEntry) => e.id ?? e.component;
 export const railNames = railEntries.map(railId);

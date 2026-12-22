@@ -70,6 +70,8 @@ const MEMORY: u32 = 64 * 1024;
 struct Running {
     engine: Engine,
     on: AtomicBool,
+    /// The chats could not be opened. Asking again by itself could show the system's question about the keychain each second.
+    closed: AtomicBool,
     /// Something to do before the next tick.
     nudge: (Mutex<bool>, Condvar),
     /// Held by every window that has the chat on, to know which one is the last.
@@ -89,7 +91,7 @@ fn running(app: &AppHandle) -> Result<Arc<Running>> {
     Ok(chats
         .0
         .get_or_init(|| {
-            let running = Arc::new(Running { engine, on: AtomicBool::new(false), nudge: Default::default(), open: Mutex::default() });
+            let running = Arc::new(Running { engine, on: AtomicBool::new(false), closed: AtomicBool::new(false), nudge: Default::default(), open: Mutex::default() });
             let (worker, app) = (running.clone(), app.clone());
             let _ = std::thread::Builder::new().name("chat".into()).spawn(move || work(&worker, &app));
             running
@@ -112,6 +114,12 @@ impl Running {
     fn looking(&self) -> bool {
         let seen = fs::metadata(self.engine.folder().join(EYE)).and_then(|m| m.modified());
         seen.is_ok_and(|at| SystemTime::now().duration_since(at).is_ok_and(|ago| ago < Duration::from_secs(25)))
+    }
+
+    fn opened(&self) {
+        if self.closed.swap(false, Ordering::Relaxed) {
+            self.wake();
+        }
     }
 
     fn wake(&self) {
@@ -147,14 +155,17 @@ fn work(running: &Running, app: &AppHandle) {
             }
             *nudged = false;
         }
-        if !running.on.load(Ordering::Relaxed) {
+        if !running.on.load(Ordering::Relaxed) || running.closed.load(Ordering::Relaxed) {
             continue;
         }
         if engine.store.stamp() != stamp {
-            stamp = engine.store.stamp();
-            // Closed secrets: the card asks for the password when somebody opens it.
-            let Ok(now) = engine.store.read() else { continue };
-            state = now;
+            let found = engine.store.stamp();
+            let Ok(now) = engine.store.read() else {
+                // Goes on once the card could open them.
+                running.closed.store(true, Ordering::Relaxed);
+                continue;
+            };
+            (stamp, state) = (found, now);
             let _ = app.emit("chat-changed", ());
         }
         if !state.chats.is_empty() && expired.is_none_or(|at| at.elapsed() > Duration::from_secs(60)) {
@@ -164,7 +175,9 @@ fn work(running: &Running, app: &AppHandle) {
         let patience = Duration::from_secs(if running.looking() { 30 } else { 600 });
         if asked.is_none_or(|at| at.elapsed() > patience) {
             asked = Some(Instant::now());
-            let _ = engine.invitations();
+            if engine.invitations().unwrap_or(false) {
+                let _ = app.emit("chat-changed", ());
+            }
         }
         let slugs: Vec<String> = state.repos.keys().filter(|slug| running.due(&state, slug)).cloned().collect();
         for slug in slugs {
@@ -182,6 +195,9 @@ async fn with<T: Send + 'static>(app: AppHandle, work: impl FnOnce(&Running) -> 
     let running = running(&app)?;
     let done = tauri::async_runtime::spawn_blocking(move || {
         let done = work(&running);
+        if done.is_ok() {
+            running.opened();
+        }
         running.wake();
         done
     });
@@ -231,7 +247,7 @@ pub fn exit(app: &AppHandle) {
 #[tauri::command]
 pub async fn chat_view(app: AppHandle) -> Result<View> {
     let running = running(&app)?;
-    tauri::async_runtime::spawn_blocking(move || running.engine.view()).await.map_err(|e| e.to_string())?
+    tauri::async_runtime::spawn_blocking(move || running.engine.view().inspect(|_| running.opened())).await.map_err(|e| e.to_string())?
 }
 
 /// Someone is looking at the card.
@@ -249,7 +265,7 @@ pub enum Action {
     Send { chat: String, text: String, quote: Option<Quote> },
     Retry { chat: String },
     Read { chat: String },
-    /// Checks a repository for a new chat, or the one that Brisa would make.
+    /// Checks a repository that was picked for a new chat.
     Suits { repo: String },
     Create { name: String, repo: Option<String>, days: u32 },
     Invite { chat: String, login: String },
@@ -294,7 +310,7 @@ fn act(engine: &Engine, action: Action) -> Result<Option<String>> {
             engine.sync(&repo_of(&chat)?)?;
         }
         Action::Read { chat } => engine.read(&chat)?,
-        Action::Suits { repo } => engine.suits(&repo)?,
+        Action::Suits { repo } => engine.suits(&repo, false)?,
         Action::Create { name, repo, days } => {
             let name = name.trim();
             if name.is_empty() || name.chars().count() > 60 || days > 365 {

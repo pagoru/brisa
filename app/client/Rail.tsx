@@ -1,6 +1,6 @@
 /** The rail at the right: one button for each card that can be opened from it. */
 import type { DockviewApi } from "dockview-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ButtonHTMLAttributes } from "react";
 import { ContextMenu, type MenuAt } from "./git/popups";
 import { addDivider, addSpace, DIVIDER, moveEntry, railOrder, railText, removeEntry, SPACE } from "./railOrder";
 import { setShared, useSettings } from "./settings/store";
@@ -8,7 +8,26 @@ import { K } from "./keys";
 import { byComponent } from "./project";
 import { RailTasks } from "./RailTasks";
 
-import { railEntries as entries, railId, railNames as names } from "./railEntries";
+import { chatEntry, railEntries as entries, type RailEntry, railId, railNames as names } from "./railEntries";
+
+type ButtonProps = { entry: RailEntry; dock?: DockviewApi; line?: string; marks: ButtonHTMLAttributes<HTMLButtonElement> & Record<`data-${string}`, unknown>; /** Such as right after a drag. */ blocked?: () => boolean };
+
+function RailButton({ entry, dock, line = "", marks, blocked }: ButtonProps) {
+  const shown = !!dock && byComponent(dock, entry.component).some((p) => p.api.isActive);
+  return (
+    <button
+      className={(shown ? "open" : "") + line}
+      data-tip={entry.hint ? K(`${entry.label} (${entry.hint})`) : entry.label}
+      aria-label={entry.label}
+      aria-pressed={shown}
+      aria-disabled={!dock}
+      onClick={() => dock && !blocked?.() && entry.open(dock)}
+      {...marks}
+    >
+      {entry.icon}
+    </button>
+  );
+}
 
 export function Rail({ dock }: { dock?: DockviewApi }) {
   const [, update] = useState(0);
@@ -104,27 +123,12 @@ export function Rail({ dock }: { dock?: DockviewApi }) {
         const entry = entries.find((e) => railId(e) === name)!;
         // Keeps its place in the order for when it is back.
         if (entry.when && !entry.when(values)) return null;
-        const shown = !!dock && byComponent(dock, entry.component).some((p) => p.api.isActive);
-        const tip = entry.hint ? K(`${entry.label} (${entry.hint})`) : entry.label;
-        return (
-          <button
-            key={name}
-            className={(shown ? "open" : "") + line}
-            data-tip={tip}
-            aria-label={entry.label}
-            aria-pressed={shown}
-            aria-disabled={!dock}
-            onClick={() => {
-              if (!dock || moved.current) return;
-              entry.open(dock);
-            }}
-            {...marks}
-          >
-            {entry.icon}
-          </button>
-        );
+        return <RailButton key={name} entry={entry} dock={dock} line={line} marks={marks} blocked={() => moved.current} />;
       })}
-      <RailTasks />
+      <div className="rail-bottom">
+        {chatEntry.when!(values) && <RailButton entry={chatEntry} dock={dock} marks={{ "data-tauri-drag-region": "false" }} />}
+        <RailTasks />
+      </div>
       {menu && <ContextMenu at={menu} onClose={() => setMenu(undefined)} />}
     </nav>
   );

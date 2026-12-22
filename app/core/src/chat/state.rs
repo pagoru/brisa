@@ -122,7 +122,7 @@ pub struct Repo {
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Invited {
-    /// GitHub's number, or 0 for a repository that this account can already read.
+    /// GitHub's number, or 0 for a repository that this account can already read. Only those are in the file.
     pub id: u64,
     pub repo: String,
     #[serde(default)]
@@ -143,8 +143,6 @@ pub struct State {
     pub repos: BTreeMap<String, Repo>,
     #[serde(default)]
     pub invitations: Vec<Invited>,
-    #[serde(default)]
-    pub invitations_checked: u64,
     #[serde(default)]
     pub declined: Vec<String>,
     #[serde(default)]

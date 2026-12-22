@@ -45,6 +45,8 @@ pub struct Engine {
     cache: Mutex<HashMap<String, Cached>>,
     /// Branches that did not hold, with the commit and the number of entries of the chat at that time.
     refused: Mutex<HashSet<(String, String, usize)>>,
+    /// Invitations to repositories that this account cannot read yet.
+    pub found: Mutex<Vec<Invited>>,
     /// For tests, in milliseconds.
     pub skew: AtomicI64,
 }
@@ -110,7 +112,7 @@ fn others(owners: &Control, who: &Public) -> bool {
 
 impl Engine {
     pub fn new(folder: PathBuf, store: Store, hub: Box<dyn Hub>) -> Self {
-        Self { store, folder, hub, cache: Mutex::default(), refused: Mutex::default(), skew: AtomicI64::new(0) }
+        Self { store, folder, hub, cache: Mutex::default(), refused: Mutex::default(), found: Mutex::default(), skew: AtomicI64::new(0) }
     }
 
     /// Milliseconds.
@@ -514,22 +516,22 @@ impl Engine {
         Ok(all)
     }
 
-    /// Asks GitHub who invited this account.
-    pub fn invitations(&self) -> Result<()> {
+    /// Asks GitHub who invited this account, and answers whether that changed. Kept in memory: on a computer that has no
+    /// chats yet, nothing is saved and no password is asked for.
+    pub fn invitations(&self) -> Result<bool> {
         let login = self.hub.login()?;
-        let found = self.hub.invitations()?;
-        if found.is_empty() && self.store.stamp().is_none() {
-            // Nothing to keep, so nothing is made on a computer that does not use it.
-            return Ok(());
+        let found: Vec<Invited> = self.hub.invitations()?.into_iter().map(|i| Invited { id: i.id, repo: i.repo, chat: String::new(), by: i.by }).collect();
+        if self.store.stamp().is_some() {
+            // Another account may be signed in now.
+            self.store.with(|state| {
+                state.login = login;
+                Ok(())
+            })?;
         }
-        let now = self.now();
-        self.store.with(|state| {
-            state.login = login;
-            state.invitations_checked = now;
-            state.invitations.retain(|i| i.id == 0);
-            state.invitations.extend(found.into_iter().map(|i| Invited { id: i.id, repo: i.repo, chat: String::new(), by: i.by }));
-            Ok(())
-        })
+        let mut now = self.found.lock().unwrap();
+        let changed = *now != found;
+        *now = found;
+        Ok(changed)
     }
 
     /// Accepts an invitation, or not.
@@ -540,12 +542,15 @@ impl Engine {
         if it.id > 0 {
             self.hub.answer(it.id, accept)?;
         }
+        if !accept && it.id > 0 {
+            self.found.lock().unwrap().retain(|i| i != it);
+            return Ok(());
+        }
         self.store.with(|state| {
             state.invitations.retain(|i| i != it);
+            self.found.lock().unwrap().retain(|i| i != it);
             if !accept {
-                if it.id == 0 {
-                    state.declined.push(it.chat.clone());
-                }
+                state.declined.push(it.chat.clone());
             } else if it.id > 0 {
                 state.repos.entry(it.repo.clone()).or_default().join = true;
             } else {
@@ -594,7 +599,7 @@ impl Engine {
 
     /// What the entries of the chats change for this computer: let in, taken out, new keys, and keys whose time is over.
     fn follow(&self, slug: &str, state: &mut State, invited: &[Invited]) -> Result<()> {
-        state.invitations.retain(|i| i.repo != slug || i.id > 0);
+        state.invitations.retain(|i| i.repo != slug);
         let join = state.repos.get(slug).is_some_and(|r| r.join);
         for it in invited {
             if !join {
@@ -1036,8 +1041,8 @@ impl Engine {
         Ok(repo.tree(commit)? == readme(repo)?)
     }
 
-    /// Whether chats can live in a repository: private, one's own, and with nothing in it.
-    pub fn suits(&self, slug: &str) -> Result<()> {
+    /// Whether chats can live in a repository: private, one's own, and with nothing in it. Writes its README with `prepare`.
+    pub fn suits(&self, slug: &str, prepare: bool) -> Result<()> {
         if !super::hub::is_repo(slug) {
             return Err("This is not a repository of GitHub.".into());
         }
@@ -1069,6 +1074,9 @@ impl Engine {
         if foreign {
             return Err("This repository has other branches. Pick an empty one.".into());
         }
+        if !prepare {
+            return Ok(());
+        }
         if clean.is_empty() {
             let name = head.unwrap_or_else(|| "main".into());
             let expect = remote.branches.get(&name).cloned();
@@ -1090,13 +1098,13 @@ impl Engine {
         self.identity()?;
         let slug = match repo {
             Some(repo) => {
-                self.suits(repo)?;
+                self.suits(repo, true)?;
                 self.hub.describe(repo)?;
                 repo.to_owned()
             }
             None => {
                 let made = self.hub.create()?;
-                self.suits(&made)?;
+                self.suits(&made, true)?;
                 made
             }
         };

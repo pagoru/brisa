@@ -21,6 +21,7 @@ export const categories = [
   { id: "git", label: "Git" },
   { id: "preview", label: "Preview" },
   { id: "background", label: "Background tasks" },
+  { id: "chat", label: "Chat" },
   { id: "discord", label: "Discord" },
   { id: "update", label: "Updates" },
   { id: "debug", label: "Debug" },
@@ -222,6 +223,9 @@ export const settings = {
     "Group changed files by folder in the Changes card, with a checkbox per folder. Off shows a flat list."),
   "git.autoFetchMinutes": number("Fetch every", 5, [0, 120, 1],
     "Fetches and prunes every remote of the open projects in the background. 0 turns it off.", { unit: "min" }),
+
+  "chat.enabled": toggle("Chat", true,
+    "Encrypted chat with other people who use Brisa, through a private GitHub repository. Off removes it completely: its rail button and card go, nothing is checked on GitHub and nobody sees you online."),
 
   "discord.enabled": toggle("Discord Rich Presence", true,
     "Shows \"Playing Brisa\" in Discord with the time open, the project and the card in front. Needs the Discord app running on this computer."),

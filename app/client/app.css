@@ -1806,6 +1806,14 @@ button.status-item:hover {
   flex-direction: column;
   align-items: center;
   gap: 4px;
+}
+
+/* What stays at the bottom: Chat, and below its line Background Tasks. */
+.rail-bottom {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
   margin-top: auto;
 }
 
