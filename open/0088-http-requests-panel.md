@@ -24,6 +24,7 @@ n/a
 - The form edits method, address, query parameters, headers, authorization and body. Unchecking a header comments its line out.
 - An edit changes only the lines it is about. Comments, order and spacing of the rest of the file stay as they were.
 - If the file is open in an editor, the edit goes through that editor (undo works), and typing there updates the form.
+- A new request file can go in any folder of the project: a folder picker in the panel, and New Request File… on a folder in the Project card.
 - New, rename, duplicate and delete a request; Copy as cURL; Open in File goes to its line.
 - Environment picker, with variables without a value marked.
 
