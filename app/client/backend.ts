@@ -1,7 +1,8 @@
 /** Typed wrappers for the Rust commands in app/core. */
 import type { Server } from "./preview/servers";
 import type { Index } from "./php/arrays/state";
-import { Channel, invoke } from "@tauri-apps/api/core";
+import { Channel } from "@tauri-apps/api/core";
+import { invoke } from "./invoke";
 import { startTask, track } from "./background";
 import type { Item } from "./archive/tree";
 import type { Options } from "./find/options";

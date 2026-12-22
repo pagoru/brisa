@@ -1,5 +1,5 @@
 /** Settings > Storage: how much disk each cache and download of Brisa takes, and clearing them. See docs/storage.md. */
-import { invoke } from "@tauri-apps/api/core";
+import { invoke } from "../invoke";
 import { Fragment, useEffect, useReducer, useRef, useState } from "react";
 import { storageClear, storageUsage, type StorageItem } from "../backend";
 import { ask, choose, message } from "../dialog";

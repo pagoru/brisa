@@ -1,5 +1,5 @@
 /** GitHub Actions runs of the history's commits: how each one ended, and the link to it. */
-import { invoke } from "@tauri-apps/api/core";
+import { invoke } from "../invoke";
 import { useEffect, useState } from "react";
 import { whenQuiet } from "../typing";
 

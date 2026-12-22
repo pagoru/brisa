@@ -1,5 +1,5 @@
 /** Settings > Preview: forget the cookies and storage the preview browser kept. */
-import { invoke } from "@tauri-apps/api/core";
+import { invoke } from "../invoke";
 import { ask, message } from "../dialog";
 import { useEffect, useState } from "react";
 import { storageDebug } from "../preview/cdp";

@@ -4,7 +4,7 @@
  * every moment and put it back when a page opens with nothing. See docs/preview-chrome.md.
  */
 import { isTyping } from "../typing";
-import { invoke } from "@tauri-apps/api/core";
+import { invoke } from "../invoke";
 import type { Send } from "./cdp";
 import { READ, siteKey, type Snapshots } from "./script";
 

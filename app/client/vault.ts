@@ -1,6 +1,6 @@
 // The password of Brisa's encrypted file for secrets (app/core/src/vault.rs): asked for in a popup when something needs
 // it, once until the app stops. See docs/secrets.md.
-import { invoke } from "@tauri-apps/api/core";
+import { invoke } from "./invoke";
 
 /** What a command fails with while the file is closed, or does not exist yet. */
 type Locked = { kind: "vault"; exists: boolean };

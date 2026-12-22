@@ -3,7 +3,7 @@
  * at a time, until the zip is saved.
  */
 import { listen } from "@tauri-apps/api/event";
-import { invoke } from "@tauri-apps/api/core";
+import { invoke } from "../invoke";
 import type { DockviewApi } from "dockview-react";
 import type { GitStatus } from "../backend";
 import { choose, message } from "../dialog";

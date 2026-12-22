@@ -1,5 +1,5 @@
 /** The database commands of `app/core/src/db`, and what they answer. */
-import { invoke } from "@tauri-apps/api/core";
+import { invoke } from "../invoke";
 import { withVault } from "../vault";
 
 export type Ssh = { host: string; port: number | null; user: string; key: string };

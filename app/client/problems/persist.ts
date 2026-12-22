@@ -1,5 +1,5 @@
 /** Saves each project's problem cache in the app data folder, and tells Settings how well it works. */
-import { invoke } from "@tauri-apps/api/core";
+import { invoke } from "../invoke";
 import { emptyCache, parse, trim, type Cache, type CacheStats, type Entry } from "./cache";
 import { whenQuiet } from "../typing";
 

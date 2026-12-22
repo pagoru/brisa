@@ -1,6 +1,6 @@
 import { DEVTOOLS_CONNECTED } from "./DevtoolsCard";
 import { lastTarget, onTyping } from "../typing";
-import { invoke } from "@tauri-apps/api/core";
+import { invoke } from "../invoke";
 import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { isMod } from "../keys";
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";

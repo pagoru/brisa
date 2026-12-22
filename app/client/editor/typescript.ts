@@ -3,7 +3,7 @@ import type { CompletionContext } from "@codemirror/autocomplete";
 import { ensureSyntaxTree } from "@codemirror/language";
 import { linter, setDiagnostics, type Action, type Diagnostic } from "@codemirror/lint";
 import { StateEffect } from "@codemirror/state";
-import { closeHoverTooltips, EditorView, hoverTooltip, ViewPlugin, type ViewUpdate } from "@codemirror/view";
+import { closeHoverTooltips, EditorView, hasHoverTooltips, hoverTooltip, ViewPlugin, type ViewUpdate } from "@codemirror/view";
 import type { Answer } from "../../core/types/classTypes.ts";
 import type { Plan, Usages } from "../../core/types/usages.ts";
 import { prepareToolchain, sendTypes, startTypes, stopTypes } from "../backend";
@@ -489,11 +489,10 @@ export function typeScript({ root, path, onNavigate, onEnvironment, onSymbol }: 
   });
 
   /** A jump to another file changes the document under the hover, with no mouse move to dismiss it. */
-  const dismissHover = ViewPlugin.define((view) => ({
-    update: (u: ViewUpdate) => {
-      if (u.docChanged) view.dispatch({ effects: closeHoverTooltips });
-    },
-  }));
+  const dismissHover = EditorView.updateListener.of((u) => {
+    // A listener, as a plugin may not dispatch while the editor updates.
+    if (u.docChanged && hasHoverTooltips(u.state)) u.view.dispatch({ effects: closeHoverTooltips });
+  });
 
   const about = <T>(view: EditorView, method: string, offset: number) =>
     call<T>(root, method, { path, content: view.state.doc.toString(), offset, buffers: unsaved(root) });

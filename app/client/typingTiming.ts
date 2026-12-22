@@ -4,6 +4,7 @@
  * Docs: docs/editor-typing.md.
  */
 import { createPath, writeFile } from "./backend";
+import { onInvoke } from "./invoke";
 import { percentile } from "./latency";
 
 const KEPT = 300;
@@ -16,11 +17,7 @@ export function watchTyping(root: () => string | undefined) {
   const keys: number[] = [];
   const tasks: string[] = [];
   const commands = new Map<string, number>();
-  const internals = (window as unknown as { __TAURI_INTERNALS__?: { invoke: (...a: unknown[]) => Promise<unknown> } }).__TAURI_INTERNALS__;
-  if (internals) {
-    const original = internals.invoke.bind(internals);
-    internals.invoke = (cmd, ...rest) => (commands.set(String(cmd), (commands.get(String(cmd)) ?? 0) + 1), original(cmd, ...rest));
-  }
+  onInvoke((command) => commands.set(command, (commands.get(command) ?? 0) + 1));
   try {
     new PerformanceObserver((list) => {
       for (const e of list.getEntries()) tasks.push(`${new Date().toLocaleTimeString()}  long task ${Math.round(e.duration)} ms`);
