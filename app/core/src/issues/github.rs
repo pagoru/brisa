@@ -1,6 +1,9 @@
 //! The issues of a GitHub repository, through the user's `gh` login. Pull requests are not among them.
 
-use crate::{git::run::blocking, sync_github::gh};
+use crate::{
+    git::run::{blocking, full},
+    sync_github::gh,
+};
 use serde_json::{Value, json};
 
 type Result<T> = std::result::Result<T, String>;
@@ -20,7 +23,7 @@ fn query(repo: &str, open: Option<&str>, closed: Option<&str>) -> Result<String>
         format!("{alias}:issues(states:{state},first:{PAGE},orderBy:{{field:CREATED_AT,direction:DESC}}{after}){{{FIELDS}}}")
     };
     Ok(format!(
-        "query{{repository(owner:{},name:{}){{hasIssuesEnabled labels(first:100,orderBy:{{field:NAME,direction:ASC}}){{nodes{{name color}}}} {} {}}}}}",
+        "query{{repository(owner:{},name:{}){{hasIssuesEnabled defaultBranchRef{{name}} labels(first:100,orderBy:{{field:NAME,direction:ASC}}){{nodes{{name color}}}} {} {}}}}}",
         Value::from(owner),
         Value::from(name),
         list("open", "OPEN", open),
@@ -65,7 +68,7 @@ fn signed_out(error: &str) -> bool {
 }
 
 fn answer(state: &str) -> Value {
-    json!({ "state": state, "issues": [], "labels": [], "more": false })
+    json!({ "state": state, "issues": [], "labels": [], "more": false, "main": "" })
 }
 
 fn list(repo: &str, limit: usize, ask: impl Fn(&str) -> Result<String>) -> Result<Value> {
@@ -73,6 +76,7 @@ fn list(repo: &str, limit: usize, ask: impl Fn(&str) -> Result<String>) -> Resul
     let mut issues: Vec<Value> = Vec::new();
     let mut cursors = [Some(String::new()), Some(String::new())];
     let mut labels = json!([]);
+    let mut main = json!("");
     for _ in 0..limit.div_ceil(PAGE).max(1) {
         let text = match ask(&query(repo, cursors[0].as_deref(), cursors[1].as_deref())?) {
             Ok(text) => text,
@@ -85,6 +89,8 @@ fn list(repo: &str, limit: usize, ask: impl Fn(&str) -> Result<String>) -> Resul
             return Ok(answer("off"));
         }
         labels = found["labels"]["nodes"].clone();
+        // An empty repository has none.
+        main = found["defaultBranchRef"]["name"].as_str().unwrap_or_default().into();
         for (cursor, name) in cursors.iter_mut().zip(["open", "closed"]) {
             let page = &found[name];
             issues.extend(page["nodes"].as_array().into_iter().flatten().map(issue));
@@ -96,7 +102,7 @@ fn list(repo: &str, limit: usize, ask: impl Fn(&str) -> Result<String>) -> Resul
             break;
         }
     }
-    Ok(json!({ "state": "ready", "issues": issues, "labels": labels, "more": cursors.iter().any(Option::is_some) }))
+    Ok(json!({ "state": "ready", "issues": issues, "labels": labels, "more": cursors.iter().any(Option::is_some), "main": main }))
 }
 
 #[tauri::command]
@@ -204,6 +210,49 @@ pub async fn github_issue_comment(repo: String, number: u64, body: String) -> Re
     .await
 }
 
+/// Makes a branch on GitHub, linked to the issue. Without a `name` GitHub gives it its own, which is returned.
+fn branch(repo: &str, number: u64, name: Option<&str>, base: &str, ask: impl Fn(&str) -> Result<String>) -> Result<String> {
+    checked(repo)?;
+    let (owner, repository) = repo.split_once('/').unwrap_or_default();
+    let ask = |query: &str| -> Result<Value> {
+        let found: Value = serde_json::from_str(&ask(query)?).map_err(|e| format!("GitHub's answer could not be read: {e}"))?;
+        Ok(found["data"].clone())
+    };
+    let found = ask(&format!(
+        "query{{repository(owner:{},name:{}){{issue(number:{number}){{id}} ref(qualifiedName:{}){{target{{oid}}}}}}}}",
+        Value::from(owner),
+        Value::from(repository),
+        Value::from(format!("refs/heads/{base}")),
+    ))?;
+    let found = &found["repository"];
+    let issue = found["issue"]["id"].as_str().ok_or_else(|| format!("GitHub has no issue {number}"))?;
+    let commit = found["ref"]["target"]["oid"].as_str().ok_or_else(|| format!("GitHub has no branch {base}"))?;
+    let name = name.map(|name| format!(",name:{}", Value::from(name))).unwrap_or_default();
+    let made = ask(&format!(
+        "mutation{{createLinkedBranch(input:{{issueId:{},oid:{}{name}}}){{linkedBranch{{ref{{name}}}}}}}}",
+        Value::from(issue),
+        Value::from(commit),
+    ))?;
+    // It answers with nothing when the name is taken.
+    made["createLinkedBranch"]["linkedBranch"]["ref"]["name"]
+        .as_str()
+        .map(str::to_owned)
+        .ok_or_else(|| "GitHub did not create the branch. Perhaps there is one with this name already.".to_owned())
+}
+
+/// Resolves to the branch's name once `origin` has it here, ready to check out.
+#[tauri::command]
+pub async fn github_issue_branch(root: String, repo: String, number: u64, name: Option<String>, base: String) -> Result<String> {
+    blocking(move || {
+        let name = branch(&repo, number, name.as_deref(), &base, |query| api(&["graphql", "-f", &format!("query={query}")]))?;
+        let spec = format!("+refs/heads/{name}:refs/remotes/origin/{name}");
+        full(&root, &["fetch", "--no-tags", "origin", &spec], &[])
+            .map_err(|e| format!("{name} was created on GitHub, but could not be fetched.\n\n{e}"))?;
+        Ok(name)
+    })
+    .await
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -251,6 +300,29 @@ mod tests {
         assert!(state(Err("error connecting to api.github.com".into())).is_err());
         assert!(list("a/b?x", 100, |_| unreachable!()).is_err());
         assert!(list("--flag/b", 100, |_| unreachable!()).is_err());
+    }
+
+    #[test]
+    fn makes_a_branch_from_the_tip_of_another_and_lets_github_name_it() {
+        let asked = RefCell::new(Vec::new());
+        let ask = |answer: Value| {
+            let asked = &asked;
+            move |query: &str| {
+                asked.borrow_mut().push(query.to_owned());
+                let found = json!({ "repository": { "issue": { "id": "I_1" }, "ref": { "target": { "oid": "abc" } } } });
+                Ok(json!({ "data": if query.starts_with("mutation") { answer.clone() } else { found } }).to_string())
+            }
+        };
+        let made = json!({ "createLinkedBranch": { "linkedBranch": { "ref": { "name": "7-its-own" } } } });
+        assert_eq!(branch("a/b", 7, None, "main", ask(made.clone())).unwrap(), "7-its-own");
+        let calls = asked.take();
+        assert!(calls[0].contains("issue(number:7)") && calls[0].contains("\"refs/heads/main\""));
+        assert!(calls[1].contains("issueId:\"I_1\",oid:\"abc\"}") && !calls[1].contains(",name:"));
+        branch("a/b", 7, Some("mine"), "main", ask(made)).unwrap();
+        assert!(asked.take()[1].contains("oid:\"abc\",name:\"mine\""));
+        assert!(branch("a/b", 7, Some("taken"), "main", ask(json!({ "createLinkedBranch": { "linkedBranch": null } }))).is_err());
+        let nothing = |_: &str| Ok(json!({ "data": { "repository": { "issue": { "id": "I_1" }, "ref": null } } }).to_string());
+        assert!(branch("a/b", 7, None, "gone", nothing).unwrap_err().contains("gone"));
     }
 
     #[test]

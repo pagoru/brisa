@@ -29,6 +29,7 @@ Without a remote, commits go to the local `issues` branch, unless a worktree has
 
 Uses the `gh` sign-in of [github-account.md](github-account.md), and offers it when there is none. Read, comment, create, edit, set labels, close (completed or not planned) and reopen.
 
+- **Create Branch** makes a branch on GitHub, linked to the issue, and checks it out. It starts from the default branch unless you pick another. An unchanged name is left to GitHub (`1295-redo-the-web-with-tailwind`), which can cut a long title shorter than shown. Changes in the way are asked about, as in [any checkout](git.md). Once `origin` or this computer has a branch that starts with the issue's number, also after a folder (`feat/1295-…`), the button checks that one out.
 - Loads the newest 100 open and 100 closed ones; **Load Older Issues** gets more. The filter only looks at those.
 - Refreshed when it shows, when you come back to the window and every 5 minutes. When GitHub cannot be reached the last list stays.
 - Images do not load, assignees and milestones cannot be changed, and issue forms are ignored: use the arrow, which opens the issue on GitHub.
@@ -36,4 +37,4 @@ Uses the `gh` sign-in of [github-account.md](github-account.md), and offers it w
 
 ## Code
 
-`app/core/src/issues/`: `branch.rs` (git), `text.rs` (front matter and index), `github.rs`, `start/` (the files of a new branch), `tests.rs` (clones of one remote, some filing at once). `app/client/issues/`: `BranchIssues.tsx`, `GithubIssues.tsx`, and `parse.ts` for the template.
+`app/core/src/issues/`: `branch.rs` (git), `text.rs` (front matter and index), `github.rs`, `start/` (the files of a new branch), `tests.rs` (clones of one remote, some filing at once). `app/client/issues/`: `BranchIssues.tsx`, `GithubIssues.tsx`, `BranchButton.tsx`, and `parse.ts` for the template.

@@ -10,6 +10,8 @@ import { isMod, K } from "../keys";
 import { comment, comments, createIssue, editIssue, matchesGithub, useGithubIssues, type Comment, type Edit, type GithubIssue, type Label } from "./github";
 import { MarkdownPreview } from "../markdown/MarkdownPreview";
 import { useProject } from "../project";
+import { BranchButton } from "./BranchButton";
+import { branchName } from "./branchName";
 import { useKept } from "./kept";
 import { statusMark } from "./marks";
 
@@ -172,7 +174,9 @@ export function GithubIssues({ repo, visible }: { repo: string; visible: boolean
         {current && (
           <View
             key={current.number}
+            visible={visible}
             repo={repo}
+            main={data.main}
             issue={current}
             labels={data.labels}
             busy={busy}
@@ -240,7 +244,10 @@ function NewIssue({ draft, labels, busy, onDraft, onCancel, onCreate }: NewProps
 }
 
 type ViewProps = {
+  visible: boolean;
   repo: string;
+  /** The repository's default branch. */
+  main: string;
   issue: GithubIssue;
   labels: Label[];
   busy: boolean;
@@ -251,7 +258,7 @@ type ViewProps = {
   onOpen: () => void;
 };
 
-function View({ repo, issue, labels, busy, onBack, onEdit, onMenu, onComment, onOpen }: ViewProps) {
+function View({ visible, repo, main, issue, labels, busy, onBack, onEdit, onMenu, onComment, onOpen }: ViewProps) {
   const { root } = useProject();
   const [edit, setEdit] = useKept<{ title: string; body: string; before: Pick<GithubIssue, "title" | "body"> }>(`${repo}#${issue.number}`);
   const [thread, setThread] = useState<Comment[]>();
@@ -280,6 +287,7 @@ function View({ repo, issue, labels, busy, onBack, onEdit, onMenu, onComment, on
           )
           : (
             <>
+              <BranchButton key={issue.number} id={issue.number} name={branchName(issue.number, issue.title)} repo={repo} main={main} active={visible} />
               <button onClick={() => setEdit({ title: issue.title, body: issue.body, before: { title: issue.title, body: issue.body } })}>Edit</button>
               {issue.state === "open" ? <button disabled={busy} onClick={onMenu}>Close…</button> : <button disabled={busy} onClick={() => void onEdit({ state: "open" })}>Reopen</button>}
               <button className="card-action" title="Open on GitHub" aria-label="Open on GitHub" onClick={onOpen}>{icons.newWindow}</button>

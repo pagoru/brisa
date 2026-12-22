@@ -438,3 +438,61 @@ button.issue-label[aria-pressed="true"] {
     display: flex;
   }
 }
+
+.issue-branch {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.issue-branch-popup {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(calc(400px * var(--ui-scale)), calc(100vw - 16px));
+  padding: 14px;
+}
+
+.issue-branch-popup label {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.issue-branch-popup :is(textarea, select) {
+  width: 100%;
+  padding: 5px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--island);
+  color: var(--text);
+  font: inherit;
+  outline-color: var(--accent);
+}
+
+.issue-branch-popup textarea {
+  font-family: var(--font-code);
+  overflow-wrap: anywhere;
+  resize: none;
+}
+
+.issue-branch-popup .hint {
+  color: var(--text-dim);
+}
+
+.issue-branch-popup .buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.issue-branch-popup .buttons button {
+  padding: 0 12px;
+  border-radius: var(--radius);
+  background: var(--raised);
+  line-height: calc(26px * var(--ui-scale));
+}
+
+.issue-branch-popup .buttons button.primary {
+  background: var(--accent);
+}

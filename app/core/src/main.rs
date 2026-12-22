@@ -274,6 +274,7 @@ fn main() {
             issues::github::github_issue_edit,
             issues::github::github_issue_comments,
             issues::github::github_issue_comment,
+            issues::github::github_issue_branch,
             git::log::git_file_log,
             git::history::git_checkout_commit,
             git::history::git_reset,
