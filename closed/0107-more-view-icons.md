@@ -1,12 +1,12 @@
 ---
 id: "0107"
 type: feature
-status: in-progress
+status: done
 priority: p2
 area: other
 summary: More icons to choose from when saving a view (layout) in the title bar
 assignee: "claude"
-resolution: ""
+resolution: "PR #350"
 created: 2026-12-22
 ---
 
@@ -34,10 +34,10 @@ n/a
 
 ## Acceptance criteria
 
-- [ ] The dialog offers layout shapes and subject icons, in groups.
-- [ ] Views saved with an old icon keep it.
-- [ ] The dialog works with the keyboard without a tab stop per icon.
-- [ ] Docs updated.
+- [x] The dialog offers layout shapes and subject icons, in groups.
+- [x] Views saved with an old icon keep it.
+- [x] The dialog works with the keyboard without a tab stop per icon.
+- [x] Docs updated.
 
 ## Notes
 
