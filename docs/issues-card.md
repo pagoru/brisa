@@ -13,7 +13,7 @@ Each lists issues by status, with a filter, and shows the picked one beside the 
 - **New Issue** is made from the branch's `TEMPLATE.md`: its `## ` sections, and a menu for each field with choices (`type: bug # bug | feature`). Sections that say `(bugs` show for bugs only. What stays empty is written as `n/a`.
 - A status change moves the file between `open/` and `closed/` and updates `INDEX.md`. In Progress sets the assignee to your git name, Open clears it, and closing asks for the resolution.
 - A yellow mark means two issues have the same number, which happens to those filed by hand.
-- Without the branch, **Create Issues Branch** makes it, with a template you can change. Nothing is created before.
+- Without the branch, **Create Issues Branch** makes it, with a template you can change. Nothing is created before. When the remote cannot be read and nothing was fetched yet, it shows what git said instead.
 
 ### How it is written
 

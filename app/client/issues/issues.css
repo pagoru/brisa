@@ -316,6 +316,16 @@
   line-height: 1.5;
 }
 
+.issues-none pre {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-family: var(--font-code);
+  text-align: left;
+  white-space: pre-wrap;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
 .issue-label {
   flex: none;
   padding: 0 7px;

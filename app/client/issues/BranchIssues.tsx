@@ -87,6 +87,18 @@ export function BranchIssues({ visible }: { visible: boolean }) {
   if (error && !data) return <div className="center error">{error}</div>;
   if (!data) return null;
   if (data.state === "norepo") return <div className="center">This project is not a git repository</div>;
+  // Without an answer from the remote nobody knows whether the branch is there.
+  if (data.state === "none" && data.remote && !data.read) {
+    if (!data.offline) return <div className="center">Reading the issues branch…</div>;
+    return (
+      <div className="center issues-none">
+        <b>The issues branch could not be read</b>
+        <span className="hint">Git could not fetch it from {data.remote}:</span>
+        <pre className="hint">{data.offline}</pre>
+        <button className="primary" onClick={() => void refresh(root)}>Try Again</button>
+      </div>
+    );
+  }
   if (data.state === "none") {
     return (
       <div className="center issues-none">
