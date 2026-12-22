@@ -1,6 +1,6 @@
 # HTTP requests
 
-`.http` and `.rest` files hold requests, written as for JetBrains' HTTP Client or VS Code's REST Client. The app sends them itself, so CORS does not apply.
+`.http` and `.rest` files hold requests, written as for JetBrains' HTTP Client or VS Code's REST Client. The app sends them itself, so CORS does not apply. The [HTTP Requests card](http-requests.md) edits and sends them from a form.
 
 ```http
 @api = {{host}}/v1
@@ -27,7 +27,7 @@ Authorization: Bearer {{login.response.body.$.token}}
 ## Variables
 
 - `@name = value` in the file, or values from environment files, which the file wins over.
-- `http-client.env.json` and `http-client.private.env.json`, in the file's folder or any folder above it up to the project. Add the private one to `.gitignore`.
+- `http-client.env.json` and `http-client.private.env.json`, in the file's folder or any folder above it up to the project. Add the private one to `.gitignore`. [Edit both as a table](http-requests.md#environments).
 - Pick the environment above the file. Values in `$shared` apply to all.
 - `{{$uuid}}`, `{{$timestamp}}`, `{{$isoTimestamp}}`, `{{$randomInt}}`, `{{$random.integer(1, 9)}}`.
 - `{{name.response.body.$.path}}` and `{{name.response.headers.X-Id}}` read the last response of a named request.

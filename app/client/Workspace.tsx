@@ -46,6 +46,7 @@ import { IssuesCard } from "./issues/IssuesCard";
 import { AiCard } from "./ai/AiCard";
 import { StatsCard } from "./stats/StatsCard";
 import { HttpCard } from "./http/HttpCard";
+import { RequestsCard } from "./http/RequestsCard";
 import { SettingsModal } from "./settings/SettingsModal";
 import { setSettingsProject, setting, useSettings, onSettings } from "./settings/store";
 import { watchTyping as logTyping } from "./typingTiming";
@@ -83,7 +84,8 @@ const components = {
   ai: AiCard,
   problems: ProblemsCard,
   todo: TodoCard,
-  http: HttpCard,
+  http: () => <HttpCard />,
+  requests: RequestsCard,
   empty: () => <div className="center">Pick a file in the Project card</div>,
 };
 
