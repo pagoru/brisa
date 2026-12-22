@@ -72,7 +72,7 @@ export function NameDialog({ question, onClose }: { question: Question; onClose:
         onKeyDown={(e) => e.key === "Escape" && onClose()}
         onSubmit={(e) => {
           e.preventDefault();
-          if (!value) return;
+          if (!value.trim()) return;
           onClose();
           question.run(value, option);
         }}
@@ -95,7 +95,7 @@ export function NameDialog({ question, onClose }: { question: Question; onClose:
         )}
         <div className="buttons">
           <button type="button" onClick={onClose}>Cancel</button>
-          <button className="primary" disabled={!value}>{question.ok}</button>
+          <button className="primary" disabled={!value.trim()}>{question.ok}</button>
         </div>
       </form>
     </div>,

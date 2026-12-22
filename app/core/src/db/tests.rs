@@ -48,6 +48,8 @@ fn connection(address: &str) -> (Connection, String) {
         ca: String::new(),
         ssh: None,
         keep: store::Keep::None,
+        shown: vec![],
+        hidden: vec![],
     };
     (connection, password.into())
 }
@@ -100,7 +102,12 @@ async fn check(db: &mysql::MySql, schema: &str) {
     let many = write("INSERT INTO people (name) WITH RECURSIVE n (i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 3000) SELECT CONCAT('p', i) FROM n").await;
     assert_eq!(many.affected, Some(3000));
 
-    assert!(db.schemas().await.unwrap().contains(&schema.to_owned()));
+    let schemas = db.schemas().await.unwrap();
+    assert!(schemas.contains(&Schema { name: schema.into(), system: false }));
+    assert!(schemas.contains(&Schema { name: "mysql".into(), system: true }));
+    let names = db.names(schema).await.unwrap();
+    assert!(names.contains(&("orders".into(), ["a", "b", "person"].map(String::from).to_vec())));
+    assert!(names.contains(&("names".into(), vec!["name".into()])));
     let objects = db.objects(schema).await.unwrap();
     let names: Vec<_> = objects.iter().map(|o| (o.name.as_str(), o.view)).collect();
     assert_eq!(names, [("names", true), ("odd `name", false), ("orders", false), ("people", false)]);
@@ -114,7 +121,7 @@ async fn check(db: &mysql::MySql, schema: &str) {
     assert!(db.table(schema, "names").await.unwrap().create.contains("VIEW"));
 
     // Pages, and values whole.
-    let page = |table: &str| Page { schema: schema.into(), table: table.into(), filter: String::new(), order: None, offset: 0 };
+    let page = |table: &str| Page { schema: schema.into(), table: table.into(), filter: String::new(), order: String::new(), offset: 0 };
     let first = db.page("p", &page("people")).await.unwrap();
     assert_eq!((first.rows.len(), first.more), (200, true));
     let text = |text: &str| Cell::Text(text.into());
@@ -129,7 +136,7 @@ async fn check(db: &mysql::MySql, schema: &str) {
     let odd = db.page("odd", &page("odd `name")).await.unwrap();
     assert_eq!(odd.rows.len(), 2);
     assert_eq!(db.cell("odd", 0, 0).await.unwrap().text.len(), 1000);
-    let last = Page { filter: "id > 100 # all".into(), order: Some(Order { column: "id".into(), descending: true }), offset: 2800, ..page("people") };
+    let last = Page { filter: "id > 100 # all".into(), order: "id desc # down".into(), offset: 2800, ..page("people") };
     let last = db.page("p", &last).await.unwrap();
     assert_eq!((last.rows.len(), last.more, &last.rows[101][0]), (102, false, &text("101")));
     db.forget("p");
@@ -162,6 +169,8 @@ async fn check(db: &mysql::MySql, schema: &str) {
     assert_eq!(slow.unwrap_err(), Failure::Cancelled);
     assert_eq!(read("SELECT @kept").await.unwrap().rows[0], [text("7")]);
 
+    edits(db, schema).await;
+
     // A connection that the server ended says so, once and for all.
     let id = read("SELECT CONNECTION_ID()").await.unwrap().rows[0][0].clone();
     let Cell::Text(id) = id else { panic!() };
@@ -169,4 +178,123 @@ async fn check(db: &mysql::MySql, schema: &str) {
     assert!(killed.is_err());
     assert!(matches!(read("SELECT 1").await, Err(Failure::Lost { .. })));
     assert!(db.schemas().await.is_ok());
+}
+
+/// Changes to rows: all or none, never over what someone else did, and only where a row can be told apart.
+async fn edits(db: &mysql::MySql, schema: &str) {
+    let write = async |text: &str| db.query("w", schema, text, None, true).await.map_err(|e| format!("{text}: {e:?}")).unwrap();
+    let page = |table: &str, order: &str| Page { schema: schema.into(), table: table.into(), filter: String::new(), order: order.into(), offset: 0 };
+    let cell = |column: &str, value: Option<&str>| NewCell { column: column.into(), value: value.map(Into::into), before: None };
+    let text = |text: &str| Cell::Text(text.into());
+    write(
+        "CREATE TABLE e (id BIGINT UNSIGNED PRIMARY KEY, name VARCHAR(10) CHARACTER SET latin1, f FLOAT, d DECIMAL(6,2), t DATETIME(3), \
+         j JSON, long_one LONGTEXT, raw VARBINARY(8), twice INT GENERATED ALWAYS AS (id * 0 + 2) STORED, born TIMESTAMP DEFAULT (NOW()))",
+    )
+    .await;
+    write("INSERT INTO e (id, name, f, d, t, j, long_one, raw) VALUES (18446744073709551615, 'it\\'s ñ', 0.1, 1.5, '2026-01-02 03:04:05.678', '{\"a\": 1}', REPEAT('é', 1000), x'00ff'), (1, 'one', NULL, 2, NULL, NULL, 'short', NULL), (2, 'two', NULL, 3, NULL, NULL, NULL, NULL)").await;
+    let rows = db.page("e", &page("e", "id desc")).await.unwrap();
+    assert_eq!((rows.keys.len(), &rows.fixed), (3, &None));
+    let editable: Vec<_> = rows.columns.iter().filter(|c| !c.editable).map(|c| c.name.as_str()).collect();
+    assert_eq!(editable, ["raw", "twice"]);
+    let (big, two, one) = (&rows.keys[0], &rows.keys[1], &rows.keys[2]);
+
+    // Values of every kind, in one go. A float and a date must compare the same as they were read.
+    assert!(db.apply("e", &[Change { key: big.clone(), cells: vec![cell("name", None)] }]).await.is_err(), "not held");
+    db.hold("e", big).unwrap();
+    db.hold("e", one).unwrap();
+    let long = db.cell("e", 0, 6).await.unwrap().text;
+    let changes = [
+        Change {
+            key: big.clone(),
+            cells: vec![
+                cell("name", Some("'; -- ñ")), cell("f", Some("2.5")), cell("j", Some("{\"b\": \"ñ\"}")), cell("t", Some("2027-01-01")),
+                NewCell { column: "long_one".into(), value: Some("🌊".repeat(500)), before: Some(long) },
+            ],
+        },
+        Change { key: one.clone(), cells: vec![cell("name", None), cell("id", Some("5"))] },
+    ];
+    assert_eq!(db.apply("e", &changes).await.unwrap(), 2);
+    let after = db.page("e", &page("e", "id desc")).await.unwrap();
+    assert_eq!((&after.rows[0][1], &after.rows[0][2], &after.rows[0][5]), (&text("'; -- ñ"), &text("2.5"), &text("{\"b\": \"ñ\"}")));
+    assert_eq!(db.cell("e", 0, 6).await.unwrap().text, "🌊".repeat(500));
+    assert_eq!((&after.rows[1][0], &after.rows[1][1]), (&text("5"), &Cell::Null));
+    assert!(db.apply("e", &changes).await.is_err(), "released once saved");
+
+    // One that fails takes the others with it, and what does not fit is not cut.
+    let five = &after.keys[1];
+    db.hold("e", two).unwrap();
+    db.hold("e", five).unwrap();
+    let change = |key: &String, name: &str| Change { key: key.clone(), cells: vec![cell("name", Some(name))] };
+    let Err(Failure::Message { message }) = db.apply("e", &[change(two, "fine"), change(five, "far too long to fit")]).await else { panic!() };
+    assert!(message.contains("id 5") && message.ends_with("Nothing was saved."), "{message}");
+    // Someone else's change, also in a column that is not sent, also after reading again.
+    write("UPDATE e SET d = 9 WHERE id = 2").await;
+    db.page("e", &page("e", "id desc")).await.unwrap();
+    let Err(Failure::Message { message }) = db.apply("e", &[change(five, "fine"), change(two, "mine")]).await else { panic!() };
+    assert!(message.contains("Someone else changed the row id 2"), "{message}");
+    write("DELETE FROM e WHERE id = 2").await;
+    assert!(db.apply("e", &[change(two, "mine")]).await.is_err());
+    let after = db.page("e", &page("e", "id")).await.unwrap();
+    assert_eq!((after.rows.len(), &after.rows[0][1]), (2, &Cell::Null));
+    // Past what the grid shows of a long value.
+    let top = &after.keys[1];
+    db.release("e");
+    db.hold("e", top).unwrap();
+    let before = db.cell("e", 1, 6).await.unwrap().text;
+    write("UPDATE e SET long_one = CONCAT(LEFT(long_one, 499), '🌍') WHERE id > 5").await;
+    let late = Change { key: top.clone(), cells: vec![NewCell { column: "long_one".into(), value: Some("x".into()), before: Some(before) }] };
+    assert!(db.apply("e", &[late]).await.is_err());
+    // The session is read only again.
+    assert_eq!(db.query("q", schema, "DELETE FROM e", None, false).await.unwrap_err(), Failure::Writes);
+
+    // Rows as text, with long values whole, in the order that was asked.
+    write("INSERT INTO e (id, name, f, d, t, j, long_one, raw) VALUES (1, 'a, \"b\"', 0.1, 1.5, '2026-01-02 03:04:05.678', '{\"a\": \"it''s\"}', REPEAT('ñ\\\\\\'\\n', 300), x'00ff'), (2, '', NULL, NULL, NULL, NULL, REPEAT('z', 400), NULL)").await;
+    let rows = db.page("e", &page("e", "id")).await.unwrap();
+    let keys = [rows.keys[1].clone(), rows.keys[0].clone()];
+    let csv = db.export("e", &[], &keys, &[], Format::Csv).await.unwrap();
+    let start = format!("id,name,f,d,t,j,long_one,raw,twice,born\n2,\"\",,,,,{},,2,", "z".repeat(400));
+    assert!(csv.starts_with(&start) && csv.contains("\"a, \"\"b\"\"\"") && csv.contains(&"ñ\\'\n".repeat(300)), "{csv}");
+    let json: serde_json::Value = serde_json::from_str(&db.export("e", &[0, 1], &[], &[], Format::Json).await.unwrap()).unwrap();
+    assert_eq!((&json[0]["d"], &json[0]["raw"], &json[1]["f"]), (&serde_json::json!(1.5), &serde_json::json!("0x00ff"), &serde_json::Value::Null));
+    // Cells of their own: the columns that any row has, with nothing where a row does not.
+    let cells = [vec![1, 3], vec![0]];
+    let some = async |format| db.export("e", &[0, 1], &[], &cells, format).await.unwrap();
+    assert_eq!(some(Format::Csv).await, "id,name,d\n,\"a, \"\"b\"\"\",1.50\n2,,\n");
+    assert_eq!(some(Format::Json).await, "[\n  {\"id\": null, \"name\": \"a, \\\"b\\\"\", \"d\": 1.50},\n  {\"id\": 2, \"name\": null, \"d\": null}\n]\n");
+    assert_eq!(some(Format::Sql).await, "INSERT INTO `e` (`id`, `name`, `d`) VALUES\n  (DEFAULT, 'a, \"b\"', 1.50),\n  (2, DEFAULT, DEFAULT);\n");
+    assert!(db.export("e", &[0], &[], &[vec![8]], Format::Sql).await.is_err());
+    // The insert makes the same rows again.
+    let insert = db.export("e", &[], &keys, &[], Format::Sql).await.unwrap();
+    assert!(insert.starts_with("INSERT INTO `e` (`id`, `name`") && !insert.contains("`twice`"), "{insert}");
+    let sums = "SELECT SUM(CRC32(CONCAT_WS('|', id, name, f, d, t, j, long_one, HEX(raw), born))) FROM e WHERE id < 3";
+    let sum = async || db.query("q", schema, sums, None, false).await.unwrap().rows;
+    let before = sum().await;
+    write("DELETE FROM e WHERE id < 3").await;
+    write(&insert).await;
+    assert_eq!(sum().await, before);
+    assert!(db.export("e", &[], &["gone".into()], &[], Format::Csv).await.is_err());
+    // From a query: its one table, or none.
+    db.query("q", schema, "SELECT id, id AS n FROM e WHERE id < 2", None, false).await.unwrap();
+    assert_eq!(db.export("q", &[0], &[], &[], Format::Sql).await.unwrap(), "INSERT INTO `e` (`id`, `n`) VALUES\n  (1, 1);\n");
+    db.query("q", schema, "SELECT 1 AS a", None, false).await.unwrap();
+    assert_eq!(db.export("q", &[0], &[], &[], Format::Tsv).await.unwrap(), "a\n1\n");
+    assert!(db.export("q", &[0], &[], &[], Format::Sql).await.unwrap().starts_with("INSERT INTO `table_name`"));
+
+    // Which rows can be told apart.
+    write("CREATE TABLE u (a INT NOT NULL, b VARCHAR(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL, c INT, UNIQUE KEY k (c), UNIQUE KEY z (a, b))").await;
+    write("INSERT INTO u VALUES (1, '007', NULL), (1, '7', NULL)").await;
+    let rows = db.page("u", &page("u", "b")).await.unwrap();
+    db.hold("u", &rows.keys[0]).unwrap();
+    db.apply("u", &[Change { key: rows.keys[0].clone(), cells: vec![cell("c", Some("3"))] }]).await.unwrap();
+    let rows = db.page("u", &page("u", "b")).await.unwrap();
+    assert_eq!((&rows.rows[0][2], &rows.rows[1][2]), (&text("3"), &Cell::Null));
+    write("CREATE TABLE n (a INT, UNIQUE KEY k (a))").await;
+    assert!(db.page("n", &page("n", "")).await.unwrap().fixed.unwrap().contains("key"));
+    assert!(db.page("v", &page("names", "")).await.unwrap().fixed.unwrap().contains("view"));
+
+    // A page as a query gives the same rows.
+    let asked = Page { filter: "id > 5 -- big".into(), ..page("e", "id desc") };
+    let query = db.text(&asked);
+    assert_eq!(query, "SELECT *\nFROM `e`\nWHERE id > 5 -- big\nORDER BY id desc;\n");
+    assert_eq!(db.query("q", schema, &query, None, false).await.unwrap().rows.len(), 1);
 }

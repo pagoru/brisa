@@ -2,15 +2,17 @@
 import type { IDockviewPanelProps } from "dockview-react";
 import { ask as confirm, message } from "../dialog";
 import { useEffect, useState, type MouseEvent, type ReactNode } from "react";
-import { ContextMenu, type MenuAt, type MenuItem } from "../git/popups";
+import { ContextMenu, NameDialog, type MenuAt, type MenuItem, type Question } from "../git/popups";
 import { chevron, icons } from "../icons";
 import { useProject } from "../project";
-import { dbClose, dbObjects, dbRemove, dbSchemas, type Connection, type DbObject } from "./api";
-import { openQuery, openTable } from "./cards";
+import { dbClose, dbObjects, dbRemove, dbSchemas, dbShowSchema, type Connection, type DbObject, type SavedQuery, type Schema } from "./api";
+import { changeQuery, deleteQuery, newQuery, openQuery, openTable } from "./cards";
+import { forgetNames } from "./completion";
 import { Connect } from "./Connect";
 import { Form } from "./Form";
-import { about, failure, said } from "./format";
-import { ask, closed, refresh, useDatabases } from "./store";
+import { about, failure, isShown, said } from "./format";
+import type { Place } from "./queries";
+import { ask, closed, refresh, refreshQueries, useDatabases } from "./store";
 import "./database.css";
 
 export function DatabaseCard({ containerApi }: IDockviewPanelProps) {
@@ -20,6 +22,7 @@ export function DatabaseCard({ containerApi }: IDockviewPanelProps) {
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
   const [filter, setFilter] = useState("");
   const [menu, setMenu] = useState<MenuAt>();
+  const [question, setQuestion] = useState<Question>();
 
   if (form) {
     return (
@@ -49,11 +52,12 @@ export function DatabaseCard({ containerApi }: IDockviewPanelProps) {
     closed(c.id);
   };
   const remove = async (c: Connection) => {
-    if (!await confirm(`Remove the connection ${c.name} and its saved passwords? The database itself is not touched.`, { title: "Database", kind: "warning", okLabel: "Remove" })) return;
+    if (!await confirm(`Remove the connection ${c.name} and its saved passwords? Its queries go to the Trash. The database itself is not touched.`, { title: "Database", kind: "warning", okLabel: "Remove" })) return;
     await dbRemove(root, c.id).catch((e) => message(said(failure(e)), { title: "Database", kind: "error" }));
     closed(c.id);
     await refresh(root);
   };
+  const failed = (e: unknown) => void message(said(failure(e)), { title: "Database", kind: "error" });
   const onMenu = (e: MouseEvent, items: MenuItem[]) => {
     e.preventDefault();
     setMenu({ x: e.clientX, y: e.clientY, items });
@@ -63,7 +67,7 @@ export function DatabaseCard({ containerApi }: IDockviewPanelProps) {
     <div className="database">
       <div className="db-bar">
         <button onClick={() => setForm({})}>Add Connection…</button>
-        {open.size > 0 && <input className="db-find" value={filter} placeholder="Filter tables" onChange={(e) => setFilter(e.target.value)} />}
+        {open.size > 0 && <input className="db-find" value={filter} placeholder="Filter tables and queries" onChange={(e) => setFilter(e.target.value)} />}
       </div>
       {error && <div className="db-error">{error}</div>}
       <div className="tree">
@@ -78,7 +82,7 @@ export function DatabaseCard({ containerApi }: IDockviewPanelProps) {
                 onClick={() => toggle(c.id)}
                 onMenu={(e) =>
                   onMenu(e, [
-                    { label: "New Query", disabled: !isOpen, run: () => openQuery(containerApi, c, c.database) },
+                    { label: "New Query", disabled: !isOpen, run: () => void newQuery(containerApi, c.id, c.database).catch(failed) },
                     { label: "Disconnect", disabled: !isOpen, run: () => void disconnect(c) },
                     "separator",
                     { label: "Edit…", run: () => setForm({ old: c }) },
@@ -91,13 +95,38 @@ export function DatabaseCard({ containerApi }: IDockviewPanelProps) {
               </Row>
               {expanded.has(c.id) && notes[c.id] && <div className="db-note db-long">{notes[c.id]}</div>}
               {expanded.has(c.id) && (isOpen
-                ? <Schemas connection={c} filter={filter} onMenu={onMenu} onTable={(schema, table) => openTable(containerApi, c, schema, table)} onQuery={(schema) => openQuery(containerApi, c, schema)} />
+                ? (
+                  <Schemas
+                    root={root}
+                    connection={c}
+                    filter={filter}
+                    onMenu={onMenu}
+                    onTable={(schema, table) => openTable(containerApi, c, schema, table)}
+                    onNew={(schema) => void newQuery(containerApi, c.id, schema).catch(failed)}
+                    onOpen={(q) => openQuery(containerApi, q)}
+                    onRename={(q) =>
+                      setQuestion({
+                        title: `Rename ${q.name}`,
+                        initial: q.name,
+                        placeholder: "Name",
+                        spaces: true,
+                        ok: "Rename",
+                        run: (name) => void changeQuery(containerApi, q, q.schema, name.trim()).catch(failed),
+                      })}
+                    onDelete={async (q) => {
+                      const sure = await confirm(`Move the query ${q.name} to the Trash?`, { title: "Database", kind: "warning", okLabel: "Move to Trash" });
+                      if (sure) await deleteQuery(containerApi, q).catch(failed);
+                    }}
+                    onShow={(schema, visible) => void dbShowSchema(root, c.id, schema, visible).then(() => refresh(root)).catch(failed)}
+                  />
+                )
                 : <Connect root={root} connection={c} lost={lost[c.id]} />)}
             </section>
           );
         })}
       </div>
       {menu && <ContextMenu at={menu} onClose={() => setMenu(undefined)} />}
+      {question && <NameDialog question={question} onClose={() => setQuestion(undefined)} />}
     </div>
   );
 }
@@ -127,27 +156,95 @@ function useAsked<T>(id: string, get: () => Promise<T>) {
 }
 
 type Menu = (e: MouseEvent, items: MenuItem[]) => void;
-type SchemasProps = { connection: Connection; filter: string; onMenu: Menu; onTable: (schema: string, table: string) => void; onQuery: (schema: string) => void };
+type SchemasProps = {
+  root: string;
+  connection: Connection;
+  filter: string;
+  onMenu: Menu;
+  onTable: (schema: string, table: string) => void;
+  onNew: (schema: string) => void;
+  onOpen: (q: Place) => void;
+  onRename: (q: Place) => void;
+  onDelete: (q: Place) => void;
+  onShow: (schema: string, visible: boolean) => void;
+};
 
-function Schemas({ connection, filter, onMenu, onTable, onQuery }: SchemasProps) {
+function Schemas({ root, connection, filter, onMenu, onTable, onNew, onShow, ...actions }: SchemasProps) {
   const { value, error, again } = useAsked(connection.id, () => dbSchemas(connection.id));
+  const { queries } = useDatabases(root);
   const [expanded, setExpanded] = useState<Record<string, boolean>>(connection.database ? { [connection.database]: true } : {});
+  const [all, setAll] = useState(false);
+  const [unread, setUnread] = useState("");
+  useEffect(() => void refreshQueries(connection.id).catch((e) => setUnread(said(failure(e)))), []);
   if (error) return <div className="db-error">{error}</div>;
   if (!value) return <div className="db-note">Reading…</div>;
-  return value.map((schema) => (
-    <div key={schema}>
+
+  const wanted = filter.trim().toLowerCase();
+  const saved = (queries[connection.id] ?? []).filter((q) => q.name.toLowerCase().includes(wanted));
+  const rowsOf = (list: SavedQuery[], depth: number) =>
+    list.map((q) => <QueryRow key={`${q.schema} ${q.name}`} q={{ connection: connection.id, ...q }} depth={depth} onMenu={onMenu} {...actions} />);
+  const hidden = value.filter((s) => !isShown(connection, s));
+  const row = ({ name }: Schema, shown: boolean) => (
+    <div key={name}>
       <Row
         depth={1}
-        open={!!expanded[schema]}
-        onClick={() => setExpanded((now) => ({ ...now, [schema]: !now[schema] }))}
-        onMenu={(e) => onMenu(e, [{ label: "New Query", run: () => onQuery(schema) }, { label: "Refresh Databases", run: again }])}
+        open={!!expanded[name]}
+        onClick={() => setExpanded((now) => ({ ...now, [name]: !now[name] }))}
+        onMenu={(e) =>
+          onMenu(e, [
+            { label: "New Query", run: () => onNew(name) },
+            { label: "Refresh Databases", run: () => (forgetNames(connection.id), again()) },
+            "separator",
+            shown ? { label: "Hide Database", run: () => onShow(name, false) } : { label: "Always Show Database", run: () => onShow(name, true) },
+          ])}
       >
         {icons.database}
-        <span>{schema}</span>
+        <span className={shown ? undefined : "db-dim"}>{name}</span>
       </Row>
-      {expanded[schema] && <Objects id={connection.id} schema={schema} filter={filter} onMenu={onMenu} onTable={onTable} />}
+      {expanded[name] && (
+        <>
+          {rowsOf(saved.filter((q) => q.schema === name), 2)}
+          <Objects id={connection.id} schema={name} filter={filter} onMenu={onMenu} onTable={onTable} />
+        </>
+      )}
     </div>
-  ));
+  );
+  return (
+    <>
+      {unread && <div className="db-error">{unread}</div>}
+      {/* Those of no database, or of one that is gone. */}
+      {rowsOf(saved.filter((q) => !value.some((s) => s.name === q.schema)), 1)}
+      {value.filter((s) => isShown(connection, s)).map((s) => row(s, true))}
+      {hidden.length > 0 && (
+        <Row depth={1} open={all} title={hidden.map((s) => s.name).join(", ")} onClick={() => setAll(!all)}>
+          <span className="hint">{hidden.length} hidden {hidden.length === 1 ? "database" : "databases"}</span>
+        </Row>
+      )}
+      {all && hidden.map((s) => row(s, false))}
+    </>
+  );
+}
+
+type QueryRowProps = { q: Place; depth: number; onMenu: Menu } & Pick<SchemasProps, "onOpen" | "onRename" | "onDelete">;
+
+function QueryRow({ q, depth, onMenu, onOpen, onRename, onDelete }: QueryRowProps) {
+  return (
+    <Row
+      depth={depth}
+      onClick={() => onOpen(q)}
+      onMenu={(e) =>
+        onMenu(e, [
+          { label: "Open", run: () => onOpen(q) },
+          { label: "Rename…", run: () => onRename(q) },
+          "separator",
+          { label: "Move to Trash…", run: () => onDelete(q) },
+        ])}
+    >
+      {icons.editor}
+      <span>{q.name}</span>
+      <span className="hint">{depth === 1 && q.schema ? `query of ${q.schema}` : "query"}</span>
+    </Row>
+  );
 }
 
 type ObjectsProps = { id: string; schema: string; filter: string; onMenu: Menu; onTable: (schema: string, table: string) => void };

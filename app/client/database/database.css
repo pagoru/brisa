@@ -67,13 +67,70 @@
   outline-color: var(--accent);
 }
 
-.db-find,
-.database .db-where {
+.db-find {
   flex: 1;
 }
 
-.database .db-where {
-  font-family: var(--font-code);
+.db-sql {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.db-sql:first-of-type {
+  flex: 2;
+}
+
+.db-sql:focus-within {
+  border-color: var(--accent);
+}
+
+.db-sql .cm-scroller {
+  scrollbar-width: none;
+}
+
+.db-live {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 6px;
+}
+
+.db-foot {
+  flex-wrap: wrap;
+}
+
+.db-scroll:focus {
+  outline: none;
+}
+
+.db-scroll tbody th {
+  cursor: default;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.db-warn {
+  color: var(--error);
+}
+
+.db-cut {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.db-dim {
+  color: var(--text-dim);
+}
+
+.cm-db-run {
+  box-sizing: border-box;
+  border: 1px solid var(--ansi-green);
+  border-radius: 3px;
+  pointer-events: none;
 }
 
 .db-part {
@@ -255,7 +312,32 @@
   white-space: pre;
 }
 
+.db-scroll table.fixed {
+  table-layout: fixed;
+}
+
+.db-scroll .fixed th,
+.db-scroll .fixed td {
+  max-width: none;
+}
+
+.db-resize {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 7px;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.db-resize:hover,
+.db-resize:active {
+  background: var(--accent);
+}
+
 .db-scroll td {
+  position: relative;
   user-select: text;
   -webkit-user-select: text;
 }
@@ -273,21 +355,12 @@
   color: var(--text);
 }
 
-.db-scroll thead button {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
+.db-scroll [aria-sort="ascending"]::before {
+  content: "↑ ";
 }
 
-.db-scroll [aria-sort="ascending"] button::after {
-  content: " ↑";
-}
-
-.db-scroll [aria-sort="descending"] button::after {
-  content: " ↓";
+.db-scroll [aria-sort="descending"]::before {
+  content: "↓ ";
 }
 
 .db-scroll tbody tr:hover {
@@ -307,6 +380,50 @@
   cursor: pointer;
 }
 
+.db-scroll td.edited {
+  background: color-mix(in srgb, var(--ansi-green) 24%, transparent);
+}
+
+.db-scroll td.edited[aria-selected="true"] {
+  background: color-mix(in srgb, var(--ansi-green) 50%, transparent);
+}
+
+.db-cells {
+  cursor: default;
+}
+
+.db-cells td {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.db-cells td[aria-selected="true"] {
+  background: color-mix(in srgb, var(--accent) 30%, transparent);
+}
+
+/* Over the sticky row's own color, so cells do not show through. */
+.db-cells th.chosen {
+  background: color-mix(in srgb, var(--accent) 45%, var(--raised));
+  color: var(--text);
+}
+
+.db-cells:focus td.cursor {
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+/* Over the old value, so nothing moves. */
+.database .db-scroll td input {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0 7px;
+  border: 1px solid var(--accent);
+  border-radius: 0;
+  outline: none;
+  text-align: inherit;
+}
+
 .db-structure {
   padding: 0 12px 12px;
 }
@@ -321,6 +438,19 @@
   flex-direction: column;
   min-height: 0;
   border-top: 1px solid var(--border);
+}
+
+.db-value textarea {
+  flex: 1;
+  margin: 0 8px 8px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--island);
+  color: var(--text);
+  font-family: var(--font-code);
+  resize: none;
+  outline-color: var(--accent);
 }
 
 .db-value pre {

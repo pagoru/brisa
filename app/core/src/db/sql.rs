@@ -1,5 +1,6 @@
 //! Just enough of SQL's surface to find where a statement starts and ends, and whether it can only read.
 
+use serde::Serialize;
 use std::ops::Range;
 
 #[derive(Debug, PartialEq)]
@@ -10,6 +11,8 @@ pub struct Statement {
     words: Vec<String>,
     /// It has a `/*! ... */` comment, which MySQL runs.
     hidden: bool,
+    /// A `;` follows.
+    ended: bool,
 }
 
 const READS: [&str; 9] = [
@@ -81,6 +84,7 @@ pub fn statements(text: &str) -> Vec<Statement> {
                     range: from..end,
                     words: std::mem::take(&mut words),
                     hidden: std::mem::take(&mut hidden),
+                    ended: i < bytes.len(),
                 });
             }
             i += 1;
@@ -159,6 +163,39 @@ pub fn pick(text: &str, cursor: Option<usize>) -> Result<(String, Statement), St
     Ok((text[statement.range.clone()].to_owned(), statement))
 }
 
+/// What `pick` would run, in UTF-16 units. `None` when it would refuse.
+pub fn outline(text: &str, cursor: Option<usize>) -> Option<(usize, usize)> {
+    let (_, statement) = pick(text, cursor).ok()?;
+    let units = |text: &str| text.encode_utf16().count();
+    let from = units(&text[..statement.range.start]);
+    Some((from, from + units(&text[statement.range])))
+}
+
+/// How to add a query after the others of a text. Places are in UTF-16 units.
+#[derive(Debug, PartialEq, Serialize)]
+pub struct Joined {
+    /// Where the last statement lacks its `;`.
+    end: Option<usize>,
+    /// What follows here is only space, and gives way to `text`.
+    from: usize,
+    text: String,
+}
+
+/// With a `;` after the last statement if it has none, and two empty lines between.
+pub fn join(text: &str, more: &str) -> Joined {
+    let units = |text: &str| text.encode_utf16().count();
+    let end = statements(text).last().filter(|s| !s.ended).map(|s| units(&text[..s.range.end]));
+    let kept = text.trim_end();
+    Joined { end, from: units(kept), text: if kept.is_empty() { more.into() } else { format!("\n\n\n{more}") } }
+}
+
+/// The statement with its `;`, which goes on a line of its own after a comment.
+pub fn close(text: &str) -> String {
+    let text = text.trim_end();
+    let comment = statements(text).last().is_none_or(|s| s.range.end < text.len());
+    format!("{text}{};\n", if comment { "\n" } else { "" })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -189,6 +226,40 @@ mod tests {
         for text in ["delete from a", "set global x = 1", "kill 3", "select 1 into outfile '/x'", "/*!50000 drop table a */", "select 1 /*! into outfile 'x' */", "begin"] {
             assert!(!reads(text), "{text}");
         }
+    }
+
+    #[test]
+    fn joins_queries_in_one_text() {
+        let joined = |text: &str| {
+            let Joined { end, from, text: more } = join(text, "new;\n");
+            let mut units: Vec<u16> = text.encode_utf16().take(from).collect();
+            if let Some(end) = end {
+                units.insert(end, b';' as u16);
+            }
+            String::from_utf16(&units).unwrap() + &more
+        };
+        assert_eq!(joined(""), "new;\n");
+        assert_eq!(joined(" \n\n"), "new;\n");
+        assert_eq!(joined("select 'ñ🌊'"), "select 'ñ🌊';\n\n\nnew;\n");
+        assert_eq!(joined("select 1;\n\n\n\n\n"), "select 1;\n\n\nnew;\n");
+        assert_eq!(joined("select 1; select 2 -- two\n"), "select 1; select 2; -- two\n\n\nnew;\n");
+        assert_eq!(joined("select 1\n; -- done"), "select 1\n; -- done\n\n\nnew;\n");
+        assert_eq!(joined("-- only a note"), "-- only a note\n\n\nnew;\n");
+        assert_eq!((close("select 1\n"), close("select 1 -- all")), ("select 1;\n".into(), "select 1 -- all\n;\n".into()));
+    }
+
+    #[test]
+    fn outlines_what_it_picks() {
+        let text = "select 'ñ🌊';\n select * from a where id > 50;";
+        let utf16: Vec<u16> = text.encode_utf16().collect();
+        let shown = |cursor| outline(text, cursor).map(|(from, to)| String::from_utf16(&utf16[from..to]).unwrap());
+        for cursor in [0, 13, 20, 99] {
+            assert_eq!(shown(Some(cursor)), Some(pick(text, Some(cursor)).unwrap().0));
+        }
+        assert_eq!(shown(Some(20)).unwrap(), "select * from a where id > 50");
+        assert_eq!(shown(None), None, "two statements are not run together");
+        assert_eq!(outline(" select 1 ;", None), Some((1, 9)));
+        assert_eq!(outline("-- nothing", Some(0)), None);
     }
 
     #[test]

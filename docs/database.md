@@ -13,32 +13,34 @@ The Database card connects to databases and looks inside them. MySQL 8 for now. 
 
 Uses the system's `ssh`, so names of `~/.ssh/config`, the agent and `known_hosts` work as in a terminal. The tunnel opens and closes with the connection. An unknown host key is shown and asked about; a changed one is refused.
 
+The server's own databases (`information_schema`, `mysql`, `performance_schema`, `sys`) are hidden: **hidden databases**, at the end of the list, shows them. Right-click a database to hide it or to always show it. Each connection remembers its own.
+
 ## Tables
 
 Click a table to open it in a card:
 
-- **Rows**: 200 at a time, in the order of the primary key. Click a header to sort, and write a condition after `WHERE` to filter. Long values are cut: click one to see it whole, up to 5 MB. Double-click works on any value.
+- **Rows**: 200 at a time, in the order of the primary key. `WHERE` takes a condition and `ORDER BY` an order, as `id desc`; Enter applies both. Right-click a header to sort by it, up or down, or not at all. Long values are cut: click one to see it whole, up to 5 MB.
 - **Structure**: columns, indexes and foreign keys.
 - **Create Statement**.
 
-Going far into a big table, or sorting by a column without an index, takes the server as long as it would anywhere. **Cancel** stops it.
+Drag the edge of a header to resize its column; double-click it for automatic widths. **Auto refresh** reads the rows again every second, only while the card is in front, and turns off when a read fails. It never asks while a read is under way, and after a slow one it waits as long as that took. **To Query** adds what you see to the end of the last query, to go on from there. **Cancel** stops a slow read.
 
-## Queries
+## Changing rows
 
-**New Query** is in the menu of a connection or database. Cmd/Ctrl+Enter runs the statement at the cursor, or the selected one. The text stays with the project's layout.
+Double-click a value or press Enter on it to change it, or right-click it for `NULL` or an empty text. Nothing is sent until **Save Changes**; **Discard** forgets it all. All changes go in one transaction: if one fails, none is saved. A row that someone else changed since you started is reported, not overwritten.
 
-- The first 1000 rows are shown; the rest is not read.
-- The session stays the same between runs, so variables and transactions work.
-- **What changes something asks first.** Sessions are read only on the server itself; a statement that could write runs in a writable one only after you confirm it.
-- To run a `CREATE PROCEDURE` or another statement with `;` inside, select all of it.
+It takes a primary or unique key to find the row again. Views, binary and generated columns are only read.
+
+[database-queries.md](database-queries.md) has the queries, and how to copy rows in other formats.
 
 ## Limits
 
-- No editing in the grid, no export, no completion of table names.
+- No adding or deleting rows in the grid.
+- Changes that were not saved are lost if the card closes or the connection is lost.
 - If Brisa is killed, the `ssh` of an open tunnel may stay until its connection ends.
 
 ## Code
 
-`app/core/src/db`: `mod.rs` (commands and the `Driver` interface, the only thing the rest knows), `mysql.rs`, `tunnel.rs`, `store.rs` (connections and their passwords), `sql.rs` (where statements start and end). `app/client/database`: the cards.
+`app/core/src/db`: `mod.rs` (commands and the `Driver` interface, the only thing the rest knows), `mysql.rs`, `tunnel.rs`, `store.rs` (connections and their passwords), `queries.rs` (saved queries), `export.rs` (rows as text), `sql.rs` (where statements start and end: what runs and what the box shows). `app/client/database`: the cards.
 
 The tests of `db/tests.rs` need a server: `BRISA_TEST_MYSQL=user:password@host:port`, or Docker, which starts one. They make a database of their own and drop it. Without either they are skipped.
