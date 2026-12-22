@@ -82,3 +82,4 @@ Next id: 0074
 | 0074 | feature | in-progress | p2 | preview | Setting to open the Web Preview in its own window, so its frames never load the main window |
 | 0075 | feature | in-progress | p2 | editor | A Split item in the tab menu shows the same file in a second, read-only editor beside the first |
 | 0076 | feature | in-progress | p2 | preview | Setting in Settings > Preview to allow or disallow listening port detection |
+| 0077 | bug | in-progress | p1 | terminal | A running task with a lot of output, and the work that waits for a typing pause, hold up the window while typing |
