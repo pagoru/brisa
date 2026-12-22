@@ -74,6 +74,7 @@ export function SettingsModal({ page, asked, open, onClose, views, onViews }: Pr
   const [category, setCategory] = useState<string>(page ?? "appearance");
   const [query, setQuery] = useState("");
   const dialog = useRef<HTMLDivElement>(null);
+  const field = useRef<HTMLInputElement>(null);
 
   // Asked for a page from outside, such as a click on brisa.json in the files.
   useEffect(() => {
@@ -125,51 +126,69 @@ export function SettingsModal({ page, asked, open, onClose, views, onViews }: Pr
     <div className="settings" role="dialog" aria-modal="true" aria-label="Settings" tabIndex={-1} ref={dialog}>
       <button className="close" title="Close (Esc)" aria-label="Close" onClick={onClose}>{icons.close}</button>
       <nav>
-        <input
-          type="search"
-          placeholder="Search settings"
-          value={query}
-          spellCheck={false}
-          autoCapitalize="off"
-          autoCorrect="off"
-          onChange={(e) => setQuery(e.target.value)}
-          onKeyDown={(e) => e.key === "Escape" && query && (setQuery(""), e.stopPropagation())}
-        />
-        <div className="categories">
-          <h4>Brisa</h4>
-          {pages.map(({ id, label }) => (
+        <label className="search">
+          {icons.search}
+          <input
+            ref={field}
+            placeholder="Search settings"
+            aria-label="Search settings"
+            value={query}
+            spellCheck={false}
+            autoCapitalize="off"
+            autoCorrect="off"
+            onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={(e) => e.key === "Escape" && query && (setQuery(""), e.stopPropagation())}
+          />
+          {query && (
             <button
-              key={id}
-              className={!searching && id === category ? "current" : ""}
-              disabled={searching && !hit(id)}
+              title="Clear (Esc)"
+              aria-label="Clear"
               onClick={() => {
                 setQuery("");
-                go(id);
+                field.current?.focus();
               }}
             >
-              {label}
-              {searching && <span className="count">{hits(id) || ""}</span>}
+              {icons.close}
             </button>
-          ))}
-        </div>
-        <div className="divider" />
-        <div className="categories">
-          <h4>This project · {baseName(root)}</h4>
-          <button
-            className={!searching && category === "project" ? "current" : ""}
-            disabled={searching && !project}
-            onClick={() => {
-              setQuery("");
-              go("project");
-            }}
-          >
-            Project
+          )}
+        </label>
+        <div className="pages">
+          <div className="categories">
+            <h4>Brisa</h4>
+            {pages.map(({ id, label }) => (
+              <button
+                key={id}
+                className={!searching && id === category ? "current" : ""}
+                disabled={searching && !hit(id)}
+                onClick={() => {
+                  setQuery("");
+                  go(id);
+                }}
+              >
+                {label}
+                {searching && <span className="count">{hits(id) || ""}</span>}
+              </button>
+            ))}
+          </div>
+          <div className="divider" />
+          <div className="categories">
+            <h4>This project · {baseName(root)}</h4>
+            <button
+              className={!searching && category === "project" ? "current" : ""}
+              disabled={searching && !project}
+              onClick={() => {
+                setQuery("");
+                go("project");
+              }}
+            >
+              Project
+            </button>
+          </div>
+          <button className="json" title={state.path} onClick={openJson}>
+            Open settings.json
           </button>
+          <Version state={state} />
         </div>
-        <button className="json" title={state.path} onClick={openJson}>
-          Open settings.json
-        </button>
-        <Version state={state} />
       </nav>
 
       <div className="page" ref={pageBox} onScroll={(e) => open && scrolls.current.set(lastCategory.current, e.currentTarget.scrollTop)}>

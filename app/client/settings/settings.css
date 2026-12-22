@@ -84,13 +84,69 @@
 }
 
 .settings nav {
-  overflow: auto;
   display: flex;
   flex-direction: column;
   flex: none;
-  gap: 10px;
   width: calc(200px * var(--ui-scale));
-  padding: 10px;
+}
+
+/* Above the pages, so it neither shrinks nor scrolls away with them. */
+.settings .search {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  height: calc(32px * var(--ui-scale));
+  margin: 10px 10px 4px;
+  padding: 0 4px 0 9px;
+  background: var(--island);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text-dim);
+  cursor: text;
+}
+
+.settings .search:focus-within {
+  border-color: var(--accent);
+}
+
+.settings .search svg {
+  flex: none;
+}
+
+.settings .search input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--text);
+}
+
+.settings .search input::placeholder {
+  color: var(--text-dim);
+  opacity: 1;
+}
+
+.settings .search button {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: calc(22px * var(--ui-scale));
+  height: calc(22px * var(--ui-scale));
+  padding: 0;
+}
+
+.settings .pages {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  padding: 6px 10px 10px;
+  overflow: auto;
 }
 
 .settings .categories {

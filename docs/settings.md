@@ -2,7 +2,7 @@
 
 Preferences of the person using Brisa, for every project. Open Settings with Cmd+, or the gear permanently at the top right of the header. It is a dialog on top of the app, closed with Esc, a click outside or its × button. Changes apply at once and each option can be reset.
 
-The sidebar has two groups. **Brisa** (Appearance, Editor, Sync and the other app settings) is yours, for every project. **This project**, below a divider, is the [Project page](project-settings.md): the `brisa.json` of the open project. Search looks in both.
+The sidebar has two groups. **Brisa** (Appearance, Editor, Sync and the other app settings) is yours, for every project. **This project**, below a divider, is the [Project page](project-settings.md): the `brisa.json` of the open project. Search looks in both, and its box stays in place while the pages scroll.
 
 ## The file
 
