@@ -48,6 +48,7 @@ Start here. Every doc in the project lives under `/docs` and is linked from an i
 | [markdown.md](markdown.md) | Markdown files: editor, split and preview |
 | [http.md](http.md) | Run requests from `.http` files, responses and history |
 | [archives.md](archives.md) | Browse and preview zip and tar archives |
+| [archives-editing.md](archives-editing.md) | Edit a zip like a project: undo, save, save as copy |
 | [search.md](search.md) | Search everywhere, find in file and project |
 | [database.md](database.md) | Database card: connections, SSH tunnels, tables and queries |
 | [secrets.md](secrets.md) | Where passwords are saved: keychain or encrypted file |

@@ -1,4 +1,5 @@
 /** Running GitHub workflows on this computer, and how each one went. */
+import { isZip } from "./archive/zip";
 import { message } from "./dialog";
 import type { DockviewApi } from "dockview-react";
 import { useSyncExternalStore } from "react";
@@ -14,6 +15,8 @@ export type Status = "running" | "pass" | "fail" | "skipped";
 
 /** GitHub only reads the files directly in the project's `.github/workflows`. */
 export function isWorkflow(root: string, path: string) {
+  // One in a zip has no repository to run in.
+  if (isZip(root)) return false;
   const folder = `${root}/.github/workflows/`;
   return path.startsWith(folder) && /^[^/]+\.ya?ml$/i.test(path.slice(folder.length));
 }
