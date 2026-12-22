@@ -1,12 +1,12 @@
 ---
 id: "0075"
 type: feature
-status: in-progress
+status: done
 priority: p2
 area: editor
 summary: A Split item in the tab menu shows the same file in a second, editable editor beside the first
 assignee: "claude"
-resolution: ""
+resolution: "PR #325"
 created: 2026-12-22
 ---
 
@@ -37,11 +37,11 @@ n/a.
 
 ## Acceptance criteria
 
-- [ ] The tab menu of a file tab has Split / Unsplit; other tabs do not see it.
-- [ ] Splitting shows two editors of the same file side by side in one card, each about half the width.
-- [ ] The right pane is a full editor too; both show the same text, including disk reloads, with one undo history.
-- [ ] Unsplitting returns to the normal single editor.
-- [ ] Tests cover the menu item; docs updated.
+- [x] The tab menu of a file tab has Split / Unsplit; other tabs do not see it.
+- [x] Splitting shows two editors of the same file side by side in one card, each about half the width.
+- [x] The right pane is a full editor too; both show the same text, including disk reloads, with one undo history.
+- [x] Unsplitting returns to the normal single editor.
+- [x] Tests cover the menu item; docs updated.
 
 ## Notes
 
