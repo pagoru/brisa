@@ -107,3 +107,4 @@ Next id: 0074
 | 0099 | feature | open | p3 | other | Chat profiles: name and picture, who is online, and the person's confirmed GitHub account |
 | 0100 | feature | open | p3 | other | Chat messages disappear after a number of days, 3 by default, by deleting the keys that open them |
 | 0101 | feature | open | p3 | other | The chat survives someone deleting branches or commits of its repository |
+| 0102 | feature | in-progress | p2 | other | A border around the outer edge of the whole window, so it stands out from what is behind it |
