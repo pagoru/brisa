@@ -1,12 +1,12 @@
 ---
 id: "0113"
 type: feature
-status: in-progress
+status: done
 priority: p1
 area: terminal
 summary: Tasks keep running when their tab closes, with stop and rerun buttons, and their console opens again from anywhere
 assignee: "claude"
-resolution: ""
+resolution: "PR #356"
 created: 2026-12-22
 ---
 
@@ -41,10 +41,10 @@ Closing the tab is the only way to end a task besides Ctrl+C and the header's bu
 
 ## Acceptance criteria
 
-- [ ] All of the above, for package.json, deno.json, composer and Cargo tasks and Docker commands.
-- [ ] Nothing is left running after the project or Brisa closes.
-- [ ] Plain terminals and workflow runs work as before.
-- [ ] Docs updated.
+- [x] All of the above, for package.json, deno.json, composer and Cargo tasks and Docker commands.
+- [x] Nothing is left running after the project or Brisa closes.
+- [x] Plain terminals and workflow runs work as before.
+- [x] Docs updated.
 
 ## Notes
 
