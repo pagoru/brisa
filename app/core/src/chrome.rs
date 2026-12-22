@@ -428,6 +428,13 @@ pub fn chrome_devtools(chrome: State<Chrome>, page: String) -> Result<String, St
     ))
 }
 
+/// Makes Chrome's DevTools page work in the system's web view, in any window: the script only acts on that page.
+pub fn devtools_plugin<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
+    tauri::plugin::Builder::new("devtools-page")
+        .js_init_script_on_all_frames(include_str!("devtools.js"))
+        .build()
+}
+
 /// Asks the browser to close over its DevTools socket (`Browser.close`), with a minimal WebSocket
 /// client: one handshake and one masked text frame. Unlike a signal, this makes headless Chrome
 /// write localStorage and cookies to the profile; a SIGTERM ends it without writing them.
