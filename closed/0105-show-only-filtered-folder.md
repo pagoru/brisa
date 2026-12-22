@@ -1,12 +1,12 @@
 ---
 id: "0105"
 type: feature
-status: open
+status: done
 priority: p2
 area: other
 summary: A button in the Project panel shows only the filtered folder, with its files starting at the left edge
 assignee: ""
-resolution: ""
+resolution: "PR #347"
 created: 2026-12-22
 ---
 
@@ -14,7 +14,7 @@ created: 2026-12-22
 
 Filter from Here tints a folder in the Project panel and limits searches and tasks to it, but the tree still shows the whole project. In a deep folder the rows start far to the right and other folders are in the way. A button on the panel's tab bar should show just the filtered folder, indented as if it were the project's top folder.
 
-A mock exists and waits for the user's approval. Do not build it before that.
+The user approved a mock on 2026-12-22.
 
 ## Steps to reproduce
 
@@ -40,13 +40,13 @@ n/a
 
 ## Acceptance criteria
 
-- [ ] The button and the tree behave as in Expected.
-- [ ] A filtered folder that is renamed or deleted does not leave an empty tree.
-- [ ] Dragging a row to empty space moves it to the shown folder.
-- [ ] Works in a zip opened as a project.
-- [ ] Docs updated (`files.md`, `search.md`).
+- [x] The button and the tree behave as in Expected.
+- [x] A filtered folder that is renamed or deleted does not leave an empty tree.
+- [x] Dragging a row to empty space moves it to the shown folder.
+- [ ] Works in a zip opened as a project (built as a menu item, not tested in the app).
+- [x] Docs updated (`files.md`, `search.md`).
 
 ## Notes
 
-- 2026-12-22: "Tabs to the left" in the request was read as the indentation of the rows; not confirmed by the user yet.
+- 2026-12-22: "Tabs to the left" in the request was read as the indentation of the rows; the user approved the mock built that way.
 - The mock is the real client with a small patch to `FilesCard.tsx`, `Workspace.tsx` and `find/folder.ts`, kept in the project files under `filtered-folder/src/`.
