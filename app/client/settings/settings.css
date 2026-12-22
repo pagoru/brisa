@@ -931,3 +931,13 @@
 .settings .storage .about code {
   overflow-wrap: anywhere;
 }
+
+/* Under the switch of a feature that is off. */
+.settings .page-off {
+  color: var(--text-dim);
+}
+
+/* The switch of a whole feature stands apart from the settings below it. */
+.settings .group.page-switch {
+  margin-bottom: 24px;
+}
