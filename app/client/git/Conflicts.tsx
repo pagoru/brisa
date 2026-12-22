@@ -2,6 +2,7 @@
 import { type ReactNode, useRef, useState } from "react";
 import { ask, message } from "../dialog";
 import { baseName } from "../project";
+import { settleEditors } from "../temp";
 import * as git from "./api";
 import type { Versions } from "./merge3";
 import { MergeDialog } from "./MergeDialog";
@@ -122,6 +123,8 @@ export function useMerge(root: string, repo: git.Overview) {
   const load = async (path: string, skippable: boolean): Promise<Opened | undefined> => {
     let file: git.ConflictFile;
     try {
+      // Edits by hand may still be only in memory.
+      await settleEditors(root);
       file = await git.conflict(root, path);
     } catch (e) {
       await message(String(e), { title: "Resolve failed", kind: "error" });
