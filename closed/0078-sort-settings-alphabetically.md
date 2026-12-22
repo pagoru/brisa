@@ -1,12 +1,12 @@
 ---
 id: "0078"
 type: feature
-status: in-progress
+status: done
 priority: p2
 area: settings
 summary: Every list in Settings is in alphabetical order - pages, languages, options, tools, fonts and schemes
 assignee: "claude"
-resolution: ""
+resolution: "PR #323"
 created: 2026-12-22
 ---
 
@@ -36,9 +36,9 @@ n/a
 
 ## Acceptance criteria
 
-- [ ] The lists above are alphabetical, and a new setting lands in place without care for its position in `schema.ts`.
-- [ ] Settings still opens on Appearance.
-- [ ] Docs updated.
+- [x] The lists above are alphabetical, and a new setting lands in place without care for its position in `schema.ts`.
+- [x] Settings still opens on Appearance.
+- [x] Docs updated.
 
 ## Notes
 
