@@ -1,0 +1,440 @@
+.issues-top input {
+  flex: 0 1 calc(320px * var(--ui-scale));
+  min-width: 0;
+}
+
+.issues-top button.primary {
+  flex: none;
+}
+
+.issues-offline,
+.issue-note .icon,
+.issue-foot > .icon,
+.issue-twice {
+  color: var(--icon-yellow);
+}
+
+.issues-tabs {
+  display: flex;
+  flex: none;
+  gap: 4px;
+  padding: 4px 6px 2px;
+}
+
+.issues-tabs button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  color: var(--text-dim);
+}
+
+.issues-tabs button[aria-selected="true"] {
+  background: var(--raised);
+  color: var(--text-strong);
+}
+
+.issues-tabs .logo svg {
+  display: block;
+  width: calc(16px * var(--ui-scale));
+  height: calc(16px * var(--ui-scale));
+}
+
+.issues-page {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.issues-page[hidden],
+.issues > [hidden] {
+  display: none;
+}
+
+.issues-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.issues-list {
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.has-one .issues-list {
+  flex: none;
+  width: min(var(--list-w), 55%);
+}
+
+.issues-list .row {
+  min-width: 0;
+  gap: 6px;
+  padding-left: 8px;
+}
+
+.issues-list .row.issue {
+  height: calc(26px * var(--ui-scale));
+  padding-left: calc(28px * var(--ui-scale));
+}
+
+.issues-list .issues-group {
+  height: calc(28px * var(--ui-scale));
+}
+
+.issues-group b {
+  color: var(--text-strong);
+  font-weight: 600;
+}
+
+.issue-id {
+  font-variant-numeric: tabular-nums;
+}
+
+.issue-summary {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.issue-twice {
+  display: flex;
+}
+
+.has-one .issue-area {
+  display: none;
+}
+
+.issue-priority {
+  width: calc(18px * var(--ui-scale));
+  color: var(--text-dim);
+  text-align: right;
+}
+
+.issue-priority.p0 {
+  color: var(--error);
+  font-weight: 600;
+}
+
+.issue-priority.p1 {
+  color: var(--icon-yellow);
+}
+
+.issue-mark {
+  color: var(--text-dim);
+}
+
+.issue-mark.bug {
+  color: var(--icon-red);
+}
+
+.issue-mark.feature,
+.issue-mark.in-progress {
+  color: var(--icon-blue);
+}
+
+.issue-mark.closed-done,
+.issue-mark.done {
+  color: var(--icon-green);
+}
+
+.issue-mark.waiting {
+  color: var(--icon-yellow);
+}
+
+.issue-side {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.issues .issue-head {
+  display: flex;
+  /* In a narrow card the buttons go below the title. */
+  flex-wrap: wrap;
+  flex: none;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 14px 4px;
+  line-height: calc(24px * var(--ui-scale));
+}
+
+.issue-head > .icon,
+.issue-head > .card-action {
+  align-self: flex-start;
+  margin-top: calc(4px * var(--ui-scale));
+}
+
+.issue-head > b {
+  flex: 1 1 calc(180px * var(--ui-scale));
+  overflow-wrap: anywhere;
+  color: var(--text-strong);
+  font-size: calc(15px * var(--ui-scale));
+  font-weight: 600;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.issue-head > input {
+  flex: 1 1 calc(180px * var(--ui-scale));
+  height: calc(26px * var(--ui-scale));
+  min-width: 0;
+}
+
+.issue-head > input + button {
+  margin-left: 4px;
+}
+
+.issue-head > button:not(.card-action),
+.issue-note > button,
+.issue-reply button:not(.primary) {
+  flex: none;
+  padding: 0 12px;
+  background: var(--raised);
+  line-height: calc(26px * var(--ui-scale));
+}
+
+.issue-head > button.primary {
+  background: var(--accent);
+}
+
+.issue-back {
+  display: none;
+}
+
+.issue-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+}
+
+.git-bar.issue-note {
+  flex-wrap: wrap;
+  white-space: normal;
+}
+
+.git-bar.issue-fields,
+.git-bar.issue-note {
+  padding: 4px 14px 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+.issue-fields label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.issues select {
+  padding: 3px 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--island);
+  color: var(--text);
+  font: inherit;
+  outline-color: var(--accent);
+}
+
+.issue-side > .git-note {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px 0;
+}
+
+.issue-side > .markdown-preview {
+  flex: 1;
+  min-height: 0;
+}
+
+.issue-side .markdown-body {
+  margin: 0;
+  padding: 14px 14px 32px;
+}
+
+.issue-side .markdown-body :is(h1, h2) {
+  border: 0;
+  font-size: 1.1em;
+}
+
+.git textarea.issue-source {
+  flex: 1;
+  margin: 12px 14px 14px;
+  font-family: var(--font-code);
+  line-height: 1.5;
+  resize: none;
+}
+
+.issue-form {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  padding: 12px 14px;
+  overflow: auto;
+}
+
+.issue-form > label {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 5px;
+  max-width: calc(860px * var(--ui-scale));
+}
+
+.issue-form textarea {
+  resize: vertical;
+}
+
+.issue-foot > .hint {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.issue-foot > button {
+  flex: none;
+}
+
+.issue-foot {
+  padding: 8px 14px;
+  border-top: 1px solid var(--border);
+}
+
+.issues-none {
+  gap: 12px;
+  padding: 24px;
+  text-align: center;
+}
+
+.issues-none .hint {
+  max-width: calc(460px * var(--ui-scale));
+  line-height: 1.5;
+}
+
+.issues-none pre {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-family: var(--font-code);
+  text-align: left;
+  white-space: pre-wrap;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.issue-label {
+  flex: none;
+  padding: 0 7px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--label) 24%, transparent);
+  color: color-mix(in srgb, var(--label) 45%, var(--text-strong));
+  font-size: calc(11px * var(--ui-scale));
+  line-height: calc(18px * var(--ui-scale));
+}
+
+button.issue-label {
+  border: 1px solid transparent;
+  opacity: 0.55;
+}
+
+button.issue-label[aria-pressed="true"] {
+  border-color: color-mix(in srgb, var(--label) 70%, transparent);
+  opacity: 1;
+}
+
+.issue-labels {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.has-one .issues-list .issue-label,
+.has-one .issue-extra {
+  display: none;
+}
+
+.issue-extra {
+  flex: none;
+}
+
+.issue-thread {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.issue-thread .markdown-preview {
+  overflow: visible;
+}
+
+.issue-thread .markdown-body {
+  padding-bottom: 14px;
+}
+
+.issue-comment {
+  margin: 0 14px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.issue-comment > header {
+  display: flex;
+  gap: 8px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.issue-comment > header b {
+  color: var(--text-strong);
+  font-weight: 600;
+}
+
+.issue-comment .markdown-body {
+  padding: 8px 12px;
+}
+
+.issue-comment .markdown-body > :last-child {
+  margin-bottom: 0;
+}
+
+.issue-reply {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 14px 16px;
+}
+
+.issue-reply textarea {
+  resize: vertical;
+}
+
+.issue-reply > div {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.issues-signin {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: calc(460px * var(--ui-scale));
+  padding: 16px 14px;
+}
+
+/* One at a time in a narrow card: the list, or what was picked in it. */
+@container (max-width: 640px) {
+  .has-one .issues-list,
+  .issues-body > .git-splitter {
+    display: none;
+  }
+
+  .issue-back {
+    display: flex;
+  }
+}

@@ -120,7 +120,7 @@ export function noteEditor(panel?: IDockviewPanel) {
 export function editorPosition(api: DockviewApi) {
   const active = activeCard(api);
   const last = lastEditor && api.panels.includes(lastEditor) && !stashed(lastEditor) ? lastEditor : undefined;
-  const isEditor = (p?: IDockviewPanel) => !!p && !stashed(p) && ["editor", "empty", "changes", "log", "history", "stats", "docker", "ai", "dbtable", "dbquery"].includes(p?.view.contentComponent ?? "");
+  const isEditor = (p?: IDockviewPanel) => !!p && !stashed(p) && ["editor", "empty", "changes", "log", "history", "stats", "docker", "issues", "ai", "dbtable", "dbquery"].includes(p?.view.contentComponent ?? "");
   const editor = isEditor(active) ? active : last ?? api.panels.find(isEditor);
   if (editor) return { referencePanel: editor, direction: "within" as const };
   const terminal = byComponent(api, "terminal")[0];
@@ -335,6 +335,13 @@ export function showDatabase(api: DockviewApi) {
   const open = api.getPanel("database");
   if (open) return bring(api, open), open.api.setActive();
   api.addPanel({ id: "database", component: "database", title: "Database", position: atSelection(api, editorPosition(api)) });
+  byComponent(api, "empty").forEach((p) => p.api.close());
+}
+
+export function showIssues(api: DockviewApi) {
+  const open = api.getPanel("issues");
+  if (open) return bring(api, open), open.api.setActive();
+  api.addPanel({ id: "issues", component: "issues", title: "Issues", position: atSelection(api, editorPosition(api)) });
   byComponent(api, "empty").forEach((p) => p.api.close());
 }
 

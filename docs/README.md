@@ -96,6 +96,7 @@ Start here. Every doc in the project lives under `/docs` and is linked from an i
 | [sync/](sync/README.md) | Settings sync between computers |
 | [agents.md](agents.md) | Brisa is built only by agents: rules they follow, issues first |
 | [issues.md](issues.md) | The `issues` branch: file bugs and features for agents |
+| [issues-card.md](issues-card.md) | Issues card: the `issues` branch and GitHub issues inside Brisa |
 | [docs-guidelines.md](docs-guidelines.md) | Rules for writing and organizing docs |
 | [vision/](vision/README.md) | Goals, features, look and feel, platforms |
 | [plan/](plan/README.md) | Decisions, open questions, stack, editor, project config, git, roadmap, names |

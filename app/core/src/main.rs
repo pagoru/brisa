@@ -10,6 +10,7 @@ mod files;
 mod format;
 mod git;
 mod http;
+mod issues;
 mod language_install;
 mod languages;
 mod lsp;
@@ -262,6 +263,17 @@ fn main() {
             git::diff::git_commit_diff,
             git::log::git_log,
             git::runs::git_runs,
+            issues::branch::issues_read,
+            issues::branch::issues_init,
+            issues::branch::issues_create,
+            issues::branch::issues_update,
+            issues::branch::issues_send,
+            issues::branch::issues_discard,
+            issues::github::github_issues,
+            issues::github::github_issue_create,
+            issues::github::github_issue_edit,
+            issues::github::github_issue_comments,
+            issues::github::github_issue_comment,
             git::log::git_file_log,
             git::history::git_checkout_commit,
             git::history::git_reset,
