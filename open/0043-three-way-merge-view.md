@@ -1,11 +1,11 @@
 ---
 id: "0043"
 type: feature
-status: open
+status: in-progress
 priority: p2
 area: git
 summary: Three-column merge view to resolve conflicts (local, result, incoming)
-assignee: ""
+assignee: "claude (PR #326)"
 resolution: ""
 created: 2026-12-19
 ---

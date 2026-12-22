@@ -47,7 +47,7 @@ Next id: 0074
 | 0040 | feature | done | p2 | other | New Project offers a starter template per language (or Empty), temporary or not |
 | 0041 | feature | done | p2 | settings | One-click install of the programs each language needs, from Settings > Languages |
 | 0042 | bug | done | p3 | other | The close (×) button in project lists is not centered |
-| 0043 | feature | open | p2 | git | Three-column merge view to resolve conflicts (local, result, incoming) |
+| 0043 | feature | in-progress | p2 | git | Three-column merge view to resolve conflicts (local, result, incoming) |
 | 0044 | feature | done | p2 | settings | Settings > Languages shows a list of languages and the selected one's page, and Settings scrolls where it overflows |
 | 0045 | bug | done | p3 | other | Dialogs such as New Project paint square corners over the rounded Linux window |
 | 0046 | bug | done | p2 | other | A new project opens main.ts whatever its template; each template should declare its own entry file |
