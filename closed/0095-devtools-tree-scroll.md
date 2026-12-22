@@ -1,12 +1,12 @@
 ---
 id: "0095"
 type: bug
-status: in-progress
+status: done
 priority: p1
 area: preview
 summary: The Elements tree of the Web Preview's Devtools does not scroll and keeps going back to the top
 assignee: "claude"
-resolution: ""
+resolution: "PR #341"
 created: 2026-12-22
 ---
 
@@ -35,9 +35,9 @@ The tree goes back to the top, and Styles keeps loading.
 
 ## Acceptance criteria
 
-- [ ] The tree scrolls and keeps its position after hovering and selecting, in the card and in the preview window.
-- [ ] Styles shows the selected element.
-- [ ] Docs updated.
+- [x] The tree scrolls and keeps its position after hovering and selecting, in the card and in the preview window.
+- [x] Styles shows the selected element.
+- [x] Docs updated.
 
 ## Notes
 
