@@ -95,6 +95,10 @@ Patterns passed as strings to `new RegExp` and the find bar are not colored or e
 
 Code: `app/client/editor/regex.ts` and `regexHover.ts`.
 
+## Comments
+
+See [editor-comments.md](editor-comments.md).
+
 ## Auto-close tags
 
 See [editor-tags.md](editor-tags.md).
