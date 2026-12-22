@@ -49,4 +49,4 @@ Closing the tab is the only way to end a task besides Ctrl+C and the header's bu
 ## Notes
 
 The user approved an interactive mock on 2026-12-22.
-PR #356.
+PR #356. Run for real on Linux with npm scripts only: Docker, Composer and Cargo tasks, macOS and Windows are untested.
