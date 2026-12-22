@@ -142,6 +142,9 @@ export const settings = {
   "editor.autoBackticks": toggle("Automatic backticks", true,
     "Typing ${ inside quotes in TypeScript or JavaScript turns them into backticks."),
 
+  "editor.suggestIgnored": inGroup("Completion", toggle("Suggest ignored files", false,
+    "Completion also offers what git ignores: paths in imports, names to import and class names from ignored files and folders. Installed packages are always offered.")),
+
   "editor.findShowsReplace": toggle("Find shows replace", false,
     K("⌘F opens the find bar with the replace row too. The cursor stays in the find field.")),
 

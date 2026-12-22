@@ -110,6 +110,8 @@ export const initialProject = () => invoke<string | null>("initial_project");
 export const readDir = (path: string) => invoke<Entry[]>("read_dir", { path });
 export type GitStatus = Record<string, "modified" | "added" | "untracked" | "ignored">;
 export const gitStatus = (root: string) => invoke<GitStatus>("git_status", { root });
+/** Names of a folder that git ignores. Empty when the folder itself is ignored. */
+export const gitIgnoredIn = (folder: string) => invoke<string[]>("git_ignored_in", { folder });
 export type Branches = { current: string; local: string[]; remote: string[] };
 export const gitBranches = (root: string) => invoke<Branches | null>("git_branches", { root });
 /** The names PHP files declare and call; `known` has the stamps of the files already read. */

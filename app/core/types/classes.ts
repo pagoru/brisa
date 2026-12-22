@@ -1,6 +1,7 @@
 /** Class names for `className` completion: Tailwind from the package near the file, then the project's stylesheets. */
 import { readFileSync } from "node:fs";
 import { dirname, relative, resolve, sep } from "node:path";
+import type { Ignored } from "./ignored.ts";
 import { ruleText, Stylesheets } from "./stylesheets.ts";
 import type { Answer } from "./classTypes.ts";
 import { locate, stampOf, Tailwind } from "./tailwind.ts";
@@ -24,7 +25,7 @@ export class Classes {
   readonly sheets: Stylesheets;
   private tailwind = new Tailwind();
 
-  constructor(private root: string, private read: (file: string) => string | undefined) {
+  constructor(private root: string, private read: (file: string) => string | undefined, private ignored?: Ignored) {
     this.sheets = new Stylesheets(root);
   }
 
@@ -32,18 +33,20 @@ export class Classes {
     this.sheets.refresh();
   }
 
-  async list(file: string, known?: string): Promise<Answer> {
+  /** The project's own classes leave out ignored stylesheets, unless `includeIgnored` or the file imports them. */
+  async list(file: string, known?: string, includeIgnored = false): Promise<Answer> {
     const all = this.sheets.all();
     const setup = locate(file, this.root, all);
     const imports = importedSheets(this.read(file) ?? safeRead(file), file);
-    const stamp = [setup ? stampOf(setup) : "-", this.sheets.generation, [...imports].join(",")].join("#");
+    const hidden = new Set(includeIgnored ? [] : all.map((s) => s.file).filter((f) => !imports.has(f) && this.ignored?.has(f)));
+    const stamp = [setup ? stampOf(setup) : "-", this.sheets.generation, [...imports].join(","), [...hidden].join(",")].join("#");
     if (stamp === known) return { stamp, same: true };
     const index = setup && await this.tailwind.index(setup);
     const here = dirname(file);
     return {
       stamp,
       tailwind: index && { version: index.version, names: index.names, variants: index.variants },
-      sheets: all.filter((s) => s.classes.length).map((s) => ({
+      sheets: all.filter((s) => s.classes.length && !hidden.has(s.file)).map((s) => ({
         file: relative(this.root, s.file),
         module: s.module,
         imported: imports.has(s.file),

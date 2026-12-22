@@ -18,7 +18,7 @@ Any other string gets the normal TypeScript list. Ctrl+Space opens it on an empt
    - v4: the nearest `.css` under that package with `@import "tailwindcss"` (its `@theme` counts).
    - v3: the nearest `tailwind.config.*`, or `@tailwind` directives in a stylesheet.
    - Not installed or not set up: skipped, no message.
-2. **Project stylesheets**: `.css`, `.scss`, `.sass`, `.less`, `.styl`, `.pcss` and `*.module.*` files, minus `node_modules`, `dist`, `build` and the like. Only selectors are read, never values. Classes of stylesheets the file imports rank first, then the nearest folder; `*.module.*` classes rank last, as they are used through the import.
+2. **Project stylesheets**: `.css`, `.scss`, `.sass`, `.less`, `.styl`, `.pcss` and `*.module.*` files, minus `node_modules`, `dist` and the like, and [ignored ones](completion-ignored.md). Only selectors are read, never values. Classes of stylesheets the file imports rank first, then the nearest folder; `*.module.*` classes rank last, as they are used through the import.
 
 A class the project declares hides Tailwind's copy of the same name.
 
