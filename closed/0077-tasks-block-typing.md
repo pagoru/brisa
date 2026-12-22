@@ -1,12 +1,12 @@
 ---
 id: "0077"
 type: bug
-status: in-progress
+status: done
 priority: p1
 area: terminal
 summary: A running task with a lot of output, and the work that waits for a typing pause, hold up the window while typing
 assignee: "claude"
-resolution: ""
+resolution: "PR #322"
 created: 2026-12-22
 ---
 
@@ -35,11 +35,11 @@ Keys wait for the output to be handled and drawn.
 
 ## Acceptance criteria
 
-- [ ] The window gets one piece of output at a time and asks for the next, less often while someone types elsewhere.
-- [ ] No output is lost, and a terminal's own echo is not delayed.
-- [ ] Held-back jobs run one by one and stop when typing starts again.
-- [ ] No command that reads the disk or starts a process runs on the main thread.
-- [ ] Docs updated.
+- [x] The window gets one piece of output at a time and asks for the next, less often while someone types elsewhere.
+- [x] No output is lost, and a terminal's own echo is not delayed.
+- [x] Held-back jobs run one by one and stop when typing starts again.
+- [x] No command that reads the disk or starts a process runs on the main thread.
+- [x] Docs updated.
 
 ## Notes
 
