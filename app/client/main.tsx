@@ -8,6 +8,7 @@ import { createRoot } from "react-dom/client";
 import { App } from "./App";
 import { initialProject, previewWindowMode } from "./backend";
 import { PreviewWindow } from "./PreviewWindow";
+import { shareServers } from "./preview/share";
 import { loadSchemes } from "./schemes/store";
 import { loadSettings } from "./settings/store";
 import { loadShared } from "./sync/shared";
@@ -47,6 +48,7 @@ Promise.all([initialProject(), previewWindowMode(), loadSettings().then(loadSche
 // A preview window shows no projects, so it syncs nothing.
 previewWindowMode().then((preview) => {
   if (preview !== null) return;
+  shareServers();
   loadSync().catch(console.error);
   loadShared().catch(console.error);
 });

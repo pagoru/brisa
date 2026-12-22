@@ -201,7 +201,7 @@ export const settings = {
     "A view saved for all projects also follows you to your other computers through Settings > Sync, which must be on."),
 
   "preview.ownWindow": toggle("Open Preview in its own window", false,
-    "Opens the Web Preview in a separate Brisa window instead of a card, so drawing its frames never takes time from the editor's window. Useful with heavy pages such as React apps. The card's Devtools and click-to-open-file are not in that window."),
+    "Opens the Web Preview in a separate Brisa window instead of a card, so drawing its frames never takes time from the editor's window. Useful with heavy pages such as React apps. Each project has one, with its own Devtools."),
   "preview.detectPorts": toggle("Detect listening ports", true,
     "Reads the ports your terminals listen on and offers them in the Web Preview. Off still offers the addresses the terminal prints. One project can also turn off all detection in Project settings."),
 

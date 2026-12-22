@@ -1,6 +1,5 @@
 import "./find/find.css";
 /** The window's header, in place of the system title bar. Everything not clickable drags the window. */
-import { getCurrentWindow } from "@tauri-apps/api/window";
 import type { DockviewApi } from "dockview-react";
 import { useEffect, useState, type ReactNode, type RefObject } from "react";
 import { gitBranches, openWindow, updateReady, type Branches } from "./backend";
@@ -23,6 +22,7 @@ import { FolderFilter } from "./find/FolderFilter";
 import { useFolderTasks, useTasks, type Task } from "./tasks";
 import { isTemp } from "./temp";
 import { MAC } from "./keys";
+import { useFullscreen, WindowControls } from "./WindowControls";
 import { isAction } from "./keymap";
 import { shortcut, withShortcut } from "./keymap";
 
@@ -315,18 +315,6 @@ export function TitleBar({ root, shown, recent, dock, file, error, ...props }: P
   );
 }
 
-/** macOS keeps its own traffic lights; other systems get these. */
-function WindowControls() {
-  const appWindow = getCurrentWindow();
-  return (
-    <>
-      <button title="Minimize" onClick={() => appWindow.minimize()}>{icons.minimize}</button>
-      <button title="Maximize" onClick={() => appWindow.toggleMaximize()}>{icons.maximize}</button>
-      <button title="Close" onClick={() => appWindow.close()}>{icons.close}</button>
-    </>
-  );
-}
-
 /** The background update of `brisa` replaced the installed app while this one was running. */
 function useUpdateReady() {
   const [ready, setReady] = useState(false);
@@ -337,18 +325,6 @@ function useUpdateReady() {
     return () => window.removeEventListener("focus", check);
   }, []);
   return ready;
-}
-
-function useFullscreen() {
-  const [fullscreen, setFullscreen] = useState(false);
-  useEffect(() => {
-    const appWindow = getCurrentWindow();
-    const check = () => appWindow.isFullscreen().then(setFullscreen);
-    check();
-    const unlisten = appWindow.onResized(check);
-    return () => void unlisten.then((off) => off());
-  }, []);
-  return fullscreen;
 }
 
 /** Reloads on file changes, when the window comes back and when the list opens. */

@@ -268,9 +268,57 @@
   white-space: nowrap;
 }
 
-/* The window that shows only the preview (PreviewWindow.tsx). */
-.preview-window { display: flex; flex-direction: column; height: 100vh; background: var(--bg, #1e1f22); }
-.preview-window-bar { flex: none; height: 32px; line-height: 32px; text-align: center; font-size: 12px; opacity: 0.7; user-select: none; }
-.preview-window > .preview { flex: 1; min-height: 0; }
-/* Devtools is a card of the main window. */
-.preview-window button[title="Show the developer tools in a card"] { display: none; }
+/* The window that shows only the preview (PreviewWindow.tsx). Its header is the title bar of app.css. */
+.preview-window .cards {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.preview-window .island {
+  flex: 1;
+  min-height: 0;
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.preview-window .island.tools {
+  flex: none;
+  background: var(--island);
+}
+
+/* The gap between the two cards, dragged to share the height. */
+.preview-window .divider {
+  flex: none;
+  height: var(--gap);
+  cursor: ns-resize;
+  touch-action: none;
+}
+
+.preview-window .this-project {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px 0 10px;
+}
+
+.preview-window .titlebar .spacer {
+  flex: 1;
+}
+
+.preview-window .titlebar button.on {
+  background: var(--hover);
+}
+
+.preview-window .live {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--icon-green);
+}
+
+/* The list takes the focus for its keys: no ring around it. */
+.preview-window .menu {
+  outline: none;
+}

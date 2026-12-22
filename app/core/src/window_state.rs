@@ -78,7 +78,7 @@ fn mine() -> Option<PathBuf> {
 }
 
 #[cfg(unix)]
-fn alive(pid: u32) -> bool {
+pub fn alive(pid: u32) -> bool {
     // SAFETY: signal 0 only checks that the process exists.
     unsafe {
         libc::kill(pid as i32, 0) == 0
@@ -88,7 +88,7 @@ fn alive(pid: u32) -> bool {
 
 /// Without a way to tell, leftovers of a crash would push new windows around, so none count.
 #[cfg(not(unix))]
-fn alive(_pid: u32) -> bool {
+pub fn alive(_pid: u32) -> bool {
     false
 }
 
@@ -247,7 +247,7 @@ pub fn restore(app: &AppHandle) {
 /// Window events: remember the new spot.
 pub fn track(window: &Window, event: &WindowEvent) {
     // A preview window must not overwrite where the main window was.
-    if window.label() != "main" || crate::preview_window_arg().is_some() {
+    if window.label() != "main" || crate::preview_window::arg().is_some() {
         return;
     }
     let closing = matches!(

@@ -19,6 +19,7 @@ mod pages;
 mod php;
 mod php_index;
 mod ports;
+mod preview_window;
 mod presence;
 mod problems_cache;
 mod projects;
@@ -84,21 +85,10 @@ fn runtime() {
 /// Marks a process started for a window of its own: it does not forward to the running app.
 pub const NEW_WINDOW: &str = "--new-window";
 
-/// Marks a process that shows only the Web Preview of its folder: `--preview` or `--preview=<url>`.
-pub const PREVIEW_WINDOW: &str = "--preview";
-
-/// The address after `--preview=` (empty when none), or `None` when this is not a preview window.
-pub fn preview_window_arg() -> Option<String> {
-    std::env::args().find_map(|arg| {
-        if arg == PREVIEW_WINDOW {
-            Some(String::new())
-        } else {
-            arg.strip_prefix("--preview=").map(str::to_string)
-        }
-    })
-}
-
 fn main() {
+    if !preview_window::claim() {
+        return;
+    }
     // `ssh` asks for a passphrase or about a host by starting this program.
     if db::tunnel::askpass() {
         return;
@@ -146,6 +136,7 @@ fn main() {
             temp::sweep(app.handle());
             update::auto(app.handle());
             deeplink::listen(app.handle());
+            preview_window::watch(app.handle());
             #[cfg(target_os = "macos")]
             menu(app.handle())?;
             Ok(())
@@ -316,8 +307,11 @@ fn main() {
             update::update_start,
             update::update_restart,
             update::open_window,
-            update::open_preview_window,
-            update::preview_window_mode,
+            preview_window::preview_window_open,
+            preview_window::preview_window_mode,
+            preview_window::preview_window_share,
+            preview_window::preview_window_read,
+            preview_window::preview_ports_open,
             temp::temp_create,
             templates::template_list,
             templates::template_entry,
@@ -347,6 +341,7 @@ fn main() {
                 terminal::close_all(&app.state());
                 app.state::<db::Databases>().close_all();
                 window_state::forget();
+                preview_window::forget();
                 temp::clear(app);
                 chrome::note_exit(app);
                 chrome::stop(&app.state::<chrome::Chrome>());

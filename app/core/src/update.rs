@@ -435,27 +435,6 @@ pub fn open_window(app: AppHandle, folder: String) -> Result<(), String> {
     Ok(())
 }
 
-/// Opens the Web Preview of `folder` in a window of its own (a new process), on `url` if given.
-/// See docs/preview-window.md.
-#[tauri::command]
-pub fn open_preview_window(app: AppHandle, folder: String, url: Option<String>) -> Result<(), String> {
-    if !Path::new(&folder).is_dir() {
-        return Err("That folder does not exist".into());
-    }
-    let flag = match url.as_deref() {
-        Some(url) if url.starts_with("http://") || url.starts_with("https://") => format!("{}={url}", crate::PREVIEW_WINDOW),
-        _ => crate::PREVIEW_WINDOW.to_string(),
-    };
-    open_with(&app, Some(&folder), true, &[&flag]);
-    Ok(())
-}
-
-/// Set when this process is a preview window: `Some(url)`, the url empty when none was given.
-#[tauri::command]
-pub fn preview_window_mode() -> Option<String> {
-    crate::preview_window_arg()
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

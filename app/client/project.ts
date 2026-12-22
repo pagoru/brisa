@@ -5,6 +5,7 @@ import { createContext, useContext } from "react";
 import type { DockviewApi, DockviewGroupPanel, IDockviewPanel } from "dockview-react";
 import type { Task } from "./tasks";
 import { openPreviewWindow } from "./backend";
+import { message } from "./dialog";
 import { STASH } from "./views/layout";
 
 /** Line from 1, column from 0. `length` selects that many characters. */
@@ -320,14 +321,14 @@ export function showAi(api: DockviewApi) {
   byComponent(api, "empty").forEach((p) => p.api.close());
 }
 
-/** With `url`, the card goes there. */
 /** The project folder of each Workspace's dock, for what must start another window. */
 export const rootOf = new WeakMap<DockviewApi, string>();
 
+/** With `url`, the card goes there. With `preview.ownWindow` on, the project's preview window does. */
 export function showPreview(api: DockviewApi, url?: string) {
   const root = rootOf.get(api);
   if (root && setting("preview.ownWindow")) {
-    openPreviewWindow(root, url).catch((e) => console.error(e));
+    openPreviewWindow(root, url).catch((e) => message(String(e), { title: "Web Preview", kind: "error" }));
     return;
   }
   openInPreview(api, url ? { url, page: undefined, asked: Date.now() } : undefined);
