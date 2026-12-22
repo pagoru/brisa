@@ -1,0 +1,44 @@
+.recovery-files {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 2px;
+  max-height: calc(140px * var(--ui-scale));
+  overflow: auto;
+}
+
+.recovery-file {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+  border-radius: var(--radius);
+}
+
+.recovery-file:hover {
+  background: var(--hover);
+}
+
+.recovery-file.on {
+  background: var(--selection);
+}
+
+.recovery-file > span {
+  white-space: nowrap;
+}
+
+.recovery-time {
+  margin-left: auto;
+}
+
+.recovery-changed {
+  color: var(--warning, #e5b94a);
+}
+
+.recovery-diff {
+  display: flex;
+  height: calc(240px * var(--ui-scale));
+  border: 1px solid var(--hover);
+  border-radius: var(--radius);
+  overflow: hidden;
+}

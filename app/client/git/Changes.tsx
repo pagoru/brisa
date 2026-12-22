@@ -8,7 +8,7 @@ import { FileRow } from "./FileRow";
 import { changeRows } from "./changeTree";
 import { chevron, folderIcon } from "../icons";
 import { setting } from "../settings/store";
-import { Conflict, Stopped } from "./Conflicts";
+import { conflictItems, Stopped, useMerge } from "./Conflicts";
 import { ContextMenu, type MenuAt } from "./popups";
 import { attempt, useGitData } from "./repo";
 import { push } from "./sync";
@@ -37,6 +37,7 @@ export function Changes({ root, repo, onOpen, onHistory, focus, active }: Props)
   const [busy, setBusy] = useState(false);
   const [selected, setSelected] = useState("");
   const [menu, setMenu] = useState<MenuAt>();
+  const merge = useMerge(root, repo);
   /** Folders collapsed in the tree, per project. */
   const closedKey = `brisa.changes.closed:${root}`;
   const [closed, setClosed] = useState(() => new Set<string>(JSON.parse(localStorage.getItem(closedKey) ?? "[]")));
@@ -205,7 +206,14 @@ export function Changes({ root, repo, onOpen, onHistory, focus, active }: Props)
     setMenu({
       x,
       y,
-      items: [
+      items: conflict ? [
+        { label: "Resolve", run: () => merge.resolve(change.path) },
+        "separator",
+        ...conflictItems(root, repo, change.path),
+        "separator",
+        { label: "Open File", run: () => onOpen(`${repo.top}/${change.path}`) },
+        { label: "Show History", run: () => onHistory(`${repo.top}/${change.path}`) },
+      ] : [
         { label: "Open Diff", run: () => setSelected(change.path) },
         {
           label: "Show History",
@@ -213,10 +221,10 @@ export function Changes({ root, repo, onOpen, onHistory, focus, active }: Props)
           run: () => onHistory(`${repo.top}/${change.path}`),
         },
         "separator",
-        { label: "Stage", disabled: conflict || !change.unstaged, run: stage(true) },
+        { label: "Stage", disabled: !change.unstaged, run: stage(true) },
         { label: "Unstage", disabled: !change.staged, run: stage(false) },
         "separator",
-        { label: "Restore…", disabled: conflict || change.kind === "untracked", run: () => void restore(change) },
+        { label: "Restore…", disabled: change.kind === "untracked", run: () => void restore(change) },
       ],
     });
   };
@@ -230,7 +238,7 @@ export function Changes({ root, repo, onOpen, onHistory, focus, active }: Props)
   return (
     <div className="git-changes">
       <div className="git-commit-side" style={{ "--side-w": `${side}px` } as CSSProperties}>
-        <Stopped root={root} repo={repo} />
+        <Stopped root={root} repo={repo} onResolve={merge.resolveAll} />
         <div className="tree">
           {groups.map((group) => (
             <section key={group.title}>
@@ -280,10 +288,25 @@ export function Changes({ root, repo, onOpen, onHistory, focus, active }: Props)
                     style={pad}
                     selected={change.path === file?.path}
                     onSelect={() => setSelected(change.path)}
-                    onOpen={() => onOpen(`${repo.top}/${change.path}`)}
+                    onOpen={() => change.kind === "conflict" ? merge.resolve(change.path) : onOpen(`${repo.top}/${change.path}`)}
                     onMenu={(x, y) => openMenu(change, x, y)}
                     actions={change.kind === "conflict"
-                      ? <Conflict root={root} repo={repo} path={change.path} />
+                      ? (
+                        <>
+                          {!asTree && <span className="hint">{change.path.split("/").slice(0, -1).join("/")}</span>}
+                          <span className="git-gap" />
+                          <button
+                            className="primary resolve"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              merge.resolve(change.path);
+                            }}
+                            onDoubleClick={(e) => e.stopPropagation()}
+                          >
+                            Resolve
+                          </button>
+                        </>
+                      )
                       : asTree ? <span /> : undefined}
                   >
                     <Check
@@ -338,6 +361,7 @@ export function Changes({ root, repo, onOpen, onHistory, focus, active }: Props)
         />
       )}
       {menu && <ContextMenu at={menu} onClose={() => setMenu(undefined)} />}
+      {merge.view}
     </div>
   );
 }
