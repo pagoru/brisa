@@ -2,6 +2,7 @@
 import type { Manifest } from "../backend.ts";
 import { isPhp, PHP_EXTENSIONS } from "../php/files";
 import type { Key, Values } from "../settings/schema.ts";
+import type { LspDiagnostic } from "./convert";
 
 /** Reads a setting. */
 type Read = <K extends Key>(key: K) => Values[K];
@@ -26,6 +27,8 @@ export type Server = {
   php?: boolean;
   /** Whether a symbol may be renamed to this. */
   isName: (name: string) => boolean;
+  /** Whether a problem is about the syntax. The server formats nothing then, without saying why. */
+  isSyntax?: (problem: LspDiagnostic) => boolean;
 };
 
 const RUST_WORDS = new Set(
@@ -81,6 +84,7 @@ export const servers: Server[] = [
       return { files, ...(phpVersion ? { environment: { phpVersion } } : {}) };
     },
     isName: (name) => /^\$?[\p{ID_Start}_]\p{ID_Continue}*$/u.test(name),
+    isSyntax: ({ code }) => code === "P1001",
   },
   {
     id: "lua",
@@ -91,6 +95,7 @@ export const servers: Server[] = [
     install: "Install lua-language-server (`brew install lua-language-server`, or https://luals.github.io), then retry.",
     options: () => ({}),
     isName: (name) => /^[A-Za-z_][A-Za-z0-9_]*$/.test(name) && !LUA_WORDS.has(name),
+    isSyntax: ({ source }) => !!source?.startsWith("Lua Syntax Check"),
   },
 ];
 

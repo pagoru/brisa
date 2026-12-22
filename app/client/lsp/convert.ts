@@ -6,7 +6,7 @@ import type { Problem } from "../problems/store.ts";
 export type At = { line: number; character: number };
 export type Range = { start: At; end: At };
 export type Place = { uri: string; range: Range };
-export type LspDiagnostic = { range: Range; severity?: number; message: string; source?: string };
+export type LspDiagnostic = { range: Range; severity?: number; message: string; source?: string; code?: unknown };
 export type TextEdit = { range: Range; newText: string };
 export type WorkspaceEdit = {
   changes?: Record<string, TextEdit[]>;
@@ -66,6 +66,38 @@ export function toProblems(found: LspDiagnostic[], doc?: Doc): Problem[] {
       message,
     };
   });
+}
+
+const BREAK = /\r\n|\r|\n/;
+
+/** Where an offset of a text is, whatever its line endings. */
+export function placeOf(text: string, offset: number): At {
+  const lines = text.slice(0, offset).split(BREAK);
+  return { line: lines.length - 1, character: lines.at(-1)!.length };
+}
+
+/** The text after the edits, which are all about the text before them. Keeps its line endings and a line break at its end. */
+export function applyTextEdits(text: string, edits: TextEdit[]) {
+  const lines: { from: number; to: number }[] = [];
+  let from = 0;
+  for (const end of text.matchAll(/\r\n|\r|\n/g)) {
+    lines.push({ from, to: end.index });
+    from = end.index + end[0].length;
+  }
+  lines.push({ from, to: text.length });
+  const offset = ({ line, character }: At) => (lines[line] ? Math.min(lines[line].from + character, lines[line].to) : text.length);
+  const lineBreak = text.includes("\r\n") ? "\r\n" : "\n";
+  let after = "";
+  let done = 0;
+  const places = edits.map(({ range, newText }) => ({ from: offset(range.start), to: offset(range.end), newText }));
+  // Edits at the same place keep their order.
+  for (const { from, to, newText } of places.sort((a, b) => a.from - b.from)) {
+    if (from < done) throw new Error("The language server changed the same place twice. Nothing was formatted.");
+    after += text.slice(done, from) + newText.replace(/\r\n|\r|\n/g, lineBreak);
+    done = to;
+  }
+  after += text.slice(done);
+  return /[\r\n]$/.test(text) && after && !/[\r\n]$/.test(after) ? after + lineBreak : after;
 }
 
 type Markup = string | { value: string; language?: string };

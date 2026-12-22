@@ -46,6 +46,7 @@ A `key` replaces a running task with the same key.
 | --- | --- |
 | Problems scan (progress by file, cancellable) | Checking problems |
 | Deno, Node, TypeScript, Prettier downloads | Preparing toolchain |
+| Prettier for projects that pin none | Downloading Prettier |
 | Git fetch, pull, push | Fetching, Pulling, Pushing |
 | Clone from GitHub | Cloning |
 | Workflow runs (cancel = stop) | Workflow running |

@@ -5,7 +5,7 @@
 import { ask } from "../dialog";
 import { useEffect, useRef, useState } from "react";
 import { readFile, writeFile } from "../backend";
-import { formatEditor } from "../editor/format";
+import { formatEditor } from "../editor/formatters";
 import { EditorError } from "../cards/EditorError";
 import { createEditor } from "../editor/setup";
 import { SymbolPopups } from "../editor/SymbolPopups";

@@ -81,7 +81,8 @@ pub fn cache() -> PathBuf {
         .join("toolchains")
 }
 
-fn folder(pin: &Pin) -> PathBuf {
+/// Where a version is, once it was downloaded.
+pub fn folder(pin: &Pin) -> PathBuf {
     cache().join(pin.tool.key()).join(&pin.version)
 }
 

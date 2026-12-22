@@ -14,13 +14,15 @@ Only downloads into its own cache. It never runs a system package manager, `sudo
 | lua-language-server | Latest GitHub release of LuaLS. No checksum is published, so only HTTPS vouches for it | `~/.cache/brisa/tools/lua-language-server/` |
 | intelephense | npm, with its dependencies. Installs Node first if there is none | `~/.cache/brisa/tools/intelephense/` |
 
+Brisa's own Prettier, for [formatting](formatting.md), is not listed there: it downloads when first asked for.
+
 Windows: `%LOCALAPPDATA%\BrisaCommand` instead of `~/.cache/brisa`. Delete a folder to remove the program. A program already found is never downloaded again.
 
 ## What it cannot install
 
 Shown with their command or link, and the line "Brisa cannot install this one itself":
 
-- **cargo, rustc**: rustup changes your shell profile and `~/.cargo`.
+- **cargo, rustc, rustfmt**: rustup changes your shell profile and `~/.cargo`.
 - **php, composer, phpactor**: PHP is built per system, and phpactor and Composer need it.
 
 ## How installed programs are found
