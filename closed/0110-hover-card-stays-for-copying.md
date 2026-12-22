@@ -1,12 +1,12 @@
 ---
 id: "0110"
 type: bug
-status: in-progress
+status: done
 priority: p1
 area: editor
 summary: "The card of an error or warning closes before its text can be selected and copied"
 assignee: "claude"
-resolution: ""
+resolution: "PR #355"
 created: 2026-12-22
 ---
 
@@ -35,11 +35,11 @@ n/a
 
 ## Acceptance criteria
 
-- [ ] The card stays open over the marked code, over itself and on the way between them.
-- [ ] Selected text keeps the card open until a click elsewhere, a key or a scroll; the copy shortcut copies it and leaves the card open.
-- [ ] A Copy button on each error and warning copies its message.
-- [ ] Without a selection the card still closes when the pointer goes elsewhere.
-- [ ] Docs updated (`docs/editor-popups.md`).
+- [x] The card stays open over the marked code, over itself and on the way between them.
+- [x] Selected text keeps the card open until a click elsewhere, a key or a scroll; the copy shortcut copies it and leaves the card open.
+- [x] A Copy button on each error and warning copies its message.
+- [x] Without a selection the card still closes when the pointer goes elsewhere.
+- [x] Docs updated (`docs/editor-popups.md`).
 
 ## Notes
 

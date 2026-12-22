@@ -114,7 +114,7 @@ Next id: 0074
 | 0106 | feature | done | p2 | other | With a folder filter on, the header shows the open file's path from the filtered folder |
 | 0107 | feature | done | p2 | other | More icons to choose from when saving a view (layout) in the title bar |
 | 0108 | feature | done | p2 | settings | Settings > Views shows a gray spinner while a view syncs, then a plain blue cloud |
-| 0110 | bug | in-progress | p1 | editor | The card of an error or warning closes before its text can be selected and copied |
+| 0110 | bug | done | p1 | editor | The card of an error or warning closes before its text can be selected and copied |
 | 0109 | feature | done | p2 | editor | A vertical line in the editor at the page width limit of the project's Prettier config, after column 80 by default |
 
 | 0111 | bug | done | p2 | settings | The search box of Settings is squeezed small and does not look like the app's other fields |
