@@ -10,7 +10,7 @@ Inside the quotes of `import … from "…"`, `import "…"`, `import("…")`, `
 | `@std/` | the rest of the keys below that prefix |
 | `system/` | for `"system/": "./src/system/"`, the files and folders there, deeper at each `/` |
 
-A prefix key ending in `/` may map outside the project (`"@shared/": "../../../shared/src/"`); the path is relative to the config. A folder row adds its `/` and opens the next list. Files shown are code and data (`.ts .tsx .js .jsx .mjs .cjs .json .wasm`); `node_modules` and dot files are hidden unless you type a dot.
+A prefix key ending in `/` may map outside the project (`"@shared/": "../../../shared/src/"`); the path is relative to the config. A folder row adds its `/` and opens the next list. Files shown are code and data (`.ts .tsx .js .jsx .mjs .cjs .json .wasm`); `node_modules` and dot files are hidden unless you type a dot. [Ignored files](completion-ignored.md) are left out.
 
 ## Where the names come from
 

@@ -105,6 +105,28 @@ pub async fn git_branches(root: String) -> Option<Branches> {
     crate::git::run::blocking(move || Ok(git_branches_now(root))).await.unwrap_or_default()
 }
 
+/// Names of `folder` that git ignores. Empty outside a repository, and inside a folder that is ignored itself.
+fn ignored_in_now(folder: &str) -> Vec<String> {
+    let names = std::fs::read_dir(folder).into_iter().flatten().flatten();
+    let mut input = String::from(".\0");
+    for name in names {
+        input.push_str(&name.file_name().to_string_lossy());
+        input.push('\0');
+    }
+    // git fails when nothing is ignored, too.
+    let output = run::bytes_with(folder, &["check-ignore", "-z", "--stdin"], input.into_bytes()).unwrap_or_default();
+    let found: Vec<String> = String::from_utf8_lossy(&output).split_terminator('\0').map(str::to_owned).collect();
+    if found.iter().any(|name| name == ".") {
+        return Vec::new();
+    }
+    found
+}
+
+#[tauri::command]
+pub async fn git_ignored_in(folder: String) -> Vec<String> {
+    crate::git::run::blocking(move || Ok(ignored_in_now(&folder))).await.unwrap_or_default()
+}
+
 /// Tracked and untracked files that are not ignored, relative to `root`.
 pub fn list(root: &str) -> Option<Vec<String>> {
     let args = [

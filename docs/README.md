@@ -21,6 +21,7 @@ Start here. Every doc in the project lives under `/docs` and is linked from an i
 | [ai-completion.md](ai-completion.md) | Inline completion with a local Ollama model |
 | [registry-completion.md](registry-completion.md) | Ctrl+Space finds @std, JSR and npm packages, previews them, adds the import and the config entry |
 | [import-paths.md](import-paths.md) | Inside an import's quotes: deno.json aliases, mapped folders, relative paths and package.json names complete |
+| [completion-ignored.md](completion-ignored.md) | Completion leaves out files git ignores, and the setting |
 | [registry-cache.md](registry-cache.md) | Package search: cancel, timeouts, saved cache |
 | [class-names.md](class-names.md) | Class name completion in `className`: Tailwind and project stylesheets |
 | [html-strings.md](html-strings.md) | HTML inside strings: colors, completion, closing tags, what counts as HTML |

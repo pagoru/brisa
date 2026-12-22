@@ -419,7 +419,7 @@ export function typeScript({ root, path, onNavigate, onEnvironment, onSymbol }: 
 
   /** Class names inside `className` and class helpers; Tailwind and the project's stylesheets. */
   const classNames = classSource(
-    (known) => call<Answer>(root, "classes", { path, known }),
+    (known) => call<Answer>(root, "classes", { path, known, includeIgnored: !!setting("editor.suggestIgnored") }),
     (name, sheet) => call<string | null>(root, "classCss", { path, name, sheet }).then(cssInfo, nothing),
   );
 
@@ -461,7 +461,7 @@ export function typeScript({ root, path, onNavigate, onEnvironment, onSymbol }: 
     // Plain elements report their attributes as "JSX attribute", components as properties. Flags stay bare.
     const withValue = (e: Entry) => prop && (e.kind === "property" || e.kind === "JSX attribute") && !/^boolean( \| undefined)?$/.test(e.type ?? "");
     // A newer keystroke replaces this request in the service, which then answers "cancelled".
-    const entries = await call<Entry[] | null>(root, "complete", { path, content, offset: context.pos, imports: context.explicit }).catch(nothing);
+    const entries = await call<Entry[] | null>(root, "complete", { path, content, offset: context.pos, imports: context.explicit, includeIgnored: !!setting("editor.suggestIgnored") }).catch(nothing);
     if (!entries || context.aborted) return null;
     // Files of Brisa's cache of remote types are not places to import from; the registry rows add those packages properly.
     const shown = entries.filter((e) => !e.source || !isTypeCache(e.source));

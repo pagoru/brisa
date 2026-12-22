@@ -1,3 +1,5 @@
+import { execFileSync } from "node:child_process";
+import { Ignored } from "./ignored.ts";
 import { classesIn, classesOf, ruleText } from "./stylesheets.ts";
 import { Classes, importedSheets } from "./classes.ts";
 import { locate } from "./tailwind.ts";
@@ -59,4 +61,15 @@ Deno.test("Tailwind is found from the nearest package, and skipped when not set 
   const sheets = new Classes(root, () => undefined).sheets.all();
   equal(locate(`${root}/web/src/App.tsx`, root, sheets)?.entry, `${root}/web/src/index.css`);
   equal(locate(`${root}/api/src/App.tsx`, root, sheets), undefined);
+});
+
+Deno.test("ignored stylesheets are left out unless asked for or imported", async () => {
+  const root = project({ ".gitignore": "gen/\n", "src/a.css": ".a {}", "gen/b.css": ".b {}", "gen/c.css": ".c {}", "src/App.tsx": `import "../gen/c.css"` });
+  execFileSync("git", ["init", "-q"], { cwd: root });
+  const classes = new Classes(root, () => undefined, new Ignored(root));
+  const files = async (all?: boolean) => (await classes.list(`${root}/src/App.tsx`, undefined, all)).sheets!.map((s) => s.file).sort();
+  equal(await files(), ["gen/c.css", "src/a.css"]);
+  equal(await files(true), ["gen/b.css", "gen/c.css", "src/a.css"]);
+  const { stamp } = await classes.list(`${root}/src/App.tsx`);
+  equal((await classes.list(`${root}/src/App.tsx`, stamp, true)).same ?? false, false);
 });

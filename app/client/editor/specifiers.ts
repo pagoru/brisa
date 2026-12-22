@@ -1,7 +1,8 @@
 /** Completion inside the quotes of an import: `deno.json` aliases, their folders, relative paths, `package.json` names (docs/import-paths.md). */
 import { startCompletion, type CompletionContext, type CompletionSource } from "@codemirror/autocomplete";
-import { type Entry, readDir, readFile, registryConfig } from "../backend";
+import { type Entry, gitIgnoredIn, readDir, readFile, registryConfig } from "../backend";
 import type { Option } from "./completion";
+import { setting } from "../settings/store";
 
 /** The text of a specifier being typed, and where it sits in the document. */
 export type Specifier = { from: number; to: number; typed: string };
@@ -151,6 +152,14 @@ export async function configImports(root: string, file: string): Promise<{ confi
   return { configDir, imports, dependencies };
 }
 
+/** What is in a folder, without what git ignores unless the setting shows it. */
+async function listed(dir: string): Promise<Pick<Entry, "name" | "dir">[]> {
+  if (setting("editor.suggestIgnored")) return await readDir(dir);
+  const [entries, ignored] = await Promise.all([readDir(dir), gitIgnoredIn(dir).catch(() => [])]);
+  const hidden = new Set(ignored);
+  return entries.filter((e) => !hidden.has(e.name));
+}
+
 type Options = { root: string; path: string };
 
 /** Rows for what is typed inside an import's quotes. Typing opens it after a quote or a slash; Ctrl+Space anywhere. */
@@ -170,7 +179,7 @@ export function specifierSource({ root, path }: Options): CompletionSource {
       configDir: config?.configDir ?? slashes(root),
       imports: config?.imports ?? {},
       dependencies: config?.dependencies ?? [],
-      list: async (dir): Promise<Pick<Entry, "name" | "dir">[]> => await readDir(dir),
+      list: listed,
     });
     if (context.aborted || rows.length === 0) return null;
     const from = context.pos - replace;
