@@ -7,6 +7,14 @@ export const quietLintTooltip = () => null as never;
 
 const el = (tag: string, className: string) => Object.assign(document.createElement(tag), { className });
 
+function copyButton(message: string) {
+  const button = el("button", "cm-diag-copy") as HTMLButtonElement;
+  button.type = "button";
+  button.textContent = "Copy";
+  button.addEventListener("click", () => navigator.clipboard.writeText(message).then(() => (button.textContent = "Copied"), () => {}));
+  return button;
+}
+
 function card(view: EditorView, found: { d: Diagnostic; from: number; to: number }[]) {
   const list = el("ul", "cm-tooltip-lint");
   for (const { d, from, to } of found) {
@@ -14,6 +22,7 @@ function card(view: EditorView, found: { d: Diagnostic; from: number; to: number
     const text = item.appendChild(el("span", "cm-diagnosticText"));
     if (d.renderMessage) text.append(d.renderMessage(view));
     else text.textContent = d.message;
+    item.append(copyButton(d.message));
     for (const action of d.actions ?? []) {
       const button = item.appendChild(el("button", "cm-diagnosticAction"));
       (button as HTMLButtonElement).type = "button";
