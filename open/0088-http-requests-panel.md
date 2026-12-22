@@ -26,6 +26,7 @@ n/a
 - If the file is open in an editor, the edit goes through that editor (undo works), and typing there updates the form.
 - A new request file can go in any folder of the project: a folder picker in the panel, and New Request File… on a folder in the Project card.
 - New, rename, duplicate and delete a request; Copy as cURL; Open in File goes to its line.
+- Environments dialog: variables by environment in a table, over http-client.env.json and its private twin, keeping their comments and order. Private moves a variable to the private file, and it offers to add that file to .gitignore.
 - Environment picker, with variables without a value marked.
 
 ## Actual
