@@ -38,6 +38,7 @@ n/a
 - [ ] On: opening the Preview opens one window per project, or focuses the existing address in it.
 - [ ] The window has the address bar, screens, themes, reload, back/forward.
 - [ ] Header like the main window's: glow, padding, close, minimize, maximize, the project's servers with refresh, reload and Devtools.
+- [ ] Setting `preview.enabled`: off hides the rail button, cards, window and menu entries, and stops the browser.
 - [ ] Docs updated (docs/preview-window.md).
 
 ## Notes
