@@ -1,5 +1,5 @@
 /** Lines, files and sizes by format, and how git history got them there. */
-import { invoke } from "@tauri-apps/api/core";
+import { invoke } from "../invoke";
 import type { IDockviewPanelProps } from "dockview-react";
 import { useEffect, useMemo, useState } from "react";
 import { useProject } from "../project";

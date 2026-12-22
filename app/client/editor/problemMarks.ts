@@ -10,7 +10,7 @@ const warningIcon = icon('<path d="M8 2.2l6.2 11H1.8z"/><path d="M8 6.6v3M8 11.6
 const up = icon('<path d="M3.5 10l4.5-4.5 4.5 4.5"/>');
 const down = icon('<path d="M3.5 6l4.5 4.5L12.5 6"/>');
 
-type Reading = { list: Found[]; ticks: { d: Found; top: number }[]; height: number; total: number; caret: number; key: string };
+type Reading = { list: Found[]; ticks: { d: Found; top: number }[]; height: number; total: number; caret: number };
 type Found = Diagnostic & { error: boolean };
 
 const found = (view: EditorView) => {
@@ -45,11 +45,15 @@ const marks = ViewPlugin.fromClass(
   class {
     chip = document.createElement("div");
     lane = document.createElement("div");
-    key = "";
+    here = document.createElement("div");
+    key: string | undefined;
+    /** Read again only when the problems or the text change: there can be hundreds. */
+    list: Found[] | undefined;
 
     constructor(readonly view: EditorView) {
       this.chip.className = "cm-problems-chip";
       this.lane.className = "cm-problems-lane";
+      this.here.className = "here";
       this.chip.addEventListener("mousedown", (e) => e.preventDefault());
       this.chip.addEventListener("click", (e) => {
         const button = (e.target as HTMLElement).closest("button");
@@ -61,6 +65,7 @@ const marks = ViewPlugin.fromClass(
 
     update(update: ViewUpdate) {
       // Diagnostics arrive as effects, so check on every update: it only redraws when something differs.
+      if (update.docChanged || update.transactions.some((t) => t.effects.length)) this.list = undefined;
       // The measuring waits for the editor's own measure step, so no update forces a layout.
       this.view.requestMeasure(this.measure);
     }
@@ -73,16 +78,20 @@ const marks = ViewPlugin.fromClass(
 
     read() {
       const view = this.view;
-      const list = found(view);
+      const list = (this.list ??= found(view));
       const height = view.dom.clientHeight;
       const total = Math.max(view.contentHeight, 1);
       const caret = view.lineBlockAt(view.state.selection.main.head).top;
       const ticks = list.map((d) => ({ d, top: view.lineBlockAt(d.from).top }));
-      const key = JSON.stringify([ticks.map((t) => [t.d.from, t.d.severity, t.d.message]), height, Math.round(total), Math.round(caret)]);
-      return { list, ticks, height, total, caret, key };
+      return { list, ticks, height, total, caret };
     }
 
-    draw({ list, ticks, height, total, caret, key }: Reading) {
+    draw({ list, ticks, height, total, caret }: Reading) {
+      const place = (el: HTMLElement, top: number) => (el.style.top = `${(top / total) * height}px`);
+      // The caret moves on every key: only its line moves, the ticks stay.
+      if (list.length) place(this.here, caret);
+      // Where the ticks end up on screen, so a line more far away does not draw hundreds again.
+      const key = ticks.map(({ d, top }) => `${Math.round((top / total) * height)} ${d.severity} ${d.message}`).join("\n");
       if (key === this.key) return;
       this.key = key;
       const view = this.view;
@@ -95,21 +104,18 @@ const marks = ViewPlugin.fromClass(
         `<span class="warnings${warnings ? "" : " none"}">${warningIcon}${warnings}</span>` +
         `<button data-step="prev" title="Previous problem (⇧F2)">${up}</button><button data-step="next" title="Next problem (F2)">${down}</button>`;
       this.lane.replaceChildren();
-      const place = (el: HTMLElement, top: number) => (el.style.top = `${(top / total) * height}px`);
       // Errors last, so a warning never hides one on the same line.
-      for (const { d, top } of [...ticks].sort((a, b) => Number(a.d.error) - Number(b.d.error))) {
+      for (const { d, top, i } of ticks.map((t, i) => ({ ...t, i })).sort((a, b) => Number(a.d.error) - Number(b.d.error))) {
         const tick = document.createElement("button");
         tick.className = d.error ? "tick error" : "tick warning";
         tick.title = d.message;
         place(tick, top);
         tick.addEventListener("mousedown", (e) => e.preventDefault());
-        tick.addEventListener("click", () => go(view, d));
+        // Where the problem is now: the text may have moved a little without a redraw.
+        tick.addEventListener("click", () => go(view, (this.list ?? found(view))[i] ?? d));
         this.lane.append(tick);
       }
-      const here = document.createElement("div");
-      here.className = "here";
-      place(here, caret);
-      this.lane.append(here);
+      this.lane.append(this.here);
     }
 
     destroy() {

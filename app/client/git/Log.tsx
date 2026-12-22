@@ -13,7 +13,7 @@ import { RebaseDialog, type RebaseTarget } from "./RebaseDialog";
 import { ResetDialog } from "./ResetDialog";
 import { useGitData } from "./repo";
 import { byCommit, markOf, worstFirst, useRuns, wordsOf, type Run } from "./runs";
-import { invoke } from "@tauri-apps/api/core";
+import { invoke } from "../invoke";
 
 const PAGE = 100;
 const COLORS = ["blue", "green", "orange", "purple", "yellow", "react"];

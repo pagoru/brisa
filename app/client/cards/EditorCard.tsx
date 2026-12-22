@@ -385,8 +385,13 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
         editor.setBase(text);
         second?.setBase(text);
       };
+      /** Files changed while this tab was hidden: it asks git once it shows. */
+      let stale = false;
       const refreshBase = async (event?: Event) => {
         if (inZip) return;
+        // Every open tab reading its file and diff after every save kept the machine busy just as the next words were typed.
+        if (!api.isVisible) return void (stale = true);
+        stale = false;
         const turn = ++marking;
         const text = await headText(root, path, event).catch(() => null);
         if (turn === marking) setBase(text);
@@ -472,7 +477,11 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
         // The card may only be laid out a frame later.
         requestAnimationFrame(restoreScroll);
       });
-      const visible = api.onDidVisibilityChange((e) => e.isVisible && requestAnimationFrame(restoreScroll));
+      const visible = api.onDidVisibilityChange((e) => {
+        if (!e.isVisible) return;
+        requestAnimationFrame(restoreScroll);
+        if (stale) void refreshBase();
+      });
       if (api.isActive) current().focus();
       // Go to definition and the searches: a position to jump to, on open or on an already open file.
       const goTo = ({ line, column, length }: Position) => {

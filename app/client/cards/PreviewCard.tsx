@@ -1,4 +1,4 @@
-import { invoke } from "@tauri-apps/api/core";
+import { invoke } from "../invoke";
 import { whenQuiet } from "../typing";
 import type { IDockviewPanelProps } from "dockview-react";
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";

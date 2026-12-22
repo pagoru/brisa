@@ -4,12 +4,13 @@
  * HEAD (`setBase`), in the browser, so the markers follow every keystroke. Clicking a marker shows the
  * old lines and a Rollback button. Docs: docs/change-markers.md.
  */
-import { RangeSet, StateEffect, StateField, type Extension } from "@codemirror/state";
+import { RangeSet, StateEffect, StateField, type Extension, type Text } from "@codemirror/state";
 import { EditorView, gutter, GutterMarker, showTooltip, type Tooltip } from "@codemirror/view";
 import { isTyping, whenQuiet } from "../typing";
 import { kindOf, lineDiff, splitLines, type Hunk, type Marker } from "./lineDiff";
 
-type State = { base: string[] | null; hunks: Hunk[]; open: Hunk | null };
+/** `marks` is `hunks` as gutter markers, kept: the gutter asks for them on every update, and a new file marks every line. */
+type State = { base: string[] | null; hunks: Hunk[]; open: Hunk | null; marks: RangeSet<Bar> };
 
 const setBase = StateEffect.define<string | null>();
 const setHunks = StateEffect.define<Hunk[]>();
@@ -40,12 +41,13 @@ const tail = new Bar("deleted");
 tail.toDOM = () => Object.assign(document.createElement("div"), { className: "cm-change cm-change-deleted cm-change-tail" });
 
 const field = StateField.define<State>({
-  create: () => ({ base: null, hunks: [], open: null }),
+  create: () => ({ base: null, hunks: [], open: null, marks: RangeSet.empty }),
   update(value, tr) {
-    let next = value;
+    // Moved with the text until the next comparison.
+    let next = tr.docChanged ? { ...value, marks: value.marks.map(tr.changes) } : value;
     for (const effect of tr.effects) {
-      if (effect.is(setBase)) next = { ...next, base: effect.value === null ? null : splitLines(effect.value), hunks: [] };
-      else if (effect.is(setHunks)) next = { ...next, hunks: effect.value };
+      if (effect.is(setBase)) next = { ...next, base: effect.value === null ? null : splitLines(effect.value), hunks: [], marks: RangeSet.empty };
+      else if (effect.is(setHunks)) next = { ...next, hunks: effect.value, marks: markers(effect.value, tr.newDoc) };
       else if (effect.is(setOpen)) next = { ...next, open: effect.value };
     }
     // The popup belongs to the text it was opened on.
@@ -54,9 +56,7 @@ const field = StateField.define<State>({
   },
 });
 
-function markers(view: EditorView) {
-  const { hunks } = view.state.field(field);
-  const doc = view.state.doc;
+function markers(hunks: Hunk[], doc: Text): RangeSet<Bar> {
   const at = new Map<number, Bar>();
   for (const hunk of hunks) {
     const kind = kindOf(hunk);
@@ -205,12 +205,14 @@ const CHEAP = 250_000;
 export function changeMarkers(): { extension: Extension; setBase: (view: EditorView, text: string | null) => void } {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const key = `changes:${Math.random()}`;
+  let last: string | null = null;
   const run = (view: EditorView) => {
-    const { base, hunks } = view.state.field(field);
+    const { base, hunks, marks } = view.state.field(field);
     const next = compare(base, view);
     // Typing inside a changed line leaves the markers as they are: no redraw.
     const same = next.length === hunks.length && next.every((h, i) => h.from === hunks[i].from && h.to === hunks[i].to && h.oldFrom === hunks[i].oldFrom && h.oldTo === hunks[i].oldTo);
-    if (!same) view.dispatch({ effects: setHunks.of(next) });
+    // The kept markers moved with the edits since, which can lose one that has to come back.
+    if (!same || !RangeSet.eq([marks], [markers(next, view.state.doc)])) view.dispatch({ effects: setHunks.of(next) });
   };
   const schedule = (view: EditorView) => {
     clearTimeout(timer);
@@ -228,7 +230,7 @@ export function changeMarkers(): { extension: Extension; setBase: (view: EditorV
     theme,
     gutter({
       class: "cm-changes",
-      markers: markers,
+      markers: (view) => view.state.field(field).marks,
       initialSpacer: () => bars.added[0],
       domEventHandlers: {
         mousedown(view, block) {
@@ -256,6 +258,9 @@ export function changeMarkers(): { extension: Extension; setBase: (view: EditorV
   return {
     extension,
     setBase(view, text) {
+      // Asked again on every file change, for every open file, and nearly always the same.
+      if (text === last) return;
+      last = text;
       view.dispatch({ effects: setBase.of(text) });
       run(view);
     },

@@ -1,5 +1,5 @@
 /** Typed wrappers for app/core/src/http.rs. */
-import { invoke } from "@tauri-apps/api/core";
+import { invoke } from "../invoke";
 import type { Outgoing, Part } from "./variables";
 
 export type Answer = {

@@ -1,4 +1,4 @@
-import { closeHoverTooltips, type EditorView } from "@codemirror/view";
+import { closeHoverTooltips, hasHoverTooltips, type EditorView } from "@codemirror/view";
 
 /**
  * Hover popups live in a shared layer outside their card, so nothing but the editor's own mouse tracking removes
@@ -9,6 +9,8 @@ const views = new Set<EditorView>();
 
 export function dismissHovers() {
   for (const view of views) {
+    // This runs on every key press and scroll: an update of every open file each time made keys show late.
+    if (!hasHoverTooltips(view.state)) continue;
     try {
       view.dispatch({ effects: closeHoverTooltips });
     } catch {
@@ -16,7 +18,8 @@ export function dismissHovers() {
     }
   }
   // Anything still drawn belongs to no live editor.
-  document.querySelectorAll(".editor-popups .cm-tooltip-hover").forEach((el) => el.remove());
+  // Looked up in the popups alone: a search of the whole window on every key adds up.
+  document.querySelector(".editor-popups")?.querySelectorAll(".cm-tooltip-hover").forEach((el) => el.remove());
 }
 
 const modifiers = new Set(["Meta", "Control", "Alt", "Shift"]);

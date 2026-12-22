@@ -4,6 +4,7 @@
  * Docs: docs/threads.md.
  */
 import { createPath, writeFile } from "./backend";
+import { onInvoke } from "./invoke";
 
 type Seen = { at: number; text: string };
 const MIN = 200;
@@ -22,17 +23,11 @@ const note = (text: string) => {
 export function watchStalls(root: () => string | undefined) {
   if (started) return;
   started = true;
-  const internals = (window as unknown as { __TAURI_INTERNALS__?: { invoke: (...a: unknown[]) => Promise<unknown> } }).__TAURI_INTERNALS__;
-  if (internals) {
-    const original = internals.invoke.bind(internals);
-    internals.invoke = (cmd, ...rest) => {
-      const begun = performance.now();
-      note(`invoke ${String(cmd)}`);
-      const done = original(cmd, ...rest);
-      done.finally(() => note(`done ${String(cmd)} after ${Math.round(performance.now() - begun)} ms`)).catch(() => {});
-      return done;
-    };
-  }
+  onInvoke((command, answer) => {
+    const begun = performance.now();
+    note(`invoke ${command}`);
+    answer.finally(() => note(`done ${command} after ${Math.round(performance.now() - begun)} ms`)).catch(() => {});
+  });
   const dispatch = window.dispatchEvent.bind(window);
   window.dispatchEvent = (event: Event) => {
     if (event.type.startsWith("brisa:")) note(`event ${event.type}`);

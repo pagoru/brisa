@@ -1,5 +1,5 @@
 /** Typed wrappers for the Git card's commands in app/core/src/git. */
-import { invoke } from "@tauri-apps/api/core";
+import { invoke } from "../invoke";
 import { track } from "../background";
 
 const baseName = (path: string) => path.split("/").filter(Boolean).pop() ?? path;
