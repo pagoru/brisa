@@ -36,6 +36,7 @@ import { renamedLayout, type Renamed } from "./rename";
 import { TasksCard } from "./cards/TasksCard";
 import { TerminalCard } from "./cards/TerminalCard";
 import { ProblemsCard } from "./problems/ProblemsCard";
+import { TodoCard } from "./todo/TodoCard";
 import { DatabaseCard } from "./database/DatabaseCard";
 import { QueryCard } from "./database/QueryCard";
 import { TableCard } from "./database/TableCard";
@@ -80,6 +81,7 @@ const components = {
   dbquery: QueryCard,
   ai: AiCard,
   problems: ProblemsCard,
+  todo: TodoCard,
   http: HttpCard,
   empty: () => <div className="center">Pick a file in the Project card</div>,
 };

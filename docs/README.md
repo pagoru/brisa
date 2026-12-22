@@ -35,6 +35,7 @@ Start here. Every doc in the project lives under `/docs` and is linked from an i
 | [typing-open-files.md](typing-open-files.md) | Why keys showed late with many files open, and the rules against it |
 | [background-tasks.md](background-tasks.md) | Rail button, ring and list for what runs in the background |
 | [problems.md](problems.md) | Errors and warnings: red files, counts, Problems card |
+| [todo.md](todo.md) | TODO and FIXME comments: what counts, the card, colors |
 | [problems-cache.md](problems-cache.md) | Saved problems so a project opens with them at once |
 | [editor-indent.md](editor-indent.md) | Indent guides, paste reindent, move statement |
 | [env-files.md](env-files.md) | Hidden values in .env files |

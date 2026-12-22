@@ -462,30 +462,37 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
         editor.restoreScroll();
         second?.restoreScroll();
       };
+      let restoring = 0;
+      const restoreSoon = () => {
+        cancelAnimationFrame(restoring);
+        restoring = requestAnimationFrame(restoreScroll);
+      };
       const active = api.onDidActiveChange((e) => {
         if (!e.isActive) return;
         // While a view loads, many cards are active for a moment. Reading the layout or focusing now
         // forces it again each time (it was most of a switch), so it waits for the final state.
         if (loading.on) {
           focusSoon();
-          requestAnimationFrame(restoreScroll);
+          restoreSoon();
           return;
         }
         restoreScroll();
         current().focus();
         focusSoon();
         // The card may only be laid out a frame later.
-        requestAnimationFrame(restoreScroll);
+        restoreSoon();
       });
       const visible = api.onDidVisibilityChange((e) => {
         if (!e.isVisible) return;
-        requestAnimationFrame(restoreScroll);
+        restoreSoon();
         if (stale) void refreshBase();
       });
       if (api.isActive) current().focus();
       // Go to definition and the searches: a position to jump to, on open or on an already open file.
       const goTo = ({ line, column, length }: Position) => {
         const jumpThere = () => {
+          // The card was just brought up, and putting its old position back would undo the jump.
+          cancelAnimationFrame(restoring);
           current().goTo(line, column, length);
           focusSoon();
         };
@@ -509,6 +516,7 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
         visible.dispose();
         jump.dispose();
         cancelAnimationFrame(frame);
+        cancelAnimationFrame(restoring);
         clearTimeout(ticking);
         clearTimeout(copying);
         first.stop();

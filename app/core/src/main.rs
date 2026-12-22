@@ -40,6 +40,7 @@ mod github;
 mod temp;
 mod templates;
 mod terminal;
+mod todos;
 mod toolchain;
 mod types;
 mod update;
@@ -193,6 +194,7 @@ fn main() {
             files::watch,
             files::list_files,
             search::find_in_files,
+            todos::todo_files,
             recovery::recovery_hold,
             recovery::recovery_clear,
             recovery::recovery_list,

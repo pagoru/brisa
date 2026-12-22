@@ -5,7 +5,7 @@
 import type { DockviewApi } from "dockview-react";
 import type { ReactNode } from "react";
 import { icons } from "./icons";
-import { byComponent, newTerminal, showAi, showDatabase, showDocker, showFiles, showGit, showHttp, showIssues, showPreview, showEditor, showProblems, showStats, showTasks } from "./project";
+import { byComponent, newTerminal, showAi, showDatabase, showDocker, showFiles, showGit, showHttp, showIssues, showPreview, showEditor, showProblems, showStats, showTasks, showTodos } from "./project";
 import type { Values } from "./settings/schema";
 
 /** `id` names the button in `rail.order` (the component when absent); */
@@ -28,6 +28,7 @@ export const railEntries: RailEntry[] = [
   { component: "terminal", label: "Terminal", hint: "⌥F12", icon: icons.terminal, open: terminal },
   { component: "preview", label: "Web Preview", icon: icons.monitor, open: (api) => showPreview(api), when: (values) => values["preview.enabled"] },
   { component: "problems", label: "Problems", icon: icons.warning, open: showProblems },
+  { component: "todo", label: "TODO", icon: icons.todo, open: showTodos },
   { component: "stats", label: "Statistics", icon: icons.chart, open: showStats },
   { component: "http", label: "HTTP Responses", icon: icons.http, open: (api) => showHttp(api) },
   { component: "docker", label: "Docker", icon: icons.containers, open: showDocker },

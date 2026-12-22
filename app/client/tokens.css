@@ -59,6 +59,8 @@
   --syn-special: #6d9cbe;
   --syn-heading: #bbbbbb;
   --syn-code-bg: #3c3d3d;
+  --todo: #a8c023;
+  --fixme: #e5786f;
   --regex-text: #6897bb;
   --regex-group: #e8bf6a;
   --regex-class: #a5c261;
@@ -223,6 +225,8 @@
   --syn-special: #0037a6;
   --syn-heading: #080808;
   --syn-code-bg: #ebecf0;
+  --todo: #6a7a00;
+  --fixme: #c4382b;
   --regex-text: #1750eb;
   --regex-group: #9e5b00;
   --regex-class: #067d17;
