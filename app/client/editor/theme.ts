@@ -222,6 +222,12 @@ function highlighters(path: string) {
 
 export const syntax = highlighters("");
 
+/** The colors of another language, for text of it inside a file. */
+export function syntaxOf(path: string) {
+  const found = highlighters(path);
+  return { highlighters: found, extension: found.flatMap((it) => (it instanceof HighlightStyle && it.module ? [EditorView.styleModule.of(it.module)] : [])) };
+}
+
 /** Where a scheme finds the language it may color apart. */
 const marked = (path: string) => EditorView.editorAttributes.of({ "data-language": languageOf(path) ?? "" });
 

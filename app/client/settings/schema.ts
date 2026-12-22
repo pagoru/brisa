@@ -98,6 +98,8 @@ export const settings = {
     "A square before each highlighted color. Click it to pick another."),
   "editor.sqlInStrings": toggle("SQL in strings", true,
     "Color and complete SQL statements written inside TypeScript, JavaScript, PHP and Rust strings."),
+  "editor.htmlInStrings": toggle("HTML in strings", true,
+    "Color and complete HTML written inside TypeScript, JavaScript, PHP and Rust strings, and close its tags."),
   "editor.strikeDeprecated": toggle("Strike through deprecated", true,
     "Draw a line through names tagged @deprecated in TypeScript and JavaScript, where declared and where used."),
   "editor.renderJsdoc": choice("Render JSDoc comments", "libraries",
