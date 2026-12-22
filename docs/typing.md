@@ -9,6 +9,7 @@ Setting: `editor.pauseWhileTyping` (Settings > Editor, default on).
 
 - `isTyping()` to check, `whenIdle()` to wait for a pause.
 - `whenQuiet(key, fn)` to run now, or once after the pause. Calls with the same key collapse into the last one.
+- What waited then runs one job at a time, with a frame between two. A key press keeps the rest for the next pause.
 - `onTyping(listener)` for views that follow the signal (the preview stream).
 
 ## What waits
@@ -18,6 +19,7 @@ Setting: `editor.pauseWhileTyping` (Settings > Editor, default on).
 - File watcher refresh (`brisa:fs`: tree, git status, toolchain, tasks, type service rescan): coalesced until the pause.
 - Saving the problems cache to disk (see [problems-cache.md](problems-cache.md)).
 - Auto fetch, settings sync push, preview auto-reload, preview storage save, terminal job polling.
+- Terminal output: shown at a slower pace while you type elsewhere (see [terminal-output.md](terminal-output.md)).
 - Preview screencast: follows the same signal (and its own setting, `preview.pauseWhileTyping`).
 
 User actions (Find, save, format, running a task) are never delayed.

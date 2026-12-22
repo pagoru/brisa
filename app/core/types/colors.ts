@@ -130,14 +130,17 @@ function nameKind(checker: ts.TypeChecker, node: ts.Identifier | ts.PrivateIdent
   return imported || isGlobal(declared) ? "global" : "variable";
 }
 
-export function colors(service: ts.LanguageService, path: string): Color[] {
+export function colors(service: ts.LanguageService, path: string, check: () => void = () => {}): Color[] {
   const program = service.getProgram();
   const source = program?.getSourceFile(path);
   if (!program || !source) return [];
   const checker = program.getTypeChecker();
   const found: Color[] = [];
 
+  let seen = 0;
   const visit = (node: ts.Node): void => {
+    // A key was pressed: the editor needs the service, and asks again later.
+    if (++seen % 64 === 0) check();
     // Comments are the editor's, and so are the names of JSX tags and attributes.
     if (node.kind >= ts.SyntaxKind.FirstJSDocNode && node.kind <= ts.SyntaxKind.LastJSDocNode) return;
     if (ts.isJsxOpeningLikeElement(node)) return void visit(node.attributes);

@@ -110,16 +110,19 @@ export function noteEditor(panel?: IDockviewPanel) {
 }
 
 /** Where a new editor goes: in the last selected editor card, else the first one, else above the terminal, else beside the tree. Problems, like Project, never takes it. */
-function editorPosition(api: DockviewApi) {
+export function editorPosition(api: DockviewApi) {
   const active = activeCard(api);
   const last = lastEditor && api.panels.includes(lastEditor) && !stashed(lastEditor) ? lastEditor : undefined;
-  const isEditor = (p?: IDockviewPanel) => !!p && !stashed(p) && ["editor", "empty", "changes", "log", "history", "stats", "docker", "ai"].includes(p?.view.contentComponent ?? "");
+  const isEditor = (p?: IDockviewPanel) => !!p && !stashed(p) && ["editor", "empty", "changes", "log", "history", "stats", "docker", "ai", "dbtable", "dbquery"].includes(p?.view.contentComponent ?? "");
   const editor = isEditor(active) ? active : last ?? api.panels.find(isEditor);
   if (editor) return { referencePanel: editor, direction: "within" as const };
   const terminal = byComponent(api, "terminal")[0];
   if (terminal) return { referencePanel: terminal, direction: "above" as const };
   const files = byComponent(api, "files")[0];
   if (files) return { referencePanel: files, direction: "right" as const };
+  // Tables, when the card they come from is all there is.
+  const database = byComponent(api, "database")[0];
+  if (database) return { referencePanel: database, direction: "right" as const };
 }
 
 /** Where a card opened from the rail goes: as a tab in the selected card, else `fallback`. */
@@ -300,6 +303,13 @@ export function showDocker(api: DockviewApi) {
   const open = api.getPanel("docker");
   if (open) return bring(api, open), open.api.setActive();
   api.addPanel({ id: "docker", component: "docker", title: "Docker", position: atSelection(api, editorPosition(api)) });
+  byComponent(api, "empty").forEach((p) => p.api.close());
+}
+
+export function showDatabase(api: DockviewApi) {
+  const open = api.getPanel("database");
+  if (open) return bring(api, open), open.api.setActive();
+  api.addPanel({ id: "database", component: "database", title: "Database", position: atSelection(api, editorPosition(api)) });
   byComponent(api, "empty").forEach((p) => p.api.close());
 }
 

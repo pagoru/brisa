@@ -37,7 +37,11 @@ const REPLACED = new Set(["complete", "hover", "signature"]);
 /** How long background work waits after an editing request. */
 export const QUIET_MS = 800;
 
-type Item = { id: number; method: string; path: string };
+/** Checks of a whole file: long, and the editing requests must not wait for them (see `interrupt.ts`). */
+export const CHECKS = new Set(["diagnostics", "colors", "deprecated"]);
+
+/** `also`: older requests for the same check that this one answers too. */
+type Item = { id: number; method: string; path: string; also?: number[] };
 
 export const priorityOf = (method: string) => PRIORITY[method] ?? 2;
 
@@ -49,6 +53,15 @@ export class RequestQueue<T extends Item> {
   /** Adds a request and returns the older ones it replaces. */
   push(request: T, now = Date.now()): T[] {
     if (priorityOf(request.method) === 0) this.lastEditing = now;
+    if (CHECKS.has(request.method)) {
+      // One answer serves every older ask for the same file: a check that was interrupted comes back
+      // here, and the editor has usually asked again since.
+      const older = this.items.filter((r) => r.method === request.method && r.path === request.path);
+      this.items = this.items.filter((r) => !older.includes(r));
+      if (older.length) request.also = [...(request.also ?? []), ...older.flatMap((r) => [r.id, ...(r.also ?? [])])];
+      this.items.push(request);
+      return [];
+    }
     if (!REPLACED.has(request.method)) {
       this.items.push(request);
       return [];

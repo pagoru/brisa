@@ -202,6 +202,8 @@ export const settings = {
 
   "preview.ownWindow": toggle("Open Preview in its own window", false,
     "Opens the Web Preview in a separate Brisa window instead of a card, so drawing its frames never takes time from the editor's window. Useful with heavy pages such as React apps. The card's Devtools and click-to-open-file are not in that window."),
+  "preview.detectPorts": toggle("Detect listening ports", true,
+    "Reads the ports your terminals listen on and offers them in the Web Preview. Off still offers the addresses the terminal prints. One project can also turn off all detection in Project settings."),
 
   "preview.maxFps": number("Max frame rate", 30, [5, 60, 1],
     "Most frames per second drawn from the Web Preview. Lower values leave more CPU for typing.", { unit: "fps" }),

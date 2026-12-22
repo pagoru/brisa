@@ -157,7 +157,7 @@ pub fn write(root: &Path, id: &str) -> Result<()> {
 }
 
 /// The entry file of the template that made `root`, if it is still there. Empty projects have none.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn template_entry(root: String) -> Option<String> {
     let root = Path::new(&root);
     TEMPLATES

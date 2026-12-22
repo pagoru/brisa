@@ -3,6 +3,7 @@ import { useSyncExternalStore } from "react";
 import { ptyJobs, ptyPorts } from "./backend";
 import { previewEnabled, trackPreview } from "./preview/enabled";
 import { setPorts } from "./preview/servers";
+import { setting } from "./settings/store";
 import { isTyping } from "./typing";
 
 /** Commands by project folder. A project with nothing running is left out. */
@@ -48,8 +49,9 @@ async function poll() {
     return;
   }
   asking = true;
-  // Ports are only read while some open project has the preview on.
-  const reading = [...terminals.values()].some(previewEnabled);
+  // Ports are only read with the setting on and while some open project has the preview on.
+  const detect = setting("preview.detectPorts");
+  const reading = detect && [...terminals.values()].some(previewEnabled);
   const [running, ports] = await Promise.all([
     ptyJobs().catch(() => ({})),
     reading ? ptyPorts().catch((): Record<string, number[]> => ({})) : Promise.resolve<Record<string, number[]>>({}),
@@ -58,7 +60,7 @@ async function poll() {
   // A terminal that listens on nothing is told so, to drop the ports it had.
   for (const [key, id] of cards) {
     const [root, card] = key.split("\n");
-    if (terminals.has(id)) setPorts(root, card, previewEnabled(root) ? ports[id] ?? [] : []);
+    if (terminals.has(id)) setPorts(root, card, detect && previewEnabled(root) ? ports[id] ?? [] : []);
   }
   asking = false;
   publish();

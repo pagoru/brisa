@@ -21,7 +21,7 @@ WebStorm is powerful but heavy: slow startup, high memory use, and many features
 - AI integration and Vim mode.
 - Themes other than Darcula Islands.
 - Languages outside the web stack (Java, Python, etc.) as first-class targets.
-- Built-in database tools, HTTP client, or UML-style tooling.
+- UML-style tooling. (Database tools and an HTTP client were here too, and were added later.)
 - Re-implementing type checking or refactoring engines: use language servers instead.
 
 ## Success criteria

@@ -294,6 +294,7 @@ export const sendLsp = (root: string, server: string, message: string) => invoke
 export const stopLsp = (root: string, server?: string) => invoke<void>("lsp_stop", { root, server });
 export const stopTypes = (root: string) => invoke<void>("types_stop", { root });
 
+/** `onData` gets one piece of output at a time; the next comes after `readyPty`. */
 export function spawnPty(id: string, cwd: string, cols: number, rows: number, onData: (data: Uint8Array) => void) {
   const output = new Channel<ArrayBuffer>();
   output.onmessage = (data) => onData(new Uint8Array(data));
@@ -301,6 +302,8 @@ export function spawnPty(id: string, cwd: string, cols: number, rows: number, on
 }
 export const writePty = (id: string, data: string) => invoke<void>("pty_write", { id, data });
 export const resizePty = (id: string, cols: number, rows: number) => invoke<void>("pty_resize", { id, cols, rows });
+/** The last output was handled: the next piece may come. */
+export const readyPty = (id: string) => invoke<void>("pty_ready", { id });
 export const killPty = (id: string) => invoke<void>("pty_kill", { id });
 /** What each busy terminal is running, by terminal id. */
 export const ptyJobs = () => invoke<Record<string, string>>("pty_jobs");
