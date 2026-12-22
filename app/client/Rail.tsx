@@ -124,7 +124,7 @@ export function Rail({ dock }: { dock?: DockviewApi }) {
           </button>
         );
       })}
-      <RailTasks />
+      <RailTasks dock={dock} />
       {menu && <ContextMenu at={menu} onClose={() => setMenu(undefined)} />}
     </nav>
   );

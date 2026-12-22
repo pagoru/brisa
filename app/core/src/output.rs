@@ -50,6 +50,16 @@ impl Output {
         self.changed.notify_all();
     }
 
+    /// Waits until the program ended or the terminal was closed, for `limit` at most.
+    pub fn settle(&self, limit: Duration) -> bool {
+        let state = self.state.lock().unwrap();
+        let (state, _) = self
+            .changed
+            .wait_timeout_while(state, limit, |s| !s.ended && !s.closed)
+            .unwrap();
+        state.ended || state.closed
+    }
+
     /// The terminal was closed.
     pub fn close(&self) {
         self.state.lock().unwrap().closed = true;

@@ -47,6 +47,7 @@ To try a checkout without live reload: `app/run-local.sh [folder | --temp]` (Lin
 | `app/client/search.ts`, `app/client/find/` | [Search](search.md) |
 | `app/client/glow.tsx` | Project colors and glow |
 | `app/client/project.ts` | Where new cards open |
+| `app/client/runs.ts` | Running tasks: process, console and state of each |
 | `app/client/tasks.ts` | Reads scripts and tasks, picks the package manager |
 | `app/client/tabs.ts`, `PanelTab.tsx` | Tab menu: close several tabs. Preview tabs |
 | `app/client/cards/` | Project tree, editor, terminal |
@@ -64,7 +65,7 @@ To try a checkout without live reload: `app/run-local.sh [folder | --temp]` (Lin
 - Files save on Cmd+S, on focus loss and after a pause (see `files.autoSave` in [settings.md](settings.md)). A file changed on disk is reloaded if unedited, and never overwritten without asking.
 - Closing terminals: [window.md](window.md#closing-terminals).
 - Tree icons colored by type; git colors: blue modified, green added, red untracked, olive ignored. Shown ignored build folders are tinted orange.
-- The Tasks card lists `package.json` scripts and `deno.json` tasks, sub-projects included. Click a name to see it in its file, elsewhere on the row to run it.
+- The Tasks card lists `package.json` scripts and `deno.json` tasks, sub-projects included. Click a name to see it in its file, elsewhere on the row to run it ([running-tasks.md](running-tasks.md)).
 - Terminals and tasks use the [pinned versions](toolchain.md).
 - A tree click opens a preview tab (italic) the next one replaces; double-click, click inside or edit to keep it. `editor.previewTabs` turns this off.
 - Right-click a tab to close it, the others, all, or one side. In the tree it offers Rename (Shift+F6, typed in place) and Move to Trash. Tracked files are renamed with `git mv`; open tabs follow.

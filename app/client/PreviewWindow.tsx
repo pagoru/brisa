@@ -83,6 +83,7 @@ export function PreviewWindow({ root, url: first }: { root: string; url: string 
     expanded: new Set(),
     persist: nothing,
     runTask: nothing,
+    showRun: nothing,
     showResponses: nothing,
     openPreview: dock.open,
     setEnvironment: nothing,

@@ -1,54 +1,31 @@
 import { settleEditors } from "../temp";
 import { FitAddon } from "@xterm/addon-fit";
-import { Terminal, type ITheme } from "@xterm/xterm";
+import { Terminal } from "@xterm/xterm";
 import type { IDockviewPanelProps } from "dockview-react";
 import { useEffect, useRef, useState } from "react";
 import { ContextMenu, type MenuAt } from "../git/popups";
 import { watchJobs } from "../jobs";
 import { killPty, prepareToolchain, readyPty, resizePty, spawnPty, writePty } from "../backend";
-import { linksIn, watchOutput } from "../preview/servers";
+import { watchOutput } from "../preview/servers";
 import { placed } from "../php/container";
 import { takeCommand, useProject } from "../project";
-import { fontStack } from "../settings/apply";
-import { onSettings, setting } from "../settings/store";
+import { followMenu, linkServers, preferences } from "./terminalLook";
+import { TaskConsole } from "./TaskConsole";
+import { onSettings } from "../settings/store";
 import { apply, finish, newRun, type Run, runStream } from "../workflowRun";
 import { closeRun, failedJobs, onlyJobs, plans, registerControls, rerunWorkflow, setRunData, setWorkflowStatus, stopWorkflow } from "../workflows";
 import { lastTarget } from "../typing";
 import { RunBar, RunSteps } from "./RunView";
 import { handle } from "./terminalOutput";
-import { terminalMenu } from "./terminalMenu";
 
-function theme(): ITheme {
-  const css = getComputedStyle(document.documentElement);
-  const token = (name: string) => css.getPropertyValue(`--${name}`).trim();
-  const colors = ["black", "red", "green", "yellow", "blue", "magenta", "cyan", "white"];
-  const bright = (c: string) => "bright" + c[0].toUpperCase() + c.slice(1);
-  return {
-    background: token("island"),
-    foreground: token("editor-text"),
-    cursor: token("caret"),
-    selectionBackground: token("selection"),
-    ...Object.fromEntries(colors.map((c) => [c, token(`ansi-${c}`)])),
-    ...Object.fromEntries(colors.map((c) => [bright(c), token(`ansi-bright-${c}`)])),
-  };
+type Params = { cwd?: string; run?: string };
+
+/** A task's tab shows its console, which stays when the tab closes. Any other terminal ends with its tab. */
+export function TerminalCard(props: IDockviewPanelProps<Params>) {
+  return props.params?.run ? <TaskConsole {...props} /> : <ShellCard {...props} />;
 }
 
-/** xterm draws on its own, so it needs the font names and not a CSS variable. */
-function preferences() {
-  const css = getComputedStyle(document.documentElement);
-  const fallback = css.getPropertyValue("--font-code-default").trim();
-  return {
-    fontFamily: fontStack(setting("terminal.fontFamily")).replace("var(--font-code-default)", fallback),
-    fontSize: setting("terminal.fontSize"),
-    lineHeight: setting("terminal.lineHeight"),
-    cursorStyle: setting("terminal.cursorStyle"),
-    cursorBlink: setting("terminal.cursorBlink"),
-    scrollback: setting("terminal.scrollback"),
-    theme: theme(),
-  };
-}
-
-export function TerminalCard({ api, params }: IDockviewPanelProps<{ cwd?: string }>) {
+function ShellCard({ api, params }: IDockviewPanelProps<Params>) {
   const { root, openPreview } = useProject();
   const host = useRef<HTMLDivElement>(null);
   const [run, setRun] = useState<Run>();
@@ -68,29 +45,10 @@ export function TerminalCard({ api, params }: IDockviewPanelProps<{ cwd?: string
     term.open(host.current!);
     fit.fit();
 
-    // Taken before xterm and the web view see it. A program that uses the mouse keeps the right button,
-    // unless Shift is held or text is selected.
-    const openMenu = (e: MouseEvent) => {
-      e.preventDefault();
-      e.stopPropagation();
-      if (term.modes.mouseTrackingMode !== "none" && !e.shiftKey && !term.hasSelection()) return;
-      setMenu({ x: e.clientX, y: e.clientY, items: terminalMenu(term) });
-    };
-    const element = host.current!;
-    element.addEventListener("contextmenu", openMenu, true);
+    const closeMenu = followMenu(host.current!, term, setMenu);
     focus.current = () => term.focus();
 
-    // Local addresses are links, with a click or ⌘/Ctrl + click, into the Web Preview card.
-    term.registerLinkProvider({
-      provideLinks(y, done) {
-        const line = term.buffer.active.getLine(y - 1)?.translateToString(true) ?? "";
-        done(linksIn(line).map(({ start, text, url }) => ({
-          text,
-          range: { start: { x: start + 1, y }, end: { x: start + text.length, y } },
-          activate: () => openPreview(url),
-        })));
-      },
-    });
+    linkServers(term, openPreview);
 
     // A workflow run's output also fills the steps view, which shows once a job starts.
     let current: Run | undefined;
@@ -181,7 +139,7 @@ export function TerminalCard({ api, params }: IDockviewPanelProps<{ cwd?: string
 
     return () => {
       closed = true;
-      element.removeEventListener("contextmenu", openMenu, true);
+      closeMenu();
       setMenu(undefined);
       unwatch();
       unregister();
