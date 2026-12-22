@@ -7,7 +7,7 @@ import { isZip, zipStatus } from "../archive/zip";
 import { ContextMenu, type MenuAt } from "../git/popups";
 import { copyText, pathItems } from "../copyPath";
 import { chevron, fileIcon, folderIcon } from "../icons";
-import { baseName, IgnoredFiles, OpenFile, shortPath, showHistory, showPage, showProblems, showSettings, useProject } from "../project";
+import { baseName, IgnoredFiles, OpenFile, shortPath, showHistory, showPage, showProblems, showRequests, showSettings, useProject } from "../project";
 import { renameExpanded, renameStored, renameTabs, type Renamed } from "../rename";
 import { previewEnabled } from "../preview/enabled";
 import { isPage } from "../preview/pages";
@@ -319,6 +319,7 @@ export function FilesCard({ api, containerApi, params }: IDockviewPanelProps<{ a
       y,
       items: [
         { label: "New File…", run: () => startCreating(top, false) },
+        ...(inZip ? [] : [{ label: "New Request File…", run: () => showRequests(containerApi, top) }]),
         { label: "New Folder…", run: () => startCreating(top, true) },
         "separator",
         { label: inZip ? "Copy Path of the Zip" : "Copy Path", run: () => copyText(top) },
@@ -335,6 +336,7 @@ export function FilesCard({ api, containerApi, params }: IDockviewPanelProps<{ a
     const where = entry.dir ? entry.path : entry.path.slice(0, entry.path.lastIndexOf("/"));
     const fresh = [
       { label: "New File…", run: () => startCreating(where, false) },
+        ...(inZip ? [] : [{ label: "New Request File…", run: () => showRequests(containerApi, where) }]),
       { label: "New Folder…", run: () => startCreating(where, true) },
       "separator" as const,
     ];

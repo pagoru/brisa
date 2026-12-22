@@ -25,7 +25,8 @@ const tone = (entry: Entry) => {
   return status >= 400 && status < 500 ? "refused" : "failed";
 };
 
-export function HttpCard() {
+/** `empty` is what it says before there is a response. */
+export function HttpCard({ empty = "Run a request from a .http file" }: { empty?: string }) {
   const { root, openFile } = useProject();
   const { shown, pending, error, history, tab } = useHttp(root);
 
@@ -75,7 +76,7 @@ export function HttpCard() {
           : error
           ? <div className="center error">{error}</div>
           : !shown
-          ? <div className="center">Run a request from a .http file</div>
+          ? <div className="center">{empty}</div>
           : tab === "headers"
           ? <Headers headers={shown.entry.response?.headers ?? []} />
           : tab === "raw"

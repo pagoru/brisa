@@ -51,13 +51,16 @@ export function ContextMenu({ at, onClose }: { at: MenuAt; onClose: () => void }
 export type Question = {
   title: string;
   initial?: string;
+  placeholder?: string;
+  /** Keeps spaces, for what is not a branch. */
+  spaces?: boolean;
   /** A checkbox under the field, checked at first. */
   option?: string;
   ok: string;
   run: (value: string, option: boolean) => void;
 };
 
-/** Asks for a branch name. Spaces become dashes. */
+/** Asks for a name, a branch's unless told otherwise. Spaces become dashes, except with `spaces`. */
 export function NameDialog({ question, onClose }: { question: Question; onClose: () => void }) {
   const [value, setValue] = useState(question.initial ?? "");
   const [option, setOption] = useState(true);
@@ -78,11 +81,11 @@ export function NameDialog({ question, onClose }: { question: Question; onClose:
         <input
           autoFocus
           value={value}
-          placeholder="Branch name"
+          placeholder={question.placeholder ?? "Branch name"}
           spellCheck={false}
           autoCapitalize="off"
           autoCorrect="off"
-          onChange={(e) => setValue(e.target.value.replace(/\s/g, "-"))}
+          onChange={(e) => setValue(question.spaces ? e.target.value : e.target.value.replace(/\s/g, "-"))}
         />
         {question.option && (
           <label>

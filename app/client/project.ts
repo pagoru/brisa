@@ -130,6 +130,8 @@ export function editorPosition(api: DockviewApi) {
   // Tables, when the card they come from is all there is.
   const database = byComponent(api, "database")[0];
   if (database) return { referencePanel: database, direction: "right" as const };
+  const requests = byComponent(api, "requests")[0];
+  if (requests) return { referencePanel: requests, direction: "right" as const };
 }
 
 /** Where a card opened from the rail goes: as a tab in the selected card, else `fallback`. */
@@ -421,6 +423,22 @@ export function showDevtools(api: DockviewApi, url: string): boolean {
   // Never a tab of the Preview's own card: when it did not split, it goes below by moving.
   if (preview && panel.group === preview.group) panel.api.moveTo({ group: preview.group, position: "bottom" });
   return true;
+}
+
+/** With `newIn`, a folder's path, it also asks for a new request file there. */
+export function showRequests(api: DockviewApi, newIn?: string) {
+  const asked = newIn === undefined ? undefined : { folder: newIn };
+  const open = api.getPanel("requests");
+  if (open) {
+    bring(api, open);
+    if (asked) open.api.updateParameters({ asked });
+    return open.api.setActive();
+  }
+  // It needs room, so it goes beside a selected Project or Tasks card and not into it.
+  const narrow = ["files", "tasks"].includes(activeCard(api)?.view.contentComponent ?? "");
+  const position = narrow ? editorPosition(api) : atSelection(api, editorPosition(api));
+  api.addPanel({ id: "requests", component: "requests", title: "HTTP Requests", params: { asked }, position });
+  byComponent(api, "empty").forEach((p) => p.api.close());
 }
 
 /** `inactive` keeps the keyboard where it is, as when a request is run from its file. */
