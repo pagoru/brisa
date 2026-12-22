@@ -1,11 +1,11 @@
 ---
 id: "0116"
 type: feature
-status: open
+status: in-progress
 priority: p2
 area: editor
 summary: Format each file type with its own formatter (Rust, PHP, Lua, Markdown, JSON, YAML, TOML, shell), not only with a pinned Prettier
-assignee: ""
+assignee: "cout970"
 resolution: ""
 created: 2026-12-22
 ---
