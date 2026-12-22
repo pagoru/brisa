@@ -123,4 +123,4 @@ Next id: 0074
 | 0114 | feature | done | p2 | rail | Settings page for the right rail, to show, hide and order its icons, spaces, lines and Background Tasks |
 | 0115 | feature | done | p2 | editor | Color schemes tell names apart by role (parameter, local, static, constant, class, interface, enum, trait, primitive...) and can underline |
 | 0116 | feature | in-progress | p2 | editor | Format each file type with its own formatter (Rust, PHP, Lua, Markdown, JSON, YAML, TOML, shell), not only with a pinned Prettier |
-| 0117 | feature | open | p2 | editor | Point at a change marker beside the line numbers to see what changed there since the last commit, with gray for removed lines |
+| 0117 | feature | in-progress | p2 | editor | Point at a change marker beside the line numbers to see what changed there since the last commit, with gray for removed lines |

@@ -1,11 +1,11 @@
 ---
 id: "0117"
 type: feature
-status: open
+status: in-progress
 priority: p2
 area: editor
 summary: Point at a change marker beside the line numbers to see what changed there since the last commit, with gray for removed lines
-assignee: ""
+assignee: "cout970"
 resolution: ""
 created: 2026-12-23
 ---
