@@ -1,12 +1,12 @@
 ---
 id: "0097"
 type: feature
-status: in-progress
+status: done
 priority: p2
 area: other
 summary: "TODO panel: every TODO and FIXME comment of the project, found with each language's own comment syntax"
 assignee: "claude"
-resolution: ""
+resolution: "PR #343"
 created: 2026-12-22
 ---
 
@@ -47,10 +47,10 @@ Only Find in Files, which also matches strings and names.
 
 ## Acceptance criteria
 
-- [ ] The mock is approved and the card matches it.
-- [ ] Tests per comment syntax, with a TODO inside a string and a comment marker inside a string.
-- [ ] Typing never waits for the scan (see `docs/typing.md`).
-- [ ] Docs updated (`docs/todo.md`, `docs/rail.md`).
+- [x] The mock is approved and the card matches it.
+- [x] Tests per comment syntax, with a TODO inside a string and a comment marker inside a string.
+- [x] Typing never waits for the scan (see `docs/typing.md`).
+- [x] Docs updated (`docs/todo.md`, `docs/rail.md`).
 
 ## Notes
 

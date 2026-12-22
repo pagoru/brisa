@@ -1,12 +1,12 @@
 ---
 id: "0098"
 type: bug
-status: in-progress
+status: done
 priority: p1
 area: editor
 summary: "Clicking a row in Problems for a file that is already open selects the place but does not scroll to it"
 assignee: "claude"
-resolution: ""
+resolution: "PR #343"
 created: 2026-12-22
 ---
 
@@ -35,9 +35,9 @@ The selection is right, the scroll position is the old one.
 
 ## Acceptance criteria
 
-- [ ] The jump scrolls, from Problems and any other card.
-- [ ] Coming back to a hidden card still restores its scroll position.
-- [ ] Docs updated, if any describe it.
+- [x] The jump scrolls, from Problems and any other card.
+- [x] Coming back to a hidden card still restores its scroll position.
+- [x] Docs updated, if any describe it.
 
 ## Notes
 
