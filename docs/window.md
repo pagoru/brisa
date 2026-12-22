@@ -10,7 +10,7 @@ It replaces the system title bar. Empty space drags the window, and double-click
 | Project | Badge and name. Lists recent projects and Open Folder. Marks [running jobs](#running-jobs) |
 | Branch | Local and remote branches, filtered by typing. Picking one does a [Checkout](git.md); ⋯ beside one, or a refusal, offers to stash or discard changes. Also opens the [Changes and Log cards](git.md) |
 | Views | Saved card layouts and the reset-layout button (asks first), see [views.md](views.md). The settings gear is at the right end, see [settings.md](settings.md) |
-| File path | Icon, name and full path of the editor in front, with types (deno, web or universal). Errors show here; click to dismiss |
+| File path | Icon, name and project path (`~/...` outside it; full path on hover) of the editor in front, with types (deno, web or universal). Errors show here; click to dismiss |
 | Zoom | Shows when the editor text is zoomed; click to reset |
 | Task and run | Picks a `package.json` script or `deno.json` task, remembered per project, and runs it in a new terminal |
 | + | Adds a Project, Tasks, Git, Terminal or [Web Preview](preview.md) card |
@@ -38,9 +38,7 @@ Closing a terminal, a project or the window stops what its terminals are running
 
 When a project reopens, plain terminals start as new shells. Terminals of tasks are not restored.
 
-## Terminal menu
-
-Right-click a terminal for Copy (needs selected text), Paste, Select All and Clear. Copy takes plain text. Paste is bracketed when the program asks for it, so a shell waits for Enter. In a program that uses the mouse, the right button goes to it: hold Shift for the menu. On Linux this is untested.
+Terminal right-click menu: see [terminal-output.md](terminal-output.md#terminal-menu).
 
 ## Editor zoom
 
@@ -55,10 +53,6 @@ A hash of the project's folder name picks one color, which also fills the projec
 The [Settings card](settings.md), under Appearance > Glow, turns it off and sets its intensity, speed, number of tones and hue spread (narrow by default, medium or wide). It pauses while another app is in front, and stays still when the system asks for reduced motion.
 
 To stay cheap, the blobs are plain gradients that only move (no blur filter, no repaint), at 20 steps a second or fewer.
-
-## Corners
-
-Cards, tabs, buttons, menus and rows share one radius, `--radius` in `app/client/tokens.css`.
 
 ## Glow in a big window
 

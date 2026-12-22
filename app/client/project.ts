@@ -6,6 +6,7 @@ import type { DockviewApi, DockviewGroupPanel, IDockviewPanel } from "dockview-r
 import type { Task } from "./tasks";
 import { openOutside, openPreviewWindow } from "./backend";
 import { message } from "./dialog";
+import { relativePath } from "./copyPath";
 import { STASH } from "./views/layout";
 
 /** Line from 1, column from 0. `length` selects that many characters. */
@@ -35,6 +36,9 @@ export const baseName = (path: string) => path.split("/").filter(Boolean).pop() 
 
 /** `/Users/me/code` as `~/code`. */
 export const shortPath = (path: string) => path.replace(/^\/(Users|home)\/[^/]+/, "~");
+
+/** A file as the header shows it: from the project folder, or from the home folder when it is outside. */
+export const shownPath = (root: string, path: string) => relativePath(root, path) ?? shortPath(path);
 
 /** The cards of the other views wait in this floating group, mounted and out of sight. */
 const inStash = (g: DockviewGroupPanel) => g.id.startsWith(STASH) || g.api.location.type === "floating";

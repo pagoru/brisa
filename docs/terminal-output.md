@@ -30,3 +30,7 @@ Key press to the frame after it, in Chromium with a worker in place of the core 
 | None | 12 / 19 / 23 ms | same |
 | 2 MB/s | 16 / 20 / 20 ms | 13 / 25 / 31 ms |
 | 20 MB/s | 48 / 122 / 170 ms | 13 / 34 / 53 ms |
+
+## Terminal menu
+
+Right-click a terminal for Copy (needs selected text), Paste, Select All and Clear. Copy takes plain text. Paste is bracketed when the program asks for it, so a shell waits for Enter. In a program that uses the mouse, the right button goes to it: hold Shift for the menu. On Linux this is untested.

@@ -4,7 +4,7 @@ Hover docs, error and warning tooltips, and signature help share one card style 
 
 ## Hover docs
 
-`editor/hover.ts` builds the card: a kind icon and name, a kind badge (and `deprecated`), the colored signature, the Markdown of the JSDoc/TSDoc text, then sections: Parameters (a grid), Returns, Throws, See, Example (highlighted like the editor), and a yellow Deprecated note. Colors come from the active scheme's `--syn-*` variables.
+`editor/hover.ts` builds the card: a kind icon and name, a kind badge (and `deprecated`), the colored signature, the Markdown of the JSDoc/TSDoc text, then sections: Parameters (a grid), Returns, Throws, See, Example (highlighted like the editor), and a yellow Deprecated note. An import names its file by project path, by package path for a library (also in the Deno cache), or by `~/...` (`app/core/types/shortPath.ts`). Colors come from the active scheme's `--syn-*` variables.
 
 ## Errors and warnings
 

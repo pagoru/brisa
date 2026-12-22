@@ -21,6 +21,7 @@ import type { NameAnswer, NameQuery } from "./classText.ts";
 import { ClassUses } from "./classUses.ts";
 import { UsageCache } from "./usageCache.ts";
 import { IMPORTS } from "./importPrefs.ts";
+import { shortPath } from "./shortPath.ts";
 
 const root = Deno.args[0];
 const overlays = new Map<string, { text: string; version: number }>();
@@ -339,9 +340,6 @@ function moduleDocs(file: string) {
   return comment.replace(/^[ \t]*\*[ \t]?/gm, "").replace(/@(module|fileoverview)\b/g, "").trim();
 }
 
-const shortPath = (file: string) =>
-  file.replace(/^.*\/\.brisa\/types\/remote\//, "").replace(/^.*\/node_modules\//, "").replace(`${root}/`, "");
-
 /** TypeScript's own coloring of a signature, cut down to the text that is shown. */
 function colored(parts: ts.SymbolDisplayPart[], code: string): [string, string][] | undefined {
   const start = ts.displayPartsToString(parts).indexOf(code);
@@ -365,7 +363,7 @@ function hover(service: ts.LanguageService, path: string, offset: number) {
   const from = namespace && new RegExp(`\\*\\s+as\\s+${namespace}\\s+from\\s+["']`).exec(overlays.get(path)?.text ?? "");
   const target = service.getDefinitionAtPosition(path, from ? from.index + from[0].length : offset)?.[0];
   if (target && (from || code.startsWith('module "'))) {
-    code = `module ${shortPath(target.fileName)}`;
+    code = `module ${shortPath(root, target.fileName)}`;
     docs ||= moduleDocs(target.fileName);
   }
   return {
