@@ -20,7 +20,7 @@ export function settingsLint(path: string) {
       return problems.map((p) => ({
         from: Math.min(p.from, end),
         to: Math.min(Math.max(p.to, p.from + 1), end),
-        severity: "error" as const,
+        severity: "note" in p && p.note ? "info" as const : "error" as const,
         message: p.message,
       }));
     },

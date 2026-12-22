@@ -1,5 +1,6 @@
 /** Merges settings.json setting by setting. No UI and no disk here. See docs/sync/merging.md. */
 import { parse as parseJson } from "jsonc-parser";
+import { migrate } from "../settings/migrations";
 import { edit, parse, type Problem } from "../settings/parse";
 import type { Key } from "../settings/schema";
 
@@ -34,16 +35,26 @@ export const valuesOf = (text: string | null): Values => (text && parseJson(text
 
 export const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
-/** Problems that keep an incoming file from being applied. Unknown names are fine. */
+/** Problems that keep an incoming file from being applied. Unknown names and notes are fine. */
 export function incomingProblems(text: string) {
   const { problems, broken } = parse(text);
-  return broken ? problems : problems.filter((problem) => !problem.unknown);
+  return broken ? problems : problems.filter((problem) => !problem.unknown && !problem.note);
 }
 
 export const changedAt = (key: string, changes: Change[]) =>
   Math.max(0, ...changes.filter((c) => !same(valuesOf(c.before)[key], valuesOf(c.after)[key])).map((c) => c.time));
 
-export function merge({ local, base, theirs, first, ourChanges, theirChanges }: Fetched): Merged {
+const current = (text: string | null) => (text === null ? null : migrate(text).text);
+const currentChanges = (changes: Change[]) =>
+  changes.map((it) => ({ ...it, before: current(it.before), after: current(it.after) }));
+
+const versionIn = (text: string | null) => Number(valuesOf(text).version) || 1;
+
+/** Every side is migrated first, so that a renamed setting is the same one on both. */
+export function merge(found: Fetched): Merged {
+  const { first } = found;
+  const [local, base, theirs] = [current(found.local), current(found.base), current(found.theirs)];
+  const [ourChanges, theirChanges] = [currentChanges(found.ourChanges), currentChanges(found.theirChanges)];
   if (local !== null && parse(local).broken) return { kind: "broken" };
   if (theirs === null) return { kind: "merged", text: local, conflicts: [] };
   const problems = incomingProblems(theirs);
@@ -58,7 +69,11 @@ export function merge({ local, base, theirs, first, ourChanges, theirChanges }: 
   const conflicts: Conflict[] = [];
   let text = local;
 
+  // The newer of both, never a conflict.
+  if (versionIn(theirs) > versionIn(local)) text = edit(text, "version", versionIn(theirs));
+
   for (const key of new Set([...Object.keys(here), ...Object.keys(there), ...Object.keys(before)])) {
+    if (key === "version") continue;
     const ours = here[key];
     const other = there[key];
     if (same(ours, other)) continue;

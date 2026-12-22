@@ -1,6 +1,7 @@
 /** Reading, checking and editing the JSONC of a settings file. No UI and no disk here. */
 import { applyEdits, modify, parseTree, printParseErrorCode, type Node, type ParseError } from "jsonc-parser";
 import { isActionId, keyProblem } from "../keymap/bindings";
+import { entriesOf, isVersion, plain, retired, VERSION, versionOf, winner } from "./migrations";
 import { definition, keys, onlyYours, type Key, type Values } from "./schema";
 
 export type Problem = {
@@ -10,11 +11,15 @@ export type Problem = {
   message: string;
   /** Only a name this version does not know. */
   unknown?: boolean;
+  /** Not a mistake: from another version of Brisa, and kept. */
+  note?: boolean;
 };
 export type Parsed = {
   /** Only the settings that are present and valid. */
   values: Partial<Values>;
   problems: Problem[];
+  /** The version the file says it has; 1 without one. */
+  version: number;
   /** The text is not valid JSON, so `values` may be incomplete. */
   broken: boolean;
 };
@@ -53,12 +58,26 @@ function reject(key: Key, value: unknown): string | undefined {
   return `must be a number from ${it.min} to ${it.max}, not ${got}`;
 }
 
+/** Whether one letter more, less or different, at most twice, makes `a` into `b`. */
+function near(a: string, b: string) {
+  if (Math.abs(a.length - b.length) > 2) return false;
+  let row = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const next = [i];
+    for (let j = 1; j <= b.length; j++) {
+      next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    }
+    row = next;
+  }
+  return row[b.length] <= 2;
+}
+
 const letters = (name: string) => name.toLowerCase().replace(/[^a-z]/g, "");
 
 function suggestion(name: string) {
   const wanted = letters(name);
-  const close = keys.find((key) => letters(key) === wanted || letters(key.split(".")[1]) === wanted);
-  return close ? ` Did you mean "${close}"?` : "";
+  return keys.find((key) => letters(key) === wanted || letters(key.split(".")[1]) === wanted) ??
+    keys.find((key) => near(letters(key), wanted));
 }
 
 const valueOf = (node: Node): unknown =>
@@ -104,8 +123,8 @@ export function parse(text: string, section?: string): Parsed {
   const tree = parseTree(text, errors, { allowTrailingComma: true });
   const problems: Problem[] = [];
   const values: Record<string, unknown> = {};
-  const report = (from: number, length: number, message: string) =>
-    problems.push({ from, to: from + length, line: lineAt(text, from), message });
+  const report = (from: number, length: number, message: string, more?: Partial<Problem>) =>
+    problems.push({ from, to: from + length, line: lineAt(text, from), message, ...more });
 
   // An empty file is an empty set of settings, not a mistake.
   const broken = errors.length > 0 && text.trim() !== "";
@@ -119,35 +138,60 @@ export function parse(text: string, section?: string): Parsed {
   if (object && section) {
     object = object.children?.find((p) => p.children?.[0].value === section)?.children?.[1];
   }
+  const entries = entriesOf(object);
+  const version = versionOf(entries);
+  // A newer Brisa may take values that this one does not.
+  const newer = version > VERSION;
+  const refuse = (from: number, length: number, message: string) =>
+    newer
+      ? report(from, length, `${message} It is kept for the newer Brisa that wrote this file.`, { note: true })
+      : report(from, length, message);
+
   if (object && object.type !== "object") {
     report(object.offset, object.length, `${section ? `"${section}"` : "The file"} must be an object: { ... }`);
-  } else {
-    for (const property of object?.children ?? []) {
-      const [name, node] = property.children ?? [];
-      if (!node || name.value === "$schema") continue;
-      // Moved out of the file on the next start.
-      if (!section && name.value.startsWith("views.")) continue;
-      if (!isKey(name.value)) {
-        report(name.offset, name.length, `Unknown setting "${name.value}".${suggestion(name.value)}`);
-        problems[problems.length - 1].unknown = true;
-        continue;
-      }
-      if (section && onlyYours(name.value)) {
-        report(name.offset, name.length, `${name.value} can only be set in your own settings. It is ignored.`);
-        continue;
-      }
-      const value = valueOf(node);
-      const why = reject(name.value, value);
-      if (why) report(node.offset, node.length, `${name.value} ${why}. It is ignored.`);
-      else if (definition(name.value).type === "keys") values[name.value] = keyOverrides(node, report);
-      else values[name.value] = value;
-    }
   }
-  return { values: values as Partial<Values>, problems, broken };
+  for (const { name: written, key, value: node } of entries) {
+    if (written === "$schema") continue;
+    // Moved out of the file on the next start.
+    if (!section && written.startsWith("views.")) continue;
+    if (written === "version") {
+      if (!isVersion(node.value)) report(node.offset, node.length, "version must be a whole number from 1. Brisa writes it.");
+      continue;
+    }
+    const old = retired(written);
+    if (old && !old.to) {
+      report(key.offset, key.length, `"${written}" is no longer a setting. It is ignored.`, { note: true });
+      continue;
+    }
+    const name = old?.to ?? written;
+    if (!isKey(name)) {
+      const close = suggestion(name);
+      if (close && !newer) report(key.offset, key.length, `Unknown setting "${name}". Did you mean "${close}"?`, { unknown: true });
+      else {
+        report(key.offset, key.length, `This Brisa does not know "${name}". It is kept, since another version may use it.`,
+          { unknown: true, note: true });
+      }
+      continue;
+    }
+    if (section && onlyYours(name)) {
+      report(key.offset, key.length, `${name} can only be set in your own settings. It is ignored.`);
+      continue;
+    }
+    const rivals = entries.filter((it) => it.name === name || retired(it.name)?.to === name);
+    if (rivals[winner(rivals.map((it) => it.name), version)].key !== key) continue;
+    if (old) report(key.offset, key.length, `"${written}" is now "${name}". The old name still works.`, { note: true });
+    const value = old ? old.value(plain(node)) : valueOf(node);
+    if (value === undefined) continue;
+    const why = reject(name, value);
+    if (why) refuse(node.offset, node.length, `${name} ${why}. It is ignored.`);
+    else if (definition(name).type === "keys") values[name] = keyOverrides(node, refuse);
+    else values[name] = value;
+  }
+  return { values: values as Partial<Values>, problems, version, broken };
 }
 
 /** Sets or removes (`undefined`) one setting, or one entry of it, keeping comments and the other lines. */
-export function edit(text: string, key: Key | `views.${string}` | [Key, string], value: unknown) {
+export function edit(text: string, key: Key | "version" | `views.${string}` | [Key, string], value: unknown) {
   const formattingOptions = { insertSpaces: true, tabSize: 2, eol: text.includes("\r\n") ? "\r\n" : "\n" };
   const source = text.trim() ? text : "{}\n";
   return applyEdits(source, modify(source, [key].flat(), value, { formattingOptions }));

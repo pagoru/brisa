@@ -218,6 +218,7 @@ fn main() {
             schemes::scheme_create,
             settings::settings_read,
             settings::settings_write,
+            settings::settings_migrate,
             settings::settings_write_schema,
             settings::settings_watch,
             presence::presence_set,

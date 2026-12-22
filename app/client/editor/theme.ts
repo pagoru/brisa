@@ -123,6 +123,7 @@ const ui = EditorView.theme(
     ".cm-diagnostic + .cm-diagnostic": { borderTop: "1px solid var(--border)" },
     ".cm-diagnostic-error": { "--diag": "var(--error)", borderLeft: "none" },
     ".cm-diagnostic-warning": { "--diag": "var(--ansi-bright-yellow, #e5b95c)", borderLeft: "none" },
+    ".cm-diagnostic-info": { "--diag": "var(--text-dim)", borderLeft: "none" },
     ".cm-diag-head": { display: "flex", alignItems: "center", gap: "6px", marginBottom: "4px" },
     ".cm-diag-head .cm-diag-sev": { color: "var(--diag)", background: "color-mix(in srgb, var(--diag) 20%, transparent)" },
     ".cm-diagnosticText code": { fontFamily: "var(--font-code)", fontSize: "12px", background: "var(--island)", borderRadius: "4px", padding: "0 4px" },

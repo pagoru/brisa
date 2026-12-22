@@ -4,6 +4,7 @@ import { actions } from "../keymap/bindings";
  * Every setting, in one place. The Settings card, validation, the JSON Schema and the defaults
  * all come from this list. The card sorts them by label, so the order here is free. Give it a page and a subheading with
  * `onPage` and `inGroup`. Add a setting here, then read it with `setting("key")`.
+ * To rename or remove one, add a step to migrations.ts.
  */
 
 /** The pages of Settings that list settings. */
@@ -302,7 +303,11 @@ export function jsonSchema() {
     $schema: "http://json-schema.org/draft-07/schema#",
     title: "Brisa settings",
     type: "object",
-    properties: { $schema: { type: "string" }, ...Object.fromEntries(keys.map((key) => [key, property(key)])) },
+    properties: {
+      $schema: { type: "string" },
+      version: { type: "integer", minimum: 1, description: "Which names the settings have. Brisa writes it and migrates older files." },
+      ...Object.fromEntries(keys.map((key) => [key, property(key)])),
+    },
     additionalProperties: false,
   };
 }

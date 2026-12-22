@@ -87,7 +87,7 @@ export function TitleBar({ root, shown, recent, dock, file, error, ...props }: P
 
   const { values, problems, localProblems, projectProblems, error: settingsError } = useSettings();
   const syncFailed = useSync().status.kind === "attention";
-  const mistakes = problems.length + localProblems.length + projectProblems.length + (settingsError ? 1 : 0);
+  const mistakes = [...problems, ...localProblems, ...projectProblems].filter((p) => !p.note).length + (settingsError ? 1 : 0);
   const projectOf = (name: string) => ({
     name,
     tint: projectTint(name, values["appearance.glowColors"], values["appearance.glowSpread"]),
