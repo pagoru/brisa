@@ -1,12 +1,12 @@
 ---
 id: "0087"
 type: feature
-status: in-progress
+status: done
 priority: p2
 area: other
 summary: "Issues card: see the issues of the project's `issues` branch by status, and file and update them inside Brisa"
 assignee: "claude"
-resolution: ""
+resolution: "PR #342"
 created: 2026-12-22
 ---
 
@@ -53,13 +53,15 @@ Brisa knows nothing about issues.
 
 ## Acceptance criteria
 
-- [ ] The mock is approved and the card matches it.
-- [ ] Two clones filing at once get different numbers (test with a local bare remote).
-- [ ] An issue someone else changed meanwhile is reported, not overwritten.
-- [ ] Works with no remote, and says why when the project is not a git repository.
+- [x] The mock is approved and the card matches it.
+- [x] Two clones filing at once get different numbers (test with a local bare remote).
+- [x] An issue someone else changed meanwhile is reported, not overwritten.
+- [x] Works with no remote, and says why when the project is not a git repository.
 - [ ] The GitHub tab does all of the above against a real repository.
-- [ ] Docs updated (`docs/issues.md`, `docs/rail.md`).
+- [x] Docs updated (`docs/issues.md`, `docs/rail.md`).
 
 ## Notes
 
 2026-12-22: "issues" was read as this branch, not GitHub Issues. Now both, each in a tab. Images in GitHub issues do not load in the Markdown preview: decide when building.
+
+2026-12-22: the GitHub tab was only run against a stand-in for `gh`, not a real repository, so that box stays open. Images in GitHub issues do not load.

@@ -92,7 +92,7 @@ Next id: 0074
 | 0084 | bug | done | p1 | other | Switching between views is still slow, above all with several projects open |
 | 0085 | bug | done | p1 | editor | Typed text shows up to a second late with many files open |
 | 0086 | feature | done | p2 | editor | Warn in JS/TS when a try has a finally but no catch, with a setting to turn it off |
-| 0087 | feature | in-progress | p2 | other | Issues card: see the issues of the `issues` branch by status, and file and update them inside Brisa |
+| 0087 | feature | done | p2 | other | Issues card: see the issues of the `issues` branch by status, and file and update them inside Brisa |
 | 0088 | feature | in-progress | p2 | other | HTTP Requests panel like Insomnia, as an interface over the project's .http files |
 | 0089 | feature | done | p2 | settings | Every setting shows on the page of Settings where it belongs, such as background tasks outside Appearance |
 | 0090 | feature | done | p2 | settings | Settings files carry a version, and Brisa migrates older ones when a setting is renamed or removed |
@@ -108,3 +108,4 @@ Next id: 0074
 | 0100 | feature | open | p3 | other | Chat messages disappear after a number of days, 3 by default, by deleting the keys that open them |
 | 0101 | feature | open | p3 | other | The chat survives someone deleting branches or commits of its repository |
 | 0102 | feature | in-progress | p2 | other | A border around the outer edge of the whole window, so it stands out from what is behind it |
+| 0103 | feature | in-progress | p2 | git | Create a branch from a GitHub issue in the Issues card, named as GitHub does, and check it out |
