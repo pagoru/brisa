@@ -74,6 +74,7 @@ Start here. Every doc in the project lives under `/docs` and is linked from an i
 | [temp-projects.md](temp-projects.md) | Throwaway projects: the Temporary option of New Project, Save as Project |
 | [color-schemes.md](color-schemes.md) | Colors of the code: choosing, writing and importing schemes |
 | [settings.md](settings.md) | User settings, `settings.json`, precedence, order of the lists |
+| [storage.md](storage.md) | Settings > Storage: size of each cache and download, where it is, clearing it |
 | [settings-keys.md](settings-keys.md) | Every key of `settings.json` and its values |
 | [sync/](sync/README.md) | Settings sync between computers |
 | [agents.md](agents.md) | Brisa is built only by agents: rules they follow, issues first |

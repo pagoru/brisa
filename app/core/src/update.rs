@@ -65,6 +65,53 @@ fn state_folder() -> Option<PathBuf> {
     Some(home()?.join(".cache/brisa"))
 }
 
+/// Brisa's source, compiled here, and the files of the last release: what updates are installed from.
+pub fn builds() -> Vec<PathBuf> {
+    let state = state_folder().unwrap_or_default();
+    vec![state.join("source"), state.join("release")]
+}
+
+/// Whether `brisa.sh` holds its lock. One this old was left by a build that was killed.
+pub fn building() -> bool {
+    held(&state_folder().unwrap_or_default().join("updating"))
+}
+
+fn held(lock: &Path) -> bool {
+    fs::metadata(lock)
+        .and_then(|m| m.modified())
+        .is_ok_and(|at| {
+            at.elapsed()
+                .is_ok_and(|age| age < Duration::from_secs(3600))
+        })
+}
+
+/// The lock of `brisa.sh`, so no update starts while its files are deleted. Released when dropped.
+pub struct Lock(PathBuf);
+
+impl Drop for Lock {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir(&self.0);
+    }
+}
+
+pub fn lock() -> Result<Lock, String> {
+    lock_at(state_folder().ok_or("There is no home folder")?.join("updating"))
+}
+
+fn lock_at(lock: PathBuf) -> Result<Lock, String> {
+    if !held(&lock) {
+        let _ = fs::remove_dir(&lock);
+    }
+    fs::create_dir_all(lock.parent().unwrap_or(&lock)).map_err(|e| e.to_string())?;
+    match fs::create_dir(&lock) {
+        Ok(()) => Ok(Lock(lock)),
+        Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {
+            Err("An update is being built. Try again when it finishes.".into())
+        }
+        Err(e) => Err(e.to_string()),
+    }
+}
+
 /// The update script inside the app. Windows has none.
 fn script(app: &AppHandle) -> Option<PathBuf> {
     let path = app
@@ -123,13 +170,7 @@ pub struct Status {
 #[tauri::command]
 pub async fn update_status(app: AppHandle, updater: State<'_, Updater>) -> Result<Status, String> {
     let state = state_folder().unwrap_or_default();
-    // A lock this old was left by a build that was killed.
-    let locked = fs::metadata(state.join("updating"))
-        .and_then(|m| m.modified())
-        .is_ok_and(|at| {
-            at.elapsed()
-                .is_ok_and(|age| age < Duration::from_secs(3600))
-        });
+    let locked = building();
     let log = fs::read(state.join("update.log")).unwrap_or_default();
     let log = String::from_utf8_lossy(&log[log.len().saturating_sub(4000)..]).into_owned();
     Ok(Status {
@@ -433,6 +474,17 @@ pub fn open_window(app: AppHandle, folder: String) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn one_holds_the_update_lock_at_a_time() {
+        let file = std::env::temp_dir().join(format!("brisa-lock-{}/updating", std::process::id()));
+        let first = lock_at(file.clone()).unwrap();
+        assert!(held(&file) && lock_at(file.clone()).is_err());
+        drop(first);
+        assert!(!held(&file));
+        drop(lock_at(file.clone()).unwrap());
+        fs::remove_dir(file.parent().unwrap()).unwrap();
+    }
 
     #[test]
     fn says_why_the_last_update_failed() {

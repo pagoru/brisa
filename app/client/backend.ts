@@ -356,5 +356,17 @@ export const registryApply = (root: string, file: string, content: string, hit: 
   });
 /** Runs the project's package manager `install` in a folder of the project, with the pinned Node. */
 export const registryInstall = (root: string, dir: string) => invoke<string>("registry_install", { root, dir });
-/** Forgets the saved package searches. */
-export const registryClearCache = () => invoke<void>("registry_cache_clear");
+/** One thing Brisa keeps on disk. `kept` is the part of `size` that is in use and stays. */
+export type StorageItem = {
+  id: string;
+  path: string;
+  size: number;
+  kept: number;
+  open: number;
+  pinned: string[];
+  used: boolean;
+  busy: boolean;
+};
+/** The size of all that Brisa keeps. `projects` are the folders whose pinned runtimes count. */
+export const storageUsage = (root: string, projects: string[]) => invoke<StorageItem[]>("storage_usage", { root, projects });
+export const storageClear = (id: string) => invoke<void>("storage_clear", { id });
