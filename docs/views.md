@@ -19,7 +19,7 @@ The right-click menu has: **Reset to Saved Layout**, **Pin Layout**, **Update to
 - **All projects (global):** kept in `views.json`, in the same folder as [`settings.json`](settings.md). Change one in any project and it changes in every project and open window.
 - **Synced:** a global view can also follow you between computers. It moves to `views-synced.json`, which [settings sync](sync/README.md) carries. Needs sync on; setting `viewBar.syncNew` makes new global views start synced.
 
-Settings > Views lists all of them with a scope switch, a sync switch and its state (this computer only, up to date, syncing, offline, changed on two computers), and Delete.
+Settings > Views lists all of them with a scope switch, a sync switch and its state (this computer only, up to date, syncing, offline, changed on two computers), and Delete. While a view syncs, a gray spinner turns beside its state; once it is up to date, a blue cloud takes its place.
 
 The **+** button saves in the scope of `viewBar.saveAs` (default: this project).
 

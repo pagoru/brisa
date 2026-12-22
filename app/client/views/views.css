@@ -145,19 +145,11 @@
   color: var(--error);
 }
 
-.mark.syncing {
+.mark.ok {
   color: var(--accent);
-  animation: mark-turn 1.6s linear infinite;
 }
 
-@keyframes mark-turn {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .mark.syncing {
-    animation: none;
-  }
+/* As wide as a mark, so that the text stays in place when the sync ends. */
+.view-row .spinner {
+  margin: 0 calc(1px * var(--ui-scale));
 }
