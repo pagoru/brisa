@@ -595,11 +595,20 @@
     width: auto;
   }
 
-  .settings .categories {
-    flex-direction: row;
-    overflow-x: auto;
+  /* Leaves the corner to the close button. */
+  .settings .search {
+    margin-right: 46px;
   }
 
+  .settings .pages,
+  .settings .categories {
+    flex: none;
+    flex-direction: row;
+    align-items: center;
+    white-space: nowrap;
+  }
+
+  .settings .pages > .divider,
   .settings .json,
   .settings .version {
     display: none;
@@ -607,7 +616,7 @@
 
   /* The scrolling area starts below them, so no text passes underneath. */
   .settings .page {
-    margin-top: 88px;
+    margin-top: calc(30px + 62px * var(--ui-scale));
   }
 
   .settings .option {
