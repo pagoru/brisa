@@ -8,6 +8,7 @@ import { copyName, dragSet, inverse, refusal, type Move } from "../move";
 import { baseName } from "../project";
 import { renameExpanded, renameStored, renameTabs, within, type Renamed } from "../rename";
 import { flushEditors } from "../temp";
+import { isZip } from "../archive/zip";
 
 /** Rows of closed folders, to draw again once one is opened from outside. Filled by the folder rows. */
 export const redraws = new Map<string, () => void>();
@@ -129,7 +130,7 @@ export function useMoveFiles(options: Options) {
       if (mode === "move") history.current.push(inverse(final));
       const what = items.length === 1 ? baseName(items[0]) : `${items.length} items`;
       const extra = [skipped && `${skipped} skipped`, replaced && "replaced files are in the Trash"].filter(Boolean);
-      say(`${mode === "copy" ? "Copied" : "Moved"} ${what} to ${folder === root ? baseName(root) : baseName(folder)}${extra.length ? `, ${extra.join(", ")}` : ""}`, mode === "move");
+      say(`${mode === "copy" ? "Copied" : "Moved"} ${what} to ${folder === root ? baseName(root) : baseName(folder)}${extra.length ? `, ${extra.join(", ")}` : ""}`, mode === "move" && !isZip(root));
     } catch (e) {
       await message(String(e), { title: `Could not ${verb.toLowerCase()}`, kind: "error" });
     }

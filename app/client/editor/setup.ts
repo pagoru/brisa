@@ -1,3 +1,4 @@
+import { isZip } from "../archive/zip";
 import { indentUnit } from "@codemirror/language";
 import { Compartment, EditorState, Transaction } from "@codemirror/state";
 import { EditorView, keymap, lineNumbers, tooltips } from "@codemirror/view";
@@ -98,6 +99,8 @@ const renderJsdoc = (path: string) => {
 };
 
 export function createEditor(parent: HTMLElement, options: Options) {
+  // No type service runs inside a zip.
+  const typed = isTypeScript(options.path) && !isZip(options.root);
   const language = new Compartment();
   // Keep the file's own line endings.
   const crlf = options.content.includes("\r\n");
@@ -112,7 +115,7 @@ export function createEditor(parent: HTMLElement, options: Options) {
       EditorState.tabSize.of(size),
       setting("editor.wordWrap") ? EditorView.lineWrapping : [],
       setting("editor.indentGuides") ? indentGuides : [],
-      isTypeScript(options.path) && setting("editor.strikeDeprecated") ? deprecatedStrike(options) : [],
+      typed && setting("editor.strikeDeprecated") ? deprecatedStrike(options) : [],
       isTypeScript(options.path) && renderJsdoc(options.path) ? jsdocBlocks() : [],
       setting("editor.colorHighlight") ? colorHighlight(options.path, setting("editor.colorPicker")) : [],
       setting("editor.sqlInStrings") ? sqlStrings(options.path) : [],
@@ -165,9 +168,9 @@ export function createEditor(parent: HTMLElement, options: Options) {
         localLinks(options.onLink),
         followLinks(options),
         classLinks(options),
-        /\.(html?|[jt]sx|vue|svelte|xml|svg)$/i.test(options.path) ? [tagMarks, tagInfo(isTypeScript(options.path) ? componentInfo(options) : undefined)] : [],
+        /\.(html?|[jt]sx|vue|svelte|xml|svg)$/i.test(options.path) ? [tagMarks, tagInfo(typed ? componentInfo(options) : undefined)] : [],
         tooltips({ parent: popups }),
-        isTypeScript(options.path) ? [typeScript(options), problemMarks] : [],
+        typed ? [typeScript(options), problemMarks] : [],
         server ? [languageServer(server, options), problemMarks] : [],
         // Settings files have their own linter.
         isJson(options.path) && !isSettingsFile(options.path) ? [jsonLint(options.root, options.path), problemMarks] : [],

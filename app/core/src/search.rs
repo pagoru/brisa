@@ -115,6 +115,13 @@ fn search(root: &str, paths: &[String], pattern: &Regex, stop: impl Fn() -> bool
             break;
         }
         let full = Path::new(root).join(path);
+        if let Some(found) = crate::zips::read(&full, SIZE_LIMIT) {
+            let text = found.ok().filter(|bytes| !bytes.contains(&0)).and_then(|bytes| String::from_utf8(bytes).ok());
+            if text.is_some_and(|text| !scan(path, &text, pattern, &mut out)) {
+                break;
+            }
+            continue;
+        }
         // Links are skipped: their target is either listed itself or outside the project.
         let Ok(found) = fs::symlink_metadata(&full) else {
             continue;

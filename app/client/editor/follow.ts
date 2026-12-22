@@ -2,6 +2,7 @@
  * Cmd/Ctrl turns what can be followed into a link: underlined, with the hand cursor.
  * Also opens the files that stylesheets and asset imports point at.
  */
+import { isZip } from "../archive/zip";
 import { Prec } from "@codemirror/state";
 import { Decoration, EditorView, ViewPlugin, type DecorationSet } from "@codemirror/view";
 import { readDir } from "../backend";
@@ -23,6 +24,7 @@ const isFile = (path: string) =>
 export function followLinks({ root, path, onNavigate }: Options) {
   const stylesheet = isStylesheet(path);
   const script = isTypeScript(path);
+  const typed = script && !isZip(root);
   const json = isJsonFile(path);
   const server = serverFor(path);
 
@@ -33,7 +35,7 @@ export function followLinks({ root, path, onNavigate }: Options) {
     const line = view.state.doc.lineAt(offset);
     const found = referenceAt(line.text, offset - line.from, stylesheet);
     // Script modules are the type service's job: it knows import maps and packages.
-    if (!found || (script && !isAsset(found.spec))) return;
+    if (!found || (typed && !isAsset(found.spec))) return;
     return { from: line.from + found.from, to: line.from + found.to, spec: found.spec };
   };
 
@@ -55,7 +57,7 @@ export function followLinks({ root, path, onNavigate }: Options) {
       const word = view.state.wordAt(offset);
       return word && (await leads(root, server, path, view, offset)) ? word : undefined;
     }
-    if (!script) return;
+    if (!typed) return;
     const module = referenceAt(line.text, at, false);
     const range = module
       ? { from: line.from + module.from, to: line.from + module.to }
