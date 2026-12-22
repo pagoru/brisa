@@ -78,7 +78,7 @@ Next id: 0074
 | 0070 | bug | done | p1 | editor | The background problems check starts seconds after each save while still working; it must wait for a longer rest |
 | 0071 | bug | done | p1 | editor | Pasting text in an editor with the pointer over the file tree pastes the copied file instead |
 | 0072 | bug | done | p1 | editor | A running file check holds up the completion of the next key in the type service |
-| 0073 | feature | in-progress | p2 | other | Database panel: SQL completion, row editing, saved queries, sorting, live refresh and hidden schemas |
+| 0073 | feature | done | p2 | other | Database panel: SQL completion, row editing, saved queries, sorting, live refresh and hidden schemas |
 | 0074 | feature | done | p2 | preview | Setting to open the Web Preview in its own window, so its frames never load the main window |
 | 0075 | feature | done | p2 | editor | A Split item in the tab menu shows the same file in a second, editable editor beside the first |
 | 0076 | feature | done | p2 | preview | Setting in Settings > Preview to allow or disallow listening port detection |

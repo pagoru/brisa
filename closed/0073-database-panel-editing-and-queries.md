@@ -1,12 +1,12 @@
 ---
 id: "0073"
 type: feature
-status: in-progress
+status: done
 priority: p2
 area: other
 summary: "Database panel: SQL completion, row editing, saved queries, sorting, live refresh and hidden schemas"
 assignee: "cout970"
-resolution: ""
+resolution: "PR #359"
 created: 2026-12-20
 ---
 
