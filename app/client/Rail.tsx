@@ -45,7 +45,7 @@ export function Rail({ dock }: { dock?: DockviewApi }) {
         if (name === DIVIDER) return <div key={at} className="rail-divider" />;
         if (name === SPACE) return <div key={at} className="rail-space" />;
         if (name === FILL) return <div key={at} className="rail-fill" />;
-        if (name === TASKS) return <RailTasks key={name} />;
+        if (name === TASKS) return <RailTasks key={name} dock={dock} />;
         const entry = entries.find((e) => railId(e) === name)!;
         const shown = !!dock && byComponent(dock, entry.component).some((p) => p.api.isActive);
         return (

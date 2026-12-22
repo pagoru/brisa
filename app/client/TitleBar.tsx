@@ -6,10 +6,9 @@ import { gitBranches, openWindow, updateReady, type Branches } from "./backend";
 import { Dropdown, type Item } from "./Dropdown";
 import { resetZoom, useZoom } from "./editor/zoom";
 import { fileIcon, folderIcon, icons, logo, stopIcon } from "./icons";
-import { cardRunning, useJobs } from "./jobs";
-import { interruptCard } from "./workflows";
+import { useJobs } from "./jobs";
 import { runningTooltip } from "./runningTooltip";
-import { baseName, cardOfTask, newTerminal, shortPath, showGit, shownPath, showSettings } from "./project";
+import { baseName, shortPath, showGit, shownPath, showSettings } from "./project";
 import { checkout, checkoutOptions } from "./git/branchActions";
 import { forget, togglePin, type Recent } from "./recent";
 import { useSettings } from "./settings/store";
@@ -19,6 +18,8 @@ import { ProjectBadge } from "./ProjectBadge";
 import { CLONE_PROJECT } from "./sync/SharedProjects";
 import { useShared } from "./sync/shared";
 import { FolderFilter } from "./find/FolderFilter";
+import { runId } from "./runState";
+import { isLive, runOf, runTask, stopRun, useRuns } from "./runs";
 import { useFolderTasks, useTasks, type Task } from "./tasks";
 import { isTemp } from "./temp";
 import { MAC } from "./keys";
@@ -93,15 +94,15 @@ export function TitleBar({ root, shown, recent, dock, file, error, ...props }: P
     tint: projectTint(name, values),
   });
 
-  const running = (task: Task) => cardRunning(root, cardOfTask(task));
+  const started = useRuns(root);
+  const running = (task: Task) => isLive(runOf(started, root, task));
   const selectedRunning = !!tasks.selected && running(tasks.selected);
   const stop = () => {
-    const card = tasks.selected && cardOfTask(tasks.selected);
-    if (card) interruptCard(root, card);
+    if (tasks.selected) stopRun(runId(root, tasks.selected));
   };
 
   const run = () => {
-    if (tasks.selected && dock.current) newTerminal(dock.current, tasks.selected);
+    if (tasks.selected && dock.current) runTask(dock.current, tasks.selected);
   };
 
   useEffect(() => {

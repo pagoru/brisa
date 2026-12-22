@@ -31,6 +31,7 @@ import { applyMinimized, fitMinimized, isMinimized, toggleMaximize, toggleMinimi
 import { edgeHover, edgePress } from "./minimizeDrag";
 import { Rail } from "./Rail";
 import { BackgroundTasks } from "./BackgroundTasks";
+import { endRuns, runTask, showRun } from "./runs";
 import { useOnlyFolder, useSearchFolder } from "./find/folder";
 import { PanelTab } from "./PanelTab";
 import { moveRecent, rememberFile, renameRecent } from "./recentFiles";
@@ -293,7 +294,8 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
         clearTimeout(timer.current);
         timer.current = window.setTimeout(save, 400);
       },
-      runTask: (task) => api.current && newTerminal(api.current, task),
+      runTask: (task) => api.current && runTask(api.current, task),
+      showRun: (id) => api.current && showRun(api.current, id),
       openPreview: (url) => api.current && showPreview(api.current, url),
       showResponses: () => api.current && showHttp(api.current, true),
       setEnvironment: (path, env) => setEnvironments((all) => ({ ...all, [path]: env })),
@@ -520,6 +522,7 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
       clearTimeout(pending);
       clearTimeout(timer.current);
       unwatch(root);
+      endRuns(root);
       // After the editors, which tell the service they closed, and the terminals, which end their runs.
       setTimeout(() => {
         stopServers(root);

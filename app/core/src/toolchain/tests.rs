@@ -60,13 +60,9 @@ fn pinned_folders_stay_first_after_the_shell_startup_files() {
         if !Path::new(program).exists() {
             continue;
         }
-        let built = shell::unix(program, Some(&pinned));
+        let built = shell::unix(program, Some(&pinned), Some("echo \"first=${PATH%%:*}\""));
         let mut command = Command::new(program);
         command.args(built.get_argv().iter().skip(1));
-        if program.ends_with("zsh") {
-            command.arg("-i");
-        }
-        command.args(["-c", "echo \"first=${PATH%%:*}\""]);
         for name in ["ZDOTDIR", "BRISA_PATH"] {
             if let Some(value) = built.get_env(name) {
                 command.env(name, value);
@@ -74,10 +70,7 @@ fn pinned_folders_stay_first_after_the_shell_startup_files() {
         }
         command.env("HOME", &home).env("BRISA_ZDOTDIR", &home);
         let out = String::from_utf8_lossy(&command.output().unwrap().stdout).into_owned();
-        // bash runs no `-c` through its rc file when not interactive.
-        if program.ends_with("zsh") {
-            assert!(out.contains("first=/pinned bin"), "{out}");
-        }
+        assert!(out.contains("first=/pinned bin"), "{program}: {out}");
     }
     fs::remove_dir_all(&home).unwrap();
 }
