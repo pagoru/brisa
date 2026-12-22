@@ -89,3 +89,4 @@ Next id: 0074
 | 0081 | feature | done | p2 | editor | Go to Line follows Brisa's card design instead of CodeMirror's default bar |
 | 0082 | bug | done | p2 | settings | The "Problems in settings.json" box fills the whole height of Settings > Languages |
 | 0083 | feature | done | p1 | editor | Files open and save without waiting; edits stay in memory and reach the disk less often, with a recovery copy |
+| 0084 | bug | in-progress | p1 | other | Switching between views is still slow, above all with several projects open |
