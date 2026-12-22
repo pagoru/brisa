@@ -1,12 +1,12 @@
 ---
 id: "0108"
 type: feature
-status: in-progress
+status: done
 priority: p2
 area: settings
 summary: Settings > Views shows a gray spinner while a view syncs, then a plain blue cloud
 assignee: "agent"
-resolution: ""
+resolution: "PR #351"
 created: 2026-12-22
 ---
 
@@ -34,10 +34,10 @@ n/a
 
 ## Acceptance criteria
 
-- [ ] The row shows the app's usual spinner, in gray, next to "syncing…".
-- [ ] A view that is up to date shows a blue cloud with nothing inside.
-- [ ] The text does not move when the sync ends.
-- [ ] Docs updated.
+- [x] The row shows the app's usual spinner, in gray, next to "syncing…".
+- [x] A view that is up to date shows a blue cloud with nothing inside.
+- [x] The text does not move when the sync ends.
+- [x] Docs updated.
 
 ## Notes
 
