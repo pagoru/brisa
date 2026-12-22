@@ -14,6 +14,7 @@ import { CLONE_PROJECT, OPEN_PROJECT } from "./sync/SharedProjects";
 import { track } from "./sync/shared";
 import { useSync } from "./sync/store";
 import { BackgroundTasks } from "./BackgroundTasks";
+import { startChat } from "./chat/store";
 import { Welcome } from "./Welcome";
 import { Workspace } from "./Workspace";
 
@@ -54,6 +55,7 @@ export function App({ folder, chooseTemp = false }: { folder: string | null; cho
 
   useEffect(restartWhenInstalled, []);
   useEffect(watchUpdates, []);
+  useEffect(startChat, []);
   const restarting = useRestarting() && <div className="restarting" role="status">Restarting…</div>;
 
   const history = useRecent();

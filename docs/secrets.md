@@ -1,6 +1,6 @@
 # Saved secrets
 
-Where Brisa keeps passwords. Only the [Database card](database.md) saves any for now; other parts of the app share the same file and the same master password.
+Where Brisa keeps passwords. The [Database card](database.md) and the [chat](chat.md) use it, with the same file and the same master password. The chat has no choice to make: it takes the keychain, or the file where there is none.
 
 ## Places
 

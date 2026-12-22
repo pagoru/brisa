@@ -19,6 +19,15 @@ Deno.test("a new card goes above what is kept at the bottom, or to the end", () 
   assertEquals(order("background a b"), "background a b c");
 });
 
+Deno.test("chat starts above the line of Background Tasks, and stays where it was moved", () => {
+  const chat = (text: string) => railText(railOrder(text, [...all, "chat"]));
+  assertEquals(chat(""), "a b c ~ chat - background");
+  assertEquals(chat("b a ~ - background"), "b a c ~ chat - background");
+  assertEquals(chat("a b c ~ background"), "a b c ~ chat background");
+  assertEquals(chat("chat a b c ~ - background"), "chat a b c ~ - background");
+  assertEquals(chat("background a b c"), "background a b c chat");
+});
+
 Deno.test("reads its own text back", () => {
   const text = "~ c - background | a ~ b";
   assertEquals(order(text), text);

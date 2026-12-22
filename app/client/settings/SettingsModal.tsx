@@ -57,7 +57,7 @@ const pages = sorted<{ id: string; label: string }>(
 );
 
 /** Settings that turn a whole page's feature on or off. Each is alone at the top of its page, and off hides the rest. */
-const switches: Partial<Record<string, Key>> = { discord: "discord.enabled", preview: "preview.enabled", rail: "rail.enabled" };
+const switches: Partial<Record<string, Key>> = { chat: "chat.enabled", discord: "discord.enabled", preview: "preview.enabled", rail: "rail.enabled" };
 
 type Props = {
   page?: string;

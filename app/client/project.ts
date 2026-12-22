@@ -348,6 +348,18 @@ export function showIssues(api: DockviewApi) {
   byComponent(api, "empty").forEach((p) => p.api.close());
 }
 
+export function showChat(api: DockviewApi) {
+  if (!setting("chat.enabled")) return;
+  const open = api.getPanel("chat");
+  if (open) return bring(api, open), open.api.setActive();
+  // Beside the code, so both are in sight.
+  const editor = api.panels.find((p) => ["editor", "empty"].includes(p.view.contentComponent) && !stashed(p));
+  api.addPanel({ id: "chat", component: "chat", title: "Chat", initialWidth: 400, position: editor ? { referencePanel: editor, direction: "right" } : atSelection(api, { direction: "right" as const }) });
+}
+
+/** The kinds of cards that a setting turned off. */
+export const cardsOff = () => [...(setting("preview.enabled") ? [] : ["preview", "devtools"]), ...(setting("chat.enabled") ? [] : ["chat"])];
+
 export function showAi(api: DockviewApi) {
   const open = api.getPanel("ai");
   if (open) return bring(api, open), open.api.setActive();

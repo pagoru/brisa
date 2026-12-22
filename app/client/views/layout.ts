@@ -29,7 +29,7 @@ const LOCAL = new Set(["terminal", "preview", "devtools", "editor", "history", "
 const isLocal = (panel?: Panel) => !!panel && LOCAL.has(panel.contentComponent ?? "");
 
 /** Cards a view that has no place for them still keeps open, in the stash, so they return as they were. */
-const KEPT = new Set(["files", "tasks", "changes", "log", "stats", "problems", "todo", "http", "requests", "docker", "ai", "database"]);
+const KEPT = new Set(["files", "tasks", "changes", "log", "stats", "problems", "todo", "http", "requests", "docker", "ai", "database", "chat"]);
 const isKept = (panel?: Panel) => !!panel && KEPT.has(panel.contentComponent ?? "");
 
 /**
@@ -153,8 +153,8 @@ export function withoutSettings(layout: Layout): Layout {
 }
 
 /** A layout for when the preview is turned off: no Preview or Devtools card, shown or in the stash. */
-export function withoutPreview(layout: Layout): Layout {
-  const gone = new Set(Object.values(layout.panels).filter((p) => ["preview", "devtools"].includes(p.contentComponent ?? "")).map((p) => p.id));
+export function withoutCards(layout: Layout, cards: string[]): Layout {
+  const gone = new Set(Object.values(layout.panels).filter((p) => cards.includes(p.contentComponent ?? "")).map((p) => p.id));
   if (gone.size === 0) return layout;
   const result = without(layout, gone);
   if (!layout.floatingGroups) return result;

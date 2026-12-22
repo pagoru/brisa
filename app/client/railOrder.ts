@@ -6,11 +6,13 @@ export const SPACE = "|";
 export const DIVIDER = "-";
 export const FILL = "~";
 export const TASKS = "background";
+/** Its own place, unless it was moved: at the bottom, above the line of Background Tasks. */
+export const CHAT = "chat";
 
 const separators = [SPACE, DIVIDER, FILL];
 export const isSeparator = (name: string) => separators.includes(name);
 
-/** Unknown names and repeats go. Cards the setting lacks (such as new ones) come last, above what a flexible space keeps at the bottom. */
+/** Unknown names and repeats go. Cards the setting lacks (such as new ones) come last, above what a flexible space keeps at the bottom. Chat goes there too, right above Background Tasks. */
 export function railOrder(text: string, all: string[]): string[] {
   const seen = new Set<string>();
   // The old Git button became Changes and Log.
@@ -23,6 +25,11 @@ export function railOrder(text: string, all: string[]): string[] {
   // Older orders end where Background Tasks was fixed: at the bottom, below a line.
   if (!seen.has(TASKS)) order.push(FILL, DIVIDER, TASKS);
   const bottom = order.lastIndexOf(FILL);
+  const tasks = order.indexOf(TASKS);
+  if (all.includes(CHAT) && !seen.has(CHAT) && bottom >= 0 && tasks > bottom) {
+    seen.add(CHAT);
+    order.splice(order[tasks - 1] === DIVIDER ? tasks - 1 : tasks, 0, CHAT);
+  }
   order.splice(bottom < 0 ? order.length : bottom, 0, ...all.filter((name) => !seen.has(name)));
   return order;
 }

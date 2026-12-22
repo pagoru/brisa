@@ -2,7 +2,7 @@
 
 A column of buttons at the right of the cards. Each opens a card, or brings it forward if it is open. The open one has a blue mark. Hover shows its name and key.
 
-Default order: Project, Tasks, Changes, Log, [Issues](issues-card.md), Terminal, Web Preview, Problems, Statistics, [HTTP Requests](http-requests.md), Docker, Database, [TODO](todo.md) and, while it is [turned on](ai-completion.md), AI Completion. At the bottom, below a line, is the **Background Tasks** button ([background-tasks.md](background-tasks.md)). Terminal shows an open terminal before it starts another (⌥F12 starts one). The Editor, History, Devtools and HTTP response cards open from files and links.
+Default order: Project, Tasks, Changes, Log, [Issues](issues-card.md), Terminal, Web Preview, Problems, Statistics, [HTTP Requests](http-requests.md), Docker, Database, [TODO](todo.md) and, while it is [turned on](ai-completion.md), AI Completion. At the bottom is [Chat](chat.md), while it is on, and below a line the **Background Tasks** button ([background-tasks.md](background-tasks.md)). Terminal shows an open terminal before it starts another (⌥F12 starts one). The Editor, History, Devtools and HTTP response cards open from files and links.
 
 Settings is not on the rail: it is the gear at the top right of the header ([settings.md](settings.md)).
 
@@ -24,7 +24,7 @@ The rail draws no space or line that has nothing shown below it.
 
 In `settings.json`, so [settings sync](sync/design.md) carries it. Card names are those of `railEntries`.
 
-- `rail.order`: the names, with `|` for a space, `-` for a line, `~` for a flexible space and `background` for Background Tasks, for example `files tasks | changes log ~ - background`. A card the list lacks comes above its last flexible space, or at the end. A list without `background`, as older versions wrote, gets `~ - background` at the end. An old `git` entry reads as `changes log`; other unknown names are ignored.
+- `rail.order`: the names, with `|` for a space, `-` for a line, `~` for a flexible space and `background` for Background Tasks, for example `files tasks | changes log ~ - background`. A card the list lacks comes above its last flexible space, or at the end; Chat comes right above Background Tasks. A list without `background`, as older versions wrote, gets `~ - background` at the end. An old `git` entry reads as `changes log`; other unknown names are ignored.
 - `rail.hidden`: the names of the hidden icons.
 
 ## Selected card

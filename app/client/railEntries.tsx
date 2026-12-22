@@ -4,9 +4,10 @@
  */
 import type { DockviewApi } from "dockview-react";
 import type { ReactNode } from "react";
+import { ChatIcon } from "./chat/ChatIcon";
 import { icons } from "./icons";
-import { byComponent, newTerminal, showAi, showDatabase, showDocker, showFiles, showGit, showRequests, showIssues, showPreview, showEditor, showProblems, showStats, showTasks, showTodos } from "./project";
-import { hiddenNames, TASKS } from "./railOrder";
+import { byComponent, newTerminal, showAi, showChat, showDatabase, showDocker, showFiles, showGit, showRequests, showIssues, showPreview, showEditor, showProblems, showStats, showTasks, showTodos } from "./project";
+import { CHAT, hiddenNames, TASKS } from "./railOrder";
 import type { Values } from "./settings/schema";
 import { setting, update } from "./settings/store";
 
@@ -36,6 +37,7 @@ export const railEntries: RailEntry[] = [
   { component: "docker", label: "Docker", about: "Services of the Compose files", icon: icons.containers, open: showDocker },
   { component: "database", label: "Database", about: "Tables and queries", icon: icons.database, open: showDatabase },
   { component: "ai", label: "AI Completion", about: "Completion with a language model", icon: icons.sparkle, open: showAi, when: (values) => values["ai.completion.enabled"] },
+  { component: CHAT, label: "Chat", about: "Encrypted messages with other people who use Brisa", icon: <ChatIcon />, open: showChat, when: (values) => values["chat.enabled"] },
 ];
 
 export const railId = (e: RailEntry) => e.id ?? e.component;

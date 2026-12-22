@@ -53,6 +53,7 @@ The keys of [`settings.json`](settings.md). Settings may show one on [another pa
 | `preview.enabled` | `true` |
 | `preview.ownWindow` | `false` |
 | `preview.hardwareAcceleration` | `auto`, `on`, `off` |
+| `chat.enabled` | `true`: [encrypted chat](chat.md#off) |
 | `update.auto` | `true` |
 | `update.channel` | `"canary"` |
 | `rail.enabled` | `true`: the [right rail](rail.md) |
