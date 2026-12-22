@@ -1,12 +1,12 @@
 ---
 id: "0106"
 type: feature
-status: in-progress
+status: done
 priority: p2
 area: other
 summary: With a folder filter on, the header shows the open file's path from the filtered folder
 assignee: "agent"
-resolution: ""
+resolution: "PR #349"
 created: 2026-12-22
 ---
 
@@ -34,8 +34,8 @@ n/a
 
 ## Acceptance criteria
 
-- [ ] The header path behaves as in Expected.
-- [ ] Docs updated.
+- [x] The header path behaves as in Expected.
+- [x] Docs updated.
 
 ## Notes
 
