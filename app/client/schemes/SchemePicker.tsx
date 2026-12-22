@@ -2,6 +2,7 @@
 import { open } from "@tauri-apps/plugin-dialog";
 import { message } from "../dialog";
 import { useProject } from "../project";
+import { sorted } from "../settings/order";
 import { bundled } from "./bundled";
 import { isDark, resolve, THEME } from "./scheme";
 import { copyScheme, importScheme, schemePath, useSchemes } from "./store";
@@ -15,7 +16,7 @@ export function SchemePicker({ value, disabled, onChange }: { value: string; dis
   const own = mine.some(({ id }) => id === value);
   const missing = value !== THEME && !(value in schemes);
   const group = (dark: boolean) => Object.keys(bundled).filter((id) => isDark(resolve(id, schemes)!) === dark);
-  const options = (ids: string[]) => ids.map((id) => <option key={id} value={id}>{schemes[id].name}</option>);
+  const options = (ids: string[]) => sorted(ids, (id) => schemes[id]?.name ?? id).map((id) => <option key={id} value={id}>{schemes[id].name}</option>);
 
   const copy = () => void copyScheme().then(openFile).catch(failed);
   const choose = async () => {

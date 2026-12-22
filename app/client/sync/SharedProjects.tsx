@@ -1,6 +1,7 @@
 /** The shared project list: open it here, clone it here, or take it off the list. */
 import { ask } from "../dialog";
 import { shortPath } from "../project";
+import { sorted } from "../settings/order";
 import { unshare, useShared, type SharedProject } from "./shared";
 
 export const OPEN_PROJECT = "brisa:open-project";
@@ -19,7 +20,8 @@ async function remove(project: SharedProject) {
 
 /** `onlyMissing` is for the welcome screen: what this computer does not have yet. */
 export function SharedProjects({ onlyMissing = false }: { onlyMissing?: boolean }) {
-  const projects = useShared().filter((p) => !onlyMissing || !p.path);
+  const shared = useShared();
+  const projects = onlyMissing ? shared.filter((p) => !p.path) : sorted(shared, (p) => p.name);
   if (projects.length === 0) return null;
   return (
     <div className="history" data-tauri-drag-region="false">
