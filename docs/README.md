@@ -52,6 +52,7 @@ Start here. Every doc in the project lives under `/docs` and is linked from an i
 | [recovery.md](recovery.md) | Edits kept in memory, when files are written, and what a crash leaves |
 | [file-speed.md](file-speed.md) | Why opening and saving a file does not wait for git, with measurements |
 | [files.md](files.md) | Project card: ignored files, the opened file, moving files |
+| [files-filter.md](files-filter.md) | Project card: showing only the filtered folder |
 | [file-clipboard.md](file-clipboard.md) | Copy, cut, paste and drop files with the OS |
 | [markdown.md](markdown.md) | Markdown files: editor, split and preview |
 | [http.md](http.md) | Run requests from `.http` files, responses and history |
