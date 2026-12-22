@@ -110,3 +110,4 @@ Next id: 0074
 | 0102 | feature | done | p2 | other | A border around the outer edge of the whole window, so it stands out from what is behind it |
 | 0103 | feature | in-progress | p2 | git | Create a branch from a GitHub issue in the Issues card, named as GitHub does, and check it out |
 | 0104 | feature | done | p2 | settings | Choose the background colors of a single project in Settings, synced between computers |
+| 0105 | feature | open | p2 | other | A button in the Project panel shows only the filtered folder, with its files starting at the left edge |
