@@ -1,12 +1,12 @@
 ---
 id: "0088"
 type: feature
-status: in-progress
+status: done
 priority: p2
 area: other
 summary: HTTP Requests panel like Insomnia, as an interface over the project's .http files
 assignee: "claude (PR 348)"
-resolution: ""
+resolution: "PR #348"
 created: 2026-12-22
 ---
 
@@ -47,6 +47,7 @@ n/a
 - [x] Sending uses the existing `runRequest`, so variables, history and named responses work the same.
 - [x] Works in a narrow card.
 - [x] Docs updated (docs/http.md, docs/rail.md).
+- [x] Files shown as a folder tree, limited by the folder filter of the searches, tasks and Project card.
 
 ## Notes
 
