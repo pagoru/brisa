@@ -14,7 +14,8 @@ import { diagnose, type Problem } from "./problems.ts";
 import { checkable } from "./ignored.ts";
 import { AMBIENT, AMBIENT_NAME, assetAt, assetFile, hasViteTypes } from "./assets.ts";
 import { isDeclaration, renamePlan, usages } from "./usages.ts";
-import { RequestQueue } from "./queue.ts";
+import { CHECKS, RequestQueue } from "./queue.ts";
+import * as interrupt from "./interrupt.ts";
 import { Classes } from "./classes.ts";
 import type { NameAnswer, NameQuery } from "./classText.ts";
 import { ClassUses } from "./classUses.ts";
@@ -135,9 +136,20 @@ function configFor(
   return { options, roots };
 }
 
+/**
+ * Remembers what module resolution found, per set of options. Without it every program update (each file that is
+ * opened) looked at the disk again for every import of every file: a second or more of stat calls. A scan forgets it.
+ */
+const resolutions = new Map<ts.CompilerOptions, ts.ModuleResolutionCache>();
+function resolutionCache(options: ts.CompilerOptions) {
+  let cache = resolutions.get(options);
+  if (!cache) resolutions.set(options, cache = ts.createModuleResolutionCache(root, (f) => f, options));
+  return cache;
+}
+
 /** Module resolution: import maps and remote modules for Deno code, node_modules for the rest. */
 function resolveImport(spec: string, from: string, options: ts.CompilerOptions): ts.ResolvedModuleFull | undefined {
-  const standard = (name: string) => ts.resolveModuleName(name, from, options, ts.sys).resolvedModule;
+  const standard = (name: string) => ts.resolveModuleName(name, from, options, ts.sys, resolutionCache(options)).resolvedModule;
   if (isRelative(spec)) return standard(spec);
 
   const scope = project.scopeOf(from);
@@ -161,7 +173,7 @@ function resolveImport(spec: string, from: string, options: ts.CompilerOptions):
   const cached = remote.npm.get(packageName(spec));
   if (cached) return standard(join(cached, spec.slice(packageName(spec).length)));
   for (const web of project.scopes.filter((s) => s.packageDeps?.has(packageName(spec)))) {
-    const found = ts.resolveModuleName(spec, join(web.dir, "_.ts"), options, ts.sys).resolvedModule;
+    const found = ts.resolveModuleName(spec, join(web.dir, "_.ts"), options, ts.sys, resolutionCache(options)).resolvedModule;
     if (found) return found;
   }
 }
@@ -227,10 +239,12 @@ function projectFiles(env: Env, scope: Scope | undefined): string[] {
  */
 const VERSION_FOR = 1500;
 const versions = new Map<string, { at: number; version: string }>();
+const LIBRARY = /[\\/](node_modules|\.brisa[\\/]types|typescript[\\/]lib)[\\/]/;
 function diskVersion(file: string) {
   const now = Date.now();
   const known = versions.get(file);
-  if (known && now - known.at < VERSION_FOR) return known.version;
+  // Installed packages and the type cache change only with an install, which sends a `refresh` (it forgets these).
+  if (known && (now - known.at < VERSION_FOR || LIBRARY.test(file))) return known.version;
   let version: string;
   try {
     version = String(statSync(file).mtimeMs);
@@ -266,6 +280,7 @@ function serviceFor(file: string, wide = false, libs = false) {
         const text = overlays.get(f)?.text ?? ts.sys.readFile(f);
         return text === undefined ? undefined : ts.ScriptSnapshot.fromString(text);
       },
+      getCancellationToken: () => ({ isCancellationRequested: interrupt.wanted }),
       getCurrentDirectory: () => scope?.dir ?? root,
       getDefaultLibFileName: ts.getDefaultLibFilePath,
       fileExists: (f) => ambient.includes(f) || overlays.has(f) || ts.sys.fileExists(f),
@@ -459,6 +474,8 @@ type Request = {
   buffers?: Record<string, string>;
   /** The class or id whose rules or uses to find. */
   names?: NameQuery;
+  /** Older asks for the same check that this answer serves too. */
+  also?: number[];
 };
 
 function overlay(path: string, content: string) {
@@ -481,6 +498,7 @@ async function findNames(id: number, path: string, query: NameQuery, buffers: Re
 /** Reads the project's scopes and configs again; services are rebuilt only when the setup changed. */
 function rescan() {
   versions.clear();
+  resolutions.clear();
   project = scan();
   classes.refresh();
   optionsCache.clear();
@@ -540,8 +558,8 @@ function handle({ id, names, method, path, content, offset = 0, name = "", sheet
   if (method === "diagnostics") {
     return { env: project.envOf(path), diagnostics: [...diagnose(service, path, false, project.envOf(path) === "deno"), ...crossRuntime(path)] };
   }
-  if (method === "colors") return colors(service, path);
-  if (method === "deprecated") return deprecated(service, path);
+  if (method === "colors") return colors(service, path, interrupt.check);
+  if (method === "deprecated") return deprecated(service, path, interrupt.check);
   if (method === "hover") return hover(service, path, offset);
   if (method === "signature") return signatureHelp(service, path, offset);
   if (method === "highlights") {
@@ -651,11 +669,14 @@ async function drain() {
         continue;
       }
       try {
+        interrupt.begin(CHECKS.has(next.method));
         const result = await handle(next);
         if (result === MORE) queue.push(next);
-        else reply({ id: next.id, result: result ?? null });
+        else for (const id of [next.id, ...(next.also ?? [])]) reply({ id, result: result ?? null });
       } catch (error) {
-        reply({ id: next.id, error: String(error) });
+        // A key arrived during a long check: it goes back in line, behind the editing requests.
+        if (interrupt.isInterrupted(error)) queue.push(next);
+        else for (const id of [next.id, ...(next.also ?? [])]) reply({ id, error: String(error) });
       }
       await new Promise((done) => setTimeout(done, 0));
     }
@@ -664,15 +685,13 @@ async function drain() {
   }
 }
 
-let buffer = "";
-for await (const chunk of Deno.stdin.readable.pipeThrough(new TextDecoderStream())) {
-  buffer += chunk;
-  for (let end; (end = buffer.indexOf("\n")) >= 0;) {
-    const request: Request = JSON.parse(buffer.slice(0, end));
-    buffer = buffer.slice(end + 1);
-    // A newer request of the same kind replaced these: the client ignores a cancelled answer.
-    for (const old of queue.push(request)) reply({ id: old.id, error: "cancelled" });
-  }
+// The requests are read in a worker, which also raises the interrupt flag (interrupt.ts).
+const input = new Worker(new URL("./stdin.ts", import.meta.url), { type: "module" });
+input.onmessage = ({ data: request }: MessageEvent<Request | null>) => {
+  if (request === null) return input.terminate();
+  // A newer request of the same kind replaced these: the client ignores a cancelled answer.
+  for (const old of queue.push(request)) reply({ id: old.id, error: "cancelled" });
   wake?.();
   void drain();
-}
+};
+input.postMessage(interrupt.memory);

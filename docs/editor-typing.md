@@ -20,3 +20,13 @@ The file watcher emits `git-changed` (not `fs-changed`) when a burst touched onl
 ## Scan after a rest (issue 0070)
 
 A file change (a save) no longer starts the project scan 2 s after the type service refreshes. The scan waits `problems.scanDelay` seconds (default 90, 0 = only when the project opens); the next refresh cancels a waiting scan and starts the wait again, so nothing runs while files are saved every minute. Open editors still check as you type.
+
+## Checks stop for a key (issue 0072)
+
+The type service is one thread. A check of the open file (`diagnostics`, `colors`, `deprecated`) takes 0.3 s on a 450-line file and seconds on a big one, and it used to run to the end while the next key's completion waited behind it (measured: completion 262 ms during a check, 50 ms idle). Checks start after a pause, so the first key after a pause always met one.
+
+Now `types/stdin.ts` (a worker) reads the requests and raises a flag in shared memory when an editing request arrives. A running check watches it (TypeScript's cancellation token, plus `check()` in the loops of `colors.ts` and `deprecated.ts`), stops, and goes back in the queue behind the editing requests (`interrupt.ts`). The queue keeps one pending check per method and file; the older asks are answered with the newer result (`also`). Completion during a check now costs about the same as when idle (about 60 ms).
+
+## Opening a file (issue 0072)
+
+Opening a file adds it to the program, and TypeScript then resolved every import of every file again with no cache: about 1 s of `stat` calls, so each new file cost 300 to 600 ms before its first answer. The service now keeps a module resolution cache per set of options (`resolutions` in `types/main.ts`, forgotten by `refresh`), and versions of files under `node_modules`, `.brisa/types` and TypeScript's `lib` are not read from disk again until a refresh. Measured on this repo: first answer for a new file 300-600 ms before, about 50 ms after.
