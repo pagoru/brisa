@@ -61,7 +61,7 @@ Next id: 0074
 | 0054 | feature | open | p2 | editor | Ctrl+Space also finds Packagist packages in PHP files and adds them to composer.json |
 | 0055 | feature | open | p2 | editor | Ctrl+Space also finds LuaRocks in Lua files, inserts a require line and adds them to the rockspec |
 | 0056 | bug | done | p2 | editor | Package search must run only for a bare identifier, not after a dot, a declaration or an operator; add a delay setting |
-| 0057 | feature | open | p2 | settings | Settings shows how much disk each Brisa cache uses and clears each one, or all, with a button |
+| 0057 | feature | in-progress | p2 | settings | Settings shows how much disk each Brisa cache uses and clears each one, or all, with a button |
 | 0058 | feature | done | p2 | editor | Auto-import in TS/JS writes local file paths with their extension (./a.ts, ./b.js), not extensionless |
 | 0059 | bug | done | p2 | editor | Ctrl+Backspace after a word on an indented line must keep the indentation to its left |
 | 0060 | bug | done | p2 | editor | Hover, error/warning and completion popups must cap their height to the free space and scroll |
