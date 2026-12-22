@@ -10,4 +10,8 @@ Right click a folder in the Project card and pick **Filter from Here** to limit 
 - Renaming or moving the folder, or one around it, in Brisa keeps the filter on it. If the folder is gone, the whole project is back.
 - A zip opened as a project has no tab bar for the button: right click its filtered folder and pick **Show Only This Folder**.
 
-Code: `useOnlyFolder` in `app/client/find/folder.ts`, `app/client/cards/FilesCard.tsx`, and the button in `app/client/Workspace.tsx`.
+## The header
+
+With a filter on, wherever it was set and also with the whole project shown, the [window header](window.md) shows the path of a file inside the folder from that folder: `checkout/steps/Address.tsx` instead of `apps/web/src/checkout/steps/Address.tsx`. A file outside keeps its path from the project. Hovering gives the full path.
+
+Code: `shownPath` in `app/client/project.ts`, `useOnlyFolder` in `app/client/find/folder.ts`, `app/client/cards/FilesCard.tsx`, and the button in `app/client/Workspace.tsx`.
