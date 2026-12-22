@@ -1,12 +1,12 @@
 ---
 id: "0079"
 type: feature
-status: in-progress
+status: done
 priority: p2
 area: other
 summary: The window header shows the open file's path from the project folder instead of its absolute path
 assignee: "claude"
-resolution: ""
+resolution: "PR #324"
 created: 2026-12-22
 ---
 
@@ -37,9 +37,9 @@ n/a
 
 ## Acceptance criteria
 
-- [ ] Header and hover card show the short forms above.
-- [ ] Tests cover both.
-- [ ] Docs updated.
+- [x] Header and hover card show the short forms above.
+- [x] Tests cover both.
+- [x] Docs updated.
 
 ## Notes
 
