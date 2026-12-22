@@ -1,11 +1,35 @@
 import { assertEquals } from "jsr:@std/assert";
-import { addDivider, addSpace, moveEntry, railOrder, railText, removeEntry } from "./railOrder.ts";
+import { addEntry, DIVIDER, FILL, hiddenNames, moveEntry, railItems, railOrder, railText, removeEntry, SPACE } from "./railOrder.ts";
 
 const all = ["a", "b", "c"];
+const order = (text: string) => railText(railOrder(text, all));
 
-Deno.test("keeps spaces, drops unknown names and repeats, appends missing cards", () => {
-  assertEquals(railOrder("b | x b a |", all), ["b", "|", "a", "|", "c"]);
-  assertEquals(railOrder("", all), all);
+Deno.test("keeps separators, drops unknown names and repeats, appends missing cards", () => {
+  assertEquals(order("b | x b a - ~ background"), "b | a - c ~ background");
+  assertEquals(order("a - b | c background"), "a - b | c background");
+});
+
+Deno.test("an order from before keeps Background Tasks at the bottom, below its line", () => {
+  assertEquals(order("b | a |"), "b | a | c ~ - background");
+  assertEquals(order(""), "a b c ~ - background");
+});
+
+Deno.test("a new card goes above what is kept at the bottom, or to the end", () => {
+  assertEquals(order("a ~ b - background"), "a c ~ b - background");
+  assertEquals(order("background a b"), "background a b c");
+});
+
+Deno.test("reads its own text back", () => {
+  const text = "~ c - background | a ~ b";
+  assertEquals(order(text), text);
+});
+
+Deno.test("the rail leaves out hidden buttons and separators with nothing below", () => {
+  const hidden = hiddenNames(" b  background ");
+  const items = (text: string) => railText(railItems(text.split(" "), (name) => !hidden.has(name)));
+  assertEquals(items("a - b | c ~ - background"), "a - | c");
+  assertEquals(items("~ b - background"), "");
+  assertEquals(hiddenNames("").size, 0);
 });
 
 Deno.test("moves an entry before another", () => {
@@ -14,12 +38,9 @@ Deno.test("moves an entry before another", () => {
   assertEquals(moveEntry(["a", "b", "c"], 0, 3), ["b", "c", "a"]);
 });
 
-Deno.test("adds and removes a space", () => {
-  assertEquals(railText(addSpace(["a", "b"], 1)), "a | b");
+Deno.test("adds and removes separators", () => {
+  assertEquals(addEntry(["a", "b"], 1, SPACE), ["a", "|", "b"]);
+  assertEquals(addEntry(["a", "b"], 0, DIVIDER), ["-", "a", "b"]);
+  assertEquals(addEntry(["a", "b"], 2, FILL), ["a", "b", "~"]);
   assertEquals(removeEntry(["a", "|", "b"], 1), ["a", "b"]);
-});
-
-Deno.test("keeps and adds dividers", () => {
-  assertEquals(railOrder("a - b | c", all), ["a", "-", "b", "|", "c"]);
-  assertEquals(railText(addDivider(["a", "b"], 1)), "a - b");
 });
