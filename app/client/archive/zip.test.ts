@@ -1,4 +1,4 @@
-import { assertEquals } from "@std/assert";
+import { deepStrictEqual as assertEquals } from "node:assert";
 import { isZip, markZip } from "./zip";
 
 Deno.test("a zip is known by its extension, or once its content said so", () => {

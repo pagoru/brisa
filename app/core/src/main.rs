@@ -19,6 +19,7 @@ mod pages;
 mod php;
 mod php_index;
 mod ports;
+mod preview_window;
 mod presence;
 mod problems_cache;
 mod projects;
@@ -29,6 +30,7 @@ mod search;
 mod settings;
 mod spawn;
 mod stats;
+mod storage;
 mod sync;
 mod sync_github;
 mod tasks;
@@ -86,6 +88,9 @@ fn runtime() {
 pub const NEW_WINDOW: &str = "--new-window";
 
 fn main() {
+    if !preview_window::claim() {
+        return;
+    }
     // `ssh` asks for a passphrase or about a host by starting this program.
     if db::tunnel::askpass() {
         return;
@@ -134,6 +139,7 @@ fn main() {
             temp::sweep(app.handle());
             update::auto(app.handle());
             deeplink::listen(app.handle());
+            preview_window::watch(app.handle());
             #[cfg(target_os = "macos")]
             menu(app.handle())?;
             Ok(())
@@ -152,7 +158,8 @@ fn main() {
             registry::registry_config,
             registry::registry_install,
             registry::registry_cancel,
-            registry::registry_cache_clear,
+            storage::storage_usage,
+            storage::storage_clear,
             archive::archive_list,
             archive::archive_read,
             archive::archive_stamp,
@@ -311,6 +318,11 @@ fn main() {
             update::update_start,
             update::update_restart,
             update::open_window,
+            preview_window::preview_window_open,
+            preview_window::preview_window_mode,
+            preview_window::preview_window_share,
+            preview_window::preview_window_read,
+            preview_window::preview_ports_open,
             temp::temp_create,
             templates::template_list,
             templates::template_entry,
@@ -328,6 +340,7 @@ fn main() {
             chrome::chrome_start,
             chrome::chrome_devtools,
             chrome::chrome_clear,
+            chrome::chrome_stop,
             chrome::preview_store_get,
             chrome::preview_store_set,
             chrome::preview_debug,
@@ -341,6 +354,7 @@ fn main() {
                 app.state::<db::Databases>().close_all();
                 window_state::forget();
                 zips::keep_drafts(app);
+                preview_window::forget();
                 temp::clear(app);
                 chrome::note_exit(app);
                 chrome::stop(&app.state::<chrome::Chrome>());

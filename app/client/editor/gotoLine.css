@@ -1,0 +1,27 @@
+/* Go to Line, in the look of the completion dialog. The panel has no height, so the text stays where it is. */
+.goto-line { position: relative; height: 0; }
+.goto-card {
+  position: absolute; top: 10px; left: 50%; transform: translateX(-50%); box-sizing: border-box;
+  width: calc(300px * var(--ui-scale)); max-width: calc(100% - 16px); overflow: hidden;
+  background: var(--raised); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 14px 44px #000b;
+  color: var(--text); font: calc(13px * var(--ui-scale)) var(--font-ui);
+}
+.goto-row { display: flex; align-items: center; gap: 10px; padding: 10px 12px; }
+.goto-card label { flex: none; }
+.goto-card input {
+  flex: 1; min-width: 0; padding: 5px 8px; outline: none;
+  background: var(--island); border: 1px solid var(--hover); border-radius: var(--radius);
+  color: var(--text); font: calc(12px * var(--ui-scale)) var(--font-code);
+}
+.goto-card input:focus { border-color: var(--accent); }
+.goto-card input.bad { border-color: var(--error); }
+.goto-foot {
+  display: flex; justify-content: space-between; gap: 12px; padding: 7px 12px;
+  border-top: 1px solid var(--border); background: #00000014; font-size: calc(11px * var(--ui-scale)); white-space: pre;
+}
+.goto-keys { color: var(--syn-link); }
+.goto-card kbd {
+  padding: 0 5px; border-radius: 4px; background: color-mix(in srgb, var(--syn-link) 20%, transparent);
+  font: calc(10.5px * var(--ui-scale)) var(--font-ui);
+}
+.goto-lines { color: var(--text-dim); overflow: hidden; text-overflow: ellipsis; }

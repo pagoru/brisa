@@ -1274,6 +1274,22 @@ button.primary {
   max-width: 100%;
 }
 
+/* A split view: the same file in two editors, side by side. */
+.split-panes {
+  display: flex;
+}
+
+.split-panes > .split-pane {
+  flex: 1 1 50%;
+  min-width: 0;
+  overflow: clip;
+  position: relative;
+}
+
+.split-second {
+  border-left: 1px solid var(--border);
+}
+
 /* Shared style for small floating badges. Fixed dark pill with near-white
    text (about 15:1 contrast) so it stays legible on every theme. */
 :root {
@@ -1331,12 +1347,12 @@ button.primary {
   height: var(--mark-size);
 }
 
-.problems .errors,
+.problems-card .errors,
 .problems-badge .errors {
   color: var(--error);
 }
 
-.problems .warnings,
+.problems-card .warnings,
 .problems-badge .warnings {
   color: var(--warning, #e5b94a);
 }
@@ -1345,7 +1361,7 @@ button.primary {
   color: #9a9da3;
 }
 
-.problems {
+.problems-card {
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -1371,25 +1387,25 @@ button.primary {
   color: var(--text);
 }
 
-.problems .tree {
+.problems-card .tree {
   flex: 1;
   min-height: 0;
 }
 
-.problems .row {
+.problems-card .row {
   padding-left: 14px;
 }
 
-.problems .row.problem {
+.problems-card .row.problem {
   padding-left: 28px;
 }
 
-.problems .tree {
+.problems-card .tree {
   grid-template-columns: minmax(0, 1fr);
 }
 
 /* Long messages wrap onto more lines instead of ending in "...". */
-.problems .row.problem {
+.problems-card .row.problem {
   height: auto;
   min-height: calc(22px * var(--ui-scale));
   min-width: 0;
@@ -1405,15 +1421,15 @@ button.primary {
   overflow-wrap: anywhere;
 }
 
-.problems .row.problem .hint {
+.problems-card .row.problem .hint {
   flex: none;
 }
 
-.problems .row.problem .dot {
+.problems-card .row.problem .dot {
   margin-top: calc(6px * var(--ui-scale));
 }
 
-.problems .dot {
+.problems-card .dot {
   flex: none;
   width: calc(7px * var(--ui-scale));
   height: calc(7px * var(--ui-scale));

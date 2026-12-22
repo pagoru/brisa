@@ -19,8 +19,8 @@ Answers are kept in memory and in `registry/cache.json` of Brisa's cache folder:
 - When a registry cannot be reached, an older answer for the same word is shown instead of an error.
 - At most 400 answers and 3 MB; entries older than a week and then the oldest go first.
 
-Settings > Editor > Package search cache > **Clear** forgets all of it, including the `@std` index.
+[Settings > Storage](storage.md) clears it (**Package search**), and the `@std` index apart from it.
 
 ## Code
 
-`Store`, `registry_search`, `registry_cancel` and `registry_cache_clear` in `app/core/src/registry.rs`; `registrySources` in `app/client/editor/registry.ts`.
+`Store`, `registry_search`, `registry_cancel`, `clear_searches` and `clear_index` in `app/core/src/registry.rs`; `registrySources` in `app/client/editor/registry.ts`.

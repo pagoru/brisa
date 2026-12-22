@@ -282,6 +282,23 @@ async function call<T>(root: string, method: string, params: Record<string, unkn
   return result;
 }
 
+/**
+ * The two panes of a split file ask the same at the same time. They share one answer: a second question
+ * would do the work twice, and the service drops the first one.
+ */
+const asked = new Map<string, { content: string; answer: Promise<unknown> }>();
+function shared<T>(root: string, method: string, path: string, content: string, offset?: number): Promise<T> {
+  const key = `${root}\n${path}\n${method}\n${offset}`;
+  const same = asked.get(key);
+  if (same?.content === content) return same.answer as Promise<T>;
+  const answer = call<T>(root, method, { path, content, offset });
+  const entry = { content, answer };
+  asked.set(key, entry);
+  const over = () => void (asked.get(key) === entry && asked.delete(key));
+  answer.then(over, over);
+  return answer;
+}
+
 /** The service dropped the request because a newer one for the same file replaced it. */
 const CANCELLED = "cancelled";
 class Cancelled extends Error {
@@ -328,7 +345,7 @@ export function typeScript({ root, path, onNavigate, onEnvironment, onSymbol }: 
   /** Each registry has its own setting: `std` and `jsr` are searched together. */
   const registryAllowed = (id: string) => registryOn() && setting(id === "npm" ? "registry.npm.enabled" : "registry.jsr.enabled");
   const ask = <T>(view: EditorView, method: string, offset?: number) =>
-    call<T>(root, method, { path, content: view.state.doc.toString(), offset });
+    shared<T>(root, method, path, view.state.doc.toString(), offset);
 
   const rechecked = (update: ViewUpdate) => update.transactions.some((t) => t.effects.some((e) => e.is(recheck)));
 
@@ -508,7 +525,7 @@ export const componentInfo = ({ root, path }: Pick<Options, "root" | "path">) =>
 /** A line through names whose declaration says `@deprecated`; the setup adds it while the setting is on. */
 export const deprecatedStrike = ({ root, path }: Pick<Options, "root" | "path">) =>
   strikeDeprecated(
-    (view) => call<{ from: number; to: number }[]>(root, "deprecated", { path, content: view.state.doc.toString() }),
+    (view) => shared<{ from: number; to: number }[]>(root, "deprecated", path, view.state.doc.toString()),
     (update) => update.transactions.some((t) => t.effects.some((e) => e.is(recheck))),
   );
 

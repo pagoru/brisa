@@ -33,6 +33,8 @@ Later wins:
 
 An unknown name or a wrong value is ignored and reported with its line, in the card, as marks in the editor and as a red dot on the gear. While the file is not valid JSON, the last good settings stay in use and the card does not write.
 
+The box that lists them is as tall as its text on every page. A card's class that fills the card (`height: 100%`) must not be reused in Settings or a dialog without its own `height`; `app/client/sharedClasses.test.ts` checks it.
+
 ## Keys
 
 See [settings-keys.md](settings-keys.md).

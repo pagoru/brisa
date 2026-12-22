@@ -162,6 +162,8 @@ export const icons = {
   expand: glyph("M3 6V3h3M13 6V3h-3M3 10v3h3M13 10v3h-3"),
   shrink: glyph("M6 3v3H3M10 3v3h3M6 13v-3H3M10 13v-3h3"),
   close: glyph("M4 4l8 8M12 4l-8 8"),
+  reload: glyph("M13 8a5 5 0 1 1-1.5-3.6M13 2.6v2.6h-2.6"),
+  code: glyph("M5.5 4.5 2 8l3.5 3.5M10.5 4.5 14 8l-3.5 3.5"),
   eye: glyph("M1.8 8S4 4 8 4s6.2 4 6.2 4S12 12 8 12 1.8 8 1.8 8ZM8 6.3a1.7 1.7 0 1 0 0 3.4 1.7 1.7 0 0 0 0-3.4Z"),
   eyeOff: glyph("M1.8 8S4 4 8 4s6.2 4 6.2 4S12 12 8 12 1.8 8 1.8 8ZM8 6.3a1.7 1.7 0 1 0 0 3.4 1.7 1.7 0 0 0 0-3.4ZM3 13 13 3"),
 };

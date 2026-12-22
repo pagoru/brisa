@@ -15,5 +15,9 @@ export function DevtoolsCard({ api, params }: IDockviewPanelProps<{ url: string 
     const listener = api.onDidParametersChange((next) => next.url && setUrl(next.url));
     return () => listener.dispose();
   }, [api]);
-  return <iframe className="devtools" title="Developer tools" src={url} onLoad={connected} style={{ width: "100%", height: "100%", border: 0 }} />;
+  return <DevtoolsFrame url={url} />;
 }
+
+export const DevtoolsFrame = ({ url }: { url: string }) => (
+  <iframe className="devtools" title="Developer tools" src={url} onLoad={connected} style={{ width: "100%", height: "100%", border: 0 }} />
+);

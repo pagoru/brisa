@@ -423,6 +423,22 @@ export function flushHistory(root: string) {
   writeHistory(root);
 }
 
+/** Forgets the finished runs, here and on disk. Open cards and running runs stay. */
+export async function clearRuns(root: string) {
+  for (const run of projectRuns(root)) {
+    const k = key(root, run.card);
+    if (run.status !== "running" && !controls.has(k)) forget(k);
+  }
+  notify();
+  clearTimeout(saving.get(root));
+  saving.delete(root);
+  // With nothing left the file only says so.
+  const text = JSON.stringify({ runs: [] });
+  written.set(root, text);
+  await saveCache(root, CACHE, text);
+  if (projectRuns(root).length) scheduleSave(root);
+}
+
 /** Brings back the runs saved for the project. Anything that was still going when Brisa closed counts as stopped. */
 export async function loadHistory(root: string) {
   try {

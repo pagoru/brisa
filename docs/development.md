@@ -38,6 +38,7 @@ To try a checkout without live reload: `app/run-local.sh [folder | --temp]` (Lin
 | `app/core/src/toolchain/`, `app/client/toolchain.ts` | [Pinned versions](toolchain.md) |
 | `app/core/src/terminal.rs` | Terminal sessions (`portable-pty`) |
 | `app/client/jobs.ts` | [Running jobs](window.md#running-jobs) per project |
+| `app/core/src/storage.rs`, `app/client/settings/storage.ts` | [Settings > Storage](storage.md) |
 | `app/core/src/temp.rs`, `app/client/temp.ts` | Temporary projects, see [temp-projects.md](temp-projects.md) |
 | `app/core/types/` | TypeScript service, see [plan/types.md](plan/types.md) |
 | `app/client/Workspace.tsx` | Cards and card shortcuts |

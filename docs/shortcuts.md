@@ -39,7 +39,7 @@ The keys of the default keymap, WebStorm's, listed with macOS names. Brisa shows
 | Cmd+Shift+V | Paste without reindenting |
 | Tab / Shift+Tab | Indent / outdent selection |
 | Ctrl+G | Select next occurrence |
-| Cmd+L | Go to line |
+| Cmd+L | [Go to line](go-to-line.md) |
 | Cmd+B or Cmd+click | [Go to definition, or usages from it](symbols.md) |
 | Hold Cmd | [Underline links](symbols.md#links) |
 | Option+F7 | Find usages |

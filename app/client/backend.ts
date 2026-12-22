@@ -1,4 +1,5 @@
 /** Typed wrappers for the Rust commands in app/core. */
+import type { Server } from "./preview/servers";
 import type { Index } from "./php/arrays/state";
 import { Channel, invoke } from "@tauri-apps/api/core";
 import { startTask, track } from "./background";
@@ -155,6 +156,19 @@ export const archiveRead = (path: string, index: number, name: string) =>
 /** Whether the file starts like a zip, whatever its name says. */
 export const archiveIsZip = (path: string) => invoke<boolean>("archive_is_zip", { path });
 export const archiveStamp = (path: string) => invoke<string>("archive_stamp", { path });
+/** Shows the Web Preview of a project in its own window (a process of its own), which is started once and then reused. */
+export const openPreviewWindow = (folder: string, url?: string) => invoke<void>("preview_window_open", { folder, url: url ?? null });
+/** Set when this window is a preview window: its address (empty when none). */
+export const previewWindowMode = () => invoke<string | null>("preview_window_mode");
+/** Tells the project's preview window which servers the terminals of this window run. */
+export const sharePreviewServers = (folder: string, servers: Server[]) => invoke<void>("preview_window_share", { folder, servers });
+/** What the other windows asked this preview window, and the servers they shared. */
+export const readPreviewWindow = (folder: string) =>
+  invoke<{ ask: { url: string | null; at: number } | null; servers: Server[] }>("preview_window_read", { folder });
+/** Opens an address in the system browser. */
+export const openOutside = (url: string) => invoke<void>("open_url", { url });
+/** Which of these ports of this computer accept connections. */
+export const openPorts = (ports: number[]) => invoke<number[]>("preview_ports_open", { ports });
 /** Serves the project's files on a port of their own until closed, for the Web Preview. */
 export const pagesOpen = (root: string) => invoke<{ id: number; origin: string }>("pages_open", { root });
 export const pagesClose = (id: number) => invoke<void>("pages_close", { id });
@@ -353,5 +367,17 @@ export const registryApply = (root: string, file: string, content: string, hit: 
   });
 /** Runs the project's package manager `install` in a folder of the project, with the pinned Node. */
 export const registryInstall = (root: string, dir: string) => invoke<string>("registry_install", { root, dir });
-/** Forgets the saved package searches. */
-export const registryClearCache = () => invoke<void>("registry_cache_clear");
+/** One thing Brisa keeps on disk. `kept` is the part of `size` that is in use and stays. */
+export type StorageItem = {
+  id: string;
+  path: string;
+  size: number;
+  kept: number;
+  open: number;
+  pinned: string[];
+  used: boolean;
+  busy: boolean;
+};
+/** The size of all that Brisa keeps. `projects` are the folders whose pinned runtimes count. */
+export const storageUsage = (root: string, projects: string[]) => invoke<StorageItem[]>("storage_usage", { root, projects });
+export const storageClear = (id: string) => invoke<void>("storage_clear", { id });
