@@ -1,0 +1,82 @@
+/** One issue: its fields as menus and its text as Markdown, or as source while it is edited. */
+import { useState } from "react";
+import { MarkdownPreview } from "../markdown/MarkdownPreview";
+import { icons } from "../icons";
+import { useProject } from "../project";
+import { typeMark } from "./marks";
+import { setField, statusName, withBody, type Issue, type Template } from "./parse";
+
+type Props = {
+  issue: Issue;
+  template: Template;
+  note: string;
+  twice: boolean;
+  onBack: () => void;
+  onStatus: (status: string) => void;
+  onSave: (text: string) => Promise<boolean>;
+  onSend: () => void;
+  onDiscard: () => void;
+};
+
+export function IssueView({ issue, template, note, twice, onBack, onStatus, onSave, onSend, onDiscard }: Props) {
+  const { root } = useProject();
+  const { summary, assignee, created, resolution } = issue.fields;
+  const [edit, setEdit] = useState<{ summary: string; body: string }>();
+  const waiting = !issue.id;
+  const save = async () => {
+    if (edit && await onSave(withBody(setField(issue.text, "summary", edit.summary.trim()), edit.body))) setEdit(undefined);
+  };
+
+  return (
+    <div className="issue-side">
+      <div className="issue-head">
+        <button className="card-action issue-back" title="Back to the list" aria-label="Back to the list" onClick={onBack}>{icons.log}</button>
+        {typeMark(issue.fields.type)}
+        <span className="hint">{issue.id || "new"}</span>
+        {edit
+          ? <input autoFocus value={edit.summary} aria-label="Summary" onChange={(e) => setEdit({ ...edit, summary: e.target.value })} />
+          : <b>{summary}</b>}
+        {!waiting && (edit
+          ? (
+            <>
+              <button onClick={() => setEdit(undefined)}>Cancel</button>
+              <button className="primary" disabled={!edit.summary.trim()} onClick={() => void save()}>Save</button>
+            </>
+          )
+          : <button onClick={() => setEdit({ summary, body: issue.body })}>Edit</button>)}
+      </div>
+      {waiting
+        ? (
+          <div className="git-bar issue-note">
+            {icons.warning}
+            <span>Only on this computer for now. It gets its number when it is sent.</span>
+            <button onClick={onSend}>Send Now</button>
+            <button onClick={onDiscard}>Delete</button>
+          </div>
+        )
+        : (
+          <div className="git-bar issue-fields">
+            {template.fields.filter((f) => f.choices.length).map(({ name, choices }) => (
+              <label key={name}>
+                <span className="hint">{name[0].toUpperCase() + name.slice(1)}</span>
+                <select
+                  value={issue.fields[name]}
+                  disabled={!!edit}
+                  onChange={(e) => (name === "status" ? onStatus(e.target.value) : void onSave(setField(issue.text, name, e.target.value)))}
+                >
+                  {!choices.includes(issue.fields[name]) && <option>{issue.fields[name]}</option>}
+                  {choices.map((c) => <option key={c} value={c}>{name === "status" ? statusName(c) : c}</option>)}
+                </select>
+              </label>
+            ))}
+            <span className="hint">{[created && `Filed ${created}`, assignee, resolution].filter(Boolean).join(" · ")}</span>
+          </div>
+        )}
+      {note && <div className="git-note">{note}</div>}
+      {twice && <div className="git-note issue-note">{icons.warning}<span>Another issue is also number {issue.id}.</span></div>}
+      {edit
+        ? <textarea className="issue-source" value={edit.body} aria-label="Issue text" spellCheck={false} onChange={(e) => setEdit({ ...edit, body: e.target.value })} />
+        : <MarkdownPreview path={`${root}/${issue.path}`} source={issue.body} />}
+    </div>
+  );
+}

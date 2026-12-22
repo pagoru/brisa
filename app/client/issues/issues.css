@@ -1,0 +1,271 @@
+.issues .git-top input {
+  flex: 0 1 calc(320px * var(--ui-scale));
+  min-width: 0;
+}
+
+.issues .git-top button.primary {
+  flex: none;
+}
+
+.issues-offline,
+.issue-note .icon,
+.issue-foot > .icon,
+.issue-twice {
+  color: var(--icon-yellow);
+}
+
+.issues-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.issues-list {
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.has-one .issues-list {
+  flex: none;
+  width: min(var(--list-w), 55%);
+}
+
+.issues-list .row {
+  min-width: 0;
+  gap: 6px;
+  padding-left: 8px;
+}
+
+.issues-list .row.issue {
+  height: calc(26px * var(--ui-scale));
+  padding-left: calc(28px * var(--ui-scale));
+}
+
+.issues-list .issues-group {
+  height: calc(28px * var(--ui-scale));
+}
+
+.issues-group b {
+  color: var(--text-strong);
+  font-weight: 600;
+}
+
+.issue-id {
+  font-variant-numeric: tabular-nums;
+}
+
+.issue-summary {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.issue-twice {
+  display: flex;
+}
+
+.has-one .issue-area {
+  display: none;
+}
+
+.issue-priority {
+  width: calc(18px * var(--ui-scale));
+  color: var(--text-dim);
+  text-align: right;
+}
+
+.issue-priority.p0 {
+  color: var(--error);
+  font-weight: 600;
+}
+
+.issue-priority.p1 {
+  color: var(--icon-yellow);
+}
+
+.issue-mark {
+  color: var(--text-dim);
+}
+
+.issue-mark.bug {
+  color: var(--icon-red);
+}
+
+.issue-mark.feature,
+.issue-mark.in-progress {
+  color: var(--icon-blue);
+}
+
+.issue-mark.done {
+  color: var(--icon-green);
+}
+
+.issue-mark.waiting {
+  color: var(--icon-yellow);
+}
+
+.issue-side {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.issues .issue-head {
+  display: flex;
+  flex: none;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 14px 4px;
+  line-height: calc(24px * var(--ui-scale));
+}
+
+.issue-head > .icon,
+.issue-head > .issue-back {
+  margin-top: calc(4px * var(--ui-scale));
+}
+
+.issue-head > b {
+  flex: 1;
+  color: var(--text-strong);
+  font-size: calc(15px * var(--ui-scale));
+  font-weight: 600;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.issue-head > input {
+  flex: 1;
+  height: calc(26px * var(--ui-scale));
+  min-width: 0;
+}
+
+.issue-head > input + button {
+  margin-left: 4px;
+}
+
+.issue-head > button:not(.card-action),
+.issue-note > button {
+  flex: none;
+  padding: 0 12px;
+  background: var(--raised);
+  line-height: calc(26px * var(--ui-scale));
+}
+
+.issue-head > button.primary {
+  background: var(--accent);
+}
+
+.issue-back {
+  display: none;
+}
+
+.issue-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+}
+
+.git-bar.issue-fields,
+.git-bar.issue-note {
+  padding: 4px 14px 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+.issue-fields label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.issues select {
+  padding: 3px 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--island);
+  color: var(--text);
+  font: inherit;
+  outline-color: var(--accent);
+}
+
+.issue-side > .git-note {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px 0;
+}
+
+.issue-side > .markdown-preview {
+  flex: 1;
+  min-height: 0;
+}
+
+.issue-side .markdown-body {
+  margin: 0;
+  padding: 14px 14px 32px;
+}
+
+.issue-side .markdown-body :is(h1, h2) {
+  border: 0;
+  font-size: 1.1em;
+}
+
+.git textarea.issue-source {
+  flex: 1;
+  margin: 12px 14px 14px;
+  font-family: var(--font-code);
+  line-height: 1.5;
+  resize: none;
+}
+
+.issue-form {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  padding: 12px 14px;
+  overflow: auto;
+}
+
+.issue-form > label {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 5px;
+  max-width: calc(860px * var(--ui-scale));
+}
+
+.issue-form textarea {
+  resize: vertical;
+}
+
+.issue-foot {
+  padding: 8px 14px;
+  border-top: 1px solid var(--border);
+}
+
+.issues-none {
+  gap: 12px;
+  padding: 24px;
+  text-align: center;
+}
+
+.issues-none .hint {
+  max-width: calc(460px * var(--ui-scale));
+  line-height: 1.5;
+}
+
+/* One at a time in a narrow card: the list, or what was picked in it. */
+@container (max-width: 640px) {
+  .has-one .issues-list,
+  .issues-body > .git-splitter {
+    display: none;
+  }
+
+  .issue-back {
+    display: flex;
+  }
+}

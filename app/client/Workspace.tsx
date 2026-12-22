@@ -40,6 +40,7 @@ import { DatabaseCard } from "./database/DatabaseCard";
 import { QueryCard } from "./database/QueryCard";
 import { TableCard } from "./database/TableCard";
 import { DockerCard } from "./docker/DockerCard";
+import { IssuesCard } from "./issues/IssuesCard";
 import { AiCard } from "./ai/AiCard";
 import { StatsCard } from "./stats/StatsCard";
 import { HttpCard } from "./http/HttpCard";
@@ -73,6 +74,7 @@ const components = {
   history: HistoryCard,
   stats: StatsCard,
   docker: DockerCard,
+  issues: IssuesCard,
   database: DatabaseCard,
   dbtable: TableCard,
   dbquery: QueryCard,
