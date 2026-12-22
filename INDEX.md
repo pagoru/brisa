@@ -98,3 +98,4 @@ Next id: 0074
 | 0090 | feature | in-progress | p2 | settings | Settings files carry a version, and Brisa migrates older ones when a setting is renamed or removed |
 | 0091 | feature | in-progress | p2 | editor | Color and complete HTML inside strings like in an HTML file |
 | 0086 | bug | in-progress | p1 | preview | The Web Preview page sometimes stays at its old size, stretched, after a view switch changes the card's width |
+| 0087 | bug | in-progress | p1 | editor | Commenting lines in React code adds // or broken markers between JSX children, and uncommenting leaves braces behind |
