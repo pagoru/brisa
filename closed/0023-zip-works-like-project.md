@@ -1,12 +1,12 @@
 ---
 id: "0023"
 type: feature
-status: in-progress
+status: done
 priority: p2
 area: editor
 summary: Open a zip like a project, with the project tree, real editor tabs and file operations
 assignee: "claude (PR #330)"
-resolution: ""
+resolution: "PR #330"
 created: 2026-12-18
 ---
 
@@ -39,10 +39,10 @@ One text file at a time in the archive card; no adding, renaming or deleting ent
 
 ## Acceptance criteria
 
-- [ ] A zip opens with the project tree and editor tabs.
-- [ ] Add, rename, delete and move entries, saved into the zip.
-- [ ] Find in project covers the zip.
-- [ ] Tests and docs (docs/archives.md) updated.
+- [x] A zip opens with the project tree and editor tabs.
+- [x] Add, rename, delete and move entries, saved into the zip.
+- [x] Find in project covers the zip.
+- [x] Tests and docs (docs/archives.md) updated.
 
 ## Notes
 
