@@ -51,7 +51,7 @@ function signature() {
  * problems only while this stays the same.
  */
 function fingerprint() {
-  const hash = createHash("sha1").update(ts.version).update("floating-1").update(current);
+  const hash = createHash("sha1").update(ts.version).update("floating-1,try-1").update(current);
   const dirs = new Set([root, ...project.scopes.map((scope) => scope.dir)]);
   for (const dir of dirs) {
     for (const name of ["tsconfig.json", "deno.json", "deno.jsonc", "package.json"]) hash.update(ts.sys.readFile(join(dir, name)) ?? "-");

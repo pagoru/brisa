@@ -24,6 +24,7 @@ Start here. Every doc in the project lives under `/docs` and is linked from an i
 | [change-markers.md](change-markers.md) | Green/blue/red change markers in the editor gutter, rollback |
 | [deprecated.md](deprecated.md) | Strikethrough on `@deprecated` names |
 | [floating-promises.md](floating-promises.md) | Warnings for ignored Promises and needless await |
+| [try-without-catch.md](try-without-catch.md) | Warning for a `try` with no `catch`, and its quick fix |
 | [editor-typing.md](editor-typing.md) | What runs per key press, the 0066 fixes and the typing timing log |
 | [go-to-line.md](go-to-line.md) | Go to Line card: what it takes and how it closes |
 | [editor-popups.md](editor-popups.md) | Hover, error/warning tooltips and signature help card style |

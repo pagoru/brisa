@@ -146,6 +146,8 @@ export const settings = {
 
   "languages.typescript.floatingPromises": inGroup("TypeScript", toggle("Warn on promise misuse", true,
     "Warns when a call that returns a Promise is left without await, .catch, return or void, and when await is used on a value that is no Promise. Quick fixes add await or void, or remove await.")),
+  "languages.typescript.tryWithoutCatch": inGroup("TypeScript", toggle("Warn on try without catch", true,
+    "Warns when a try has a finally but no catch, so its errors go on unhandled. A quick fix adds the catch.")),
 
   "problems.includeIgnored": toggle("Check ignored files", false,
     "The background problems check also takes files that .gitignore (or another git ignore rule) hides. Off by default; generated folders such as node_modules stay skipped. Takes effect at the next check."),
