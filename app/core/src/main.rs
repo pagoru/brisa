@@ -22,6 +22,7 @@ mod php_index;
 mod ports;
 mod preview_window;
 mod presence;
+mod print_width;
 mod problems_cache;
 mod recovery;
 mod projects;
@@ -329,6 +330,7 @@ fn main() {
             toolchain::toolchain_pins,
             toolchain::suggest::toolchain_suggest,
             format::format_text,
+            print_width::print_widths,
             types::types_start,
             types::types_send,
             types::types_stop,

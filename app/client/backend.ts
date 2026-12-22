@@ -189,6 +189,8 @@ export const pagesChanged = (id: number) => invoke<boolean>("pages_changed", { i
 /** `null` when Prettier is not pinned in brisa.json or has no parser for the file. */
 export const formatText = (root: string, path: string, text: string, range?: { from: number; to: number }) =>
   invoke<string | null>("format_text", { root, path, text, range: range ? [range.from, range.to] : null });
+/** The `printWidth` Prettier's config files give each path. `null`: lines have no limit. */
+export const printWidths = (root: string, paths: string[]) => invoke<(number | null)[]>("print_widths", { root, paths });
 export const writeFile = (path: string, content: string) => invoke<void>("write_file", { path, content });
 export const loadWorkspace = (root: string) => invoke<string | null>("load_workspace", { root });
 export const saveWorkspace = (root: string, json: string) => invoke<void>("save_workspace", { root, json });

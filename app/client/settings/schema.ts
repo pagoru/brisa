@@ -121,6 +121,8 @@ export const settings = {
   "editor.highlightActiveLine": inGroup("Display", toggle("Highlight current line", true, "Tint the line with the cursor.")),
   "editor.indentGuides": inGroup("Display", toggle("Indent guides", true,
     "Dotted lines at each indent level. The one around the cursor's block is brighter.")),
+  "editor.widthLine": inGroup("Display", toggle("Page width line", true,
+    "A vertical line after the last column Prettier allows: the project's printWidth, or 80.")),
   "editor.reindentPaste": inGroup("Indentation", toggle("Reindent on paste",
     true, "Pasted lines take the indentation of the line they land on. Cmd+Shift+V pastes as is.")),
   "editor.colorHighlight": inGroup("Colors", toggle("Highlight colors", true, "Paint color values in code with their own color.")),
