@@ -1,12 +1,12 @@
 ---
 id: "0109"
 type: feature
-status: in-progress
+status: done
 priority: p2
 area: editor
 summary: A vertical line in the editor at the page width limit of the project's Prettier config, after column 80 by default
 assignee: "claude"
-resolution: ""
+resolution: "PR #354"
 created: 2026-12-22
 ---
 
@@ -35,11 +35,11 @@ n/a
 
 ## Acceptance criteria
 
-- [ ] With no config the line is right after column 80.
-- [ ] A `printWidth` in a Prettier config, an override, `.editorconfig` or `brisa.json` moves it, also in open editors.
-- [ ] It works when Prettier is not pinned, and never runs the project's config code.
-- [ ] A setting turns it off.
-- [ ] Docs updated.
+- [x] With no config the line is right after column 80.
+- [x] A `printWidth` in a Prettier config, an override, `.editorconfig` or `brisa.json` moves it, also in open editors.
+- [x] It works when Prettier is not pinned, and never runs the project's config code.
+- [x] A setting turns it off.
+- [x] Docs updated.
 
 ## Notes
 
