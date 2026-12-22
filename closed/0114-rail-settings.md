@@ -1,12 +1,12 @@
 ---
 id: "0114"
 type: feature
-status: in-progress
+status: done
 priority: p2
 area: rail
 summary: Settings page for the right rail, to show, hide and order its icons, spaces, lines and Background Tasks
 assignee: "claude"
-resolution: ""
+resolution: "PR #357"
 created: 2026-12-22
 ---
 
@@ -34,12 +34,12 @@ Icons cannot be hidden. Order, spaces and dividers are changed by dragging and r
 
 ## Acceptance criteria
 
-- [ ] Each icon has a switch. A hidden one keeps its place, and its card still opens with its keys or from Search actions.
-- [ ] One switch hides the whole rail.
-- [ ] Rows are reordered with the mouse and the keyboard; the rail no longer reorders by dragging.
-- [ ] Spaces, lines and flexible spaces can be added, moved and removed.
-- [ ] The current line and Background Tasks are in the list, and a saved `rail.order` looks the same as before.
-- [ ] Docs updated.
+- [x] Each icon has a switch. A hidden one keeps its place, and its card still opens with its keys or from Search actions.
+- [x] One switch hides the whole rail.
+- [x] Rows are reordered with the mouse and the keyboard; the rail no longer reorders by dragging.
+- [x] Spaces, lines and flexible spaces can be added, moved and removed.
+- [x] The current line and Background Tasks are in the list, and a saved `rail.order` looks the same as before.
+- [x] Docs updated.
 
 ## Notes
 
