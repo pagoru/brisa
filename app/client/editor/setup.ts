@@ -60,6 +60,8 @@ type Options = {
   onSave: () => void;
   onFormat: () => void;
   onChange: () => void;
+  /** Every document change, including the ones that come from disk. */
+  onDocChange?: (text: string) => void;
   onBlur: () => void;
   onCursor: (line: number, column: number, offset: number, selected: number) => void;
   onNavigate: (location: Location) => void;
@@ -171,8 +173,11 @@ export function createEditor(parent: HTMLElement, options: Options) {
         settingsLint(options.path),
         crlf ? EditorState.lineSeparator.of("\r\n") : [],
         EditorView.updateListener.of((update) => {
-          if (update.docChanged && !update.transactions.some((t) => t.annotation(Transaction.remote))) {
-            options.onChange();
+          if (update.docChanged) {
+            options.onDocChange?.(view.state.sliceDoc());
+            if (!update.transactions.some((t) => t.annotation(Transaction.remote))) {
+              options.onChange();
+            }
           }
           if (update.focusChanged && !update.view.hasFocus) options.onBlur();
           if (update.selectionSet || update.docChanged || (update.focusChanged && update.view.hasFocus)) {

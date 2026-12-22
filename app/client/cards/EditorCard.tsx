@@ -6,6 +6,7 @@ import { isArchive } from "../archive/tree";
 import { archiveIsZip, readBytes, readFile, writeFile } from "../backend";
 import { buffers } from "../editor/buffers";
 import { formatEditor } from "../editor/format";
+import { createMirror } from "../editor/mirror";
 import { createEditor } from "../editor/setup";
 import { SymbolPopups } from "../editor/SymbolPopups";
 import * as git from "../git/api";
@@ -30,7 +31,7 @@ import { K, isMod } from "../keys";
 import { savedFile } from "../lsp/session";
 import { placesOf } from "../navigation";
 
-type Params = { path: string; cursor?: number; goto?: Position; preview?: boolean };
+type Params = { path: string; cursor?: number; goto?: Position; preview?: boolean; split?: boolean };
 
 export function EditorCard(props: IDockviewPanelProps<Params>) {
   const { persist } = useProject();
@@ -71,6 +72,7 @@ function ImageView({ path, type }: { path: string; type: string }) {
 function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) {
   const { root, setEnvironment, persist, openFile, openPreview, showResponses } = useProject();
   const host = useRef<HTMLDivElement>(null);
+  const mirrorHost = useRef<HTMLDivElement>(null);
   const [error, setError] = useState("");
   /** Why there is no editor at all. */
   const [unreadable, setUnreadable] = useState("");
@@ -175,6 +177,8 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
           },
         );
 
+      let mirror: ReturnType<typeof createMirror> | undefined;
+
       const editor = createEditor(host.current!, {
         requests: {
           run,
@@ -206,6 +210,8 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
           }, 150);
           schedule();
         },
+        // Every change, the ones from disk included, goes to the mirror pane when there is one.
+        onDocChange: (text) => mirror?.sync(text),
         onBlur: () => save(),
         onNavigate: ({ path: target, line, column, length }) => openFile(target, { line, column, length }),
         onSymbol: setSymbol,
@@ -225,6 +231,16 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
           }, 300);
         },
       });
+
+      // The second pane of a split view. It edits the same file through the editor above,
+      // so it keeps no save, buffer or language service of its own.
+      if (params.split && mirrorHost.current) {
+        mirror = createMirror(mirrorHost.current, {
+          path,
+          content,
+          onEdit: (text) => editor.edit(text),
+        });
+      }
 
       const reload = async () => {
         const disk = await readFile(path).catch(() => null);
@@ -357,6 +373,7 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
         closeTypes(root, path);
         save();
         editor.destroy();
+        mirror?.destroy();
       };
     }, (e) => {
       if (!disposed) setUnreadable(String(e));
@@ -370,7 +387,7 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
         console.error(e);
       }
     };
-  }, [params.path]);
+  }, [params.path, params.split]);
 
   const switchMode = (next: Mode) => {
     // A hidden editor must not keep taking the keys.
@@ -409,7 +426,14 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
     const editor = (
       <div className="fill editor-wrap">
         {!missing && failure}
-        <div ref={host} className="fill" />
+        {params.split
+          ? (
+            <div className="fill split-panes">
+              <div ref={host} className="split-pane" />
+              <div ref={mirrorHost} className="split-pane split-mirror" />
+            </div>
+          )
+          : <div ref={host} className="fill" />}
         <div className="editor-status">
           <div ref={badge} className="editor-position" />
         </div>

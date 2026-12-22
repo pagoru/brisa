@@ -1274,6 +1274,21 @@ button.primary {
   max-width: 100%;
 }
 
+/* A split view: the same file in two editable panes, side by side. */
+.split-panes {
+  display: flex;
+}
+
+.split-panes > .split-pane {
+  flex: 1 1 50%;
+  min-width: 0;
+  overflow: clip;
+}
+
+.split-mirror {
+  border-left: 1px solid var(--border);
+}
+
 /* Shared style for small floating badges. Fixed dark pill with near-white
    text (about 15:1 contrast) so it stays legible on every theme. */
 :root {
