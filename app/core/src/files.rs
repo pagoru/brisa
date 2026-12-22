@@ -66,7 +66,17 @@ pub async fn write_file(path: String, content: String) -> Result<()> {
     if zips::has(Path::new(&path)) {
         return zips::write(Path::new(&path), content).unwrap_or(Ok(()));
     }
-    fs::write(path, content).map_err(err)
+    write_synced(Path::new(&path), &content).map_err(err)
+}
+
+/// Waits until the disk itself has it, since the recovery copy is deleted right after.
+pub fn write_synced(path: &Path, content: &str) -> std::io::Result<()> {
+    use std::io::Write;
+    let mut file = fs::File::create(path)?;
+    file.write_all(content.as_bytes())?;
+    // Some network drives cannot do this: the write itself went well.
+    let _ = file.sync_all();
+    Ok(())
 }
 
 /// Whether there is a folder (`true`), a file (`false`) or nothing at a path, on disk or in an open zip.

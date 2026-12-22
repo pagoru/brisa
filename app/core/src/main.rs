@@ -22,6 +22,7 @@ mod ports;
 mod preview_window;
 mod presence;
 mod problems_cache;
+mod recovery;
 mod projects;
 mod registry;
 mod registry_scan;
@@ -117,6 +118,7 @@ fn main() {
         .plugin(tauri_plugin_dialog::init())
         .manage(files::Watcher::default())
         .manage(settings::Watcher::default())
+        .manage(recovery::Recovery::default())
         .manage(terminal::Terminals::default())
         .manage(types::Service::default())
         .manage(lsp::Servers::default())
@@ -189,6 +191,10 @@ fn main() {
             files::watch,
             files::list_files,
             search::find_in_files,
+            recovery::recovery_hold,
+            recovery::recovery_clear,
+            recovery::recovery_list,
+            recovery::recovery_drop,
             problems_cache::problems_cache_read,
             problems_cache::problems_cache_write,
             problems_cache::problems_cache_clear,
@@ -353,6 +359,7 @@ fn main() {
                 terminal::close_all(&app.state());
                 app.state::<db::Databases>().close_all();
                 window_state::forget();
+                recovery::finish(app);
                 zips::keep_drafts(app);
                 preview_window::forget();
                 temp::clear(app);
