@@ -1,6 +1,6 @@
 /** Reads a color scheme exported by an IntelliJ IDE (`.icls`) as one of ours. No UI and no disk here. */
 import type { Language } from "../editor/syntax";
-import { EXTRAS, KINDS, luminance, type Extra, type Kind, type Place, type Scheme, type Token } from "./scheme";
+import { EXTRAS, KINDS, luminance, PART_OF, type Extra, type Kind, type Place, type Scheme, type Token } from "./scheme";
 
 /** Where each kind is in an `.icls`, the best name first. Old schemes lack the `DEFAULT_` ones. */
 const ATTRIBUTES: Record<Kind | Extra, string[]> = {
@@ -32,6 +32,21 @@ const ATTRIBUTES: Record<Kind | Extra, string[]> = {
   operator: ["DEFAULT_OPERATION_SIGN", "JAVA_OPERATION_SIGN"],
   bracket: ["DEFAULT_PARENTHS", "DEFAULT_BRACES", "DEFAULT_BRACKETS"],
   docTag: ["DEFAULT_DOC_COMMENT_TAG", "JAVA_DOC_TAG"],
+  // Each is also part of a wider kind, so there is no need to look for that one's name here.
+  namespace: [],
+  abstractClass: ["ABSTRACT_CLASS_NAME_ATTRIBUTES", "KOTLIN_ABSTRACT_CLASS"],
+  interface: ["DEFAULT_INTERFACE_NAME", "INTERFACE_NAME_ATTRIBUTES"],
+  trait: ["KOTLIN_TRAIT"],
+  enum: ["ENUM_NAME_ATTRIBUTES"],
+  typeAlias: ["TS.TYPE_ALIAS", "KOTLIN_TYPE_ALIAS"],
+  primitive: [],
+  lifetime: [],
+  method: ["DEFAULT_INSTANCE_METHOD", "METHOD_DECLARATION_ATTRIBUTES"],
+  staticMethod: ["DEFAULT_STATIC_METHOD", "STATIC_METHOD_ATTRIBUTES"],
+  staticField: ["DEFAULT_STATIC_FIELD", "STATIC_FIELD_ATTRIBUTES"],
+  enumMember: ["KOTLIN_ENUM_ENTRY", "ENUM_CONST"],
+  reassignedVariable: ["DEFAULT_REASSIGNED_LOCAL_VARIABLE", "REASSIGNED_LOCAL_VARIABLE_ATTRIBUTES"],
+  reassignedParameter: ["DEFAULT_REASSIGNED_PARAMETER", "REASSIGNED_PARAMETER_ATTRIBUTES"],
 };
 
 /** What a language has of its own, for the same kinds. */
@@ -39,7 +54,8 @@ const LANGUAGE: Record<Language, Partial<Record<Kind | Extra, string[]>>> = {
   js: {
     keyword: ["JS.KEYWORD"], string: ["JS.STRING"], number: ["JS.NUMBER"], comment: ["JS.LINE_COMMENT"], doc: ["JS.DOC_COMMENT"],
     function: ["JS.INSTANCE_MEMBER_FUNCTION"], property: ["JS.INSTANCE_MEMBER_VARIABLE"], variable: ["JS.LOCAL_VARIABLE"],
-    parameter: ["JS.PARAMETER"], escape: ["JS.VALID_STRING_ESCAPE"],
+    parameter: ["JS.PARAMETER"], escape: ["JS.VALID_STRING_ESCAPE"], method: ["JS.INSTANCE_MEMBER_FUNCTION"],
+    staticMethod: ["JS.STATIC_MEMBER_FUNCTION"], staticField: ["JS.STATIC_MEMBER_VARIABLE"],
   },
   php: {
     keyword: ["PHP_KEYWORD"], string: ["PHP_STRING"], number: ["PHP_NUMBER"], comment: ["PHP_COMMENT"], doc: ["PHP_DOC_COMMENT_ID"],
@@ -57,12 +73,19 @@ const LANGUAGE: Record<Language, Partial<Record<Kind | Extra, string[]>>> = {
   json: { property: ["JSON.PROPERTY_KEY"], keyword: ["JSON.KEYWORD"], string: ["JSON.STRING"], number: ["JSON.NUMBER"] },
   yaml: { property: ["YAML_SCALAR_KEY"], string: ["YAML_SCALAR_VALUE", "YAML_TEXT", "YAML_SCALAR_STRING"], doc: ["YAML_COMMENT"] },
   rust: {
-    function: ["org.rust.FUNCTION"], call: ["org.rust.FUNCTION_CALL", "org.rust.FUNCTION"], variable: ["org.rust.IDENTIFIER"],
-    parameter: ["org.rust.PARAMETER"], special: ["org.rust.MACRO"], typeParameter: ["org.rust.LIFETIME"], className: ["org.rust.STRUCT"],
+    function: ["org.rust.FUNCTION"], call: ["org.rust.FUNCTION_CALL", "org.rust.FUNCTION"], variable: ["org.rust.VARIABLE", "DEFAULT_IDENTIFIER"],
+    parameter: ["org.rust.PARAMETER"], special: ["org.rust.MACRO"], typeParameter: ["org.rust.TYPE_PARAMETER"], lifetime: ["org.rust.LIFETIME"],
+    className: ["org.rust.STRUCT"], interface: ["org.rust.TRAIT"], trait: ["org.rust.TRAIT"], enum: ["org.rust.ENUM", "DEFAULT_CLASS_NAME"],
+    enumMember: ["org.rust.ENUM_VARIANT", "DEFAULT_STATIC_FIELD"], typeAlias: ["org.rust.TYPE_ALIAS", "DEFAULT_CLASS_NAME"],
+    namespace: ["org.rust.MODULE", "DEFAULT_IDENTIFIER"], primitive: ["org.rust.PRIMITIVE_TYPE"], property: ["org.rust.FIELD"],
+    constant: ["org.rust.CONSTANT"], global: ["org.rust.STATIC", "org.rust.VARIABLE", "DEFAULT_IDENTIFIER"],
+    method: ["org.rust.METHOD"], staticMethod: ["org.rust.ASSOC_FUNCTION"],
+    reassignedVariable: ["org.rust.MUT_BINDING"], reassignedParameter: ["org.rust.MUT_PARAMETER"],
   },
   lua: {
     keyword: ["LUA_KEYWORD"], string: ["LUA_STRING"], number: ["LUA_NUMBER"], comment: ["LUA_COMMENT", "LUA_SHORT_COMMENT"],
-    function: ["LUA_GLOBAL_FUNCTION"], variable: ["LUA_LOCAL_VAR"], parameter: ["LUA_PARAMETER"],
+    function: ["LUA_GLOBAL_FUNCTION", "LUA_GLOBAL_FUNCTION_ID"], className: ["LUA_CLASS_REFERENCE"], global: ["LUA_GLOBAL_VAR"],
+    property: ["LUA_FIELD"], method: ["LUA_INSTANCE_METHOD"], staticMethod: ["LUA_STATIC_METHOD"], primitive: ["LUA_PRIMITIVE_TYPE"], variable: ["LUA_LOCAL_VAR"], parameter: ["LUA_PARAMETER"],
   },
 };
 
@@ -150,6 +173,8 @@ export function readIcls(text: string): Scheme {
     const font = Number(found.FONT_TYPE ?? 0);
     token.bold = (font & 1) > 0;
     token.italic = (font & 2) > 0;
+    // 1 is a line under the text and 4 a thick one, drawn only when they have a color. Waves and boxes are left out.
+    if (color(found.EFFECT_COLOR) && ["1", "4"].includes(found.EFFECT_TYPE)) token.underline = true;
     return token;
   };
   const tokens: Scheme["tokens"] = {};
@@ -157,6 +182,13 @@ export function readIcls(text: string): Scheme {
     const token = read(ATTRIBUTES[kind]);
     if (token) tokens[kind] = token;
   }
+  // A part looks as the whole does unless it says so.
+  const lined = (own: Scheme["tokens"], rest: Scheme["tokens"]) => {
+    for (const kind of EXTRAS) {
+      for (let at: Kind | Extra | undefined = kind; at && own[kind] && !own[kind].underline; at = PART_OF[at]) if ((own[at]?.underline ?? rest[at]?.underline)) own[kind].underline = false;
+    }
+  };
+  lined(tokens, {});
   const languages: NonNullable<Scheme["languages"]> = {};
   for (const [language, kinds] of Object.entries(LANGUAGE)) {
     for (const [kind, names] of Object.entries(kinds)) {
@@ -164,6 +196,7 @@ export function readIcls(text: string): Scheme {
       if (token && JSON.stringify(token) !== JSON.stringify(tokens[kind as Kind])) (languages[language as Language] ??= {})[kind as Kind] = token;
     }
   }
+  for (const own of Object.values(languages)) lined(own, tokens);
   if (!Object.keys(tokens).length && !Object.keys(editor).length) throw new Error("This scheme has no colors that Brisa uses.");
 
   // Colors left out come from a base as dark or as light as this one.

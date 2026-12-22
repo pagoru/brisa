@@ -9,11 +9,10 @@ import { createPortal } from "react-dom";
 import { ask } from "../dialog";
 import { actionKeymap } from "../editor/actions";
 import { findInFile } from "../editor/find";
-import { jsColors } from "../editor/jsColors";
+import { nameColors } from "../editor/roles";
 import { baseActions } from "../editor/keymap";
 import { languageFor } from "../editor/language";
 import { darcula } from "../editor/theme";
-import { isTypeScript } from "../editor/typescript";
 import { yamlColors } from "../editor/yamlColors";
 import { fileIcon, icons } from "../icons";
 import { activeBindings } from "../keymap";
@@ -72,7 +71,7 @@ export function MergeDialog({ path, versions, left, right, files, hidden, onEdit
       lineNumbers(),
       darcula(path),
       language.of([]),
-      isTypeScript(path) ? jsColors : [],
+      nameColors(path),
       /\.ya?ml$/i.test(path) ? yamlColors : [],
       baseActions,
       actionKeymap(activeBindings(), MAC),

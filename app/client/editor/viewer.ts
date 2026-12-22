@@ -3,14 +3,13 @@ import { Compartment, EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { basicSetup } from "codemirror";
 import { findInFile } from "./find";
-import { jsColors } from "./jsColors";
+import { nameColors } from "./roles";
 import { baseActions } from "./keymap";
 import { actionKeymap } from "./actions";
 import { activeBindings } from "../keymap";
 import { MAC } from "../keys";
 import { languageFor } from "./language";
 import { darcula } from "./theme";
-import { isTypeScript } from "./typescript";
 import { htmlStrings } from "./html";
 import { sqlStrings } from "./sql";
 import { yamlColors } from "./yamlColors";
@@ -29,7 +28,7 @@ export function createViewer(parent: HTMLElement, name: string, text: string) {
       findInFile,
       darcula(name),
       language.of([]),
-      isTypeScript(name) ? jsColors : [],
+      nameColors(name),
       /\.ya?ml$/i.test(name) ? yamlColors : [],
       setting("editor.sqlInStrings") ? sqlStrings(name) : [],
       setting("editor.htmlInStrings") ? htmlStrings(name) : [],

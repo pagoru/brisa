@@ -1,8 +1,15 @@
 /** Samples that show the editor and terminal settings as they change. */
 import { fontStack } from "./apply";
+import type { CSSProperties } from "react";
 import type { Values } from "./schema";
 
-const K = ({ c, children }: { c: string; children: string }) => <span className={c} style={{ color: `var(--${c})` }}>{children}</span>;
+/** `c` is a color, and then the finer kinds that a scheme may paint over it. */
+const K = ({ c, children }: { c: string; children: string }) => {
+  const [color, ...finer] = c.split(" ");
+  return <span className={[color, ...finer.map((it) => `syn-${it}`)].join(" ")} style={{ "--as": `var(--${color})` } as CSSProperties}>{children}</span>;
+};
+/** Names with no color but the one a scheme gives them. */
+const N = ({ c, children }: { c: string; children: string }) => <span className={c.replace(/(^| )/g, "$1syn-")}>{children}</span>;
 
 export function EditorPreview({ values }: { values: Values }) {
   const size = values["editor.tabSize"];
@@ -44,6 +51,52 @@ export function EditorPreview({ values }: { values: Values }) {
       <K c="syn-string">{'"a"'}</K>
       <K c="syn-tag">{" />"}</K>
       {" }"}
+    </>,
+    <>
+      <K c="syn-keyword">abstract class </K>
+      <N c="class-name abstract-class">Room</N> <K c="syn-keyword">implements </K>
+      <N c="class-name interface">Place</N>
+      {" { "}
+      <K c="syn-keyword">static </K>
+      <K c="syn-property static-field">count</K>
+      {": "}
+      <K c="syn-keyword primitive">number</K>
+      {"; "}
+      <K c="syn-function method">open</K>
+      {"() {} }"}
+    </>,
+    <>
+      <K c="syn-keyword">enum </K>
+      <N c="class-name enum">Size</N>
+      {" { "}
+      <K c="syn-property static-field enum-member">Small</K>
+      {" } "}
+      <K c="syn-keyword">type </K>
+      <N c="class-name type-alias">Sizes</N>
+      {" = "}
+      <N c="class-name enum">Size</N>
+      {"[]; "}
+      <K c="syn-keyword">const </K>
+      <N c="constant">MAX</N>
+      {" = "}
+      <K c="syn-number">8</K>
+      {";"}
+    </>,
+    <>
+      <K c="syn-keyword">let </K>
+      <N c="variable reassigned-variable">total</N>
+      {" = "}
+      <N c="constant">MAX</N>
+      {"; "}
+      <N c="variable reassigned-variable">total</N>
+      {"++; "}
+      <K c="syn-keyword">const </K>
+      <N c="variable">room</N>
+      {" = "}
+      <K c="syn-function call">find</K>
+      {"("}
+      <N c="variable reassigned-variable">total</N>
+      {");"}
     </>,
   ];
   return (

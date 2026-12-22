@@ -486,6 +486,10 @@
   line-height: var(--editor-line-height);
 }
 
+/* Weak, so that the finer kinds of a color scheme win over it. */
+:where(.preview) span {
+  color: var(--as, inherit);
+}
 .preview .line {
   display: flex;
 }

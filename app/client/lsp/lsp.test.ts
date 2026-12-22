@@ -4,6 +4,7 @@ import { applyEdits } from "../editor/rename.ts";
 import { LspClient } from "./client.ts";
 import { editsByFile, PLACEHOLDER, toCompletions, toHover, toOffset, toPath, toPlan, toProblems, toUri } from "./convert.ts";
 import { cargoProjects, serverFor, servers } from "./servers.ts";
+import { toNames } from "./tokens.ts";
 
 const equal = (actual: unknown, expected: unknown) => {
   if (JSON.stringify(actual) !== JSON.stringify(expected)) {
@@ -129,4 +130,16 @@ Deno.test("PHP: Intelephense is told the version of the project when it asks", (
 Deno.test("PHP: also the files of Drupal and older projects", () => {
   for (const name of ["a.php", "a.phtml", "a.inc", "my.module", "a.install", "A.INC"]) equal(serverFor(`/p/${name}`)?.id, "php");
   for (const name of [".profile", "php", "a.include", "module", "go.mod"]) equal(serverFor(`/p/${name}`), undefined);
+});
+
+Deno.test("what the server says of names becomes the kinds of a scheme", () => {
+  const doc = Text.of(["fn run(mut a: T)", "  Kind::One; x"]);
+  const legend = { tokenTypes: ["function", "parameter", "enumMember", "interface", "comment", "enum"], tokenModifiers: ["declaration", "mutable", "documentation"] };
+  const data = [0, 3, 3, 0, 1, 0, 8, 1, 1, 3, 0, 3, 1, 3, 0, 1, 2, 4, 5, 0, 0, 6, 3, 2, 0, 0, 5, 1, 4, 0, 5, 0, 4, 0, 0];
+  const names = (rust: boolean) => toNames(data, legend, doc, rust).map(({ from, to, roles }) => `${doc.sliceString(from, to)}:${roles.join("+")}`);
+  equal(names(true), [
+    "run:function", "a:parameter+reassignedParameter", "T:className+interface+trait", "Kind:className+enum", "One:property+staticField+enumMember",
+  ]);
+  equal(names(false)[2], "T:className+interface");
+  equal(toNames([0, 0, 2, 0, 4], legend, doc), []);
 });

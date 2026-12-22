@@ -6,8 +6,8 @@ import ts from "typescript";
 import { colors } from "../../core/types/colors.ts";
 import { syntaxSpecs } from "./syntax";
 
-/** `name:kind` for every name and keyword the type service paints in `code`. */
-function typed(code: string, path = "/a.ts") {
+/** `name:kind` for every name and keyword the type service paints in `code`, and `+role` for each finer kind if `fine`. */
+function typed(code: string, path = "/a.ts", fine = false) {
   const files: Record<string, string> = {
     [path]: code,
     "/lib.d.ts": "interface Console { log(a: unknown): void } declare var console: Console;",
@@ -23,7 +23,8 @@ function typed(code: string, path = "/a.ts") {
     fileExists: (f) => f in files,
     readFile: (f) => files[f],
   });
-  return colors(service, path).map(({ from, to, kind }) => `${code.slice(from, to)}:${kind}`);
+  const found = colors(service, path);
+  return fine ? found.map(({ from, to, kind, roles = [] }) => [`${code.slice(from, to)}:${kind}`, ...roles].join("+")) : found.map(({ from, to, kind }) => `${code.slice(from, to)}:${kind}`);
 }
 
 const has = (found: string[], ...expected: string[]) => {
@@ -63,6 +64,27 @@ Deno.test("values, members and globals", () => {
   has(found, "run:function", "arrow:function", "arrow:variable", "init:function", "value:parameter", "callback:parameter");
   has(found, "count:staticProperty", "make:staticFunction", "items:property", "add:function", "Red:staticProperty");
   has(found, "Store:className", "Color:className");
+});
+
+Deno.test("what each name is, for schemes that tell them apart", () => {
+  const found = typed(`
+    interface Place { open(): void } abstract class Room implements Place { static count = 0; static readonly MAX = 8; static make() {} open() {} size = 1; }
+    class Hall extends Room {} enum Size { Small } type Sizes = Size[]; namespace Inner { export function go() {} }
+    const LIMIT = -1; const made = Room.make(); export const NAME = "a";
+    function run(kept: number, changed: string) {
+      let total = 0; let once; once = 1; const same = kept; changed = "b"; total++;
+      Inner.go(); run(total, changed); new Hall().open(); return [once, same, void 0, Size.Small, Room.MAX, Room.count, LIMIT, NAME, made] as unknown;
+    }
+  `, "/a.ts", true);
+  has(found, "Place:className+interface", "Room:className+abstractClass", "Hall:className", "Size:className+enum", "Sizes:className+typeAlias", "Inner:className+namespace");
+  has(found, "count:staticProperty+staticField", "MAX:staticProperty+staticField+constant", "Small:staticProperty+staticField+enumMember", "size:property");
+  has(found, "make:staticFunction+method+staticMethod", "open:function+method", "run:function", "run:function+call", "go:function", "go:function+call");
+  has(found, "LIMIT:variable+constant", "NAME:global+constant", "made:variable", "number:keyword+primitive", "unknown:keyword+primitive", "void:keyword+primitive", "void:keyword");
+  never(found, "total", "variable+reassignedVariable");
+  never(found, "changed", "parameter+reassignedParameter");
+  never(found, "kept", "parameter");
+  never(found, "once", "variable");
+  never(found, "same", "variable");
 });
 
 Deno.test("decorators and JSX", () => {
