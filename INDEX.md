@@ -112,3 +112,4 @@ Next id: 0074
 | 0104 | feature | done | p2 | settings | Choose the background colors of a single project in Settings, synced between computers |
 | 0105 | feature | done | p2 | other | A button in the Project panel shows only the filtered folder, with its files starting at the left edge |
 | 0106 | feature | done | p2 | other | With a folder filter on, the header shows the open file's path from the filtered folder |
+| 0107 | feature | in-progress | p2 | other | More icons to choose from when saving a view (layout) in the title bar |
