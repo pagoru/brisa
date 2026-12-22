@@ -1,4 +1,5 @@
 import { K } from "../keys";
+import { MOST } from "../projectColors";
 import { actions } from "../keymap/bindings";
 /**
  * Every setting, in one place. The Settings card, validation, the JSON Schema and the defaults
@@ -50,9 +51,11 @@ type Text = Base & { type: "text"; default: string };
 type Field = Base & { type: "field"; default: string };
 /** Keys by action, over the keymap's. Edited in settings.json only. */
 type KeyOverrides = Base & { type: "keys"; default: Record<string, string[]> };
+/** Lists of `#rrggbb` by project folder name. Settings > Project edits the open project's. */
+type ProjectColors = Base & { type: "projectColors"; default: Record<string, string[]> };
 /** A color scheme by id: one of Brisa's or a file of `schemes/`, so any text is allowed. */
 type SchemeName = Base & { type: "scheme"; default: string };
-export type Definition = SchemeName | Toggle | Numeric | Choice | Font | Text | Field | KeyOverrides;
+export type Definition = SchemeName | Toggle | Numeric | Choice | Font | Text | Field | KeyOverrides | ProjectColors;
 
 const toggle = (label: string, value: boolean, description: string): Toggle =>
   ({ type: "boolean", label, default: value, description });
@@ -91,10 +94,12 @@ export const settings = {
   "appearance.glowMotion": inGroup("Glow", choice("Motion", "normal",
     { off: "Off", slow: "Slow", normal: "Normal", fast: "Fast" },
     "How fast the colors drift. Always off when the system asks for reduced motion.")),
-  "appearance.glowColors": inGroup("Glow", number("Colors", 4, [1, 4, 1], "How many colors each project gets.")),
+  "appearance.glowColors": inGroup("Glow", number("Colors", 4, [1, 4, 1], "How many colors each project gets. Settings > Project has a project's own colors.")),
   "appearance.glowSpread": inGroup("Glow", choice("Hue spread", "narrow",
     { narrow: "Narrow", medium: "Medium", wide: "Wide" },
     "How far the colors lean from the project's own color.")),
+  "appearance.projectColors": inGroup("Glow", { type: "projectColors", label: "Project colors", default: {} as Record<string, string[]>,
+    description: 'Background colors of single projects, by folder name, one to four each: { "my-shop": ["#3574f0", "#a877e0"] }. Settings > Project picks them.' } as ProjectColors),
 
   "editor.keymap": onPage("keymap", choice("Keymap", "webstorm", { eclipse: "Eclipse", webstorm: "WebStorm" },
     "Keyboard shortcuts of the whole window. Eclipse follows IntelliJ's Eclipse keymap; see the Shortcuts doc.")),
@@ -273,7 +278,7 @@ export type Key = keyof typeof settings;
 export type Values = { [K in Key]: (typeof settings)[K]["default"] extends boolean ? boolean
   : (typeof settings)[K]["default"] extends number ? number
   : (typeof settings)[K] extends Choice<infer T> ? T
-  : (typeof settings)[K] extends KeyOverrides ? Record<string, string[]>
+  : (typeof settings)[K] extends KeyOverrides | ProjectColors ? Record<string, string[]>
   : string };
 
 /** Not taken from a project's brisa.json: opening somebody's project must not send your code anywhere or run its programs. */
@@ -296,6 +301,10 @@ export function jsonSchema() {
       const keyList = { anyOf: [{ type: "string" }, { type: "array", items: { type: "string" } }] };
       const properties = Object.fromEntries(Object.entries(actions).map(([id, label]) => [id, { ...keyList, description: label }]));
       return { ...base, type: "object", properties, additionalProperties: false };
+    }
+    if (it.type === "projectColors") {
+      const items = { type: "string", pattern: "^#[0-9a-fA-F]{6}$" };
+      return { ...base, type: "object", additionalProperties: { type: "array", items, minItems: 1, maxItems: MOST } };
     }
     return { ...base, type: it.type === "boolean" ? "boolean" : "string" };
   };

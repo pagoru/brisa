@@ -2,6 +2,7 @@
 
 Settings > This project > Project edits the open project's [`brisa.json`](toolchain.md) with controls instead of JSON. Clicking `brisa.json` in the Files tree opens this page; "Edit as JSON" here, or "Open as Text" in the tree menu, opens the raw file.
 
+- **Background**: [the project's own colors](project-colors.md). Kept in your settings, not in `brisa.json`.
 - **Prettier**: `printWidth`, `tabWidth`, `useTabs`, `semi`, `singleQuote`, `quoteProps`, `trailingComma`, `bracketSpacing`, `arrowParens`, `proseWrap`, `endOfLine`, in the `prettier` object.
 - **Toolchain**: exact versions of Deno, Node, TypeScript and Prettier. Empty means the global one. New pins download at once.
 

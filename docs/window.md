@@ -46,7 +46,7 @@ Terminal right-click menu: see [terminal-output.md](terminal-output.md#terminal-
 
 ## Project glow
 
-Project menu cards use the same colors: see [project cards](project-cards.md).
+[Project cards](project-cards.md) use the same colors. Or [pick them](project-colors.md).
 
 A hash of the project's folder name picks one color, which also fills the project badge. The glow uses it and up to three nearby tones: a little warmer or cooler, lighter or softer. Soft blobs of these colors drift behind the header, the gaps and cards without code. Editors, terminals and images stay solid. A veil of the window color over all of it, and brighter header text, keep the header readable on any hue.
 

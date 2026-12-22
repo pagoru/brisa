@@ -162,8 +162,12 @@ export function update<K extends Key>(key: K, value: Values[K] | undefined) {
 export const setKeys = (action: ActionId, to: string[] | undefined) =>
   write(layerOf("editor.keymapOverrides"), ["editor.keymapOverrides", action], to);
 
+/** Sets the background colors of one project, by its folder name. `undefined` goes back to those of its name. */
+export const setProjectColors = (name: string, colors: string[] | undefined) =>
+  write(layerOf("appearance.projectColors"), ["appearance.projectColors", name], colors);
+
 /** Sets a value in settings.json, the file that syncs. */
-export const setShared = (key: Key | `views.${string}`, value: unknown) => write("user", key, value);
+export const setShared = (key: Key | [Key, string] | `views.${string}`, value: unknown) => write("user", key, value);
 
 /** Keeps a separate value for this computer, or drops it to follow settings.json again. */
 export function setLocal(key: Key, on: boolean) {

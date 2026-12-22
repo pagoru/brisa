@@ -20,6 +20,8 @@ Each change is committed with its time. Brisa compares three versions per settin
 
 A conflict note names the setting, both values and a button to use the other one. It stays in Settings > Sync until dismissed. Computer clocks decide "newer".
 
+The [colors of each project](../project-colors.md) count as a setting of their own: two computers can change different projects.
+
 Comments: if this computer's file did not change, the incoming file is taken as is. Otherwise this computer's comments are kept.
 
 Files of [different versions](../settings-versions.md) are brought to the same names first. `version` keeps the higher number.

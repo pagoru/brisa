@@ -47,7 +47,7 @@ const subgroups = (names: Key[]) => {
 const SYNC = "sync settings repository github git computers conflict";
 const GITHUB = "github account sign in login log out gh cli repositories clone";
 const STORAGE = "storage cache caches disk space size clear downloads runtimes deno node language servers package search problems scratch projects update builds http responses workflow runs preview browser data";
-const PROJECT = "project brisa.json toolchain pin version deno node typescript prettier format ignore";
+const PROJECT = "project brisa.json toolchain pin version deno node typescript prettier format ignore background glow colors";
 
 /** The pages of the sidebar's Brisa group. */
 const pages = sorted<{ id: string; label: string }>(
@@ -106,7 +106,7 @@ export function SettingsModal({ page, asked, open, onClose, views, onViews }: Pr
 
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   const searching = words.length > 0;
-  const found = (id: string) => keys.filter((key) => pageOf(key) === id && (!searching || matches(key, words)));
+  const found = (id: string) => keys.filter((key) => pageOf(key) === id && definition(key).type !== "projectColors" && (!searching || matches(key, words)));
   /** The languages to show whole: on their page, and those a search names. */
   const named = sorted(languages, (it) => it.name).filter((it) => !searching || words.every((word) => it.words.includes(word)));
   const hits = (id: string) => found(id).length || (id === "languages" ? named.length : 0);

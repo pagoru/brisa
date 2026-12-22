@@ -957,3 +957,71 @@
 .settings .group.page-switch {
   margin-bottom: 24px;
 }
+
+.settings .project-colors {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+}
+
+.settings .project-colors > span {
+  position: relative;
+  display: flex;
+}
+
+.settings .project-colors input,
+.settings .project-colors .add {
+  appearance: none;
+  -webkit-appearance: none;
+  width: calc(32px * var(--ui-scale));
+  height: calc(32px * var(--ui-scale));
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: none;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.settings .project-colors input::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+
+.settings .project-colors input::-webkit-color-swatch {
+  border: 0;
+  border-radius: 0;
+}
+
+.settings .project-colors .add {
+  border-style: dashed;
+  color: var(--text-dim);
+  font-size: calc(16px * var(--ui-scale));
+}
+
+/* In the corner of its color, shown on hover or with the keyboard. */
+.settings .project-colors span button {
+  position: absolute;
+  top: calc(-6px * var(--ui-scale));
+  right: calc(-6px * var(--ui-scale));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: calc(16px * var(--ui-scale));
+  height: calc(16px * var(--ui-scale));
+  padding: 0;
+  border-radius: 50%;
+  background: var(--raised);
+  color: var(--text-strong);
+  opacity: 0;
+}
+
+.settings .project-colors span button svg {
+  width: calc(10px * var(--ui-scale));
+  height: calc(10px * var(--ui-scale));
+}
+
+.settings .project-colors span:hover button,
+.settings .project-colors span button:focus-visible {
+  opacity: 1;
+}

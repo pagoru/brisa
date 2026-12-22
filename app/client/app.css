@@ -383,12 +383,12 @@ html.round:not([data-glass]) .glow::after {
   width: calc(20px * var(--ui-scale));
   height: calc(20px * var(--ui-scale));
   border-radius: var(--radius);
-  /* All of the project's tones: on a card from its own --tone-N, in the title bar from the window glow. */
+  /* All of the project's tones: on a card from its own --tone-N, in the title bar from the window's (glow.tsx). */
   background: linear-gradient(135deg,
-    oklch(0.6 0.14 var(--tone-1, var(--glow-hue-1, 260))),
-    oklch(0.6 0.14 var(--tone-2, var(--glow-hue-2, 300))),
-    oklch(0.6 0.14 var(--tone-3, var(--glow-hue-3, 220))),
-    oklch(0.6 0.14 var(--tone-4, var(--glow-hue-4, 340))));
+    oklch(0.6 var(--tone-1, 0.14 260)),
+    oklch(0.6 var(--tone-2, 0.14 300)),
+    oklch(0.6 var(--tone-3, 0.14 220)),
+    oklch(0.6 var(--tone-4, 0.14 340)));
   color: white;
   font-size: calc(10px * var(--ui-scale));
   font-weight: 700;
@@ -709,10 +709,10 @@ html.round:not([data-glass]) .glow::after {
 /* Project cards: only the background carries the project's colors, with a soft glow that drifts. */
 .menu .item.project-card {
   /* All of the project's tones across the whole card; the first repeats at the end so the loop is seamless. */
-  --c1: oklch(0.6 0.14 var(--tone-1, 260) / 0.2);
-  --c2: oklch(0.6 0.14 var(--tone-2, 260) / 0.2);
-  --c3: oklch(0.6 0.14 var(--tone-3, 260) / 0.2);
-  --c4: oklch(0.6 0.14 var(--tone-4, 260) / 0.2);
+  --c1: oklch(0.6 var(--tone-1, 0.14 260) / 0.2);
+  --c2: oklch(0.6 var(--tone-2, 0.14 260) / 0.2);
+  --c3: oklch(0.6 var(--tone-3, 0.14 260) / 0.2);
+  --c4: oklch(0.6 var(--tone-4, 0.14 260) / 0.2);
   background: linear-gradient(90deg, var(--c1), var(--c2), var(--c3), var(--c4), var(--c1)) 0 0 / 200% 100% repeat-x;
   animation: tint-drift 16s linear infinite;
 }
