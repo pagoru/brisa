@@ -4,7 +4,7 @@ type: feature
 status: in-progress
 priority: p2
 area: editor
-summary: A Split item in the tab menu shows the same file in a second, read-only editor beside the first
+summary: A Split item in the tab menu shows the same file in a second, editable editor beside the first
 assignee: "claude"
 resolution: ""
 created: 2026-12-22
@@ -22,7 +22,7 @@ For a large file you often have to read one part and write in another. Right now
 
 - Right-clicking an editor tab offers Split; choosing it halves the card and shows the same file in a second editor on the right, with the same colors, line numbers and wrapping.
 - The right pane follows the text of the left one as it is typed or reloaded from disk.
-- The right pane is read-only: one editor owns the file, so the two panes can never disagree about what to save.
+- The right pane is editable too: its edits go to the first editor, which owns the file, so the two panes can never disagree about what to save.
 - Choosing it again (Unsplit) puts the card back to a single editor.
 
 ## Actual
