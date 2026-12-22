@@ -1,4 +1,4 @@
-/** Shares the servers this window's terminals run with the projects' preview windows, while `preview.ownWindow` is on. */
+/** Shares the servers this window's terminals run with the projects' preview windows, while the preview and `preview.ownWindow` are on. */
 import { sharePreviewServers } from "../backend";
 import { onSettings, setting } from "../settings/store";
 import { allServers, onAnnounced } from "./servers";
@@ -12,7 +12,7 @@ export function shareServers() {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const share = () => {
     timer = undefined;
-    if (!setting("preview.ownWindow")) return;
+    if (!setting("preview.enabled") || !setting("preview.ownWindow")) return;
     for (const [root, servers] of allServers()) {
       const text = JSON.stringify(servers);
       if (told.get(root) === text) continue;

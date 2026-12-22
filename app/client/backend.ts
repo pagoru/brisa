@@ -168,6 +168,8 @@ export const sharePreviewServers = (folder: string, servers: Server[]) => invoke
 /** What the other windows asked this preview window, and the servers they shared. */
 export const readPreviewWindow = (folder: string) =>
   invoke<{ ask: { url: string | null; at: number } | null; servers: Server[] }>("preview_window_read", { folder });
+/** Opens an address in the system browser. */
+export const openOutside = (url: string) => invoke<void>("open_url", { url });
 /** Which of these ports of this computer accept connections. */
 export const openPorts = (ports: number[]) => invoke<number[]>("preview_ports_open", { ports });
 /** Serves the project's files on a port of their own until closed, for the Web Preview. */

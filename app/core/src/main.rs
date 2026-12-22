@@ -329,6 +329,7 @@ fn main() {
             chrome::chrome_start,
             chrome::chrome_devtools,
             chrome::chrome_clear,
+            chrome::chrome_stop,
             chrome::preview_store_get,
             chrome::preview_store_set,
             chrome::preview_debug,

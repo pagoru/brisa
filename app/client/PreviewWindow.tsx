@@ -100,6 +100,10 @@ export function PreviewWindow({ root, url: first }: { root: string; url: string 
 
   useEffect(() => setUrl(dock.params.url), [dock]);
   useEffect(() => void getCurrentWindow().setTitle(`${name} (preview) - Brisa`), [name]);
+  const enabled = values["preview.enabled"];
+  useEffect(() => {
+    if (!enabled) void getCurrentWindow().close();
+  }, [enabled]);
   // The project's brisa.json can turn the preview off. It is read again when the window comes back.
   useEffect(() => {
     let stop = trackPreview(root);

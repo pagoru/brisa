@@ -56,6 +56,6 @@ A page opened from a terminal's server follows that server. When the same termin
 
 The address bar and reload do not follow links clicked inside the page, nor do the other screens. The toolbar has no Back button; use the right-click menu. See also [what Chrome cannot do here](preview-chrome.md#limits).
 
-## Turning it off per project
+## Turning it off
 
-Settings > Project > Web Preview has "Detect servers and render", on by default. Off writes `"preview": { "detect": false }` to `brisa.json`. Then the project's terminals' ports are not read (and are not read at all when no open project has it on), and the Preview card renders nothing and shows a note.
+For everything or for one project: [preview-off.md](preview-off.md).

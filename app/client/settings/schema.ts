@@ -200,6 +200,8 @@ export const settings = {
   "viewBar.syncNew": toggle("Sync new global views between computers", false,
     "A view saved for all projects also follows you to your other computers through Settings > Sync, which must be on."),
 
+  "preview.enabled": toggle("Web Preview", true,
+    "Off removes the preview from Brisa: its rail button, cards, window and menu entries go, its browser stops and ports are not read. Local addresses then open in your browser."),
   "preview.ownWindow": toggle("Open Preview in its own window", false,
     "Opens the Web Preview in a separate Brisa window instead of a card, so drawing its frames never takes time from the editor's window. Useful with heavy pages such as React apps. Each project has one, with its own Devtools."),
   "preview.detectPorts": toggle("Detect listening ports", true,

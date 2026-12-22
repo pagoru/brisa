@@ -1,4 +1,4 @@
-import { applyGrid, arrange, restore, spaced, splitGit, toGrid, visible as visibleOf, withoutSettings, type Layout, type Panel, type Saved } from "./layout";
+import { applyGrid, arrange, restore, spaced, splitGit, toGrid, visible as visibleOf, withoutPreview, withoutSettings, type Layout, type Panel, type Saved } from "./layout";
 
 const same = (a: unknown, b: unknown) => {
   if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${JSON.stringify(a)} != ${JSON.stringify(b)}`);
@@ -178,4 +178,17 @@ Deno.test("a split or empty floating group is read like the others, not as a cra
   };
   const back = arrange({ grid: toGrid(a) }, undefined, live, terminal, []);
   same(views(back).flat().includes("t1") && views(back).flat().includes("t2"), true);
+});
+
+Deno.test("turning the preview off takes its cards out of a layout, the stash too", () => {
+  const a = layout([card("files", "files"), card("e", "empty"), card("preview", "preview")], leaf("1", "files"), leaf("2", "preview", "e"));
+  same(views(withoutPreview(a)), [["files"], ["e"]]);
+  same(Object.keys(withoutPreview(a).panels), ["files", "e"]);
+  const alone = layout([card("e", "empty"), card("preview", "preview"), card("devtools", "devtools")], leaf("1", "e"), leaf("2", "preview"), leaf("3", "devtools"));
+  same(Object.keys(withoutPreview(alone).panels), ["e"]);
+  const float = (id: string) => ({ data: leaf(`stash:${id}`, id).data, position: {} });
+  const stashed: Layout = { ...a, panels: { ...a.panels, t: card("t", "terminal"), devtools: card("devtools", "devtools") }, floatingGroups: [float("devtools"), float("t")] };
+  same(withoutPreview(stashed).floatingGroups?.map((f) => f.data.views), [["t"]]);
+  const none = layout([card("e", "empty")], leaf("1", "e"));
+  same(withoutPreview(none) === none, true);
 });

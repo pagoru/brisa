@@ -505,7 +505,13 @@ pub fn note_exit(app: &tauri::AppHandle) {
     }
 }
 
-/// Called as Brisa quits.
+/// The preview was turned off. A browser that another Brisa window started is stopped by that one.
+#[tauri::command(async)]
+pub fn chrome_stop(chrome: State<Chrome>) {
+    stop(&chrome);
+}
+
+/// Called as Brisa quits, and when the preview is turned off.
 pub fn stop(chrome: &Chrome) {
     let running = chrome.0.lock().ok().and_then(|mut running| running.take());
     if let Some(it) = running {
