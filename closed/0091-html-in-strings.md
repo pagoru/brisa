@@ -1,12 +1,12 @@
 ---
 id: "0091"
 type: feature
-status: in-progress
+status: done
 priority: p2
 area: editor
 summary: Color and complete HTML inside strings like in an HTML file
 assignee: "pagoru"
-resolution: ""
+resolution: "PR #338"
 created: 2026-12-22
 ---
 
@@ -40,10 +40,10 @@ n/a
 
 ## Acceptance criteria
 
-- [ ] HTML is colored and completed with the three kinds of quotes.
-- [ ] Ordinary strings with a `<` are not colored.
-- [ ] Typing stays responsive in large files (docs/editor-typing.md).
-- [ ] Tests for detection, colors and completion; docs updated.
+- [x] HTML is colored and completed with the three kinds of quotes.
+- [x] Ordinary strings with a `<` are not colored.
+- [x] Typing stays responsive in large files (docs/editor-typing.md).
+- [x] Tests for detection, colors and completion; docs updated.
 
 ## Notes
 
