@@ -38,7 +38,7 @@ fn target(file: &str) -> Result<PathBuf> {
 pub struct File {
     path: String,
     /// `None` while the file does not exist.
-    text: Option<String>,
+    pub text: Option<String>,
 }
 
 #[derive(serde::Serialize)]
@@ -47,7 +47,7 @@ pub struct Settings {
     local: File,
 }
 
-fn read(name: &str) -> Result<File> {
+pub fn read(name: &str) -> Result<File> {
     let path = folder()?.join(name);
     let text = match fs::read_to_string(&path) {
         Ok(text) => Some(text),
@@ -97,7 +97,7 @@ pub async fn views_write(text: String, synced: Option<bool>) -> Result<()> {
 }
 
 /// Writes through a temporary file, so no reader ever sees half a file.
-fn replace(name: &str, text: &str) -> Result<()> {
+pub fn replace(name: &str, text: &str) -> Result<()> {
     fs::create_dir_all(folder()?).map_err(err)?;
     let target = target(name)?;
     let temporary = target.with_extension(format!("json.{}.tmp", std::process::id()));

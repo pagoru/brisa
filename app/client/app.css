@@ -2152,6 +2152,42 @@ button.status-item:hover {
   font: inherit;
 }
 
+.app-dialog-form {
+  width: 420px;
+}
+
+.app-dialog-form label {
+  display: grid;
+  grid-template-columns: 130px 1fr;
+  align-items: center;
+  margin-top: 12px;
+}
+
+.app-dialog-form input {
+  min-width: 0;
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--island);
+  color: var(--text);
+  font: inherit;
+  outline-color: var(--accent);
+}
+
+.app-dialog-trouble {
+  margin-top: 8px;
+  color: var(--error);
+  overflow-wrap: anywhere;
+}
+
+.app-dialog-trouble:empty {
+  display: none;
+}
+
+.app-dialog-buttons button:disabled {
+  opacity: 0.5;
+}
+
 .app-dialog-buttons button.primary {
   border-color: var(--accent);
   background: var(--accent);

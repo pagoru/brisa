@@ -28,6 +28,7 @@ Start here. Every doc in the project lives under `/docs` and is linked from an i
 | [editor-popups.md](editor-popups.md) | Hover, error/warning tooltips and signature help card style |
 | [typing.md](typing.md) | Pause background work while typing, request priorities |
 | [threads.md](threads.md) | Which thread or process runs what, rules for commands |
+| [terminal-output.md](terminal-output.md) | How task output reaches the window without slowing typing |
 | [background-tasks.md](background-tasks.md) | Rail button, ring and list for what runs in the background |
 | [problems.md](problems.md) | Errors and warnings: red files, counts, Problems card |
 | [problems-cache.md](problems-cache.md) | Saved problems so a project opens with them at once |
@@ -47,6 +48,8 @@ Start here. Every doc in the project lives under `/docs` and is linked from an i
 | [http.md](http.md) | Run requests from `.http` files, responses and history |
 | [archives.md](archives.md) | Browse and preview zip and tar archives |
 | [search.md](search.md) | Search everywhere, find in file and project |
+| [database.md](database.md) | Database card: connections, SSH tunnels, tables and queries |
+| [secrets.md](secrets.md) | Where passwords are saved: keychain or encrypted file |
 | [docker.md](docker.md) | Docker card: Compose services, start, stop and logs |
 | [workflows.md](workflows.md) | Run a GitHub workflow on this computer |
 | [workflow-controls.md](workflow-controls.md) | Rerun, stop and clear workflow runs |
@@ -71,7 +74,8 @@ Start here. Every doc in the project lives under `/docs` and is linked from an i
 | [new-project.md](new-project.md) | New Project: from a folder or by cloning from GitHub |
 | [temp-projects.md](temp-projects.md) | Throwaway projects: the Temporary option of New Project, Save as Project |
 | [color-schemes.md](color-schemes.md) | Colors of the code: choosing, writing and importing schemes |
-| [settings.md](settings.md) | User settings, `settings.json`, precedence |
+| [settings.md](settings.md) | User settings, `settings.json`, precedence, order of the lists |
+| [settings-keys.md](settings-keys.md) | Every key of `settings.json` and its values |
 | [sync/](sync/README.md) | Settings sync between computers |
 | [agents.md](agents.md) | Brisa is built only by agents: rules they follow, issues first |
 | [issues.md](issues.md) | The `issues` branch: file bugs and features for agents |

@@ -4,7 +4,7 @@ import type { IDockviewPanelProps } from "dockview-react";
 import { useEffect, useRef, useState } from "react";
 import { ContextMenu, type MenuAt } from "../git/popups";
 import { watchJobs } from "../jobs";
-import { killPty, prepareToolchain, resizePty, spawnPty, writePty } from "../backend";
+import { killPty, prepareToolchain, readyPty, resizePty, spawnPty, writePty } from "../backend";
 import { linksIn, watchOutput } from "../preview/servers";
 import { placed } from "../php/container";
 import { takeCommand, useProject } from "../project";
@@ -12,7 +12,9 @@ import { fontStack } from "../settings/apply";
 import { onSettings, setting } from "../settings/store";
 import { apply, finish, newRun, type Run, runStream } from "../workflowRun";
 import { closeRun, failedJobs, onlyJobs, plans, registerControls, rerunWorkflow, setRunData, setWorkflowStatus, stopWorkflow } from "../workflows";
+import { lastTarget } from "../typing";
 import { RunBar, RunSteps } from "./RunView";
+import { handle } from "./terminalOutput";
 import { terminalMenu } from "./terminalMenu";
 
 function theme(): ITheme {
@@ -148,9 +150,11 @@ export function TerminalCard({ api, params }: IDockviewPanelProps<{ cwd?: string
     const spawned = prepared.then(async () => {
       if (closed) return;
       await spawnPty(id, cwd, term.cols, term.rows, (data) => {
-        findServers(data);
-        if (data.length) term.write(show(data));
-        else term.write("\r\n[process exited]\r\n");
+        if (!data.length) term.write("\r\n[process exited]\r\n");
+        else handle(() => void readyPty(id), (done) => {
+          findServers(data);
+          term.write(show(data), done);
+        }, () => !!host.current?.contains(lastTarget() as Node | null));
         prompted();
       });
       // Closed while it was starting.

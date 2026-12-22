@@ -20,6 +20,7 @@ import { UpdatePanel } from "./UpdatePanel";
 import { ViewsPanel } from "../views/ViewsPanel";
 import type { ProjectViews } from "../views/store";
 import { categories, definition, keys, type Key } from "./schema";
+import { sorted } from "./order";
 import { setLocal, settingsFile, update, useSettings, type State } from "./store";
 import "./settings.css";
 
@@ -29,20 +30,26 @@ const matches = (key: Key, words: string[]) => {
   return words.every((word) => text.includes(word));
 };
 
-/** Keys by their subheading, in schema order; "" is for the ones without. */
+/** Keys by their subheading, both in alphabetical order; "" is for the ones without and comes first. */
 const subgroups = (names: Key[]) => {
   const groups = new Map<string, Key[]>();
-  for (const key of names) {
+  for (const key of sorted(names, (key) => definition(key).label)) {
     const title = definition(key).group ?? "";
     groups.set(title, [...(groups.get(title) ?? []), key]);
   }
-  return [...groups];
+  return sorted([...groups], ([title]) => title);
 };
 
-/** The Sync page is not a list of settings; these words find it in search. */
+/** The GitHub and Sync pages are not lists of settings; these words find them in search. */
 const SYNC = "sync settings repository github git computers conflict";
 const GITHUB = "github account sign in login log out gh cli repositories clone";
 const PROJECT = "project brisa.json toolchain pin version deno node typescript prettier format ignore";
+
+/** The pages of the sidebar's Brisa group. */
+const pages = sorted<{ id: string; label: string }>(
+  [...categories, { id: "github", label: "GitHub" }, { id: "sync", label: "Sync" }],
+  (it) => it.label,
+);
 
 type Props = {
   page?: string;
@@ -57,7 +64,7 @@ type Props = {
 export function SettingsModal({ page, asked, open, onClose, views, onViews }: Props) {
   const state = useSettings();
   const { openFile, root } = useProject();
-  const [category, setCategory] = useState<string>(page ?? categories[0].id);
+  const [category, setCategory] = useState<string>(page ?? "appearance");
   const [query, setQuery] = useState("");
   const dialog = useRef<HTMLDivElement>(null);
 
@@ -94,11 +101,14 @@ export function SettingsModal({ page, asked, open, onClose, views, onViews }: Pr
   const searching = words.length > 0;
   const found = (id: string) => keys.filter((key) => key.startsWith(`${id}.`) && (!searching || matches(key, words)));
   /** The languages to show whole: on their page, and those a search names. */
-  const named = languages.filter((it) => !searching || words.every((word) => it.words.includes(word)));
+  const named = sorted(languages, (it) => it.name).filter((it) => !searching || words.every((word) => it.words.includes(word)));
   const hits = (id: string) => found(id).length || (id === "languages" ? named.length : 0);
-  const shown = categories.filter(({ id }) => (searching ? hits(id) > 0 : id === category));
-  const sync = searching ? words.every((word) => SYNC.includes(word)) : category === "sync";
-  const github = searching ? words.every((word) => GITHUB.includes(word)) : category === "github";
+  /** Whether a search finds the page. */
+  const hit = (id: string) => {
+    const own = { github: GITHUB, sync: SYNC }[id];
+    return own ? words.every((word) => own.includes(word)) : hits(id) > 0;
+  };
+  const shown = pages.filter(({ id }) => (searching ? hit(id) : id === category));
   const project = searching ? words.every((word) => PROJECT.includes(word)) : category === "project";
 
   const openJson = () => void settingsFile().then(openFile, (e) => message(String(e), { kind: "error" }));
@@ -120,11 +130,11 @@ export function SettingsModal({ page, asked, open, onClose, views, onViews }: Pr
         />
         <div className="categories">
           <h4>Brisa</h4>
-          {categories.map(({ id, label }) => (
+          {pages.map(({ id, label }) => (
             <button
               key={id}
               className={!searching && id === category ? "current" : ""}
-              disabled={searching && hits(id) === 0}
+              disabled={searching && !hit(id)}
               onClick={() => {
                 setQuery("");
                 go(id);
@@ -134,26 +144,6 @@ export function SettingsModal({ page, asked, open, onClose, views, onViews }: Pr
               {searching && <span className="count">{hits(id) || ""}</span>}
             </button>
           ))}
-          <button
-            className={!searching && category === "github" ? "current" : ""}
-            disabled={searching && !github}
-            onClick={() => {
-              setQuery("");
-              go("github");
-            }}
-          >
-            GitHub
-          </button>
-          <button
-            className={!searching && category === "sync" ? "current" : ""}
-            disabled={searching && !sync}
-            onClick={() => {
-              setQuery("");
-              go("sync");
-            }}
-          >
-            Sync
-          </button>
         </div>
         <div className="divider" />
         <div className="categories">
@@ -177,7 +167,7 @@ export function SettingsModal({ page, asked, open, onClose, views, onViews }: Pr
       <div className="page" ref={pageBox} onScroll={(e) => open && scrolls.current.set(lastCategory.current, e.currentTarget.scrollTop)}>
         <div className="column">
           <Problems state={state} openJson={openJson} />
-          {shown.length === 0 && !sync && !project && !github && <div className="none">No settings match “{query}”</div>}
+          {shown.length === 0 && !project && <div className="none">No settings match “{query}”</div>}
           {shown.map(({ id, label }) => (
             <section key={id}>
               <h2>{label}</h2>
@@ -190,7 +180,7 @@ export function SettingsModal({ page, asked, open, onClose, views, onViews }: Pr
                   open={open}
                   pathOf={(it) => (it.server ? state.values[`languages.${it.id}.path` as "languages.rust.path"] : "")}
                   rows={(it) => {
-                    const own = keys.filter((key) => key.startsWith(`languages.${it.id}.`));
+                    const own = sorted(keys.filter((key) => key.startsWith(`languages.${it.id}.`)), (key) => definition(key).label);
                     return own.length > 0 && (
                       <>
                         <h3>Settings</h3>
@@ -210,9 +200,11 @@ export function SettingsModal({ page, asked, open, onClose, views, onViews }: Pr
                   </div>
                 </Fragment>
               ))}
+              {id === "github" && <GithubAccount />}
+              {id === "sync" && <SyncPanel />}
               {!searching && id === "ai" && <AcceptKeys />}
-              {!searching && id === "editor" && <TypingPanel />}
               {!searching && id === "editor" && <ProblemsCachePanel />}
+              {!searching && id === "editor" && <TypingPanel />}
               {!searching && id === "preview" && <PreviewDataPanel />}
               {!searching && id === "viewBar" && <div className="views-panel"><ViewsPanel project={views} onChange={onViews} /></div>}
               {!searching && id === "debug" && <FrameLogPanel />}
@@ -222,18 +214,6 @@ export function SettingsModal({ page, asked, open, onClose, views, onViews }: Pr
             <section>
               <h2>Project</h2>
               <ProjectPanel />
-            </section>
-          )}
-          {github && (
-            <section>
-              <h2>GitHub</h2>
-              <GithubAccount />
-            </section>
-          )}
-          {sync && (
-            <section>
-              <h2>Sync</h2>
-              <SyncPanel />
             </section>
           )}
         </div>

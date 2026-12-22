@@ -1,3 +1,5 @@
+import { sorted } from "./order";
+
 /** The monospace fonts offered in the picker: those of this list that the web view can draw. */
 const CANDIDATES = [
   "Monaco", "Menlo", "SF Mono", "JetBrains Mono", "Fira Code", "Source Code Pro", "Cascadia Code", "Hack",
@@ -16,4 +18,4 @@ function installed(family: string) {
 }
 
 let found: string[] | undefined;
-export const monospaceFonts = () => (found ??= CANDIDATES.filter(installed));
+export const monospaceFonts = () => (found ??= sorted(CANDIDATES.filter(installed), (name) => name));

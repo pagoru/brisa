@@ -2,7 +2,7 @@ import { K } from "../keys";
 import { actions } from "../keymap/bindings";
 /**
  * Every setting, in one place. The Settings card, validation, the JSON Schema and the defaults
- * all come from this list. Add a setting here, then read it with `setting("key")`.
+ * all come from this list. The card sorts them by label, so the order here is free. Add a setting here, then read it with `setting("key")`.
  */
 
 /** `group` puts a setting under a subheading inside its category. */
@@ -76,7 +76,7 @@ export const settings = {
     { narrow: "Narrow", medium: "Medium", wide: "Wide" },
     "How far the colors lean from the project's own color.")),
 
-  "editor.keymap": choice("Keymap", "webstorm", { webstorm: "WebStorm", eclipse: "Eclipse" },
+  "editor.keymap": choice("Keymap", "webstorm", { eclipse: "Eclipse", webstorm: "WebStorm" },
     "Keyboard shortcuts of the whole window. Eclipse follows IntelliJ's Eclipse keymap; see the Shortcuts doc."),
   "editor.keymapOverrides": { type: "keys", label: "Keymap overrides", default: {} as Record<string, string[]>,
     description: 'Your own keys, over the keymap, by IntelliJ action id: { "CommentByLineComment": ["Mod-/", "Mod--"] }. An empty list unbinds. Edit settings.json.' } as KeyOverrides,
@@ -90,7 +90,7 @@ export const settings = {
   "editor.tabSize": number("Tab size", 2, [1, 8, 1], "Spaces per indent level, and the width of a tab character."),
   "editor.insertSpaces": toggle("Indent with spaces", true, "Tab inserts spaces. Off inserts a tab character."),
   "editor.detectIndentation": toggle("Detect indentation", true,
-    "Keep the indentation a file already uses, over the two settings above."),
+    "Keep the indentation a file already uses, over Tab size and Indent with spaces."),
   "editor.wordWrap": toggle("Word wrap", false, "Wrap long lines instead of scrolling sideways."),
   "editor.lineNumbers": toggle("Line numbers", true, "Show line numbers beside the code."),
   "editor.highlightActiveLine": toggle("Highlight current line", true, "Tint the line with the cursor."),
@@ -174,7 +174,7 @@ export const settings = {
   "terminal.fontFamily": font("Font family", "Font of terminals."),
   "terminal.fontSize": number("Font size", 12, [8, 32, 1], "Text size in terminals.", { unit: "px" }),
   "terminal.lineHeight": number("Line height", 1, [1, 2, 0.05], "Space between terminal rows.", { slider: true }),
-  "terminal.cursorStyle": choice("Cursor style", "block", { block: "Block", bar: "Bar", underline: "Underline" },
+  "terminal.cursorStyle": choice("Cursor style", "block", { bar: "Bar", block: "Block", underline: "Underline" },
     "Shape of the terminal cursor."),
   "terminal.cursorBlink": toggle("Blinking cursor", false, "Blink the terminal cursor."),
   "terminal.scrollback": number("Scrollback", 10000, [100, 100000, 1000], "Lines kept above the visible terminal.",
@@ -199,6 +199,9 @@ export const settings = {
     "Where the + button of the views bar puts a new view. Change a view's scope later in the list below or in its right-click menu."),
   "viewBar.syncNew": toggle("Sync new global views between computers", false,
     "A view saved for all projects also follows you to your other computers through Settings > Sync, which must be on."),
+
+  "preview.detectPorts": toggle("Detect listening ports", true,
+    "Reads the ports your terminals listen on and offers them in the Web Preview. Off still offers the addresses the terminal prints. One project can also turn off all detection in Project settings."),
 
   "preview.maxFps": number("Max frame rate", 30, [5, 60, 1],
     "Most frames per second drawn from the Web Preview. Lower values leave more CPU for typing.", { unit: "fps" }),
