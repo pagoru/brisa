@@ -6,6 +6,7 @@ import { baseName, useProject } from "../project";
 import { dismissView, useSync } from "../sync/store";
 import { Mark, type SyncMark } from "./marks";
 import { changeGlobal, makeGlobal, placeView, removeView, syncNew, useGlobalViews, type ProjectViews, type View } from "./store";
+import { sorted } from "../settings/order";
 import { setting } from "../settings/store";
 
 type Props = { project: ProjectViews; onChange: (next: ProjectViews) => void };
@@ -93,12 +94,12 @@ export function ViewsPanel({ project, onChange }: Props) {
       <p className="note">Change one in any project and it changes in every project and open window.</p>
       <div className="group views-list">
         {global.length === 0 && <div className="view-row"><span className="state">No view is global yet.</span></div>}
-        {global.map((view) => row(view, true))}
+        {sorted(global, (view) => view.name).map((view) => row(view, true))}
       </div>
       <h3>This project · {baseName(root)}</h3>
       <div className="group views-list">
         {project.own.length === 0 && <div className="view-row"><span className="state">No view of this project.</span></div>}
-        {project.own.map((view) => row(view, false))}
+        {sorted(project.own, (view) => view.name).map((view) => row(view, false))}
       </div>
       {sync.viewConflicts.length > 0 && (
         <>
