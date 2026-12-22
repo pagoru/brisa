@@ -85,3 +85,4 @@ Next id: 0074
 | 0077 | bug | done | p1 | terminal | A running task with a lot of output, and the work that waits for a typing pause, hold up the window while typing |
 | 0078 | feature | done | p2 | settings | Every list in Settings is in alphabetical order: pages, languages, options, tools, fonts and schemes |
 | 0079 | feature | done | p2 | other | The window header shows the open file's path from the project folder instead of its absolute path |
+| 0080 | bug | open | p2 | settings | The package search settings (registry.enabled, registry.jsr.enabled, registry.npm.enabled) never show in Settings |
