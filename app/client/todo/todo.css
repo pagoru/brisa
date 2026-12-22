@@ -1,0 +1,63 @@
+.cm-editor .cm-todo,
+.cm-editor .cm-todo * {
+  color: var(--todo) !important;
+}
+
+.cm-editor .cm-todo.FIXME,
+.cm-editor .cm-todo.FIXME * {
+  color: var(--fixme) !important;
+}
+
+.todo-bar {
+  align-items: center;
+}
+
+.todo-bar button {
+  flex: none;
+  white-space: nowrap;
+}
+
+.todo-card .todo-bar input {
+  flex: 1;
+  min-width: calc(60px * var(--ui-scale));
+  max-width: calc(320px * var(--ui-scale));
+  margin: 0 auto 0 4px;
+  padding: 3px 8px;
+}
+
+.todo-card .row.todo-file {
+  min-width: 0;
+  padding-left: 6px;
+}
+
+.todo-folder {
+  margin-right: 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.todo-card .row.problem {
+  gap: 8px;
+  padding-left: calc(27px * var(--ui-scale));
+}
+
+.todo-word {
+  flex: none;
+  width: calc(44px * var(--ui-scale));
+  color: var(--todo);
+  font-weight: 600;
+}
+
+.todo-word.FIXME {
+  color: var(--fixme);
+}
+
+.todo-line {
+  min-width: calc(24px * var(--ui-scale));
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.todo-card .row.selected .hint {
+  color: var(--text);
+}

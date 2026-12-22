@@ -16,6 +16,7 @@ import { changeMarkers } from "./changes";
 import { colorHighlight } from "./colors";
 import { findInFile } from "./find";
 import { gotoLineCard } from "./gotoLine";
+import { todoMarks } from "../todo/marks";
 import { envValues, isEnvFile } from "./envValues";
 import { httpEditor, type RequestActions } from "../http/editor";
 import { isHttpFile } from "../http/parse";
@@ -158,6 +159,7 @@ export function createEditor(parent: HTMLElement, options: Options) {
         merging ? [] : changes.extension,
         findInFile,
         gotoLineCard,
+        todoMarks(options.path),
         reindentPaste(() => setting("editor.reindentPaste")),
         darcula(options.path),
         isTypeScript(options.path) ? jsColors : [],
@@ -226,6 +228,7 @@ export function createEditor(parent: HTMLElement, options: Options) {
           /\.ya?ml$/i.test(options.path) ? yamlColors : [],
           language.of([]),
           side.of(sideSettings()),
+          todoMarks(options.path, false),
           crlf ? EditorState.lineSeparator.of("\r\n") : [],
         ],
       },
@@ -289,6 +292,8 @@ export function createEditor(parent: HTMLElement, options: Options) {
       const at = view.state.doc.line(Math.max(1, Math.min(line, view.state.doc.lines)));
       const anchor = Math.min(at.from + column, at.to);
       const head = Math.min(anchor + length, at.to);
+      // Seen again: the jump sets the scroll position, not what was kept.
+      if (view.scrollDOM.clientHeight > 0) hidden = false;
       view.dispatch({ selection: { anchor, head }, effects: EditorView.scrollIntoView(anchor, { y: "center" }) });
       view.focus();
     },

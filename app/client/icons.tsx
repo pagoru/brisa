@@ -140,6 +140,8 @@ export const icons = {
   newWindow: glyph("M8.4 2.6h4v4M12.4 2.6 6.9 8.1M10.4 9.1V12.6H2.4V4.6h3.5"),
   plus: glyph("M8 3v10M3 8h10"),
   folder: glyph("M1.8 3.5h4l1.5 1.8h6.9v7.5H1.8z"),
+  /** A box with a check. */
+  todo: glyph("M4.3 2.8h7.4a1.5 1.5 0 0 1 1.5 1.5v7.4a1.5 1.5 0 0 1-1.5 1.5H4.3a1.5 1.5 0 0 1-1.5-1.5V4.3a1.5 1.5 0 0 1 1.5-1.5ZM5.4 8.2l1.9 1.9 3.4-4"),
   tasks: glyph("M3 4.5l1.2 1.2L6.2 3.5M3 10.5l1.2 1.2 2-2.2M8.5 4.5H13M8.5 10.5H13"),
   terminal: glyph("M3 4l4 4-4 4M8.5 12H13"),
   monitor: glyph("M2.5 3.5h11v7h-11zM6 13h4M8 10.5V13"),
