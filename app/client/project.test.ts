@@ -24,3 +24,17 @@ Deno.test("the header shows the path from the project, or from home outside it",
     if (got !== want) throw new Error(`${path}: ${got}, not ${want}`);
   }
 });
+
+Deno.test("with a folder filter the header path starts at that folder", () => {
+  const cases = [
+    ["/p/apps/web/src/a.ts", "apps/web", "web/src/a.ts"],
+    ["/p/src/a.ts", "src", "src/a.ts"],
+    ["/p/apps/web2/a.ts", "apps/web", "apps/web2/a.ts"],
+    ["/p/README.md", "apps/web", "README.md"],
+    ["/opt/a.ts", "apps/web", "/opt/a.ts"],
+  ];
+  for (const [path, filter, want] of cases) {
+    const got = shownPath("/p", path, filter);
+    if (got !== want) throw new Error(`${path} in ${filter}: ${got}, not ${want}`);
+  }
+});

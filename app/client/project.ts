@@ -38,8 +38,15 @@ export const baseName = (path: string) => path.split("/").filter(Boolean).pop() 
 /** `/Users/me/code` as `~/code`. */
 export const shortPath = (path: string) => path.replace(/^\/(Users|home)\/[^/]+/, "~");
 
-/** A file as the header shows it: from the project folder, or from the home folder when it is outside. */
-export const shownPath = (root: string, path: string) => relativePath(root, path) ?? shortPath(path);
+/**
+ * A file as the header shows it: from the project folder, or from the home folder when it is outside.
+ * With a folder filter (relative to the project), a file inside it starts at that folder's name.
+ */
+export const shownPath = (root: string, path: string, filter = "") => {
+  const relative = relativePath(root, path);
+  if (relative === undefined) return shortPath(path);
+  return filter && relative.startsWith(`${filter}/`) ? relative.slice(filter.lastIndexOf("/") + 1) : relative;
+};
 
 /** The cards of the other views wait in this floating group, mounted and out of sight. */
 const inStash = (g: DockviewGroupPanel) => g.id.startsWith(STASH) || g.api.location.type === "floating";
