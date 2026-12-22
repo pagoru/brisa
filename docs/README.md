@@ -21,6 +21,7 @@ Start here. Every doc in the project lives under `/docs` and is linked from an i
 | [import-paths.md](import-paths.md) | Inside an import's quotes: deno.json aliases, mapped folders, relative paths and package.json names complete |
 | [registry-cache.md](registry-cache.md) | Package search: cancel, timeouts, saved cache |
 | [class-names.md](class-names.md) | Class name completion in `className`: Tailwind and project stylesheets |
+| [html-strings.md](html-strings.md) | HTML inside strings: colors, completion, closing tags, what counts as HTML |
 | [change-markers.md](change-markers.md) | Green/blue/red change markers in the editor gutter, rollback |
 | [deprecated.md](deprecated.md) | Strikethrough on `@deprecated` names |
 | [floating-promises.md](floating-promises.md) | Warnings for ignored Promises and needless await |

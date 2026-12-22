@@ -1,7 +1,6 @@
 /** SQL written inside a string of another language: telling it from prose, and its tokens. No editor here. */
 
-/** Stands for code put into the string, such as `${id}`: part of a name, whatever it is. */
-export const HOLE = "\u00a4";
+import { HOLE } from "./hostStrings";
 
 export type SqlKind = "keyword" | "function" | "number" | "comment" | "placeholder" | "text";
 export type SqlToken = { from: number; to: number; kind: SqlKind | "string" };
