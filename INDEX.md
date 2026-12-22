@@ -88,4 +88,4 @@ Next id: 0074
 | 0080 | bug | open | p2 | settings | The package search settings (registry.enabled, registry.jsr.enabled, registry.npm.enabled) never show in Settings |
 | 0081 | feature | done | p2 | editor | Go to Line follows Brisa's card design instead of CodeMirror's default bar |
 | 0082 | bug | done | p2 | settings | The "Problems in settings.json" box fills the whole height of Settings > Languages |
-| 0083 | feature | in-progress | p1 | editor | Files open and save without waiting; edits stay in memory and reach the disk less often, with a recovery copy |
+| 0083 | feature | done | p1 | editor | Files open and save without waiting; edits stay in memory and reach the disk less often, with a recovery copy |

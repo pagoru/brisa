@@ -1,12 +1,12 @@
 ---
 id: "0083"
 type: feature
-status: in-progress
+status: done
 priority: p1
 area: editor
 summary: Files open and save without waiting; edits stay in memory and reach the disk less often, with a recovery copy
 assignee: "claude"
-resolution: ""
+resolution: "PR #331, PR #332"
 created: 2026-12-22
 ---
 
@@ -37,13 +37,15 @@ It waits for the git work of all the open editors.
 
 ## Acceptance criteria
 
-- [ ] One save asks git once, whatever the number of open editors, and git never holds up reading a file.
-- [ ] A file opened before shows from memory, checked against the disk after.
-- [ ] Auto save delay can go up to 5 minutes; meanwhile a recovery copy outside the project follows every few seconds (setting).
-- [ ] Cmd+S, leaving the editor, tasks, git actions, moves and quitting write at once.
-- [ ] After a crash, Brisa offers the edits that never reached the disk, and never overwrites a file that changed since without showing it.
-- [ ] Docs updated.
+- [x] One save asks git once, whatever the number of open editors, and git never holds up reading a file.
+- [x] A file opened before shows from memory, checked against the disk after.
+- [x] Auto save delay can go up to 5 minutes; meanwhile a recovery copy outside the project follows every few seconds (setting).
+- [x] Cmd+S, leaving the editor, tasks, git actions, moves and quitting write at once.
+- [x] After a crash, Brisa offers the edits that never reached the disk, and never overwrites a file that changed since without showing it.
+- [x] Docs updated.
 
 ## Notes
 
 The user asked for a mock first. Related: 0066, 0070, 0077.
+
+Tried in the real app on Linux (crash, restore, quit, reopen). Not tested on macOS or Windows.
