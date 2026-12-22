@@ -37,8 +37,9 @@ n/a
 - [ ] Setting `preview.ownWindow` (off by default) in Settings > Preview.
 - [ ] On: opening the Preview opens one window per project, or focuses the existing address in it.
 - [ ] The window has the address bar, screens, themes, reload, back/forward.
-- [ ] Docs updated (docs/preview.md).
+- [ ] Header like the main window's: glow, padding, close, minimize, maximize, the project's servers with refresh, reload and Devtools.
+- [ ] Docs updated (docs/preview-window.md).
 
 ## Notes
 
-Devtools card and click-to-open-file need the main window and are not in the preview window.
+Click-to-open-file needs the main window and is not in the preview window. PR #320.
