@@ -1,11 +1,11 @@
 ---
 id: "0115"
 type: feature
-status: open
+status: in-progress
 priority: p2
 area: editor
 summary: Color schemes tell names apart by role (parameter, local, static, constant, class, interface, enum, trait, primitive...) and can underline
-assignee: ""
+assignee: "cout970"
 resolution: ""
 created: 2026-12-22
 ---
