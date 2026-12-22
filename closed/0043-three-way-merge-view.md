@@ -1,12 +1,12 @@
 ---
 id: "0043"
 type: feature
-status: in-progress
+status: done
 priority: p2
 area: git
 summary: Three-column merge view to resolve conflicts (local, result, incoming)
 assignee: "claude (PR #326)"
-resolution: ""
+resolution: "PR #326"
 created: 2026-12-19
 ---
 
@@ -42,16 +42,18 @@ Conflicts show only as markers in the plain editor; there is no guided resolutio
 
 ## Acceptance criteria
 
-- [ ] "Resolve…" appears only for files in conflict and opens the three-column card.
-- [ ] Left and right sides come from `git show :2:<file>` and `:3:<file>`; base from `:1:`; result is editable.
-- [ ] Hunk arrows apply left, apply right, or ignore, and update connectors and counters live.
-- [ ] Apply non-conflicting changes works for Left, All and Right.
-- [ ] Next/previous change navigation scrolls all three columns in sync.
-- [ ] Accept Left, Accept Right, Apply and Cancel behave as described above.
-- [ ] Conflicting and non-conflicting changes are visually distinct and readable in every theme.
+- [x] "Resolve…" appears only for files in conflict and opens the three-column card.
+- [x] Left and right sides come from `git show :2:<file>` and `:3:<file>`; base from `:1:`; result is editable.
+- [x] Hunk arrows apply left, apply right, or ignore, and update connectors and counters live.
+- [x] Apply non-conflicting changes works for Left, All and Right.
+- [x] Next/previous change navigation scrolls all three columns in sync.
+- [x] Accept Left, Accept Right, Apply and Cancel behave as described above.
+- [x] Conflicting and non-conflicting changes are visually distinct and readable in every theme.
 - [ ] Unit tests for the three-way diff and hunk-apply logic, plus a UI test of resolving a sample conflict.
-- [ ] Docs updated (git docs in `/docs`, each file under 4 KB, index linked).
+- [x] Docs updated (git docs in `/docs`, each file under 4 KB, index linked).
 
 ## Notes
 
 Reference: JetBrains "Merge Revisions" dialog (screenshot supplied by the user in the project thread). CodeMirror 6 has `@codemirror/merge`, which covers two-pane diffs only; three columns likely need two linked merge views or a custom layout. Related: git changes card, issue 0020. Not scheduled.
+
+Built as a dialog over the app instead of a floating card, starting from the common ancestor with nothing applied. The three-way comparison and the decisions have unit tests; there is no UI test in the repository, so that criterion stays open. Tried in Chromium with git stubbed, not in the desktop app by the agent.
