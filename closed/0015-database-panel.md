@@ -1,12 +1,12 @@
 ---
 id: "0015"
 type: feature
-status: in-progress
+status: done
 priority: p3
 area: other
 summary: Database panel, starting with MySQL
 assignee: "cout970"
-resolution: ""
+resolution: "PR #319"
 created: 2026-12-18
 ---
 
@@ -39,13 +39,13 @@ n/a
 
 ## Acceptance criteria
 
-- [ ] Connects to MySQL 8 directly and through an SSH tunnel.
-- [ ] Passwords and passphrases are in the system's keychain, never in `brisa.json`, `settings.json`, logs or errors.
-- [ ] Nothing connects by itself when a project opens, and `brisa.json` cannot add a connection that does.
-- [ ] Tables of millions of rows open quickly: rows are read by page, never whole.
-- [ ] No query or connection blocks the UI; a lost connection says so and offers to retry.
-- [ ] Databases sit behind one driver interface in `app/core`.
-- [ ] Tests against a MySQL container, skipped without Docker; docs added.
+- [x] Connects to MySQL 8 directly and through an SSH tunnel.
+- [x] Passwords and passphrases are in the system's keychain, never in `brisa.json`, `settings.json`, logs or errors.
+- [x] Nothing connects by itself when a project opens, and `brisa.json` cannot add a connection that does.
+- [x] Tables of millions of rows open quickly: rows are read by page, never whole.
+- [x] No query or connection blocks the UI; a lost connection says so and offers to retry.
+- [x] Databases sit behind one driver interface in `app/core`.
+- [x] Tests against a MySQL container, skipped without Docker; docs added.
 
 ## Notes
 
