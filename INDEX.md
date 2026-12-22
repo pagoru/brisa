@@ -92,4 +92,4 @@ Next id: 0074
 | 0084 | bug | done | p1 | other | Switching between views is still slow, above all with several projects open |
 | 0085 | bug | done | p1 | editor | Typed text shows up to a second late with many files open |
 | 0086 | feature | in-progress | p2 | editor | Warn in JS/TS when a try has a finally but no catch, with a setting to turn it off |
-| 0086 | feature | in-progress | p2 | other | Issues card: see the issues of the `issues` branch by status, and file and update them inside Brisa |
+| 0087 | feature | in-progress | p2 | other | Issues card: see the issues of the `issues` branch by status, and file and update them inside Brisa |

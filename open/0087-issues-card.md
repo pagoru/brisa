@@ -1,5 +1,5 @@
 ---
-id: "0086"
+id: "0087"
 type: feature
 status: in-progress
 priority: p2
@@ -32,7 +32,7 @@ n/a
 - The number is chosen when it is sent, not when the form opens: fetch, take the next free number, commit, push. When the push is refused, fetch and take the next number again.
 - Changing a status also moves the file between `open/` and `closed/` and updates `INDEX.md`, in one commit. Done asks for the resolution.
 - Offline, a new issue waits on this computer without a number and is sent later.
-- Two issues with one number (0020 and 0067 today, from pushes that bypassed the check) are marked.
+- Two issues with one number (0020 and 0067 today, and 0086 for a minute while this was filed, from pushes that bypassed the check) are marked.
 
 **Projects without the branch**: the card says so and offers to create it, with `README.md`, `TEMPLATE.md` and `INDEX.md`. Nothing is created before that button is pressed.
 
