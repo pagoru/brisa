@@ -13,6 +13,8 @@ A view is a saved arrangement of cards. Views sit in the [title bar](window.md).
 
 The right-click menu has: **Reset to Saved Layout**, **Pin Layout**, **Update to Current Layout**, **Rename / Change Icon…**, **Make Global (All Projects)…** or **Make Local to This Project…**, **Sync Between Computers**, **Manage Views in Settings…** and **Delete…**.
 
+The icon choice has two groups: layouts (columns, rows, grid, sidebars) and subjects (code, git, database, bug…). Point at one for its name. Icons are in `viewIconGroups` in `app/client/icons.tsx`; a view saves the icon's key, so never rename one.
+
 ## Scope
 
 - **This project:** kept in `<project>/.brisa/workspace.json`.
