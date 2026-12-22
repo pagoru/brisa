@@ -1,12 +1,12 @@
 ---
 id: "0100"
 type: feature
-status: in-progress
+status: done
 priority: p3
 area: other
 summary: "Chat messages disappear after a number of days, 3 by default, by deleting the keys that open them"
 assignee: "Claude"
-resolution: ""
+resolution: "PR #358"
 created: 2026-12-22
 ---
 

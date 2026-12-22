@@ -1,12 +1,12 @@
 ---
 id: "0094"
 type: feature
-status: in-progress
+status: done
 priority: p3
 area: other
 summary: "Encrypted chat between people who use Brisa: invited by GitHub account, messages sealed and carried by GitHub branches"
 assignee: "Claude"
-resolution: ""
+resolution: "PR #358"
 created: 2026-12-22
 ---
 

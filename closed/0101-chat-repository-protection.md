@@ -1,12 +1,12 @@
 ---
 id: "0101"
 type: feature
-status: in-progress
+status: done
 priority: p3
 area: other
 summary: "The chat survives someone deleting branches or commits of its repository"
 assignee: "Claude"
-resolution: ""
+resolution: "PR #358"
 created: 2026-12-22
 ---
 

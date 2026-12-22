@@ -1,12 +1,12 @@
 ---
 id: "0099"
 type: feature
-status: in-progress
+status: done
 priority: p3
 area: other
 summary: "Chat profiles: name and picture, who is online, and the person's confirmed GitHub account"
 assignee: "Claude"
-resolution: ""
+resolution: "PR #358"
 created: 2026-12-22
 ---
 
