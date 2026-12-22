@@ -1,12 +1,12 @@
 ---
 id: "0111"
 type: bug
-status: in-progress
+status: done
 priority: p2
 area: settings
 summary: The search box of Settings is squeezed small and does not look like the app's other fields
 assignee: "Claude"
-resolution: ""
+resolution: "PR #352"
 created: 2026-12-22
 ---
 
@@ -35,10 +35,10 @@ The box is about 18 px tall instead of 28, and scrolls away with the list.
 
 ## Acceptance criteria
 
-- [ ] The box keeps its height at any window height.
-- [ ] It stays visible while the pages scroll.
-- [ ] Esc and the clear button empty it; Esc again closes Settings.
-- [ ] Docs updated.
+- [x] The box keeps its height at any window height.
+- [x] It stays visible while the pages scroll.
+- [x] Esc and the clear button empty it; Esc again closes Settings.
+- [x] Docs updated.
 
 ## Notes
 
