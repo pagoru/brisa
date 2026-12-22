@@ -409,8 +409,8 @@ pub fn update_restart(app: AppHandle, updater: State<Updater>, folder: Option<St
 
 /// What opens the installed Brisa: the app bundle on macOS, the AppImage on Linux, else the
 /// program that is running.
-fn reopening(exe: &Path, appimage: Option<&Path>, folder: Option<&str>, new_window: bool) -> Command {
-    let extra: Vec<&str> = folder.into_iter().chain(new_window.then_some(crate::NEW_WINDOW)).collect();
+fn reopening(exe: &Path, appimage: Option<&Path>, folder: Option<&str>, new_window: bool, more: &[&str]) -> Command {
+    let extra: Vec<&str> = folder.into_iter().chain(new_window.then_some(crate::NEW_WINDOW)).chain(more.iter().copied()).collect();
     if let Some(app) = bundle(exe) {
         let mut command = crate::spawn::command("open");
         command.arg("-n").arg(app);
@@ -428,10 +428,15 @@ fn reopening(exe: &Path, appimage: Option<&Path>, folder: Option<&str>, new_wind
 
 /// Starts a new Brisa process (so a new window), on `folder` if given.
 pub fn open_new(app: &AppHandle, folder: Option<&str>, new_window: bool) {
+    open_with(app, folder, new_window, &[]);
+}
+
+/// Like `open_new`, with more arguments after the folder.
+pub fn open_with(app: &AppHandle, folder: Option<&str>, new_window: bool, more: &[&str]) {
     let Ok(exe) = tauri::process::current_binary(&app.env()) else {
         return;
     };
-    let mut command = reopening(&exe, appimage().as_deref(), folder, new_window);
+    let mut command = reopening(&exe, appimage().as_deref(), folder, new_window, more);
     // The current folder may be inside the AppImage, which goes away with this process.
     if let Some(home) = home() {
         command.current_dir(home);
@@ -501,11 +506,20 @@ mod tests {
         assert_eq!(bundle(Path::new("/code/target/debug/brisa")), None);
     }
 
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn passes_the_preview_flag_after_the_folder() {
+        let installed = std::env::current_exe().unwrap();
+        let command = reopening(Path::new("/usr/bin/brisa"), Some(&installed), Some("/code"), true, &["--preview=http://localhost:3000"]);
+        let args: Vec<_> = command.get_args().collect();
+        assert_eq!(args, ["/code", "--new-window", "--preview=http://localhost:3000"]);
+    }
+
     #[cfg(target_os = "macos")]
     #[test]
     fn reopens_the_app_bundle() {
         let exe = Path::new("/Applications/Brisa.app/Contents/MacOS/brisa");
-        let command = reopening(exe, None, Some("/code/a b"), false);
+        let command = reopening(exe, None, Some("/code/a b"), false, &[]);
         assert_eq!(command.get_program(), "open");
         let args: Vec<_> = command.get_args().collect();
         assert_eq!(
@@ -518,13 +532,13 @@ mod tests {
     #[test]
     fn reopens_the_installed_appimage() {
         let installed = std::env::current_exe().unwrap();
-        let command = reopening(Path::new("/usr/bin/brisa"), Some(&installed), None, false);
+        let command = reopening(Path::new("/usr/bin/brisa"), Some(&installed), None, false, &[]);
         assert_eq!(command.get_program(), installed);
         let missing = Path::new("/nowhere/Brisa.AppImage");
-        let command = reopening(Path::new("/usr/bin/brisa"), Some(missing), Some("/code"), false);
+        let command = reopening(Path::new("/usr/bin/brisa"), Some(missing), Some("/code"), false, &[]);
         assert_eq!(command.get_program(), "/usr/bin/brisa");
         assert_eq!(command.get_args().collect::<Vec<_>>(), ["/code"]);
-        let command = reopening(Path::new("/usr/bin/brisa"), Some(missing), Some("/code"), true);
+        let command = reopening(Path::new("/usr/bin/brisa"), Some(missing), Some("/code"), true, &[]);
         assert_eq!(command.get_args().collect::<Vec<_>>(), ["/code", crate::NEW_WINDOW]);
     }
 

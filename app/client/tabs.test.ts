@@ -35,3 +35,32 @@ Deno.test("tabs of files can copy their path, others cannot", () => {
   same(labels("terminal"), []);
   same(labels("files"), []);
 });
+
+Deno.test("Split opens the second pane, and its item then says Unsplit", () => {
+  const params: Record<string, unknown> = { path: "/p/a.ts" };
+  const api = { updateParameters: (next: Record<string, unknown>) => Object.assign(params, next) };
+  const panel = { view: { contentComponent: "editor" }, params, api } as Record<string, unknown>;
+  panel.group = { panels: [panel] };
+  const menu = () => tabMenu("/p")({ panel, api } as never) as (string | { label: string; action: () => void })[];
+  const pick = (label: string) => menu().find((it) => typeof it === "object" && it.label === label) as { action: () => void };
+  pick("Split").action();
+  same(params.split, true);
+  pick("Unsplit").action();
+  same(params.split, false);
+});
+
+Deno.test("Split shows only for text files", () => {
+  const has = (contentComponent: string, path?: string) => {
+    const panel = { view: { contentComponent }, params: path ? { path } : {} } as Record<string, unknown>;
+    panel.group = { panels: [panel] };
+    const items = tabMenu("/p")({ panel, api: {} } as never) as (string | { label: string })[];
+    return items.some((it) => typeof it === "object" && (it.label === "Split" || it.label === "Unsplit"));
+  };
+  same(has("editor", "/p/a.ts"), true);
+  same(has("editor", "/p/a.svg"), true);
+  same(has("editor", "/p/a.md"), false);
+  same(has("editor", "/p/a.http"), false);
+  same(has("editor", "/p/a.zip"), false);
+  same(has("editor", "/p/a.png"), false);
+  same(has("terminal"), false);
+});

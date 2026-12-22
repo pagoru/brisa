@@ -19,6 +19,7 @@ mod pages;
 mod php;
 mod php_index;
 mod ports;
+mod preview_window;
 mod presence;
 mod problems_cache;
 mod projects;
@@ -86,6 +87,9 @@ fn runtime() {
 pub const NEW_WINDOW: &str = "--new-window";
 
 fn main() {
+    if !preview_window::claim() {
+        return;
+    }
     // `ssh` asks for a passphrase or about a host by starting this program.
     if db::tunnel::askpass() {
         return;
@@ -133,6 +137,7 @@ fn main() {
             temp::sweep(app.handle());
             update::auto(app.handle());
             deeplink::listen(app.handle());
+            preview_window::watch(app.handle());
             #[cfg(target_os = "macos")]
             menu(app.handle())?;
             Ok(())
@@ -306,6 +311,11 @@ fn main() {
             update::update_start,
             update::update_restart,
             update::open_window,
+            preview_window::preview_window_open,
+            preview_window::preview_window_mode,
+            preview_window::preview_window_share,
+            preview_window::preview_window_read,
+            preview_window::preview_ports_open,
             temp::temp_create,
             templates::template_list,
             templates::template_entry,
@@ -323,6 +333,7 @@ fn main() {
             chrome::chrome_start,
             chrome::chrome_devtools,
             chrome::chrome_clear,
+            chrome::chrome_stop,
             chrome::preview_store_get,
             chrome::preview_store_set,
             chrome::preview_debug,
@@ -335,6 +346,7 @@ fn main() {
                 terminal::close_all(&app.state());
                 app.state::<db::Databases>().close_all();
                 window_state::forget();
+                preview_window::forget();
                 temp::clear(app);
                 chrome::note_exit(app);
                 chrome::stop(&app.state::<chrome::Chrome>());

@@ -2,6 +2,7 @@
 import { useSyncExternalStore } from "react";
 import { readFile } from "../backend";
 import { read } from "../settings/projectConfig";
+import { setting } from "../settings/store";
 
 const state = new Map<string, boolean>();
 const tracked = new Map<string, () => void>();
@@ -13,8 +14,8 @@ const set = (root: string, value: boolean) => {
   listeners.forEach((listener) => listener());
 };
 
-/** Whether the preview is on for `root`. Unknown until brisa.json is read, which counts as on. */
-export const previewEnabled = (root: string) => state.get(root) ?? true;
+/** Whether the preview is on, for all projects and for `root`. Unknown until brisa.json is read, which counts as on. */
+export const previewEnabled = (root: string) => setting("preview.enabled") && (state.get(root) ?? true);
 
 /** Follows the project's brisa.json until the returned function is called. */
 export function trackPreview(root: string) {

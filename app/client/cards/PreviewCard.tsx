@@ -1,7 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { whenQuiet } from "../typing";
 import type { IDockviewPanelProps } from "dockview-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
 import { addScreen, dimensions, fit, isThemeSplit, MOST, replaceScreen, screensFrom, shared, themeSplit, type Screen } from "../preview/screens";
 import { pagesChanged, pagesClose, pagesOpen } from "../backend";
 import { usePreviewEnabled } from "../preview/enabled";
@@ -33,8 +33,14 @@ type Params = {
   asked?: number;
 };
 
-/** A running web project, drawn by the installed Chrome. The design and its limits are in docs/preview.md. */
-export function PreviewCard({ api, containerApi: dock, params }: IDockviewPanelProps<Params>) {
+/** What the header of the preview window does with the page. */
+export type Controls = { reload: () => void; go: (address: string) => void; devtools: () => void };
+
+/**
+ * A running web project, drawn by the installed Chrome. The design and its limits are in docs/preview.md.
+ * With `controls`, the header has Reload, the servers and Devtools, and the card leaves them out.
+ */
+export function PreviewCard({ api, containerApi: dock, params, controls }: IDockviewPanelProps<Params> & { controls?: Ref<Controls> }) {
   const { root, persist, openFile } = useProject();
   const [state, setState] = useState<Params>(params ?? {});
   const [typed, setTyped] = useState(state.url ?? "");
@@ -174,6 +180,7 @@ export function PreviewCard({ api, containerApi: dock, params }: IDockviewPanelP
     const url = await invoke<string>("chrome_devtools", { page: shown.page });
     toggleDevtools(dock, url);
   };
+  useImperativeHandle(controls, () => ({ reload: () => setLoad((n) => n + 1), go, devtools: () => void devtools() }));
   /** A screen got a new page: an open Devtools card that showed this screen's old page follows it. */
   const retarget = async (screen: number, page: string) => {
     const open = dock.getPanel("devtools");
@@ -214,7 +221,7 @@ export function PreviewCard({ api, containerApi: dock, params }: IDockviewPanelP
       >
         <button type="button" title="Back" disabled={!nav.back} onClick={() => step(-1)}>←</button>
         <button type="button" title="Forward" disabled={!nav.forward} onClick={() => step(1)}>→</button>
-        <button type="button" title="Reload" disabled={!url} onClick={() => setLoad((n) => n + 1)}>↻</button>
+        {!controls && <button type="button" title="Reload" disabled={!url} onClick={() => setLoad((n) => n + 1)}>↻</button>}
         <input
           ref={bar}
           value={typed}
@@ -232,9 +239,9 @@ export function PreviewCard({ api, containerApi: dock, params }: IDockviewPanelP
         {many && (
           <button type="button" title="Scroll all screens together" aria-pressed={sync} className={sync ? "on" : ""} onClick={() => change({ sync: !sync })}>Sync scroll</button>
         )}
-        <button type="button" title="Show the developer tools in a card" onClick={() => void devtools()}>Devtools</button>
+        {!controls && <button type="button" title="Show the developer tools in a card" onClick={() => void devtools()}>Devtools</button>}
       </form>
-      {detect && found.some((other) => !sameServer(other, url)) && (
+      {!controls && detect && found.some((other) => !sameServer(other, url)) && (
         <div className="preview-servers">
           Running:
           {found.map((other) => (

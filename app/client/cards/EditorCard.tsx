@@ -1,6 +1,6 @@
 import { ask } from "../dialog";
 import type { IDockviewPanelProps } from "dockview-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { ArchiveView } from "../archive/ArchiveView";
 import { isArchive } from "../archive/tree";
 import { archiveIsZip, readBytes, readFile, writeFile } from "../backend";
@@ -15,7 +15,7 @@ import { ContextMenu, type MenuAt } from "../git/popups";
 import { EnvironmentBar } from "../http/EnvironmentBar";
 import { isHttpFile } from "../http/parse";
 import { asCurl, runRequest, update } from "../http/store";
-import { closeTypes, type SymbolPopup } from "../editor/typescript";
+import { closeTypes, type Location, type SymbolPopup } from "../editor/typescript";
 import { imageType } from "../images";
 import { MarkdownPreview } from "../markdown/MarkdownPreview";
 import { ModeBar, useMode, type Mode } from "../markdown/modes";
@@ -30,7 +30,7 @@ import { K, isMod } from "../keys";
 import { savedFile } from "../lsp/session";
 import { placesOf } from "../navigation";
 
-type Params = { path: string; cursor?: number; goto?: Position; preview?: boolean };
+type Params = { path: string; cursor?: number; goto?: Position; preview?: boolean; split?: boolean; splitCursor?: number };
 
 export function EditorCard(props: IDockviewPanelProps<Params>) {
   const { persist } = useProject();
@@ -71,6 +71,10 @@ function ImageView({ path, type }: { path: string; type: string }) {
 function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) {
   const { root, setEnvironment, persist, openFile, openPreview, showResponses } = useProject();
   const host = useRef<HTMLDivElement>(null);
+  const secondHost = useRef<HTMLDivElement>(null);
+  const secondBadge = useRef<HTMLDivElement>(null);
+  /** Opens the second pane of a split view next to the editor; returns what closes it. Unset until there is an editor. */
+  const [openSecond, setOpenSecond] = useState<() => () => void>();
   const [error, setError] = useState("");
   /** Why there is no editor at all. */
   const [unreadable, setUnreadable] = useState("");
@@ -105,8 +109,6 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
       let timer: number | undefined;
       let queue = Promise.resolve();
       let changed: number | undefined;
-      let moved: number | undefined;
-      let shown = 0;
 
       const dirty = () => editor.text() !== saved;
       const retitle = () => api.setTitle(dirty() ? `${baseName(path)} •` : baseName(path));
@@ -121,8 +123,8 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
       };
 
       // Replaces the text with Prettier's. A failure is shown, never skipped.
-      const format = async (asked: boolean) => {
-        const error = await formatEditor(editor, root, path, asked);
+      const format = async (asked: boolean, target = editor) => {
+        const error = await formatEditor(target, root, path, asked);
         if (error !== undefined) setError(error);
       };
 
@@ -175,10 +177,16 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
           },
         );
 
-      const editor = createEditor(host.current!, {
+      let second: ReturnType<typeof createEditor> | undefined;
+      /** The pane that had the focus last: jumps, Reformat and the focus go there. */
+      let inSecond = false;
+      const current = () => (inSecond && second ? second : editor);
+
+      // Both panes of a split view are made with these.
+      const options = {
         requests: {
           run,
-          menu: (x, y, line) =>
+          menu: (x: number, y: number, line: number) =>
             setMenu({
               x,
               y,
@@ -191,9 +199,8 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
         root,
         path,
         content,
-        cursor: params.cursor,
         onSave: () => save(true),
-        onFormat: () => void queue.then(() => format(true)),
+        onFormat: () => void queue.then(() => format(true, current())),
         // Each of these turns the whole document into a string, so they wait for a short pause in the typing.
         onChange: () => {
           clearTimeout(changed);
@@ -207,24 +214,65 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
           schedule();
         },
         onBlur: () => save(),
-        onNavigate: ({ path: target, line, column, length }) => openFile(target, { line, column, length }),
+        onNavigate: ({ path: target, line, column, length }: Location) => openFile(target, { line, column, length }),
         onSymbol: setSymbol,
-        onEnvironment: (env) => setEnvironment(path, env),
+        onEnvironment: (env: string) => setEnvironment(path, env),
         onLink: openPreview,
-        // Every arrow key reports here: the badge and the saved position follow one frame or a pause later.
-        onCursor: (line, column, offset, selected) => {
-          placesOf(root).visit({ path, line, column });
-          cancelAnimationFrame(shown);
-          shown = requestAnimationFrame(() => {
-            if (badge.current) badge.current.textContent = selected ? `${line}:${column} (${selected} selected)` : `${line}:${column}`;
+      };
+      /** Every arrow key reports here: the badge and the saved position follow one frame or a pause later. */
+      const follow = (where: RefObject<HTMLDivElement | null>, name: "cursor" | "splitCursor") => {
+        const timers = { shown: 0, moved: 0 };
+        const onCursor = (line: number, column: number, offset: number, selected: number) => {
+          // An edit in the other pane also moves this caret, which is not a place someone went to.
+          if (inSecond === (name === "splitCursor")) placesOf(root).visit({ path, line, column });
+          cancelAnimationFrame(timers.shown);
+          timers.shown = requestAnimationFrame(() => {
+            if (where.current) where.current.textContent = selected ? `${line}:${column} (${selected} selected)` : `${line}:${column}`;
           });
-          clearTimeout(moved);
-          moved = window.setTimeout(() => {
-            api.updateParameters({ path, cursor: offset });
+          clearTimeout(timers.moved);
+          timers.moved = window.setTimeout(() => {
+            api.updateParameters({ path, [name]: offset });
             persist();
           }, 300);
-        },
-      });
+        };
+        const stop = () => {
+          cancelAnimationFrame(timers.shown);
+          clearTimeout(timers.moved);
+        };
+        return { onCursor, stop };
+      };
+      const first = follow(badge, "cursor");
+      const editor = createEditor(host.current!, { ...options, cursor: params.cursor, onCursor: first.onCursor });
+      editor.view.dom.addEventListener("focusin", () => (inSecond = false));
+
+      // The second pane of a split view: the same editor on the same text. Saving, the buffer and the
+      // undo history stay with the first one, which gets every edit made here.
+      const showSecond = () => {
+        const saved = api.getParameters<Params>().splitCursor;
+        const { onCursor, stop } = follow(secondBadge, "splitCursor");
+        const opened = createEditor(secondHost.current!, {
+          ...options,
+          content: editor.text(),
+          cursor: saved ?? editor.view.state.selection.main.head,
+          onChange: () => {},
+          onCursor,
+          owner: editor.view,
+        });
+        // Just split: it starts at the same place.
+        if (saved === undefined) opened.view.dispatch({ effects: editor.view.scrollSnapshot() });
+        opened.view.dom.addEventListener("focusin", () => (inSecond = true));
+        if (base !== undefined) opened.setBase(base);
+        second = opened;
+        return () => {
+          const focused = inSecond;
+          second = undefined;
+          inSecond = false;
+          stop();
+          opened.destroy();
+          if (focused && api.isActive && !disposed) editor.focus();
+        };
+      };
+      setOpenSecond(() => showSecond);
 
       const reload = async () => {
         const disk = await readFile(path).catch(() => null);
@@ -237,24 +285,30 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
       // The gutter markers compare with git HEAD. HEAD's text is the file on disk with the diff taken back out,
       // so no new command is needed; it is read again whenever files change.
       let marking = 0;
+      let base: string | null | undefined;
+      const setBase = (text: string | null) => {
+        base = text;
+        editor.setBase(text);
+        second?.setBase(text);
+      };
       const refreshBase = async () => {
         const turn = ++marking;
         try {
           const found = await git.overview(root);
           const prefix = found ? found.top.replace(/\/$/, "") + "/" : "";
-          if (!found || !path.startsWith(prefix)) return editor.setBase(null);
+          if (!found || !path.startsWith(prefix)) return setBase(null);
           const [disk, diff] = await Promise.all([readFile(path), git.workingDiff(root, path.slice(prefix.length))]);
           if (turn !== marking) return;
-          editor.setBase(diff.binary || diff.truncated ? null : originalText(disk, diff.hunks));
+          setBase(diff.binary || diff.truncated ? null : originalText(disk, diff.hunks));
         } catch {
-          if (turn === marking) editor.setBase(null);
+          if (turn === marking) setBase(null);
         }
       };
       void refreshBase();
       window.addEventListener("brisa:fs", refreshBase);
       if (draft) editor.edit(draft.text);
       if (markdown) setSource(editor.text());
-      actions.current = { focus: () => editor.focus(), save };
+      actions.current = { focus: () => current().focus(), save };
       buffers.set(path, {
         root,
         text: () => editor.text(),
@@ -300,8 +354,12 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
       const focusSoon = () => {
         cancelAnimationFrame(frame);
         frame = requestAnimationFrame(() => {
-          frame = requestAnimationFrame(() => api.isActive && editor.focus());
+          frame = requestAnimationFrame(() => api.isActive && current().focus());
         });
+      };
+      const restoreScroll = () => {
+        editor.restoreScroll();
+        second?.restoreScroll();
       };
       const active = api.onDidActiveChange((e) => {
         if (!e.isActive) return;
@@ -309,21 +367,21 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
         // forces it again each time (it was most of a switch), so it waits for the final state.
         if (loading.on) {
           focusSoon();
-          requestAnimationFrame(() => editor.restoreScroll());
+          requestAnimationFrame(restoreScroll);
           return;
         }
-        editor.restoreScroll();
-        editor.focus();
+        restoreScroll();
+        current().focus();
         focusSoon();
         // The card may only be laid out a frame later.
-        requestAnimationFrame(() => editor.restoreScroll());
+        requestAnimationFrame(restoreScroll);
       });
-      const visible = api.onDidVisibilityChange((e) => e.isVisible && requestAnimationFrame(() => editor.restoreScroll()));
-      if (api.isActive) editor.focus();
+      const visible = api.onDidVisibilityChange((e) => e.isVisible && requestAnimationFrame(restoreScroll));
+      if (api.isActive) current().focus();
       // Go to definition and the searches: a position to jump to, on open or on an already open file.
       const goTo = ({ line, column, length }: Position) => {
         const jumpThere = () => {
-          editor.goTo(line, column, length);
+          current().goTo(line, column, length);
           focusSoon();
         };
         if (shownMode.current !== "preview") return jumpThere();
@@ -346,8 +404,7 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
         visible.dispose();
         jump.dispose();
         cancelAnimationFrame(frame);
-        cancelAnimationFrame(shown);
-        clearTimeout(moved);
+        first.stop();
         // The draft of the last keys still has to be kept.
         if (changed !== undefined) {
           clearTimeout(changed);
@@ -357,6 +414,7 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
         closeTypes(root, path);
         save();
         editor.destroy();
+        setOpenSecond(undefined);
       };
     }, (e) => {
       if (!disposed) setUnreadable(String(e));
@@ -371,6 +429,11 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
       }
     };
   }, [params.path]);
+
+  // Splitting leaves the first editor alone, so its scroll, folds and undo history stay.
+  useEffect(() => {
+    if (params.split && openSecond) return openSecond();
+  }, [params.split, openSecond]);
 
   const switchMode = (next: Mode) => {
     // A hidden editor must not keep taking the keys.
@@ -409,9 +472,21 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
     const editor = (
       <div className="fill editor-wrap">
         {!missing && failure}
-        <div ref={host} className="fill" />
-        <div className="editor-status">
-          <div ref={badge} className="editor-position" />
+        <div className={params.split ? "fill split-panes" : "fill"}>
+          <div className={params.split ? "split-pane" : "fill editor-pane"}>
+            <div ref={host} className="fill" />
+            <div className="editor-status">
+              <div ref={badge} className="editor-position" />
+            </div>
+          </div>
+          {params.split && (
+            <div className="split-pane split-second">
+              <div ref={secondHost} className="fill" />
+              <div className="editor-status">
+                <div ref={secondBadge} className="editor-position" />
+              </div>
+            </div>
+          )}
         </div>
       </div>
     );

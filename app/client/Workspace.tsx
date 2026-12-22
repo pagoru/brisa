@@ -52,9 +52,9 @@ import { TitleBar } from "./TitleBar";
 import { useToolchain } from "./toolchain";
 import type { ProjectViews } from "./views/store";
 import { ViewBar } from "./views/ViewBar";
-import { GAP, spaced, splitGit, withoutSettings } from "./views/layout";
+import { GAP, spaced, splitGit, withoutPreview, withoutSettings } from "./views/layout";
 import type { Recent } from "./recent";
-import { keepEditor, noteEditor, activeCard, leaveStash, stashed, loading, SETTINGS, baseName, hideStash, closeTaskTerminals, defaultLayout, IgnoredFiles, newTerminal, OpenFile, openEditor, ProjectContext, showFiles, showGit, showHttp, showPreview, showSettings, showTasks, type Project } from "./project";
+import { keepEditor, noteEditor, activeCard, leaveStash, stashed, loading, SETTINGS, baseName, hideStash, closeTaskTerminals, defaultLayout, IgnoredFiles, newTerminal, OpenFile, openEditor, ProjectContext, showFiles, showGit, showHttp, showPreview, closePreview, rootOf, showSettings, showTasks, type Project } from "./project";
 import { showLayersAtOnce } from "./showNow";
 import { reportPresence } from "./presence";
 import { withShortcut } from "./keymap";
@@ -310,7 +310,8 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
       state.expanded.forEach((p: string) => expanded.current.add(p));
       latestShowIgnored.current = state.showIgnored;
       setShowIgnored(state.showIgnored);
-      event.api.fromJSON(spaced(withoutSettings(splitGit(state.layout))) as never);
+      const layout = withoutSettings(splitGit(state.layout));
+      event.api.fromJSON(spaced(setting("preview.enabled") ? layout : withoutPreview(layout)) as never);
       latestViews.current = { own: state.views ?? [], current: state.view ?? "", states: state.viewStates ?? {} };
       setViews(latestViews.current);
       closeTaskTerminals(event.api);
@@ -324,6 +325,7 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
       }
     }
     api.current = event.api;
+    rootOf.set(event.api, root);
     showLayersAtOnce(event.api);
     setDockApi(event.api);
     const isEditor = (panel?: IDockviewPanel) => panel?.view.contentComponent === "editor";
@@ -375,6 +377,9 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
   useProjectGlow(isShown ? baseName(root) : "", values["appearance.glowColors"], values["appearance.glowSpread"]);
   // The tab bar that a minimized card shrinks to follows the interface font size.
   useEffect(() => onSettings(() => api.current && !loading.on && fitMinimized(api.current)), []);
+  useEffect(() => {
+    if (!values["preview.enabled"] && dockApi) closePreview(dockApi);
+  }, [values["preview.enabled"], dockApi]);
   // Settings follow the shown project, whose brisa.json may override them.
   useEffect(() => {
     if (isShown) setSettingsProject(root);

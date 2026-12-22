@@ -1,4 +1,4 @@
-import { findServers, followRestarts, linksIn, moveTo, sameServer, SETTLE, toUrl, watchOutput, servers, setPorts } from "./servers.ts";
+import { adoptServers, findServers, followRestarts, linksIn, moveTo, portOf, sameServer, SETTLE, toUrl, watchOutput, servers, setPorts } from "./servers.ts";
 
 const same = (actual: unknown, expected: unknown) => {
   if (JSON.stringify(actual) !== JSON.stringify(expected)) {
@@ -76,4 +76,28 @@ Deno.test("the same server is told by scheme and port", () => {
   same(sameServer("http://localhost:2026", "http://127.0.0.1:2026/app"), true);
   same(sameServer("http://localhost:2026", "http://localhost:2027/"), false);
   same(sameServer("http://localhost:2026", undefined), false);
+});
+
+Deno.test("takes over the servers of another window", () => {
+  Object.assign(globalThis, { window: globalThis });
+  const root = "/adopt";
+  const calls: string[] = [];
+  const off = followRestarts(root, () => "http://localhost:5173/cart", { reload: () => calls.push("reload"), move: (url) => calls.push(url) });
+  const vite = { url: "http://localhost:5173/", source: "t", at: 1 };
+  adoptServers(root, [vite]);
+  same(servers(root), [vite.url]);
+  // Known already: nothing has started.
+  same(calls, []);
+  adoptServers(root, [{ url: "http://localhost:3000/", source: "other", at: 2 }, vite]);
+  same(calls, []);
+  // Printed again by its terminal: it was restarted.
+  adoptServers(root, [{ ...vite, at: 3 }]);
+  same(calls, ["reload"]);
+  adoptServers(root, []);
+  same(servers(root), []);
+  off();
+});
+
+Deno.test("reads the port of an address", () => {
+  same(["http://localhost:3000/a", "http://localhost/", "https://127.0.0.1"].map(portOf), [3000, 80, 443]);
 });

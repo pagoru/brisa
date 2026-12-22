@@ -14,8 +14,9 @@ export function linksIn(line: string) {
 /** The addresses in a piece of terminal output. */
 export const findServers = (output: string) => linksIn(output.replace(COLORS, "")).map((link) => link.url);
 
-type Found = { url: string; source?: string; port?: boolean };
-const found = new Map<string, Found[]>();
+/** `source` is its terminal, `port` tells that nothing printed it, and `at` is when it was last printed. */
+export type Server = { url: string; source?: string; port?: boolean; at?: number };
+const found = new Map<string, Server[]>();
 const CHANGED = "brisa:servers";
 const ANNOUNCED = "brisa:announced";
 
@@ -61,10 +62,14 @@ export function watchOutput(root: string, source?: string) {
     rest = text.slice(end).slice(-2000);
     for (const url of findServers(text.slice(0, end))) {
       const list = found.get(root) ?? [];
+      const at = Date.now();
       if (list[0]?.url !== url) {
-        found.set(root, [{ url, source }, ...list.filter((other) => other.url !== url)].slice(0, 5));
+        found.set(root, [{ url, source, at }, ...list.filter((other) => other.url !== url)].slice(0, 5));
         window.dispatchEvent(new Event(CHANGED));
-      } else if (source && list[0].source !== source) list[0].source = source;
+      } else {
+        list[0].at = at;
+        if (source) list[0].source = source;
+      }
       if (source) window.dispatchEvent(new CustomEvent<Announce>(ANNOUNCED, { detail: { root, source, url } }));
     }
   };
@@ -81,7 +86,7 @@ export function setPorts(root: string, source: string, ports: number[]) {
   const known = new Set(keep.map((entry) => keyOf(entry.url)));
   const added = ports
     .filter((port) => !known.has(`http:${port}`) && !known.has(`https:${port}`))
-    .map((port): Found => ({ url: `http://localhost:${port}`, source, port: true }));
+    .map((port): Server => ({ url: `http://localhost:${port}`, source, port: true }));
   if (!added.length && keep.length === list.length) return;
   found.set(root, [...keep, ...added].slice(0, 5));
   window.dispatchEvent(new Event(CHANGED));
@@ -148,4 +153,37 @@ export function toUrl(typed: string) {
   } catch {
     return "";
   }
+}
+
+/** Every project with servers, for sharing them with its preview window. */
+export const allServers = (): ReadonlyMap<string, Server[]> => found;
+
+/** Calls `listener` when a server is found, printed again or gone. */
+export function onAnnounced(listener: () => void) {
+  window.addEventListener(CHANGED, listener);
+  window.addEventListener(ANNOUNCED, listener);
+  return () => {
+    window.removeEventListener(CHANGED, listener);
+    window.removeEventListener(ANNOUNCED, listener);
+  };
+}
+
+/** Takes over the servers another window found: what it printed since counts as printed here. */
+export function adoptServers(root: string, next: Server[]) {
+  const before = found.get(root) ?? [];
+  const last = Math.max(0, ...before.map((entry) => entry.at ?? 0));
+  if (JSON.stringify(before) === JSON.stringify(next)) return;
+  found.set(root, next);
+  window.dispatchEvent(new Event(CHANGED));
+  // The first list tells what runs, not that it has just started.
+  if (!before.length) return;
+  for (const { url, source, at = 0 } of next) {
+    if (source && at > last) window.dispatchEvent(new CustomEvent<Announce>(ANNOUNCED, { detail: { root, source, url } }));
+  }
+}
+
+/** The port of a local address, also when it is the scheme's own. */
+export function portOf(url: string) {
+  const { port, protocol } = new URL(url);
+  return Number(port) || (protocol === "https:" ? 443 : 80);
 }
