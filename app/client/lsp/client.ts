@@ -2,6 +2,9 @@
 
 type Waiting = { resolve: (result: any) => void; reject: (error: Error) => void };
 
+/** The server knows more about the names than when it was last asked. A question in form, but it only wants to be heard. */
+export const REFRESH = "workspace/semanticTokens/refresh";
+
 export class LspClient {
   private next = 0;
   private waiting = new Map<number, Waiting>();
@@ -34,7 +37,10 @@ export class LspClient {
       if (error) waiting?.reject(new Error(error.message));
       else waiting?.resolve(result);
     } else if (id === undefined) this.onNotification(method, params);
-    else this.answer(id, method, params);
+    else {
+      this.answer(id, method, params);
+      if (method === REFRESH) this.onNotification(method, params);
+    }
   }
 
   /** Servers ask things too, and some wait for the answer before they go on. */
@@ -44,6 +50,7 @@ export class LspClient {
       "client/registerCapability": null,
       "client/unregisterCapability": null,
       "window/workDoneProgress/create": null,
+      [REFRESH]: null,
     };
     const reply = method in known ? { result: known[method] } : { error: { code: -32601, message: `Not supported: ${method}` } };
     this.send(JSON.stringify({ jsonrpc: "2.0", id, ...reply }));

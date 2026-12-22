@@ -7,9 +7,10 @@ import { keys, type Key } from "../settings/schema";
 import { onSettings, setting } from "../settings/store";
 import { forgetArrays } from "../php/arrays/service";
 import { phpVersion } from "../php/container";
-import { LspClient } from "./client";
+import { LspClient, REFRESH } from "./client";
 import { toPath, toProblems, toUri, type LspDiagnostic } from "./convert";
 import { servers, type Server } from "./servers";
+import { TOKENS, type Legend } from "./tokens";
 
 type Doc = Parameters<typeof toProblems>[1] & { toString(): string };
 /** A file open in editors. Each gives its text; the last one opened counts. */
@@ -33,6 +34,8 @@ class Session {
   readonly ready: Promise<void>;
   readonly files = new Map<string, Open>();
   readonly found = new Map<string, LspDiagnostic[]>();
+  /** How to read what it says of names, if it does. */
+  legend?: Legend;
   private started = false;
   private phpVersion = "";
   private over = false;
@@ -59,7 +62,7 @@ class Session {
         if (this.over) throw new Error("");
       }
       await startLsp(root, server.id, setting(`languages.${server.id}.path`), (message) => this.over || client.receive(message), (error) => this.ended(error));
-      await client.request("initialize", {
+      const about = await client.request<{ capabilities?: { semanticTokensProvider?: { legend: Legend; full?: unknown } } } | null>("initialize", {
         processId: null,
         rootUri: toUri(root),
         workspaceFolders: [{ uri: toUri(root), name: root.slice(root.lastIndexOf("/") + 1) }],
@@ -67,7 +70,7 @@ class Session {
         capabilities: {
           general: { positionEncodings: ["utf-16"] },
           window: { workDoneProgress: true },
-          workspace: { configuration: !!server.configuration, workspaceEdit: { documentChanges: true, resourceOperations: ["rename"] } },
+          workspace: { configuration: !!server.configuration, workspaceEdit: { documentChanges: true, resourceOperations: ["rename"] }, semanticTokens: { refreshSupport: true } },
           textDocument: {
             synchronization: { didSave: true },
             hover: { contentFormat: ["markdown", "plaintext"] },
@@ -76,13 +79,17 @@ class Session {
             references: {},
             rename: { prepareSupport: true },
             publishDiagnostics: {},
+            semanticTokens: TOKENS,
           },
         },
       });
+      const names = about?.capabilities?.semanticTokensProvider;
+      if (names?.full) this.legend = names.legend;
       client.notify("initialized", {});
       this.started = true;
       this.told({ state: "running" });
       for (const path of this.files.keys()) this.sync(path);
+      named(root);
       task.done();
     } catch (e) {
       const reason = plainText(e instanceof Error ? e.message : String(e));
@@ -123,7 +130,8 @@ class Session {
       this.found.set(path, params.diagnostics);
       setFile(this.root, path, toProblems(params.diagnostics, this.files.get(path)?.docs.at(-1)?.()));
       changed(this.root, path);
-    } else if (method === "$/progress") this.progressed(params.token, params.value);
+    } else if (method === REFRESH) named(this.root);
+    else if (method === "$/progress") this.progressed(params.token, params.value);
   }
 
   private progressed(token: string | number, value: { kind: string; title?: string; message?: string; percentage?: number }) {
@@ -188,6 +196,14 @@ const changed = (root: string, path?: string) => watchers.forEach((watcher) => w
 export const onProblems = (watcher: (root: string, path?: string) => void) => {
   watchers.add(watcher);
   return () => void watchers.delete(watcher);
+};
+
+const nameWatchers = new Set<(root: string) => void>();
+const named = (root: string) => nameWatchers.forEach((watcher) => watcher(root));
+/** Called when a server of `root` can say what the names of its files are, or has learned more. */
+export const onNames = (watcher: (root: string) => void) => {
+  nameWatchers.add(watcher);
+  return () => void nameWatchers.delete(watcher);
 };
 
 export const sessionOf = (root: string, server: Server) => sessions.get(root)?.get(server);

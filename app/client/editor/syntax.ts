@@ -2,15 +2,22 @@
  * Which color each kind of token gets, per language, after WebStorm's Darcula scheme.
  * Kept apart from the theme so tests can read it without an editor.
  */
-import { tags as t, type Tag } from "@lezer/highlight";
+import { Tag, tags as t } from "@lezer/highlight";
 import { separatorTag } from "../http/language";
 import { isPhp } from "../php/files";
+
+/** What a name declares, for the grammars that tell (language.ts). Each looks like its parent when a scheme says nothing. */
+export const interfaceTag = Tag.define("interface", t.typeName);
+export const traitTag = Tag.define("trait", interfaceTag);
+export const enumTag = Tag.define("enum", t.typeName);
+export const aliasTag = Tag.define("typeAlias", t.typeName);
+export const enumMemberTag = Tag.define("enumMember", t.variableName);
 
 export type Spec = {
   tag: Tag | readonly Tag[];
   /** Which `--syn-*` it uses. Also its class, `syn-<kind>`, for a scheme to make it bold or italic. */
   kind?: string;
-  /** A finer kind that only some schemes color: one more class, `syn-<extra>`, with no rule otherwise. */
+  /** Finer kinds that only some schemes color, the widest first: one more class each, `syn-<extra>`, with no rule otherwise. */
   extra?: string;
   color?: string;
   backgroundColor?: string;
@@ -28,6 +35,11 @@ const base: Spec[] = [
   { tag: t.function(t.variableName), extra: "call" },
   { tag: [t.typeName, t.className, t.definition(t.className), t.namespace], extra: "class-name" },
   { tag: t.constant(t.name), extra: "constant" },
+  { tag: interfaceTag, extra: "class-name interface" },
+  { tag: traitTag, extra: "class-name interface trait" },
+  { tag: enumTag, extra: "class-name enum" },
+  { tag: aliasTag, extra: "class-name type-alias" },
+  { tag: enumMemberTag, extra: "enum-member" },
   { tag: t.operator, extra: "operator" },
   { tag: t.bracket, extra: "bracket" },
   paint([t.keyword, t.bool, t.null, t.self, t.atom], "keyword"),
@@ -77,7 +89,7 @@ const byExtension: Record<string, Spec[]> = {
   less: css,
   html: [paint(t.attributeValue, "value"), paint(t.documentMeta, "tag")],
   md: [paint(t.monospace, "editor-text", { backgroundColor: color("code-bg") }), { tag: t.processingInstruction }],
-  rs: [paint(t.macroName, "special"), paint(t.special(t.variableName), "type-parameter", { fontStyle: "italic" })],
+  rs: [{ tag: t.local(t.variableName), extra: "parameter" }, paint(t.macroName, "special"), paint(t.special(t.variableName), "type-parameter", { fontStyle: "italic", extra: "lifetime" })],
   php: [
     paint([t.variableName, t.definition(t.variableName)], "property", { extra: "variable" }),
     paint(t.local(t.variableName), "property", { extra: "parameter" }),
@@ -108,7 +120,7 @@ export function syntaxSpecs(path: string): Spec[] {
 }
 
 /** The classes of a token, for color schemes. */
-export const classOf = ({ kind, extra }: Spec) => [kind, extra].flatMap((it) => (it ? [`syn-${it}`] : [])).join(" ");
+export const classOf = ({ kind, extra }: Spec) => [kind, ...(extra?.split(" ") ?? [])].flatMap((it) => (it ? [`syn-${it}`] : [])).join(" ");
 
 /** Languages that a scheme can color apart. */
 export const LANGUAGES = ["js", "php", "css", "html", "json", "yaml", "rust", "lua"] as const;

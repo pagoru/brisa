@@ -30,7 +30,9 @@ Without rust-analyzer, or if it stops, a failed background task says why and how
 
 The servers stop when the project closes: they are asked to end, and killed after two seconds.
 
-Gaps: no automatic imports in completion, semantic colors, inlay hints, code actions or formatting.
+Gaps: no automatic imports in completion, inlay hints, code actions or formatting.
+
+The server also says what each name is, for [color schemes](color-schemes.md) that tell them apart, in the languages whose server offers semantic tokens: rust-analyzer and lua-language-server do, the free Intelephense does not.
 
 ## Lua
 
@@ -56,6 +58,7 @@ Settings > Languages [installs it](language-install.md) with one click. Gaps: no
 | `app/core/src/lsp.rs` | Runs the processes and frames their messages |
 | `app/client/lsp/client.ts` | JSON-RPC: requests, answers, notifications |
 | `app/client/lsp/convert.ts` | Between the protocol and Brisa: places, problems, hovers, renames |
+| `app/client/lsp/tokens.ts` | Semantic tokens as the kinds of a color scheme |
 | `app/client/lsp/session.ts` | One server of one project: open files, problems, progress |
 | `app/client/lsp/editor.ts` | The CodeMirror side |
 | `app/client/editor/symbolActions.ts` | Definition, usages and rename, shared with TypeScript |

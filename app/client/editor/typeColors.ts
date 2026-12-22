@@ -28,9 +28,13 @@ const styles: Record<Color["kind"], Record<string, string>> = {
   text,
 };
 
-const marks = Object.fromEntries(
-  Object.keys(styles).map((kind) => [kind, Decoration.mark({ class: `cm-ts-${kind}` })]),
-);
+/** The finer kinds have no style here: color schemes give them one (schemes/scheme.ts). */
+const marks = new Map<string, Decoration>();
+function mark({ kind, roles = [] }: TypeColor) {
+  const name = [kind, ...roles].map((it) => `cm-ts-${it}`).join(" ");
+  if (!marks.has(name)) marks.set(name, Decoration.mark({ class: name }));
+  return marks.get(name)!;
+}
 
 const theme = EditorView.theme(Object.fromEntries(
   Object.entries(styles).map(([kind, style]) => [`.cm-content .cm-ts-${kind}, .cm-content .cm-ts-${kind} *`, style]),
@@ -44,7 +48,7 @@ const painted = StateField.define<DecorationSet>({
     set = set.map(transaction.changes);
     for (const effect of transaction.effects) {
       if (effect.is(paint)) {
-        set = Decoration.set(effect.value.map(({ from, to, kind }) => marks[kind].range(from, to)), true);
+        set = Decoration.set(effect.value.map((it) => mark(it).range(it.from, it.to)), true);
       }
     }
     return set;

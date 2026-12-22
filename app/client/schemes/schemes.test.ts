@@ -1,7 +1,7 @@
 import { bundled } from "./bundled.ts";
 import { readIcls } from "./icls.ts";
 import { mergeSchemes, readFiles, validName, writeFiles } from "./merge.ts";
-import { all, baseProblem, copyText, css, EXTRAS, freeId, isColor, KINDS, luminance, overlay, parseScheme, PLACES, resolve, rgb, variables } from "./scheme.ts";
+import { all, baseProblem, copyText, css, EXTRAS, freeId, isColor, KINDS, luminance, overlay, parseScheme, PART_OF, PLACES, resolve, rgb, variables } from "./scheme.ts";
 import { syntaxSpecs } from "../editor/syntax.ts";
 
 const equal = (actual: unknown, expected: unknown) => {
@@ -54,7 +54,7 @@ Deno.test("every kind the editor's rules use is one a scheme can change", () => 
   const dashed = (names: readonly string[]) => names.map((k) => k.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`));
   const known = [...dashed(KINDS), "editor-text"];
   for (const file of ["a.ts", "a.css", "a.json", "a.http", "a.html", "a.md", "a.rs", "a.php", "a.toml", "a.yaml", "a.sh"]) {
-    for (const { kind, extra } of syntaxSpecs(file)) ok((!kind || known.includes(kind)) && (!extra || dashed(EXTRAS).includes(extra)), `${file}: ${kind} ${extra}`);
+    for (const { kind, extra } of syntaxSpecs(file)) ok((!kind || known.includes(kind)) && (!extra || extra.split(" ").every((it) => dashed(EXTRAS).includes(it))), `${file}: ${kind} ${extra}`);
   }
 });
 
@@ -213,6 +213,63 @@ Deno.test("a language's mistakes are reported, and schemes without finer kinds a
     const sheet = css(resolve(id, bundled)!);
     ok(!EXTRAS.some((kind) => sheet.includes(`syn-${kind}`)) && !sheet.includes("data-language"), id);
   }
+});
+
+Deno.test("each finer kind comes after the ones it is part of, as the last rule wins", () => {
+  const order: string[] = [...KINDS, ...EXTRAS];
+  for (const [part, whole] of Object.entries(PART_OF)) ok(order.indexOf(whole) < order.indexOf(part), `${part} before ${whole}`);
+});
+
+/** The color and underline that the rules give a name with these classes, by the order of the sheet. */
+function shown(sheet: string, language: string, classes: string[]) {
+  const out: Record<string, string> = {};
+  for (const [, selector, body] of sheet.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    const only = /data-language="(\w+)"/.exec(selector)?.[1];
+    if ((only && only !== language) || !classes.some((it) => new RegExp(`\\.${it}(,|\\s*$)`).test(selector))) continue;
+    for (const [, name, value] of body.matchAll(/([\w-]+): ([^;]+) !important;/g)) out[name] = value;
+  }
+  return [out.color, out["text-decoration"] ?? "none"];
+}
+
+Deno.test("a name takes the narrowest kind the scheme has, first the language's", () => {
+  const read = parseScheme(`{ "tokens": {
+    "className": "#000001", "interface": "#000002", "variable": { "color": "#000003", "underline": true }, "parameter": "#000004"
+  }, "languages": { "php": { "className": "#000005" }, "rust": { "interface": "#000006" } } }`, "x");
+  equal(read.problems, []);
+  const sheet = css(resolve("x", all([read]))!);
+  equal(shown(sheet, "js", ["cm-ts-className", "cm-ts-enum"]), ["#000001", "none"]);
+  equal(shown(sheet, "js", ["cm-ts-className", "cm-ts-interface"]), ["#000002", "none"]);
+  equal(shown(sheet, "rust", ["cm-role-className", "cm-role-interface", "cm-role-trait"]), ["#000006", "none"]);
+  equal(shown(sheet, "php", ["cm-role-className"]), ["#000005", "none"]);
+  // More precise than the language's own color for classes.
+  equal(shown(sheet, "php", ["cm-role-className", "cm-role-interface"]), ["#000002", "none"]);
+  equal(shown(sheet, "js", ["cm-ts-variable", "cm-ts-reassignedVariable"]), ["#000003", "underline"]);
+  equal(shown(sheet, "rust", ["cm-role-function", "cm-role-call"]), ["var(--syn-function)", "none"]);
+  // Taken by the grammar for a constant, which PHP has in italic.
+  const cout = css(resolve("cout", bundled)!);
+  ok(cout.lastIndexOf('[data-language="php"] .cm-role-enumMember') > cout.lastIndexOf('[data-language="php"] .syn-constant'), "names over the grammar");
+  // Schemes that do not tell names apart leave them to the grammar.
+  for (const id of Object.keys(bundled).filter((it) => it !== "cout")) ok(!css(resolve(id, bundled)!).includes("cm-role"), id);
+  equal(parseScheme(`{ "tokens": { "enum": { "underline": 1 } } }`, "x").problems.length, 1);
+});
+
+Deno.test("imports what each name is, and underlines", () => {
+  const option = (name: string, color: string, more = "") =>
+    `<option name="${name}"><value><option name="FOREGROUND" value="${color}"/>${more}</value></option>`;
+  const line = (type: number) => `<option name="EFFECT_COLOR" value="909090"/><option name="EFFECT_TYPE" value="${type}"/>`;
+  const { tokens, languages } = readIcls(`<scheme name="x"><attributes>${[
+    option("INTERFACE_NAME_ATTRIBUTES", "527d5d"), option("ENUM_NAME_ATTRIBUTES", "ff80ff"), option("DEFAULT_STATIC_FIELD", "78d7fb", `<option name="FONT_TYPE" value="2"/>`),
+    option("KOTLIN_TRAIT", "527d5e"), option("DEFAULT_REASSIGNED_LOCAL_VARIABLE", "2f94c7", line(1)), option("DEFAULT_CLASS_NAME", "1f88f3"),
+    option("DEFAULT_LOCAL_VARIABLE", "2f94c7", line(2)), option("DEFAULT_IDENTIFIER", "629bc4"), option("org.rust.IDENTIFIER", "111111"),
+    // With no color of its own the line is not drawn.
+    option("DEFAULT_PARAMETER", "2f94c8", `<option name="EFFECT_TYPE" value="1"/>`), option("org.rust.MUT_BINDING", "2f94c7"),
+    `<option name="org.rust.TRAIT" baseAttributes="DEFAULT_CLASS_NAME"/>`,
+  ].join("")}</attributes></scheme>`);
+  equal([tokens.interface?.color, tokens.enum?.color, tokens.staticField, tokens.trait?.color], ["#527d5d", "#ff80ff", { color: "#78d7fb", bold: false, italic: true }, "#527d5e"]);
+  equal([tokens.reassignedVariable?.underline, tokens.variable?.underline, tokens.parameter?.underline], [true, undefined, undefined]);
+  // A name of old versions that the IDE no longer reads.
+  equal([languages?.rust?.variable?.color, languages?.rust?.trait?.color, languages?.rust?.enum?.color], ["#629bc4", "#1f88f3", "#1f88f3"]);
+  equal(languages?.rust?.reassignedVariable?.underline, false);
 });
 
 Deno.test("Cout's theme colors PHP apart, and lists under its name", () => {
