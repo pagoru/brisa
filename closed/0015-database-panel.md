@@ -39,11 +39,11 @@ n/a
 
 ## Acceptance criteria
 
-- [x] Connects to MySQL 8 directly and through an SSH tunnel.
-- [x] Passwords and passphrases are in the system's keychain, never in `brisa.json`, `settings.json`, logs or errors.
+- [ ] Connects to MySQL 8 directly and through an SSH tunnel.
+- [ ] Passwords and passphrases are in the system's keychain, never in `brisa.json`, `settings.json`, logs or errors.
 - [x] Nothing connects by itself when a project opens, and `brisa.json` cannot add a connection that does.
-- [x] Tables of millions of rows open quickly: rows are read by page, never whole.
-- [x] No query or connection blocks the UI; a lost connection says so and offers to retry.
+- [ ] Tables of millions of rows open quickly: rows are read by page, never whole.
+- [ ] No query or connection blocks the UI; a lost connection says so and offers to retry.
 - [x] Databases sit behind one driver interface in `app/core`.
 - [x] Tests against a MySQL container, skipped without Docker; docs added.
 
@@ -51,4 +51,6 @@ n/a
 
 The Docker card (0009) can later offer the databases of a project's containers. Editing cells in the grid is out of scope.
 
-2026-12-20: implemented in PR #319, waiting for approval. Close when it merges. Editing cells and the rest of the second step are in 0073.
+2026-12-20: implemented in PR #319. Editing cells and the rest of the second step are in 0073.
+
+2026-12-22: PR #319 merged as 51fa981. The unticked criteria are built but not confirmed: the PR did not try a real SSH tunnel, a real keychain, TLS certificate verification, macOS or Windows, and does not report on very large tables or lost connections.
