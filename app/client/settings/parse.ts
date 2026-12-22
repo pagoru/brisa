@@ -2,6 +2,7 @@
 import { applyEdits, modify, parseTree, printParseErrorCode, type Node, type ParseError } from "jsonc-parser";
 import { isActionId, keyProblem } from "../keymap/bindings";
 import { entriesOf, isVersion, plain, retired, VERSION, versionOf, winner } from "./migrations";
+import { isHex, MOST } from "../projectColors";
 import { definition, keys, onlyYours, type Key, type Values } from "./schema";
 
 export type Problem = {
@@ -50,6 +51,7 @@ function reject(key: Key, value: unknown): string | undefined {
   if (it.type === "font") return typeof value === "string" ? undefined : `must be a font name in quotes, not ${got}`;
   if (it.type === "text" || it.type === "field" || it.type === "scheme") return typeof value === "string" ? undefined : `must be text in quotes, not ${got}`;
   if (it.type === "keys") return value && typeof value === "object" && !Array.isArray(value) ? undefined : `must be an object: { "Action": ["Mod-k"] }, not ${got}`;
+  if (it.type === "projectColors") return value && typeof value === "object" && !Array.isArray(value) ? undefined : `must be an object: { "my-project": ["#3574f0"] }, not ${got}`;
   if (it.type === "choice") {
     if (typeof value === "string" && Object.hasOwn(it.options, value)) return;
     return `must be one of ${Object.keys(it.options).map((o) => `"${o}"`).join(", ")}, not ${got}`;
@@ -115,6 +117,20 @@ function keyOverrides(node: Node, report: (from: number, length: number, message
     out[name.value] = good;
   }
   return out;
+}
+
+/** The projects with valid colors; each mistake is reported where it is. */
+function projectColors(node: Node, report: (from: number, length: number, message: string) => void) {
+  const out: [string, string[]][] = [];
+  for (const entry of node.children ?? []) {
+    const [name, value] = entry.children ?? [];
+    if (!value) continue;
+    const colors = plain(value);
+    if (Array.isArray(colors) && colors.length > 0 && colors.length <= MOST && colors.every(isHex)) out.push([name.value, colors]);
+    else report(value.offset, value.length, `The colors of "${name.value}" must be a list of 1 to ${MOST} like ["#3574f0"]. They are ignored.`);
+  }
+  // Not by assignment: a folder can be called __proto__.
+  return Object.fromEntries(out);
 }
 
 /** `section` names the object that holds the settings: `settings` in brisa.json, none in settings.json. */
@@ -185,6 +201,7 @@ export function parse(text: string, section?: string): Parsed {
     const why = reject(name, value);
     if (why) refuse(node.offset, node.length, `${name} ${why}. It is ignored.`);
     else if (definition(name).type === "keys") values[name] = keyOverrides(node, refuse);
+    else if (definition(name).type === "projectColors") values[name] = projectColors(node, refuse);
     else values[name] = value;
   }
   return { values: values as Partial<Values>, problems, version, broken };

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { readFile, toolchainSuggest, writeFile, type Suggestion } from "../backend";
 import { baseName, useProject } from "../project";
 import { Control } from "./controls";
+import { ProjectColors } from "./ProjectColors";
 import { sorted } from "./order";
 import { edit, isVersion, PRETTIER, read, TOOLS, type PrettierKey, type ToolKey } from "./projectConfig";
 
@@ -59,6 +60,8 @@ export function ProjectPanel() {
 
   return (
     <>
+      <ProjectColors name={baseName(root)} />
+      <h3>brisa.json</h3>
       <p className="note">
         Stored in <code>{baseName(root)}/brisa.json</code>, which you commit. Comments and other entries in the file are kept.{" "}
         {!missing && <button className="link" onClick={() => openFile(file)}>Edit as JSON</button>}

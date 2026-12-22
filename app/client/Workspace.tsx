@@ -386,7 +386,7 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
   }, [isShown]);
 
   const { values } = useSettings();
-  useProjectGlow(isShown ? baseName(root) : "", values["appearance.glowColors"], values["appearance.glowSpread"]);
+  useProjectGlow(isShown ? baseName(root) : "", values);
   // The tab bar that a minimized card shrinks to follows the interface font size.
   useEffect(() => onSettings(() => api.current && !loading.on && fitMinimized(api.current)), []);
   useEffect(() => {

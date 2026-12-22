@@ -96,7 +96,7 @@ export function PreviewWindow({ root, url: first }: { root: string; url: string 
   const fullscreen = useFullscreen();
   const { values } = useSettings();
   const name = baseName(root);
-  useProjectGlow(name, values["appearance.glowColors"], values["appearance.glowSpread"]);
+  useProjectGlow(name, values);
 
   useEffect(() => setUrl(dock.params.url), [dock]);
   useEffect(() => void getCurrentWindow().setTitle(`${name} (preview) - Brisa`), [name]);
