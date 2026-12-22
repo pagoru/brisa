@@ -82,6 +82,9 @@ const components = {
   empty: () => <div className="center">Pick a file in the Project card</div>,
 };
 
+/** Out here because a new function on each render would lay every card out again. */
+const Watermark = () => <div className="center">Open a card from the rail on the right</div>;
+
 const theme: DockviewTheme = { name: "islands", className: "dockview-theme-islands", colorScheme: "dark", gap: GAP };
 
 /** Buttons at the end of a card's tab bar. */
@@ -337,7 +340,11 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
     };
     setFile(shown());
     hideStash(event.api);
-    event.api.onDidLayoutFromJSON(() => (applyMinimized(event.api), hideStash(event.api)));
+    event.api.onDidLayoutFromJSON(() => {
+      applyMinimized(event.api);
+      hideStash(event.api);
+      if (visible.current) reportPresence(event.api, root);
+    });
     event.api.onDidLayoutChange(() => {
       if (loading.on) return;
       fitMinimized(event.api);
@@ -346,7 +353,8 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
     });
     event.api.onDidActivePanelChange(({ panel }) => {
       noteEditor(panel);
-      if (visible.current) reportPresence(event.api, root);
+      // Many cards become active while a view loads; the one that stays is told once, after.
+      if (visible.current && !loading.on) reportPresence(event.api, root);
       if (isEditor(panel)) setFile(panel!.id);
     });
     event.api.onDidRemovePanel((panel) => {
@@ -552,7 +560,7 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
                 rightHeaderActionsComponent={CardActions}
                 onReady={onReady}
                 getTabContextMenuItems={tabItems}
-                watermarkComponent={() => <div className="center">Open a card from the rail on the right</div>}
+                watermarkComponent={Watermark}
                 defaultRenderer="always"
                 disableFloatingGroups
               />

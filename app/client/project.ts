@@ -79,7 +79,8 @@ export function hideStash(api: DockviewApi) {
     content.inert = false;
     const layer = content.closest<HTMLElement>(".dv-render-overlay");
     layer?.classList.remove("parked");
-    if (p.view.contentComponent === "editor") layer?.style.removeProperty("display");
+    // An editor behind another tab stays out of layout (see showNow.ts), or each switch lays all of them out.
+    if (p.view.contentComponent === "editor" && p.api.isVisible) layer?.style.removeProperty("display");
   });
   for (const group of api.groups.filter(inStash)) hideGroup(group);
 }

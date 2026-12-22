@@ -53,8 +53,6 @@ On a narrow window only the view in front shows its name.
 
 Sizes are shares of the window, so cards scale with it.
 
-Switching is kept cheap: dockview's `theme` and tab menu props are memoized (a new object each render relaid out every card), and editors wait for the loaded layout before restoring scroll and focus.
-
-Slow switches: turn on `debug.viewTiming` (Settings, Debug) to see, after each switch, the handler time, two-frame time, long tasks, card count and GPU in a file that opens as a tab.
+How switching is kept fast, and how to measure a slow one: [views-speed.md](views-speed.md).
 
 Code: `app/client/views/`.

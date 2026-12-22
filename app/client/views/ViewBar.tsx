@@ -9,6 +9,7 @@ import { fitMinimized } from "../minimize";
 import { writeFile } from "../backend";
 import { hideStash, loading, showSettings, useProject } from "../project";
 import { icons, viewIcons } from "../icons";
+import { cardArea, holdLayout, showActiveTabs } from "./holdLayout";
 import { arrange, floats, type Saved, spaced, toGrid, visible, withoutPreview, type Layout } from "./layout";
 import { setting } from "../settings/store";
 import { getSync } from "../sync/store";
@@ -73,8 +74,8 @@ export function ViewBar({ dock, value, onChange, onError }: Props) {
       HTMLElement.prototype.focus = function (this: HTMLElement, ...args: Parameters<typeof focus>) {
         if (!loading.on) focus.apply(this, args);
       };
-      const undoTabReads = skipTabReads();
-      const undoHide = hideWhileLoading();
+      const area = cardArea(api);
+      const release = holdLayout(area);
       try {
         timing?.mark("arrange");
         api.fromJSON(spaced(setting("preview.enabled") ? layout : withoutPreview(layout)) as never, { reuseExistingPanels: true });
@@ -82,13 +83,13 @@ export function ViewBar({ dock, value, onChange, onError }: Props) {
       } finally {
         loading.on = false;
         HTMLElement.prototype.focus = focus;
-        undoHide();
-        undoTabReads();
+        release();
       }
-      showActiveTabs();
-      api.activePanel?.focus();
+      // Everything that writes goes before what measures, so the page is laid out once.
       fitMinimized(api);
       hideStash(api);
+      showActiveTabs(area);
+      api.activePanel?.focus();
       timing?.mark("fit+stash");
     };
     const timing = setting("debug.viewTiming") ? startTiming(view.name, api, report) : undefined;
@@ -221,97 +222,6 @@ export function ViewBar({ dock, value, onChange, onError }: Props) {
       {draft && <ViewDialog draft={draft} onChange={setDraft} onSave={save} onClose={() => setDraft(undefined)} />}
     </div>
   );
-}
-
-/**
- * Dockview scrolls each tab it activates into view by reading its position, and each read forces a layout of the
- * whole page: 13 cards cost 1.3 s on a Linux web view. While a view loads those reads answer 0 (the scroll is
- * done once afterwards, in `showActiveTabs`).
- */
-/**
- * Takes the card area out of layout while a layout loads: dockview measures after every step, and each
- * measure forces a full layout of the page (about 130 ms on some Linux web views, 15 times per switch).
- * Scroll positions do not survive display: none, so they are saved and put back.
- */
-function hideWhileLoading() {
-  // The shell holds the grid and the layer every card is drawn in, which is a sibling of the grid.
-  const root = document.querySelector<HTMLElement>(".dv-dockview")?.closest<HTMLElement>(".dockview-theme-islands");
-  if (!root) return () => {};
-  const scrolled: [HTMLElement, number, number][] = [];
-  root.querySelectorAll<HTMLElement>("*").forEach((el) => {
-    if (el.scrollTop || el.scrollLeft) scrolled.push([el, el.scrollLeft, el.scrollTop]);
-  });
-  // A hidden header measures 0, and dockview keeps that. Hand it the size the headers had instead.
-  const header = (vertical: boolean) => {
-    const el = root.querySelector<HTMLElement>(`.dv-tabs-and-actions-container${vertical ? "" : ":not(.dv-groupview-header-vertical)"}`);
-    return vertical ? el?.offsetWidth ?? 0 : el?.offsetHeight ?? 0;
-  };
-  const sizes = { offsetHeight: header(false), offsetWidth: root.querySelector(".dv-groupview-header-vertical") ? header(true) : 0 };
-  const undo: (() => void)[] = [];
-  for (const name of ["offsetHeight", "offsetWidth"] as const) {
-    const d = Object.getOwnPropertyDescriptor(HTMLElement.prototype, name);
-    const read = d?.get;
-    if (!read) continue;
-    Object.defineProperty(HTMLElement.prototype, name, {
-      ...d,
-      get(this: HTMLElement) {
-        return this.classList?.contains("dv-tabs-and-actions-container") ? sizes[name] : read.call(this);
-      },
-    });
-    undo.push(() => Object.defineProperty(HTMLElement.prototype, name, d));
-  }
-  root.style.display = "none";
-  return () => {
-    undo.forEach((restore) => restore());
-    root.style.display = "";
-    // Dockview then moves every card layer on the next frame, measuring after each one. The card contents
-    // are skipped until it is done, so each measure only lays out the layer boxes.
-    root.classList.add("settling");
-    requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove("settling")));
-    for (const [el, left, top] of scrolled) {
-      el.scrollLeft = left;
-      el.scrollTop = top;
-    }
-  };
-}
-
-function skipTabReads() {
-  const undo: (() => void)[] = [];
-  const skip = (proto: object, name: string) => {
-    const d = Object.getOwnPropertyDescriptor(proto, name);
-    const read = d?.get;
-    if (!read) return;
-    Object.defineProperty(proto, name, {
-      ...d,
-      get(this: HTMLElement) {
-        return this.classList?.contains("dv-tab") || this.classList?.contains("dv-tabs-container") ? 0 : read.call(this);
-      },
-    });
-    undo.push(() => Object.defineProperty(proto, name, d));
-  };
-  for (const name of ["offsetLeft", "offsetTop", "offsetWidth", "offsetHeight"]) skip(HTMLElement.prototype, name);
-  for (const name of ["clientWidth", "clientHeight", "scrollLeft", "scrollTop"]) skip(Element.prototype, name);
-  // Floating cards clamp themselves into the window by measuring after every add; the saved layout is already in bounds.
-  const rect = Object.getOwnPropertyDescriptor(Element.prototype, "getBoundingClientRect");
-  if (rect?.value) {
-    Object.defineProperty(Element.prototype, "getBoundingClientRect", {
-      ...rect,
-      value(this: Element) {
-        return this.classList?.contains("dv-resize-container") ? new DOMRect() : rect.value.call(this);
-      },
-    });
-    undo.push(() => Object.defineProperty(Element.prototype, "getBoundingClientRect", rect));
-  }
-  return () => undo.forEach((restore) => restore());
-}
-
-/** Brings each card group's active tab into view, once the layout is final. */
-function showActiveTabs() {
-  document.querySelectorAll<HTMLElement>(".dv-tab.dv-active-tab").forEach((tab) => {
-    const bar = tab.parentElement;
-    if (!bar) return;
-    if (tab.offsetLeft < bar.scrollLeft || tab.offsetLeft + tab.offsetWidth > bar.scrollLeft + bar.clientWidth) bar.scrollLeft = tab.offsetLeft;
-  });
 }
 
 /**

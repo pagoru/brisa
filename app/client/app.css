@@ -918,6 +918,8 @@ button.primary {
 .dockview-theme-islands .dv-render-overlay.parked {
   pointer-events: none !important;
   visibility: hidden !important;
+  /* Out of sight, so its contents are neither styled nor laid out again. Its box and scroll stay. */
+  content-visibility: hidden;
 }
 
 /* The box of a parked card: dockview forces the active tab's close button visible, so hide every part. */
@@ -2027,11 +2029,6 @@ button.status-item:hover {
 
 .rail .after {
   box-shadow: 0 3px 0 -1px var(--accent);
-}
-
-/* Right after a view switch dockview repositions each card layer; skipping their contents until then keeps it cheap. */
-.dockview-theme-islands.settling .dv-render-overlay {
-  content-visibility: hidden;
 }
 
 /* Dragging files in the tree */
