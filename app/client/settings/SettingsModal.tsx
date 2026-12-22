@@ -16,6 +16,7 @@ import { PreviewDataPanel } from "./PreviewDataPanel";
 import { FrameLogPanel } from "./FrameLogPanel";
 import { TypingPanel } from "./TypingPanel";
 import { ProblemsCachePanel } from "./ProblemsCachePanel";
+import { StoragePanel } from "./StoragePanel";
 import { UpdatePanel } from "./UpdatePanel";
 import { ViewsPanel } from "../views/ViewsPanel";
 import type { ProjectViews } from "../views/store";
@@ -40,14 +41,15 @@ const subgroups = (names: Key[]) => {
   return sorted([...groups], ([title]) => title);
 };
 
-/** The GitHub and Sync pages are not lists of settings; these words find them in search. */
+/** The GitHub, Storage and Sync pages are not lists of settings; these words find them in search. */
 const SYNC = "sync settings repository github git computers conflict";
 const GITHUB = "github account sign in login log out gh cli repositories clone";
+const STORAGE = "storage cache caches disk space size clear downloads runtimes deno node language servers package search problems scratch projects update builds http responses workflow runs preview browser data";
 const PROJECT = "project brisa.json toolchain pin version deno node typescript prettier format ignore";
 
 /** The pages of the sidebar's Brisa group. */
 const pages = sorted<{ id: string; label: string }>(
-  [...categories, { id: "github", label: "GitHub" }, { id: "sync", label: "Sync" }],
+  [...categories, { id: "github", label: "GitHub" }, { id: "storage", label: "Storage" }, { id: "sync", label: "Sync" }],
   (it) => it.label,
 );
 
@@ -105,7 +107,7 @@ export function SettingsModal({ page, asked, open, onClose, views, onViews }: Pr
   const hits = (id: string) => found(id).length || (id === "languages" ? named.length : 0);
   /** Whether a search finds the page. */
   const hit = (id: string) => {
-    const own = { github: GITHUB, sync: SYNC }[id];
+    const own = { github: GITHUB, storage: STORAGE, sync: SYNC }[id];
     return own ? words.every((word) => own.includes(word)) : hits(id) > 0;
   };
   const shown = pages.filter(({ id }) => (searching ? hit(id) : id === category));
@@ -201,6 +203,7 @@ export function SettingsModal({ page, asked, open, onClose, views, onViews }: Pr
                 </Fragment>
               ))}
               {id === "github" && <GithubAccount />}
+              {id === "storage" && <StoragePanel open={open} />}
               {id === "sync" && <SyncPanel />}
               {!searching && id === "ai" && <AcceptKeys />}
               {!searching && id === "editor" && <ProblemsCachePanel />}

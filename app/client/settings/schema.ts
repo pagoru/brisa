@@ -28,9 +28,7 @@ type Field = Base & { type: "field"; default: string };
 type KeyOverrides = Base & { type: "keys"; default: Record<string, string[]> };
 /** A color scheme by id: one of Brisa's or a file of `schemes/`, so any text is allowed. */
 type SchemeName = Base & { type: "scheme"; default: string };
-/** A button that runs an action (see `controls.tsx`). Holds no value. */
-type Button = Base & { type: "button"; default: string; action: string; button: string };
-export type Definition = SchemeName | Toggle | Numeric | Choice | Font | Text | Field | KeyOverrides | Button;
+export type Definition = SchemeName | Toggle | Numeric | Choice | Font | Text | Field | KeyOverrides;
 
 const toggle = (label: string, value: boolean, description: string): Toggle =>
   ({ type: "boolean", label, default: value, description });
@@ -43,9 +41,6 @@ const font = (label: string, description: string): Font => ({ type: "font", labe
 const text = (label: string, value: string, description: string): Text => ({ type: "text", label, default: value, description });
 
 const field = (label: string, value: string, description: string): Field => ({ type: "field", label, default: value, description });
-
-const button = (label: string, action: string, text: string, description: string): Button =>
-  ({ type: "button", label, default: "", action, button: text, description });
 
 const inGroup = <T extends Definition>(group: string, it: T): T => ({ ...it, group });
 
@@ -127,8 +122,6 @@ export const settings = {
     "Looks in the Deno standard library and on JSR (jsr.io) in Deno projects. Needs Find packages from completion."),
   "registry.npm.enabled": toggle("Search npm", true,
     "Looks on npm (registry.npmjs.org) in Deno and Node projects. In a Node project the package goes to package.json, and you are asked before it is installed. Needs Find packages from completion."),
-  "registry.cache": button("Package search cache", "registry.clearCache", "Clear",
-    "Searches and the packages they read are kept on this computer for 24 hours, so a repeated search is instant and works offline. Clear forgets them."),
   "ai.completion.enabled": toggle("Inline completion", false,
     "Suggests how the code goes on, in gray after the cursor, with a model that runs in Ollama. Tab or Right accepts, Esc dismisses. The text around the cursor goes to the address below and nowhere else."),
   "ai.completion.endpoint": field("Ollama address", "http://localhost:11434", "Where Ollama listens."),

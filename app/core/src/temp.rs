@@ -16,6 +16,9 @@ fn err(e: impl std::fmt::Display) -> String {
     e.to_string()
 }
 
+/// In the app cache folder.
+pub const FOLDER: &str = "brisa-temp";
+
 struct Session {
     dir: PathBuf,
     _lock: File,
@@ -28,7 +31,7 @@ pub struct Temp {
 }
 
 fn base(app: &AppHandle) -> Result<PathBuf> {
-    Ok(app.path().app_cache_dir().map_err(err)?.join("brisa-temp"))
+    Ok(app.path().app_cache_dir().map_err(err)?.join(FOLDER))
 }
 
 fn start(app: &AppHandle) -> Result<Session> {
@@ -128,17 +131,35 @@ fn copy(from: &Path, to: &Path) -> io::Result<()> {
 
 /// Deletes what earlier runs left behind (a crash, a forced quit).
 pub fn sweep(app: &AppHandle) {
-    let Ok(base) = base(app) else { return };
-    for entry in fs::read_dir(base).into_iter().flatten().flatten() {
-        let lock = entry.path();
-        if lock.extension().is_none_or(|e| e != "lock") {
-            continue;
-        }
-        // A running window still holds its lock.
-        if File::open(&lock).is_ok_and(|f| f.try_lock().is_ok()) {
-            let _ = fs::remove_dir_all(lock.with_extension(""));
-            let _ = fs::remove_file(lock);
-        }
+    if let Ok(base) = base(app) {
+        sweep_in(&base);
+    }
+}
+
+fn locks(base: &Path) -> impl Iterator<Item = PathBuf> {
+    let files = fs::read_dir(base).into_iter().flatten().flatten();
+    files
+        .map(|entry| entry.path())
+        .filter(|path| path.extension().is_some_and(|e| e == "lock"))
+}
+
+/// A running window still holds its lock.
+fn is_free(lock: &Path) -> bool {
+    File::open(lock).is_ok_and(|f| f.try_lock().is_ok())
+}
+
+/// The folders of the runs that still go on.
+pub fn held(base: &Path) -> Vec<PathBuf> {
+    locks(base)
+        .filter(|lock| !is_free(lock))
+        .map(|lock| lock.with_extension(""))
+        .collect()
+}
+
+pub fn sweep_in(base: &Path) {
+    for lock in locks(base).filter(|lock| is_free(lock)) {
+        let _ = fs::remove_dir_all(lock.with_extension(""));
+        let _ = fs::remove_file(lock);
     }
 }
 
@@ -153,6 +174,22 @@ pub fn clear(app: &AppHandle) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn sweeps_what_no_window_holds() {
+        let base = std::env::temp_dir().join(format!("brisa-sweep-{}", std::process::id()));
+        for name in ["open", "left"] {
+            fs::create_dir_all(base.join(name).join("temp")).unwrap();
+        }
+        let lock = File::create(base.join("open.lock")).unwrap();
+        lock.try_lock().unwrap();
+        File::create(base.join("left.lock")).unwrap();
+        assert_eq!(held(&base), [base.join("open")]);
+        sweep_in(&base);
+        assert!(base.join("open/temp").exists());
+        assert!(!base.join("left").exists() && !base.join("left.lock").exists());
+        fs::remove_dir_all(base).unwrap();
+    }
 
     #[test]
     fn moves_into_new_folder_only() {
