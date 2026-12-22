@@ -49,3 +49,4 @@ Closing the tab is the only way to end a task besides Ctrl+C and the header's bu
 ## Notes
 
 The user approved an interactive mock on 2026-12-22.
+PR #356.
