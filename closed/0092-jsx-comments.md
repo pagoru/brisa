@@ -1,12 +1,12 @@
 ---
 id: "0092"
 type: bug
-status: in-progress
+status: done
 priority: p1
 area: editor
 summary: Commenting lines in React code adds // or broken markers between JSX children, and uncommenting leaves braces behind
 assignee: "claude"
-resolution: ""
+resolution: "PR #337"
 created: 2026-12-22
 ---
 
@@ -39,10 +39,10 @@ Each line becomes `{/* ... */}`, and toggling again brings the original text bac
 
 ## Acceptance criteria
 
-- [ ] Lines between JSX children use `{/* */}`; attributes and plain code keep `//`.
-- [ ] Commenting and then uncommenting gives back the same text.
-- [ ] Works in `.tsx`, `.jsx` and `.js`.
-- [ ] Docs updated.
+- [x] Lines between JSX children use `{/* */}`; attributes and plain code keep `//`.
+- [x] Commenting and then uncommenting gives back the same text.
+- [x] Works in `.tsx`, `.jsx` and `.js`.
+- [x] Docs updated.
 
 ## Notes
 

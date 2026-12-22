@@ -97,7 +97,7 @@ Next id: 0074
 | 0089 | feature | done | p2 | settings | Every setting shows on the page of Settings where it belongs, such as background tasks outside Appearance |
 | 0090 | feature | in-progress | p2 | settings | Settings files carry a version, and Brisa migrates older ones when a setting is renamed or removed |
 | 0091 | feature | done | p2 | editor | Color and complete HTML inside strings like in an HTML file |
-| 0092 | bug | in-progress | p1 | editor | Commenting lines in React code adds // or broken markers between JSX children, and uncommenting leaves braces behind |
+| 0092 | bug | done | p1 | editor | Commenting lines in React code adds // or broken markers between JSX children, and uncommenting leaves braces behind |
 | 0093 | bug | done | p1 | preview | The Web Preview page sometimes stays at its old size, stretched, after a view switch changes the card's width |
 | 0094 | feature | open | p3 | other | Encrypted chat between people who use Brisa: join with a token, messages sealed and carried by GitHub branches |
 | 0095 | bug | done | p1 | preview | The Elements tree of the Web Preview's Devtools does not scroll and keeps going back to the top |
