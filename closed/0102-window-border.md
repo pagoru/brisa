@@ -1,12 +1,12 @@
 ---
 id: "0102"
 type: feature
-status: in-progress
+status: done
 priority: p2
 area: other
 summary: "A border around the outer edge of the whole window, so it stands out from what is behind it"
 assignee: "claude"
-resolution: ""
+resolution: "PR #344"
 created: 2026-12-22
 ---
 
@@ -40,10 +40,10 @@ The window ends without a line.
 
 ## Acceptance criteria
 
-- [ ] The mock is approved and the window matches it.
-- [ ] Visible in the Darcula, Dark and Light themes, and with glass.
-- [ ] Gone when maximized or full screen.
-- [ ] Docs updated (the window corners page in `docs/`).
+- [x] The mock is approved and the window matches it.
+- [x] Visible in the Darcula, Dark and Light themes, and with glass.
+- [x] Gone when maximized or full screen.
+- [x] Docs updated (the window corners page in `docs/`).
 
 ## Notes
 
