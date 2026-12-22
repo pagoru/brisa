@@ -91,3 +91,4 @@ Next id: 0074
 | 0083 | feature | done | p1 | editor | Files open and save without waiting; edits stay in memory and reach the disk less often, with a recovery copy |
 | 0084 | bug | done | p1 | other | Switching between views is still slow, above all with several projects open |
 | 0085 | bug | done | p1 | editor | Typed text shows up to a second late with many files open |
+| 0086 | feature | in-progress | p2 | editor | Warn in JS/TS when a try has a finally but no catch, with a setting to turn it off |
