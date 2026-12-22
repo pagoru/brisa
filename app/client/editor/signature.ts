@@ -2,6 +2,7 @@
 import { StateEffect, StateField } from "@codemirror/state";
 import { closeHoverTooltips, EditorView, showTooltip, ViewPlugin, type Tooltip, type ViewUpdate } from "@codemirror/view";
 import { KINDS } from "./hover";
+import { cardHeld } from "./hoverGuard";
 
 type Parts = [string, string][];
 export type Signature = {
@@ -102,7 +103,8 @@ export const signatureHelp = (ask: (view: EditorView, offset: number) => Promise
       }
       return false;
     },
-    blur: (_, view) => void view.dispatch({ effects: [set.of(null), closeHoverTooltips] }),
+    // Pressing the mouse in a hover card takes the focus too, and its text is there to be selected.
+    blur: (_, view) => void view.dispatch({ effects: cardHeld() ? set.of(null) : [set.of(null), closeHoverTooltips] }),
   });
   return [field, watch, keys];
 };

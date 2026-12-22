@@ -89,6 +89,7 @@ Start here. Every doc in the project lives under `/docs` and is linked from an i
 | [discord.md](discord.md) | Discord Rich Presence: what shows, settings, creating the Discord app |
 | [logo.md](logo.md) | The logo, its files and app icons |
 | [shortcuts.md](shortcuts.md) | Keyboard shortcuts |
+| [editor-width-line.md](editor-width-line.md) | The vertical line at Prettier's `printWidth`, and how it is found |
 | [editor-word-delete.md](editor-word-delete.md) | Word delete chunks |
 | [editor-comments.md](editor-comments.md) | Commenting and uncommenting lines, and `{/* */}` in JSX |
 | [editor-split.md](editor-split.md) | Split / Unsplit in the tab menu: the same file in two editors side by side |

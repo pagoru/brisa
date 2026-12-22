@@ -784,6 +784,15 @@ html.round:not([data-glass]) .glow::after {
   z-index: 1000;
 }
 
+/* Text of a hover card is being selected: the card takes the pointer in the whole window, so that a drag past its
+   edge does not reach the editor (hoverGuard.ts). */
+.selecting-card .cm-tooltip-hover::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+}
+
 .body {
   display: flex;
   flex: 1;

@@ -29,6 +29,7 @@ import { actionKeymap, editorActions } from "./actions";
 import { activeBindings } from "../keymap";
 import { MAC } from "../keys";
 import { indentGuides } from "./guides";
+import { widthLine } from "./widthLine";
 import { reindentPaste } from "./paste";
 import { commentActions } from "./comments";
 import { localLinks } from "./links";
@@ -118,6 +119,7 @@ export function createEditor(parent: HTMLElement, options: Options) {
       EditorState.tabSize.of(size),
       setting("editor.wordWrap") ? EditorView.lineWrapping : [],
       setting("editor.indentGuides") ? indentGuides : [],
+      setting("editor.widthLine") ? widthLine(options) : [],
       typed && setting("editor.strikeDeprecated") ? deprecatedStrike(options) : [],
       isTypeScript(options.path) && renderJsdoc(options.path) ? jsdocBlocks() : [],
       setting("editor.colorHighlight") ? colorHighlight(options.path, setting("editor.colorPicker")) : [],
@@ -210,6 +212,7 @@ export function createEditor(parent: HTMLElement, options: Options) {
   const sideSettings = () => [
     EditorState.tabSize.of(setting("editor.tabSize")),
     setting("editor.wordWrap") ? EditorView.lineWrapping : [],
+    setting("editor.widthLine") ? widthLine(options) : [],
     setting("editor.sqlInStrings") ? sqlStrings(options.path) : [],
     setting("editor.htmlInStrings") ? htmlStrings(options.path) : [],
     EditorView.darkTheme.of(setting("appearance.theme") !== "light"),

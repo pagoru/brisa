@@ -26,6 +26,7 @@ The keys of [`settings.json`](settings.md). Settings may show one on [another pa
 | `editor.wordWrap` | `false` |
 | `editor.lineNumbers` | `true` |
 | `editor.highlightActiveLine` | `true` |
+| `editor.widthLine` | `true`: [page width line](editor-width-line.md) |
 | `editor.autoBackticks` | `true` |
 | `editor.strikeDeprecated` | `true` |
 | `editor.sqlInStrings` | `true`: colors and completes [SQL inside strings](editor.md#sql-inside-strings) |
