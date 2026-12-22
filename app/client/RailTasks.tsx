@@ -1,5 +1,5 @@
 /**
- * The Background Tasks button at the bottom of the rail, and the list it opens on click: the project's
+ * The Background Tasks button of the rail, and the list it opens on click: the project's
  * tasks (runs.ts), whose rows open their console, and Brisa's own jobs.
  * A ring around the button says what happens: an accent sweep while something runs, a short
  * closing ring when all is done, a red ring for a failure until the list is opened. See docs/background-tasks.md.
@@ -42,6 +42,8 @@ export function RailTasks({ dock }: { dock?: DockviewApi }) {
   const [done, setDone] = useState(false);
   const [, tick] = useState(0);
   const box = useRef<HTMLDivElement>(null);
+  /** The list hangs down from a button in the upper half of the window, and grows up from one in the lower half. */
+  const [down, setDown] = useState(false);
   const now = Date.now();
   const { running, failed: jobFailed } = railState(tasks, seen, now);
   // A failure whose console is in front was already seen.
@@ -104,20 +106,24 @@ export function RailTasks({ dock }: { dock?: DockviewApi }) {
 
   return (
     <div className="rail-tasks" ref={box}>
-      <div className="rail-divider" />
       <button
         className={open ? "open" : ""}
         data-tip={open ? undefined : tip}
         aria-label="Background Tasks"
         aria-expanded={open}
-        onClick={() => setOpen((o) => !o)}
+        data-rail="background"
+        data-tauri-drag-region="false"
+        onClick={(e) => {
+          setDown(e.currentTarget.getBoundingClientRect().top < window.innerHeight / 2);
+          setOpen((o) => !o);
+        }}
       >
         {icons.inbox}
         <RingMark ring={ring} failed={failed} />
         {liveRuns.length > 0 && <span className="rail-count">{liveRuns.length}</span>}
       </button>
       {open && (
-        <div className="rail-tasks-list" role="dialog" aria-label="Background tasks">
+        <div className={`rail-tasks-list${down ? " down" : ""}`} data-tauri-drag-region="false" role="dialog" aria-label="Background tasks">
           <div className="rail-tasks-head">
             <span>Background tasks</span>
             {live.length + liveRuns.length > 0 && <span className="rail-tasks-count">{live.length + liveRuns.length} running</span>}

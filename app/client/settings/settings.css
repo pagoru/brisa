@@ -1090,3 +1090,165 @@
 .settings .project-colors span button:focus-visible {
   opacity: 1;
 }
+
+/* Settings > Right rail */
+.settings .rail-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin-bottom: 8px;
+}
+
+.settings .rail-head h3 {
+  margin: 0;
+}
+
+.settings .rail-head > .count {
+  flex: 1;
+  color: var(--text-dim);
+}
+
+.settings .rail-add {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+  color: var(--text-dim);
+}
+
+.settings .rail-add button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: calc(28px * var(--ui-scale));
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--island) 85%, transparent);
+  color: var(--text);
+  cursor: grab;
+  touch-action: none;
+}
+
+.settings .rail-add button:hover {
+  background: var(--hover);
+}
+
+.settings .rail-add svg {
+  width: calc(14px * var(--ui-scale));
+  height: calc(14px * var(--ui-scale));
+}
+
+.settings .rail-list {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.settings .option.rail-option {
+  position: relative;
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 14px 8px 6px;
+}
+
+.settings .rail-option .about {
+  flex: 1;
+}
+
+.settings .rail-option.separator {
+  padding-block: 4px;
+  color: var(--text-dim);
+}
+
+.settings .rail-option.separator .rail-icon {
+  height: calc(20px * var(--ui-scale));
+  background: none;
+}
+
+.settings .rail-option.movable {
+  cursor: grab;
+}
+
+.settings .rail-dragging,
+.settings .rail-dragging * {
+  cursor: grabbing;
+}
+
+.settings .rail-option.dragged {
+  opacity: 0.4;
+}
+
+.settings .rail-option.away .rail-icon,
+.settings .rail-option.away .about {
+  opacity: 0.5;
+}
+
+/* Where the dragged row lands. */
+.settings .rail-option.before::before,
+.settings .rail-option.after::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  top: -2px;
+  right: 0;
+  left: 0;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--accent);
+  pointer-events: none;
+}
+
+.settings .rail-option.after::before {
+  top: auto;
+  bottom: -2px;
+}
+
+.settings .rail-option.added {
+  animation: rail-added 1.2s ease-out;
+}
+
+@keyframes rail-added {
+  from {
+    background: var(--selection);
+  }
+}
+
+.settings .rail-grip {
+  display: flex;
+  flex: none;
+  padding: 4px 2px;
+  color: var(--text-dim);
+  cursor: inherit;
+  touch-action: none;
+}
+
+.settings .rail-grip svg {
+  width: calc(12px * var(--ui-scale));
+  height: calc(16px * var(--ui-scale));
+}
+
+.settings .rail-icon {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: calc(28px * var(--ui-scale));
+  height: calc(28px * var(--ui-scale));
+  border-radius: var(--radius);
+  background: var(--hover);
+}
+
+.settings .rail-icon svg {
+  width: calc(16px * var(--ui-scale));
+  height: calc(16px * var(--ui-scale));
+}
+
+.settings .rail-option kbd {
+  flex: none;
+  padding: 1px 6px;
+  color: var(--text-dim);
+  font: inherit;
+}

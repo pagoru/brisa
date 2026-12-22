@@ -14,6 +14,7 @@ export const categories = [
   { id: "editor", label: "Editor" },
   { id: "keymap", label: "Keymap" },
   { id: "viewBar", label: "Views" },
+  { id: "rail", label: "Right rail" },
   { id: "ai", label: "AI" },
   { id: "languages", label: "Languages" },
   { id: "files", label: "Files" },
@@ -277,8 +278,11 @@ export const settings = {
 
   "update.auto": toggle("Automatic updates", true,
     "The brisa command installs newer versions in the background. They are used the next time Brisa starts."),
+  "rail.enabled": toggle("Show the right rail", true,
+    "The column of icons at the right of the window. Off gives its room to the cards. They still open with their keys and from Search actions, and background tasks show as toasts."),
+  "rail.hidden": text("Hidden rail icons", "", "Names of the rail buttons that are not shown. Settings > Right rail has a switch for each."),
   "rail.order": text("Rail order", "files tasks changes log terminal preview problems stats http",
-    "The buttons of the rail at the right, in order. Names of cards, with | for a space. Drag the buttons to change it."),
+    "The rail at the right, in order. Names of cards, with | for a space, - for a line and ~ for a flexible space. Settings > Right rail changes it."),
   "update.channel": choice("Channel", "canary", { canary: "Canary (latest master)", stable: "Stable (latest release)" },
     "Which versions to install. Stable follows release tags like v1.0.0."),
 };

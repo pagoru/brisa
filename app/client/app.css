@@ -816,24 +816,20 @@ html.round:not([data-glass]) .glow::after {
   align-items: center;
 }
 
-/* A space the user added: a gap, which shows as a thin line while it is dragged over. */
-.rail.dragging {
-  cursor: grabbing;
-  user-select: none;
-}
-
-.rail.dragging button {
-  cursor: grabbing;
-}
-
+/* A space the user added: a gap. */
 .rail-space {
   flex: none;
   width: calc(28px * var(--ui-scale));
   height: calc(14px * var(--ui-scale));
-  touch-action: none;
 }
 
-/* A divider the user added: a thin line across the rail. */
+/* Takes the room that is left, so what follows sits at the bottom. */
+.rail-fill {
+  flex: 1;
+  min-height: 0;
+}
+
+/* A thin line across the rail. */
 .rail-divider {
   flex: none;
   width: calc(24px * var(--ui-scale));
@@ -1932,16 +1928,6 @@ button.status-item:hover {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
-}
-
-/* What stays at the bottom: Chat, and below its line Background Tasks. */
-.rail-bottom {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  margin-top: auto;
 }
 
 .rail-ring {
@@ -2031,6 +2017,11 @@ button.status-item:hover {
   color: var(--text);
   font-size: calc(12px * var(--ui-scale));
   box-shadow: 0 10px 32px rgb(0 0 0 / 45%);
+}
+
+.rail-tasks-list.down {
+  top: 0;
+  bottom: auto;
 }
 
 .rail-tasks-head {
@@ -2211,15 +2202,6 @@ button.status-item:hover {
 }
 
 /* Where a dragged button lands. */
-.rail .before,
-.rail .after {
-  box-shadow: 0 -3px 0 -1px var(--accent);
-}
-
-.rail .after {
-  box-shadow: 0 3px 0 -1px var(--accent);
-}
-
 /* Dragging files in the tree */
 .tree.moving {
   user-select: none;
