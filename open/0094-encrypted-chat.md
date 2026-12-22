@@ -1,11 +1,11 @@
 ---
 id: "0094"
 type: feature
-status: open
+status: in-progress
 priority: p3
 area: other
 summary: "Encrypted chat between people who use Brisa: invited by GitHub account, messages sealed and carried by GitHub branches"
-assignee: ""
+assignee: "Claude"
 resolution: ""
 created: 2026-12-22
 ---
@@ -14,7 +14,7 @@ created: 2026-12-22
 
 People who use Brisa talk to each other in a card. They invited by GitHub account, messages are encrypted and go through a branch on GitHub, and Brisa polls for new ones.
 
-**Design only for now. Do not build until the user says go.** The mock and the full protocol are on one page: https://claude.ai/artifact/6iD8JxJJu8HKkcDsTBZZF6 (tabs Mock and Protocol).
+Built in PR 358. The mock and the full protocol are on one page: https://claude.ai/artifact/6iD8JxJJu8HKkcDsTBZZF6 (tabs Mock and Protocol).
 
 ## Steps to reproduce
 

@@ -1,18 +1,18 @@
 ---
 id: "0100"
 type: feature
-status: open
+status: in-progress
 priority: p3
 area: other
 summary: "Chat messages disappear after a number of days, 3 by default, by deleting the keys that open them"
-assignee: ""
+assignee: "Claude"
 resolution: ""
 created: 2026-12-22
 ---
 
 ## Description
 
-Asked for on 2026-12-22 for the encrypted chat (0094): messages last some days, 3 by default, and then nobody can read them. **Design only; do not build until the user says go.** Mock and protocol: https://claude.ai/artifact/6iD8JxJJu8HKkcDsTBZZF6
+Asked for on 2026-12-22 for the encrypted chat (0094): messages last some days, 3 by default, and then nobody can read them. Built in PR 358. Mock and protocol: https://claude.ai/artifact/6iD8JxJJu8HKkcDsTBZZF6
 
 ## Steps to reproduce
 

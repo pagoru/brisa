@@ -99,14 +99,14 @@ Next id: 0074
 | 0091 | feature | done | p2 | editor | Color and complete HTML inside strings like in an HTML file |
 | 0092 | bug | done | p1 | editor | Commenting lines in React code adds // or broken markers between JSX children, and uncommenting leaves braces behind |
 | 0093 | bug | done | p1 | preview | The Web Preview page sometimes stays at its old size, stretched, after a view switch changes the card's width |
-| 0094 | feature | open | p3 | other | Encrypted chat between people who use Brisa: invited by GitHub account, messages sealed and carried by GitHub branches |
+| 0094 | feature | in-progress | p3 | other | Encrypted chat between people who use Brisa: invited by GitHub account, messages sealed and carried by GitHub branches |
 | 0095 | bug | done | p1 | preview | The Elements tree of the Web Preview's Devtools does not scroll and keeps going back to the top |
 | 0096 | bug | open | p1 | preview | Devtools is empty with Chrome 158 or newer |
 | 0097 | feature | done | p2 | other | TODO panel: every TODO and FIXME comment of the project, found with each language's own comment syntax |
 | 0098 | bug | done | p1 | editor | Clicking a row in Problems for a file that is already open selects the place but does not scroll to it |
-| 0099 | feature | open | p3 | other | Chat profiles: name and picture, who is online, and the person's confirmed GitHub account |
-| 0100 | feature | open | p3 | other | Chat messages disappear after a number of days, 3 by default, by deleting the keys that open them |
-| 0101 | feature | open | p3 | other | The chat survives someone deleting branches or commits of its repository |
+| 0099 | feature | in-progress | p3 | other | Chat profiles: name and picture, who is online, and the person's confirmed GitHub account |
+| 0100 | feature | in-progress | p3 | other | Chat messages disappear after a number of days, 3 by default, by deleting the keys that open them |
+| 0101 | feature | in-progress | p3 | other | The chat survives someone deleting branches or commits of its repository |
 | 0102 | feature | done | p2 | other | A border around the outer edge of the whole window, so it stands out from what is behind it |
 | 0103 | feature | in-progress | p2 | git | Create a branch from a GitHub issue in the Issues card, named as GitHub does, and check it out |
 | 0104 | feature | done | p2 | settings | Choose the background colors of a single project in Settings, synced between computers |
