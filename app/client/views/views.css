@@ -39,7 +39,18 @@
 
 .view-icons {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.view-icons > span {
+  color: var(--icon-gray);
+}
+
+.view-icons > div {
+  display: grid;
+  grid-template-columns: repeat(10, max-content);
+  justify-content: space-between;
   gap: 4px;
 }
 
