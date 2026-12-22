@@ -1,12 +1,12 @@
 ---
 id: "0080"
 type: bug
-status: in-progress
+status: done
 priority: p2
 area: settings
 summary: The package search settings (registry.enabled, registry.jsr.enabled, registry.npm.enabled) never show in Settings
 assignee: claude
-resolution: ""
+resolution: "PR #336"
 created: 2026-12-22
 ---
 
@@ -34,9 +34,9 @@ They show nowhere. Found by reading the code, not confirmed in the built app.
 
 ## Acceptance criteria
 
-- [ ] The three switches show in Settings and in its search, with the same keys as now.
-- [ ] A test fails when a listed setting belongs to no page.
-- [ ] Docs updated.
+- [x] The three switches show in Settings and in its search, with the same keys as now.
+- [x] A test fails when a listed setting belongs to no page.
+- [x] Docs updated.
 
 ## Notes
 

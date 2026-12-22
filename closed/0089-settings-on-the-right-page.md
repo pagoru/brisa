@@ -1,12 +1,12 @@
 ---
 id: "0089"
 type: feature
-status: in-progress
+status: done
 priority: p2
 area: settings
 summary: Every setting shows on the page of Settings where it belongs, such as background tasks outside Appearance
 assignee: claude
-resolution: ""
+resolution: "PR #336"
 created: 2026-12-22
 ---
 
@@ -34,12 +34,12 @@ n/a
 
 ## Acceptance criteria
 
-- [ ] Background tasks, pausing while typing and the problems check share a page of their own.
-- [ ] Keymap and Discord have pages.
-- [ ] Editor, Files, Preview and Terminal are split by subheadings.
-- [ ] No key is renamed.
-- [ ] A test fails when a listed setting belongs to no page (covers 0080).
-- [ ] Docs updated.
+- [x] Background tasks, pausing while typing and the problems check share a page of their own.
+- [x] Keymap and Discord have pages.
+- [x] Editor, Files, Preview and Terminal are split by subheadings.
+- [x] No key is renamed.
+- [x] A test fails when a listed setting belongs to no page (covers 0080).
+- [x] Docs updated.
 
 ## Notes
 
