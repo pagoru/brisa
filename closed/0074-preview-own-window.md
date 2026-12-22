@@ -1,12 +1,12 @@
 ---
 id: "0074"
 type: feature
-status: in-progress
+status: done
 priority: p2
 area: preview
 summary: Setting to open the Web Preview in its own window, so its frames never load the main window
 assignee: "claude"
-resolution: ""
+resolution: "PR #320"
 created: 2026-12-21
 ---
 
@@ -34,12 +34,12 @@ n/a
 
 ## Acceptance criteria
 
-- [ ] Setting `preview.ownWindow` (off by default) in Settings > Preview.
-- [ ] On: opening the Preview opens one window per project, or focuses the existing address in it.
-- [ ] The window has the address bar, screens, themes, reload, back/forward.
-- [ ] Header like the main window's: glow, padding, close, minimize, maximize, the project's servers with refresh, reload and Devtools.
-- [ ] Setting `preview.enabled`: off hides the rail button, cards, window and menu entries, and stops the browser.
-- [ ] Docs updated (docs/preview-window.md).
+- [x] Setting `preview.ownWindow` (off by default) in Settings > Preview.
+- [x] On: opening the Preview opens one window per project, or focuses the existing address in it.
+- [x] The window has the address bar, screens, themes, reload, back/forward.
+- [x] Header like the main window's: glow, padding, close, minimize, maximize, the project's servers with refresh, reload and Devtools.
+- [x] Setting `preview.enabled`: off hides the rail button, cards, window and menu entries, and stops the browser.
+- [x] Docs updated (docs/preview-window.md).
 
 ## Notes
 
