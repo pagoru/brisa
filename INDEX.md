@@ -119,3 +119,4 @@ Next id: 0074
 
 | 0111 | bug | done | p2 | settings | The search box of Settings is squeezed small and does not look like the app's other fields |
 | 0112 | feature | done | p2 | editor | Completion leaves out files and folders git ignores, with a setting to show them |
+| 0113 | feature | in-progress | p1 | terminal | Tasks keep running when their tab closes, with stop and rerun buttons, and their console opens again from anywhere |
