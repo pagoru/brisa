@@ -4,7 +4,7 @@
 //! `c/<chat>/d-<device>`   `hello.json` and `m/<block>/<seq>.json`: what one computer says. Only it writes.
 //! `c/<chat>/p-<device>`   `here.json`: that it is online. Overwritten each time.
 //! `c/<chat>/j-<device>`   `join.json`: an invited account asking to come in.
-//! `link/<id>/a`, `/b`     two computers of one person finding each other (link.rs).
+//! `link/<id>/new`, `/old`  two computers of one person finding each other (link.rs).
 
 use super::crypto::{Blob, Hourly, Public, Secret, hash, hex, pad, seal_to, unpad};
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
