@@ -1,12 +1,12 @@
 ---
 id: "0072"
 type: bug
-status: in-progress
+status: done
 priority: p1
 area: editor
 summary: A running file check (diagnostics, colors, deprecated) holds up the completion of the next key in the type service
 assignee: "claude"
-resolution: ""
+resolution: "PR #318"
 created: 2026-12-20
 ---
 
