@@ -27,7 +27,12 @@ n/a
 - The selected issue is shown as rendered Markdown, with its status, priority, type and area as menus.
 - **New Issue** is a form made from `TEMPLATE.md`: its sections, and its allowed field values.
 
-**Git**
+**GitHub tab** (asked for on 2026-12-22), named after the repository, beside the Brisa tab
+- Only when the origin is on github.com. Uses the user's `gh`; says so when signed out or when the repository has its issues turned off.
+- List, filter, read with comments, comment, create, edit, label, close (completed or not planned) and reopen. Pull requests are left out.
+- Read when shown, on focus and every 5 minutes, not on file changes. Needs the network; the last list stays when it is down.
+
+**Git** (Brisa tab)
 - The core reads `origin/issues` and commits to it without a checkout, so the work tree, the current branch and any other worktree are not touched.
 - The number is chosen when it is sent, not when the form opens: fetch, take the next free number, commit, push. When the push is refused, fetch and take the next number again.
 - Changing a status also moves the file between `open/` and `closed/` and updates `INDEX.md`, in one commit. Done asks for the resolution.
@@ -52,8 +57,9 @@ Brisa knows nothing about issues.
 - [ ] Two clones filing at once get different numbers (test with a local bare remote).
 - [ ] An issue someone else changed meanwhile is reported, not overwritten.
 - [ ] Works with no remote, and says why when the project is not a git repository.
+- [ ] The GitHub tab does all of the above against a real repository.
 - [ ] Docs updated (`docs/issues.md`, `docs/rail.md`).
 
 ## Notes
 
-2026-12-22: "issues" was read as this branch, not GitHub Issues. To confirm with the user.
+2026-12-22: "issues" was read as this branch, not GitHub Issues. Now both, each in a tab. Images in GitHub issues do not load in the Markdown preview: decide when building.
