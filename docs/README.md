@@ -79,6 +79,7 @@ Start here. Every doc in the project lives under `/docs` and is linked from an i
 | [logo.md](logo.md) | The logo, its files and app icons |
 | [shortcuts.md](shortcuts.md) | Keyboard shortcuts |
 | [editor-word-delete.md](editor-word-delete.md) | Word delete chunks |
+| [editor-comments.md](editor-comments.md) | Commenting and uncommenting lines, and `{/* */}` in JSX |
 | [editor-split.md](editor-split.md) | Split / Unsplit in the tab menu: the same file in two editors side by side |
 | [new-project.md](new-project.md) | New Project: from a folder or by cloning from GitHub |
 | [temp-projects.md](temp-projects.md) | Throwaway projects: the Temporary option of New Project, Save as Project |
