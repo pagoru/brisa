@@ -351,6 +351,99 @@ fn stops_on_conflicts_then_continues_or_aborts() {
     assert_eq!(subjects(&repo), "base\nmain\ntopic\n");
 }
 
+/// `main` with a conflict in each file, stopped while merging `topic`.
+fn conflicted(base: &[(&str, &str)], ours: &[(&str, &str)], theirs: &[(&str, &str)]) -> Repo {
+    let repo = Repo::new();
+    let set = |files: &[(&str, &str)], message: &str| {
+        repo.git(&["rm", "-rfq", "--ignore-unmatch", "."]);
+        files.iter().for_each(|(path, text)| repo.write(path, text));
+        repo.write("same", "same");
+        repo.commit_all(message);
+    };
+    set(base, "base");
+    repo.git(&["switch", "-q", "-c", "topic"]);
+    set(theirs, "topic work");
+    repo.git(&["switch", "-q", "main"]);
+    set(ours, "main work");
+    assert!(run::change(repo.root(), &["merge", "topic"], None).is_err());
+    repo
+}
+
+#[test]
+fn reads_the_versions_of_a_conflict_and_saves_the_result() {
+    let repo = conflicted(
+        &[("a b.txt", "1\nbase\n")],
+        &[("a b.txt", "1\nours\n")],
+        &[("a b.txt", "1\ntheirs\n")],
+    );
+    let found = history::conflict(repo.root(), "a b.txt").unwrap();
+    assert_eq!(found.base.as_deref(), Some("1\nbase\n"));
+    assert_eq!(found.ours.as_deref(), Some("1\nours\n"));
+    assert_eq!(found.theirs.as_deref(), Some("1\ntheirs\n"));
+    assert!(!found.binary && !found.edited);
+    assert_eq!(
+        (found.ours_name.as_str(), found.theirs_name.as_str()),
+        ("main", "topic")
+    );
+
+    repo.write("a b.txt", "1\nby hand\n");
+    assert!(history::conflict(repo.root(), "a b.txt").unwrap().edited);
+
+    assert!(history::save_merge(repo.root(), "a b.txt", "another", "x").is_err());
+    history::save_merge(repo.root(), "a b.txt", &found.key, "1\nboth\n").unwrap();
+    assert_eq!(repo.git(&["show", ":a b.txt"]), "1\nboth\n");
+    assert!(history::conflict(repo.root(), "a b.txt").is_err());
+    assert!(!history::step(repo.root(), "continue").unwrap().stopped);
+    assert_eq!(repo.git(&["show", "HEAD:a b.txt"]), "1\nboth\n");
+}
+
+#[test]
+fn tells_binary_deleted_and_added_conflicts_apart() {
+    let repo = conflicted(
+        &[("bin", "\0base"), ("gone", "base\n")],
+        &[("bin", "\0ours"), ("new", "ours\n")],
+        &[("bin", "\0theirs"), ("gone", "theirs\n"), ("new", "theirs\n")],
+    );
+    let bin = history::conflict(repo.root(), "bin").unwrap();
+    assert!(bin.binary);
+    assert_eq!((bin.ours.as_deref(), bin.ours_size), (Some("·ours"), Some(5)));
+    let theirs = history::conflict_bytes(repo.root(), "bin", false).unwrap();
+    assert_eq!(theirs, b"\0theirs");
+    assert!(history::conflict_bytes(repo.root(), "gone", true).is_err());
+    let gone = history::conflict(repo.root(), "gone").unwrap();
+    assert!(gone.ours.is_none() && gone.theirs.is_some() && !gone.binary);
+    let new = history::conflict(repo.root(), "new").unwrap();
+    assert!(new.base.is_none() && new.ours.is_some() && new.theirs.is_some());
+    history::resolve_file(repo.root(), "gone", "ours").unwrap();
+    assert!(!repo.0.join("gone").exists());
+}
+
+#[test]
+fn names_the_sides_of_a_rebase_and_a_stash() {
+    let repo = Repo::new();
+    repo.write("a", "base\n");
+    repo.commit_all("base");
+    repo.write("a", "stashed\n");
+    repo.git(&["stash"]);
+    repo.git(&["switch", "-q", "-c", "topic"]);
+    repo.write("a", "topic\n");
+    repo.commit_all("topic work");
+    repo.git(&["switch", "-q", "main"]);
+    repo.write("a", "main\n");
+    repo.commit_all("main work");
+    assert!(run::change(repo.root(), &["stash", "apply"], None).is_err());
+    let names = |repo: &Repo| {
+        let found = history::conflict(repo.root(), "a").unwrap();
+        (found.ours_name, found.theirs_name)
+    };
+    assert_eq!(names(&repo), ("main".into(), "stashed changes".into()));
+    repo.git(&["reset", "-q", "--hard"]);
+    assert!(run::change(repo.root(), &["rebase", "main", "topic"], None).is_err());
+    let (ours, theirs) = names(&repo);
+    assert_eq!(ours, "main");
+    assert!(theirs.ends_with(" topic work"), "{theirs}");
+}
+
 #[test]
 fn picks_reverts_and_resets_without_losing_work() {
     let repo = Repo::new();
