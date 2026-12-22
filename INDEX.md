@@ -113,3 +113,4 @@ Next id: 0074
 | 0105 | feature | done | p2 | other | A button in the Project panel shows only the filtered folder, with its files starting at the left edge |
 | 0106 | feature | done | p2 | other | With a folder filter on, the header shows the open file's path from the filtered folder |
 | 0107 | feature | in-progress | p2 | other | More icons to choose from when saving a view (layout) in the title bar |
+| 0108 | feature | in-progress | p2 | settings | Settings > Views shows a gray spinner while a view syncs, then a plain blue cloud |
