@@ -1,12 +1,12 @@
 ---
 id: "0104"
 type: feature
-status: in-progress
+status: done
 priority: p2
 area: settings
 summary: "Choose the background colors of a single project in Settings, synced between computers"
 assignee: "claude"
-resolution: ""
+resolution: "PR #346"
 created: 2026-12-22
 ---
 
@@ -36,9 +36,9 @@ Only the number of colors and their spread can be set, for all projects at once.
 
 ## Acceptance criteria
 
-- [ ] Picked colors show in the glow, badge and card at once and after a restart.
-- [ ] Sync merges them per project, with tests.
-- [ ] Docs updated (`docs/project-colors.md`).
+- [x] Picked colors show in the glow, badge and card at once and after a restart.
+- [x] Sync merges them per project, with tests.
+- [x] Docs updated (`docs/project-colors.md`).
 
 ## Notes
 
