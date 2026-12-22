@@ -1,3 +1,4 @@
+import { RecoveryDialog } from "./recovery/RecoveryDialog";
 import { listen } from "@tauri-apps/api/event";
 import { whenQuiet } from "./typing";
 import { getCurrentWindow } from "@tauri-apps/api/window";
@@ -47,6 +48,7 @@ import { setSettingsProject, setting, useSettings, onSettings } from "./settings
 import { watchTyping as logTyping } from "./typingTiming";
 import { watchStalls } from "./stall";
 import { closeTabs, tabMenu } from "./tabs";
+import { openZips } from "./archive/zip";
 import { isTemp, saveAsProject, type Flush } from "./temp";
 import { TitleBar } from "./TitleBar";
 import { useToolchain } from "./toolchain";
@@ -451,7 +453,13 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
         const place = action === "Back" ? places.back() : places.forward();
         if (place) openEditor(dock, place.path, { line: place.line, column: place.column });
       }
-      if (action === "FindInPath") findText();
+      // With a zip in front, closing a tab and searching act inside it. Its last tab closed, the zip itself closes.
+      const zip = panel && openZips.get(panel.id);
+      const tab = zip?.dock.activePanel;
+      if (zip && action === "FindInPath") zip.find();
+      else if (zip && tab && tab.id !== "empty" && ["CloseContent", "CloseAllEditors", "CloseAllEditorsButActive"].includes(action)) {
+        closeTabs(zip.dock, tab, action === "CloseContent" ? "this" : action === "CloseAllEditors" ? "all" : "others");
+      } else if (action === "FindInPath") findText();
       else if (action === "RecentFiles") latestShowRecent.current();
       else if (action === "GotoFile") searchEverywhere("files");
       else if (action === "GotoAction") searchEverywhere("actions");
@@ -565,6 +573,7 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
                 }}
               />
             )}
+            <RecoveryDialog root={root} />
             <FindInFiles root={root} asked={finding} onClose={() => setFinding(0)} onOpen={project.openFile} />
             {recentOpen && (
               <RecentFiles root={root} file={file} onOpen={project.openFile} onClose={() => setRecentOpen(false)} />

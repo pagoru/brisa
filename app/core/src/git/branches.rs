@@ -70,7 +70,7 @@ pub fn list(root: &str) -> Result<Vec<Ref>, String> {
 
 #[tauri::command]
 pub async fn git_refs(root: String) -> Result<Vec<Ref>, String> {
-    list(&root)
+    super::run::blocking(move || list(&root)).await
 }
 
 fn args(list: &[&str]) -> Vec<String> {

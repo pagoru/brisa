@@ -1309,6 +1309,25 @@ button.primary {
   pointer-events: none;
 }
 
+.editor-place {
+  padding: 2px 8px;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--badge-bg);
+  color: var(--badge-text);
+  font: inherit;
+  font-size: calc(11px * var(--ui-scale));
+  font-variant-numeric: tabular-nums;
+}
+
+.editor-place:hover {
+  color: var(--text-strong);
+}
+
+.editor-place[hidden] {
+  display: none;
+}
+
 .editor-position:empty {
   display: none;
 }

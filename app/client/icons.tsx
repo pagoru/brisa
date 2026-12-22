@@ -178,6 +178,10 @@ export const themeIcons = {
 /** The switch that pins the shown view. */
 export const pinIcon = glyph("M5.5 2.5h5M6.5 2.5v4L4.5 9.5h7l-2-3v-4M8 9.5v4");
 
+/** A step back and forward in a zip. */
+export const undoIcon = glyph("M5.5 3 2.5 6l3 3M2.5 6h7a3.5 3.5 0 0 1 0 7H6");
+export const redoIcon = glyph("M10.5 3l3 3-3 3M13.5 6h-7a3.5 3.5 0 0 0 0 7H10");
+
 /** Run actions: again, stop, and a menu for the rest. */
 export const rerunIcon = glyph("M13 8a5 5 0 1 1-1.5-3.5M13 2.5v3h-3");
 export const stopIcon = glyph("M4.5 4.5h7v7h-7z");

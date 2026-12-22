@@ -17,6 +17,15 @@ export type AiStatus = { version: string; installed: boolean; loaded: boolean };
 export const aiStatus = (endpoint: string, model: string) => invoke<AiStatus>("ai_status", { endpoint, model });
 export const cancelAi = (key: string) => invoke<void>("ai_cancel", { key });
 
+/** Edits that are not in the project's folder yet, copied to Brisa's own in case it never gets to write them. */
+export type Recovered = { path: string; text: string; /** When it was copied, in ms. */ at: number; /** What is on disk now; `null` when the file is gone. */ disk: string | null; /** The disk changed after the copy was made. */ changed: boolean };
+/** Keeps an edit in the core's memory, written on quit. With `copy` it also outlives a crash. */
+export const recoveryHold = (root: string, path: string, base: string, text: string, copy: boolean) => invoke<void>("recovery_hold", { root, path, base, text, copy });
+export const recoveryClear = (path: string) => invoke<void>("recovery_clear", { path });
+/** Forgets what a crash left of these files. */
+export const recoveryDrop = (paths: string[]) => invoke<void>("recovery_drop", { paths });
+export const recoveryList = (root: string) => invoke<Recovered[]>("recovery_list", { root });
+
 export const missingFolders = (paths: string[]) => invoke<string[]>("missing_folders", { paths });
 export const updateReady = () => invoke<boolean>("update_ready");
 export type UpdateStatus = {
@@ -149,15 +158,12 @@ export const duplicatePath = (root: string, path: string) => invoke<string>("dup
 export const revealPath = (path: string) => invoke<void>("reveal_path", { path });
 export const readFile = (path: string) => invoke<string>("read_file", { path });
 export const readBytes = (path: string) => invoke<ArrayBuffer>("read_bytes", { path });
-export type Listing = { items: Item[]; more: boolean; editable: boolean };
+export type Listing = { items: Item[]; more: boolean };
 export const archiveList = (path: string) => invoke<Listing>("archive_list", { path });
 export const archiveRead = (path: string, index: number, name: string) =>
   invoke<ArrayBuffer>("archive_read", { path, index, name });
 /** Whether the file starts like a zip, whatever its name says. */
 export const archiveIsZip = (path: string) => invoke<boolean>("archive_is_zip", { path });
-/** Replaces the text of files in a zip. `stamp` is from `archiveStamp` when it was listed. */
-export const archiveWrite = (path: string, stamp: string, edits: { name: string; text: string }[]) =>
-  invoke<void>("archive_write", { path, stamp, edits });
 export const archiveStamp = (path: string) => invoke<string>("archive_stamp", { path });
 /** Shows the Web Preview of a project in its own window (a process of its own), which is started once and then reused. */
 export const openPreviewWindow = (folder: string, url?: string) => invoke<void>("preview_window_open", { folder, url: url ?? null });

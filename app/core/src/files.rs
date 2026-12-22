@@ -1,3 +1,4 @@
+use crate::zips;
 use notify::{RecommendedWatcher, RecursiveMode, Watcher as _};
 use std::{collections::HashMap, fs, path::Path, sync::Mutex};
 use tauri::{AppHandle, Emitter, State, ipc::Response};
@@ -18,6 +19,12 @@ pub struct Entry {
 /// One directory level, folders first. The tree loads children on demand.
 #[tauri::command]
 pub async fn read_dir(path: String) -> Result<Vec<Entry>> {
+    if let Some(found) = zips::names(Path::new(&path)) {
+        let entry = |(name, dir): (String, bool)| Entry { path: format!("{path}/{name}"), name, dir };
+        let mut entries: Vec<Entry> = found.into_iter().map(entry).collect();
+        entries.sort_by_key(|e| (!e.dir, e.name.to_lowercase()));
+        return Ok(entries);
+    }
     let mut entries: Vec<Entry> = fs::read_dir(path)
         .map_err(err)?
         .filter_map(|e| e.ok())
@@ -34,20 +41,55 @@ pub async fn read_dir(path: String) -> Result<Vec<Entry>> {
 
 #[tauri::command]
 pub async fn read_file(path: String) -> Result<String> {
-    if fs::metadata(&path).map_err(err)?.len() > 20_000_000 {
-        return Err("File is larger than 20 MB".into());
-    }
-    String::from_utf8(fs::read(path).map_err(err)?).map_err(|_| "Not a UTF-8 text file".into())
+    let bytes = match zips::read(Path::new(&path), 20_000_000) {
+        Some(found) => found?,
+        None => {
+            if fs::metadata(&path).map_err(err)?.len() > 20_000_000 {
+                return Err("File is larger than 20 MB".into());
+            }
+            fs::read(path).map_err(err)?
+        }
+    };
+    String::from_utf8(bytes).map_err(|_| "Not a UTF-8 text file".into())
 }
 
 #[tauri::command]
 pub async fn read_bytes(path: String) -> Result<Response> {
+    if let Some(found) = zips::read(Path::new(&path), 100_000_000) {
+        return found.map(Response::new);
+    }
     fs::read(path).map(Response::new).map_err(err)
 }
 
 #[tauri::command]
 pub async fn write_file(path: String, content: String) -> Result<()> {
-    fs::write(path, content).map_err(err)
+    if zips::has(Path::new(&path)) {
+        return zips::write(Path::new(&path), content).unwrap_or(Ok(()));
+    }
+    write_synced(Path::new(&path), &content).map_err(err)
+}
+
+/// Waits until the disk itself has it, since the recovery copy is deleted right after.
+pub fn write_synced(path: &Path, content: &str) -> std::io::Result<()> {
+    use std::io::Write;
+    let mut file = fs::File::create(path)?;
+    file.write_all(content.as_bytes())?;
+    // Some network drives cannot do this: the write itself went well.
+    let _ = file.sync_all();
+    Ok(())
+}
+
+/// Whether there is a folder (`true`), a file (`false`) or nothing at a path, on disk or in an open zip.
+fn kind(path: &Path) -> Option<bool> {
+    zips::kind(path).unwrap_or_else(|| path.symlink_metadata().ok().map(|meta| meta.is_dir()))
+}
+
+/// The paths in a folder, on disk or in an open zip.
+fn children(path: &Path) -> Vec<std::path::PathBuf> {
+    match zips::names(path) {
+        Some(found) => found.into_iter().map(|(name, _)| path.join(name)).collect(),
+        None => fs::read_dir(path).map(|dir| dir.flatten().map(|e| e.path()).collect()).unwrap_or_default(),
+    }
 }
 
 /// Only something inside the project, never the project itself.
@@ -67,6 +109,11 @@ fn trash_inside(root: &str, path: &str) -> Result<()> {
     if !inside(root, path) {
         return Err(format!("{path} is not inside the project"));
     }
+    // A zip has no Trash: there, deleting is a step to undo.
+    if let Some(done) = zips::remove(Path::new(path)) {
+        return done;
+    }
+    zips::check_saved(Path::new(path))?;
     #[allow(unused_mut)]
     let mut context = trash::TrashContext::default();
     // The default asks Finder to do it, which needs a permission to control Finder.
@@ -95,8 +142,11 @@ pub async fn create_path(root: String, folder: String, name: String, dir: bool) 
     }
     valid_name(&name)?;
     let to = folder.join(&name);
-    if to.symlink_metadata().is_ok() {
+    if kind(&to).is_some() {
         return Err(format!("{name} already exists"));
+    }
+    if let Some(done) = zips::create(&to, dir) {
+        return done.map(|_| to.to_string_lossy().into_owned());
     }
     if dir {
         fs::create_dir(&to)
@@ -105,6 +155,11 @@ pub async fn create_path(root: String, folder: String, name: String, dir: bool) 
     }
     .map_err(err)?;
     Ok(to.to_string_lossy().into_owned())
+}
+
+/// Copies on disk, or from an open zip to disk.
+fn copy_to_disk(from: &Path, to: &Path) -> Result<()> {
+    zips::copy_out(from, to).unwrap_or_else(|| copy_all(from, to).map_err(err))
 }
 
 fn copy_all(from: &Path, to: &Path) -> std::io::Result<()> {
@@ -123,7 +178,7 @@ fn copy_all(from: &Path, to: &Path) -> std::io::Result<()> {
 /// `name copy.ext`, `name copy 2.ext`...: the first free name for a copy of `from` inside `folder`.
 fn free_copy(from: &Path, folder: &Path) -> Option<std::path::PathBuf> {
     let stem = from.file_stem()?.to_string_lossy().into_owned();
-    let ext = if from.is_dir() { None } else { from.extension() };
+    let ext = if kind(from) == Some(true) || from.is_dir() { None } else { from.extension() };
     let mut n = 1;
     loop {
         let tag = if n == 1 { " copy".to_string() } else { format!(" copy {n}") };
@@ -132,7 +187,7 @@ fn free_copy(from: &Path, folder: &Path) -> Option<std::path::PathBuf> {
             None => format!("{stem}{tag}"),
         };
         let to = folder.join(name);
-        if to.symlink_metadata().is_err() {
+        if kind(&to).is_none() {
             return Some(to);
         }
         n += 1;
@@ -150,7 +205,10 @@ pub async fn duplicate_path(root: String, path: String) -> Result<String> {
         .parent()
         .and_then(|folder| free_copy(from, folder))
         .ok_or_else(|| format!("{path} cannot be duplicated"))?;
-    copy_all(from, &to).map_err(err)?;
+    match zips::copy_in(&to, "Duplicate", &[(from.into(), to.clone())]) {
+        Some(done) => done?,
+        None => copy_all(from, &to).map_err(err)?,
+    }
     Ok(to.to_string_lossy().into_owned())
 }
 
@@ -215,30 +273,27 @@ pub struct MovePlan {
 }
 
 fn count_files(path: &Path) -> u64 {
-    match path.symlink_metadata() {
-        Ok(meta) if meta.is_dir() => fs::read_dir(path)
-            .map(|dir| dir.flatten().map(|e| count_files(&e.path())).sum())
-            .unwrap_or(0),
+    match kind(path) {
+        Some(true) => children(path).iter().map(|child| count_files(child)).sum(),
         _ => 1,
     }
 }
 
 fn plan_into(from: &Path, to: &Path, plan: &mut MovePlan) {
-    let taken = to.symlink_metadata();
-    let both_dirs = from.symlink_metadata().is_ok_and(|m| m.is_dir()) && taken.as_ref().is_ok_and(|m| m.is_dir());
-    if !both_dirs {
+    let taken = kind(to);
+    if kind(from) != Some(true) || taken != Some(true) {
         plan.moves.push(Move {
             from: from.to_string_lossy().into_owned(),
             to: to.to_string_lossy().into_owned(),
-            exists: taken.is_ok(),
+            exists: taken.is_some(),
             replace: false,
         });
         return;
     }
     plan.merged.push(from.to_string_lossy().into_owned());
-    if let Ok(dir) = fs::read_dir(from) {
-        for entry in dir.flatten() {
-            plan_into(&entry.path(), &to.join(entry.file_name()), plan);
+    for child in children(from) {
+        if let Some(name) = child.file_name() {
+            plan_into(&child, &to.join(name), plan);
         }
     }
 }
@@ -272,15 +327,38 @@ pub async fn plan_move(root: String, paths: Vec<String>, folder: String) -> Resu
     .await
 }
 
+type Pairs = Vec<(std::path::PathBuf, std::path::PathBuf)>;
+
+/// Moves or copies inside an open zip, as one step to undo.
+fn in_zip(root: &str, moves: &[Move], run: impl FnOnce(&Pairs) -> Option<Result<()>>) -> Result<()> {
+    for m in moves {
+        if !inside(root, &m.to) {
+            return Err(format!("{} is not inside the project", m.to));
+        }
+        if m.from == m.to || Path::new(&m.to).starts_with(&m.from) {
+            return Err(format!("{} cannot go onto itself", m.to));
+        }
+        if !m.replace && kind(Path::new(&m.to)).is_some() {
+            return Err(format!("{} already exists", m.to));
+        }
+    }
+    let pairs = moves.iter().map(|m| (m.from.clone().into(), m.to.clone().into())).collect();
+    run(&pairs).unwrap_or_else(|| Err("The zip is not open".into()))
+}
+
 /// Moves each `from` to its `to`. What git tracks goes by `git mv`, so the index follows.
 #[tauri::command]
 pub async fn move_paths(root: String, moves: Vec<Move>, merged: Vec<String>) -> Result<()> {
     crate::git::run::blocking(move || {
+        if zips::has(Path::new(&root)) {
+            return in_zip(&root, &moves, |pairs| zips::relocate(Path::new(&root), "Move", pairs, &merged));
+        }
         for m in &moves {
             if !inside(&root, &m.from) || !inside(&root, &m.to) {
                 return Err(format!("{} is not inside the project", m.to));
             }
             let (from, to) = (Path::new(&m.from), Path::new(&m.to));
+            zips::check_saved(from)?;
             if to.symlink_metadata().is_ok() {
                 if !m.replace {
                     return Err(format!("{} already exists", m.to));
@@ -323,7 +401,18 @@ pub fn rename(root: &str, path: &str, name: &str) -> Result<String> {
     if matches!(name, "" | "." | "..") || name.contains(['/', '\\']) {
         return Err(format!("\"{name}\" is not a valid name"));
     }
+    if zips::has(Path::new(root)) {
+        let to = Path::new(path).with_file_name(name);
+        if to != Path::new(path) {
+            if kind(&to).is_some() {
+                return Err(format!("{name} already exists"));
+            }
+            zips::relocate(Path::new(root), "Rename", &[(path.into(), to.clone())], &[]).unwrap_or(Ok(()))?;
+        }
+        return Ok(to.to_string_lossy().into_owned());
+    }
     let from = Path::new(path);
+    zips::check_saved(from)?;
     let (Some(folder), Some(old)) = (from.parent(), from.file_name()) else {
         return Err(format!("{path} cannot be renamed"));
     };
@@ -373,6 +462,10 @@ const LIST_LIMIT: usize = 20_000;
 /// Every file of the project, relative to it, for the file search.
 #[tauri::command]
 pub async fn list_files(root: String) -> Vec<String> {
+    if let Some(mut found) = zips::list(Path::new(&root), u64::MAX) {
+        found.truncate(LIST_LIMIT);
+        return found;
+    }
     if let Some(mut found) = crate::git::list(&root) {
         found.retain(|path| !path.split('/').any(|part| part == ".idea"));
         found.truncate(LIST_LIMIT);
@@ -558,7 +651,7 @@ pub async fn plan_copy(root: String, paths: Vec<String>, folder: String) -> Resu
         for path in &paths {
             let from = Path::new(path);
             let Some(name) = from.file_name() else { continue };
-            if from.symlink_metadata().is_err() {
+            if kind(from).is_none() {
                 return Err(format!("{path:?} no longer exists"));
             }
             if target.starts_with(from) && from.parent() != Some(target) {
@@ -586,6 +679,9 @@ pub async fn plan_copy(root: String, paths: Vec<String>, folder: String) -> Resu
 #[tauri::command]
 pub async fn copy_paths(root: String, copies: Vec<Move>) -> Result<()> {
     crate::git::run::blocking(move || {
+        if zips::has(Path::new(&root)) {
+            return in_zip(&root, &copies, |pairs| zips::copy_in(Path::new(&root), "Add", pairs));
+        }
         for m in &copies {
             if !inside(&root, &m.to) {
                 return Err(format!("{} is not inside the project", m.to));
@@ -603,7 +699,7 @@ pub async fn copy_paths(root: String, copies: Vec<Move>) -> Result<()> {
             if let Some(parent) = to.parent() {
                 fs::create_dir_all(parent).map_err(err)?;
             }
-            copy_all(from, to).map_err(err)?;
+            copy_to_disk(from, to)?;
         }
         Ok(())
     })
@@ -615,7 +711,9 @@ pub async fn copy_paths(root: String, copies: Vec<Move>) -> Result<()> {
 pub async fn trash_outside(paths: Vec<String>) -> Result<()> {
     crate::git::run::blocking(move || {
         for path in paths {
-            if Path::new(&path).symlink_metadata().is_ok() {
+            if let Some(done) = zips::remove(Path::new(&path)) {
+                done?;
+            } else if Path::new(&path).symlink_metadata().is_ok() {
                 trash::delete(&path).map_err(err)?;
             }
         }

@@ -8,6 +8,7 @@ import { openOutside, openPreviewWindow } from "./backend";
 import { message } from "./dialog";
 import { relativePath } from "./copyPath";
 import { STASH } from "./views/layout";
+import { mayClose, openZips } from "./archive/zip";
 
 /** Line from 1, column from 0. `length` selects that many characters. */
 export type Position = { line: number; column: number; length?: number };
@@ -246,6 +247,17 @@ export function keepEditor(api: DockviewApi) {
  * same group, so the group keeps its size instead of giving it to the neighbors.
  */
 export function closeCards(api: DockviewApi, panels: IDockviewPanel[]) {
+  // A zip with unsaved changes asks first.
+  const zips = panels.filter((p) => openZips.has(p.id));
+  if (!zips.length) return close(api, panels);
+  void (async () => {
+    for (const zip of zips) if (!(await mayClose(zip.id))) return;
+    const left = panels.filter((p) => api.getPanel(p.id) === p);
+    if (left.length) close(api, left);
+  })();
+}
+
+function close(api: DockviewApi, panels: IDockviewPanel[]) {
   const group = panels[0]?.group;
   const files = ["editor", "history"];
   const emptied = group && !stashed(panels[0]) && group.panels.every((p) => panels.includes(p))
