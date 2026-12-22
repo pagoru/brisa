@@ -227,6 +227,15 @@ async function restart(root: string, server: Server) {
 const serverOf = (id: string) => servers.find((server) => server.id === id)!;
 export const restartServer = (root: string, id: string) => restart(root, serverOf(id));
 
+/** Stops the server of a language in every project of this window. It stays off until it is started again. */
+export async function stopServer(id: string) {
+  const server = serverOf(id);
+  for (const [root, mine] of sessions) {
+    mine.get(server)?.ended("");
+    await stopLsp(root, id).catch(() => {});
+  }
+}
+
 /** How the server of a language is doing in a project. */
 export function statusOf(root: string, id: string): Status {
   const server = serverOf(id);

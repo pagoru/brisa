@@ -25,10 +25,11 @@ Start here. Every doc in the project lives under `/docs` and is linked from an i
 | [deprecated.md](deprecated.md) | Strikethrough on `@deprecated` names |
 | [floating-promises.md](floating-promises.md) | Warnings for ignored Promises and needless await |
 | [editor-typing.md](editor-typing.md) | What runs per key press, the 0066 fixes and the typing timing log |
+| [go-to-line.md](go-to-line.md) | Go to Line card: what it takes and how it closes |
 | [editor-popups.md](editor-popups.md) | Hover, error/warning tooltips and signature help card style |
 | [typing.md](typing.md) | Pause background work while typing, request priorities |
 | [threads.md](threads.md) | Which thread or process runs what, rules for commands |
-| [terminal-output.md](terminal-output.md) | How task output reaches the window without slowing typing |
+| [terminal-output.md](terminal-output.md) | How task output reaches the window without slowing typing, terminal menu |
 | [background-tasks.md](background-tasks.md) | Rail button, ring and list for what runs in the background |
 | [problems.md](problems.md) | Errors and warnings: red files, counts, Problems card |
 | [problems-cache.md](problems-cache.md) | Saved problems so a project opens with them at once |
@@ -75,6 +76,7 @@ Start here. Every doc in the project lives under `/docs` and is linked from an i
 | [temp-projects.md](temp-projects.md) | Throwaway projects: the Temporary option of New Project, Save as Project |
 | [color-schemes.md](color-schemes.md) | Colors of the code: choosing, writing and importing schemes |
 | [settings.md](settings.md) | User settings, `settings.json`, precedence, order of the lists |
+| [storage.md](storage.md) | Settings > Storage: size of each cache and download, where it is, clearing it |
 | [settings-keys.md](settings-keys.md) | Every key of `settings.json` and its values |
 | [sync/](sync/README.md) | Settings sync between computers |
 | [agents.md](agents.md) | Brisa is built only by agents: rules they follow, issues first |

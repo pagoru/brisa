@@ -29,6 +29,7 @@ mod search;
 mod settings;
 mod spawn;
 mod stats;
+mod storage;
 mod sync;
 mod sync_github;
 mod tasks;
@@ -150,7 +151,8 @@ fn main() {
             registry::registry_config,
             registry::registry_install,
             registry::registry_cancel,
-            registry::registry_cache_clear,
+            storage::storage_usage,
+            storage::storage_clear,
             archive::archive_list,
             archive::archive_read,
             archive::archive_stamp,

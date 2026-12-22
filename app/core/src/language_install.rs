@@ -20,6 +20,18 @@ static BUSY: Mutex<()> = Mutex::new(());
 /// The programs Brisa can download. Anything else (rustup, PHP) needs a system installer.
 pub const INSTALLABLE: &[&str] = &["deno", "node", "rust-analyzer", "intelephense", "lua-language-server"];
 
+/// The language servers among them, each in a folder of its name in `toolchain::tools()`.
+pub const SERVERS: &[&str] = &["intelephense", "lua-language-server", "rust-analyzer"];
+
+/// Holds off installs while downloads are deleted, or says that one is running.
+pub fn idle() -> Result<std::sync::MutexGuard<'static, ()>> {
+    match BUSY.try_lock() {
+        Ok(guard) => Ok(guard),
+        Err(std::sync::TryLockError::Poisoned(e)) => Ok(e.into_inner()),
+        Err(_) => Err("An install is running. Try again when it finishes.".into()),
+    }
+}
+
 fn err(e: impl std::fmt::Display) -> String {
     e.to_string()
 }

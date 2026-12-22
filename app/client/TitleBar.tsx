@@ -10,7 +10,7 @@ import { fileIcon, folderIcon, icons, logo, stopIcon } from "./icons";
 import { cardRunning, useJobs } from "./jobs";
 import { interruptCard } from "./workflows";
 import { runningTooltip } from "./runningTooltip";
-import { baseName, cardOfTask, newTerminal, shortPath, showGit, showSettings } from "./project";
+import { baseName, cardOfTask, newTerminal, shortPath, showGit, shownPath, showSettings } from "./project";
 import { checkout, checkoutOptions } from "./git/branchActions";
 import { forget, togglePin, type Recent } from "./recent";
 import { useSettings } from "./settings/store";
@@ -244,7 +244,7 @@ export function TitleBar({ root, shown, recent, dock, file, error, ...props }: P
             <>
               {fileIcon(baseName(file))}
               <span className="file">{baseName(file)}</span>
-              <span className="path">[{file}]</span>
+              <span className="path">[{shownPath(root, file)}]</span>
             </>
           )}
       </div>
