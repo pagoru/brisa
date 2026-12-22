@@ -1,12 +1,12 @@
 ---
 id: "0085"
 type: bug
-status: in-progress
+status: done
 priority: p1
 area: editor
 summary: Typed text shows up to a second late with many files open
 assignee: ""
-resolution: ""
+resolution: "Fixed in PR 334"
 created: 2026-12-22
 ---
 
@@ -40,11 +40,11 @@ Found on the way:
 
 ## Acceptance criteria
 
-- [ ] A key press does no work in the other open editors.
-- [ ] Hidden tabs do not read git after a save; they catch up when shown.
-- [ ] No plugin error on the first key; hover popups still close on edits.
-- [ ] Both debug settings work.
-- [ ] Docs updated.
+- [x] A key press does no work in the other open editors.
+- [x] Hidden tabs do not read git after a save; they catch up when shown.
+- [x] No plugin error on the first key; hover popups still close on edits.
+- [x] Both debug settings work.
+- [x] Docs updated.
 
 ## Notes
 
