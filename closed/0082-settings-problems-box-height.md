@@ -1,12 +1,12 @@
 ---
 id: "0082"
 type: bug
-status: in-progress
+status: done
 priority: p2
 area: settings
 summary: The "Problems in settings.json" box fills the whole height of Settings > Languages
 assignee: "claude"
-resolution: ""
+resolution: "PR #329"
 created: 2026-12-22
 ---
 
@@ -35,9 +35,9 @@ It is as tall as the page.
 
 ## Acceptance criteria
 
-- [ ] The box is as tall as its text on every Settings page, in searches and in a narrow window.
-- [ ] A test fails when Settings or a dialog reuses a class that fills a card without its own height.
-- [ ] Docs updated.
+- [x] The box is as tall as its text on every Settings page, in searches and in a narrow window.
+- [x] A test fails when Settings or a dialog reuses a class that fills a card without its own height.
+- [x] Docs updated.
 
 ## Notes
 
