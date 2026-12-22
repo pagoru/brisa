@@ -170,7 +170,7 @@ function scanLater(root: string, delay: number) {
   scans.set(root, { timer, stop: () => ((stopped = true), clearTimeout(timer)) });
 }
 
-/** Settings > Editor > Clear problems cache: forgets what is saved, and checks every open project again. */
+/** Settings > Background tasks > Clear problems cache: forgets what is saved, and checks every open project again. */
 export async function clearProblemsCache() {
   const freed = await clearSaved();
   for (const root of services.keys()) scanLater(root, 0);

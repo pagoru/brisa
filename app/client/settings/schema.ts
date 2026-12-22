@@ -2,11 +2,34 @@ import { K } from "../keys";
 import { actions } from "../keymap/bindings";
 /**
  * Every setting, in one place. The Settings card, validation, the JSON Schema and the defaults
- * all come from this list. The card sorts them by label, so the order here is free. Add a setting here, then read it with `setting("key")`.
+ * all come from this list. The card sorts them by label, so the order here is free. Give it a page and a subheading with
+ * `onPage` and `inGroup`. Add a setting here, then read it with `setting("key")`.
  */
 
-/** `group` puts a setting under a subheading inside its category. */
-type Base = { label: string; description: string; group?: string };
+/** The pages of Settings that list settings. */
+export const categories = [
+  { id: "appearance", label: "Appearance" },
+  { id: "editor", label: "Editor" },
+  { id: "keymap", label: "Keymap" },
+  { id: "viewBar", label: "Views" },
+  { id: "ai", label: "AI" },
+  { id: "languages", label: "Languages" },
+  { id: "files", label: "Files" },
+  { id: "terminal", label: "Terminal" },
+  { id: "git", label: "Git" },
+  { id: "preview", label: "Preview" },
+  { id: "background", label: "Background tasks" },
+  { id: "discord", label: "Discord" },
+  { id: "update", label: "Updates" },
+  { id: "debug", label: "Debug" },
+] as const;
+type Page = (typeof categories)[number]["id"];
+
+/**
+ * `page` is where Settings shows it, when that is not the page named like the first word of its key.
+ * `group` puts it under a subheading there.
+ */
+type Base = { label: string; description: string; page?: Page; group?: string };
 type Toggle = Base & { type: "boolean"; default: boolean };
 type Numeric = Base & {
   type: "number";
@@ -43,6 +66,7 @@ const text = (label: string, value: string, description: string): Text => ({ typ
 const field = (label: string, value: string, description: string): Field => ({ type: "field", label, default: value, description });
 
 const inGroup = <T extends Definition>(group: string, it: T): T => ({ ...it, group });
+const onPage = <T extends Definition>(page: Page, it: T): T => ({ ...it, page });
 
 /** The size the stylesheets are written for. */
 export const UI_FONT_SIZE = 13;
@@ -57,8 +81,8 @@ export const settings = {
   "appearance.windowOpacity": inGroup("Glass", number("Window opacity", 100, [40, 100, 5],
     "How solid the window background behind the cards is. 100 is solid; lower lets the desktop show through. macOS and Linux only.",
     { unit: "%", slider: true })),
-  "appearance.backgroundTasks": toggle("Background tasks", true,
-    "The rail button for what runs in the background: problem scans, downloads, git, workflows, updates and sync. A ring shows running and failed tasks; click it for the list. On the welcome screen they show as toasts."),
+  "appearance.backgroundTasks": onPage("background", toggle("Show background tasks", true,
+    "The rail button for what runs in the background: problem scans, downloads, git, workflows, updates and sync. A ring shows running and failed tasks; click it for the list. On the welcome screen they show as toasts.")),
   "appearance.projectGlow": inGroup("Glow", toggle("Enabled", true,
     "Project colors behind the header and cards without code.")),
   "appearance.glowIntensity": inGroup("Glow", number("Intensity", 75, [10, 100, 5], "How strong the colors are.",
@@ -71,44 +95,44 @@ export const settings = {
     { narrow: "Narrow", medium: "Medium", wide: "Wide" },
     "How far the colors lean from the project's own color.")),
 
-  "editor.keymap": choice("Keymap", "webstorm", { eclipse: "Eclipse", webstorm: "WebStorm" },
-    "Keyboard shortcuts of the whole window. Eclipse follows IntelliJ's Eclipse keymap; see the Shortcuts doc."),
-  "editor.keymapOverrides": { type: "keys", label: "Keymap overrides", default: {} as Record<string, string[]>,
-    description: 'Your own keys, over the keymap, by IntelliJ action id: { "CommentByLineComment": ["Mod-/", "Mod--"] }. An empty list unbinds. Edit settings.json.' } as KeyOverrides,
-  "editor.colorScheme": { type: "scheme", label: "Color scheme", default: "theme",
-    description: "Colors of the code, apart from the window's. Copy one to make your own: a file in the schemes folder that applies when saved." } as SchemeName,
-  "editor.fontFamily": font("Font family", "Font of the code editor."),
-  "editor.fontSize": number("Font size", 13, [8, 32, 1], K("Text size in editors. Zooming (⌘+ and ⌘-) steps from this size and ⌘0 returns to it."), { unit: "px" }),
-  "editor.lineHeight": number("Line height", 1.5, [1, 2.5, 0.05], "Space between lines, as a multiple of the font size.",
-    { slider: true }),
-  "editor.fontLigatures": toggle("Font ligatures", true, "Join characters like => when the font supports it."),
-  "editor.tabSize": number("Tab size", 2, [1, 8, 1], "Spaces per indent level, and the width of a tab character."),
-  "editor.insertSpaces": toggle("Indent with spaces", true, "Tab inserts spaces. Off inserts a tab character."),
-  "editor.detectIndentation": toggle("Detect indentation", true,
-    "Keep the indentation a file already uses, over Tab size and Indent with spaces."),
-  "editor.wordWrap": toggle("Word wrap", false, "Wrap long lines instead of scrolling sideways."),
-  "editor.lineNumbers": toggle("Line numbers", true, "Show line numbers beside the code."),
-  "editor.highlightActiveLine": toggle("Highlight current line", true, "Tint the line with the cursor."),
-  "editor.indentGuides": toggle("Indent guides", true,
-    "Dotted lines at each indent level. The one around the cursor's block is brighter."),
-  "editor.reindentPaste": toggle("Reindent on paste",
-    true, "Pasted lines take the indentation of the line they land on. Cmd+Shift+V pastes as is."),
-  "editor.colorHighlight": toggle("Highlight colors", true, "Paint color values in code with their own color."),
-  "editor.colorPicker": toggle("Color picker", true,
-    "A square before each highlighted color. Click it to pick another."),
+  "editor.keymap": onPage("keymap", choice("Keymap", "webstorm", { eclipse: "Eclipse", webstorm: "WebStorm" },
+    "Keyboard shortcuts of the whole window. Eclipse follows IntelliJ's Eclipse keymap; see the Shortcuts doc.")),
+  "editor.keymapOverrides": onPage("keymap", { type: "keys", label: "Keymap overrides", default: {} as Record<string, string[]>,
+    description: 'Your own keys, over the keymap, by IntelliJ action id: { "CommentByLineComment": ["Mod-/", "Mod--"] }. An empty list unbinds. Edit settings.json.' } as KeyOverrides),
+  "editor.colorScheme": inGroup("Colors", { type: "scheme", label: "Color scheme", default: "theme",
+    description: "Colors of the code, apart from the window's. Copy one to make your own: a file in the schemes folder that applies when saved." } as SchemeName),
+  "editor.fontFamily": inGroup("Font", font("Font family", "Font of the code editor.")),
+  "editor.fontSize": inGroup("Font", number("Font size", 13, [8, 32, 1], K("Text size in editors. Zooming (⌘+ and ⌘-) steps from this size and ⌘0 returns to it."), { unit: "px" })),
+  "editor.lineHeight": inGroup("Font", number("Line height", 1.5, [1, 2.5, 0.05], "Space between lines, as a multiple of the font size.",
+    { slider: true })),
+  "editor.fontLigatures": inGroup("Font", toggle("Font ligatures", true, "Join characters like => when the font supports it.")),
+  "editor.tabSize": inGroup("Indentation", number("Tab size", 2, [1, 8, 1], "Spaces per indent level, and the width of a tab character.")),
+  "editor.insertSpaces": inGroup("Indentation", toggle("Indent with spaces", true, "Tab inserts spaces. Off inserts a tab character.")),
+  "editor.detectIndentation": inGroup("Indentation", toggle("Detect indentation", true,
+    "Keep the indentation a file already uses, over Tab size and Indent with spaces.")),
+  "editor.wordWrap": inGroup("Display", toggle("Word wrap", false, "Wrap long lines instead of scrolling sideways.")),
+  "editor.lineNumbers": inGroup("Display", toggle("Line numbers", true, "Show line numbers beside the code.")),
+  "editor.highlightActiveLine": inGroup("Display", toggle("Highlight current line", true, "Tint the line with the cursor.")),
+  "editor.indentGuides": inGroup("Display", toggle("Indent guides", true,
+    "Dotted lines at each indent level. The one around the cursor's block is brighter.")),
+  "editor.reindentPaste": inGroup("Indentation", toggle("Reindent on paste",
+    true, "Pasted lines take the indentation of the line they land on. Cmd+Shift+V pastes as is.")),
+  "editor.colorHighlight": inGroup("Colors", toggle("Highlight colors", true, "Paint color values in code with their own color.")),
+  "editor.colorPicker": inGroup("Colors", toggle("Color picker", true,
+    "A square before each highlighted color. Click it to pick another.")),
   "editor.sqlInStrings": toggle("SQL in strings", true,
     "Color and complete SQL statements written inside TypeScript, JavaScript, PHP and Rust strings."),
   "editor.htmlInStrings": toggle("HTML in strings", true,
     "Color and complete HTML written inside TypeScript, JavaScript, PHP and Rust strings, and close its tags."),
-  "editor.strikeDeprecated": toggle("Strike through deprecated", true,
-    "Draw a line through names tagged @deprecated in TypeScript and JavaScript, where declared and where used."),
-  "editor.renderJsdoc": choice("Render JSDoc comments", "libraries",
+  "editor.strikeDeprecated": inGroup("Display", toggle("Strike through deprecated", true,
+    "Draw a line through names tagged @deprecated in TypeScript and JavaScript, where declared and where used.")),
+  "editor.renderJsdoc": inGroup("Display", choice("Render JSDoc comments", "libraries",
     { off: "Off", libraries: "Library files", all: "All files" },
-    "Draws /** */ comments above declarations as formatted docs, like the hover card. Place the cursor in one, or press Edit comment, to see and change the text."),
-  "editor.previewTabs": toggle("Preview on single click", true,
-    "A single click in the Project card opens a preview tab that the next click replaces. Double-click, click inside or edit to keep it."),
-  "editor.pauseWhileTyping": toggle("Pause background work while typing", true,
-    "Project scans, git and file refreshes, auto fetch, preview reloads and syncing wait until you stop typing, so completion and type info answer first."),
+    "Draws /** */ comments above declarations as formatted docs, like the hover card. Place the cursor in one, or press Edit comment, to see and change the text.")),
+  "editor.previewTabs": onPage("files", inGroup("Project card", toggle("Preview on single click", true,
+    "A single click in the Project card opens a preview tab that the next click replaces. Double-click, click inside or edit to keep it."))),
+  "editor.pauseWhileTyping": onPage("background", toggle("Pause background work while typing", true,
+    "Project scans, git and file refreshes, auto fetch, preview reloads and syncing wait until you stop typing, so completion and type info answer first.")),
   "editor.autoBackticks": toggle("Automatic backticks", true,
     "Typing ${ inside quotes in TypeScript or JavaScript turns them into backticks."),
 
@@ -118,12 +142,12 @@ export const settings = {
   "editor.formatOnSave": toggle("Format on save", true,
     K("⌘S formats the file with the Prettier pinned in brisa.json, when it is pinned. ⌥⌘L formats at any time.")),
 
-  "registry.enabled": toggle("Find packages from completion", true,
-    "Completion also looks for the typed name in the Deno standard library, on JSR and on npm, and shows a preview before it adds the import and the deno.json or package.json entry. Only the word you typed goes to the registry, they are sent only when you press Ctrl+Space, never while typing."),
-  "registry.jsr.enabled": toggle("Search JSR", true,
-    "Looks in the Deno standard library and on JSR (jsr.io) in Deno projects. Needs Find packages from completion."),
-  "registry.npm.enabled": toggle("Search npm", true,
-    "Looks on npm (registry.npmjs.org) in Deno and Node projects. In a Node project the package goes to package.json, and you are asked before it is installed. Needs Find packages from completion."),
+  "registry.enabled": onPage("editor", inGroup("Package search", toggle("Find packages from completion", true,
+    "Completion also looks for the typed name in the Deno standard library, on JSR and on npm, and shows a preview before it adds the import and the deno.json or package.json entry. Only the word you typed goes to the registry, and only when you press Ctrl+Space, never while typing."))),
+  "registry.jsr.enabled": onPage("editor", inGroup("Package search", toggle("Search JSR", true,
+    "Looks in the Deno standard library and on JSR (jsr.io) in Deno projects. Needs Find packages from completion."))),
+  "registry.npm.enabled": onPage("editor", inGroup("Package search", toggle("Search npm", true,
+    "Looks on npm (registry.npmjs.org) in Deno and Node projects. In a Node project the package goes to package.json, and you are asked before it is installed. Needs Find packages from completion."))),
   "ai.completion.enabled": toggle("Inline completion", false,
     "Suggests how the code goes on, in gray after the cursor, with a model that runs in Ollama. Tab or Right accepts, Esc dismisses. The text around the cursor goes to the address below and nowhere else."),
   "ai.completion.endpoint": field("Ollama address", "http://localhost:11434", "Where Ollama listens."),
@@ -149,39 +173,39 @@ export const settings = {
   "languages.typescript.floatingPromises": inGroup("TypeScript", toggle("Warn on promise misuse", true,
     "Warns when a call that returns a Promise is left without await, .catch, return or void, and when await is used on a value that is no Promise. Quick fixes add await or void, or remove await.")),
 
-  "problems.includeIgnored": toggle("Check ignored files", false,
-    "The background problems check also takes files that .gitignore (or another git ignore rule) hides. Off by default; generated folders such as node_modules stay skipped. Takes effect at the next check."),
+  "problems.includeIgnored": onPage("background", inGroup("Problems check", toggle("Check ignored files", false,
+    "The background problems check also takes files that .gitignore (or another git ignore rule) hides. Off by default; generated folders such as node_modules stay skipped. Takes effect at the next check."))),
 
-  "problems.scanDelay": number("Check other files after", 90, [0, 600, 10],
-    "Seconds without saving or typing before the background problems check looks at the project again after a file changed. Each save restarts the wait, so nothing runs while you work. Files open in an editor are always checked as you type. 0 checks only when the project opens. Seconds.",
-    { unit: "s" }),
+  "problems.scanDelay": onPage("background", inGroup("Problems check", number("Check other files after", 90, [0, 600, 10],
+    "Seconds without saving or typing before the background problems check looks at the project again after a file changed. Each save restarts the wait, so nothing runs while you work. Files open in an editor are always checked as you type. 0 checks only when the project opens.",
+    { unit: "s" }))),
 
-  "files.showIgnored": toggle("Show ignored files", true,
-    "List what git ignores, dimmed, in the Project card. The card's eye button overrides this for one project."),
-  "files.selectOpened": toggle("Always select opened file", true,
-    "Show the file of the editor in front in the Project card, opening its folders."),
-  "files.autoSave": choice("Auto save", "afterDelay",
+  "files.showIgnored": inGroup("Project card", toggle("Show ignored files", true,
+    "List what git ignores, dimmed, in the Project card. The card's eye button overrides this for one project.")),
+  "files.selectOpened": inGroup("Project card", toggle("Always select opened file", true,
+    "Show the file of the editor in front in the Project card, opening its folders.")),
+  "files.autoSave": inGroup("Saving", choice("Auto save", "afterDelay",
     { afterDelay: "After a pause", onFocusChange: "On focus change", off: "Off" },
-    K("When edits are saved. ⌘S always saves. With Off, unsaved edits are kept for the next time the file opens.")),
-  "files.autoSaveDelay": number("Auto save delay", 1500, [200, 10000, 100],
-    "How long to wait after typing, with Auto save set to After a pause.", { unit: "ms" }),
-  "files.writeDelay": inGroup("Memory", choice("Write auto saves to disk", "30",
+    K("When edits are saved. ⌘S always saves. With Off, unsaved edits are kept for the next time the file opens."))),
+  "files.autoSaveDelay": inGroup("Saving", number("Auto save delay", 1500, [200, 10000, 100],
+    "How long to wait after typing, with Auto save set to After a pause.", { unit: "ms" })),
+  "files.writeDelay": inGroup("Saving", choice("Write auto saves to disk", "30",
     { "0": "At once", "10": "10 s", "30": "30 s", "60": "1 min", "300": "5 min" },
     K("Auto save keeps edits in memory and writes the file at most this often. ⌘S, leaving the editor, git, moving a file and quitting always write at once."))),
-  "files.writeForTasks": inGroup("Memory", toggle("Write at once while a task runs", true,
+  "files.writeForTasks": inGroup("Saving", toggle("Write at once while a task runs", true,
     "While a terminal or task of the project is busy, auto save goes straight to disk, so a dev server with hot reload sees every edit.")),
-  "files.recoveryDelay": inGroup("Memory", choice("Recovery copy after", "5",
+  "files.recoveryDelay": inGroup("Saving", choice("Recovery copy after", "5",
     { "1": "1 s", "5": "5 s", "30": "30 s", "60": "1 min" },
     "Edits that are only in memory are also copied to Brisa's own folder, outside the project. This is the most work a crash or a power cut can cost.")),
-  "files.memory": inGroup("Memory", number("Files kept in memory", 100, [0, 1000, 50],
-    "Files you opened show again at once, and are checked against the disk after. 0 keeps none.", { unit: "MB" })),
+  "files.memory": number("Files kept in memory", 100, [0, 1000, 50],
+    "Files you opened show again at once, and are checked against the disk after. 0 keeps none.", { unit: "MB" }),
 
-  "terminal.fontFamily": font("Font family", "Font of terminals."),
-  "terminal.fontSize": number("Font size", 12, [8, 32, 1], "Text size in terminals.", { unit: "px" }),
-  "terminal.lineHeight": number("Line height", 1, [1, 2, 0.05], "Space between terminal rows.", { slider: true }),
-  "terminal.cursorStyle": choice("Cursor style", "block", { bar: "Bar", block: "Block", underline: "Underline" },
-    "Shape of the terminal cursor."),
-  "terminal.cursorBlink": toggle("Blinking cursor", false, "Blink the terminal cursor."),
+  "terminal.fontFamily": inGroup("Font", font("Font family", "Font of terminals.")),
+  "terminal.fontSize": inGroup("Font", number("Font size", 12, [8, 32, 1], "Text size in terminals.", { unit: "px" })),
+  "terminal.lineHeight": inGroup("Font", number("Line height", 1, [1, 2, 0.05], "Space between terminal rows.", { slider: true })),
+  "terminal.cursorStyle": inGroup("Cursor", choice("Cursor style", "block", { bar: "Bar", block: "Block", underline: "Underline" },
+    "Shape of the terminal cursor.")),
+  "terminal.cursorBlink": inGroup("Cursor", toggle("Blinking cursor", false, "Blink the terminal cursor.")),
   "terminal.scrollback": number("Scrollback", 10000, [100, 100000, 1000], "Lines kept above the visible terminal.",
     { unit: "lines" }),
 
@@ -196,9 +220,9 @@ export const settings = {
   "discord.hideProject": toggle("Hide project name in Discord", false,
     "Leaves the project name out of the Discord status."),
 
-  "preview.hardwareAcceleration": choice("Hardware acceleration", "auto",
+  "preview.hardwareAcceleration": inGroup("Performance", choice("Hardware acceleration", "auto",
     { auto: "Auto", on: "On", off: "Off" },
-    "Lets Chrome draw the Web Preview with the GPU. Auto uses it when Chrome allows. On also ignores Chrome's GPU blocklist. Off draws in software. Changing it restarts the preview browser."),
+    "Lets Chrome draw the Web Preview with the GPU. Auto uses it when Chrome allows. On also ignores Chrome's GPU blocklist. Off draws in software. Changing it restarts the preview browser.")),
 
   "viewBar.saveAs": choice("Save new views as", "project", { project: "This project", global: "All projects" },
     "Where the + button of the views bar puts a new view. Change a view's scope later in the list below or in its right-click menu."),
@@ -212,14 +236,14 @@ export const settings = {
   "preview.detectPorts": toggle("Detect listening ports", true,
     "Reads the ports your terminals listen on and offers them in the Web Preview. Off still offers the addresses the terminal prints. One project can also turn off all detection in Project settings."),
 
-  "preview.maxFps": number("Max frame rate", 30, [5, 60, 1],
-    "Most frames per second drawn from the Web Preview. Lower values leave more CPU for typing.", { unit: "fps" }),
+  "preview.maxFps": inGroup("Performance", number("Max frame rate", 30, [5, 60, 1],
+    "Most frames per second drawn from the Web Preview. Lower values leave more CPU for typing.", { unit: "fps" })),
 
-  "preview.worker": toggle("Preview socket in a worker", true,
-    "Reads the Web Preview's frames in a Web Worker, so receiving and decoding them never runs on the window's thread. Applies when the preview browser connects: restart Brisa after changing it."),
+  "preview.worker": inGroup("Performance", toggle("Preview socket in a worker", true,
+    "Reads the Web Preview's frames in a Web Worker, so receiving and decoding them never runs on the window's thread. Applies when the preview browser connects: restart Brisa after changing it.")),
 
-  "preview.pauseWhileTyping": toggle("Pause while typing", true,
-    "Stops the preview stream while you type outside it, and resumes a moment after you stop."),
+  "preview.pauseWhileTyping": inGroup("Performance", toggle("Pause while typing", true,
+    "Stops the preview stream while you type outside it, and resumes a moment after you stop.")),
 
   // Read by the `brisa` command (app/brisa.sh), not by the window.
   "debug.viewTiming": toggle("Show view switch timings", false,
@@ -256,19 +280,8 @@ export const keys = Object.keys(settings) as Key[];
 export const definition = (key: Key): Definition => settings[key];
 export const defaults = Object.fromEntries(keys.map((key) => [key, settings[key].default])) as Values;
 
-export const categories = [
-  { id: "appearance", label: "Appearance" },
-  { id: "editor", label: "Editor" },
-  { id: "viewBar", label: "Views" },
-  { id: "ai", label: "AI" },
-  { id: "languages", label: "Languages" },
-  { id: "files", label: "Files" },
-  { id: "terminal", label: "Terminal" },
-  { id: "git", label: "Git" },
-  { id: "preview", label: "Preview" },
-  { id: "update", label: "Updates" },
-  { id: "debug", label: "Debug" },
-] as const;
+/** The page of Settings that shows it. */
+export const pageOf = (key: Key): string => definition(key).page ?? key.split(".")[0];
 
 export function jsonSchema() {
   const property = (key: Key) => {
