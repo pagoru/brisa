@@ -16,8 +16,7 @@ use run::git;
 use std::collections::HashMap;
 
 /// Absolute path to `modified`, `added`, `untracked` or `ignored`. Empty outside a git repository.
-#[tauri::command]
-pub async fn git_status(root: String) -> HashMap<String, &'static str> {
+fn git_status_now(root: String) -> HashMap<String, &'static str> {
     let Some(prefix) = git(&root, &["rev-parse", "--show-prefix"]) else {
         return HashMap::new();
     };
@@ -57,6 +56,11 @@ pub async fn git_status(root: String) -> HashMap<String, &'static str> {
     found
 }
 
+#[tauri::command]
+pub async fn git_status(root: String) -> HashMap<String, &'static str> {
+    crate::git::run::blocking(move || Ok(git_status_now(root))).await.unwrap_or_default()
+}
+
 #[derive(serde::Serialize)]
 pub struct Branches {
     /// Empty when no branch is checked out (detached HEAD).
@@ -77,8 +81,7 @@ fn refs(root: &str, prefix: &str) -> Vec<String> {
 }
 
 /// `None` outside a git repository.
-#[tauri::command]
-pub async fn git_branches(root: String) -> Option<Branches> {
+fn git_branches_now(root: String) -> Option<Branches> {
     git(&root, &["rev-parse", "--git-dir"])?;
     let current = git(&root, &["symbolic-ref", "--short", "-q", "HEAD"]).unwrap_or_default();
     let local = refs(&root, "refs/heads/");
@@ -95,6 +98,11 @@ pub async fn git_branches(root: String) -> Option<Branches> {
         local,
         remote,
     })
+}
+
+#[tauri::command]
+pub async fn git_branches(root: String) -> Option<Branches> {
+    crate::git::run::blocking(move || Ok(git_branches_now(root))).await.unwrap_or_default()
 }
 
 /// Tracked and untracked files that are not ignored, relative to `root`.
