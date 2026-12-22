@@ -80,3 +80,4 @@ Next id: 0074
 | 0072 | bug | in-progress | p1 | editor | A running file check holds up the completion of the next key in the type service |
 | 0073 | feature | in-progress | p2 | other | Database panel: SQL completion, row editing, saved queries, sorting, live refresh and hidden schemas |
 | 0074 | feature | in-progress | p2 | preview | Setting to open the Web Preview in its own window, so its frames never load the main window |
+| 0075 | feature | in-progress | p2 | editor | A Split item in the tab menu shows the same file in a second, read-only editor beside the first |
