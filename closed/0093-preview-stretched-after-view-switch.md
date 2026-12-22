@@ -1,12 +1,12 @@
 ---
 id: "0093"
 type: bug
-status: in-progress
+status: done
 priority: p1
 area: preview
 summary: The Web Preview page sometimes stays at its old size, stretched, after a view switch changes the card's width
 assignee: "agent"
-resolution: ""
+resolution: "PR #339"
 created: 2026-12-22
 ---
 
@@ -38,10 +38,10 @@ Cause: Chrome sets a page back to the size it had when `Page.captureScreenshot` 
 
 ## Acceptance criteria
 
-- [ ] After every switch the page's `innerWidth` is the width of the card.
-- [ ] A picture of the old size is never stretched over the card.
-- [ ] View switches are as fast as before (issue 0084).
-- [ ] Docs updated.
+- [x] After every switch the page's `innerWidth` is the width of the card.
+- [x] A picture of the old size is never stretched over the card.
+- [x] View switches are as fast as before (issue 0084).
+- [x] Docs updated.
 
 ## Notes
 
