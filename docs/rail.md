@@ -2,21 +2,30 @@
 
 A column of buttons at the right of the cards. Each opens a card, or brings it forward if it is open. The open one has a blue mark. Hover shows its name and key.
 
-Default order: Project, Tasks, Changes, Log, [Issues](issues-card.md), Terminal, Web Preview, Problems, Statistics, [HTTP Requests](http-requests.md), Docker, Database, [TODO](todo.md) and, while it is [turned on](ai-completion.md), AI Completion. The **Background Tasks** button always sits at the bottom, below its own divider, and is not part of the order ([background-tasks.md](background-tasks.md)). Terminal shows an open terminal before it starts another (⌥F12 starts one). The Editor, History, Devtools and HTTP response cards open from files and links.
+Default order: Project, Tasks, Changes, Log, [Issues](issues-card.md), Terminal, Web Preview, Problems, Statistics, [HTTP Requests](http-requests.md), Docker, Database, [TODO](todo.md) and, while it is [turned on](ai-completion.md), AI Completion. At the bottom, below a line, is the **Background Tasks** button ([background-tasks.md](background-tasks.md)). Terminal shows an open terminal before it starts another (⌥F12 starts one). The Editor, History, Devtools and HTTP response cards open from files and links.
 
 Settings is not on the rail: it is the gear at the top right of the header ([settings.md](settings.md)).
 
-Empty space in the rail drags the window and a double-click toggles maximize, like the header. Buttons, spaces and dividers keep their own click and drag.
+Empty space in the rail, with its spaces and lines, drags the window, and a double-click toggles maximize, like the header.
 
 ## Arrange
 
-- Drag a button to move it. A blue line shows where it lands.
-- Right-click a button, space or divider: Add Space Above/Below, Add Divider Above/Below, Remove Space/Divider, Reset Order.
-- A space is a gap. A divider is a thin line across the rail.
+Settings > **Right rail** (or right-click the rail > Right Rail Settings…) lists what the rail holds, in its order:
+
+- The switch at the top (`rail.enabled`) hides the whole rail. Background tasks then show as toasts.
+- Each icon has a switch. A hidden one keeps its place, and its card still opens with its keys or from Search actions. Right-click an icon > Hide does the same. The switch of Background Tasks is `appearance.backgroundTasks`.
+- Drag a row to move it, or focus its handle and press the up and down keys. A blue line shows where it lands. Esc drops the drag.
+- **Space** is a gap, **Line** a thin line, and **Flexible space** takes the room that is left, so what follows goes to the bottom. Drag one into the list, or click to add it at the top. Its × removes it.
+- **Show all** brings hidden icons back. **Reset order** goes back to the default order.
+
+The rail draws no space or line that has nothing shown below it.
 
 ## Where it is kept
 
-The `rail.order` setting in `settings.json`, so [settings sync](sync/design.md) carries it. It is a list of card names with `|` for a space and `-` for a divider, for example `files tasks | changes log - terminal`. The button names are the card names. The Settings dialog does not list it. A card the list lacks comes at the end. An old `git` entry reads as `changes log`; old `settings` and `brisa` entries are ignored.
+In `settings.json`, so [settings sync](sync/design.md) carries it. Card names are those of `railEntries`.
+
+- `rail.order`: the names, with `|` for a space, `-` for a line, `~` for a flexible space and `background` for Background Tasks, for example `files tasks | changes log ~ - background`. A card the list lacks comes above its last flexible space, or at the end. A list without `background`, as older versions wrote, gets `~ - background` at the end. An old `git` entry reads as `changes log`; other unknown names are ignored.
+- `rail.hidden`: the names of the hidden icons.
 
 ## Selected card
 
@@ -24,6 +33,6 @@ The card that has focus has a soft gray border all around it (`.dv-active-group`
 
 ## Add a card to the rail
 
-Add one entry to `railEntries` in `app/client/railEntries.tsx`: component name, label, optional key hint, icon and an `open` function. The button, its open mark, tooltip and place in the order follow from it. A card the saved order lacks comes at the end.
+Add one entry to `railEntries` in `app/client/railEntries.tsx`: component name, label, a line about it, optional key hint, icon and an `open` function. The button, its open mark, tooltip, place in the order and row in Settings follow from it. If `when` can turn it off, name its page of Settings like the card, for the row's **Turn it on** button. Add it to Search actions too (`find/actions.ts`), or it cannot be opened while hidden.
 
-Code: `app/client/Rail.tsx`, `railEntries.tsx` (the registry), `railOrder.ts` (with tests).
+Code: `app/client/Rail.tsx`, `settings/RailPage.tsx`, `railEntries.tsx` (the registry), `railOrder.ts` (with tests).

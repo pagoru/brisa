@@ -30,6 +30,7 @@ import { icons } from "./icons";
 import { applyMinimized, fitMinimized, isMinimized, toggleMaximize, toggleMinimize } from "./minimize";
 import { edgeHover, edgePress } from "./minimizeDrag";
 import { Rail } from "./Rail";
+import { BackgroundTasks } from "./BackgroundTasks";
 import { endRuns, runTask, showRun } from "./runs";
 import { useOnlyFolder, useSearchFolder } from "./find/folder";
 import { PanelTab } from "./PanelTab";
@@ -588,7 +589,7 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
                 disableFloatingGroups
               />
             </main>
-            <Rail dock={dockApi} />
+            {values["rail.enabled"] ? <Rail dock={dockApi} /> : <BackgroundTasks />}
             </div>
             {settingsAt && (
               <SettingsModal

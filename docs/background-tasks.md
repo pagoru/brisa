@@ -1,6 +1,6 @@
 # Background tasks
 
-The **Background Tasks** button at the bottom of the [rail](rail.md) shows what runs in the background. On the welcome screen, where there is no rail, toasts at the bottom right show it instead. Turn both off in Settings > Background tasks > "Show background tasks" (`appearance.backgroundTasks`).
+The **Background Tasks** button, at the bottom of the [rail](rail.md) unless [moved](rail.md#arrange), shows what runs in the background. On the welcome screen, and while the rail is hidden, toasts at the bottom right show it instead. Turn both off in Settings > Background tasks > "Show background tasks" or Settings > Right rail (`appearance.backgroundTasks`).
 
 ## Rail button
 

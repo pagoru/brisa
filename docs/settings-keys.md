@@ -55,5 +55,8 @@ The keys of [`settings.json`](settings.md). Settings may show one on [another pa
 | `preview.hardwareAcceleration` | `auto`, `on`, `off` |
 | `update.auto` | `true` |
 | `update.channel` | `"canary"` |
+| `rail.enabled` | `true`: the [right rail](rail.md) |
+| `rail.hidden` | `""`: [icons left out of it](rail.md#where-it-is-kept) |
+| `rail.order` | its [order, spaces and lines](rail.md#where-it-is-kept) |
 
 With `off`, unsaved text is kept by the app and returns when the file reopens.
