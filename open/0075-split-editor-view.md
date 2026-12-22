@@ -39,10 +39,10 @@ n/a.
 
 - [ ] The tab menu of a file tab has Split / Unsplit; other tabs do not see it.
 - [ ] Splitting shows two editors of the same file side by side in one card, each about half the width.
-- [ ] The right pane stays read-only and shows the text of the left one, including disk reloads.
+- [ ] The right pane is a full editor too; both show the same text, including disk reloads, with one undo history.
 - [ ] Unsplitting returns to the normal single editor.
 - [ ] Tests cover the menu item; docs updated.
 
 ## Notes
 
-n/a
+2026-12-22: PR #325 (`feat/0075-split-editor-full`), built on cout970's `feat/0075-split-editor-view`. The right pane is a full Brisa editor, as decided by pagoru.
