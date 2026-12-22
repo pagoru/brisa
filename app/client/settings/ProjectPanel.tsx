@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { readFile, toolchainSuggest, writeFile, type Suggestion } from "../backend";
 import { baseName, useProject } from "../project";
 import { Control } from "./controls";
+import { sorted } from "./order";
 import { edit, isVersion, PRETTIER, read, TOOLS, type PrettierKey, type ToolKey } from "./projectConfig";
 
 export function ProjectPanel() {
@@ -69,40 +70,9 @@ export function ProjectPanel() {
           <button onClick={() => openFile(file)}>Open the file</button>
         </div>
       )}
-      <h3>Toolchain</h3>
-      <div className="group">
-        {TOOLS.map(({ key, label, hint }) => (
-          <Pin key={key} tool={key} suggestions={suggestions.filter((s) => s.tool === key)} label={label} hint={hint} value={config.toolchain[key]} disabled={config.broken} onChange={change} />
-        ))}
-      </div>
-      <p className="note">Exact versions. They download when set, and new terminals use them. Empty means the global one. Suggestions come from the nearest <code>package.json</code>, the global install and earlier downloads.</p>
-      <h3>Web Preview</h3>
-      <div className="group">
-        <div className={`option${config.preview.detect ? "" : " modified"}`}>
-          <div className="about">
-            <div className="title">
-              Detect servers and render
-              {!config.preview.detect && (
-                <button className="reset" disabled={config.broken} onClick={() => change(["preview", "detect"], undefined)}>
-                  ↺ Reset
-                </button>
-              )}
-            </div>
-            <p>Reads the ports this project's terminals listen on, and renders pages in the background. Off stops both for this project.</p>
-            <code>preview.detect</code>
-          </div>
-          <Control
-            key={config.preview.detect ? "on" : "off"}
-            definition={{ type: "boolean", label: "Detect servers and render", default: true, description: "" }}
-            value={config.preview.detect}
-            disabled={config.broken}
-            onChange={(value) => change(["preview", "detect"], value === false ? false : undefined)}
-          />
-        </div>
-      </div>
       <h3>Prettier</h3>
       <div className="group">
-        {(Object.keys(PRETTIER) as PrettierKey[]).map((key) => {
+        {sorted(Object.keys(PRETTIER) as PrettierKey[], (key) => PRETTIER[key].label).map((key) => {
           const it = PRETTIER[key];
           const set = key in config.prettier;
           return (
@@ -135,6 +105,37 @@ export function ProjectPanel() {
         <code>.prettierignore</code>, <code>.gitignore</code> and <code>.editorconfig</code> are always respected: ignored
         files are never formatted.
       </p>
+      <h3>Toolchain</h3>
+      <div className="group">
+        {sorted(TOOLS, (it) => it.label).map(({ key, label, hint }) => (
+          <Pin key={key} tool={key} suggestions={suggestions.filter((s) => s.tool === key)} label={label} hint={hint} value={config.toolchain[key]} disabled={config.broken} onChange={change} />
+        ))}
+      </div>
+      <p className="note">Exact versions. They download when set, and new terminals use them. Empty means the global one. Suggestions come from the nearest <code>package.json</code>, the global install and earlier downloads.</p>
+      <h3>Web Preview</h3>
+      <div className="group">
+        <div className={`option${config.preview.detect ? "" : " modified"}`}>
+          <div className="about">
+            <div className="title">
+              Detect servers and render
+              {!config.preview.detect && (
+                <button className="reset" disabled={config.broken} onClick={() => change(["preview", "detect"], undefined)}>
+                  ↺ Reset
+                </button>
+              )}
+            </div>
+            <p>Reads the ports this project's terminals listen on, and renders pages in the background. Off stops both for this project.</p>
+            <code>preview.detect</code>
+          </div>
+          <Control
+            key={config.preview.detect ? "on" : "off"}
+            definition={{ type: "boolean", label: "Detect servers and render", default: true, description: "" }}
+            value={config.preview.detect}
+            disabled={config.broken}
+            onChange={(value) => change(["preview", "detect"], value === false ? false : undefined)}
+          />
+        </div>
+      </div>
     </>
   );
 }

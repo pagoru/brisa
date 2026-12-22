@@ -6,6 +6,7 @@ import type { Language } from "../languages/languages";
 import { onStatus, restartServer, statusOf, type Status } from "../lsp/session";
 import { installable, installPrograms } from "../languages/install";
 import { languageIcon } from "../icons";
+import { sorted } from "./order";
 import { showSettings, useProject } from "../project";
 
 const STATES: Record<Status["state"], string> = {
@@ -92,7 +93,7 @@ export function LanguagePanel({ language, found, problem, recheck, children }: P
             </button>
           )}
         </div>
-        {Object.entries(language.programs).map(([name, { use, install, contained, auto }]) => {
+        {sorted(Object.entries(language.programs), ([name]) => name).map(([name, { use, install, contained, auto }]) => {
           const program = found?.find((p) => p.name === name);
           const ok = works(name);
           // With one server working, the other ones are not missed.
