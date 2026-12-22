@@ -16,6 +16,12 @@ export type AiStatus = { version: string; installed: boolean; loaded: boolean };
 export const aiStatus = (endpoint: string, model: string) => invoke<AiStatus>("ai_status", { endpoint, model });
 export const cancelAi = (key: string) => invoke<void>("ai_cancel", { key });
 
+/** Edits that are not in the project's folder yet, copied to Brisa's own in case it never gets to write them. */
+export type Recovered = { path: string; text: string; /** When it was copied, in ms. */ at: number; /** What is on disk now; `null` when the file is gone. */ disk: string | null; /** The disk changed after the copy was made. */ changed: boolean };
+export const recoverySave = (root: string, path: string, base: string, text: string) => invoke<void>("recovery_save", { root, path, base, text });
+export const recoveryClear = (root: string, path: string) => invoke<void>("recovery_clear", { root, path });
+export const recoveryList = (root: string) => invoke<Recovered[] | null>("recovery_list", { root });
+
 export const missingFolders = (paths: string[]) => invoke<string[]>("missing_folders", { paths });
 export const updateReady = () => invoke<boolean>("update_ready");
 export type UpdateStatus = {

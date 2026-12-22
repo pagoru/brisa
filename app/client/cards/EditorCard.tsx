@@ -3,7 +3,8 @@ import type { IDockviewPanelProps } from "dockview-react";
 import { useEffect, useRef, useState } from "react";
 import { ArchiveView } from "../archive/ArchiveView";
 import { isArchive } from "../archive/tree";
-import { archiveIsZip, readBytes, readFile, writeFile } from "../backend";
+import { archiveIsZip, readBytes, readFile, recoveryClear, recoverySave, writeFile } from "../backend";
+import { projectBusy } from "../jobs";
 import { buffers } from "../editor/buffers";
 import { formatEditor } from "../editor/format";
 import { createEditor } from "../editor/setup";
@@ -84,6 +85,7 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
   const [source, setSource] = useState("");
   // Written straight into the badge: a state would draw this whole card again on every key.
   const badge = useRef<HTMLDivElement>(null);
+  const place = useRef<HTMLButtonElement>(null);
   const actions = useRef<{ focus: () => void; save: (explicit?: boolean) => void }>(null);
 
   useEffect(() => {
@@ -107,6 +109,47 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
       let changed: number | undefined;
       let moved: number | undefined;
       let shown = 0;
+      /** When what is only in memory goes to disk; unset while the disk has it all. */
+      let due: number | undefined;
+      let ticking: number | undefined;
+      let copying: number | undefined;
+
+      // Says where the text is, once a second while the disk is behind. Off the typing path.
+      const showPlace = (written = false) => {
+        clearTimeout(ticking);
+        const it = place.current;
+        if (!it) return;
+        const mode = setting("files.autoSave");
+        const left = due === undefined ? 0 : Math.max(0, Math.ceil((due - Date.now()) / 1000));
+        const when = left >= 60 ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")} min` : `${left} s`;
+        it.hidden = due === undefined && !written;
+        it.textContent = due === undefined
+          ? "On disk"
+          : mode === "off"
+          ? K("In memory · ⌘S writes it")
+          : mode === "onFocusChange"
+          ? "In memory · disk when you leave"
+          : left > 0
+          ? `In memory · disk in ${when}`
+          : "In memory · disk at the next pause";
+        if (due !== undefined) ticking = window.setTimeout(showPlace, 1000);
+        else if (written) ticking = window.setTimeout(showPlace, 1500);
+      };
+      // The recovery copy follows the first edit after the last copy by a fixed time, so typing on does not put it off.
+      const copySoon = () => {
+        copying ??= window.setTimeout(() => {
+          copying = undefined;
+          if (dirty()) recoverySave(root, path, saved, editor.text()).catch((e) => setError(String(e)));
+        }, Number(setting("files.recoveryDelay")) * 1000);
+      };
+      const onDisk = () => {
+        clearTimeout(copying);
+        copying = undefined;
+        if (due === undefined) return;
+        due = undefined;
+        recoveryClear(root, path).catch(() => {});
+        showPlace(true);
+      };
 
       const dirty = () => editor.text() !== saved;
       const retitle = () => api.setTitle(dirty() ? `${baseName(path)} •` : baseName(path));
@@ -130,7 +173,7 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
         clearTimeout(timer);
         if (explicit && setting("editor.formatOnSave")) await format(false);
         const text = editor.text();
-        if (text === saved) return;
+        if (text === saved) return onDisk();
         const disk = await readFile(path).catch(() => null);
         // A deleted file comes back only when asked to with ⌘S, never by itself.
         if (disk === null && !explicit) return;
@@ -146,6 +189,8 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
         await writeFile(path, text);
         savedFile(root, path);
         saved = text;
+        // What was typed during the write is still only in memory.
+        if (!dirty()) onDisk();
         conflict = false;
         setError("");
         retitle();
@@ -157,9 +202,17 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
         queue = queue.then(() => write(explicit)).catch((e) => setError(String(e)));
       };
 
+      /** A pause in typing: the edit stays in memory until it is due, or goes to disk now for a running task. */
+      const settle = () => {
+        const held = Number(setting("files.writeDelay")) > 0 && !(setting("files.writeForTasks") && projectBusy(root));
+        const wait = held ? (due ?? 0) - Date.now() : 0;
+        if (wait <= 0) save();
+        else timer = window.setTimeout(save, wait);
+      };
+
       const schedule = () => {
         clearTimeout(timer);
-        if (setting("files.autoSave") === "afterDelay") timer = window.setTimeout(save, setting("files.autoSaveDelay"));
+        if (setting("files.autoSave") === "afterDelay") timer = window.setTimeout(settle, setting("files.autoSaveDelay"));
       };
 
       const run = (line: number) => {
@@ -203,6 +256,12 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
             if (dirty() && pin(containerApi.getPanel(api.id))) persist();
             retitle();
             keepDraft();
+            if (dirty()) {
+              const first = due === undefined;
+              due ??= Date.now() + Math.max(setting("files.autoSaveDelay"), Number(setting("files.writeDelay")) * 1000);
+              copySoon();
+              if (first) showPlace();
+            } else onDisk();
           }, 150);
           schedule();
         },
@@ -254,6 +313,7 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
       window.addEventListener("brisa:fs", refreshBase);
       if (draft) editor.edit(draft.text);
       if (markdown) setSource(editor.text());
+      if (place.current) place.current.onclick = () => save(true);
       actions.current = { focus: () => editor.focus(), save };
       buffers.set(path, {
         root,
@@ -348,6 +408,8 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
         cancelAnimationFrame(frame);
         cancelAnimationFrame(shown);
         clearTimeout(moved);
+        clearTimeout(ticking);
+        clearTimeout(copying);
         // The draft of the last keys still has to be kept.
         if (changed !== undefined) {
           clearTimeout(changed);
@@ -411,6 +473,7 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
         {!missing && failure}
         <div ref={host} className="fill" />
         <div className="editor-status">
+          <button ref={place} className="editor-place" title={K("Edits not on disk yet. Click to write them now (⌘S).")} hidden />
           <div ref={badge} className="editor-position" />
         </div>
       </div>

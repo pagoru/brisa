@@ -97,3 +97,6 @@ export const cardRunning = (root: string, card: string | undefined) =>
 /** What the terminal in a card is running, if it is a terminal and busy. */
 export const useTerminalJob = (root: string, card: string) =>
   useSyncExternalStore(subscribe, (): string | undefined => last[cards.get(cardKey(root, card)) ?? ""]);
+
+/** Whether any terminal of the project is running something, by the last look. */
+export const projectBusy = (root: string) => jobs.has(root);
