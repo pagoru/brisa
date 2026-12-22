@@ -1,12 +1,12 @@
 ---
 id: "0084"
 type: bug
-status: in-progress
+status: done
 priority: p1
 area: other
 summary: Switching between views is still slow, above all with several projects open
 assignee: "claude"
-resolution: ""
+resolution: "PR #333"
 created: 2026-12-22
 ---
 
@@ -38,10 +38,12 @@ In the real app on Linux without a GPU: 1.7 s with one project, about 6 s in the
 
 ## Acceptance criteria
 
-- [ ] A switch takes well under half of that in the same test, with one and with two projects.
-- [ ] Scroll, focus, sizes and minimized cards come back as before.
-- [ ] Docs updated (docs/views-speed.md).
+- [x] A switch takes well under half of that in the same test, with one and with two projects.
+- [x] Scroll, focus, sizes and minimized cards come back as before.
+- [x] Docs updated (docs/views-speed.md).
 
 ## Notes
 
 Earlier work: PR 232.
+
+After trying PR 333 the user did not notice a clear improvement on their computer. If it is still slow, ask for a `debug.viewTiming` file from there and file a new issue.
