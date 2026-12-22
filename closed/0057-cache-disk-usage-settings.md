@@ -1,12 +1,12 @@
 ---
 id: "0057"
 type: feature
-status: in-progress
+status: done
 priority: p2
 area: settings
 summary: Settings shows how much disk each Brisa cache uses and clears each one, or all, with a button
 assignee: "Claude"
-resolution: ""
+resolution: "PR #327"
 created: 2026-12-19
 ---
 
