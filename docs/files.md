@@ -1,5 +1,7 @@
 # Project card
 
+The funnel button shows [only the filtered folder](files-filter.md).
+
 ## Ignored files
 
 What git ignores is listed dimmed in olive, with everything inside an ignored folder. Ignored build and dependency folders, and all they hold, are also tinted orange. Outside a git repository nothing counts as ignored.

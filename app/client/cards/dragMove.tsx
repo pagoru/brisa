@@ -7,6 +7,7 @@ import { copyPaths, movePaths, planCopy, planMove, readDir, trashOutside } from 
 import { copyName, dragSet, inverse, refusal, type Move } from "../move";
 import { baseName } from "../project";
 import { renameExpanded, renameStored, renameTabs, within, type Renamed } from "../rename";
+import { renameFolder } from "../find/folder";
 import { flushEditors } from "../temp";
 import { isZip } from "../archive/zip";
 
@@ -18,6 +19,8 @@ type Conflict = { name: string; more: boolean; resolve: (answer: { answer: Answe
 
 type Options = {
   root: string;
+  /** The folder in the first row, where a drop on empty space goes. */
+  top: string;
   expanded: Set<string>;
   persist: () => void;
   containerApi: DockviewApi;
@@ -51,6 +54,7 @@ export function useMoveFiles(options: Options) {
     const { root, expanded, containerApi } = latest.current;
     for (const { from, to } of moves) {
       renameStored(from, to);
+      renameFolder(from, to);
       renameExpanded(expanded, from, to);
       renameTabs(containerApi, from, to);
       window.dispatchEvent(new CustomEvent<Renamed>("brisa:renamed", { detail: { root, from, to } }));
@@ -164,7 +168,7 @@ export function useMoveFiles(options: Options) {
     const row = (e.target as Element).closest<HTMLElement>("[data-path]");
     if (e.button !== 0 || !el || !row || (e.target as Element).closest("input")) return;
     const path = row.dataset.path!;
-    if (path === latest.current.root) return;
+    if (path === latest.current.top) return;
     const start = { x: e.clientX, y: e.clientY };
     let state: { items: string[]; ghost: HTMLElement; folder: string; bad: string | null; timer: number } | undefined;
 
@@ -203,17 +207,17 @@ export function useMoveFiles(options: Options) {
       clearTimeout(s.timer);
       const at = document.elementFromPoint(ev.clientX, ev.clientY);
       const over = at?.closest<HTMLElement>("[data-path]");
-      const { root, expanded, persist } = latest.current;
+      const { top, expanded, persist } = latest.current;
       let folder = "";
       if (over) folder = over.dataset.dir ? over.dataset.path! : dirname(over.dataset.path!);
-      else if (at && el.contains(at)) folder = root;
+      else if (at && el.contains(at)) folder = top;
       s.folder = folder;
       s.bad = folder ? refusal(s.items, folder) : null;
       const label = s.items.length > 1 ? `${baseName(path)} +${s.items.length - 1}` : baseName(path);
       s.ghost.textContent = s.bad ? `${label} · ${s.bad}` : label;
       s.ghost.classList.toggle("bad", !!s.bad);
       el.style.cursor = s.bad ? "not-allowed" : "grabbing";
-      if (over?.dataset.dir && !s.bad && folder === over.dataset.path && folder !== root && !expanded.has(folder)) {
+      if (over?.dataset.dir && !s.bad && folder === over.dataset.path && folder !== top && !expanded.has(folder)) {
         s.timer = window.setTimeout(() => {
           expanded.add(folder);
           persist();

@@ -1084,9 +1084,18 @@ html.round:not([data-glass]) .glow::after {
   color: var(--text-dim);
 }
 
-.card-action:hover {
+.card-action:not(:disabled):hover {
   background: var(--hover);
   color: var(--text-strong);
+}
+
+.card-action:disabled {
+  opacity: 0.4;
+}
+
+/* The card is limited to the filtered folder. */
+.card-action.on {
+  color: var(--accent);
 }
 
 .chevron {

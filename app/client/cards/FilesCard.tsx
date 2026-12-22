@@ -21,7 +21,7 @@ import { isAction } from "../keymap";
 import { redraws, useMoveFiles } from "./dragMove";
 import { treeMove } from "./treeKeys";
 import { StatusBar } from "../StatusBar";
-import { useSearchFolder } from "../find/folder";
+import { renameFolder, useOnlyFolder, useSearchFolder } from "../find/folder";
 import { menuLabel } from "../keymap";
 
 /** Folders that hold installed or generated files, shown apart when git ignores them. */
@@ -39,6 +39,12 @@ type Creating = { folder: string; dir: boolean };
 export function FilesCard({ api, containerApi, params }: IDockviewPanelProps<{ asked?: number }>) {
   const { root, expanded, persist, openFile } = useProject();
   const tree = useRef<HTMLDivElement>(null);
+  const [filter, setFilter] = useSearchFolder(root);
+  const filterPath = filter && `${root}/${filter}`;
+  const [only, setOnly] = useOnlyFolder(root);
+  /** The folder in the first row: the project, or the filtered folder when only that is shown. */
+  const top = only ? filterPath : root;
+  const shownHere = (path: string) => !only || path.startsWith(`${top}/`);
   /** The path whose name is being typed. */
   const [renaming, setRenaming] = useState("");
   const [menu, setMenu] = useState<MenuAt>();
@@ -56,6 +62,21 @@ export function FilesCard({ api, containerApi, params }: IDockviewPanelProps<{ a
   const flagged = useMemo(() => marks(root, problems.files), [root, problems]);
   const [target, setTarget] = useState<Target>({ path: "", scrolled: true });
 
+  // What is no longer listed is not selected either, or the keys would act on files out of sight.
+  useEffect(() => {
+    if (!only) return;
+    setMulti((last) => new Set([...last].filter(shownHere)));
+    setSelected((last) => (shownHere(last) ? last : ""));
+  }, [top]);
+
+  // The folder is gone, deleted or in another branch: back to the whole project.
+  useEffect(() => {
+    if (!only) return;
+    let stale = false;
+    readDir(top).catch(() => !stale && setOnly(false));
+    return () => void (stale = true);
+  }, [top, version]);
+
   // Selecting from elsewhere (reveal, rename, create) leaves just that one.
   useEffect(() => {
     if (!selected || multi.has(selected)) return;
@@ -69,7 +90,7 @@ export function FilesCard({ api, containerApi, params }: IDockviewPanelProps<{ a
       const a = rows.indexOf(anchor.current || selected);
       const b = rows.indexOf(path);
       if (a >= 0 && b >= 0) {
-        setMulti(new Set(rows.slice(Math.min(a, b), Math.max(a, b) + 1).filter((p) => p !== root)));
+        setMulti(new Set(rows.slice(Math.min(a, b), Math.max(a, b) + 1).filter((p) => p !== top)));
         setSelected(path);
         return;
       }
@@ -90,7 +111,7 @@ export function FilesCard({ api, containerApi, params }: IDockviewPanelProps<{ a
   };
 
   /** The rows on screen, without the project folder. */
-  const visibleRows = () => [...(tree.current?.querySelectorAll<HTMLElement>("[data-path]") ?? [])].filter((r) => r.dataset.path !== root);
+  const visibleRows = () => [...(tree.current?.querySelectorAll<HTMLElement>("[data-path]") ?? [])].filter((r) => r.dataset.path !== top);
 
   /** Arrows, Home, End and Enter. Whether the key was one of them. */
   const navigate = (key: string, shift: boolean) => {
@@ -116,6 +137,7 @@ export function FilesCard({ api, containerApi, params }: IDockviewPanelProps<{ a
 
   const mover = useMoveFiles({
     root,
+    top,
     expanded,
     persist,
     containerApi,
@@ -138,12 +160,14 @@ export function FilesCard({ api, containerApi, params }: IDockviewPanelProps<{ a
   };
 
   useEffect(() => {
-    if (follow) reveal(opened.path);
-  }, [opened.path, follow]);
+    if (follow && shownHere(opened.path)) reveal(opened.path);
+  }, [opened.path, follow, top]);
 
   // Select Opened File, which may have just added this card. An old request is not repeated.
   useEffect(() => {
     if (Date.now() - opened.asked > 1000) return;
+    // Asked for by hand, so a file outside the only folder shown brings the whole project back.
+    if (opened.path.startsWith(`${root}/`) && !shownHere(opened.path)) setOnly(false);
     reveal(opened.path);
     tree.current?.focus();
   }, [opened.asked]);
@@ -188,6 +212,11 @@ export function FilesCard({ api, containerApi, params }: IDockviewPanelProps<{ a
 
   /** In a zip every change is in memory and can be undone, so there is no Trash and nothing to ask. */
   const inZip = isZip(root);
+
+  /** The folders from the project to the one shown, whose look it takes on. */
+  const above = only ? filter.split("/").map((_, i, names) => `${root}/${names.slice(0, i + 1).join("/")}`) : [];
+  const topIgnored = above.some((path) => status?.[path] === "ignored");
+  const topExcluded = above.some((path) => baseName(path) === "node_modules" || (topIgnored && GENERATED.includes(baseName(path))));
 
   const remove = async (entries: Entry[]) => {
     // Inside a folder that goes too, an item needs no mention of its own.
@@ -240,6 +269,7 @@ export function FilesCard({ api, containerApi, params }: IDockviewPanelProps<{ a
     }
     // Before the new tabs and rows, which read these.
     renameStored(path, to);
+    renameFolder(path, to);
     renameExpanded(expanded, path, to);
     renameTabs(containerApi, path, to);
     window.dispatchEvent(new CustomEvent<Renamed>("brisa:renamed", { detail: { root, from: path, to } }));
@@ -283,18 +313,19 @@ export function FilesCard({ api, containerApi, params }: IDockviewPanelProps<{ a
   };
 
   /** Right click on empty space acts on the project folder. */
-  const [filter, setFilter] = useSearchFolder(root);
-  const filterPath = filter && `${root}/${filter}`;
   const openRootMenu = (x: number, y: number) => {
     setMenu({
       x,
       y,
       items: [
-        { label: "New File…", run: () => startCreating(root, false) },
-        { label: "New Folder…", run: () => startCreating(root, true) },
+        { label: "New File…", run: () => startCreating(top, false) },
+        { label: "New Folder…", run: () => startCreating(top, true) },
         "separator",
-        { label: inZip ? "Copy Path of the Zip" : "Copy Path", run: () => copyText(root) },
-        { label: "Reveal in File Manager", run: () => void revealPath(root) },
+        { label: inZip ? "Copy Path of the Zip" : "Copy Path", run: () => copyText(top) },
+        { label: "Reveal in File Manager", run: () => void revealPath(top) },
+        ...(only
+          ? ["separator" as const, { label: "Show the Whole Project", run: () => setOnly(false) }, { label: "Clear Folder Filter", run: () => setFilter("") }]
+          : []),
       ],
     });
   };
@@ -317,6 +348,8 @@ export function FilesCard({ api, containerApi, params }: IDockviewPanelProps<{ a
     const limit = filtering
       ? { label: "Clear Folder Filter", run: () => setFilter("") }
       : { label: "Filter from Here", run: () => setFilter(entry.path.slice(root.length + 1)) };
+    // A zip has no tab bar of its own for the button.
+    const onlyThis = inZip && filtering ? [{ label: "Show Only This Folder", run: () => setOnly(true) }] : [];
     const history = { label: "Show History", run: () => showHistory(containerApi, entry.path) };
     const many = multi.has(entry.path) && multi.size > 1;
     const trash = {
@@ -349,7 +382,7 @@ export function FilesCard({ api, containerApi, params }: IDockviewPanelProps<{ a
       : isPage(entry.name) && !inZip && previewEnabled(root)
       ? [{ label: "Open in Preview", run: () => showPage(containerApi, entry.path.slice(root.length + 1)) }, "separator" as const]
       : [];
-    setMenu({ x, y, items: entry.dir ? [...fresh, ...change, "separator" as const, limit, ...paths] : [...fresh, ...first, ...(inZip ? [] : [history, "separator" as const]), ...change, ...paths] });
+    setMenu({ x, y, items: entry.dir ? [...fresh, ...change, "separator" as const, limit, ...onlyThis, ...paths] : [...fresh, ...first, ...(inZip ? [] : [history, "separator" as const]), ...change, ...paths] });
   };
 
   // Copied files get a tinted background, cut ones also dimmed, until pasted or replaced by another copy.
@@ -381,7 +414,7 @@ export function FilesCard({ api, containerApi, params }: IDockviewPanelProps<{ a
 
   /** Where a paste or drop goes: a folder itself, a file's folder, else the project folder. */
   const folderOf = (path: string) => {
-    if (!path) return root;
+    if (!path) return top;
     const row = [...(tree.current?.querySelectorAll<HTMLElement>("[data-path]") ?? [])].find((r) => r.dataset.path === path);
     return row?.dataset.dir ? path : path.slice(0, path.lastIndexOf("/"));
   };
@@ -437,7 +470,7 @@ export function FilesCard({ api, containerApi, params }: IDockviewPanelProps<{ a
       const at = document.elementFromPoint(pos.x / dpr, pos.y / dpr);
       if (!el || !at || !el.contains(at)) return "";
       const row = at.closest<HTMLElement>("[data-path]");
-      if (!row) return root;
+      if (!row) return top;
       return row.dataset.dir ? row.dataset.path! : row.dataset.path!.slice(0, row.dataset.path!.lastIndexOf("/"));
     };
     const paint = (folder: string) => {
@@ -459,7 +492,7 @@ export function FilesCard({ api, containerApi, params }: IDockviewPanelProps<{ a
       gone = true;
       off();
     };
-  }, [root]);
+  }, [root, top]);
 
   // The pointer decides where keys go: opening a file moves focus to its editor, but the tree keeps its shortcuts while hovered.
   const hovered = useRef(false);
@@ -545,17 +578,20 @@ export function FilesCard({ api, containerApi, params }: IDockviewPanelProps<{ a
       onMouseLeave={() => (hovered.current = false)}
       onKeyDown={(e) => keys.current(e)}
     >
-      <div className="row" data-path={root} data-dir="1" style={{ paddingLeft: "calc(14px * var(--ui-scale))" }}>
-        {inZip ? fileIcon(root) : folderIcon(false)}
-        <strong>{baseName(root)}</strong>
-        {!inZip && <span className="hint">{shortPath(root)}</span>}
+      <div className="row" data-path={top} data-dir="1" style={{ paddingLeft: "calc(14px * var(--ui-scale))" }}>
+        {inZip && !only ? fileIcon(root) : folderIcon(false)}
+        <strong>{baseName(top)}</strong>
+        {only
+          ? <span className="hint" title={top}>{`${baseName(root)}/${filter}`}</span>
+          : !inZip && <span className="hint">{shortPath(root)}</span>}
       </div>
       {status && <Folder
-        path={root}
+        key={top}
+        path={top}
         depth={1}
         status={status}
-        ignored={false}
-        excluded={false}
+        ignored={topIgnored}
+        excluded={topExcluded}
         selected={selected}
         multi={multi}
         opened={opened.path}
@@ -568,7 +604,7 @@ export function FilesCard({ api, containerApi, params }: IDockviewPanelProps<{ a
         onCreate={stable.onCreate}
         onSettings={stable.onSettings}
         flagged={flagged}
-        filter={filterPath}
+        filter={only ? "" : filterPath}
       />}
       {menu && <ContextMenu at={menu} onClose={() => setMenu(undefined)} />}
       {mover.ui}
