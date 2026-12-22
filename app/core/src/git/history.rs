@@ -341,21 +341,35 @@ pub async fn git_step(root: String, how: String) -> Result<Outcome, String> {
     blocking(move || step(&root, &how)).await
 }
 
-/// Settles a conflicted file: take `ours` or `theirs` whole, or keep it as `edited`.
-pub fn resolve_file(root: &str, path: &str, side: &str) -> Result<(), String> {
-    let top = read(root, &["rev-parse", "--show-toplevel"])?;
-    let top = top.trim_end();
-    let run = |args: &[&str]| {
-        let mut all = vec!["--literal-pathspecs"];
-        all.extend(args);
-        all.extend(["--", path]);
-        run::change(top, &all, None)
-    };
-    let stages = run(&["ls-files", "--unmerged"])?;
-    if stages.is_empty() {
+/// Runs git on one path of the repository, never read as a wildcard. `top` is the top folder.
+fn on_path(top: &str, args: &[&str], path: &str) -> Result<String, String> {
+    let mut all = vec!["--literal-pathspecs"];
+    all.extend(args);
+    all.extend(["--", path]);
+    run::change(top, &all, None)
+}
+
+fn top(root: &str) -> Result<String, String> {
+    Ok(read(root, &["rev-parse", "--show-toplevel"])?
+        .trim_end()
+        .into())
+}
+
+/// The versions git keeps of a conflicted file, as `<mode> <blob> <stage>\t<path>` lines.
+/// Stage 1 is the common ancestor, 2 is ours, 3 is theirs; a side that deleted the file has none.
+fn stages(top: &str, path: &str) -> Result<String, String> {
+    let found = on_path(top, &["ls-files", "--unmerged"], path)?;
+    if found.is_empty() {
         return Err(format!("{path} has no conflict"));
     }
-    // Stage 2 is ours, 3 is theirs; a side that deleted the file has none.
+    Ok(found)
+}
+
+/// Settles a conflicted file: take `ours` or `theirs` whole, or keep it as `edited`.
+pub fn resolve_file(root: &str, path: &str, side: &str) -> Result<(), String> {
+    let top = top(root)?;
+    let run = |args: &[&str]| on_path(&top, args, path);
+    let stages = stages(&top, path)?;
     let has = |stage: &str| {
         stages
             .lines()
@@ -369,9 +383,8 @@ pub fn resolve_file(root: &str, path: &str, side: &str) -> Result<(), String> {
             return Ok(());
         }
         "edited" => {
-            let content = fs::read(PathBuf::from(top).join(path)).unwrap_or_default();
-            let marked = |mark: &[u8]| content.split(|&b| b == b'\n').any(|l| l.starts_with(mark));
-            if marked(b"<<<<<<< ") && marked(b">>>>>>> ") {
+            let content = fs::read(PathBuf::from(&top).join(path)).unwrap_or_default();
+            if marked(&content) {
                 return Err(format!("{path} still has conflict markers"));
             }
             String::new()
@@ -380,6 +393,162 @@ pub fn resolve_file(root: &str, path: &str, side: &str) -> Result<(), String> {
     };
     // `--all` also records that the file was deleted by hand.
     run(&["add", "--all"]).map(|_| ())
+}
+
+fn marked(content: &[u8]) -> bool {
+    let has = |mark: &[u8]| content.split(|&b| b == b'\n').any(|l| l.starts_with(mark));
+    has(b"<<<<<<< ") && has(b">>>>>>> ")
+}
+
+/// What the merge view needs of a conflicted file.
+#[derive(serde::Serialize, Debug, Default)]
+pub struct Conflict {
+    /// The versions, as they would be on disk. `None` for one that does not exist.
+    pub base: Option<String>,
+    pub ours: Option<String>,
+    pub theirs: Option<String>,
+    /// Some version is not text (or not a plain file), so there are no lines to merge.
+    pub binary: bool,
+    /// The file on disk is not what git left there: someone began to settle it by hand.
+    pub edited: bool,
+    /// Where each side comes from: a branch, or a commit and its subject.
+    pub ours_name: String,
+    pub theirs_name: String,
+    /// Names these exact versions, for [`save_merge`].
+    pub key: String,
+}
+
+/// A branch at this commit if there is one, else its short hash and subject.
+fn describe(root: &str, commit: &str) -> String {
+    let refs = [
+        "for-each-ref",
+        // `origin/HEAD` only points at another one, and reads as "origin".
+        "--format=%(if)%(symref)%(then)%(else)%(refname:short)%(end)",
+        "--points-at",
+        commit,
+        "refs/heads",
+        "refs/remotes",
+    ];
+    let branches = git(root, &refs).unwrap_or_default();
+    match branches.lines().find(|name| !name.is_empty()) {
+        Some(branch) => branch.into(),
+        None => subject(root, commit),
+    }
+}
+
+fn subject(root: &str, commit: &str) -> String {
+    git(root, &["show", "-s", "--format=%h %s", commit, "--"])
+        .map(|line| line.trim_end().into())
+        .unwrap_or_default()
+}
+
+/// Names of ours and theirs, by what is going on.
+fn side_names(root: &str) -> (String, String) {
+    let branch = || match git(root, &["symbolic-ref", "--short", "-q", "HEAD"]) {
+        Some(name) => name.trim_end().to_owned(),
+        None => describe(root, "HEAD"),
+    };
+    match operation(root) {
+        Some("merge") => (branch(), describe(root, "MERGE_HEAD")),
+        // Your commits are replayed onto the other branch, which is "ours" here.
+        Some("rebase") => {
+            let onto = git(root, &["rev-parse", "--git-path", "rebase-merge/onto"])
+                .and_then(|file| fs::read_to_string(PathBuf::from(root).join(file.trim_end())).ok())
+                .map(|hash| describe(root, hash.trim()));
+            (onto.unwrap_or_else(branch), subject(root, "REBASE_HEAD"))
+        }
+        Some("cherry-pick") => (branch(), subject(root, "CHERRY_PICK_HEAD")),
+        Some("revert") => (branch(), format!("before {}", subject(root, "REVERT_HEAD"))),
+        // Only bringing back a stash conflicts without leaving anything in progress.
+        _ => (branch(), "stashed changes".into()),
+    }
+}
+
+pub fn conflict(root: &str, path: &str) -> Result<Conflict, String> {
+    let top = top(root)?;
+    let key = stages(&top, path)?;
+    let (ours_name, theirs_name) = side_names(&top);
+    let mut found = Conflict {
+        ours_name,
+        theirs_name,
+        ..Default::default()
+    };
+    for line in key.lines() {
+        let mut fields = line.split_whitespace();
+        let (Some(mode), Some(blob), Some(stage)) = (fields.next(), fields.next(), fields.next())
+        else {
+            continue;
+        };
+        // A link or a submodule has no lines to merge.
+        let text = if mode.starts_with("100") {
+            // With the line endings and filters the file has on disk.
+            let place = format!("--path={path}");
+            let content = run::bytes(&top, &["cat-file", "--filters", &place, blob], 0)?;
+            String::from_utf8(content)
+                .ok()
+                .filter(|t| !t.contains('\0'))
+        } else {
+            None
+        };
+        found.binary |= text.is_none();
+        let text = Some(text.unwrap_or_default());
+        match stage {
+            "1" => found.base = text,
+            "2" => found.ours = text,
+            _ => found.theirs = text,
+        }
+    }
+    if !found.binary && found.ours.is_some() && found.theirs.is_some() {
+        found.edited = edited(&PathBuf::from(&top).join(path), &found);
+    }
+    found.key = key;
+    Ok(found)
+}
+
+/// Whether the file has lines from no version, or lost its conflict markers.
+fn edited(file: &std::path::Path, found: &Conflict) -> bool {
+    let Ok(content) = fs::read(file) else {
+        return false;
+    };
+    let text = String::from_utf8_lossy(&content);
+    let known: std::collections::HashSet<&str> = [&found.base, &found.ours, &found.theirs]
+        .into_iter()
+        .flatten()
+        .flat_map(|version| version.lines())
+        .collect();
+    let marks = ["<<<<<<<", "|||||||", "=======", ">>>>>>>"];
+    !marked(&content)
+        || text
+            .lines()
+            .any(|l| !known.contains(l) && !marks.iter().any(|m| l.starts_with(m)))
+}
+
+#[tauri::command]
+pub async fn git_conflict(root: String, path: String) -> Result<Conflict, String> {
+    blocking(move || conflict(&root, &path)).await
+}
+
+/// Writes the result of a merge and stages it. `key` is that of the [`Conflict`] it was made from.
+pub fn save_merge(root: &str, path: &str, key: &str, content: &str) -> Result<(), String> {
+    let top = top(root)?;
+    if stages(&top, path)? != key {
+        return Err(format!(
+            "{path} is in another conflict now. Open it again to merge it."
+        ));
+    }
+    let file = PathBuf::from(&top).join(path);
+    fs::write(&file, content).map_err(|e| format!("{}: {e}", file.display()))?;
+    on_path(&top, &["add"], path).map(|_| ())
+}
+
+#[tauri::command]
+pub async fn git_save_merge(
+    root: String,
+    path: String,
+    key: String,
+    content: String,
+) -> Result<(), String> {
+    blocking(move || save_merge(&root, &path, &key, &content)).await
 }
 
 #[tauri::command]

@@ -36,10 +36,12 @@ Right-click a branch for **Rebase onto**, or a commit to rewrite from there. Bot
 
 ## Conflicts
 
-When a merge, rebase, cherry-pick, revert or pull stops, Changes shows a bar with **Continue**, **Skip** and **Abort**. Each conflicted file has:
+When a merge, rebase, cherry-pick, revert or pull stops, Changes shows a bar with **Continue**, **Skip** and **Abort**. **Resolve…** on a conflicted file (or a double-click) opens the [merge view](git-merge-view.md). Right-click it to settle it without:
 
-- A button for each side. In a rebase they read **Keep Base** and **Take Commit**; elsewhere **Keep Current** and **Take Incoming**.
-- **Resolved**, after editing it by hand (double-click to open). It refuses while conflict markers remain.
+- One entry for each side. In a rebase they read **Keep Base** and **Take Commit**; elsewhere **Keep Current** and **Take Incoming**.
+- **Mark as Resolved**, after editing it by hand (**Open File**). It refuses while conflict markers remain.
+
+After the last conflict, Brisa offers to continue.
 
 Abort, Skip and taking a side ask first, since they discard edits.
 

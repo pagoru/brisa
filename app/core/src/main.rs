@@ -245,6 +245,8 @@ fn main() {
             git::history::git_rebase,
             git::history::git_step,
             git::history::git_resolve,
+            git::history::git_conflict,
+            git::history::git_save_merge,
             git::sync::git_fetch,
             git::sync::git_pull,
             git::sync::git_push_plan,

@@ -66,6 +66,7 @@ Start here. Every doc in the project lives under `/docs` and is linked from an i
 | [git.md](git.md) | The Changes and Log cards: commit, log, branches, safety rules |
 | [git-origin.md](git-origin.md) | Add origin from GitHub, init git, create a repository |
 | [git-history.md](git-history.md) | Fetch, pull, push, rebase, reset, conflicts |
+| [git-merge-view.md](git-merge-view.md) | Three-column merge view for conflicted files |
 | [discord.md](discord.md) | Discord Rich Presence: what shows, settings, creating the Discord app |
 | [logo.md](logo.md) | The logo, its files and app icons |
 | [shortcuts.md](shortcuts.md) | Keyboard shortcuts |

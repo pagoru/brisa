@@ -1,0 +1,59 @@
+/* The merge view (MergeDialog.tsx). */
+.scrim.merge-scrim { align-items: center; padding: 0; }
+.dialog.merge { width: min(1640px, 96vw); height: 90%; padding: 0; gap: 0; overflow: hidden; border-color: var(--border); }
+.merge-title { display: flex; align-items: center; gap: 8px; flex: none; height: calc(38px * var(--ui-scale)); padding: 0 8px 0 14px; white-space: nowrap; }
+.merge-title strong { color: var(--text-strong); }
+.merge-title .hint { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.merge-icon { display: inline-flex; padding: 4px; }
+.merge-bar { padding: 0 14px 8px; }
+.merge-bar > button:not(.merge-icon) { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; background: var(--hover); }
+.merge-bar > button:not(.merge-icon):hover:not(:disabled) { background: var(--selection); }
+.merge-rule { width: 1px; height: 16px; margin: 0 6px; background: var(--hover); }
+.merge-count { color: var(--text-strong); font-variant-numeric: tabular-nums; }
+.merge-clear { color: var(--icon-green); }
+.merge-columns {
+  display: grid; flex: 1; min-height: 0; background: var(--island);
+  grid-template-columns: minmax(0, 1fr) 72px minmax(0, 1fr) 72px minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.merge-head { display: flex; align-items: center; gap: 6px; height: calc(28px * var(--ui-scale)); padding: 0 10px; overflow: hidden; white-space: nowrap; border-bottom: 1px solid var(--border); }
+.merge-head strong { color: var(--text-strong); font-weight: 600; }
+.merge-head .hint { overflow: hidden; text-overflow: ellipsis; }
+.merge-pane { min-width: 0; min-height: 0; overflow: clip; user-select: text; -webkit-user-select: text; }
+.merge-pane .cm-content { padding: 0; }
+/* The three scroll as one: only the last shows the vertical bar. */
+.merge-pane:not(.last) .cm-scroller::-webkit-scrollbar:vertical { width: 0; }
+.merge-foot { display: flex; gap: 8px; flex: none; padding: 10px 14px; }
+.merge-foot button { padding: 6px 16px; }
+.merge-foot button.secondary { background: var(--island); }
+
+.merge-conflict { --merge: var(--error); }
+.merge-modified { --merge: var(--accent); }
+.merge-added { --merge: var(--vcs-added); }
+.merge-deleted { --merge: var(--text-dim); }
+.merge-pane .merge-line { background: color-mix(in srgb, var(--merge) 20%, transparent); }
+.merge-pane .merge-first { box-shadow: inset 0 1px color-mix(in srgb, var(--merge) 65%, transparent); }
+.merge-pane .merge-last { box-shadow: inset 0 -1px color-mix(in srgb, var(--merge) 65%, transparent); }
+.merge-pane .merge-first.merge-last { box-shadow: inset 0 1px color-mix(in srgb, var(--merge) 65%, transparent), inset 0 -1px color-mix(in srgb, var(--merge) 65%, transparent); }
+/* Nothing on this side: a line where the text would go. */
+.merge-pane .merge-at { box-shadow: inset 0 1px color-mix(in srgb, var(--merge) 65%, transparent); }
+.merge-word { background: color-mix(in srgb, var(--merge) 32%, transparent); border-radius: 3px; }
+.merge-pane .merge-line.merge-done { background: color-mix(in srgb, var(--merge) 5%, transparent); }
+.merge-pane .merge-done { --edge: color-mix(in srgb, var(--merge) 25%, transparent); }
+.merge-pane .merge-done.merge-first, .merge-pane .merge-at.merge-done { box-shadow: inset 0 1px var(--edge); }
+.merge-pane .merge-done.merge-last { box-shadow: inset 0 -1px var(--edge); }
+.merge-pane .merge-done.merge-first.merge-last { box-shadow: inset 0 1px var(--edge), inset 0 -1px var(--edge); }
+
+.merge-links { position: relative; overflow: hidden; }
+.merge-links svg:not(.icon) { position: absolute; inset: 0; }
+.merge-links .band { fill: color-mix(in srgb, var(--merge) 20%, transparent); }
+.merge-links .edge { fill: none; stroke: color-mix(in srgb, var(--merge) 65%, transparent); }
+.merge-links .merge-done .band { fill: color-mix(in srgb, var(--merge) 5%, transparent); }
+.merge-links .merge-done .edge { stroke: color-mix(in srgb, var(--merge) 25%, transparent); }
+.merge-actions { position: absolute; display: flex; }
+.merge-links.left .merge-actions { left: 2px; }
+.merge-links.right .merge-actions { right: 2px; }
+.merge-actions button { display: flex; padding: 2px; border-radius: 4px; color: var(--text); }
+.merge-actions button:hover { background: var(--accent); color: #fff; }
+/* The columns are narrower than an editor card. */
+.merge-pane .findbar .row { flex-wrap: wrap; height: auto; }

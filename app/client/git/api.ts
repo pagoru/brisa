@@ -106,6 +106,22 @@ export const rebase = (root: string, base: string | null, head: string, steps: S
 export const step = (root: string, how: "continue" | "skip" | "abort") => invoke<Outcome>("git_step", { root, how });
 export const resolve = (root: string, path: string, side: "ours" | "theirs" | "edited") =>
   invoke<void>("git_resolve", { root, path, side });
+export type ConflictFile = {
+  /** The versions git keeps; null for one that does not exist. */
+  base: string | null;
+  ours: string | null;
+  theirs: string | null;
+  binary: boolean;
+  /** The file on disk was already edited by hand. */
+  edited: boolean;
+  ours_name: string;
+  theirs_name: string;
+  key: string;
+};
+export const conflict = (root: string, path: string) => invoke<ConflictFile>("git_conflict", { root, path });
+/** Writes the merged text and stages the file. */
+export const saveMerge = (root: string, path: string, key: string, content: string) =>
+  invoke<void>("git_save_merge", { root, path, key, content });
 export const fetch = (root: string, background = false) =>
   track("Fetching", () => invoke<void>("git_fetch", { root, background }), { detail: baseName(root), key: `fetch:${root}`, quiet: background, retry: () => void fetch(root, background).catch(() => {}) });
 export const pull = (root: string, rebase: boolean) =>
