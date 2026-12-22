@@ -3,6 +3,8 @@ import type { IDockviewPanelProps } from "dockview-react";
 import { useEffect, useRef, useState } from "react";
 import { ArchiveView } from "../archive/ArchiveView";
 import { isArchive } from "../archive/tree";
+import { isZip, markZip } from "../archive/zip";
+import { ZipCard } from "../archive/ZipCard";
 import { archiveIsZip, readBytes, readFile, writeFile } from "../backend";
 import { buffers } from "../editor/buffers";
 import { formatEditor } from "../editor/format";
@@ -33,19 +35,23 @@ import { placesOf } from "../navigation";
 type Params = { path: string; cursor?: number; goto?: Position; preview?: boolean };
 
 export function EditorCard(props: IDockviewPanelProps<Params>) {
-  const { persist } = useProject();
+  const { root, persist } = useProject();
   const type = imageType(props.params.path);
   const shown = type && type !== "image/svg+xml";
   // A zip can have any name, so a file that is not known as an archive is checked by its first bytes.
   const sniff = !isArchive(props.params.path) && !shown;
   const [zip, setZip] = useState<boolean>();
   useEffect(() => {
-    if (sniff) archiveIsZip(props.params.path).then(setZip, () => setZip(false));
+    if (sniff) archiveIsZip(props.params.path).then((yes) => (yes && markZip(props.params.path), setZip(yes)), () => setZip(false));
   }, [props.params.path]);
   // SVG is edited as text; other image types are shown.
   const view = sniff && zip === undefined
     ? null
-    : isArchive(props.params.path) || zip
+    : isZip(root) && isArchive(props.params.path)
+    ? <div className="center">An archive inside a zip is not opened</div>
+    : isZip(props.params.path) || zip
+    ? <ZipCard path={props.params.path} api={props.api} />
+    : isArchive(props.params.path)
     ? <ArchiveView path={props.params.path} />
     : type && type !== "image/svg+xml"
     ? <ImageView path={props.params.path} type={type} />
@@ -70,6 +76,8 @@ function ImageView({ path, type }: { path: string; type: string }) {
  */
 function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) {
   const { root, setEnvironment, persist, openFile, openPreview, showResponses } = useProject();
+  /** Saving a file of a zip only keeps it in memory, so that needs no asking: each pause in typing is a step to undo. */
+  const inZip = isZip(root);
   const host = useRef<HTMLDivElement>(null);
   const [error, setError] = useState("");
   /** Why there is no editor at all. */
@@ -128,7 +136,7 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
 
       const write = async (explicit: boolean) => {
         clearTimeout(timer);
-        if (explicit && setting("editor.formatOnSave")) await format(false);
+        if (explicit && !inZip && setting("editor.formatOnSave")) await format(false);
         const text = editor.text();
         if (text === saved) return;
         const disk = await readFile(path).catch(() => null);
@@ -153,13 +161,14 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
       };
       // One save at a time, so two triggers cannot race.
       const save = (explicit = false) => {
-        if (!explicit && setting("files.autoSave") === "off") return;
+        if (!explicit && !inZip && setting("files.autoSave") === "off") return;
         queue = queue.then(() => write(explicit)).catch((e) => setError(String(e)));
       };
 
       const schedule = () => {
         clearTimeout(timer);
-        if (setting("files.autoSave") === "afterDelay") timer = window.setTimeout(save, setting("files.autoSaveDelay"));
+        if (inZip) timer = window.setTimeout(save, 500);
+        else if (setting("files.autoSave") === "afterDelay") timer = window.setTimeout(save, setting("files.autoSaveDelay"));
       };
 
       const run = (line: number) => {
@@ -238,6 +247,7 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
       // so no new command is needed; it is read again whenever files change.
       let marking = 0;
       const refreshBase = async () => {
+        if (inZip) return;
         const turn = ++marking;
         try {
           const found = await git.overview(root);

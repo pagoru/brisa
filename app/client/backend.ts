@@ -148,15 +148,12 @@ export const duplicatePath = (root: string, path: string) => invoke<string>("dup
 export const revealPath = (path: string) => invoke<void>("reveal_path", { path });
 export const readFile = (path: string) => invoke<string>("read_file", { path });
 export const readBytes = (path: string) => invoke<ArrayBuffer>("read_bytes", { path });
-export type Listing = { items: Item[]; more: boolean; editable: boolean };
+export type Listing = { items: Item[]; more: boolean };
 export const archiveList = (path: string) => invoke<Listing>("archive_list", { path });
 export const archiveRead = (path: string, index: number, name: string) =>
   invoke<ArrayBuffer>("archive_read", { path, index, name });
 /** Whether the file starts like a zip, whatever its name says. */
 export const archiveIsZip = (path: string) => invoke<boolean>("archive_is_zip", { path });
-/** Replaces the text of files in a zip. `stamp` is from `archiveStamp` when it was listed. */
-export const archiveWrite = (path: string, stamp: string, edits: { name: string; text: string }[]) =>
-  invoke<void>("archive_write", { path, stamp, edits });
 export const archiveStamp = (path: string) => invoke<string>("archive_stamp", { path });
 /** Serves the project's files on a port of their own until closed, for the Web Preview. */
 export const pagesOpen = (root: string) => invoke<{ id: number; origin: string }>("pages_open", { root });

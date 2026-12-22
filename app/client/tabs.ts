@@ -4,6 +4,7 @@ import { pathItems } from "./copyPath";
 import { baseName, closeCards, showHistory } from "./project";
 import { canRerun, canStop, isWorkflow, latestRun, projectRuns, rerunWorkflow, runWorkflow, stopWorkflow } from "./workflows";
 import { menuLabel } from "./keymap";
+import { isZip } from "./archive/zip";
 
 type Which = "this" | "others" | "left" | "right" | "all";
 
@@ -42,7 +43,7 @@ export const tabMenu = (root: string) => ({ panel, api }: GetTabContextMenuItems
     action: () => closeTabs(api, panel, which),
   });
   const file: string | undefined = panel.view.contentComponent === "editor" ? panel.params?.path : undefined;
-  const history = file ? [{ label: "Show History", action: () => showHistory(api, file) }] : [];
+  const history = file && !isZip(root) ? [{ label: "Show History", action: () => showHistory(api, file) }] : [];
   const workflow = file && isWorkflow(root, file) ? workflowItems(api, root, file) : [];
   const paths = file ? pathItems(root, file).map(({ label, run }) => ({ label, action: run })) : [];
   const extra = [...workflow, ...history, ...paths];

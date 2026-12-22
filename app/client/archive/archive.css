@@ -27,24 +27,61 @@
   min-height: 0;
 }
 
-.archive-file {
-  position: relative;
-}
-
-.archive-save {
-  position: absolute;
-  top: 6px;
-  right: 18px;
-  z-index: 5;
+/* A zip: a bar for its unsaved changes over the project tree and the editor tabs. */
+.zip {
   display: flex;
-  align-items: center;
-  gap: 8px;
-  max-width: 90%;
+  flex-direction: column;
 }
 
-.archive-save .error {
+.zip-bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px;
+  border-bottom: 1px solid var(--border);
+}
+
+.zip-bar button {
+  height: calc(24px * var(--ui-scale));
+  padding: 0 10px;
+}
+
+.zip-bar button[aria-label] {
+  padding: 0 5px;
+}
+
+.zip-bar button:disabled {
+  opacity: 0.4;
+}
+
+.zip-state {
+  flex: 1;
+  min-width: 0;
+  padding: 0 6px;
   overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  color: var(--text-dim);
   font-size: calc(11px * var(--ui-scale));
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.zip-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.zip-files {
+  flex: none;
+  min-width: 0;
+}
+
+.zip-editors {
+  flex: 1;
+  min-width: 0;
+}
+
+.zip-editors .dv-groupview.dv-active-group::after {
+  display: none;
 }

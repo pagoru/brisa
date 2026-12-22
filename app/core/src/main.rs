@@ -42,6 +42,7 @@ mod update;
 mod vault;
 mod window_state;
 mod workflows;
+mod zips;
 
 use tauri::{Emitter, Manager};
 
@@ -128,6 +129,7 @@ fn main() {
         .manage(presence::Sender::default())
         .on_window_event(window_state::track)
         .setup(|app| {
+            zips::setup(app.handle());
             window_state::restore(app.handle());
             temp::sweep(app.handle());
             update::auto(app.handle());
@@ -155,7 +157,6 @@ fn main() {
             archive::archive_read,
             archive::archive_stamp,
             archive::archive_is_zip,
-            archive::archive_write,
             files::initial_project,
             files::missing_folders,
             files::read_dir,
@@ -191,6 +192,14 @@ fn main() {
             http::http_save_body,
             http::http_clear,
             files::unwatch,
+            zips::zip_open,
+            zips::zip_close,
+            zips::zip_state,
+            zips::zip_undo,
+            zips::zip_redo,
+            zips::zip_save,
+            zips::zip_discard,
+            zips::zip_status,
             schemes::schemes_read,
             schemes::scheme_create,
             settings::settings_read,
@@ -331,6 +340,7 @@ fn main() {
                 terminal::close_all(&app.state());
                 app.state::<db::Databases>().close_all();
                 window_state::forget();
+                zips::keep_drafts(app);
                 temp::clear(app);
                 chrome::note_exit(app);
                 chrome::stop(&app.state::<chrome::Chrome>());
