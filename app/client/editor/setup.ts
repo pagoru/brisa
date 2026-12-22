@@ -4,6 +4,7 @@ import { EditorView, keymap, lineNumbers, tooltips } from "@codemirror/view";
 import { historyField, indentWithTab } from "@codemirror/commands";
 import { MergeView } from "@codemirror/merge";
 import { basicSetup } from "codemirror";
+import { pair, pairing } from "./pair";
 import { pairQuotes } from "./pairQuotes";
 import { backticks } from "./backticks";
 import { selfCloseTags } from "./selfClose";
@@ -60,8 +61,6 @@ type Options = {
   onSave: () => void;
   onFormat: () => void;
   onChange: () => void;
-  /** Every document change, including the ones that come from disk. */
-  onDocChange?: (text: string) => void;
   onBlur: () => void;
   onCursor: (line: number, column: number, offset: number, selected: number) => void;
   onNavigate: (location: Location) => void;
@@ -72,6 +71,8 @@ type Options = {
   requests: RequestActions;
   /** The text this one is compared with: shown side by side, the editor being the right-hand side. */
   original?: string;
+  /** The editor of the same file that this one is the second pane of. It keeps the undo history. */
+  owner?: EditorView;
 };
 
 /** Only the part that differs, so the caret and the scroll position stay where they are. */
@@ -133,6 +134,7 @@ export function createEditor(parent: HTMLElement, options: Options) {
           SaveAll: () => (options.onSave(), true),
           ReformatCode: { run: () => (options.onFormat(), true), preventDefault: true },
         }),
+        merging ? [] : pairing,
         baseActions,
         commentActions,
         keys.of(actionKeymap(activeBindings(), MAC)),
@@ -173,11 +175,8 @@ export function createEditor(parent: HTMLElement, options: Options) {
         settingsLint(options.path),
         crlf ? EditorState.lineSeparator.of("\r\n") : [],
         EditorView.updateListener.of((update) => {
-          if (update.docChanged) {
-            options.onDocChange?.(view.state.sliceDoc());
-            if (!update.transactions.some((t) => t.annotation(Transaction.remote))) {
-              options.onChange();
-            }
+          if (update.docChanged && !update.transactions.some((t) => t.annotation(Transaction.remote))) {
+            options.onChange();
           }
           if (update.focusChanged && !update.view.hasFocus) options.onBlur();
           if (update.selectionSet || update.docChanged || (update.focusChanged && update.view.hasFocus)) {
@@ -191,7 +190,7 @@ export function createEditor(parent: HTMLElement, options: Options) {
   // Same text as when the last card closed: bring its undo history back.
   const kept = histories.get(options.path);
   const state =
-    kept && !merging && kept.doc === options.content
+    kept && !merging && !options.owner && kept.doc === options.content
       ? EditorState.fromJSON({ doc: options.content, selection: { main: 0, ranges: [{ anchor: selection.anchor, head: selection.anchor }] }, history: kept.history }, config, { history: historyField })
       : EditorState.create({ doc: options.content, selection, ...config });
   // The left side only reads, but looks like the editor: same grammar, colors and font.
@@ -226,6 +225,7 @@ export function createEditor(parent: HTMLElement, options: Options) {
     })
     : undefined;
   const view = merge ? merge.b : new EditorView({ parent, state });
+  const part = options.owner && pair(options.owner, view);
   const unguard = guardHovers(view);
   view.dispatch({ effects: EditorView.scrollIntoView(view.state.selection.main.head, { y: "center" }) });
   // A hidden card (display: none) loses its scroll offset, and the scroll event that reports the reset must not
@@ -259,6 +259,7 @@ export function createEditor(parent: HTMLElement, options: Options) {
   });
 
   return {
+    view,
     text: () => view.state.sliceDoc(),
     /** The selected part, as offsets in `text()`, where a line break may be two characters. */
     selection: () => {
@@ -298,8 +299,9 @@ export function createEditor(parent: HTMLElement, options: Options) {
       resized.disconnect();
       unfollow();
       // Closing must never throw: an error here unmounts the whole UI (black screen).
-      // A diff leaves no history: the file's own card owns it.
-      if (!merge) {
+      part?.();
+      // A diff and a second pane leave no history: the file's own editor has it.
+      if (!merge && !options.owner) {
         try {
           const saved = view.state.toJSON({ history: historyField });
           histories.set(options.path, { doc: view.state.sliceDoc(), history: saved.history });

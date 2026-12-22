@@ -1274,7 +1274,7 @@ button.primary {
   max-width: 100%;
 }
 
-/* A split view: the same file in two editable panes, side by side. */
+/* A split view: the same file in two editors, side by side. */
 .split-panes {
   display: flex;
 }
@@ -1283,9 +1283,10 @@ button.primary {
   flex: 1 1 50%;
   min-width: 0;
   overflow: clip;
+  position: relative;
 }
 
-.split-mirror {
+.split-second {
   border-left: 1px solid var(--border);
 }
 

@@ -51,7 +51,7 @@ export const tabMenu = (root: string) => ({ panel, api }: GetTabContextMenuItems
   const split = shown
     ? [{
         label: panel.params?.split ? "Unsplit" : "Split",
-        action: () => panel.api.updateParameters({ split: !panel.params?.split }),
+        action: () => panel.api.updateParameters({ split: !panel.params?.split, splitCursor: undefined }),
       }]
     : [];
   const history = file ? [{ label: "Show History", action: () => showHistory(api, file) }] : [];
