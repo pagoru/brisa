@@ -17,14 +17,22 @@ type Props = {
   /** Headings of the columns. */
   left: string;
   right: string;
+  /** Moves between files, in the title bar. */
+  files?: ReactNode;
+  /** Another file is on top. */
+  hidden: boolean;
   onPick: (side: "ours" | "theirs") => void;
   onClose: () => void;
 };
 
-export function PickDialog({ root, path, file, left, right, onPick, onClose }: Props) {
+export function PickDialog({ root, path, file, left, right, files, hidden, onPick, onClose }: Props) {
   const box = useRef<HTMLDivElement>(null);
-  useEffect(() => box.current!.focus(), []);
-  const why = file.ours === null || file.theirs === null
+  useEffect(() => {
+    if (!hidden) box.current!.focus();
+  }, [hidden]);
+  const why = file.ours === null && file.theirs === null
+    ? "Deleted or renamed on both sides"
+    : file.ours === null || file.theirs === null
     ? "Deleted on one side and changed on the other"
     : "Changed on both sides, with no lines to merge";
   const column = (side: "ours" | "theirs", heading: string, name: string) => (
@@ -35,7 +43,7 @@ export function PickDialog({ root, path, file, left, right, onPick, onClose }: P
     </Version>
   );
   return createPortal(
-    <div className="scrim merge-scrim">
+    <div className="scrim merge-scrim" style={{ visibility: hidden ? "hidden" : undefined }}>
       <div
         ref={box}
         tabIndex={-1}
@@ -48,6 +56,7 @@ export function PickDialog({ root, path, file, left, right, onPick, onClose }: P
           {fileIcon(baseName(path))}
           <strong>Resolve {baseName(path)}</strong>
           <span className="hint">{why}</span>
+          {files}
           <button className="merge-icon" title="Close" onClick={onClose}>{icons.close}</button>
         </div>
         <div className="pick-columns">

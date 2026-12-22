@@ -238,7 +238,7 @@ export function Changes({ root, repo, onOpen, onHistory, focus, active }: Props)
   return (
     <div className="git-changes">
       <div className="git-commit-side" style={{ "--side-w": `${side}px` } as CSSProperties}>
-        <Stopped root={root} repo={repo} onResolve={merge.resolve} />
+        <Stopped root={root} repo={repo} onResolve={merge.resolveAll} />
         <div className="tree">
           {groups.map((group) => (
             <section key={group.title}>

@@ -5,6 +5,10 @@
 .merge-title strong { color: var(--text-strong); }
 .merge-title .hint { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .merge-icon { display: inline-flex; padding: 4px; }
+.merge-files { display: flex; align-items: center; gap: 6px; margin-right: 8px; }
+.merge-files .hint { flex: none; font-variant-numeric: tabular-nums; }
+.merge-files button { align-items: center; gap: 4px; padding: 3px 8px; background: var(--hover); }
+.merge-files button:hover:not(:disabled) { background: var(--selection); }
 .merge-bar { padding: 0 14px 8px; }
 .merge-bar > button:not(.merge-icon) { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; background: var(--hover); }
 .merge-bar > button:not(.merge-icon):hover:not(:disabled) { background: var(--selection); }
@@ -59,7 +63,8 @@
 .merge-pane .findbar .row { flex-wrap: wrap; height: auto; }
 
 /* Files with no lines to merge: both versions, each with its button (PickDialog.tsx). */
-.dialog.merge.merge-pick { width: min(1200px, 92vw); height: 74%; outline: none; }
+/* As big as the merge view, so the buttons that move between files stay in place. */
+.dialog.merge.merge-pick { outline: none; }
 .pick-columns { display: grid; flex: 1; min-height: 0; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); background: var(--island); }
 .pick-columns > section { display: flex; flex-direction: column; min-height: 0; }
 .pick-columns > section + section { border-left: 1px solid var(--border); }

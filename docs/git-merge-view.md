@@ -2,6 +2,8 @@
 
 Settles a conflicted file, line by line. Open it with **Resolve Conflicts** in the bar on top of [Changes](git.md), or with **Resolve** on a file, its right-click menu or a double-click. Part of [conflicts](git-history.md#conflicts).
 
+**Resolve Conflicts** goes through every conflicted file: **Previous** and **Next** in the title bar move between them, and each keeps what was decided in it until the view closes. Settling a file goes on to the next one. **Resolve** opens only that file, without those buttons.
+
 ## Columns
 
 | Column | What it is |
@@ -21,7 +23,7 @@ The three scroll together. A band joins each change to its place in the result: 
 - **Accept Left** and **Accept Right** replace the whole result.
 - Undo takes back decisions and text together, one step at a time.
 
-**Apply** writes the file and stages it. It asks first if something is still open; there the file keeps the text in the middle. **Cancel** asks if the result changed. After the last conflict, Brisa offers to continue the merge or rebase.
+**Apply** writes the file and stages it. It asks first if something is still open; there the file keeps the text in the middle. **Cancel** closes the view, and asks if a result changed in any file. After the last conflict, Brisa offers to continue the merge or rebase.
 
 ## Special cases
 
@@ -37,4 +39,4 @@ The three scroll together. A band joins each change to its place in the result: 
 - `client/git/mergeState.ts`: the decisions, kept in the editor's state so undo covers them.
 - `client/git/MergeDialog.tsx`, `MergeLinks.tsx`, `mergeScroll.ts`, `merge.css`: the view.
 - `client/git/PickDialog.tsx`: the two versions of a file without lines. `git_conflict_bytes` reads an image.
-- `client/git/Conflicts.tsx`: opens either, offers to continue.
+- `client/git/Conflicts.tsx`: opens either, moves between files, offers to continue.

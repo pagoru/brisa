@@ -33,6 +33,12 @@ type Props = {
   /** Headings of the outer columns. */
   left: string;
   right: string;
+  /** Moves between files, in the title bar. */
+  files?: ReactNode;
+  /** Another file is on top. This one keeps its text, decisions and scroll. */
+  hidden: boolean;
+  /** Whether closing would lose something. */
+  onEdited: (edited: boolean) => void;
   /** Saves the result. Closing the view is up to the caller, so a failed save loses nothing. */
   onApply: (text: string) => Promise<unknown>;
   onClose: () => void;
@@ -44,7 +50,7 @@ const down = glyph("M8 3v9.5M4 8.8l4 4 4-4");
 const sides = ({ left, right }: Views) => ({ left: left.state.doc, right: right.state.doc });
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
-export function MergeDialog({ path, versions, left, right, onApply, onClose }: Props) {
+export function MergeDialog({ path, versions, left, right, files, hidden, onEdited, onApply, onClose }: Props) {
   const hosts = { left: useRef<HTMLDivElement>(null), center: useRef<HTMLDivElement>(null), right: useRef<HTMLDivElement>(null) };
   const ref = useRef<Views>(undefined);
   const texts = useMemo(() => prepare(versions), []);
@@ -103,6 +109,7 @@ export function MergeDialog({ path, versions, left, right, onApply, onClose }: P
         ]),
         // The side columns dim what was decided, whether by a button, an undo or a redo.
         EditorView.updateListener.of((u) => {
+          if (u.docChanged) onEdited(!u.state.doc.eq(ancestor));
           const now = u.state.field(marks);
           if (now === u.startState.field(marks)) return;
           for (const side of ["left", "right"] as const) {
@@ -131,6 +138,10 @@ export function MergeDialog({ path, versions, left, right, onApply, onClose }: P
     };
   }, []);
 
+  useEffect(() => {
+    if (!hidden) ref.current!.center.focus();
+  }, [hidden]);
+
   const views = ref.current;
   const list = views?.center.state.field(marks) ?? [];
   const open = list.filter((m) => !settled(m));
@@ -152,16 +163,9 @@ export function MergeDialog({ path, versions, left, right, onApply, onClose }: P
     view.dispatch({ selection: { anchor: at }, effects: EditorView.scrollIntoView(at, { y: "center" }) });
     view.focus();
   }
-  const cancel = async () => {
-    if (ref.current?.center.state.doc.toString() !== texts.base) {
-      const sure = await ask(`Close without saving? What you merged in ${baseName(path)} is lost, and the file stays in conflict.`, { title: "Discard merge", kind: "warning", okLabel: "Discard" });
-      if (!sure) return;
-    }
-    onClose();
-  };
   // Escape in the find bar only closes the bar.
   const onKey = (e: KeyboardEvent) => {
-    if (e.key === "Escape" && !e.defaultPrevented && !(e.target as Element).closest(".cm-panels")) void cancel();
+    if (e.key === "Escape" && !e.defaultPrevented && !(e.target as Element).closest(".cm-panels")) onClose();
   };
   const apply = async () => {
     if (open.length) {
@@ -181,13 +185,14 @@ export function MergeDialog({ path, versions, left, right, onApply, onClose }: P
   const none = (sides: Side[]) => !plain(list, sides).length;
 
   return createPortal(
-    <div className="scrim merge-scrim">
+    <div className="scrim merge-scrim" style={{ visibility: hidden ? "hidden" : undefined }}>
       <div className="dialog merge" role="dialog" aria-label={`Merge ${path}`} onKeyDown={onKey}>
         <div className="merge-title">
           {fileIcon(baseName(path))}
           <strong>Merge {baseName(path)}</strong>
           <span className="hint">{path}</span>
-          <button className="merge-icon" title="Close" onClick={cancel}>{icons.close}</button>
+          {files}
+          <button className="merge-icon" title="Close" onClick={onClose}>{icons.close}</button>
         </div>
         <div className="git-bar merge-bar">
           <span className="hint">Change</span>
@@ -224,7 +229,7 @@ export function MergeDialog({ path, versions, left, right, onApply, onClose }: P
           <button className="secondary" title="Replace the whole result with the local version" onClick={() => accept("left")}>Accept Left</button>
           <button className="secondary" title="Replace the whole result with the incoming version" onClick={() => accept("right")}>Accept Right</button>
           <span className="git-gap" />
-          <button className="secondary" onClick={cancel}>Cancel</button>
+          <button className="secondary" onClick={onClose}>Cancel</button>
           <button className="primary" title="Save the result and stage the file" onClick={apply}>Apply</button>
         </div>
       </div>
