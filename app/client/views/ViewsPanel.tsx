@@ -25,7 +25,7 @@ export function ViewsPanel({ project, onChange }: Props) {
 
   const conflicted = new Set(sync.viewConflicts.map((c) => c.id));
   const mark = (view: View): SyncMark =>
-    !view.synced ? "none" : conflicted.has(view.id) ? "conflict" : sync.status.kind === "syncing" ? "syncing"
+    !view.synced ? "unsynced" : conflicted.has(view.id) ? "conflict" : sync.status.kind === "syncing" ? "syncing"
       : sync.status.kind === "offline" ? "offline" : "ok";
   const state = (view: View) => {
     if (!view.synced) return "this computer only";
