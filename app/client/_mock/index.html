@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Right rail icons mock</title>
+<meta name="claude:search" content="Interactive mock of a code editor's Settings page that shows or hides each icon of the right rail, or the whole rail. Two layouts to compare. Dark theme.">
+<style>
+*{box-sizing:border-box}body{margin:0;height:100vh;display:flex;flex-direction:column;background:#17181a;color:#d5d7db;font:14px/1.4 Inter,system-ui,sans-serif;overflow:hidden}
+#bar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:10px 14px}
+#bar div{display:flex;border:1px solid #43454a;border-radius:8px;overflow:hidden}
+button{height:34px;padding:0 14px;border:0;background:none;color:inherit;font:inherit;cursor:pointer}
+#bar>button{border:1px solid #43454a;border-radius:8px}button:hover{background:#2b2d30}button[aria-pressed=true]{background:#2e436e;color:#fff}
+button:focus-visible{outline:2px solid #548af7;outline-offset:-2px}span{color:#a3a6ad}
+#stage{flex:1;min-height:0;overflow:auto hidden;padding:0 10px 10px}
+#fit{position:relative;height:100%}iframe{position:absolute;left:0;top:0;border:1px solid #393b40;border-radius:12px;transform-origin:0 0;background:#1e1f22}
+label{display:flex;gap:6px;align-items:center;cursor:pointer}small{color:#a3a6ad;font-size:13px}select{height:34px;padding:0 8px;border:1px solid #43454a;border-radius:8px;background:#2b2d30;color:inherit;font:inherit}label input{accent-color:#3574f0}
+</style></head><body>
+<div id="bar"><div role="group" aria-label="Layout"><button id="languages" aria-pressed="true">A. Like Languages</button><button id="list" aria-pressed="false">B. Simple list</button></div>
+<small>Flip a switch and watch the rail at the right. Close Settings and right-click an icon to hide it from there.</small></div>
+<div id="stage"><div id="fit"><iframe id="app" src="app.html" title="Brisa window"></iframe></div></div>
+<script>
+{
+  const $ = (id) => document.getElementById(id), app = $("app"), stage = $("stage"), fit = $("fit");
+  const send = (message) => app.contentWindow.postMessage(message, "*");
+  const modes = ["languages", "list"];
+  for (const mode of modes) $(mode).onclick = () => {
+    send({ layout: mode });
+    for (const m of modes) $(m).ariaPressed = String(m === mode);
+  };
+  // The window keeps a desktop width and shrinks to fit, down to 60%.
+  const size = () => {
+    const room = stage.clientWidth - 20, scale = Math.max(0.6, Math.min(1, room / 1180)), width = Math.max(1180, room / scale);
+    app.style.width = width + "px";
+    app.style.height = fit.clientHeight / scale + "px";
+    app.style.transform = `scale(${scale})`;
+    fit.style.width = width * scale + "px";
+  };
+  const watch = new ResizeObserver(size);
+  watch.observe(stage);
+  size();
+}
+</script></body></html>

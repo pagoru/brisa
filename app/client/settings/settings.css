@@ -1090,3 +1090,81 @@
 .settings .project-colors span button:focus-visible {
   opacity: 1;
 }
+
+/* Settings > Right rail */
+.settings .rail-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.settings .rail-head h3 {
+  margin: 0;
+}
+
+.settings .rail-head > span {
+  flex: 1;
+  color: var(--text-dim);
+}
+
+.settings .rail-icon {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: calc(28px * var(--ui-scale));
+  height: calc(28px * var(--ui-scale));
+  border-radius: var(--radius);
+  background: var(--hover);
+}
+
+.settings .language-head .rail-icon {
+  width: calc(42px * var(--ui-scale));
+  height: calc(42px * var(--ui-scale));
+}
+
+.settings .rail-item {
+  align-items: center;
+  padding: 0 8px 0 0;
+}
+
+.settings .rail-item .pick {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  height: auto;
+  padding: 6px 0 6px 8px;
+  text-align: left;
+}
+
+.settings .rail-item .pick:hover {
+  background: none;
+}
+
+.settings .rail-item:not(.on):hover {
+  background: var(--hover);
+}
+
+.settings .rail-item.away:not(.on) .rail-icon,
+.settings .rail-item.away:not(.on) .text {
+  opacity: 0.5;
+}
+
+.settings .option.rail-option {
+  align-items: center;
+}
+
+.settings .rail-item .switch:disabled {
+  background: var(--editor-gutter);
+  opacity: 0.4;
+}
+
+.settings .option kbd {
+  flex: none;
+  padding: 1px 6px;
+  color: var(--text-dim);
+  font: inherit;
+}

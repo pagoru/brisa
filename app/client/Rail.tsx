@@ -2,10 +2,10 @@
 import type { DockviewApi } from "dockview-react";
 import { useEffect, useRef, useState } from "react";
 import { ContextMenu, type MenuAt } from "./git/popups";
-import { addDivider, addSpace, DIVIDER, moveEntry, railOrder, railText, removeEntry, SPACE } from "./railOrder";
+import { addDivider, addSpace, DIVIDER, hiddenNames, moveEntry, railOrder, railText, removeEntry, SPACE } from "./railOrder";
 import { setShared, useSettings } from "./settings/store";
 import { K } from "./keys";
-import { byComponent } from "./project";
+import { byComponent, showSettings } from "./project";
 import { RailTasks } from "./RailTasks";
 
 import { railEntries as entries, railId, railNames as names } from "./railEntries";
@@ -17,6 +17,7 @@ export function Rail({ dock }: { dock?: DockviewApi }) {
   const [over, setOver] = useState<number>();
   const { values } = useSettings();
   const order = railOrder(values["rail.order"], names);
+  const hidden = hiddenNames(values["rail.hidden"]);
   const save = (next: string[]) => setShared("rail.order", railText(next));
 
   useEffect(() => {
@@ -83,6 +84,8 @@ export function Rail({ dock }: { dock?: DockviewApi }) {
         { label: "Add Divider Below", run: () => save(addDivider(order, at + 1)) },
         ...(order[at] === SPACE || order[at] === DIVIDER ? ["separator" as const, { label: order[at] === SPACE ? "Remove Space" : "Remove Divider", run: () => save(removeEntry(order, at)) }] : []),
         "separator" as const,
+        ...(order[at] === SPACE || order[at] === DIVIDER ? [] : [{ label: `Hide ${entries.find((e) => railId(e) === order[at])!.label}`, run: () => setShared("rail.hidden", [...hidden, order[at]].join(" ")) }]),
+        { label: "Choose Icons…", run: () => showSettings("rail") },
         { label: "Reset Order", run: () => save(names) },
       ],
     });
@@ -103,7 +106,7 @@ export function Rail({ dock }: { dock?: DockviewApi }) {
         if (name === SPACE) return <div key={at} className={"rail-space" + line} {...marks} />;
         const entry = entries.find((e) => railId(e) === name)!;
         // Keeps its place in the order for when it is back.
-        if (entry.when && !entry.when(values)) return null;
+        if (hidden.has(name) || (entry.when && !entry.when(values))) return null;
         const shown = !!dock && byComponent(dock, entry.component).some((p) => p.api.isActive);
         const tip = entry.hint ? K(`${entry.label} (${entry.hint})`) : entry.label;
         return (

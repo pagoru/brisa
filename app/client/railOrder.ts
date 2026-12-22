@@ -15,6 +15,9 @@ export function railOrder(text: string, all: string[]): string[] {
   return [...order, ...all.filter((name) => !seen.has(name))];
 }
 
+/** The `rail.hidden` setting: names of buttons left out of the rail. They keep their place in the order. */
+export const hiddenNames = (text: string) => new Set(text.split(/\s+/).filter(Boolean));
+
 export const railText = (order: string[]) => order.join(" ");
 
 /** Moves the entry at `from` so it sits before the entry that was at `to` (`order.length` is the end). */

@@ -10,6 +10,7 @@ import { languages } from "../languages/languages";
 import { AcceptKeys } from "../ai/AcceptKeys";
 import { Control } from "./controls";
 import { LanguagesPage } from "./LanguagesPage";
+import { RailPage, railMatches } from "./RailPage";
 import { EditorPreview, TerminalPreview } from "./Preview";
 import { ProjectPanel } from "./ProjectPanel";
 import { PreviewDataPanel } from "./PreviewDataPanel";
@@ -56,7 +57,7 @@ const pages = sorted<{ id: string; label: string }>(
 );
 
 /** Settings that turn a whole page's feature on or off. Each is alone at the top of its page, and off hides the rest. */
-const switches: Partial<Record<string, Key>> = { discord: "discord.enabled", preview: "preview.enabled" };
+const switches: Partial<Record<string, Key>> = { discord: "discord.enabled", preview: "preview.enabled", rail: "rail.enabled" };
 
 type Props = {
   page?: string;
@@ -107,10 +108,10 @@ export function SettingsModal({ page, asked, open, onClose, views, onViews }: Pr
 
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   const searching = words.length > 0;
-  const found = (id: string) => keys.filter((key) => pageOf(key) === id && definition(key).type !== "projectColors" && (!searching || matches(key, words)));
+  const found = (id: string) => keys.filter((key) => pageOf(key) === id && definition(key).type !== "projectColors" && definition(key).type !== "text" && (!searching || matches(key, words)));
   /** The languages to show whole: on their page, and those a search names. */
   const named = sorted(languages, (it) => it.name).filter((it) => !searching || words.every((word) => it.words.includes(word)));
-  const hits = (id: string) => found(id).length || (id === "languages" ? named.length : 0);
+  const hits = (id: string) => found(id).length || (id === "languages" ? named.length : id === "rail" ? railMatches(words).length : 0);
   /** Whether a search finds the page. */
   const hit = (id: string) => {
     const own = { github: GITHUB, storage: STORAGE, sync: SYNC }[id];
@@ -237,6 +238,7 @@ export function SettingsModal({ page, asked, open, onClose, views, onViews }: Pr
                   </div>
                 </Fragment>
               ))}
+              {id === "rail" && !off && <RailPage words={words} />}
               {id === "github" && <GithubAccount />}
               {id === "storage" && <StoragePanel open={open} />}
               {id === "sync" && <SyncPanel />}
