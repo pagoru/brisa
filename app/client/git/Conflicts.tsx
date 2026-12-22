@@ -15,10 +15,11 @@ const sides = (operation: git.Overview["operation"]) =>
     ? { ours: ["Keep Base", "the base branch's"], theirs: ["Take Commit", "the replayed commit's"] }
     : { ours: ["Keep Current", "the current branch's"], theirs: ["Take Incoming", "the incoming"] };
 
-export function Stopped({ root, repo }: { root: string; repo: git.Overview }) {
+/** `onResolve` opens a conflicted file. */
+export function Stopped({ root, repo, onResolve }: { root: string; repo: git.Overview; onResolve: (path: string) => void }) {
   const { operation } = repo;
   if (!operation) return null;
-  const conflicts = repo.changes.some((c) => c.kind === "conflict");
+  const conflict = repo.changes.find((c) => c.kind === "conflict");
 
   const abort = async () => {
     const sure = await ask(
@@ -39,11 +40,11 @@ export function Stopped({ root, repo }: { root: string; repo: git.Overview }) {
     <div className="git-stopped">
       <span>
         <strong>A {operation} is in progress{repo.progress ? ` (${repo.progress})` : ""}.</strong>{" "}
-        {conflicts ? "Settle the conflicted files, then continue." : "Continue when you are ready."}
+        {conflict ? "Settle the conflicted files, then continue." : "Continue when you are ready."}
       </span>
-      <button className="primary" disabled={conflicts} onClick={() => operate(root, "Continue", () => git.step(root, "continue"))}>
-        Continue
-      </button>
+      {conflict
+        ? <button className="primary" onClick={() => onResolve(conflict.path)}>Resolve Conflicts…</button>
+        : <button className="primary" onClick={() => operate(root, "Continue", () => git.step(root, "continue"))}>Continue</button>}
       {operation !== "merge" && <button onClick={skip}>Skip</button>}
       <button onClick={abort}>Abort</button>
     </div>

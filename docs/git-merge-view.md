@@ -1,6 +1,6 @@
 # Merge view
 
-Settles a conflicted file, line by line. Open it with **Resolve…** on the file in [Changes](git.md), its right-click menu, or a double-click. Part of [conflicts](git-history.md#conflicts).
+Settles a conflicted file, line by line. Open it with **Resolve Conflicts…** in the bar on top of [Changes](git.md), or with **Resolve…** on a file, its right-click menu or a double-click. Part of [conflicts](git-history.md#conflicts).
 
 ## Columns
 

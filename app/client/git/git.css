@@ -773,6 +773,10 @@ button.secondary:disabled {
   background: var(--raised);
 }
 
+.git-commit-side .row button.primary {
+  background: var(--accent);
+}
+
 .git .row .staged {
   color: var(--icon-green);
   font-size: calc(11px * var(--ui-scale));

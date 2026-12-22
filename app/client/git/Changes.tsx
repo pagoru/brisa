@@ -238,7 +238,7 @@ export function Changes({ root, repo, onOpen, onHistory, focus, active }: Props)
   return (
     <div className="git-changes">
       <div className="git-commit-side" style={{ "--side-w": `${side}px` } as CSSProperties}>
-        <Stopped root={root} repo={repo} />
+        <Stopped root={root} repo={repo} onResolve={merge.resolve} />
         <div className="tree">
           {groups.map((group) => (
             <section key={group.title}>
@@ -296,6 +296,7 @@ export function Changes({ root, repo, onOpen, onHistory, focus, active }: Props)
                           {!asTree && <span className="hint">{change.path.split("/").slice(0, -1).join("/")}</span>}
                           <span className="git-gap" />
                           <button
+                            className="primary"
                             onClick={(e) => {
                               e.stopPropagation();
                               merge.resolve(change.path);
