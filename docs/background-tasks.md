@@ -5,7 +5,7 @@ The **Background Tasks** button at the bottom of the [rail](rail.md) shows what 
 ## Rail button
 
 - The icon keeps the rail's color. A ring around the button tells the state, drawn as one SVG stroke so it is even on every side.
-- **Running:** an accent arc sweeps over a faint track. It starts after 400 ms, so quick jobs never show.
+- **Running:** an accent arc sweeps over a faint track. It starts after 400 ms, so quick jobs never show. A green number counts the project's own [running tasks](running-tasks.md).
 - **Done:** when the last running task ends, the arc closes into a full accent ring, then fades to idle (1.2 s).
 - **Failed:** the ring closes in red and stays until the list is opened. While other tasks run, the track turns red under the sweep.
 - Nothing pops up on its own. Click the button for the list; click it again, press Escape or click outside to close.
@@ -13,6 +13,7 @@ The **Background Tasks** button at the bottom of the [rail](rail.md) shows what 
 ## List
 
 - Header: "N running" and Clear, which removes finished and failed tasks.
+- The project's [own tasks](running-tasks.md) come first in each part, with rerun and stop. A click on one opens its console. They stay until Clear.
 - Running tasks first, then "Finished": failures first, then the last 30 finished tasks, newest first.
 - Failed rows have Retry (when the job can run again) and Dismiss. Running rows with a Cancel action have a stop button.
 - Determinate tasks show a bar and "X of N". The others show a spinner.

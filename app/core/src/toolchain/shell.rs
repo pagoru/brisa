@@ -49,23 +49,30 @@ fn zsh_files(dir: &Path) -> std::io::Result<()> {
     fs::write(dir.join(".zlogin"), ZSH_LAST)
 }
 
-/// The user's login shell, using the pinned versions of `environment`.
-pub fn command(environment: &Environment) -> CommandBuilder {
+/// The user's login shell, using the pinned versions of `environment`. With a `task` it runs that and ends with its exit code.
+pub fn command(environment: &Environment, task: Option<&str>) -> CommandBuilder {
     let pinned = !environment.paths.is_empty();
     let path = std::env::join_paths(&environment.paths).unwrap_or_default();
     let path = path.to_string_lossy();
 
     let mut command = if cfg!(windows) {
         let mut command = crate::spawn::terminal("powershell.exe");
-        if pinned {
+        let set = pinned.then(|| {
             let quoted = path.replace('\'', "''");
-            let set = format!("$env:Path = '{quoted};' + $env:Path");
-            command.args(["-NoExit", "-Command", &set]);
+            format!("$env:Path = '{quoted};' + $env:Path")
+        });
+        match (set, task) {
+            (set, Some(task)) => {
+                let set = set.unwrap_or_default();
+                command.args(["-Command", &format!("{set}\n{task}\nexit $LASTEXITCODE")]);
+            }
+            (Some(set), None) => command.args(["-NoExit", "-Command", &set]),
+            (None, None) => {}
         }
         command
     } else {
         let shell = std::env::var("SHELL").unwrap_or_else(|_| "/bin/sh".into());
-        unix(&shell, pinned.then_some(&path))
+        unix(&shell, pinned.then_some(&path), task)
     };
     for (name, value) in environment.variables() {
         command.env(name, value);
@@ -73,15 +80,29 @@ pub fn command(environment: &Environment) -> CommandBuilder {
     command
 }
 
-pub fn unix(shell: &str, path: Option<&std::borrow::Cow<str>>) -> CommandBuilder {
+pub fn unix(
+    shell: &str,
+    path: Option<&std::borrow::Cow<str>>,
+    task: Option<&str>,
+) -> CommandBuilder {
     let name = Path::new(shell)
         .file_name()
         .and_then(|n| n.to_str())
         .unwrap_or_default();
     let mut command = crate::spawn::terminal(shell);
+    // Tools such as nvm are often set up in `.zshrc` and `.bashrc`, which only interactive shells read.
+    let run = |mut command: CommandBuilder| {
+        if let Some(task) = task {
+            if matches!(name, "zsh" | "bash") {
+                command.arg("-i");
+            }
+            command.args(["-c", task]);
+        }
+        command
+    };
     let Some(path) = path else {
         command.arg("-l");
-        return command;
+        return run(command);
     };
     let dir = cache().join(".shell");
     command.env("BRISA_PATH", &**path);
@@ -100,7 +121,9 @@ pub fn unix(shell: &str, path: Option<&std::borrow::Cow<str>>) -> CommandBuilder
         {
             command.arg("--rcfile");
             command.arg(dir.join("bashrc"));
-            command.arg("-i");
+            if task.is_none() {
+                command.arg("-i");
+            }
         }
         "fish" => {
             command.args([
@@ -113,5 +136,5 @@ pub fn unix(shell: &str, path: Option<&std::borrow::Cow<str>>) -> CommandBuilder
             command.arg("-l");
         }
     }
-    command
+    run(command)
 }

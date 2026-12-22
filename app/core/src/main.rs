@@ -324,6 +324,7 @@ fn main() {
             terminal::pty_kill,
             terminal::pty_jobs,
             terminal::pty_ports,
+            terminal::pty_exit_code,
             workflows::workflow_command,
             toolchain::toolchain_prepare,
             toolchain::toolchain_pins,

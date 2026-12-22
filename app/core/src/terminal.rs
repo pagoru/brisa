@@ -17,14 +17,22 @@ struct Pty {
     master: Box<dyn MasterPty + Send>,
     /// Keystrokes and pastes for the writer thread: the window never waits on a shell that is slow to read.
     input: mpsc::Sender<Vec<u8>>,
-    child: Box<dyn Child + Send + Sync>,
+    child: Shell,
     output: Arc<Output>,
+    /// The command, when the terminal runs just that and has no shell to type into.
+    task: Option<String>,
 }
+
+/// Shared with the thread that waits for a task to end.
+type Shell = Arc<Mutex<Box<dyn Child + Send + Sync>>>;
 
 #[derive(Default)]
 pub struct Terminals(Mutex<HashMap<String, Pty>>);
 
 type Result<T> = std::result::Result<T, String>;
+
+/// How often a task is asked whether it ended.
+const EVERY: std::time::Duration = std::time::Duration::from_millis(100);
 
 /// How long a job has to stop by itself.
 #[cfg(unix)]
@@ -43,12 +51,14 @@ fn size(cols: u16, rows: u16) -> PtySize {
     }
 }
 
-/// Starts the user's login shell with the project's pinned versions. Output is streamed as raw bytes, the next piece after `pty_ready`; an empty one means it exited.
+/// Starts the user's login shell with the project's pinned versions, or a `task` in it. Output is streamed as raw bytes, the next piece after `pty_ready`; an empty one means it exited.
 /// Off the main thread: it starts a process.
 #[tauri::command(async)]
+#[allow(clippy::too_many_arguments)]
 pub fn pty_spawn(
     id: String,
     cwd: String,
+    task: Option<String>,
     cols: u16,
     rows: u16,
     output: Channel<InvokeResponseBody>,
@@ -57,7 +67,7 @@ pub fn pty_spawn(
     let pair = native_pty_system().openpty(size(cols, rows)).map_err(err)?;
 
     let environment = crate::toolchain::environment(Path::new(&cwd));
-    let mut command = crate::toolchain::shell::command(&environment);
+    let mut command = crate::toolchain::shell::command(&environment, task.as_deref());
     command.cwd(cwd);
     command.env("TERM", "xterm-256color");
     command.env("COLORTERM", "truecolor");
@@ -76,13 +86,19 @@ pub fn pty_spawn(
             libc::setpriority(libc::PRIO_PROCESS, pid as libc::id_t, 6);
         }
     }
+    let child: Shell = Arc::new(Mutex::new(child));
+    let waited = task.is_some().then(|| child.clone());
     let mut reader = pair.master.try_clone_reader().map_err(err)?;
     let mut writer = pair.master.take_writer().map_err(err)?;
     let printed = Arc::new(Output::default());
     let (input, queue) = mpsc::channel::<Vec<u8>>();
     std::thread::spawn(move || {
         for data in queue {
-            if writer.write_all(&data).and_then(|_| writer.flush()).is_err() {
+            if writer
+                .write_all(&data)
+                .and_then(|_| writer.flush())
+                .is_err()
+            {
                 break;
             }
         }
@@ -95,6 +111,7 @@ pub fn pty_spawn(
             input,
             child,
             output: printed.clone(),
+            task,
         },
     );
 
@@ -110,6 +127,19 @@ pub fn pty_spawn(
         }
         from.end();
     });
+    // A task can leave a process behind that holds on to the terminal, so its output alone does not tell the end.
+    if let Some(child) = waited {
+        let output = printed.clone();
+        std::thread::spawn(move || {
+            while !output.settle(EVERY) {
+                if !matches!(child.lock().unwrap().try_wait(), Ok(None)) {
+                    // What it printed last may still be on its way.
+                    output.settle(EVERY * 5);
+                    return output.end();
+                }
+            }
+        });
+    }
     std::thread::spawn(move || {
         while let Some(piece) = printed.next() {
             let last = piece.is_empty();
@@ -147,6 +177,22 @@ pub fn pty_resize(id: String, cols: u16, rows: u16, state: State<Terminals>) -> 
     }
 }
 
+/// How a task ended: its exit code. Nothing while it still runs, or once its terminal is closed.
+#[tauri::command]
+pub async fn pty_exit_code(id: String, state: State<'_, Terminals>) -> Result<Option<u32>> {
+    let Some(child) = state.0.lock().unwrap().get(&id).map(|p| p.child.clone()) else {
+        return Ok(None);
+    };
+    // The output can end a moment before the process does.
+    for _ in 0..10 {
+        if let Some(status) = child.lock().unwrap().try_wait().map_err(err)? {
+            return Ok(Some(status.exit_code()));
+        }
+        std::thread::sleep(EVERY / 2);
+    }
+    Ok(None)
+}
+
 /// What each busy terminal is running, by terminal id. An idle shell is left out.
 /// Async so that `ps` does not hold up the window.
 #[tauri::command]
@@ -165,7 +211,7 @@ pub async fn pty_ports(state: State<'_, Terminals>) -> Result<HashMap<String, Ve
             .lock()
             .unwrap()
             .iter()
-            .filter_map(|(id, pty)| Some((id.clone(), pty.child.process_id()?)))
+            .filter_map(|(id, pty)| Some((id.clone(), pty.child.lock().unwrap().process_id()?)))
             .collect();
         Ok(crate::ports::by_shell(&shells))
     }
@@ -180,7 +226,7 @@ pub async fn pty_ports(state: State<'_, Terminals>) -> Result<HashMap<String, Ve
 #[cfg(unix)]
 fn foreground(pty: &Pty) -> Option<i32> {
     let group = pty.master.process_group_leader()?;
-    let shell = pty.child.process_id()? as i32;
+    let shell = pty.child.lock().unwrap().process_id()? as i32;
     (group > 0 && group != shell).then_some(group)
 }
 
@@ -188,30 +234,37 @@ fn foreground(pty: &Pty) -> Option<i32> {
 /// Jobs sent to the background with `&` are not seen.
 #[cfg(unix)]
 fn jobs(terminals: &Terminals) -> HashMap<String, String> {
-    let busy: Vec<(String, i32)> = terminals
-        .0
-        .lock()
-        .unwrap()
-        .iter()
-        .filter_map(|(id, pty)| Some((id.clone(), foreground(pty)?)))
-        .collect();
+    let mut found = HashMap::new();
+    let mut busy: Vec<(String, i32)> = Vec::new();
+    for (id, pty) in terminals.0.lock().unwrap().iter() {
+        if let Some(task) = &pty.task {
+            found.insert(id.clone(), short(task));
+        } else if let Some(group) = foreground(pty) {
+            busy.push((id.clone(), group));
+        }
+    }
     if busy.is_empty() {
-        return HashMap::new();
+        return found;
     }
     let commands = crate::spawn::command("ps")
         .args(["-A", "-ww", "-o", "pgid=,pid=,command="])
         .output()
         .map(|out| String::from_utf8_lossy(&out.stdout).into_owned())
         .unwrap_or_default();
-    busy.into_iter()
-        .filter_map(|(id, group)| Some((id, short(command_of(&commands, group)?))))
-        .collect()
+    found.extend(
+        busy.into_iter()
+            .filter_map(|(id, group)| Some((id, short(command_of(&commands, group)?)))),
+    );
+    found
 }
 
 /// Windows has no foreground process group to ask for.
 #[cfg(not(unix))]
-fn jobs(_: &Terminals) -> HashMap<String, String> {
-    HashMap::new()
+fn jobs(terminals: &Terminals) -> HashMap<String, String> {
+    let all = terminals.0.lock().unwrap();
+    all.iter()
+        .filter_map(|(id, pty)| Some((id.clone(), pty.task.clone()?)))
+        .collect()
 }
 
 /// The command of the group's leader, or of another member if the leader of a pipeline is gone.
@@ -269,17 +322,26 @@ fn end(ptys: Vec<Pty>) {
     ptys.iter().for_each(|pty| pty.output.close());
     #[cfg(unix)]
     stop_jobs(&ptys);
-    for mut pty in ptys {
-        let _ = pty.child.kill();
-        let _ = pty.child.wait();
+    for pty in ptys {
+        let mut child = pty.child.lock().unwrap();
+        // Asked first: the id of a process that is gone may belong to another by now.
+        if matches!(child.try_wait(), Ok(None)) {
+            let _ = child.kill();
+            let _ = child.wait();
+        }
     }
 }
 
 /// Hanging up is not enough: `deno task`, for one, can outlive its terminal, with nothing left
-/// to stop it from. What is still there after a moment is killed. Background jobs are left alone.
+/// to stop it from. What is still there after a moment is killed. A shell's background jobs are left alone, a task's are not.
 #[cfg(unix)]
 fn stop_jobs(ptys: &[Pty]) {
-    let mut groups: Vec<i32> = ptys.iter().filter_map(foreground).collect();
+    let mut groups: Vec<i32> = ptys
+        .iter()
+        .filter(|pty| pty.task.is_none())
+        .filter_map(foreground)
+        .collect();
+    groups.extend(task_groups(ptys));
     // SAFETY: `killpg` only takes numbers.
     let signal = |group: i32, signal: i32| unsafe { libc::killpg(group, signal) } == 0;
     for &group in &groups {
@@ -288,11 +350,53 @@ fn stop_jobs(ptys: &[Pty]) {
     let start = Instant::now();
     while !groups.is_empty() && start.elapsed() < GRACE {
         std::thread::sleep(Duration::from_millis(20));
+        // A process that ended still counts as there until it is asked how it went.
+        for pty in ptys {
+            let _ = pty.child.lock().unwrap().try_wait();
+        }
         groups.retain(|&group| signal(group, 0));
     }
     for group in groups {
         signal(group, libc::SIGKILL);
     }
+}
+
+/// Every process group on the terminals of the tasks that still run.
+#[cfg(unix)]
+fn task_groups(ptys: &[Pty]) -> Vec<i32> {
+    let names: Vec<String> = ptys
+        .iter()
+        .filter(|pty| pty.task.is_some())
+        .filter(|pty| matches!(pty.child.lock().unwrap().try_wait(), Ok(None)))
+        .filter_map(|pty| Some(pty.master.tty_name()?.to_string_lossy().into_owned()))
+        .collect();
+    if names.is_empty() {
+        return Vec::new();
+    }
+    let listed = crate::spawn::command("ps")
+        .args(["-A", "-o", "pgid=,tty="])
+        .output()
+        .map(|out| String::from_utf8_lossy(&out.stdout).into_owned())
+        .unwrap_or_default();
+    groups_on(&listed, &names)
+}
+
+/// The groups in `ps -o pgid=,tty=` that are on one of the terminals, such as `/dev/pts/3`.
+#[cfg(unix)]
+fn groups_on(ps: &str, terminals: &[String]) -> Vec<i32> {
+    let mut found: Vec<i32> = ps
+        .lines()
+        .filter_map(|line| {
+            let (group, tty) = line.trim().split_once(' ')?;
+            let on = terminals
+                .iter()
+                .any(|name| name.strip_prefix("/dev/") == Some(tty.trim()));
+            group.parse().ok().filter(|&group: &i32| on && group > 1)
+        })
+        .collect();
+    found.sort_unstable();
+    found.dedup();
+    found
 }
 
 #[cfg(all(test, unix))]
@@ -311,9 +415,20 @@ mod tests {
     }
 
     fn shell() -> Terminals {
-        let pair = native_pty_system().openpty(size(80, 24)).unwrap();
         let mut command = portable_pty::CommandBuilder::new("/bin/sh");
         command.arg("-i");
+        let terminals = open(command, None);
+        assert!(wait_for(&terminals, None));
+        terminals
+    }
+
+    fn task(text: &str) -> Terminals {
+        let command = crate::toolchain::shell::unix("/bin/bash", None, Some(text));
+        open(command, Some(text.into()))
+    }
+
+    fn open(command: portable_pty::CommandBuilder, task: Option<String>) -> Terminals {
+        let pair = native_pty_system().openpty(size(80, 24)).unwrap();
         let child = pair.slave.spawn_command(command).unwrap();
         let mut reader = pair.master.try_clone_reader().unwrap();
         std::thread::spawn(move || std::io::copy(&mut reader, &mut std::io::sink()));
@@ -330,11 +445,11 @@ mod tests {
         let pty = Pty {
             master: pair.master,
             input,
-            child,
+            child: Arc::new(Mutex::new(child)),
             output: Arc::default(),
+            task,
         };
         terminals.0.lock().unwrap().insert("t".into(), pty);
-        assert!(wait_for(&terminals, None));
         terminals
     }
 
@@ -372,6 +487,66 @@ mod tests {
             );
             std::thread::sleep(Duration::from_millis(20));
         }
+    }
+
+    fn code(terminals: &Terminals) -> u32 {
+        let child = terminals.0.lock().unwrap()["t"].child.clone();
+        let start = Instant::now();
+        loop {
+            if let Some(status) = child.lock().unwrap().try_wait().unwrap() {
+                return status.exit_code();
+            }
+            assert!(start.elapsed() < Duration::from_secs(10), "still running");
+            std::thread::sleep(Duration::from_millis(20));
+        }
+    }
+
+    #[test]
+    fn a_task_ends_with_its_exit_code() {
+        assert_eq!(code(&task("true")), 0);
+        assert_eq!(code(&task("exit 3")), 3);
+    }
+
+    #[test]
+    fn ctrl_c_lets_a_task_clean_up() {
+        let terminals = task("/bin/sh -c 'trap \"exit 7\" INT; while :; do /bin/sleep 0.1; done'");
+        std::thread::sleep(Duration::from_millis(700));
+        write(&terminals, b"\x03");
+        assert_eq!(code(&terminals), 7);
+    }
+
+    #[test]
+    fn closing_ends_all_that_a_task_started() {
+        // One in front and one behind it, neither of which listens.
+        let terminals = task(
+            "/bin/sh -c 'trap \"\" HUP INT; /bin/sleep 32.5 & /bin/sleep 32.5; /bin/sleep 32.5'",
+        );
+        let running = || {
+            let out = crate::spawn::command("ps")
+                .args(["-A", "-ww", "-o", "command="])
+                .output()
+                .unwrap();
+            String::from_utf8_lossy(&out.stdout)
+                .lines()
+                .filter(|line| *line == "/bin/sleep 32.5")
+                .count()
+        };
+        let until = |count: usize| {
+            let start = Instant::now();
+            while running() != count {
+                assert!(start.elapsed() < Duration::from_secs(5), "{}", running());
+                std::thread::sleep(Duration::from_millis(20));
+            }
+        };
+        until(2);
+        close_all(&terminals);
+        until(0);
+    }
+
+    #[test]
+    fn finds_the_groups_on_a_terminal() {
+        let ps = "    1 ?\n   70 pts/3\n   71 pts/3\n   70 pts/3\n   80 pts/31\n";
+        assert_eq!(groups_on(ps, &["/dev/pts/3".into()]), [70, 71]);
     }
 
     #[test]

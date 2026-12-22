@@ -1,10 +1,42 @@
 import "../find/find.css";
 import { FolderFilter } from "../find/FolderFilter";
 import { baseName, useProject } from "../project";
-import { useFolderTasks, useTasks } from "../tasks";
+import { isLive, rerun, runOf, stopRun, type TaskRun, useRuns } from "../runs";
+import { TaskAct } from "./TaskAct";
+import { type Task, useFolderTasks, useTasks } from "../tasks";
+
+/** A click runs the task, or shows its console while it runs. The name of an idle one opens where it is written. */
+function TaskRow({ task, run }: { task: Task; run?: TaskRun }) {
+  const { runTask, showRun, openFile } = useProject();
+  const { name, command, detail, source } = task;
+  const live = isLive(run);
+  const open = () => (live ? showRun(run!.id) : runTask(task));
+  return (
+    <div className="row task" data-live={live || undefined} title={live ? `${command}: show its console` : command} onClick={open}>
+      {live
+        ? <TaskAct kind="stop" stopping={run!.state === "stopping"} name={name} onClick={() => stopRun(run!.id)} />
+        : <TaskAct kind="run" name={name} onClick={open} />}
+      <span
+        className="task-name"
+        title={live ? "Show its console" : `Show in ${baseName(source.path)}`}
+        onClick={(e) => {
+          if (live) return;
+          e.stopPropagation();
+          openFile(source.path, source);
+        }}
+      >
+        {name}
+      </span>
+      {live && <span className="spinner" />}
+      <span className="hint">{detail}</span>
+      {live && <span className="task-again"><TaskAct kind="rerun" name={name} onClick={() => rerun(run!.id)} /></span>}
+    </div>
+  );
+}
 
 export function TasksCard() {
-  const { root, runTask, openFile } = useProject();
+  const { root, openFile } = useProject();
+  const runs = useRuns(root);
   const all = useTasks(root);
   const { folder, setFolder, files, groups } = useFolderTasks(root, all ?? []);
 
@@ -19,22 +51,7 @@ export function TasksCard() {
           <div className="row hint" title="Open the file" onClick={() => openFile(tasks[0].source.path)}>
             {dir === root ? baseName(root) : dir.slice(root.length + 1)}
           </div>
-          {tasks.map((task) => (
-            <div key={task.name} className="row task" title={task.command} onClick={() => runTask(task)}>
-              <span className="play">▶</span>
-              <span
-                className="task-name"
-                title={`Show in ${baseName(task.source.path)}`}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  openFile(task.source.path, task.source);
-                }}
-              >
-                {task.name}
-              </span>
-              <span className="hint">{task.detail}</span>
-            </div>
-          ))}
+          {tasks.map((task) => <TaskRow key={task.name} task={task} run={runOf(runs, root, task)} />)}
         </section>
       ))}
     </div>

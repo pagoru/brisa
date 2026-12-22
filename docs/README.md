@@ -36,6 +36,7 @@ Start here. Every doc in the project lives under `/docs` and is linked from an i
 | [threads.md](threads.md) | Which thread or process runs what, rules for commands |
 | [terminal-output.md](terminal-output.md) | How task output reaches the window without slowing typing, terminal menu |
 | [typing-open-files.md](typing-open-files.md) | Why keys showed late with many files open, and the rules against it |
+| [running-tasks.md](running-tasks.md) | Tasks that outlive their tab: stop, rerun, consoles, how they end |
 | [background-tasks.md](background-tasks.md) | Rail button, ring and list for what runs in the background |
 | [problems.md](problems.md) | Errors and warnings: red files, counts, Problems card |
 | [todo.md](todo.md) | TODO and FIXME comments: what counts, the card, colors |
