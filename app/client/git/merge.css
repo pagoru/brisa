@@ -57,3 +57,13 @@
 .merge-actions button:hover { background: var(--accent); color: #fff; }
 /* The columns are narrower than an editor card. */
 .merge-pane .findbar .row { flex-wrap: wrap; height: auto; }
+
+/* Files with no lines to merge: both versions, each with its button (PickDialog.tsx). */
+.dialog.merge.merge-pick { width: min(1200px, 92vw); height: 74%; outline: none; }
+.pick-columns { display: grid; flex: 1; min-height: 0; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); background: var(--island); }
+.pick-columns > section { display: flex; flex-direction: column; min-height: 0; }
+.pick-columns > section + section { border-left: 1px solid var(--border); }
+.pick-columns .merge-head { flex: none; }
+.pick-body { flex: 1; min-height: 0; overflow: hidden; }
+.pick-text { height: 100%; margin: 0; padding: 8px 12px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--editor-text); font: var(--editor-font-size) / var(--editor-line-height) var(--font-code); user-select: text; -webkit-user-select: text; }
+.pick-foot { display: flex; flex: none; justify-content: center; padding: 10px 14px; background: var(--raised); }

@@ -1,10 +1,11 @@
 /** Continue or abort what stopped, and settle conflicted files. */
 import { useState } from "react";
-import { ask, choose, message } from "../dialog";
+import { ask, message } from "../dialog";
 import { baseName } from "../project";
 import * as git from "./api";
 import type { Versions } from "./merge3";
 import { MergeDialog } from "./MergeDialog";
+import { PickDialog } from "./PickDialog";
 import type { MenuItem } from "./popups";
 import { attempt, operate } from "./repo";
 
@@ -43,7 +44,7 @@ export function Stopped({ root, repo, onResolve }: { root: string; repo: git.Ove
         {conflict ? "Settle the conflicted files, then continue." : "Continue when you are ready."}
       </span>
       {conflict
-        ? <button className="primary" onClick={() => onResolve(conflict.path)}>Resolve Conflicts…</button>
+        ? <button className="primary resolve" onClick={() => onResolve(conflict.path)}>Resolve Conflicts…</button>
         : <button className="primary" onClick={() => operate(root, "Continue", () => git.step(root, "continue"))}>Continue</button>}
       {operation !== "merge" && <button onClick={skip}>Skip</button>}
       <button onClick={abort}>Abort</button>
@@ -82,31 +83,18 @@ export function conflictItems(root: string, repo: git.Overview, path: string): M
   ];
 }
 
-/** A binary file, or one that a side deleted: there are no lines to merge, so one side is taken whole. */
-async function pick(root: string, path: string, file: git.ConflictFile) {
-  const name = baseName(path);
-  const both = file.ours === null && file.theirs === null;
-  const text = both
-    ? `${name} was deleted or renamed on both sides.`
-    : file.ours === null
-    ? `${name} was deleted in ${file.ours_name} (left) and changed in ${file.theirs_name} (right).`
-    : file.theirs === null
-    ? `${name} was changed in ${file.ours_name} (left) and deleted in ${file.theirs_name} (right).`
-    : `${name} is not a text file, so its lines cannot be merged. Left is ${file.ours_name}, right is ${file.theirs_name}.`;
-  const label = (side: string, version: string | null) =>
-    file.ours !== null && file.theirs !== null ? `Use ${side}` : `Use ${side} (${version === null ? "delete" : "keep"})`;
-  const left = both ? "Delete" : label("Left", file.ours);
-  const right = label("Right", file.theirs);
-  const answer = await choose(text, { title: `Resolve ${path}`, kind: "warning" }, both ? ["Cancel", left] : ["Cancel", left, right], "Cancel");
-  if (answer === "Cancel") return;
-  if (await attempt(root, "Resolve failed", () => git.resolve(root, path, answer === left ? "ours" : "theirs"))) await finish(root);
-}
+/** Without `versions`, there are no lines to merge. */
+type Opened = { path: string; file: git.ConflictFile; versions?: Versions; operation: git.Overview["operation"] };
 
-type Opened = { path: string; file: git.ConflictFile; versions: Versions; operation: git.Overview["operation"] };
-
-/** `resolve` opens the merge view on a file, or asks for a side when it has no lines to merge. */
+/** `resolve` opens the merge view on a file, or shows both versions to pick one when it has no lines to merge. */
 export function useMerge(root: string, repo: git.Overview) {
   const [opened, setOpened] = useState<Opened>();
+  const close = () => setOpened(undefined);
+  const keep = async (path: string, side: "ours" | "theirs") => {
+    if (!(await attempt(root, "Resolve failed", () => git.resolve(root, path, side)))) return;
+    close();
+    await finish(root);
+  };
   const resolve = async (path: string) => {
     let file: git.ConflictFile;
     try {
@@ -115,7 +103,12 @@ export function useMerge(root: string, repo: git.Overview) {
       return void message(String(e), { title: "Resolve failed", kind: "error" });
     }
     const { base, ours, theirs } = file;
-    if (file.binary || ours === null || theirs === null) return pick(root, path, file);
+    if (ours === null && theirs === null) {
+      const sure = await ask(`${baseName(path)} was deleted or renamed on both sides.`, { title: `Resolve ${path}`, kind: "warning", okLabel: "Delete" });
+      if (sure) await keep(path, "ours");
+      return;
+    }
+    if (file.binary || ours === null || theirs === null) return setOpened({ path, file, operation: repo.operation });
     if (file.edited) {
       const sure = await ask(`${baseName(path)} was already edited by hand. The merge view starts again from both versions, and Apply replaces those edits.`, {
         title: "Edited by hand",
@@ -126,22 +119,24 @@ export function useMerge(root: string, repo: git.Overview) {
     }
     setOpened({ path, file, versions: { base, ours, theirs }, operation: repo.operation });
   };
-  const close = () => setOpened(undefined);
   const heading = opened?.operation === "rebase" ? ["Base", "Commit"] : ["Local", "Incoming"];
-  const view = opened && (
+  const shared = opened && {
+    path: opened.path,
+    left: `${heading[0]}: ${opened.file.ours_name}`,
+    right: `${heading[1]}: ${opened.file.theirs_name}`,
+    onClose: close,
+  };
+  const view = opened && shared && (opened.versions ? (
     <MergeDialog
       key={opened.file.key}
-      path={opened.path}
+      {...shared}
       versions={opened.versions}
-      left={`${heading[0]}: ${opened.file.ours_name}`}
-      right={`${heading[1]}: ${opened.file.theirs_name}`}
       onApply={async (text) => {
         if (!(await attempt(root, "Not saved", () => git.saveMerge(root, opened.path, opened.file.key, text)))) return;
         close();
         await finish(root);
       }}
-      onClose={close}
     />
-  );
+  ) : <PickDialog key={opened.file.key} {...shared} root={root} file={opened.file} onPick={(side) => void keep(opened.path, side)} />);
   return { resolve: (path: string) => void resolve(path), view };
 }

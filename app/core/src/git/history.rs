@@ -407,7 +407,11 @@ pub struct Conflict {
     pub base: Option<String>,
     pub ours: Option<String>,
     pub theirs: Option<String>,
+    /// In bytes.
+    pub ours_size: Option<usize>,
+    pub theirs_size: Option<usize>,
     /// Some version is not text (or not a plain file), so there are no lines to merge.
+    /// Its text is then only what can be read of its start.
     pub binary: bool,
     /// The file on disk is not what git left there: someone began to settle it by hand.
     pub edited: bool,
@@ -479,23 +483,20 @@ pub fn conflict(root: &str, path: &str) -> Result<Conflict, String> {
         else {
             continue;
         };
+        let content = version(&top, path, mode, blob)?;
+        let size = content.len();
         // A link or a submodule has no lines to merge.
-        let text = if mode.starts_with("100") {
-            // With the line endings and filters the file has on disk.
-            let place = format!("--path={path}");
-            let content = run::bytes(&top, &["cat-file", "--filters", &place, blob], 0)?;
-            String::from_utf8(content)
-                .ok()
-                .filter(|t| !t.contains('\0'))
-        } else {
-            None
+        let text = match String::from_utf8(content) {
+            Ok(text) if mode.starts_with("100") && !text.contains('\0') => text,
+            other => {
+                found.binary = true;
+                readable(&other.map_or_else(|e| e.into_bytes(), String::into_bytes))
+            }
         };
-        found.binary |= text.is_none();
-        let text = Some(text.unwrap_or_default());
         match stage {
-            "1" => found.base = text,
-            "2" => found.ours = text,
-            _ => found.theirs = text,
+            "1" => found.base = Some(text),
+            "2" => (found.ours, found.ours_size) = (Some(text), Some(size)),
+            _ => (found.theirs, found.theirs_size) = (Some(text), Some(size)),
         }
     }
     if !found.binary && found.ours.is_some() && found.theirs.is_some() {
@@ -503,6 +504,59 @@ pub fn conflict(root: &str, path: &str) -> Result<Conflict, String> {
     }
     found.key = key;
     Ok(found)
+}
+
+/// A version of a file, with the line endings and filters it has on disk.
+fn version(top: &str, path: &str, mode: &str, blob: &str) -> Result<Vec<u8>, String> {
+    if mode == "160000" {
+        // A submodule: git only keeps which commit it is at, and not that commit itself.
+        return Ok(format!("Submodule at commit {blob}").into_bytes());
+    }
+    if !mode.starts_with("100") {
+        return run::bytes(top, &["cat-file", "blob", blob], 0);
+    }
+    let place = format!("--path={path}");
+    run::bytes(top, &["cat-file", "--filters", &place, blob], 0)
+}
+
+/// How much of a file without lines is shown.
+const PREVIEW: usize = 64 * 1024;
+
+/// What can be read of a binary file, with a dot for each run of anything else.
+fn readable(content: &[u8]) -> String {
+    let mut text = String::new();
+    for c in String::from_utf8_lossy(&content[..content.len().min(PREVIEW)]).chars() {
+        let odd = c == char::REPLACEMENT_CHARACTER || (c.is_control() && c != '\n' && c != '\t');
+        if !odd {
+            text.push(c);
+        } else if !text.ends_with('·') {
+            text.push('·');
+        }
+    }
+    text
+}
+
+/// One side of a conflicted file, byte for byte, to show an image.
+pub fn conflict_bytes(root: &str, path: &str, ours: bool) -> Result<Vec<u8>, String> {
+    let top = top(root)?;
+    let wanted = if ours { "2" } else { "3" };
+    let stages = stages(&top, path)?;
+    let found = stages.lines().find_map(|line| {
+        let mut fields = line.split_whitespace();
+        let (mode, blob) = (fields.next()?, fields.next()?);
+        (fields.next()? == wanted).then_some((mode, blob))
+    });
+    let (mode, blob) = found.ok_or_else(|| format!("{path} was deleted on this side"))?;
+    version(&top, path, mode, blob)
+}
+
+#[tauri::command]
+pub async fn git_conflict_bytes(
+    root: String,
+    path: String,
+    ours: bool,
+) -> Result<tauri::ipc::Response, String> {
+    blocking(move || conflict_bytes(&root, &path, ours).map(tauri::ipc::Response::new)).await
 }
 
 /// Whether the file has lines from no version, or lost its conflict markers.

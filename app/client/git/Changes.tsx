@@ -296,7 +296,7 @@ export function Changes({ root, repo, onOpen, onHistory, focus, active }: Props)
                           {!asTree && <span className="hint">{change.path.split("/").slice(0, -1).join("/")}</span>}
                           <span className="git-gap" />
                           <button
-                            className="primary"
+                            className="primary resolve"
                             onClick={(e) => {
                               e.stopPropagation();
                               merge.resolve(change.path);

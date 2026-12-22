@@ -773,8 +773,15 @@ button.secondary:disabled {
   background: var(--raised);
 }
 
-.git-commit-side .row button.primary {
-  background: var(--accent);
+/* The color of the bar that says git stopped. */
+.git-stopped button.resolve,
+.git-commit-side .row button.resolve {
+  background: var(--icon-orange);
+}
+
+.git-stopped button.resolve:hover,
+.git-commit-side .row button.resolve:hover {
+  filter: brightness(1.12);
 }
 
 .git .row .staged {

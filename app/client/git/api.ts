@@ -111,6 +111,9 @@ export type ConflictFile = {
   base: string | null;
   ours: string | null;
   theirs: string | null;
+  ours_size: number | null;
+  theirs_size: number | null;
+  /** No lines to merge. The versions are then only what can be read of their start. */
   binary: boolean;
   /** The file on disk was already edited by hand. */
   edited: boolean;
@@ -119,6 +122,8 @@ export type ConflictFile = {
   key: string;
 };
 export const conflict = (root: string, path: string) => invoke<ConflictFile>("git_conflict", { root, path });
+export const conflictBytes = (root: string, path: string, ours: boolean) =>
+  invoke<ArrayBuffer>("git_conflict_bytes", { root, path, ours });
 /** Writes the merged text and stages the file. */
 export const saveMerge = (root: string, path: string, key: string, content: string) =>
   invoke<void>("git_save_merge", { root, path, key, content });

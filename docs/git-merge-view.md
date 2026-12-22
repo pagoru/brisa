@@ -25,7 +25,7 @@ The three scroll together. A band joins each change to its place in the result: 
 
 ## Special cases
 
-- Binary files, links, submodules, and files deleted on one side: a question, **Use Left** or **Use Right**.
+- Files without lines to merge (binary, links, submodules) or deleted on one side open with both versions beside each other, with **Use Left** and **Use Right**. Images are drawn, with their dimensions; text is shown as text; of anything else, what can be read of the first 64 KB. Each side has its size.
 - Added on both sides (no common ancestor): the result starts from the lines both have, and every difference is a conflict.
 - A file already edited by hand asks before starting again. It is noticed when the file has lines from neither side or no conflict markers, so picking only one side by hand in some conflicts is not.
 - Line endings and a missing last line break are kept.
@@ -36,4 +36,5 @@ The three scroll together. A band joins each change to its place in the result: 
 - `client/git/merge3.ts`: the three-way comparison, no UI. Changes that overlap or touch are one conflict.
 - `client/git/mergeState.ts`: the decisions, kept in the editor's state so undo covers them.
 - `client/git/MergeDialog.tsx`, `MergeLinks.tsx`, `mergeScroll.ts`, `merge.css`: the view.
-- `client/git/Conflicts.tsx`: opens it, asks about files without lines, offers to continue.
+- `client/git/PickDialog.tsx`: the two versions of a file without lines. `git_conflict_bytes` reads an image.
+- `client/git/Conflicts.tsx`: opens either, offers to continue.

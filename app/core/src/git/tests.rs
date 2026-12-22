@@ -404,7 +404,12 @@ fn tells_binary_deleted_and_added_conflicts_apart() {
         &[("bin", "\0ours"), ("new", "ours\n")],
         &[("bin", "\0theirs"), ("gone", "theirs\n"), ("new", "theirs\n")],
     );
-    assert!(history::conflict(repo.root(), "bin").unwrap().binary);
+    let bin = history::conflict(repo.root(), "bin").unwrap();
+    assert!(bin.binary);
+    assert_eq!((bin.ours.as_deref(), bin.ours_size), (Some("·ours"), Some(5)));
+    let theirs = history::conflict_bytes(repo.root(), "bin", false).unwrap();
+    assert_eq!(theirs, b"\0theirs");
+    assert!(history::conflict_bytes(repo.root(), "gone", true).is_err());
     let gone = history::conflict(repo.root(), "gone").unwrap();
     assert!(gone.ours.is_none() && gone.theirs.is_some() && !gone.binary);
     let new = history::conflict(repo.root(), "new").unwrap();
