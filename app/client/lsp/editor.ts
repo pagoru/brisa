@@ -1,13 +1,15 @@
 /** What a language server gives the editor: problems, hover, completion, definitions, usages and renames. */
 import type { CompletionContext } from "@codemirror/autocomplete";
+import { StateEffect, StateField } from "@codemirror/state";
 import { setDiagnostics, type Diagnostic } from "@codemirror/lint";
-import { hoverTooltip, ViewPlugin, type EditorView, type ViewUpdate } from "@codemirror/view";
+import { Decoration, EditorView, hoverTooltip, ViewPlugin, type DecorationSet, type ViewUpdate } from "@codemirror/view";
 import type { Plan, Usages } from "../../core/types/usages.ts";
 import { readFile } from "../backend";
 import { keyLocation, withKeys } from "../php/arrays/editor";
 import { buffers } from "../editor/buffers";
 import { completion, type Option } from "../editor/completion";
 import { renderInfo } from "../editor/hover";
+import { markNames } from "../editor/roles";
 import { symbolActions } from "../editor/symbolActions";
 import type { Location, SymbolPopup } from "../editor/typescript";
 import {
@@ -15,7 +17,9 @@ import {
   type LspCompletion, type Place, type Range, type WorkspaceEdit,
 } from "./convert";
 import type { Server } from "./servers";
-import { onProblems, openFile, sessionOf } from "./session";
+import { onNames, onProblems, openFile, sessionOf } from "./session";
+import { toNames } from "./tokens";
+import { whenIdle } from "../typing";
 
 type Options = {
   root: string;
@@ -32,6 +36,52 @@ async function ask<T>(root: string, server: Server, path: string, view: EditorVi
   const session = sessionOf(root, server);
   return session ? session.ask<T | null>(path, method, { position: toAt(view.state.doc, offset), ...extra }) : null;
 }
+
+const paint = StateEffect.define<DecorationSet>();
+/** The names as the server last told, moved along with the text until it is asked again. */
+const painted = StateField.define<DecorationSet>({
+  create: () => Decoration.none,
+  update(set, { changes, effects }) {
+    set = set.map(changes);
+    for (const effect of effects) if (effect.is(paint)) set = effect.value;
+    return set;
+  },
+  provide: (field) => EditorView.decorations.from(field),
+});
+
+/** Asks what each name is, after a pause in typing and when the server has learned more. */
+const names = (root: string, server: Server, path: string) =>
+  ViewPlugin.define((view) => {
+    let timer = 0;
+    let gone = false;
+    const request = (delay: number, tries = 3) => {
+      clearTimeout(timer);
+      timer = window.setTimeout(async () => {
+        await whenIdle();
+        const session = sessionOf(root, server);
+        if (gone || !session?.legend) return;
+        const { doc } = view.state;
+        try {
+          const found = await session.ask<{ data: number[] } | null>(path, "textDocument/semanticTokens/full", {});
+          // After more typing the places are old; the next request is already on its way.
+          if (!gone && found && view.state.doc === doc) view.dispatch({ effects: paint.of(markNames(toNames(found.data, session.legend, doc, server.id === "rust"))) });
+        } catch {
+          // It gives up when the text changes under it, or while it loads the project.
+          if (!gone && tries && view.state.doc === doc) request(1000, tries - 1);
+        }
+      }, delay);
+    };
+    const stop = onNames((where) => where === root && request(100));
+    request(0);
+    return {
+      update: (update) => void (update.docChanged && request(300)),
+      destroy() {
+        gone = true;
+        clearTimeout(timer);
+        stop();
+      },
+    };
+  });
 
 const list = <T>(found: T | T[] | null) => (found === null ? [] : Array.isArray(found) ? found : [found]);
 
@@ -154,5 +204,5 @@ export function languageServer(server: Server, { root, path, onNavigate, onSymbo
     return toPlan(name, files, await textsOf(files.keys()), (file) => file.startsWith(`${root}/`));
   };
 
-  return [link, completion(withKeys(root, path, complete)), hover, symbolActions({ definition, usages, rename, isName: server.isName }, { onNavigate, onSymbol })];
+  return [link, painted, names(root, server, path), completion(withKeys(root, path, complete)), hover, symbolActions({ definition, usages, rename, isName: server.isName }, { onNavigate, onSymbol })];
 }

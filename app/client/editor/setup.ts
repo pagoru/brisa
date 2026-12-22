@@ -23,7 +23,7 @@ import { isHttpFile } from "../http/parse";
 import { classLinks } from "./classLinks";
 import { followLinks } from "./follow";
 import { languageFor } from "./language";
-import { jsColors } from "./jsColors";
+import { nameColors } from "./roles";
 import { baseActions } from "./keymap";
 import { actionKeymap, editorActions } from "./actions";
 import { activeBindings } from "../keymap";
@@ -164,7 +164,7 @@ export function createEditor(parent: HTMLElement, options: Options) {
         todoMarks(options.path),
         reindentPaste(() => setting("editor.reindentPaste")),
         darcula(options.path),
-        isTypeScript(options.path) ? jsColors : [],
+        nameColors(options.path),
         /\.ya?ml$/i.test(options.path) ? yamlColors : [],
         // Secrets are not for a model to read.
         isEnvFile(options.path) ? envValues : merging ? [] : inlineCompletion(options.path),
@@ -227,7 +227,7 @@ export function createEditor(parent: HTMLElement, options: Options) {
           EditorView.editable.of(false),
           lineNumbers(),
           darcula(options.path),
-          isTypeScript(options.path) ? jsColors : [],
+          nameColors(options.path),
           /\.ya?ml$/i.test(options.path) ? yamlColors : [],
           language.of([]),
           side.of(sideSettings()),

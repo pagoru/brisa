@@ -39,14 +39,14 @@ Deno.test({ name: "a language server's life: open, edit, save, crash and close",
       if (command === "lsp_send") {
         const message = JSON.parse(args.message);
         heard.push(message);
-        if (message.method === "initialize") queueMicrotask(() => say({ id: message.id, result: {} }));
+        if (message.method === "initialize") queueMicrotask(() => say({ id: message.id, result: { capabilities: { semanticTokensProvider: { legend: { tokenTypes: ["enum"], tokenModifiers: [] }, full: true } } } }));
         if (message.method === "textDocument/hover") queueMicrotask(() => say({ id: message.id, result: "hi" }));
       }
     },
   };
   const methods = () => heard.map((m) => m.method);
   try {
-    const { onStatus, openFile, savedFile, servedFiles, sessionOf, startServers, statusOf, stopServers } = await import("./session.ts");
+    const { onNames, onStatus, openFile, savedFile, servedFiles, sessionOf, startServers, statusOf, stopServers } = await import("./session.ts");
     const { serverFor } = await import("./servers.ts");
     const rust = serverFor("/p/a.rs")!;
     let doc = Text.of(["fn a() {}"]);
@@ -90,6 +90,14 @@ Deno.test({ name: "a language server's life: open, edit, save, crash and close",
     quiet();
     starts = 1;
     stops = 0;
+
+    // It tells what names are, and says when it knows more.
+    let told = 0;
+    const deaf = onNames((root) => void (root === "/p" && told++));
+    heard = [];
+    say({ id: 99, method: "workspace/semanticTokens/refresh" });
+    equal([sessionOf("/p", rust)!.legend?.tokenTypes, told, heard[0]], [["enum"], 1, { jsonrpc: "2.0", id: 99, result: null }]);
+    deaf();
 
     // A question is always about the text on screen.
     heard = [];

@@ -13,11 +13,25 @@ export const KINDS = [
 ] as const;
 export type Kind = (typeof KINDS)[number];
 
-/** Finer kinds. One that a scheme leaves out looks as it does with no scheme, so none of them needs a color. */
+/**
+ * Finer kinds. One that a scheme leaves out looks as the kind it is part of, or as it does with no scheme,
+ * so none of them needs a color. A name has the classes of all it is, and the last rule wins: each goes after
+ * the ones it is part of.
+ */
 export const EXTRAS = [
-  "className", "variable", "parameter", "constant", "call", "escape", "regexp", "operator", "bracket", "docTag",
+  "className", "variable", "parameter", "call", "escape", "regexp", "operator", "bracket", "docTag",
+  "namespace", "abstractClass", "interface", "trait", "enum", "typeAlias", "primitive", "lifetime",
+  "method", "staticMethod", "staticField", "enumMember", "constant", "reassignedVariable", "reassignedParameter",
 ] as const;
 export type Extra = (typeof EXTRAS)[number];
+/** What each of them is part of. */
+export const PART_OF: Partial<Record<Kind | Extra, Kind | Extra>> = {
+  namespace: "className", abstractClass: "className", interface: "className", trait: "interface", enum: "className", typeAlias: "className",
+  primitive: "keyword", lifetime: "typeParameter", call: "function", method: "function", staticMethod: "method",
+  staticField: "property", enumMember: "staticField", reassignedVariable: "variable", reassignedParameter: "parameter",
+};
+/** Those that only make sense once names are colored by what they are. */
+const NAMES: Extra[] = EXTRAS.filter((kind) => !["escape", "regexp", "operator", "bracket", "docTag"].includes(kind));
 const ALL = [...KINDS, ...EXTRAS];
 
 export const PLACES = [
@@ -25,7 +39,7 @@ export const PLACES = [
 ] as const;
 export type Place = (typeof PLACES)[number];
 
-export type Token = { color?: string; bold?: boolean; italic?: boolean };
+export type Token = { color?: string; bold?: boolean; italic?: boolean; underline?: boolean };
 type Tokens = Partial<Record<Kind | Extra, Token>>;
 /** A scheme as written: only what it changes over `base`. */
 export type Scheme = {
@@ -122,9 +136,9 @@ export function parseScheme(text: string, id: string): SchemeFile {
     }
     const out: Token = {};
     for (const { name, node: value } of entries(node)) {
-      if (!known(["color", "bold", "italic"], name, "option")) continue;
+      if (!known(["color", "bold", "italic", "underline"], name, "option")) continue;
       if (name.value === "color") out.color = color(value, kind) ?? out.color;
-      else if (typeof value.value === "boolean") out[name.value as "bold" | "italic"] = value.value;
+      else if (typeof value.value === "boolean") out[name.value as "bold" | "italic" | "underline"] = value.value;
       else report(value, `${name.value} must be true or false. It is ignored.`);
     }
     return out;
@@ -265,9 +279,13 @@ const OVER: [string, Kind][] = [
   ["cm-js-doc", "doc"], ["cm-ts-keyword", "keyword"], ["cm-ts-function", "function"], ["cm-ts-property", "property"],
   ["cm-ts-typeParameter", "typeParameter"], ["cm-ts-meta", "meta"], ["cm-ts-global", "global"],
 ];
-const OVER_EXTRA: [string, Extra][] = [
-  ["cm-ts-className", "className"], ["cm-ts-variable", "variable"], ["cm-ts-parameter", "parameter"], ["cm-js-docTag", "docTag"],
-];
+const OVER_EXTRA: Partial<Record<Extra, string[]>> = {
+  docTag: ["cm-js-docTag"],
+};
+/** Classes of a finer kind on what the type service paints over the grammar. */
+const over = (kind: Extra) => OVER_EXTRA[kind] ?? [`cm-ts-${kind}`];
+/** What a language server says of names, for schemes that color them by what they are. Without one they look as the grammar says. */
+export const ROLE_KINDS = ["keyword", "function", "property", "typeParameter", "meta", "special", "global"] as const satisfies readonly Kind[];
 
 const block = (selector: string, rules: Record<string, string>) =>
   `${selector} {\n${Object.entries(rules).map(([name, value]) => `  ${name}: ${value};`).join("\n")}\n}`;
@@ -276,16 +294,20 @@ const block = (selector: string, rules: Record<string, string>) =>
  * The rules inside `within` for what `own` says of bold, italic and the finer kinds; `tokens` is all there is to know.
  * The grammar's finer kinds get a weak rule for the color, as what the type service paints outweighs the grammar.
  */
-function looks(within: string, own: Tokens, tokens: Tokens): string[] {
+function looks(within: string, own: Tokens, tokens: Tokens, names: boolean): string[] {
   const out: string[] = [];
-  const look = (kind: Kind | Extra) => {
+  const look = (kind: Kind | Extra, token = tokens[kind]) => {
     const usual = USUAL[kind as Kind];
-    const { bold = usual?.bold ?? false, italic = usual?.italic ?? false } = tokens[kind] ?? {};
-    return { "font-weight": `${bold ? "bold" : "normal"} !important`, "font-style": `${italic ? "italic" : "normal"} !important` };
+    const { bold = usual?.bold ?? false, italic = usual?.italic ?? false, underline } = token ?? {};
+    return {
+      "font-weight": `${bold ? "bold" : "normal"} !important`,
+      "font-style": `${italic ? "italic" : "normal"} !important`,
+      ...(underline === undefined ? {} : { "text-decoration": `${underline ? "underline" : "none"} !important` }),
+    };
   };
   const reach = (classes: string[]) =>
     classes.flatMap((name) => [`${within} .${name}`, ...(name.startsWith("cm-") ? [`${within} .${name} *`] : [])]).join(",\n");
-  const styled = (kind: Kind | Extra) => own[kind]?.bold !== undefined || own[kind]?.italic !== undefined;
+  const styled = (kind: Kind | Extra) => own[kind]?.bold !== undefined || own[kind]?.italic !== undefined || own[kind]?.underline !== undefined;
 
   const special = KINDS.filter((kind) => kind !== "global" && styled(kind));
   const extras = EXTRAS.filter((kind) => own[kind]);
@@ -297,9 +319,26 @@ function looks(within: string, own: Tokens, tokens: Tokens): string[] {
   }
   // Most schemes only change colors, and then the editor's own rules stand.
   if (special.length || extras.some(styled)) for (const [name, kind] of OVER) out.push(block(reach([name]), look(kind)));
-  for (const [name, kind] of OVER_EXTRA) {
-    const { color } = own[kind] ?? {};
-    if (own[kind]) out.push(block(reach([name]), { ...(color ? { color: `${color} !important` } : {}), ...(styled(kind) ? look(kind) : {}) }));
+  if (own.global?.underline !== undefined) out.push(block(reach(["syn-global", "cm-ts-global"]), { "text-decoration": look("global")["text-decoration"]! }));
+  if (names) {
+    for (const kind of ROLE_KINDS) if (own[kind]) out.push(block(reach([`cm-role-${kind}`]), { color: `var(--syn-${dash(kind)}) !important`, ...look(kind) }));
+  }
+  if (names) {
+    // A name is not always what the grammar took it for, so these also undo its bold and italic.
+    for (const kind of NAMES) {
+      if (!own[kind]) continue;
+      const from: Token = {};
+      for (let at: Kind | Extra | undefined = kind; at; at = PART_OF[at]) {
+        for (const style of ["bold", "italic", "underline"] as const) from[style] ??= tokens[at]?.[style];
+      }
+      const { color } = own[kind];
+      out.push(block(reach([`cm-role-${kind}`]), { ...(color ? { color: `${color} !important` } : {}), ...look(kind, from) }));
+    }
+  }
+  for (const kind of extras) {
+    const { color } = own[kind]!;
+    const rules = { ...(color ? { color: `${color} !important` } : {}), ...(styled(kind) ? look(kind) : {}) };
+    if (Object.keys(rules).length) out.push(block(reach(over(kind)), rules));
   }
   return out;
 }
@@ -310,30 +349,35 @@ export function css(scheme: Whole): string {
   const { tokens, languages } = scheme;
   // What is as usual needs no rule.
   const own: Tokens = Object.fromEntries(ALL.flatMap((kind) => {
-    const { color, bold, italic } = tokens[kind] ?? {};
+    const { color, bold, italic, underline } = tokens[kind] ?? {};
     const usual = USUAL[kind as Kind];
     const changed = (bold ?? usual?.bold ?? false) !== (usual?.bold ?? false) || (italic ?? usual?.italic ?? false) !== (usual?.italic ?? false);
-    return tokens[kind] ? [[kind, changed || EXTRAS.includes(kind as Extra) ? { color, bold, italic } : { color }]] : [];
+    return tokens[kind] ? [[kind, changed || underline !== undefined || EXTRAS.includes(kind as Extra) ? { color, bold, italic, underline } : { color }]] : [];
   }));
-  const out = [block(within, { ...variables(scheme), color: "var(--text)" }), ...looks(within, own, tokens)];
+  const names = [tokens, ...Object.values(languages)].some((it) => NAMES.some((kind) => it[kind]));
+  const out = [block(within, { ...variables(scheme), color: "var(--text)" }), ...looks(within, own, tokens, names)];
 
   for (const language of LANGUAGES) {
     const given = languages[language];
     if (!given) continue;
     const inside = `.cm-editor[data-language="${language}"]`;
-    const names = Object.fromEntries(KINDS.flatMap((kind) => (given[kind]?.color ? [[`--syn-${dash(kind)}`, given[kind].color]] : [])));
-    if (given.regexp?.color) names["--regex-text"] = given.regexp.color;
-    if (Object.keys(names).length) out.push(block(inside, names));
+    const vars = Object.fromEntries(KINDS.flatMap((kind) => (given[kind]?.color ? [[`--syn-${dash(kind)}`, given[kind].color]] : [])));
+    if (given.regexp?.color) vars["--regex-text"] = given.regexp.color;
+    if (Object.keys(vars).length) out.push(block(inside, vars));
     const whole: Tokens = { ...tokens };
     for (const kind of ALL) if (given[kind]) whole[kind] = { ...tokens[kind], ...given[kind] };
-    out.push(...looks(inside, given, whole));
+    // The language's rules go after the general ones: without these again, its color for a kind would hide those of its parts.
+    const parts: Tokens = { ...given };
+    if (names) for (const kind of NAMES) if (whole[kind]) parts[kind] = whole[kind];
+    out.push(...looks(inside, parts, whole, names));
   }
   return out.join("\n");
 }
 
 /** The text of a new file that starts as a copy of `scheme`, with every color there is to change. */
 export function copyText(name: string, base: string, { editor, tokens, languages }: Whole) {
-  const token = ({ color, bold, italic }: Token) => (bold === undefined && italic === undefined ? color : { color, bold, italic });
+  const token = ({ color, bold, italic, underline }: Token) =>
+    (bold === undefined && italic === undefined && underline === undefined ? color : { color, bold, italic, underline });
   const listed = (tokens: Tokens) => Object.fromEntries(ALL.flatMap((kind) => (tokens[kind] ? [[kind, token(tokens[kind])]] : [])));
   const own = LANGUAGES.filter((it) => languages[it]);
   const ordered = {

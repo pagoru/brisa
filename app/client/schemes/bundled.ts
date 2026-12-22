@@ -159,11 +159,15 @@ export const bundled: Record<string, Scheme> = {
       comment: { color: "#4bc134" }, doc: { color: "#4cc000", italic: true }, function: { color: "#ffcb33" },
       property: { color: "#78d7fb" }, type: { color: "#1f88f3" }, typeParameter: { color: "#f9e070" },
       tag: { color: "#ffd966" }, attribute: { color: "#2f94c7", bold: true }, value: { color: "#4bc134" },
-      punctuation: { color: "#cc7832" }, global: { color: "#78d7fb", italic: true }, meta: { color: "#d9e9ef" },
+      punctuation: { color: "#cc7832" }, global: { color: "#78d7fb", bold: false, italic: true }, meta: { color: "#d9e9ef" },
       special: { color: "#2f94c7", bold: true }, link: { color: "#287bde" }, className: { color: "#1f88f3" },
       variable: { color: "#2f94c7" }, parameter: { color: "#2f94c7" }, constant: { color: "#78d7fb", italic: true },
       call: { color: "#ffcb33" }, escape: { color: "#cc7832" }, regexp: { color: "#4dbf36" },
       docTag: { color: "#aeb6c0", bold: true, italic: true },
+      abstractClass: { color: "#3399ff" }, interface: { color: "#527d5d" }, trait: { color: "#527d5d" }, enum: { color: "#ff80ff" },
+      method: { color: "#ffcb33", italic: false }, staticMethod: { color: "#ffcb33", italic: false },
+      staticField: { color: "#78d7fb", italic: true }, enumMember: { color: "#4aadad", italic: false },
+      reassignedVariable: { color: "#2f94c7", underline: true }, reassignedParameter: { color: "#2f94c7", underline: true },
     },
     languages: {
       php: {
@@ -177,7 +181,16 @@ export const bundled: Record<string, Scheme> = {
       html: { comment: { color: "#808080", italic: true } },
       json: { property: { color: "#66ff34" }, keyword: { color: "#cc7832", bold: true } },
       yaml: { property: { color: "#e8bf6a" }, string: { color: "#a5c261" }, doc: { color: "#bc9458", italic: true } },
-      rust: { special: { color: "#ffcb33", bold: false }, typeParameter: { color: "#2f94c7", italic: true } },
+      // As RustRover shows it, where variables have another blue than those that change.
+      rust: {
+        special: { color: "#ffcb33", bold: false }, typeParameter: { color: "#ffcb33" }, lifetime: { color: "#2f94c7", italic: true },
+        variable: { color: "#629bc4" }, global: { color: "#629bc4", italic: false }, namespace: { color: "#629bc4" },
+        enum: { color: "#1f88f3" }, enumMember: { color: "#0e7fc5", italic: true },
+        reassignedVariable: { color: "#2f94c7", underline: false }, reassignedParameter: { color: "#2f94c7", underline: false },
+      },
+      lua: {
+        function: { color: "#ffcb33", italic: true }, global: { color: "#4ac7cb", italic: false }, property: { color: "#4ac7cb" },
+      },
     },
   },
 };
