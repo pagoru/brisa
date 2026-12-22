@@ -24,11 +24,24 @@ function set(next: boolean) {
   if (typing === next) return;
   typing = next;
   listeners.forEach((listener) => listener(next));
-  if (!next) {
-    const run = [...waiting.values()];
-    waiting.clear();
-    run.forEach((fn) => fn());
-  }
+  if (!next) release();
+}
+
+/** Lets a frame through between two held-back jobs. */
+const BETWEEN_MS = 16;
+let releasing: ReturnType<typeof setTimeout> | undefined;
+
+/** Runs what waited, one job at a time. The next key press keeps the rest waiting for the next pause. */
+function release() {
+  clearTimeout(releasing);
+  releasing = undefined;
+  if (isTyping()) return;
+  const [first] = waiting;
+  if (!first) return;
+  waiting.delete(first[0]);
+  // Before the job, so that one that fails does not hold up the others.
+  if (waiting.size) releasing = setTimeout(release, BETWEEN_MS);
+  first[1]();
 }
 
 /** Called for each key press or text input. */
@@ -60,7 +73,11 @@ export const whenIdle = () => (isTyping() ? new Promise<void>((done) => void wai
  * so a burst of file changes becomes one refresh.
  */
 export function whenQuiet(key: string, fn: () => void) {
-  if (!isTyping()) return fn();
+  if (!isTyping()) {
+    // An earlier call may still wait for its turn: this one replaces it.
+    waiting.delete(key);
+    return fn();
+  }
   waiting.set(key, fn);
 }
 

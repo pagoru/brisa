@@ -14,6 +14,7 @@ mod language_install;
 mod languages;
 mod lsp;
 mod open;
+mod output;
 mod pages;
 mod php;
 mod php_index;
@@ -276,6 +277,7 @@ fn main() {
             terminal::pty_spawn,
             terminal::pty_write,
             terminal::pty_resize,
+            terminal::pty_ready,
             terminal::pty_kill,
             terminal::pty_jobs,
             terminal::pty_ports,
