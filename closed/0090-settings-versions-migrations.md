@@ -1,12 +1,12 @@
 ---
 id: "0090"
 type: feature
-status: in-progress
+status: done
 priority: p2
 area: settings
 summary: Settings files carry a version, and Brisa migrates older ones when a setting is renamed or removed
 assignee: "claude"
-resolution: ""
+resolution: "PR #340"
 created: 2026-12-22
 ---
 
@@ -40,10 +40,10 @@ n/a
 
 ## Acceptance criteria
 
-- [ ] The cases above, with tests.
-- [ ] A test fails when a retired name is used again or migrations do not lead to a setting that exists.
-- [ ] A misspelled name is still reported as a problem.
-- [ ] Docs explain how to add a migration.
+- [x] The cases above, with tests.
+- [x] A test fails when a retired name is used again or migrations do not lead to a setting that exists.
+- [x] A misspelled name is still reported as a problem.
+- [x] Docs explain how to add a migration.
 
 ## Notes
 

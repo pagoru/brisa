@@ -95,7 +95,7 @@ Next id: 0074
 | 0087 | feature | in-progress | p2 | other | Issues card: see the issues of the `issues` branch by status, and file and update them inside Brisa |
 | 0088 | feature | in-progress | p2 | other | HTTP Requests panel like Insomnia, as an interface over the project's .http files |
 | 0089 | feature | done | p2 | settings | Every setting shows on the page of Settings where it belongs, such as background tasks outside Appearance |
-| 0090 | feature | in-progress | p2 | settings | Settings files carry a version, and Brisa migrates older ones when a setting is renamed or removed |
+| 0090 | feature | done | p2 | settings | Settings files carry a version, and Brisa migrates older ones when a setting is renamed or removed |
 | 0091 | feature | done | p2 | editor | Color and complete HTML inside strings like in an HTML file |
 | 0092 | bug | done | p1 | editor | Commenting lines in React code adds // or broken markers between JSX children, and uncommenting leaves braces behind |
 | 0093 | bug | done | p1 | preview | The Web Preview page sometimes stays at its old size, stretched, after a view switch changes the card's width |
