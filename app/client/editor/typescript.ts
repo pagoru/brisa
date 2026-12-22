@@ -30,6 +30,7 @@ import { jsonFiles } from "./jsonScan";
 import { clearProblems, keepOnly, setFile, setFiles, type Problem } from "../problems/store";
 import { checkOrder, staleFiles } from "../problems/cache";
 import { adoptFingerprint, clearSaved, countHits, dropCache, flush, forget, loadCache, remember } from "../problems/persist";
+import { addCatch } from "./tryCatch";
 import { typeColors, type TypeColor } from "./typeColors";
 import { isMod } from "../keys";
 import { setting } from "../settings/store";
@@ -146,7 +147,7 @@ function scanLater(root: string, delay: number) {
         try {
           const { diagnostics, deps } = await call<{ diagnostics: Problem[]; deps: Record<string, string> }>(root, "problems", { path: file });
           if (stopped) return;
-          setFile(root, file, withFloating(diagnostics));
+          setFile(root, file, allowed(diagnostics));
           remember(root, file, { stamp: stamps[file] ?? "", deps, problems: diagnostics });
         } catch {
           // A file that cannot be checked has no problems to show.
@@ -180,10 +181,14 @@ export async function clearProblemsCache() {
 export const recheck = StateEffect.define<null>();
 
 const FLOATING = 90100;
-/** Without the unawaited-promise warnings while their setting is off. */
 const NEEDLESS = 90101;
-const withFloating = <T extends { code?: number }>(found: T[]): T[] =>
-  setting("languages.typescript.floatingPromises") ? found : found.filter((d) => d.code !== FLOATING && d.code !== NEEDLESS);
+const NO_CATCH = 90102;
+/** Without the warnings whose setting is off. */
+const allowed = <T extends { code?: number }>(found: T[]): T[] => {
+  const promises = setting("languages.typescript.floatingPromises");
+  const tries = setting("languages.typescript.tryWithoutCatch");
+  return found.filter((d) => (promises || (d.code !== FLOATING && d.code !== NEEDLESS)) && (tries || d.code !== NO_CATCH));
+};
 
 /** Quick fix of an `await` with no effect: takes out the keyword and the space after it. */
 const removeAwait: Action = {
@@ -194,13 +199,29 @@ const removeAwait: Action = {
   },
 };
 
-/** Quick fixes of that warning: write `await ` or `void ` before the call. */
+/** Quick fixes of an ignored Promise: write `await ` or `void ` before the call. */
 const floatingFixes = (canAwait?: boolean): Action[] => {
   const put = (name: string, text: string): Action => ({
     name,
     apply: (view, from) => view.dispatch({ changes: { from, insert: text }, userEvent: "input.complete" }),
   });
   return [...(canAwait ? [put("Add await", "await ")] : []), put("Mark as ignored with void", "void ")];
+};
+
+/** Quick fix of a `try` without `catch`. */
+const catchFix: Action = {
+  name: "Add catch",
+  apply: (view, from) => {
+    const change = addCatch(view.state, from);
+    if (change) view.dispatch(change);
+  },
+};
+
+/** What the tooltip of a warning offers. */
+const fixesOf = (d: { code?: number; canAwait?: boolean }): Action[] | undefined => {
+  if (d.code === FLOATING) return floatingFixes(d.canAwait);
+  if (d.code === NEEDLESS) return [removeAwait];
+  if (d.code === NO_CATCH) return [catchFix];
 };
 
 /** The text of an error or warning, with its kind and rule as badges above it, and `code` pieces set apart. */
@@ -242,7 +263,7 @@ export function startTypeScript(root: string) {
   // The problems of the last run show at once; the scan then replaces what changed.
   loadCache(root).then((cache) => {
     if (!cache || services.get(root) !== started) return;
-    setFiles(root, new Map(Object.entries(cache.files).map(([file, entry]) => [file, entry.problems])));
+    setFiles(root, new Map(Object.entries(cache.files).map(([file, entry]) => [file, allowed(entry.problems)])));
   });
   started.then(() => scanLater(root, 1500), () => {});
   return started;
@@ -352,13 +373,13 @@ export function typeScript({ root, path, onNavigate, onEnvironment, onSymbol }: 
 
   type Found = { from: number; to: number; error: boolean; message: string; code?: number; canAwait?: boolean };
   const shown = (found: Found[], end: number) =>
-    withFloating(found).map<Diagnostic>((d) => ({
+    allowed(found).map<Diagnostic>((d) => ({
       from: Math.min(d.from, end),
       to: Math.min(d.to, end),
       severity: d.error ? "error" : "warning",
       message: d.message,
       renderMessage: () => diagnosticCard(d),
-      actions: d.code === FLOATING ? floatingFixes(d.canAwait) : d.code === NEEDLESS ? [removeAwait] : undefined,
+      actions: fixesOf(d),
     }));
 
   const diagnostics = linter(
@@ -377,7 +398,7 @@ export function typeScript({ root, path, onNavigate, onEnvironment, onSymbol }: 
       const end = view.state.doc.length;
       const doc = view.state.doc;
       view.dispatch({ effects: dim.of(unusedRanges(result.diagnostics, end)) });
-      setFile(root, path, withFloating(result.diagnostics).map((d) => {
+      setFile(root, path, allowed(result.diagnostics).map((d) => {
         const line = doc.lineAt(Math.min(d.from, end));
         return { ...d, line: line.number, column: Math.min(d.from, end) - line.from };
       }));
