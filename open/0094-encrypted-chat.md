@@ -1,0 +1,60 @@
+---
+id: "0094"
+type: feature
+status: open
+priority: p3
+area: other
+summary: "Encrypted chat between people who use Brisa: join with a token, messages sealed and carried by GitHub branches"
+assignee: ""
+resolution: ""
+created: 2026-12-22
+---
+
+## Description
+
+Asked for on 2026-12-22: people who use Brisa talk to each other in a card. They join with a token, messages are encrypted and go through a branch on GitHub, and Brisa polls for new ones.
+
+**Design only for now. Do not build until the user says go.** The mock and the full protocol are on one page: https://claude.ai/artifact/6iD8JxJJu8HKkcDsTBZZF6 (tabs Mock and Protocol).
+
+## Steps to reproduce
+
+n/a
+
+## Expected
+
+Proposed protocol, waiting for approval:
+
+- **Token = invitation, not the key.** It holds the repository, the chat id, the owner's public signing key and a random secret. Works once, for 24 hours. The owner compares a 20-digit code made from the new computer's public keys, then lets it in.
+- **Repository:** a private `brisa-chat` used for nothing else (the project's own repository is the alternative). Everyone needs write access on GitHub.
+- **Branches:** `c/<chat>/control` (members and keys, only owners write), `c/<chat>/d-<device>` (messages, only that computer writes, so pushes never collide), `c/<chat>/j-<invitation>` (requests to join).
+- **Keys:** each computer has an Ed25519 and an X25519 pair, private halves in the keychain or `vault.rs`. A new chat key on every join or removal, sealed once per member. New people read from then on only.
+- **Messages:** padded, AES-256-GCM, signed, numbered, each naming the previous one and the messages its author had seen (the order on screen). `aws-lc-rs` covers all of it.
+- **Polling:** 5 s in a live talk, 15 s in sight, 60 s hidden, backing off on errors. GitHub recommends at most 6 pushes per minute per repository, so close messages share a push. No typing marks or read marks.
+- **Card:** a rail button with an unread dot; list of chats, people, invite, code from the editor's selection that opens at its lines, "Not sent" with a retry.
+- Received text is never run, remote images never load, and file links open only inside the project.
+
+Known limits: who pushes and when is visible; a removed person keeps what they received; no new key per message, so a stolen computer opens what its keys open; anyone with write access can delete branches (noticed, not prevented).
+
+## Actual
+
+No chat.
+
+## Environment
+
+- Brisa version / commit: 733a724
+- OS and version: all
+- Deno / Node versions: n/a
+
+## Acceptance criteria
+
+- [ ] The user chose where chats live and said go.
+- [ ] Two computers exchange messages and code; two sends at the same moment both arrive.
+- [ ] A used or expired token is refused; a token alone reads nothing.
+- [ ] After a removal, that person's keys open no new message.
+- [ ] Changed, replayed, missing or forged messages are shown as such, with tests.
+- [ ] Someone who knows cryptography reviewed it before release.
+- [ ] Docs updated.
+
+## Notes
+
+Related: docs/secrets.md, docs/sync/design.md.

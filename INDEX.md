@@ -99,3 +99,4 @@ Next id: 0074
 | 0091 | feature | in-progress | p2 | editor | Color and complete HTML inside strings like in an HTML file |
 | 0092 | bug | in-progress | p1 | editor | Commenting lines in React code adds // or broken markers between JSX children, and uncommenting leaves braces behind |
 | 0093 | bug | in-progress | p1 | preview | The Web Preview page sometimes stays at its old size, stretched, after a view switch changes the card's width |
+| 0094 | feature | open | p3 | other | Encrypted chat between people who use Brisa: join with a token, messages sealed and carried by GitHub branches |
