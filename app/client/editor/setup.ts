@@ -13,6 +13,7 @@ import { blockComments } from "./blockComments";
 import { changeMarkers } from "./changes";
 import { colorHighlight } from "./colors";
 import { findInFile } from "./find";
+import { gotoLineCard } from "./gotoLine";
 import { envValues, isEnvFile } from "./envValues";
 import { httpEditor, type RequestActions } from "../http/editor";
 import { isHttpFile } from "../http/parse";
@@ -146,6 +147,7 @@ export function createEditor(parent: HTMLElement, options: Options) {
         // After the line numbers, next to the text. A side by side diff already shows the changes.
         merging ? [] : changes.extension,
         findInFile,
+        gotoLineCard,
         reindentPaste(() => setting("editor.reindentPaste")),
         darcula(options.path),
         isTypeScript(options.path) ? jsColors : [],
