@@ -26,7 +26,7 @@ n/a
 - Drawn over the page (`body::after`, no pointer events), so the layout does not move and dialogs stay inside it.
 - Every Brisa window has it, the Preview window too.
 - None when the window is maximized or full screen, as with the round corners (`html.round`).
-- Proposed look: neutral, 1 px, from the theme's text color. The mock also shows the project's color and 2 px.
+- Proposed look (asked for by the user): 1 px that follows the window background, the project glow, but more intense. Where there is no glow it is a soft neutral line. The mock also shows neutral, the project color and 2 px.
 
 ## Actual
 
@@ -46,5 +46,7 @@ The window ends without a line.
 - [ ] Docs updated (the window corners page in `docs/`).
 
 ## Notes
+
+The mock intensifies the line with `mix-blend-mode` inside `.glow`: check its cost in WebKitGTK (see 0067, slow glow in full screen) and with glass or the glow turned off.
 
 macOS and Windows 11 round the window themselves, and `html.round` is Linux only. A line there needs the system's own radius, to be checked on a real computer.
