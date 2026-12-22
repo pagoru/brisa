@@ -353,6 +353,7 @@ fn main() {
             toolchain::toolchain_pins,
             toolchain::suggest::toolchain_suggest,
             format::format_text,
+            format::format_download,
             print_width::print_widths,
             types::types_start,
             types::types_send,

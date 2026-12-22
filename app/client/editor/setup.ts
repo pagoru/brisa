@@ -285,6 +285,11 @@ export function createEditor(parent: HTMLElement, options: Options) {
       const start = view.state.sliceDoc(0, from).length;
       return { from: start, to: start + view.state.sliceDoc(from, to).length };
     },
+    /** How this file is indented, for formatters that ask. */
+    indent: () => {
+      const unit = view.state.facet(indentUnit);
+      return { tabSize: unit === "\t" ? view.state.tabSize : unit.length, insertSpaces: unit !== "\t" };
+    },
     /** The file as git HEAD has it (null: unknown), for the change markers. */
     setBase: (text: string | null) => changes.setBase(view, text),
     focus: () => view.focus(),

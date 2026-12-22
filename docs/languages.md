@@ -32,6 +32,8 @@ Covers JavaScript too. It has no settings: Brisa's own service runs in Deno, and
 | `languages.rust.checkCommand` | `check`, `clippy` |
 | `languages.rust.allFeatures` | `false` |
 
+`rustfmt`, listed with the programs, [formats](formatting.md) the code without the server.
+
 ## PHP
 
 | Setting | Default |

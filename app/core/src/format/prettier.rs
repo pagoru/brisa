@@ -1,7 +1,13 @@
-//! Formats text with the project's pinned Prettier.
+//! Prettier: the version a project pins, or else Brisa's own for Markdown, JSON and YAML.
 
-use crate::toolchain::{self, Tool};
-use std::{io::Write, path::Path, process::Stdio};
+use crate::{
+    languages,
+    toolchain::{self, Pin, Tool, install},
+};
+use std::path::{Path, PathBuf};
+
+/// The version for projects that pin none.
+const VERSION: &str = "3.10.3";
 
 /// `prettier` options of `brisa.json` passed on, with the kind of value each takes.
 const OPTIONS: [(&str, &str); 11] = [
@@ -57,39 +63,71 @@ fn range_flags(range: Option<(usize, usize)>) -> Vec<String> {
     })
 }
 
-/// The formatted text, or the text with only `range` formatted. `None` when nothing can format it: Prettier is not pinned in `brisa.json`,
-/// or it has no parser for the file. Any other failure is an error that says why.
-#[tauri::command]
-pub async fn format_text(
-    root: String,
-    path: String,
-    text: String,
-    range: Option<(usize, usize)>,
-) -> Result<Option<String>, String> {
-    tauri::async_runtime::spawn_blocking(move || run(&root, &path, &text, range))
-        .await
-        .map_err(|e| e.to_string())?
+/// Where Prettier knows ranges. It leaves one of any other file as it was, without saying so.
+pub fn knows_ranges(extension: &str) -> bool {
+    let code = "js jsx cjs cjsx mjs mjsx ts tsx cts ctsx mts mtsx";
+    code.split(' ').any(|it| it == extension)
+        || ["json", "jsonc", "json5", "graphql", "gql", "vue"].contains(&extension)
 }
 
-fn run(
-    root: &str,
+fn own() -> Pin {
+    Pin {
+        tool: Tool::Prettier,
+        version: VERSION.into(),
+    }
+}
+
+/// The Prettier the project pins.
+pub fn pinned(root: &Path) -> Result<Option<(String, PathBuf)>, String> {
+    toolchain::installed(root, Tool::Prettier)
+}
+
+/// Brisa's own Prettier, once it was downloaded.
+pub fn unpinned() -> Option<(String, PathBuf)> {
+    let pin = own();
+    install::installed(&pin).then(|| (VERSION.into(), toolchain::folder(&pin)))
+}
+
+/// Downloads Brisa's own Prettier, checked against its published checksum.
+pub fn download() -> Result<(), String> {
+    install::install(&own())
+}
+
+/// The Node or Deno that runs Prettier where the project pins neither.
+pub fn runner(root: &Path) -> Option<PathBuf> {
+    let pinned = toolchain::environment(root).runner;
+    pinned.or_else(|| languages::find("node").or_else(|| languages::find("deno")))
+}
+
+/// The formatted text, or the text with only `range` formatted. `None` when this Prettier has no parser for the file.
+pub fn run(
+    (version, folder): (String, PathBuf),
+    runner: Option<PathBuf>,
+    root: &Path,
     path: &str,
     text: &str,
     range: Option<(usize, usize)>,
 ) -> Result<Option<String>, String> {
-    let root = Path::new(root);
-    let Some((version, folder)) = toolchain::installed(root, Tool::Prettier)? else {
-        return Ok(None);
-    };
     let program = folder.join("bin").join(format!(
         "prettier{}",
         if cfg!(windows) { ".cmd" } else { "" }
     ));
-    let mut command = crate::spawn::command(&program);
-    // The pinned Deno or Node runs the package, not whatever is on the PATH.
-    toolchain::apply(&mut command, root);
+    let mut command = match &runner {
+        // Finds Node also when it is not on the PATH.
+        Some(runner) => {
+            let mut command = languages::command(&program, root);
+            command.env("BRISA_JS", runner);
+            command
+        }
+        // The pinned Deno or Node runs the package, not whatever is on the PATH.
+        None => {
+            let mut command = crate::spawn::command(&program);
+            toolchain::apply(&mut command, root);
+            command
+        }
+    };
     let config = std::fs::read_to_string(root.join(toolchain::FILE)).unwrap_or_default();
-    let mut child = command
+    command
         .args([
             "--config-precedence",
             "prefer-file",
@@ -98,35 +136,12 @@ fn run(
         ])
         .args(flags(&config))
         .args(range_flags(range))
-        .current_dir(root)
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .map_err(|e| format!("Could not start Prettier {version}: {e}"))?;
-    let mut stdin = child.stdin.take().ok_or("No input for Prettier")?;
-    let input = text.to_owned();
-    // Written on its own thread: a large file fills the pipe before Prettier reads it all.
-    let writer = std::thread::spawn(move || {
-        let _ = stdin.write_all(input.as_bytes());
-    });
-    let output = child.wait_with_output().map_err(|e| e.to_string())?;
-    let _ = writer.join();
-    if output.status.success() {
-        return String::from_utf8(output.stdout)
-            .map(Some)
-            .map_err(|_| "Prettier returned text that is not UTF-8".into());
+        .current_dir(super::folder_of(root));
+    let name = format!("Prettier {version}");
+    match super::through(command, &name, text) {
+        Err(why) if why.contains("No parser could be inferred") => Ok(None),
+        done => done.map(Some),
     }
-    let why = String::from_utf8_lossy(&output.stderr);
-    if why.contains("No parser could be inferred") {
-        return Ok(None);
-    }
-    let why = why.trim();
-    Err(if why.is_empty() {
-        format!("Prettier {version} failed")
-    } else {
-        format!("Prettier {version}: {why}")
-    })
 }
 
 #[cfg(test)]
@@ -156,5 +171,11 @@ mod tests {
                 "--trailing-comma=all"
             ]
         );
+    }
+
+    #[test]
+    fn knows_which_files_have_ranges() {
+        assert!(["tsx", "mjs", "json", "vue"].into_iter().all(knows_ranges));
+        assert!(!["yml", "md", "html", "css", "rs"].into_iter().any(knows_ranges));
     }
 }

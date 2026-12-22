@@ -43,8 +43,9 @@ export const languages: Language[] = [
       "rust-analyzer": { auto: true, use: "Language server: problems, completion, hover, definitions, usages and renames", install: "rustup component add rust-analyzer" },
       cargo: { use: "Builds, runs and tests", install: "https://rustup.rs" },
       rustc: { use: "Compiler", install: "https://rustup.rs" },
+      rustfmt: { use: "Formats the code", install: "rustup component add rustfmt" },
     },
-    words: "rust cargo rustc rustup rust-analyzer language server lsp",
+    words: "rust cargo rustc rustup rustfmt rust-analyzer language server lsp",
   },
   {
     id: "php",

@@ -165,3 +165,24 @@ fn excluded_files_match_like_the_pattern_beside_them() {
         );
     }
 }
+
+#[test]
+fn a_config_that_could_run_code_is_not_plain() {
+    let plain = |name: &str, file: &str, text: &str| {
+        let root = std::env::temp_dir().join(format!("brisa-plain-{name}-{}", std::process::id()));
+        fs::create_dir_all(&root).unwrap();
+        fs::write(root.join(file), text).unwrap();
+        let found = plain_config(&root, &root.join("a.md"));
+        fs::remove_dir_all(&root).unwrap();
+        found
+    };
+    assert!(plain("yaml", ".prettierrc", "semi: false"));
+    assert!(plain("package", "package.json", r#"{"prettier":{}}"#));
+    assert!(plain("brisa", "brisa.json", r#"{"prettier":{"semi":false}}"#));
+    assert!(!plain("none", "package.json", "{}"));
+    assert!(!plain("script", "prettier.config.js", "export default {}"));
+    assert!(!plain("shared", "package.json", r#"{"prettier":"@me/config"}"#));
+    assert!(!plain("broken", ".prettierrc", "{ plugins: [ "));
+    let deep = r#"{"overrides":[{"files":"*","options":{"plugins":["./x.js"]}}]}"#;
+    assert!(!plain("plugins", ".prettierrc", deep));
+}

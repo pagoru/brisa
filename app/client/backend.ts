@@ -187,8 +187,17 @@ export const pagesClose = (id: number) => invoke<void>("pages_close", { id });
 /** Whether a file the preview loaded has changed since. */
 export const pagesChanged = (id: number) => invoke<boolean>("pages_changed", { id });
 /** `null` when Prettier is not pinned in brisa.json or has no parser for the file. */
-export const formatText = (root: string, path: string, text: string, range?: { from: number; to: number }) =>
-  invoke<string | null>("format_text", { root, path, text, range: range ? [range.from, range.to] : null });
+/** What the core says of formatting a file (app/core/src/format/mod.rs). */
+export type FormatAnswer = { kind: "text"; text: string } | { kind: "server" } | { kind: "download" } | { kind: "missing"; why: string };
+/** `asked` is false on save, which only formats where the project chose how. */
+export const formatText = (root: string, path: string, text: string, range: { from: number; to: number } | undefined, asked: boolean) =>
+  invoke<FormatAnswer>("format_text", { root, path, text, range: range ? [range.from, range.to] : null, asked });
+/** Downloads the Prettier for projects that pin none. */
+export function downloadFormatter(onProgress: (message: string) => void) {
+  const progress = new Channel<string>();
+  progress.onmessage = onProgress;
+  return invoke<void>("format_download", { progress });
+}
 /** The `printWidth` Prettier's config files give each path. `null`: lines have no limit. */
 export const printWidths = (root: string, paths: string[]) => invoke<(number | null)[]>("print_widths", { root, paths });
 export const writeFile = (path: string, content: string) => invoke<void>("write_file", { path, content });

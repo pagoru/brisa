@@ -9,7 +9,7 @@ import { archiveIsZip, readBytes, readFile, recoveryClear, recoveryHold, writeFi
 import { projectBusy } from "../jobs";
 import { bufferChanged, buffers } from "../editor/buffers";
 import { cachedText, forgetText, keepText } from "../editor/fileCache";
-import { formatEditor } from "../editor/format";
+import { formatEditor } from "../editor/formatters";
 import { createEditor } from "../editor/setup";
 import { SymbolPopups } from "../editor/SymbolPopups";
 import { EditorError } from "./EditorError";
@@ -187,7 +187,7 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
         }
       };
 
-      // Replaces the text with Prettier's. A failure is shown, never skipped.
+      // Replaces the text with the formatted one. A failure is shown, never skipped.
       const format = async (asked: boolean, target = editor) => {
         const error = await formatEditor(target, root, path, asked);
         if (error !== undefined) setError(error);
