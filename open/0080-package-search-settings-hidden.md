@@ -1,11 +1,11 @@
 ---
 id: "0080"
 type: bug
-status: open
+status: in-progress
 priority: p2
 area: settings
 summary: The package search settings (registry.enabled, registry.jsr.enabled, registry.npm.enabled) never show in Settings
-assignee: ""
+assignee: claude
 resolution: ""
 created: 2026-12-22
 ---

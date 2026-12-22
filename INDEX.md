@@ -85,7 +85,7 @@ Next id: 0074
 | 0077 | bug | done | p1 | terminal | A running task with a lot of output, and the work that waits for a typing pause, hold up the window while typing |
 | 0078 | feature | done | p2 | settings | Every list in Settings is in alphabetical order: pages, languages, options, tools, fonts and schemes |
 | 0079 | feature | done | p2 | other | The window header shows the open file's path from the project folder instead of its absolute path |
-| 0080 | bug | open | p2 | settings | The package search settings (registry.enabled, registry.jsr.enabled, registry.npm.enabled) never show in Settings |
+| 0080 | bug | in-progress | p2 | settings | The package search settings (registry.enabled, registry.jsr.enabled, registry.npm.enabled) never show in Settings |
 | 0081 | feature | done | p2 | editor | Go to Line follows Brisa's card design instead of CodeMirror's default bar |
 | 0082 | bug | done | p2 | settings | The "Problems in settings.json" box fills the whole height of Settings > Languages |
 | 0083 | feature | done | p1 | editor | Files open and save without waiting; edits stay in memory and reach the disk less often, with a recovery copy |
@@ -94,3 +94,4 @@ Next id: 0074
 | 0086 | feature | in-progress | p2 | editor | Warn in JS/TS when a try has a finally but no catch, with a setting to turn it off |
 | 0087 | feature | in-progress | p2 | other | Issues card: see the issues of the `issues` branch by status, and file and update them inside Brisa |
 | 0088 | feature | in-progress | p2 | other | HTTP Requests panel like Insomnia, as an interface over the project's .http files |
+| 0089 | feature | in-progress | p2 | settings | Every setting shows on the page of Settings where it belongs, such as background tasks outside Appearance |
