@@ -102,3 +102,4 @@ Next id: 0074
 | 0094 | feature | open | p3 | other | Encrypted chat between people who use Brisa: join with a token, messages sealed and carried by GitHub branches |
 | 0095 | bug | done | p1 | preview | The Elements tree of the Web Preview's Devtools does not scroll and keeps going back to the top |
 | 0096 | bug | open | p1 | preview | Devtools is empty with Chrome 158 or newer |
+| 0097 | feature | in-progress | p2 | other | TODO panel: every TODO and FIXME comment of the project, found with each language's own comment syntax |
