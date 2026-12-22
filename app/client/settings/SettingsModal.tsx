@@ -20,8 +20,10 @@ import { StoragePanel } from "./StoragePanel";
 import { UpdatePanel } from "./UpdatePanel";
 import { ViewsPanel } from "../views/ViewsPanel";
 import type { ProjectViews } from "../views/store";
-import { categories, definition, keys, type Key } from "./schema";
+import { categories, definition, keys, pageOf, type Key } from "./schema";
 import { sorted } from "./order";
+import type { Problem } from "./parse";
+import { VERSION } from "./migrations";
 import { setLocal, settingsFile, update, useSettings, type State } from "./store";
 import "./settings.css";
 
@@ -54,7 +56,7 @@ const pages = sorted<{ id: string; label: string }>(
 );
 
 /** Settings that turn a whole page's feature on or off. Each is alone at the top of its page, and off hides the rest. */
-const switches: Partial<Record<string, Key>> = { preview: "preview.enabled" };
+const switches: Partial<Record<string, Key>> = { discord: "discord.enabled", preview: "preview.enabled" };
 
 type Props = {
   page?: string;
@@ -104,7 +106,7 @@ export function SettingsModal({ page, asked, open, onClose, views, onViews }: Pr
 
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   const searching = words.length > 0;
-  const found = (id: string) => keys.filter((key) => key.startsWith(`${id}.`) && (!searching || matches(key, words)));
+  const found = (id: string) => keys.filter((key) => pageOf(key) === id && (!searching || matches(key, words)));
   /** The languages to show whole: on their page, and those a search names. */
   const named = sorted(languages, (it) => it.name).filter((it) => !searching || words.every((word) => it.words.includes(word)));
   const hits = (id: string) => found(id).length || (id === "languages" ? named.length : 0);
@@ -167,11 +169,13 @@ export function SettingsModal({ page, asked, open, onClose, views, onViews }: Pr
         <button className="json" title={state.path} onClick={openJson}>
           Open settings.json
         </button>
+        <Version state={state} />
       </nav>
 
       <div className="page" ref={pageBox} onScroll={(e) => open && scrolls.current.set(lastCategory.current, e.currentTarget.scrollTop)}>
         <div className="column">
           <Problems state={state} openJson={openJson} />
+          <Problems state={state} openJson={openJson} notes />
           {shown.length === 0 && !project && <div className="none">No settings match “{query}”</div>}
           {shown.map(({ id, label }) => {
             const main = searching ? undefined : switches[id];
@@ -218,11 +222,11 @@ export function SettingsModal({ page, asked, open, onClose, views, onViews }: Pr
               {id === "storage" && <StoragePanel open={open} />}
               {id === "sync" && <SyncPanel />}
               {!searching && id === "ai" && <AcceptKeys />}
-              {!searching && id === "editor" && <ProblemsCachePanel />}
-              {!searching && id === "editor" && <TypingPanel />}
+              {!searching && id === "background" && <ProblemsCachePanel />}
               {!searching && id === "preview" && !off && <PreviewDataPanel />}
               {!searching && id === "viewBar" && <div className="views-panel"><ViewsPanel project={views} onChange={onViews} /></div>}
               {!searching && id === "debug" && <FrameLogPanel />}
+              {!searching && id === "debug" && <TypingPanel />}
             </section>
             );
           })}
@@ -292,7 +296,25 @@ function Row({ name, state }: { name: Key; state: State }) {
   );
 }
 
-function Problems({ state, openJson }: { state: State; openJson: () => void }) {
+/** Which version the settings files are on, and whether a newer Brisa wrote one. */
+function Version({ state }: { state: State }) {
+  const newest = Math.max(state.version, state.localVersion);
+  const newer = newest > VERSION;
+  const title = [
+    state.version ? `settings.json: version ${state.version}` : "",
+    state.localVersion ? `settings.local.json: version ${state.localVersion}` : "",
+    `This Brisa writes version ${VERSION}.`,
+    newer ? "A newer Brisa wrote the file. What this one does not know is kept." : "",
+  ].filter(Boolean).join("\n");
+  return (
+    <div className="version" title={title}>
+      Settings version {newest || VERSION}{newer && `, newer than this Brisa (${VERSION})`}
+    </div>
+  );
+}
+
+/** With `notes`, what is no mistake: names of another version of Brisa. */
+function Problems({ state, openJson, notes = false }: { state: State; openJson: () => void; notes?: boolean }) {
   const { openFile, root } = useProject();
   const schemes = useSchemes();
   const files = [
@@ -304,23 +326,35 @@ function Problems({ state, openJson }: { state: State; openJson: () => void }) {
     },
     { name: `${baseName(root)}/brisa.json`, problems: state.projectProblems, open: () => openFile(`${root}/brisa.json`) },
     ...schemes.files.map(({ id, problems }) => ({ name: `schemes/${id}.json`, problems, open: () => openFile(schemePath(id)) })),
-  ].filter((file) => file.problems.length > 0);
-  if (files.length === 0 && !state.error && !schemes.error) return null;
+  ]
+    .map((file) => ({ ...file, problems: file.problems.filter((p: Problem) => !!p.note === notes) }))
+    .filter((file) => file.problems.length > 0);
+  if (files.length === 0 && (notes || (!state.error && !schemes.error))) return null;
+  const lists = files.map(({ name, problems, open }) => (
+    <div key={name}>
+      <strong>{notes ? name : `Problems in ${name}`}</strong>
+      {problems.map((p) => (
+        <p key={`${p.from}:${p.message}`}>
+          Line {p.line}: {p.message}
+        </p>
+      ))}
+      <button onClick={open}>Open the file</button>
+    </div>
+  ));
+  if (notes) {
+    const count = files.reduce((sum, file) => sum + file.problems.length, 0);
+    return (
+      <details className="problems notes">
+        <summary>{count} {count === 1 ? "entry" : "entries"} from another version of Brisa</summary>
+        {lists}
+      </details>
+    );
+  }
   return (
     <div className="problems" role="alert">
       {state.error && <p>{state.error}</p>}
       {schemes.error && <p>{schemes.error}</p>}
-      {files.map(({ name, problems, open }) => (
-        <div key={name}>
-          <strong>Problems in {name}</strong>
-          {problems.map((p) => (
-            <p key={`${p.from}:${p.message}`}>
-              Line {p.line}: {p.message}
-            </p>
-          ))}
-          <button onClick={open}>Open the file</button>
-        </div>
-      ))}
+      {lists}
       {(state.broken || state.localBroken) && (
         <p>Controls that write to a file that is not valid JSON are off, so it is not overwritten.</p>
       )}

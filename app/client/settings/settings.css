@@ -122,6 +122,12 @@
   text-align: left;
 }
 
+.settings .version {
+  padding: 0 10px;
+  color: var(--text-dim);
+  font-size: calc(11px * var(--ui-scale));
+}
+
 .settings .page {
   flex: 1;
   min-width: 0;
@@ -491,6 +497,15 @@
   -webkit-user-select: text;
 }
 
+.settings .problems.notes {
+  border-color: var(--border);
+  color: var(--text-dim);
+}
+
+.settings .problems.notes[open] summary {
+  margin-bottom: 8px;
+}
+
 .settings .problems p {
   margin: 4px 0;
 }
@@ -529,7 +544,8 @@
     overflow-x: auto;
   }
 
-  .settings .json {
+  .settings .json,
+  .settings .version {
     display: none;
   }
 

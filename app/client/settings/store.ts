@@ -5,9 +5,10 @@
  */
 import { listen } from "@tauri-apps/api/event";
 import { useSyncExternalStore } from "react";
-import { readFile, readSettings, watchSettings, writeSettings, writeSettingsSchema } from "../backend";
+import { migrateSettings, readFile, readSettings, watchSettings, writeSettings, writeSettingsSchema } from "../backend";
 import { applyAppearance } from "./apply";
 import { parse as parseJson } from "jsonc-parser";
+import { migrate, VERSION } from "./migrations";
 import { edit, isView, parse, type Problem } from "./parse";
 import type { View } from "../views/store";
 import type { ActionId } from "../keymap/bindings";
@@ -27,6 +28,9 @@ export type State = {
   problems: Problem[];
   localProblems: Problem[];
   projectProblems: Problem[];
+  /** The version each file says it has; 0 while it does not exist. */
+  version: number;
+  localVersion: number;
   /** settings.json is not valid JSON; the card does not write to it until it is fixed. */
   broken: boolean;
   localBroken: boolean;
@@ -37,12 +41,14 @@ export type State = {
 const TEMPLATES: Record<Layer, string> = {
   user: `{
   // Brisa settings. Saved changes apply at once. See Settings (⌘,) for every option.
-  "$schema": "./settings.schema.json"
+  "$schema": "./settings.schema.json",
+  "version": ${VERSION}
 }
 `,
   local: `{
   // Settings for this computer only. They win over settings.json.
-  "$schema": "./settings.schema.json"
+  "$schema": "./settings.schema.json",
+  "version": ${VERSION}
 }
 `,
 };
@@ -57,6 +63,8 @@ let state: State = {
   problems: [],
   localProblems: [],
   projectProblems: [],
+  version: 0,
+  localVersion: 0,
   broken: false,
   localBroken: false,
   error: "",
@@ -91,13 +99,14 @@ export const useSettings = () =>
   useSyncExternalStore((listener) => (listeners.add(listener), () => void listeners.delete(listener)), getSettings);
 
 function read(layer: Layer, source: string) {
-  const { values, problems, broken } = parse(source);
+  const { values, problems, broken, version: found } = parse(source);
+  const version = texts[layer] === null ? 0 : found;
   // While a file is being typed it is often broken: keep what was in use until it parses again.
   const used = broken && Object.keys(state[layer]).length > 0 ? state[layer] : values;
   set(
     layer === "user"
-      ? { user: used, problems, broken, error: "" }
-      : { local: used, localProblems: problems, localBroken: broken, error: "" },
+      ? { user: used, problems, broken, version, error: "" }
+      : { local: used, localProblems: problems, localBroken: broken, localVersion: version, error: "" },
   );
 }
 
@@ -126,7 +135,8 @@ async function reload() {
 function write(layer: Layer, key: Parameters<typeof edit>[1], value: unknown) {
   if (layer === "user" ? state.broken : state.localBroken) return;
   const created = texts[layer] === null;
-  const content = edit(texts[layer] ?? TEMPLATES[layer], key, value);
+  // Under an old name the setting would win over the new one written here.
+  const content = edit(migrate(texts[layer] ?? TEMPLATES[layer]).text, key, value);
   texts[layer] = content;
   read(layer, content);
   writing++;
@@ -176,6 +186,7 @@ export async function settingsFile(layer: Layer = "user") {
   await writeSettingsSchema(JSON.stringify(jsonSchema(), null, 2));
   if (texts[layer] === null) {
     texts[layer] = TEMPLATES[layer];
+    read(layer, TEMPLATES[layer]);
     await writeSettings(TEMPLATES[layer], layer === "local");
   }
   return layer === "user" ? state.path : state.localPath;
@@ -196,6 +207,23 @@ export function setSettingsProject(root: string) {
   void reloadProject();
 }
 
+/** Brings both files to this Brisa's version. Until one is rewritten, and if it cannot be, its old names are still read. */
+async function migrateFiles() {
+  for (const layer of ["user", "local"] as const) {
+    const before = texts[layer];
+    if (before === null) continue;
+    const { text, renamed } = migrate(before);
+    if (text === before) continue;
+    // Does nothing if the file changed meanwhile, for instance because another window was faster.
+    const done = await migrateSettings(before, text, layer === "local", renamed ? state[layer === "user" ? "version" : "localVersion"] : undefined)
+      .catch((e) => console.warn(`Could not migrate ${layer} settings: ${e}`));
+    if (done) {
+      texts[layer] = text;
+      read(layer, text);
+    }
+  }
+}
+
 /** Loads the file and follows later edits. Runs before the first render. */
 export async function loadSettings() {
   applyAppearance(state.values);
@@ -207,4 +235,5 @@ export async function loadSettings() {
   });
   await watchSettings().catch((e) => set({ error: String(e) }));
   await reload();
+  await migrateFiles();
 }

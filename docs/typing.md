@@ -1,7 +1,7 @@
 # Typing comes first
 
 While you type, the editor, completion and type info are the only work that runs. Everything else waits.
-Setting: `editor.pauseWhileTyping` (Settings > Editor, default on).
+Setting: `editor.pauseWhileTyping` (Settings > Background tasks, default on).
 
 ## The signal
 
@@ -38,7 +38,7 @@ A request already running cannot be stopped: TypeScript runs synchronously in th
 
 ## Measuring
 
-- Settings > Editor > Typing performance shows p50 and p95 round trips of the last 200 requests per kind. Slow ones (over 150 ms) are logged with `console.debug`.
+- Settings > Debug > Typing performance shows p50 and p95 round trips of the last 200 requests per kind. Slow ones (over 150 ms) are logged with `console.debug`.
 - `scripts/bench-typing.ts` types into a large file while a scan is queued. See its header for before/after use.
 
 ## Lighter background work

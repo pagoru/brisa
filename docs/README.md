@@ -21,9 +21,11 @@ Start here. Every doc in the project lives under `/docs` and is linked from an i
 | [import-paths.md](import-paths.md) | Inside an import's quotes: deno.json aliases, mapped folders, relative paths and package.json names complete |
 | [registry-cache.md](registry-cache.md) | Package search: cancel, timeouts, saved cache |
 | [class-names.md](class-names.md) | Class name completion in `className`: Tailwind and project stylesheets |
+| [html-strings.md](html-strings.md) | HTML inside strings: colors, completion, closing tags, what counts as HTML |
 | [change-markers.md](change-markers.md) | Green/blue/red change markers in the editor gutter, rollback |
 | [deprecated.md](deprecated.md) | Strikethrough on `@deprecated` names |
 | [floating-promises.md](floating-promises.md) | Warnings for ignored Promises and needless await |
+| [try-without-catch.md](try-without-catch.md) | Warning for a `try` with no `catch`, and its quick fix |
 | [editor-typing.md](editor-typing.md) | What runs per key press, the 0066 fixes and the typing timing log |
 | [go-to-line.md](go-to-line.md) | Go to Line card: what it takes and how it closes |
 | [editor-popups.md](editor-popups.md) | Hover, error/warning tooltips and signature help card style |
@@ -62,6 +64,8 @@ Start here. Every doc in the project lives under `/docs` and is linked from an i
 | [project-settings.md](project-settings.md) | Settings > Project card, Prettier options and ignore files |
 | [preview.md](preview.md) | Web Preview card: design, devtools, dev server detection |
 | [preview-chrome.md](preview-chrome.md) | Web Preview: how Chrome draws it, and its limits |
+| [preview-devtools.md](preview-devtools.md) | Devtools in the Web Preview: fixes for the system web view, how to test |
+| [preview-frames.md](preview-frames.md) | Web Preview: frame rate, sharpness, pauses and size changes |
 | [preview-off.md](preview-off.md) | Turning the Web Preview off, everywhere or per project |
 | [preview-window.md](preview-window.md) | Setting to open the Web Preview in its own window |
 | [preview-worker.md](preview-worker.md) | Preview frames decoded in a worker (on by default) |
@@ -79,11 +83,13 @@ Start here. Every doc in the project lives under `/docs` and is linked from an i
 | [logo.md](logo.md) | The logo, its files and app icons |
 | [shortcuts.md](shortcuts.md) | Keyboard shortcuts |
 | [editor-word-delete.md](editor-word-delete.md) | Word delete chunks |
+| [editor-comments.md](editor-comments.md) | Commenting and uncommenting lines, and `{/* */}` in JSX |
 | [editor-split.md](editor-split.md) | Split / Unsplit in the tab menu: the same file in two editors side by side |
 | [new-project.md](new-project.md) | New Project: from a folder or by cloning from GitHub |
 | [temp-projects.md](temp-projects.md) | Throwaway projects: the Temporary option of New Project, Save as Project |
 | [color-schemes.md](color-schemes.md) | Colors of the code: choosing, writing and importing schemes |
 | [settings.md](settings.md) | User settings, `settings.json`, precedence, order of the lists |
+| [settings-versions.md](settings-versions.md) | The version of settings files, migrations, and older and newer builds sharing a file |
 | [storage.md](storage.md) | Settings > Storage: size of each cache and download, where it is, clearing it |
 | [settings-keys.md](settings-keys.md) | Every key of `settings.json` and its values |
 | [sync/](sync/README.md) | Settings sync between computers |

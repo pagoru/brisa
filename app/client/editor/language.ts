@@ -21,7 +21,8 @@ const withNames = ({ language, support }: LanguageSupport) =>
 export function languageFor(name: string) {
   if (isHttpFile(name)) return Promise.resolve(http());
   if (isPhp(name)) return php ??= LanguageDescription.matchFilename(languages, "a.php")!.load().then(withNames);
-  const known = name.replace(/\.jsonc$/, ".json").replace(/\.svg$/, ".xml");
+  // React code is often in plain .js files, so they get the JSX grammar too.
+  const known = name.replace(/\.jsonc$/, ".json").replace(/\.svg$/, ".xml").replace(/\.[mc]?js$/, ".jsx");
   const grammar = LanguageDescription.matchFilename(languages, known);
   // Markdown also gets the grammar of each fenced block.
   return grammar?.name === "Markdown"

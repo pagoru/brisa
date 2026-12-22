@@ -11,10 +11,13 @@ The sidebar has two groups. **Brisa** (Appearance, Editor, Sync and the other ap
 ```jsonc
 {
   "$schema": "./settings.schema.json",
+  "version": 2, // written by Brisa
   "appearance.theme": "dark",
   "editor.fontSize": 14
 }
 ```
+
+`version` lets Brisa [migrate older files](settings-versions.md).
 
 To share these between computers, see [sync/](sync/README.md).
 
@@ -31,13 +34,26 @@ Later wins:
 
 ## Mistakes
 
-An unknown name or a wrong value is ignored and reported with its line, in the card, as marks in the editor and as a red dot on the gear. While the file is not valid JSON, the last good settings stay in use and the card does not write.
+A misspelled name or a wrong value is ignored and reported with its line, in the card, as marks in the editor and as a red dot on the gear. While the file is not valid JSON, the last good settings stay in use and the card does not write. Names that only another version of Brisa may know are [kept and listed apart](settings-versions.md#switching-between-builds).
 
 The box that lists them is as tall as its text on every page. A card's class that fills the card (`height: 100%`) must not be reused in Settings or a dialog without its own `height`; `app/client/sharedClasses.test.ts` checks it.
 
 ## Keys
 
 See [settings-keys.md](settings-keys.md).
+
+## Pages
+
+An option shows on the page named like the first word of its key (`git.fileColors` on Git), unless `schema.ts` gives it another with `onPage`: put it where someone would look for what it changes. The key stays, so files keep working. `inGroup` puts it under a subheading. A page's main switch, such as Web Preview or Discord Rich Presence, is alone at the top and hides the rest when off.
+
+| Page | Also shows |
+| --- | --- |
+| Background tasks | `appearance.backgroundTasks`, `editor.pauseWhileTyping`, `problems.*` and the [problems cache](problems-cache.md) |
+| Editor | `registry.*`, under Package search |
+| Files | `editor.previewTabs`, under Project card |
+| Keymap | `editor.keymap`, `editor.keymapOverrides` |
+
+A test (`schema.test.ts`) fails when a listed option has no page.
 
 ## Order
 
@@ -49,4 +65,4 @@ The sorting is in `app/client/settings/order.ts`; use `sorted` for a new list.
 
 ## Adding a setting
 
-Add it to `app/client/settings/schema.ts`; the card, validation and JSON Schema follow. Read it with `setting("key")` and react with `onSettings`. Its place in the file does not matter, since the card sorts by label.
+Add it to `app/client/settings/schema.ts`; the card, validation and JSON Schema follow. Check that its [page](#pages) is right. Read it with `setting("key")` and react with `onSettings`. To rename or remove one, add a [migration](settings-versions.md#renaming-or-removing-a-setting). Its place in the file does not matter, since the card sorts by label.

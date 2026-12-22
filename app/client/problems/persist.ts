@@ -92,7 +92,7 @@ export function dropCache(root: string) {
   caches.delete(root);
 }
 
-/** Settings > Editor > Clear problems cache: forgets everything saved, and what is held now. */
+/** Settings > Background tasks > Clear problems cache: forgets everything saved, and what is held now. */
 export async function clearSaved() {
   for (const root of dirty.keys()) clearTimeout(dirty.get(root));
   dirty.clear();

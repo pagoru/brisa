@@ -1,6 +1,6 @@
 # Settings keys
 
-The keys of [`settings.json`](settings.md).
+The keys of [`settings.json`](settings.md). Settings may show one on [another page](settings.md#pages) than its first word.
 
 | Key | Values (default first) |
 | --- | --- |
@@ -8,7 +8,7 @@ The keys of [`settings.json`](settings.md).
 | `appearance.cornerRadius` | `8` (0 to 14) |
 | `appearance.fontSize` | `13` px (10 to 20): all text outside editors and terminals. Rows, buttons and icons grow with it |
 | `appearance.projectGlow` | `true` |
-| `appearance.glowIntensity` | `60` % (10 to 100) |
+| `appearance.glowIntensity` | `75` % (10 to 100) |
 | `appearance.glowMotion` | `normal`, `off`, `slow`, `fast` |
 | `appearance.glowColors` | `4` (1 to 4) |
 | `appearance.windowOpacity` | `100` % (40 to 100): [glass window](window-glass.md) |
@@ -28,6 +28,7 @@ The keys of [`settings.json`](settings.md).
 | `editor.autoBackticks` | `true` |
 | `editor.strikeDeprecated` | `true` |
 | `editor.sqlInStrings` | `true`: colors and completes [SQL inside strings](editor.md#sql-inside-strings) |
+| `editor.htmlInStrings` | `true`: colors, completes and closes [HTML inside strings](html-strings.md) |
 | `editor.colorHighlight` | `true` |
 | `editor.colorPicker` | `true` |
 | `editor.findShowsReplace` | `false`: Cmd+F also shows the [replace row](search.md) |

@@ -22,6 +22,8 @@ A conflict note names the setting, both values and a button to use the other one
 
 Comments: if this computer's file did not change, the incoming file is taken as is. Otherwise this computer's comments are kept.
 
+Files of [different versions](../settings-versions.md) are brought to the same names first. `version` keeps the higher number.
+
 ## First connection
 
 - Empty repository: this computer's settings are uploaded.
@@ -29,9 +31,9 @@ Comments: if this computer's file did not change, the incoming file is taken as 
 
 ## Validation
 
-Incoming settings are checked before anything is written. If the file is not a valid JSON object, or a known setting has a value this Brisa rejects (for example from a newer version), nothing is applied and nothing is pushed. The status lists the problems and offers "Keep this computer's settings".
+Incoming settings are checked before anything is written. If the file is not a valid JSON object, or a known setting has a value this Brisa rejects (unless a [newer version](../settings-versions.md) wrote the file), nothing is applied and nothing is pushed. The status lists the problems and offers "Keep this computer's settings".
 
-Unknown names are kept as they are, so an older Brisa does not delete a newer one's settings.
+Unknown names, and values of a newer version, are kept as they are, so an older Brisa does not delete a newer one's settings.
 
 While the local `settings.json` is broken, sync waits.
 

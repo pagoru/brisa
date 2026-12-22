@@ -73,6 +73,26 @@ pub async fn settings_write(text: String, local: bool) -> Result<()> {
     replace(if local { LOCAL } else { FILE }, &text)
 }
 
+/// Replaces a settings file with its migrated text, if it still holds `before`. With `version`, the
+/// one the file was on, a copy stays beside it as `settings.json.v<version>`.
+#[tauri::command]
+pub async fn settings_migrate(
+    before: String,
+    after: String,
+    local: bool,
+    version: Option<u32>,
+) -> Result<bool> {
+    let name = if local { LOCAL } else { FILE };
+    if read(name)?.text.as_deref() != Some(&*before) {
+        return Ok(false);
+    }
+    if let Some(version) = version {
+        replace(&format!("{name}.v{version}"), &before)?;
+    }
+    replace(name, &after)?;
+    Ok(true)
+}
+
 const VIEWS: &str = "views.json";
 /// The views of all projects that also follow the user between computers (settings sync carries it).
 const VIEWS_SYNCED: &str = "views-synced.json";

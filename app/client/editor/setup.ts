@@ -31,13 +31,15 @@ import { indentGuides } from "./guides";
 import { reindentPaste } from "./paste";
 import { commentActions } from "./comments";
 import { localLinks } from "./links";
-import { tagMarks } from "./tagMarks";
+import { tagMarks, tagsInStrings } from "./tagMarks";
 import { tagInfo } from "./tagInfo";
 import { componentInfo, deprecatedStrike, isTypeScript, typeScript, type Location, type SymbolPopup } from "./typescript";
 import { darcula } from "./theme";
 import { isLibraryFile, jsdocBlocks, type JsdocMode } from "./jsdoc";
 import { problemMarks } from "./problemMarks";
 import { yamlColors } from "./yamlColors";
+import { htmlStrings } from "./html";
+import { hostOf } from "./hostStrings";
 import { sqlStrings } from "./sql";
 import { zoomGestures } from "./zoom";
 import { guardHovers } from "./hoverGuard";
@@ -119,6 +121,7 @@ export function createEditor(parent: HTMLElement, options: Options) {
       isTypeScript(options.path) && renderJsdoc(options.path) ? jsdocBlocks() : [],
       setting("editor.colorHighlight") ? colorHighlight(options.path, setting("editor.colorPicker")) : [],
       setting("editor.sqlInStrings") ? sqlStrings(options.path) : [],
+      setting("editor.htmlInStrings") ? htmlStrings(options.path) : [],
       EditorView.darkTheme.of(setting("appearance.theme") !== "light"),
     ];
   };
@@ -169,6 +172,8 @@ export function createEditor(parent: HTMLElement, options: Options) {
         followLinks(options),
         classLinks(options),
         /\.(html?|[jt]sx|vue|svelte|xml|svg)$/i.test(options.path) ? [tagMarks, tagInfo(typed ? componentInfo(options) : undefined)] : [],
+        // Files with no tags but those in strings.
+        /\.[jt]sx$/i.test(options.path) || !hostOf(options.path) ? [] : [tagsInStrings.of(true), tagMarks, tagInfo()],
         tooltips({ parent: popups }),
         typed ? [typeScript(options), problemMarks] : [],
         server ? [languageServer(server, options), problemMarks] : [],
@@ -204,6 +209,7 @@ export function createEditor(parent: HTMLElement, options: Options) {
     EditorState.tabSize.of(setting("editor.tabSize")),
     setting("editor.wordWrap") ? EditorView.lineWrapping : [],
     setting("editor.sqlInStrings") ? sqlStrings(options.path) : [],
+    setting("editor.htmlInStrings") ? htmlStrings(options.path) : [],
     EditorView.darkTheme.of(setting("appearance.theme") !== "light"),
   ];
   const merge = merging

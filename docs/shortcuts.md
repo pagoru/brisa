@@ -53,7 +53,7 @@ As in IntelliJ, and like a browser's history. Each project keeps the places the 
 
 ## Keymaps
 
-**Settings > Editor > Keymap** (`editor.keymap`) picks the keys of the whole window, at once:
+**Settings > Keymap** (`editor.keymap`) picks the keys of the whole window, at once:
 
 - `webstorm` (default): the table above.
 - `eclipse`: IntelliJ's bundled "Eclipse" keymap (plugin `keymap-eclipse`, `keymaps/Eclipse.xml`), for the actions Brisa has. What it does not change keeps the keys above. When Eclipse gives a key to another action, that action wins and the old one loses the key (Ctrl+K finds the next match, so Commit has no key; use Search actions).

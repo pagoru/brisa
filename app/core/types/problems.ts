@@ -1,6 +1,7 @@
 /** Problems of a file, sorted into errors (the code is wrong) and warnings (types missing, setup not met). */
 import ts from "typescript";
 import { floating } from "./floating.ts";
+import { withoutCatch } from "./tryCatch.ts";
 
 export type Problem = { from: number; to: number; error: boolean; message: string; code?: number; canAwait?: boolean };
 
@@ -21,7 +22,8 @@ export function diagnose(service: ts.LanguageService, path: string, syntaxOnly =
   const found = [...service.getSyntacticDiagnostics(path), ...service.getSemanticDiagnostics(path)];
   const seen = new Set(found.map((d) => `${d.start}:${d.code}`));
   const hints = service.getSuggestionDiagnostics(path).filter((d) => wanted(d) && !seen.has(`${d.start}:${d.code}`));
-  return [...found, ...hints].map(toProblem).concat(floating(service, path, topLevelAwait));
+  const source = service.getProgram()?.getSourceFile(path);
+  return [...found, ...hints].map(toProblem).concat(floating(service, path, topLevelAwait), source ? withoutCatch(source) : []);
 }
 
 const toProblem = (d: ts.Diagnostic): Problem => ({

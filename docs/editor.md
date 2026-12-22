@@ -32,6 +32,10 @@ A SQL statement in a TypeScript, JavaScript, PHP or Rust string (templates, here
 
 Code: `app/client/editor/sqlText.ts` (detection and tokens), `sqlStrings.ts` (finding the strings) and `sql.ts` (editor).
 
+## HTML inside strings
+
+See [html-strings.md](html-strings.md).
+
 ## Deprecated names
 
 See [deprecated.md](deprecated.md).
@@ -90,6 +94,10 @@ Resting on a literal explains it in plain words, one row per part, indented insi
 Patterns passed as strings to `new RegExp` and the find bar are not colored or explained.
 
 Code: `app/client/editor/regex.ts` and `regexHover.ts`.
+
+## Comments
+
+See [editor-comments.md](editor-comments.md).
 
 ## Auto-close tags
 

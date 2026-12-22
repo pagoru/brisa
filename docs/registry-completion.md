@@ -33,7 +33,7 @@ The order is always: local names, then files of the project, then installed libr
 
 ## Privacy and settings
 
-`registry.enabled` turns everything off; `registry.jsr.enabled` and `registry.npm.enabled` each turn off their registries (Settings > Editor). Requests go to `api.jsr.io`, `jsr.io` and `registry.npmjs.org`, and carry only the typed word. A word is sent only when you press Ctrl+Space. No telemetry. Not used in web files. Crates for Rust are not included.
+`registry.enabled` turns everything off; `registry.jsr.enabled` and `registry.npm.enabled` each turn off their registries (Settings > Editor > Package search). Requests go to `api.jsr.io`, `jsr.io` and `registry.npmjs.org`, and carry only the typed word. A word is sent only when you press Ctrl+Space. No telemetry. Not used in web files. Crates for Rust are not included.
 
 ## Code
 

@@ -116,6 +116,7 @@ fn main() {
         .plugin(tauri_plugin_deep_link::init())
         .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_dialog::init())
+        .plugin(chrome::devtools_plugin())
         .manage(files::Watcher::default())
         .manage(settings::Watcher::default())
         .manage(recovery::Recovery::default())
@@ -217,6 +218,7 @@ fn main() {
             schemes::scheme_create,
             settings::settings_read,
             settings::settings_write,
+            settings::settings_migrate,
             settings::settings_write_schema,
             settings::settings_watch,
             presence::presence_set,
