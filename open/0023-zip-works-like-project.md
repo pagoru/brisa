@@ -1,11 +1,11 @@
 ---
 id: "0023"
 type: feature
-status: open
+status: in-progress
 priority: p2
 area: editor
 summary: Open a zip like a project, with the project tree, real editor tabs and file operations
-assignee: ""
+assignee: "claude (PR #330)"
 resolution: ""
 created: 2026-12-18
 ---

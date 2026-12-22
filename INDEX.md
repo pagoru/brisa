@@ -27,7 +27,7 @@ Next id: 0074
 | 0020 | feature | done | p2 | docs | Document that agents check the issues branch before any task or PR |
 | 0021 | feature | done | p2 | editor | Edit files inside a zip in the editor, save to recreate it, and detect zips by content |
 | 0022 | feature | done | p2 | docs | Document the branch naming rule <type>/<issue-id>-<slug> |
-| 0023 | feature | open | p2 | editor | Open a zip like a project, with the project tree, real editor tabs and file operations |
+| 0023 | feature | in-progress | p2 | editor | Open a zip like a project, with the project tree, real editor tabs and file operations |
 | 0024 | bug | done | p2 | other | Selecting an open folder in the tree collapses it; only the chevron should toggle |
 | 0025 | feature | done | p2 | other | Open a project from the project list in a new window |
 | 0026 | feature | done | p2 | other | Navigate the files of the Project card with the keyboard |
