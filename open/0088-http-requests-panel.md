@@ -5,14 +5,14 @@ status: in-progress
 priority: p2
 area: other
 summary: HTTP Requests panel like Insomnia, as an interface over the project's .http files
-assignee: "claude (mockup first)"
+assignee: "claude (PR 348)"
 resolution: ""
 created: 2026-12-22
 ---
 
 ## Description
 
-A panel in the style of Insomnia to browse, edit and send the project's HTTP requests. It has no storage of its own: every request lives in a `.http` or `.rest` file, and every change made in the panel is an edit of that file's text. The user wants to approve a mockup before any code.
+A panel in the style of Insomnia to browse, edit and send the project's HTTP requests. It has no storage of its own: every request lives in a `.http` or `.rest` file, and every change made in the panel is an edit of that file's text. The user approved the mockup on 2026-12-22.
 
 ## Steps to reproduce
 
@@ -41,13 +41,15 @@ n/a
 
 ## Acceptance criteria
 
-- [ ] Mockup approved by the user.
-- [ ] All `.http` and `.rest` files of the project are listed, ignored ones left out.
-- [ ] Every form edit round-trips through the file, with unit tests that the other lines are byte for byte the same.
-- [ ] Sending uses the existing `runRequest`, so variables, history and named responses work the same.
-- [ ] Works in a narrow card.
-- [ ] Docs updated (docs/http.md, docs/rail.md).
+- [x] Mockup approved by the user.
+- [x] All `.http` and `.rest` files of the project are listed, ignored ones left out.
+- [x] Every form edit round-trips through the file, with unit tests that the other lines are byte for byte the same.
+- [x] Sending uses the existing `runRequest`, so variables, history and named responses work the same.
+- [x] Works in a narrow card.
+- [x] Docs updated (docs/http.md, docs/rail.md).
 
 ## Notes
+
+PR: https://github.com/pagoru/brisa/pull/348 (branch `feat/0088-http-requests-panel`)
 
 The user suggested https://github.com/restcli/restcli to run requests "if needed". Brisa already sends requests itself (`app/core/src/http.rs`), so it is not needed: its last tagged release is 2.0.1 (December 2021), and that version needs Java installed. What it would add is response handler scripts (`> {% %}`), which Brisa skips.
