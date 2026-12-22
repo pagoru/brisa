@@ -1,7 +1,7 @@
 /** After a crash: the edits that never reached the disk, to put back or let go. */
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
-import { recoveryClear, recoveryList, writeFile, type Recovered } from "../backend";
+import { recoveryDrop, recoveryList, writeFile, type Recovered } from "../backend";
 import { ask, message } from "../dialog";
 import { buffers } from "../editor/buffers";
 import { DiffView } from "../git/DiffView";
@@ -20,8 +20,8 @@ export function RecoveryDialog({ root }: { root: string }) {
   const [left, setLeft] = useState<ReadonlySet<string>>(new Set());
   useEffect(() => {
     recoveryList(root).then((list) => {
-      setFound(list ?? []);
-      setShown(list?.[0]?.path ?? "");
+      setFound(list);
+      setShown(list[0]?.path ?? "");
     }, console.error);
   }, [root]);
   const file = found.find((it) => it.path === shown);
@@ -30,7 +30,7 @@ export function RecoveryDialog({ root }: { root: string }) {
 
   const chosen = found.filter((it) => !left.has(it.path));
   const close = () => setFound([]);
-  const drop = () => Promise.all(found.map((it) => recoveryClear(root, it.path)));
+  const drop = () => recoveryDrop(found.map((it) => it.path));
   const restore = async () => {
     close();
     try {
@@ -85,7 +85,7 @@ export function RecoveryDialog({ root }: { root: string }) {
           })}
         </div>
         <div className="recovery-diff">
-          <DiffView title={`On disk → recovered`} diff={diff} />
+          <DiffView title="On disk → recovered" diff={diff} />
         </div>
         <div className="buttons">
           <button onClick={() => void discard()}>Discard</button>

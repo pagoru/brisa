@@ -6,7 +6,9 @@ import "./editor/registry.css";
 import "./editor/completionPanel.css";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
-import { initialProject } from "./backend";
+import { initialProject, previewWindowMode } from "./backend";
+import { PreviewWindow } from "./PreviewWindow";
+import { shareServers } from "./preview/share";
 import { loadSchemes } from "./schemes/store";
 import { loadSettings } from "./settings/store";
 import { loadShared } from "./sync/shared";
@@ -34,10 +36,19 @@ watchRoundedWindow();
 watchTyping();
 
 // Settings first, so nothing flashes in the default look. A failure there never blocks the app.
-Promise.all([initialProject(), loadSettings().then(loadSchemes).then(migrateViews).catch(console.error)]).then(([folder]) =>
-  createRoot(document.getElementById("root")!).render(<App folder={folder === "--temp" ? null : folder} chooseTemp={folder === "--temp"} />),
+Promise.all([initialProject(), previewWindowMode(), loadSettings().then(loadSchemes).then(migrateViews).catch(console.error)]).then(([folder, preview]) =>
+  createRoot(document.getElementById("root")!).render(
+    preview !== null && folder && folder !== "--temp"
+      ? <PreviewWindow root={folder} url={preview} />
+      : <App folder={folder === "--temp" ? null : folder} chooseTemp={folder === "--temp"} />,
+  ),
 );
 
 // In the background: the network never delays startup.
-loadSync().catch(console.error);
-loadShared().catch(console.error);
+// A preview window shows no projects, so it syncs nothing.
+previewWindowMode().then((preview) => {
+  if (preview !== null) return;
+  shareServers();
+  loadSync().catch(console.error);
+  loadShared().catch(console.error);
+});

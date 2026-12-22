@@ -4,8 +4,11 @@ import { setting } from "./settings/store";
 import { createContext, useContext } from "react";
 import type { DockviewApi, DockviewGroupPanel, IDockviewPanel } from "dockview-react";
 import type { Task } from "./tasks";
+import { openOutside, openPreviewWindow } from "./backend";
+import { message } from "./dialog";
 import { relativePath } from "./copyPath";
 import { STASH } from "./views/layout";
+import { mayClose, openZips } from "./archive/zip";
 
 /** Line from 1, column from 0. `length` selects that many characters. */
 export type Position = { line: number; column: number; length?: number };
@@ -244,6 +247,17 @@ export function keepEditor(api: DockviewApi) {
  * same group, so the group keeps its size instead of giving it to the neighbors.
  */
 export function closeCards(api: DockviewApi, panels: IDockviewPanel[]) {
+  // A zip with unsaved changes asks first.
+  const zips = panels.filter((p) => openZips.has(p.id));
+  if (!zips.length) return close(api, panels);
+  void (async () => {
+    for (const zip of zips) if (!(await mayClose(zip.id))) return;
+    const left = panels.filter((p) => api.getPanel(p.id) === p);
+    if (left.length) close(api, left);
+  })();
+}
+
+function close(api: DockviewApi, panels: IDockviewPanel[]) {
   const group = panels[0]?.group;
   const files = ["editor", "history"];
   const emptied = group && !stashed(panels[0]) && group.panels.every((p) => panels.includes(p))
@@ -323,8 +337,23 @@ export function showAi(api: DockviewApi) {
   byComponent(api, "empty").forEach((p) => p.api.close());
 }
 
-/** With `url`, the card goes there. */
+/** The project folder of each Workspace's dock, for what must start another window. */
+export const rootOf = new WeakMap<DockviewApi, string>();
+
+/**
+ * With `url`, the card goes there. With `preview.ownWindow` on, the project's preview window does,
+ * and with the preview off, the system browser.
+ */
 export function showPreview(api: DockviewApi, url?: string) {
+  if (!setting("preview.enabled")) {
+    if (url) openOutside(url).catch((e) => message(String(e), { title: "Open in browser", kind: "error" }));
+    return;
+  }
+  const root = rootOf.get(api);
+  if (root && setting("preview.ownWindow")) {
+    openPreviewWindow(root, url).catch((e) => message(String(e), { title: "Web Preview", kind: "error" }));
+    return;
+  }
   openInPreview(api, url ? { url, page: undefined, asked: Date.now() } : undefined);
 }
 
@@ -348,6 +377,11 @@ function openInPreview(api: DockviewApi, to?: { url?: string; page?: string; ask
     params,
     position: atSelection(api, editor ? { referencePanel: editor, direction: "right" as const } : { direction: "right" as const }),
   });
+}
+
+/** Closes the Preview and its Devtools, also those that wait in the stash: the preview was turned off. */
+export function closePreview(api: DockviewApi) {
+  for (const id of ["devtools", "preview"]) api.getPanel(id)?.api.close();
 }
 
 /** Chrome's developer tools for a preview page, in a card under the preview. Shown again closes it. */

@@ -357,8 +357,11 @@ pub fn preview_debug(
     }))
 }
 
+/// Its name in the app data folder.
+pub const STORE: &str = "preview-store.json";
+
 fn store_file(app: &tauri::AppHandle) -> Result<PathBuf, String> {
-    Ok(profile_root(app)?.join("preview-store.json"))
+    Ok(profile_root(app)?.join(STORE))
 }
 
 /// Our own copy of the previewed sites' localStorage and cookies, kept apart from Chrome's profile.
@@ -505,7 +508,13 @@ pub fn note_exit(app: &tauri::AppHandle) {
     }
 }
 
-/// Called as Brisa quits.
+/// The preview was turned off. A browser that another Brisa window started is stopped by that one.
+#[tauri::command(async)]
+pub fn chrome_stop(chrome: State<Chrome>) {
+    stop(&chrome);
+}
+
+/// Called as Brisa quits, and when the preview is turned off.
 pub fn stop(chrome: &Chrome) {
     let running = chrome.0.lock().ok().and_then(|mut running| running.take());
     if let Some(it) = running {

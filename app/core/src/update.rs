@@ -65,6 +65,53 @@ fn state_folder() -> Option<PathBuf> {
     Some(home()?.join(".cache/brisa"))
 }
 
+/// Brisa's source, compiled here, and the files of the last release: what updates are installed from.
+pub fn builds() -> Vec<PathBuf> {
+    let state = state_folder().unwrap_or_default();
+    vec![state.join("source"), state.join("release")]
+}
+
+/// Whether `brisa.sh` holds its lock. One this old was left by a build that was killed.
+pub fn building() -> bool {
+    held(&state_folder().unwrap_or_default().join("updating"))
+}
+
+fn held(lock: &Path) -> bool {
+    fs::metadata(lock)
+        .and_then(|m| m.modified())
+        .is_ok_and(|at| {
+            at.elapsed()
+                .is_ok_and(|age| age < Duration::from_secs(3600))
+        })
+}
+
+/// The lock of `brisa.sh`, so no update starts while its files are deleted. Released when dropped.
+pub struct Lock(PathBuf);
+
+impl Drop for Lock {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir(&self.0);
+    }
+}
+
+pub fn lock() -> Result<Lock, String> {
+    lock_at(state_folder().ok_or("There is no home folder")?.join("updating"))
+}
+
+fn lock_at(lock: PathBuf) -> Result<Lock, String> {
+    if !held(&lock) {
+        let _ = fs::remove_dir(&lock);
+    }
+    fs::create_dir_all(lock.parent().unwrap_or(&lock)).map_err(|e| e.to_string())?;
+    match fs::create_dir(&lock) {
+        Ok(()) => Ok(Lock(lock)),
+        Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {
+            Err("An update is being built. Try again when it finishes.".into())
+        }
+        Err(e) => Err(e.to_string()),
+    }
+}
+
 /// The update script inside the app. Windows has none.
 fn script(app: &AppHandle) -> Option<PathBuf> {
     let path = app
@@ -123,13 +170,7 @@ pub struct Status {
 #[tauri::command]
 pub async fn update_status(app: AppHandle, updater: State<'_, Updater>) -> Result<Status, String> {
     let state = state_folder().unwrap_or_default();
-    // A lock this old was left by a build that was killed.
-    let locked = fs::metadata(state.join("updating"))
-        .and_then(|m| m.modified())
-        .is_ok_and(|at| {
-            at.elapsed()
-                .is_ok_and(|age| age < Duration::from_secs(3600))
-        });
+    let locked = building();
     let log = fs::read(state.join("update.log")).unwrap_or_default();
     let log = String::from_utf8_lossy(&log[log.len().saturating_sub(4000)..]).into_owned();
     Ok(Status {
@@ -368,8 +409,8 @@ pub fn update_restart(app: AppHandle, updater: State<Updater>, folder: Option<St
 
 /// What opens the installed Brisa: the app bundle on macOS, the AppImage on Linux, else the
 /// program that is running.
-fn reopening(exe: &Path, appimage: Option<&Path>, folder: Option<&str>, new_window: bool) -> Command {
-    let extra: Vec<&str> = folder.into_iter().chain(new_window.then_some(crate::NEW_WINDOW)).collect();
+fn reopening(exe: &Path, appimage: Option<&Path>, folder: Option<&str>, new_window: bool, more: &[&str]) -> Command {
+    let extra: Vec<&str> = folder.into_iter().chain(new_window.then_some(crate::NEW_WINDOW)).chain(more.iter().copied()).collect();
     if let Some(app) = bundle(exe) {
         let mut command = crate::spawn::command("open");
         command.arg("-n").arg(app);
@@ -387,10 +428,15 @@ fn reopening(exe: &Path, appimage: Option<&Path>, folder: Option<&str>, new_wind
 
 /// Starts a new Brisa process (so a new window), on `folder` if given.
 pub fn open_new(app: &AppHandle, folder: Option<&str>, new_window: bool) {
+    open_with(app, folder, new_window, &[]);
+}
+
+/// Like `open_new`, with more arguments after the folder.
+pub fn open_with(app: &AppHandle, folder: Option<&str>, new_window: bool, more: &[&str]) {
     let Ok(exe) = tauri::process::current_binary(&app.env()) else {
         return;
     };
-    let mut command = reopening(&exe, appimage().as_deref(), folder, new_window);
+    let mut command = reopening(&exe, appimage().as_deref(), folder, new_window, more);
     // The current folder may be inside the AppImage, which goes away with this process.
     if let Some(home) = home() {
         command.current_dir(home);
@@ -435,6 +481,17 @@ mod tests {
     use super::*;
 
     #[test]
+    fn one_holds_the_update_lock_at_a_time() {
+        let file = std::env::temp_dir().join(format!("brisa-lock-{}/updating", std::process::id()));
+        let first = lock_at(file.clone()).unwrap();
+        assert!(held(&file) && lock_at(file.clone()).is_err());
+        drop(first);
+        assert!(!held(&file));
+        drop(lock_at(file.clone()).unwrap());
+        fs::remove_dir(file.parent().unwrap()).unwrap();
+    }
+
+    #[test]
     fn says_why_the_last_update_failed() {
         let log = "building\nbrisa: Needs Rust.\nTue: update failed\n";
         assert_eq!(reason(log), "Needs Rust.");
@@ -449,11 +506,20 @@ mod tests {
         assert_eq!(bundle(Path::new("/code/target/debug/brisa")), None);
     }
 
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn passes_the_preview_flag_after_the_folder() {
+        let installed = std::env::current_exe().unwrap();
+        let command = reopening(Path::new("/usr/bin/brisa"), Some(&installed), Some("/code"), true, &["--preview=http://localhost:3000"]);
+        let args: Vec<_> = command.get_args().collect();
+        assert_eq!(args, ["/code", "--new-window", "--preview=http://localhost:3000"]);
+    }
+
     #[cfg(target_os = "macos")]
     #[test]
     fn reopens_the_app_bundle() {
         let exe = Path::new("/Applications/Brisa.app/Contents/MacOS/brisa");
-        let command = reopening(exe, None, Some("/code/a b"), false);
+        let command = reopening(exe, None, Some("/code/a b"), false, &[]);
         assert_eq!(command.get_program(), "open");
         let args: Vec<_> = command.get_args().collect();
         assert_eq!(
@@ -466,13 +532,13 @@ mod tests {
     #[test]
     fn reopens_the_installed_appimage() {
         let installed = std::env::current_exe().unwrap();
-        let command = reopening(Path::new("/usr/bin/brisa"), Some(&installed), None, false);
+        let command = reopening(Path::new("/usr/bin/brisa"), Some(&installed), None, false, &[]);
         assert_eq!(command.get_program(), installed);
         let missing = Path::new("/nowhere/Brisa.AppImage");
-        let command = reopening(Path::new("/usr/bin/brisa"), Some(missing), Some("/code"), false);
+        let command = reopening(Path::new("/usr/bin/brisa"), Some(missing), Some("/code"), false, &[]);
         assert_eq!(command.get_program(), "/usr/bin/brisa");
         assert_eq!(command.get_args().collect::<Vec<_>>(), ["/code"]);
-        let command = reopening(Path::new("/usr/bin/brisa"), Some(missing), Some("/code"), true);
+        let command = reopening(Path::new("/usr/bin/brisa"), Some(missing), Some("/code"), true, &[]);
         assert_eq!(command.get_args().collect::<Vec<_>>(), ["/code", crate::NEW_WINDOW]);
     }
 

@@ -68,7 +68,7 @@ pub async fn git_log(
     limit: u32,
     from: Option<String>,
 ) -> Result<Vec<Commit>, String> {
-    log(&root, limit, from)
+    super::run::blocking(move || log(&root, limit, from)).await
 }
 
 /// A commit that changed one file, with the name the file had then.

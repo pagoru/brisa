@@ -96,7 +96,7 @@ fn bin(pin: &Pin) -> PathBuf {
 }
 
 /// An exact version such as `2.9.6` or `23.0.0-rc.1`. It also names a folder, so nothing else passes.
-fn exact(version: &str) -> bool {
+pub fn exact(version: &str) -> bool {
     let (numbers, tag) = version.split_once('-').unwrap_or((version, "0"));
     let digits = |s: &str| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit());
     numbers.split('.').count() == 3

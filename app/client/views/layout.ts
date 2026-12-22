@@ -152,6 +152,15 @@ export function withoutSettings(layout: Layout): Layout {
   return { ...layout, grid: tidy({ ...layout.grid, root }), panels };
 }
 
+/** A layout for when the preview is turned off: no Preview or Devtools card, shown or in the stash. */
+export function withoutPreview(layout: Layout): Layout {
+  const gone = new Set(Object.values(layout.panels).filter((p) => ["preview", "devtools"].includes(p.contentComponent ?? "")).map((p) => p.id));
+  if (gone.size === 0) return layout;
+  const result = without(layout, gone);
+  if (!layout.floatingGroups) return result;
+  return { ...result, floatingGroups: floats(layout).filter((float) => !float.data.views.some((id) => gone.has(id))) };
+}
+
 /** The current layout as a view: every group lists kinds of cards. */
 export function toGrid({ grid, panels }: Layout): Grid {
   const root = map(grid.root, (leaf) => {

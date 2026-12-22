@@ -61,7 +61,7 @@ export function actionList(c: Context): Action[] {
     { label: "Commit…", keys: shortcut("CheckinProject"), run: () => showGit(dock, "changes", true) },
     { label: "Branches and Log", run: () => showGit(dock, "log") },
     ...(c.file ? [{ label: `Git History: ${baseName(c.file)}`, run: () => showHistory(dock, c.file) }] : []),
-    { label: "Show Web Preview", run: () => showPreview(dock) },
+    ...(setting("preview.enabled") ? [{ label: "Show Web Preview", run: () => showPreview(dock) }] : []),
     ...(isPage(c.file) && c.file.startsWith(`${root}/`) && previewEnabled(root)
       ? [{ label: `Open in Preview: ${baseName(c.file)}`, run: () => showPage(dock, c.file.slice(root.length + 1)) }]
       : []),

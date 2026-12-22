@@ -1,9 +1,14 @@
 /** The tab menu: a file's history and path, running a workflow, and closing several tabs at once. */
 import type { DockviewApi, GetTabContextMenuItemsParams, IDockviewPanel } from "dockview-react";
+import { isArchive } from "./archive/tree";
 import { pathItems } from "./copyPath";
+import { imageType } from "./images";
+import { isHttpFile } from "./http/parse";
+import { isMarkdown } from "./markdown/render";
 import { baseName, closeCards, showHistory } from "./project";
 import { canRerun, canStop, isWorkflow, latestRun, projectRuns, rerunWorkflow, runWorkflow, stopWorkflow } from "./workflows";
 import { menuLabel } from "./keymap";
+import { isZip } from "./archive/zip";
 
 type Which = "this" | "others" | "left" | "right" | "all";
 
@@ -42,7 +47,15 @@ export const tabMenu = (root: string) => ({ panel, api }: GetTabContextMenuItems
     action: () => closeTabs(api, panel, which),
   });
   const file: string | undefined = panel.view.contentComponent === "editor" ? panel.params?.path : undefined;
-  const history = file ? [{ label: "Show History", action: () => showHistory(api, file) }] : [];
+  const history = file && !isZip(root) ? [{ label: "Show History", action: () => showHistory(api, file) }] : [];
+  // Only a text file has a second pane to show: images, archives and `.http` files are not editors.
+  const shown = file && !isMarkdown(file) && !isHttpFile(file) && !isArchive(file) && !isZip(file) && (!imageType(file) || imageType(file) === "image/svg+xml");
+  const split = shown
+    ? [{
+        label: panel.params?.split ? "Unsplit" : "Split",
+        action: () => panel.api.updateParameters({ split: !panel.params?.split, splitCursor: undefined }),
+      }]
+    : [];
   const workflow = file && isWorkflow(root, file) ? workflowItems(api, root, file) : [];
   const paths = file ? pathItems(root, file).map(({ label, run }) => ({ label, action: run })) : [];
   const extra = [...workflow, ...history, ...paths];
@@ -53,6 +66,7 @@ export const tabMenu = (root: string) => ({ panel, api }: GetTabContextMenuItems
     "separator" as const,
     item("Close Tabs to the Left", "left"),
     item("Close Tabs to the Right", "right"),
+    ...(split.length ? ["separator" as const, ...split] : []),
     ...(extra.length ? ["separator" as const, ...extra] : []),
   ];
 };

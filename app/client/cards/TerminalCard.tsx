@@ -1,3 +1,4 @@
+import { settleEditors } from "../temp";
 import { FitAddon } from "@xterm/addon-fit";
 import { Terminal, type ITheme } from "@xterm/xterm";
 import type { IDockviewPanelProps } from "dockview-react";
@@ -129,7 +130,7 @@ export function TerminalCard({ api, params }: IDockviewPanelProps<{ cwd?: string
     });
     // Ctrl+C reaches whatever runs in the shell, and the shell stays for another run.
     const unregister = registerControls(root, api.id, {
-      send: (text) => void writePty(id, `${text}\r`),
+      send: (text) => void settleEditors(root).then(() => writePty(id, `${text}\r`)),
       interrupt: () => void writePty(id, "\x03"),
       failedJobs: () => [...new Set(current?.jobs.filter((j) => j.state === "failure").map((j) => j.id))],
     });
@@ -162,7 +163,7 @@ export function TerminalCard({ api, params }: IDockviewPanelProps<{ cwd?: string
     });
     spawned.catch((e) => term.write(String(e)));
     if (command) {
-      const typed = placed(root, cwd, command).catch((e) => (note(`\r\n${e}`), undefined));
+      const typed = settleEditors(root).then(() => placed(root, cwd, command)).catch((e) => (note(`\r\n${e}`), undefined));
       Promise.all([typed, spawned, prompt]).then(([text]) => (text ? writePty(id, `${text}\r`) : undefined), () => {});
     }
 

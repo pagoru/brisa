@@ -2,6 +2,8 @@
 import type { DockviewApi } from "dockview-react";
 import { useEffect, useRef, useState } from "react";
 import { useProject } from "./project";
+import { formatSize } from "./archive/tree";
+import { isZip, zipState } from "./archive/zip";
 import { ProblemsBadge } from "./problems/Badge";
 import { ContextMenu, type MenuAt } from "./git/popups";
 import { moreIcon, rerunIcon, stopIcon } from "./icons";
@@ -141,7 +143,20 @@ function WorkflowStatus({ root, dock }: { root: string; dock: DockviewApi }) {
   );
 }
 
+/** In a zip: how much is in it. */
+function ZipStatus({ root }: { root: string }) {
+  const [text, setText] = useState("");
+  useEffect(() => {
+    const load = () => void zipState(root).then(({ files, size }) => setText(`${files} ${files === 1 ? "file" : "files"}, ${formatSize(size)} unpacked`), () => {});
+    load();
+    window.addEventListener("brisa:fs", load);
+    return () => window.removeEventListener("brisa:fs", load);
+  }, [root]);
+  return <div className="status-item">{text}</div>;
+}
+
 export function StatusBar({ root, dock, onProblems }: { root: string; dock: DockviewApi; onProblems: () => void }) {
+  if (isZip(root)) return <div className="status-bar"><ZipStatus root={root} /></div>;
   return (
     <div className="status-bar">
       <WorkflowStatus root={root} dock={dock} />

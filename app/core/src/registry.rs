@@ -750,15 +750,21 @@ pub fn registry_cancel(cache: State<'_, Cache>, id: u64) {
     }
 }
 
-/// Forgets every saved search, package and the standard library index.
-#[tauri::command]
-pub async fn registry_cache_clear(app: AppHandle, cache: State<'_, Cache>) -> Result<()> {
+/// Forgets every saved search and package, for Settings > Storage.
+pub fn clear_searches(app: &AppHandle, cache: &Cache) {
     cache
         .store
-        .open(index_path(&app).and_then(|f| f.parent().map(|d| d.join("cache.json"))));
+        .open(index_path(app).and_then(|f| f.parent().map(|d| d.join("cache.json"))));
     cache.store.clear();
-    *cache.std.lock().await = None;
-    if let Some(file) = index_path(&app) {
+}
+
+/// Forgets the standard library index. Not while it is being built, which can take minutes.
+pub fn clear_index(app: &AppHandle, cache: &Cache) -> Result<()> {
+    let Ok(mut held) = cache.std.try_lock() else {
+        return Err("The standard library index is being read. Try again when it finishes.".into());
+    };
+    *held = None;
+    if let Some(file) = index_path(app) {
         let _ = fs::remove_file(file);
     }
     Ok(())

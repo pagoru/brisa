@@ -19,8 +19,10 @@ mod pages;
 mod php;
 mod php_index;
 mod ports;
+mod preview_window;
 mod presence;
 mod problems_cache;
+mod recovery;
 mod projects;
 mod registry;
 mod registry_scan;
@@ -29,6 +31,7 @@ mod search;
 mod settings;
 mod spawn;
 mod stats;
+mod storage;
 mod sync;
 mod sync_github;
 mod tasks;
@@ -42,6 +45,7 @@ mod update;
 mod vault;
 mod window_state;
 mod workflows;
+mod zips;
 
 use tauri::{Emitter, Manager};
 
@@ -85,6 +89,9 @@ fn runtime() {
 pub const NEW_WINDOW: &str = "--new-window";
 
 fn main() {
+    if !preview_window::claim() {
+        return;
+    }
     // `ssh` asks for a passphrase or about a host by starting this program.
     if db::tunnel::askpass() {
         return;
@@ -111,6 +118,7 @@ fn main() {
         .plugin(tauri_plugin_dialog::init())
         .manage(files::Watcher::default())
         .manage(settings::Watcher::default())
+        .manage(recovery::Recovery::default())
         .manage(terminal::Terminals::default())
         .manage(types::Service::default())
         .manage(lsp::Servers::default())
@@ -128,10 +136,12 @@ fn main() {
         .manage(presence::Sender::default())
         .on_window_event(window_state::track)
         .setup(|app| {
+            zips::setup(app.handle());
             window_state::restore(app.handle());
             temp::sweep(app.handle());
             update::auto(app.handle());
             deeplink::listen(app.handle());
+            preview_window::watch(app.handle());
             #[cfg(target_os = "macos")]
             menu(app.handle())?;
             Ok(())
@@ -150,12 +160,12 @@ fn main() {
             registry::registry_config,
             registry::registry_install,
             registry::registry_cancel,
-            registry::registry_cache_clear,
+            storage::storage_usage,
+            storage::storage_clear,
             archive::archive_list,
             archive::archive_read,
             archive::archive_stamp,
             archive::archive_is_zip,
-            archive::archive_write,
             files::initial_project,
             files::missing_folders,
             files::read_dir,
@@ -181,6 +191,10 @@ fn main() {
             files::watch,
             files::list_files,
             search::find_in_files,
+            recovery::recovery_hold,
+            recovery::recovery_clear,
+            recovery::recovery_list,
+            recovery::recovery_drop,
             problems_cache::problems_cache_read,
             problems_cache::problems_cache_write,
             problems_cache::problems_cache_clear,
@@ -191,6 +205,14 @@ fn main() {
             http::http_save_body,
             http::http_clear,
             files::unwatch,
+            zips::zip_open,
+            zips::zip_close,
+            zips::zip_state,
+            zips::zip_undo,
+            zips::zip_redo,
+            zips::zip_save,
+            zips::zip_discard,
+            zips::zip_status,
             schemes::schemes_read,
             schemes::scheme_create,
             settings::settings_read,
@@ -302,6 +324,11 @@ fn main() {
             update::update_start,
             update::update_restart,
             update::open_window,
+            preview_window::preview_window_open,
+            preview_window::preview_window_mode,
+            preview_window::preview_window_share,
+            preview_window::preview_window_read,
+            preview_window::preview_ports_open,
             temp::temp_create,
             templates::template_list,
             templates::template_entry,
@@ -319,6 +346,7 @@ fn main() {
             chrome::chrome_start,
             chrome::chrome_devtools,
             chrome::chrome_clear,
+            chrome::chrome_stop,
             chrome::preview_store_get,
             chrome::preview_store_set,
             chrome::preview_debug,
@@ -331,6 +359,9 @@ fn main() {
                 terminal::close_all(&app.state());
                 app.state::<db::Databases>().close_all();
                 window_state::forget();
+                recovery::finish(app);
+                zips::keep_drafts(app);
+                preview_window::forget();
                 temp::clear(app);
                 chrome::note_exit(app);
                 chrome::stop(&app.state::<chrome::Chrome>());

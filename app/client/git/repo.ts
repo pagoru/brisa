@@ -2,6 +2,7 @@
 import { message } from "../dialog";
 import { useEffect, useRef, useState } from "react";
 import type { Outcome } from "./api";
+import { settleEditors } from "../temp";
 
 /**
  * Reads again on file changes (git's own folder included), when the window comes back and after
@@ -52,6 +53,7 @@ export const isGitOnly = (event: Event) => !!(event as Event & { gitOnly?: boole
 /** Runs an operation, showing git's own message when it refuses. True when it worked. */
 export async function attempt(root: string, title: string, operation: () => Promise<unknown>) {
   try {
+    await settleEditors(root);
     await operation();
     return true;
   } catch (e) {

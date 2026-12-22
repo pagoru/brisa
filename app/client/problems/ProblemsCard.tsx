@@ -26,7 +26,7 @@ export function ProblemsCard() {
   );
 
   return (
-    <div className="problems">
+    <div className="problems-card">
       <div className="problems-bar">
         {tab("all", `All ${counts.errors + counts.warnings}`)}
         {tab("errors", `Errors ${counts.errors}`)}

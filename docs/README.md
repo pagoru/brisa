@@ -25,6 +25,7 @@ Start here. Every doc in the project lives under `/docs` and is linked from an i
 | [deprecated.md](deprecated.md) | Strikethrough on `@deprecated` names |
 | [floating-promises.md](floating-promises.md) | Warnings for ignored Promises and needless await |
 | [editor-typing.md](editor-typing.md) | What runs per key press, the 0066 fixes and the typing timing log |
+| [go-to-line.md](go-to-line.md) | Go to Line card: what it takes and how it closes |
 | [editor-popups.md](editor-popups.md) | Hover, error/warning tooltips and signature help card style |
 | [typing.md](typing.md) | Pause background work while typing, request priorities |
 | [threads.md](threads.md) | Which thread or process runs what, rules for commands |
@@ -42,11 +43,14 @@ Start here. Every doc in the project lives under `/docs` and is linked from an i
 | [language-install.md](language-install.md) | One-click install of language tools into Brisa's cache, and how a new language joins |
 | [symbols.md](symbols.md) | Go to definition, find usages, rename |
 | [usages-cache.md](usages-cache.md) | Background index and remembered answers for Find Usages |
+| [recovery.md](recovery.md) | Edits kept in memory, when files are written, and what a crash leaves |
+| [file-speed.md](file-speed.md) | Why opening and saving a file does not wait for git, with measurements |
 | [files.md](files.md) | Project card: ignored files, the opened file, moving files |
 | [file-clipboard.md](file-clipboard.md) | Copy, cut, paste and drop files with the OS |
 | [markdown.md](markdown.md) | Markdown files: editor, split and preview |
 | [http.md](http.md) | Run requests from `.http` files, responses and history |
 | [archives.md](archives.md) | Browse and preview zip and tar archives |
+| [archives-editing.md](archives-editing.md) | Edit a zip like a project: undo, save, save as copy |
 | [search.md](search.md) | Search everywhere, find in file and project |
 | [database.md](database.md) | Database card: connections, SSH tunnels, tables and queries |
 | [secrets.md](secrets.md) | Where passwords are saved: keychain or encrypted file |
@@ -57,6 +61,8 @@ Start here. Every doc in the project lives under `/docs` and is linked from an i
 | [project-settings.md](project-settings.md) | Settings > Project card, Prettier options and ignore files |
 | [preview.md](preview.md) | Web Preview card: design, devtools, dev server detection |
 | [preview-chrome.md](preview-chrome.md) | Web Preview: how Chrome draws it, and its limits |
+| [preview-off.md](preview-off.md) | Turning the Web Preview off, everywhere or per project |
+| [preview-window.md](preview-window.md) | Setting to open the Web Preview in its own window |
 | [preview-worker.md](preview-worker.md) | Preview frames decoded in a worker (on by default) |
 | [preview-links.md](preview-links.md) | Web Preview: link hover bubble and click behavior |
 | [preview-ports.md](preview-ports.md) | Web Preview: servers found from listening ports |
@@ -70,10 +76,12 @@ Start here. Every doc in the project lives under `/docs` and is linked from an i
 | [logo.md](logo.md) | The logo, its files and app icons |
 | [shortcuts.md](shortcuts.md) | Keyboard shortcuts |
 | [editor-word-delete.md](editor-word-delete.md) | Word delete chunks |
+| [editor-split.md](editor-split.md) | Split / Unsplit in the tab menu: the same file in two editors side by side |
 | [new-project.md](new-project.md) | New Project: from a folder or by cloning from GitHub |
 | [temp-projects.md](temp-projects.md) | Throwaway projects: the Temporary option of New Project, Save as Project |
 | [color-schemes.md](color-schemes.md) | Colors of the code: choosing, writing and importing schemes |
 | [settings.md](settings.md) | User settings, `settings.json`, precedence, order of the lists |
+| [storage.md](storage.md) | Settings > Storage: size of each cache and download, where it is, clearing it |
 | [settings-keys.md](settings-keys.md) | Every key of `settings.json` and its values |
 | [sync/](sync/README.md) | Settings sync between computers |
 | [agents.md](agents.md) | Brisa is built only by agents: rules they follow, issues first |

@@ -3,6 +3,7 @@ import type { IDockviewPanelProps } from "dockview-react";
 import { memo, useContext, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { clipboardFiles, clipboardSetFiles, createPath, duplicatePath, gitStatus, readDir, renamePath, revealPath, trashPath, type Entry, type GitStatus } from "../backend";
+import { isZip, zipStatus } from "../archive/zip";
 import { ContextMenu, type MenuAt } from "../git/popups";
 import { copyText, pathItems } from "../copyPath";
 import { chevron, fileIcon, folderIcon } from "../icons";
@@ -100,7 +101,7 @@ export function FilesCard({ api, containerApi, params }: IDockviewPanelProps<{ a
       select(move.select, move.range ? "range" : "one");
       showRow(found.find((r) => r.dataset.path === move.select)!);
     } else if ("file" in move) {
-      if (move.file === `${root}/brisa.json`) showSettings("project");
+      if (!isZip(root) && move.file === `${root}/brisa.json`) showSettings("project");
       else openFile(move.file);
     } else {
       const folder = "open" in move ? move.open : move.close;
@@ -182,8 +183,11 @@ export function FilesCard({ api, containerApi, params }: IDockviewPanelProps<{ a
       return keys.length === Object.keys(a).length && keys.every((k) => a[k] === b[k]);
     };
     const set = (next: GitStatus) => setStatus((last) => (last && same(last, next) ? last : next));
-    gitStatus(root).then((found) => set(found ?? {}), () => set({}));
+    (isZip(root) ? zipStatus(root) : gitStatus(root)).then((found) => set(found ?? {}), () => set({}));
   }, [root, version]);
+
+  /** In a zip every change is in memory and can be undone, so there is no Trash and nothing to ask. */
+  const inZip = isZip(root);
 
   const remove = async (entries: Entry[]) => {
     // Inside a folder that goes too, an item needs no mention of its own.
@@ -199,7 +203,7 @@ export function FilesCard({ api, containerApi, params }: IDockviewPanelProps<{ a
     } else {
       text = `Move ${first.name} to the Trash?`;
     }
-    const sure = await ask(text, { title: "Delete", kind: "warning", okLabel: "Move to Trash" });
+    const sure = inZip || await ask(text, { title: "Delete", kind: "warning", okLabel: "Move to Trash" });
     if (!sure) return;
     for (const { name, path } of top) {
       try {
@@ -289,7 +293,7 @@ export function FilesCard({ api, containerApi, params }: IDockviewPanelProps<{ a
         { label: "New File…", run: () => startCreating(root, false) },
         { label: "New Folder…", run: () => startCreating(root, true) },
         "separator",
-        { label: "Copy Path", run: () => copyText(root) },
+        { label: inZip ? "Copy Path of the Zip" : "Copy Path", run: () => copyText(root) },
         { label: "Reveal in File Manager", run: () => void revealPath(root) },
       ],
     });
@@ -307,7 +311,7 @@ export function FilesCard({ api, containerApi, params }: IDockviewPanelProps<{ a
       "separator" as const,
       { label: "Duplicate", run: () => void duplicate(entry) },
       ...pathItems(root, entry.path),
-      { label: "Reveal in File Manager", run: () => void revealPath(entry.path) },
+      ...(inZip ? [] : [{ label: "Reveal in File Manager", run: () => void revealPath(entry.path) }]),
     ];
     const filtering = entry.path === filterPath;
     const limit = filtering
@@ -316,7 +320,7 @@ export function FilesCard({ api, containerApi, params }: IDockviewPanelProps<{ a
     const history = { label: "Show History", run: () => showHistory(containerApi, entry.path) };
     const many = multi.has(entry.path) && multi.size > 1;
     const trash = {
-      label: "Move to Trash…",
+      label: inZip ? "Delete" : "Move to Trash…",
       run: () => {
         const rows = [...(tree.current?.querySelectorAll<HTMLElement>("[data-path]") ?? [])];
         const picked = many
@@ -340,12 +344,12 @@ export function FilesCard({ api, containerApi, params }: IDockviewPanelProps<{ a
     const text = { label: "Open as Text", run: () => openFile(entry.path) };
     const first = isWorkflow(root, entry.path)
       ? [run, again, stop, "separator" as const]
-      : entry.path === `${root}/brisa.json`
+      : !inZip && entry.path === `${root}/brisa.json`
       ? [text, "separator" as const]
-      : isPage(entry.name) && previewEnabled(root)
+      : isPage(entry.name) && !inZip && previewEnabled(root)
       ? [{ label: "Open in Preview", run: () => showPage(containerApi, entry.path.slice(root.length + 1)) }, "separator" as const]
       : [];
-    setMenu({ x, y, items: entry.dir ? [...fresh, ...change, "separator" as const, limit, ...paths] : [...fresh, ...first, history, "separator", ...change, ...paths] });
+    setMenu({ x, y, items: entry.dir ? [...fresh, ...change, "separator" as const, limit, ...paths] : [...fresh, ...first, ...(inZip ? [] : [history, "separator" as const]), ...change, ...paths] });
   };
 
   // Copied files get a tinted background, cut ones also dimmed, until pasted or replaced by another copy.
@@ -468,6 +472,7 @@ export function FilesCard({ api, containerApi, params }: IDockviewPanelProps<{ a
       return;
     }
     if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "z") {
+      if (inZip) return;
       e.preventDefault();
       void mover.undo();
       return;
@@ -541,9 +546,9 @@ export function FilesCard({ api, containerApi, params }: IDockviewPanelProps<{ a
       onKeyDown={(e) => keys.current(e)}
     >
       <div className="row" data-path={root} data-dir="1" style={{ paddingLeft: "calc(14px * var(--ui-scale))" }}>
-        {folderIcon(false)}
+        {inZip ? fileIcon(root) : folderIcon(false)}
         <strong>{baseName(root)}</strong>
-        <span className="hint">{shortPath(root)}</span>
+        {!inZip && <span className="hint">{shortPath(root)}</span>}
       </div>
       {status && <Folder
         path={root}
@@ -684,7 +689,7 @@ const Node = memo(function Node({ entry, ...props }: Props & { entry: Entry }) {
   const click = (e: ReactMouseEvent) => {
     if (e.shiftKey || e.metaKey || e.ctrlKey) return props.onSelect(entry.path, e.shiftKey ? "range" : "toggle");
     props.onSelect(entry.path, "one");
-    if (!entry.dir && entry.path === `${root}/brisa.json`) return props.onSettings();
+    if (!entry.dir && !isZip(root) && entry.path === `${root}/brisa.json`) return props.onSettings();
     if (!entry.dir) return openFile(entry.path, undefined, setting("editor.previewTabs"));
     // Selecting a folder only opens it; the chevron toggles.
     if (open) return;

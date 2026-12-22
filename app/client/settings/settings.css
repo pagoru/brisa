@@ -410,6 +410,7 @@
 }
 
 .settings .preview {
+  height: auto;
   margin-bottom: 12px;
   padding: 10px 0;
   overflow: hidden;
@@ -870,4 +871,73 @@
 .settings .setting-button:hover:not(:disabled) {
   background: var(--accent);
   color: white;
+}
+
+.settings .storage h3 {
+  display: flex;
+  justify-content: space-between;
+  margin: 22px 0 2px;
+  padding-right: 15px;
+}
+
+.settings .storage .subtotal {
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+.settings .storage .lead {
+  margin: 0 0 8px;
+  color: var(--text-dim);
+}
+
+.settings .storage-end {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+.settings .storage .size {
+  min-width: calc(64px * var(--ui-scale));
+  color: var(--text-strong);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.settings .storage .freed {
+  color: var(--ansi-green);
+}
+
+.settings .storage .setting-button {
+  min-width: calc(76px * var(--ui-scale));
+}
+
+.settings .storage .fold {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-left: 6px;
+}
+
+.settings .storage .option.sub {
+  padding: 6px 14px 6px 32px;
+}
+
+.settings .storage .option.sub .title {
+  font-weight: 400;
+}
+
+.settings .storage .about code {
+  overflow-wrap: anywhere;
+}
+
+/* Under the switch of a feature that is off. */
+.settings .page-off {
+  color: var(--text-dim);
+}
+
+/* The switch of a whole feature stands apart from the settings below it. */
+.settings .group.page-switch {
+  margin-bottom: 24px;
 }

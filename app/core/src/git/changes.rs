@@ -158,7 +158,7 @@ pub fn overview(root: &str) -> Option<Overview> {
 /// `None` outside a git repository.
 #[tauri::command]
 pub async fn git_overview(root: String) -> Option<Overview> {
-    overview(&root)
+    super::run::blocking(move || Ok(overview(&root))).await.ok().flatten()
 }
 
 /// Some hunks of one file.

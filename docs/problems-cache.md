@@ -19,6 +19,6 @@ Batched: 5 seconds after the first change, not while typing (`whenQuiet`, see [t
 
 ## Settings
 
-Settings > Editor > Problems cache: files loaded, files reused (hits), files checked again, and Clear problems cache (deletes all saved files and checks open projects again).
+Settings > Editor > Problems cache: files loaded, files reused (hits), files checked again, and Clear problems cache (deletes all saved files and checks open projects again). [Settings > Storage](storage.md) shows its size and clears it too.
 
 Code: `app/client/problems/cache.ts` (staleness, tested in `cache.test.ts`), `persist.ts` (saving, readout), `app/core/src/problems_cache.rs` (storage), `stamps` and `deps` in `app/core/types/main.ts`.

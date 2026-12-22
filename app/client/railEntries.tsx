@@ -25,7 +25,7 @@ export const railEntries: RailEntry[] = [
   { component: "log", label: "Log", hint: "⇧⌘9", icon: icons.log, open: (api) => showGit(api, "log") },
   { component: "empty", label: "Editor", icon: icons.editor, open: showEditor },
   { component: "terminal", label: "Terminal", hint: "⌥F12", icon: icons.terminal, open: terminal },
-  { component: "preview", label: "Web Preview", icon: icons.monitor, open: (api) => showPreview(api) },
+  { component: "preview", label: "Web Preview", icon: icons.monitor, open: (api) => showPreview(api), when: (values) => values["preview.enabled"] },
   { component: "problems", label: "Problems", icon: icons.warning, open: showProblems },
   { component: "stats", label: "Statistics", icon: icons.chart, open: showStats },
   { component: "http", label: "HTTP Responses", icon: icons.http, open: (api) => showHttp(api) },

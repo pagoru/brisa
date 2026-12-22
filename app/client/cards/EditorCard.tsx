@@ -1,22 +1,24 @@
 import { ask } from "../dialog";
 import type { IDockviewPanelProps } from "dockview-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { ArchiveView } from "../archive/ArchiveView";
 import { isArchive } from "../archive/tree";
-import { archiveIsZip, readBytes, readFile, recoveryClear, recoverySave, writeFile } from "../backend";
+import { isZip, markZip } from "../archive/zip";
+import { ZipCard } from "../archive/ZipCard";
+import { archiveIsZip, readBytes, readFile, recoveryClear, recoveryHold, writeFile } from "../backend";
 import { projectBusy } from "../jobs";
 import { buffers } from "../editor/buffers";
+import { cachedText, forgetText, keepText } from "../editor/fileCache";
 import { formatEditor } from "../editor/format";
 import { createEditor } from "../editor/setup";
 import { SymbolPopups } from "../editor/SymbolPopups";
-import * as git from "../git/api";
 import { EditorError } from "./EditorError";
-import { originalText } from "../git/original";
+import { headText } from "../git/base";
 import { ContextMenu, type MenuAt } from "../git/popups";
 import { EnvironmentBar } from "../http/EnvironmentBar";
 import { isHttpFile } from "../http/parse";
 import { asCurl, runRequest, update } from "../http/store";
-import { closeTypes, type SymbolPopup } from "../editor/typescript";
+import { closeTypes, type Location, type SymbolPopup } from "../editor/typescript";
 import { imageType } from "../images";
 import { MarkdownPreview } from "../markdown/MarkdownPreview";
 import { ModeBar, useMode, type Mode } from "../markdown/modes";
@@ -31,22 +33,26 @@ import { K, isMod } from "../keys";
 import { savedFile } from "../lsp/session";
 import { placesOf } from "../navigation";
 
-type Params = { path: string; cursor?: number; goto?: Position; preview?: boolean };
+type Params = { path: string; cursor?: number; goto?: Position; preview?: boolean; split?: boolean; splitCursor?: number };
 
 export function EditorCard(props: IDockviewPanelProps<Params>) {
-  const { persist } = useProject();
+  const { root, persist } = useProject();
   const type = imageType(props.params.path);
   const shown = type && type !== "image/svg+xml";
   // A zip can have any name, so a file that is not known as an archive is checked by its first bytes.
   const sniff = !isArchive(props.params.path) && !shown;
   const [zip, setZip] = useState<boolean>();
   useEffect(() => {
-    if (sniff) archiveIsZip(props.params.path).then(setZip, () => setZip(false));
+    if (sniff) archiveIsZip(props.params.path).then((yes) => (yes && markZip(props.params.path), setZip(yes)), () => setZip(false));
   }, [props.params.path]);
   // SVG is edited as text; other image types are shown.
   const view = sniff && zip === undefined
     ? null
-    : isArchive(props.params.path) || zip
+    : isZip(root) && isArchive(props.params.path)
+    ? <div className="center">An archive inside a zip is not opened</div>
+    : isZip(props.params.path) || zip
+    ? <ZipCard path={props.params.path} api={props.api} />
+    : isArchive(props.params.path)
     ? <ArchiveView path={props.params.path} />
     : type && type !== "image/svg+xml"
     ? <ImageView path={props.params.path} type={type} />
@@ -71,7 +77,13 @@ function ImageView({ path, type }: { path: string; type: string }) {
  */
 function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) {
   const { root, setEnvironment, persist, openFile, openPreview, showResponses } = useProject();
+  /** Saving a file of a zip only keeps it in memory, so that needs no asking: each pause in typing is a step to undo. */
+  const inZip = isZip(root);
   const host = useRef<HTMLDivElement>(null);
+  const secondHost = useRef<HTMLDivElement>(null);
+  const secondBadge = useRef<HTMLDivElement>(null);
+  /** Opens the second pane of a split view next to the editor; returns what closes it. Unset until there is an editor. */
+  const [openSecond, setOpenSecond] = useState<() => () => void>();
   const [error, setError] = useState("");
   /** Why there is no editor at all. */
   const [unreadable, setUnreadable] = useState("");
@@ -95,9 +107,12 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
     setError("");
     setUnreadable("");
 
-    readFile(path).then((content) => {
+    // A file opened before shows at once, and is compared with the disk below.
+    const known = isZip(root) ? undefined : cachedText(path);
+    (known === undefined ? readFile(path) : Promise.resolve(known)).then((content) => {
       if (disposed) return;
       let saved = content;
+      if (!inZip) keepText(path, content);
       // With auto save off, unsaved text outlives the tab and the app.
       const draftKey = `brisa.draft:${path}`;
       const draft = JSON.parse(localStorage.getItem(draftKey) ?? "null") as { base: string; text: string } | null;
@@ -107,8 +122,6 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
       let timer: number | undefined;
       let queue = Promise.resolve();
       let changed: number | undefined;
-      let moved: number | undefined;
-      let shown = 0;
       /** When what is only in memory goes to disk; unset while the disk has it all. */
       let due: number | undefined;
       let ticking: number | undefined;
@@ -135,11 +148,21 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
         if (due !== undefined) ticking = window.setTimeout(showPlace, 1000);
         else if (written) ticking = window.setTimeout(showPlace, 1500);
       };
-      // The recovery copy follows the first edit after the last copy by a fixed time, so typing on does not put it off.
+      let holding = Promise.resolve();
+      /** Hands the text to the core, which writes it if Brisa quits. With `copy` a crash does not lose it either. */
+      const hold = (copy: boolean) => {
+        // With auto save off the draft already does this. A zip keeps its own drafts.
+        if (inZip || setting("files.autoSave") === "off" || due === undefined) return;
+        const text = editor.text();
+        if (text === saved) return;
+        const base = saved;
+        holding = holding.then(() => recoveryHold(root, path, base, text, copy)).catch((e) => setError(`Could not keep a recovery copy: ${e}`));
+      };
+      // A fixed time after the first edit since the last copy, so typing on does not put it off.
       const copySoon = () => {
         copying ??= window.setTimeout(() => {
           copying = undefined;
-          if (dirty()) recoverySave(root, path, saved, editor.text()).catch((e) => setError(String(e)));
+          hold(true);
         }, Number(setting("files.recoveryDelay")) * 1000);
       };
       const onDisk = () => {
@@ -147,7 +170,8 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
         copying = undefined;
         if (due === undefined) return;
         due = undefined;
-        recoveryClear(root, path).catch(() => {});
+        // After the copies still on their way.
+        holding = holding.then(() => recoveryClear(path)).catch(() => {});
         showPlace(true);
       };
 
@@ -164,14 +188,14 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
       };
 
       // Replaces the text with Prettier's. A failure is shown, never skipped.
-      const format = async (asked: boolean) => {
-        const error = await formatEditor(editor, root, path, asked);
+      const format = async (asked: boolean, target = editor) => {
+        const error = await formatEditor(target, root, path, asked);
         if (error !== undefined) setError(error);
       };
 
       const write = async (explicit: boolean) => {
         clearTimeout(timer);
-        if (explicit && setting("editor.formatOnSave")) await format(false);
+        if (explicit && !inZip && setting("editor.formatOnSave")) await format(false);
         const text = editor.text();
         if (text === saved) return onDisk();
         const disk = await readFile(path).catch(() => null);
@@ -189,6 +213,7 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
         await writeFile(path, text);
         savedFile(root, path);
         saved = text;
+        if (!inZip) keepText(path, text);
         // What was typed during the write is still only in memory.
         if (!dirty()) onDisk();
         conflict = false;
@@ -198,7 +223,7 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
       };
       // One save at a time, so two triggers cannot race.
       const save = (explicit = false) => {
-        if (!explicit && setting("files.autoSave") === "off") return;
+        if (!explicit && !inZip && setting("files.autoSave") === "off") return;
         queue = queue.then(() => write(explicit)).catch((e) => setError(String(e)));
       };
 
@@ -207,12 +232,16 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
         const held = Number(setting("files.writeDelay")) > 0 && !(setting("files.writeForTasks") && projectBusy(root));
         const wait = held ? (due ?? 0) - Date.now() : 0;
         if (wait <= 0) save();
-        else timer = window.setTimeout(save, wait);
+        else {
+          hold(false);
+          timer = window.setTimeout(save, wait);
+        }
       };
 
       const schedule = () => {
         clearTimeout(timer);
-        if (setting("files.autoSave") === "afterDelay") timer = window.setTimeout(settle, setting("files.autoSaveDelay"));
+        if (inZip) timer = window.setTimeout(save, 500);
+        else if (setting("files.autoSave") === "afterDelay") timer = window.setTimeout(settle, setting("files.autoSaveDelay"));
       };
 
       const run = (line: number) => {
@@ -228,10 +257,16 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
           },
         );
 
-      const editor = createEditor(host.current!, {
+      let second: ReturnType<typeof createEditor> | undefined;
+      /** The pane that had the focus last: jumps, Reformat and the focus go there. */
+      let inSecond = false;
+      const current = () => (inSecond && second ? second : editor);
+
+      // Both panes of a split view are made with these.
+      const options = {
         requests: {
           run,
-          menu: (x, y, line) =>
+          menu: (x: number, y: number, line: number) =>
             setMenu({
               x,
               y,
@@ -244,9 +279,8 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
         root,
         path,
         content,
-        cursor: params.cursor,
         onSave: () => save(true),
-        onFormat: () => void queue.then(() => format(true)),
+        onFormat: () => void queue.then(() => format(true, current())),
         // Each of these turns the whole document into a string, so they wait for a short pause in the typing.
         onChange: () => {
           clearTimeout(changed);
@@ -256,6 +290,7 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
             if (dirty() && pin(containerApi.getPanel(api.id))) persist();
             retitle();
             keepDraft();
+            if (inZip) return;
             if (dirty()) {
               const first = due === undefined;
               due ??= Date.now() + Math.max(setting("files.autoSaveDelay"), Number(setting("files.writeDelay")) * 1000);
@@ -266,55 +301,104 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
           schedule();
         },
         onBlur: () => save(),
-        onNavigate: ({ path: target, line, column, length }) => openFile(target, { line, column, length }),
+        onNavigate: ({ path: target, line, column, length }: Location) => openFile(target, { line, column, length }),
         onSymbol: setSymbol,
-        onEnvironment: (env) => setEnvironment(path, env),
+        onEnvironment: (env: string) => setEnvironment(path, env),
         onLink: openPreview,
-        // Every arrow key reports here: the badge and the saved position follow one frame or a pause later.
-        onCursor: (line, column, offset, selected) => {
-          placesOf(root).visit({ path, line, column });
-          cancelAnimationFrame(shown);
-          shown = requestAnimationFrame(() => {
-            if (badge.current) badge.current.textContent = selected ? `${line}:${column} (${selected} selected)` : `${line}:${column}`;
+      };
+      /** Every arrow key reports here: the badge and the saved position follow one frame or a pause later. */
+      const follow = (where: RefObject<HTMLDivElement | null>, name: "cursor" | "splitCursor") => {
+        const timers = { shown: 0, moved: 0 };
+        const onCursor = (line: number, column: number, offset: number, selected: number) => {
+          // An edit in the other pane also moves this caret, which is not a place someone went to.
+          if (inSecond === (name === "splitCursor")) placesOf(root).visit({ path, line, column });
+          cancelAnimationFrame(timers.shown);
+          timers.shown = requestAnimationFrame(() => {
+            if (where.current) where.current.textContent = selected ? `${line}:${column} (${selected} selected)` : `${line}:${column}`;
           });
-          clearTimeout(moved);
-          moved = window.setTimeout(() => {
-            api.updateParameters({ path, cursor: offset });
+          clearTimeout(timers.moved);
+          timers.moved = window.setTimeout(() => {
+            api.updateParameters({ path, [name]: offset });
             persist();
           }, 300);
-        },
-      });
+        };
+        const stop = () => {
+          cancelAnimationFrame(timers.shown);
+          clearTimeout(timers.moved);
+        };
+        return { onCursor, stop };
+      };
+      const first = follow(badge, "cursor");
+      const editor = createEditor(host.current!, { ...options, cursor: params.cursor, onCursor: first.onCursor });
+      editor.view.dom.addEventListener("focusin", () => (inSecond = false));
+
+      // The second pane of a split view: the same editor on the same text. Saving, the buffer and the
+      // undo history stay with the first one, which gets every edit made here.
+      const showSecond = () => {
+        const saved = api.getParameters<Params>().splitCursor;
+        const { onCursor, stop } = follow(secondBadge, "splitCursor");
+        const opened = createEditor(secondHost.current!, {
+          ...options,
+          content: editor.text(),
+          cursor: saved ?? editor.view.state.selection.main.head,
+          onChange: () => {},
+          onCursor,
+          owner: editor.view,
+        });
+        // Just split: it starts at the same place.
+        if (saved === undefined) opened.view.dispatch({ effects: editor.view.scrollSnapshot() });
+        opened.view.dom.addEventListener("focusin", () => (inSecond = true));
+        if (base !== undefined) opened.setBase(base);
+        second = opened;
+        return () => {
+          const focused = inSecond;
+          second = undefined;
+          inSecond = false;
+          stop();
+          opened.destroy();
+          if (focused && api.isActive && !disposed) editor.focus();
+        };
+      };
+      setOpenSecond(() => showSecond);
 
       const reload = async () => {
         const disk = await readFile(path).catch(() => null);
         if (disk === null || disk === saved || dirty()) return;
         saved = disk;
+        if (!inZip) keepText(path, disk);
         editor.replace(disk);
         if (markdown) setSource(editor.text());
         retitle();
       };
+      if (known !== undefined) {
+        readFile(path).then(reload, (e) => {
+          forgetText(path);
+          if (!disposed && !dirty()) setUnreadable(String(e));
+        });
+      }
       // The gutter markers compare with git HEAD. HEAD's text is the file on disk with the diff taken back out,
       // so no new command is needed; it is read again whenever files change.
       let marking = 0;
-      const refreshBase = async () => {
+      let base: string | null | undefined;
+      const setBase = (text: string | null) => {
+        base = text;
+        editor.setBase(text);
+        second?.setBase(text);
+      };
+      const refreshBase = async (event?: Event) => {
+        if (inZip) return;
         const turn = ++marking;
-        try {
-          const found = await git.overview(root);
-          const prefix = found ? found.top.replace(/\/$/, "") + "/" : "";
-          if (!found || !path.startsWith(prefix)) return editor.setBase(null);
-          const [disk, diff] = await Promise.all([readFile(path), git.workingDiff(root, path.slice(prefix.length))]);
-          if (turn !== marking) return;
-          editor.setBase(diff.binary || diff.truncated ? null : originalText(disk, diff.hunks));
-        } catch {
-          if (turn === marking) editor.setBase(null);
-        }
+        const text = await headText(root, path, event).catch(() => null);
+        if (turn === marking) setBase(text);
       };
       void refreshBase();
       window.addEventListener("brisa:fs", refreshBase);
       if (draft) editor.edit(draft.text);
       if (markdown) setSource(editor.text());
+      // The layout may come back with the mark of edits that were still unsaved then.
+      retitle();
       if (place.current) place.current.onclick = () => save(true);
-      actions.current = { focus: () => editor.focus(), save };
+      actions.current = { focus: () => current().focus(), save };
       buffers.set(path, {
         root,
         text: () => editor.text(),
@@ -333,7 +417,7 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
       const onBlur = () => save();
       // Save now and report back, before the project folder moves.
       const onFlush = (e: Event) => {
-        const { root: flushed, writes, moving, quitting } = (e as CustomEvent<Flush>).detail;
+        const { root: flushed, writes, moving, quitting, quiet } = (e as CustomEvent<Flush>).detail;
         if (!quitting && flushed !== root) return;
         if (moving !== undefined && !within(path, moving)) return;
         if (moving !== undefined || quitting) {
@@ -344,6 +428,12 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
             }
             return;
           }
+        }
+        // Only what auto save would write, and nothing waits for an answer.
+        if (quiet) {
+          save();
+          writes.push(queue);
+          return;
         }
         // Quitting never brings back a deleted file or overwrites one after you said no.
         save(!quitting);
@@ -360,8 +450,12 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
       const focusSoon = () => {
         cancelAnimationFrame(frame);
         frame = requestAnimationFrame(() => {
-          frame = requestAnimationFrame(() => api.isActive && editor.focus());
+          frame = requestAnimationFrame(() => api.isActive && current().focus());
         });
+      };
+      const restoreScroll = () => {
+        editor.restoreScroll();
+        second?.restoreScroll();
       };
       const active = api.onDidActiveChange((e) => {
         if (!e.isActive) return;
@@ -369,21 +463,21 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
         // forces it again each time (it was most of a switch), so it waits for the final state.
         if (loading.on) {
           focusSoon();
-          requestAnimationFrame(() => editor.restoreScroll());
+          requestAnimationFrame(restoreScroll);
           return;
         }
-        editor.restoreScroll();
-        editor.focus();
+        restoreScroll();
+        current().focus();
         focusSoon();
         // The card may only be laid out a frame later.
-        requestAnimationFrame(() => editor.restoreScroll());
+        requestAnimationFrame(restoreScroll);
       });
-      const visible = api.onDidVisibilityChange((e) => e.isVisible && requestAnimationFrame(() => editor.restoreScroll()));
-      if (api.isActive) editor.focus();
+      const visible = api.onDidVisibilityChange((e) => e.isVisible && requestAnimationFrame(restoreScroll));
+      if (api.isActive) current().focus();
       // Go to definition and the searches: a position to jump to, on open or on an already open file.
       const goTo = ({ line, column, length }: Position) => {
         const jumpThere = () => {
-          editor.goTo(line, column, length);
+          current().goTo(line, column, length);
           focusSoon();
         };
         if (shownMode.current !== "preview") return jumpThere();
@@ -406,10 +500,9 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
         visible.dispose();
         jump.dispose();
         cancelAnimationFrame(frame);
-        cancelAnimationFrame(shown);
-        clearTimeout(moved);
         clearTimeout(ticking);
         clearTimeout(copying);
+        first.stop();
         // The draft of the last keys still has to be kept.
         if (changed !== undefined) {
           clearTimeout(changed);
@@ -419,6 +512,7 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
         closeTypes(root, path);
         save();
         editor.destroy();
+        setOpenSecond(undefined);
       };
     }, (e) => {
       if (!disposed) setUnreadable(String(e));
@@ -433,6 +527,11 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
       }
     };
   }, [params.path]);
+
+  // Splitting leaves the first editor alone, so its scroll, folds and undo history stay.
+  useEffect(() => {
+    if (params.split && openSecond) return openSecond();
+  }, [params.split, openSecond]);
 
   const switchMode = (next: Mode) => {
     // A hidden editor must not keep taking the keys.
@@ -471,10 +570,22 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
     const editor = (
       <div className="fill editor-wrap">
         {!missing && failure}
-        <div ref={host} className="fill" />
-        <div className="editor-status">
-          <button ref={place} className="editor-place" title={K("Edits not on disk yet. Click to write them now (⌘S).")} hidden />
-          <div ref={badge} className="editor-position" />
+        <div className={params.split ? "fill split-panes" : "fill"}>
+          <div className={params.split ? "split-pane" : "fill editor-pane"}>
+            <div ref={host} className="fill" />
+            <div className="editor-status">
+              <button ref={place} className="editor-place" title={K("Edits not on disk yet. Click to write them now (⌘S).")} hidden />
+              <div ref={badge} className="editor-position" />
+            </div>
+          </div>
+          {params.split && (
+            <div className="split-pane split-second">
+              <div ref={secondHost} className="fill" />
+              <div className="editor-status">
+                <div ref={secondBadge} className="editor-position" />
+              </div>
+            </div>
+          )}
         </div>
       </div>
     );

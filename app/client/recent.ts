@@ -19,6 +19,9 @@ function write(key: string, paths: string[]) {
   listeners.forEach((changed) => changed());
 }
 
+/** Folders of the projects in the history. */
+export const recentPaths = (): string[] => read(RECENT);
+
 export function remember(path: string) {
   const pinned = read(PINNED);
   let unpinned = 0;
