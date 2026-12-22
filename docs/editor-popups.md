@@ -10,6 +10,10 @@ Hover docs, error and warning tooltips, and signature help share one card style 
 
 `editor/typescript.ts` `diagnosticCard`: a stripe in the severity color, badges for the severity, source (`ts`) and rule (`TS2339`), and quoted names set as code. Quick fixes are rows below the message; click or use Alt+Enter as before.
 
+## Staying open (issue 0110)
+
+A hover card stays open while the pointer is over the code it is about, over the card, or on its way to it (`editor/hoverGuard.ts`; 300 ms for a pointer that stops between them). Pressing the mouse in the card or selecting its text holds it open wherever the pointer goes: the copy shortcut copies the selection, and a click elsewhere, another key or a scroll closes it. Each error and warning also has a Copy button, shown while the pointer is over it, for the whole message.
+
 ## Signature help
 
 `editor/signature.ts`: typing `(` or `,` in a call asks the type service (`signature`) and shows the signature above the caret with the current parameter marked, and its doc below. Up and Down switch overloads, Esc closes. It follows the caret while open.
