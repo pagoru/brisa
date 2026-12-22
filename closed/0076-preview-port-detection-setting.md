@@ -1,12 +1,12 @@
 ---
 id: "0076"
 type: feature
-status: in-progress
+status: done
 priority: p2
 area: preview
 summary: Setting in Settings > Preview to allow or disallow listening port detection
 assignee: "Claude"
-resolution: ""
+resolution: "PR #321"
 created: 2026-12-22
 ---
 
@@ -34,9 +34,9 @@ n/a
 
 ## Acceptance criteria
 
-- [ ] `preview.detectPorts` (default on) in Settings > Preview.
-- [ ] Off: `pty_ports` is not called and found ports are removed.
-- [ ] Docs updated.
+- [x] `preview.detectPorts` (default on) in Settings > Preview.
+- [x] Off: `pty_ports` is not called and found ports are removed.
+- [x] Docs updated.
 
 ## Notes
 
