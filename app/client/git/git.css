@@ -33,6 +33,16 @@
   color: var(--text-dim);
 }
 
+.git-head > :not(.name) {
+  flex: none;
+}
+
+.git-head .name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .git-gap {
   flex: 1;
 }
@@ -499,13 +509,23 @@ button.secondary:disabled {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  max-height: 45%;
+  max-height: 60%;
   flex: none;
-  overflow: auto;
   padding: 6px 10px;
   white-space: pre-wrap;
   user-select: text;
   -webkit-user-select: text;
+}
+
+/* A long message scrolls. Who and when below it are always whole. */
+.git-about strong {
+  min-height: calc(18px * var(--ui-scale));
+  overflow: auto;
+}
+
+.git-about .hint {
+  flex: none;
+  overflow-wrap: anywhere;
 }
 
 .git-files .tree {
@@ -636,6 +656,21 @@ button.secondary:disabled {
   .git-commit .date,
   .git-commit .refs .ref:nth-child(n + 3) {
     display: none;
+  }
+}
+
+/* The title bar already names the branch. */
+@container (max-width: 330px) {
+  .git-head {
+    display: none;
+  }
+
+  .git-top {
+    gap: 0;
+  }
+
+  .git-top > .hint {
+    margin-left: 6px;
   }
 }
 

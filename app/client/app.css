@@ -407,14 +407,26 @@ html.round:not([data-glass]) .glow::after {
   padding: 0 16px;
   color: var(--text-dim);
   overflow: hidden;
+  container: location / inline-size;
 }
 
 .location .file {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   color: var(--text);
+}
+
+/* A letter or two of the name says nothing, and its tab shows it. */
+@container location (max-width: 90px) {
+  .location > :not(.error) {
+    display: none;
+  }
 }
 
 /* The full path gives way first. */
 .location .path {
+  flex-shrink: 100;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1627,6 +1639,27 @@ html.round:not([data-glass]) .glow::after {
   padding-left: 14px;
 }
 
+/* The path gives way first, then the name. The count stays in view. */
+.problems-card .row.problem-file {
+  min-width: 0;
+}
+
+.problem-file strong,
+.problem-file .hint {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.problem-file .hint {
+  flex: 0 100 auto;
+}
+
+.problem-file .hint.count {
+  flex: none;
+  margin-left: auto;
+}
+
 .problems-card .row.problem {
   padding-left: 28px;
 }
@@ -1701,6 +1734,8 @@ html.round:not([data-glass]) .glow::after {
 .status-item {
   display: flex;
   align-items: center;
+  min-width: 0;
+  white-space: nowrap;
   gap: 6px;
   height: calc(20px * var(--ui-scale));
   padding: 0 6px;
@@ -1717,7 +1752,10 @@ button.status-item:hover {
 }
 
 .status-item[data-empty] {
-  opacity: 0.7;
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: calc(20px * var(--ui-scale));
 }
 
 .status-mark {

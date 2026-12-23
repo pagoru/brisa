@@ -61,3 +61,21 @@
 .todo-card .row.selected .hint {
   color: var(--text);
 }
+
+/* The filter gets a line of its own. The card is a .git, which is the container. */
+@container (max-width: 460px) {
+  .todo-bar {
+    flex-wrap: wrap;
+  }
+
+  .todo-bar button:last-child {
+    margin-left: auto;
+  }
+
+  .todo-card .todo-bar input {
+    order: 1;
+    flex-basis: 100%;
+    max-width: none;
+    margin: 0;
+  }
+}

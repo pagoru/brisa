@@ -36,10 +36,10 @@ export function ProblemsCard() {
         {groups.length === 0 && <div className="center">No problems</div>}
         {groups.map(({ path, list }) => (
           <section key={path}>
-            <div className="row" title={path} onClick={() => openFile(path)}>
+            <div className="row problem-file" title={path} onClick={() => openFile(path)}>
               <strong>{baseName(path)}</strong>
               <span className="hint">{path.slice(root.length + 1)}</span>
-              <span className="hint">{list.length}</span>
+              <span className="hint count">{list.length}</span>
             </div>
             {list.map((p, i) => (
               <div
