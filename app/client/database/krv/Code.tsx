@@ -18,7 +18,7 @@ import { failure, said } from "../format";
 import { Grid } from "../Grid";
 import { createQuery, flush, saveLater } from "../queries";
 import { ask, refreshQueries, useDatabases } from "../store";
-import { callFile, CALLS, cellOf, changed, IMPORT, krvRun, literalOf, type KrvAnswer, type KrvProject, type KrvTableInfo } from "./api";
+import { callFile, callsIn, cellOf, changed, importIn, krvEnd, krvRun, krvText, literalOf, type KrvAnswer, type KrvProject, type KrvTableInfo } from "./api";
 import { fail } from "./use";
 
 const METHODS = ["list", "find", "get", "insert", "update", "set", "delete", "restore", "compare", "purge"];
@@ -40,10 +40,10 @@ type Props = {
 export function Code(p: Props) {
   const { root } = useProject();
   const { queries } = useDatabases(root);
-  const calls = queries[CALLS];
-  useEffect(() => void refreshQueries(CALLS).catch(fail), []);
+  const folder = callsIn(root), calls = queries[folder];
+  useEffect(() => void refreshQueries(folder).catch(fail), [folder]);
   const call = calls?.find((q) => q.name === p.call) ?? calls?.[0];
-  const create = () => void createQuery(CALLS, "", "Call", IMPORT).then((q) => p.onCall(q.name), fail);
+  const create = () => void createQuery(folder, "", "Call", importIn(root)).then((q) => p.onCall(q.name), fail);
   // The first thing dropped here starts the first call.
   useEffect(() => { if (calls && !calls.length && p.added) create(); }, [calls, p.added?.turn]);
   if (!calls) return <div className="db-note">Reading…</div>;
@@ -62,13 +62,13 @@ function Call({ id, name, project, tables, call, calls, added, onCall, onUsed, o
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [menu, setMenu] = useState<MenuAt>();
-  const q = { connection: CALLS, schema: "", name: call };
+  const q = { connection: callsIn(root), schema: "", name: call };
 
   useEffect(() => {
     let editor: EditorView | undefined, gone = false;
     void (async () => {
       await flush(q);
-      const text = await dbQueryRead(CALLS, "", call);
+      const text = await dbQueryRead(q.connection, "", call);
       if (gone) return;
       const complete = (c: CompletionContext) => {
         const method = c.matchBefore(/\bdb\.\w*$/);
@@ -162,7 +162,9 @@ function Call({ id, name, project, tables, call, calls, added, onCall, onUsed, o
     <div className="kc" data-code>
       <div className="kc-half">
         <div className="db-bar">
-          <button className="main" disabled={busy || !project.database} title={MAC ? "⌘↩" : "Ctrl+Enter"} onClick={() => void run()}>{busy ? "Running…" : "Run"}</button>
+          {busy
+            ? <button onClick={() => void krvEnd(id).catch(fail)}>Stop</button>
+            : <button className="main" disabled={!project.database} title={MAC ? "⌘↩" : "Ctrl+Enter"} onClick={() => void run()}>Run</button>}
           <button className="kd-history" onClick={pick}>{call} {chevron(true)}</button>
           <span className="db-gap" />
           <span className="hint kc-context" title={`${project.paths.app} opens the database of the app. When Brisa runs a call, it is the one that shows here.`}><code>db</code> is {project.copy ? "the copy" : project.database || "not there yet"}</span>
@@ -180,7 +182,7 @@ function Call({ id, name, project, tables, call, calls, added, onCall, onUsed, o
           : tab === "json" ? <pre className="kc-text">{found.json}</pre>
           : tab === "log" ? <pre className="kc-text">{found.log.join("\n") || "Nothing was logged. console.log shows here."}</pre>
           : found.empty ? <div className="db-note">{found.empty}</div>
-          : <Grid id={id} name={name} rows={rows!} empty="undefined" />}
+          : <Grid id={id} name={name} rows={rows!} empty="undefined" toText={(all, columns, format) => krvText(rows!.columns.map((c) => c.name), all.map((i) => rows!.columns.map((c) => found.rows[i][c.name])), columns, format)} />}
       </div>
       {menu && <ContextMenu at={menu} onClose={() => setMenu(undefined)} />}
     </div>

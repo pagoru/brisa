@@ -1,8 +1,9 @@
 /** A Deno KRV database inside the Database card: its tables with their rows and calls, its backups and its test. */
 import { useState } from "react";
 import { chevron, icons } from "../../icons";
-import { changed, krvCopy, krvForget, krvKeep, krvProject, krvTables } from "./api";
+import { changed, isRemote, krvCopy, krvForget, krvKeep, krvProject, krvTables } from "./api";
 import { Backups } from "./Backups";
+import { SecretsForm } from "./Databases";
 import { Diagram, type Wanted } from "./Diagram";
 import { Options } from "./Options";
 import { Test } from "./Test";
@@ -25,7 +26,7 @@ type Props = {
 };
 
 export function KrvPage({ id, wanted, panels, onPanels, onChoose, onDraft, onBack }: Props) {
-  const { value: project, error } = useKrv(id, () => krvProject(id));
+  const { value: project, error, locked } = useKrv(id, () => krvProject(id));
   const { value: tables } = useKrv(id, () => krvTables(id));
   const [tab, setTab] = useState<Tab>("tables");
   const [own, setOwn] = useState<Wanted>();
@@ -37,6 +38,12 @@ export function KrvPage({ id, wanted, panels, onPanels, onChoose, onDraft, onBac
     <button className="kd-small kp-panel" aria-pressed={panels[panel]} disabled={disabled} title={`${panels[panel] ? "Hide" : "Show"} ${label}`} aria-label={label} onClick={() => onPanels({ [panel]: !panels[panel] })}>{panel === "left" ? icons.panelLeft : icons.panelBottom}</button>
   );
   const left = !onBack && toggle("left", "the list of databases");
+  if (locked) return (
+    <div className="kp">
+      <div className="db-bar">{back}<span className="db-gap" />{left}</div>
+      <div className="kp-page"><p>{isRemote(id) ? "This database needs its access token." : "The key and the pepper of this database have to be typed."}</p><SecretsForm id={id} asked onDone={() => changed(id)} /></div>
+    </div>
+  );
   if (error) return <div className="kp"><div className="db-bar">{back}<span className="db-gap" />{left}</div><div className="db-error">{error}</div></div>;
   if (!project) return <div className="kp"><div className="db-bar">{back}<span className="db-gap" />{left}</div><div className="db-note">Opening the database…</div></div>;
   const copy = async (then?: (id: string) => Promise<unknown>, backup?: string) => {
@@ -55,7 +62,7 @@ export function KrvPage({ id, wanted, panels, onPanels, onChoose, onDraft, onBac
         {back}
         {Object.entries(TABS).filter(([name]) => name !== "options" || !project.copy).map(([name, label]) => <button key={name} role="tab" aria-selected={tab === name} onClick={() => setTab(name as Tab)}>{label}</button>)}
         <span className="db-gap" />
-        <span className="hint db-cut">{project.copy ? `Copy of ${project.copy}` : project.options.name || project.database}{project.options.readOnly && ", read only"}{project.host && ` on ${project.host}`}</span>
+        <span className="hint db-cut">{project.copy ? `Copy of ${project.copy}` : project.options.name || project.database}{project.options.readOnly && ", read only"}</span>
         {!project.copy && <button disabled={!project.database || project.loose} title="A copy where nothing can go wrong" onClick={() => void copy()}>Try on a Copy</button>}
         {left}
         {toggle("bottom", "the rows and the code", tab !== "tables")}

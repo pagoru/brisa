@@ -5,16 +5,16 @@ import { createPortal } from "react-dom";
 import type { Keep } from "../api";
 import { failure, said } from "../format";
 import { KeepSelect, useNoKeychain } from "../Keep";
-import { krvChoose, type KrvChoice } from "./api";
+import { isRemote, krvChoose, krvSecrets, krvSet, type KrvChoice } from "./api";
 import { fail } from "./use";
 
 /** Asks for a file, and opens it. */
-export async function openFileOf(id: string, onChoose: (id: string) => void) {
+export async function openFileOf(root: string, onChoose: (id: string) => void) {
   const path = await open({ multiple: false, title: "Open a Deno KV database", filters: [{ name: "Deno KV", extensions: ["db", "sqlite", "sqlite3"] }] });
-  if (path) await krvChoose(id, { path: String(path) }).then((c) => onChoose(c.id), fail);
+  if (path) await krvChoose(root, { path: String(path) }).then((c) => onChoose(c.id), fail);
 }
 
-export function Remote({ id, onChoose, onClose }: { id: string; onChoose: (id: string) => void; onClose: () => void }) {
+export function Remote({ root, onChoose, onClose }: { root: string; onChoose: (id: string) => void; onClose: () => void }) {
   const [url, setUrl] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -26,8 +26,8 @@ export function Remote({ id, onChoose, onClose }: { id: string; onChoose: (id: s
     setBusy(true);
     setError("");
     try {
-      const choice: KrvChoice = { url, token: text("token"), key: text("key"), pepper: text("pepper") };
-      onChoose((await krvChoose(id, choice)).id);
+      const choice: KrvChoice = { url, secrets: { token: text("token"), key: text("key"), pepper: text("pepper") }, keep: noKeychain && keep === "keychain" ? "none" : keep };
+      onChoose((await krvChoose(root, choice)).id);
     } catch (e) {
       setError(said(failure(e)));
       setBusy(false);
@@ -50,5 +50,32 @@ export function Remote({ id, onChoose, onClose }: { id: string; onChoose: (id: s
       </form>
     </div>,
     document.body,
+  );
+}
+
+/** The key, the pepper and the token of a database that were typed, or have to be. */
+export function SecretsForm({ id, asked, onDone }: { id: string; /** It cannot be opened without them. */ asked?: boolean; onDone: () => void }) {
+  const remote = isRemote(id), old = asked ? "" : "Unchanged";
+  const noKeychain = useNoKeychain();
+  const [keep, setKeep] = useState<Keep>("keychain");
+  const [busy, setBusy] = useState(false);
+  const start = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const form = e.currentTarget, data = new FormData(form), text = (name: string) => String(data.get(name) ?? "");
+    setBusy(true);
+    await krvSecrets(id, { token: text("token"), key: text("key"), pepper: text("pepper") }, noKeychain && keep === "keychain" ? "none" : keep).then(() => (form.reset(), onDone()), fail);
+    setBusy(false);
+  };
+  return (
+    <form className="krv-secrets" onSubmit={(e) => void start(e)}>
+      {remote && <label>Token <input name="token" type="password" autoComplete="off" placeholder={old || "Access token of Deno Deploy"} /></label>}
+      <label>Key <input name="key" type="password" autoComplete="off" placeholder={old || "For encrypted fields"} /></label>
+      <label>Pepper <input name="pepper" type="password" autoComplete="off" placeholder={old || "For passwords"} /></label>
+      <label>Save them <KeepSelect value={keep} noKeychain={noKeychain} onChange={setKeep} /></label>
+      <div className="db-buttons">
+        <button className="db-button main" disabled={busy}>{asked ? "Open" : "Save"}</button>
+        {asked && !remote && <button type="button" className="db-button" onClick={() => void krvSet(id, { secrets: "file" }).then(onDone, fail)}>Use Its .secrets File</button>}
+      </div>
+    </form>
   );
 }

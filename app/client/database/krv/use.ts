@@ -7,10 +7,10 @@ export const fail = (e: unknown) => void message(said(failure(e)), { title: "Dat
 
 /** Reads again when something changed the database. */
 export function useKrv<T>(id: string, get: () => Promise<T>, keys: unknown[] = []) {
-  const [state, setState] = useState<{ value?: T; error?: string }>({});
+  const [state, setState] = useState<{ value?: T; error?: string; /** It needs its key first. */ locked?: boolean }>({});
   useEffect(() => {
     let gone = false;
-    const read = () => void ask(id, get()).then((value) => !gone && setState({ value }), (e) => !gone && setState({ error: said(failure(e)) }));
+    const read = () => void ask(id, get()).then((value) => !gone && setState({ value }), (e) => !gone && setState({ error: said(failure(e)), locked: (e as { kind?: string })?.kind === "secrets" }));
     const hear = (e: Event) => (e as CustomEvent).detail === id && read();
     read();
     addEventListener("brisa:krv", hear);

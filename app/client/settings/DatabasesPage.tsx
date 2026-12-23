@@ -27,11 +27,11 @@ export function DatabasesPage({ shown, open, toggle, rows }: Props) {
   const { connections = [] } = useDatabases(root);
   const [selected, select] = useState(shown[0]?.id);
   const [files, setFiles] = useState<KrvDatabase[]>([]);
-  const [used, setUsed] = useState<{ version: string } | null>(null);
+  const [used, setUsed] = useState<string | null>(null);
   const [deno, setDeno] = useState<LanguageProgram>();
   useEffect(() => {
     if (!open) return;
-    void krvDatabases(root).then(setFiles, () => setFiles([]));
+    void (values["database.krv.enabled"] ? krvDatabases(root) : Promise.resolve([])).then(setFiles, () => setFiles([]));
     void krvFind(root).then(setUsed, () => setUsed(null));
     void languagePrograms(root, "typescript", "", "").then((all) => setDeno(all.find((p) => p.name === "deno")), () => {});
   }, [root, open, values["database.krv.enabled"]]);
@@ -94,7 +94,7 @@ export function DatabasesPage({ shown, open, toggle, rows }: Props) {
                   <div className="group">
                     <div className="option heading"><div className="title">Tools</div></div>
                     <Tool name="deno" ok={!!deno?.version || !!deno?.path} detail={deno?.version ?? "The version that the project pins"} text="Opens the database and runs the calls." />
-                    <Tool name="@da/deno-krv" ok={!!used} detail={used?.version ?? "Added to deno.json with the first table"} text="The library behind the tables. Brisa uses the version of the project." />
+                    <Tool name="@da/deno-krv" ok={!!used} detail={used ?? "Added to deno.json with the first table"} text="The library behind the tables. Brisa uses the version of the project." />
                   </div>
                 )}
                 {rows(kind)}

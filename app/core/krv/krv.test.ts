@@ -88,12 +88,12 @@ const change = (model: Model, table: string, to: (t: Model[number]) => Model[num
 
 Deno.test("finds the code of a project, and makes its database", async () => {
   await using s = await shop();
-  assertEquals((await s.ask("databases")).map((d: Any) => [d.id, d.name]), [["none", DB]]);
+  assertEquals((await s.ask("databases")).all.map((d: Any) => [d.id, d.name]), [["none", DB]]);
   const none = await s.ask("project", "none");
   assertEquals(none.paths, { tables: "src/db/schema.ts", migrations: "src/db/migrations", app: "src/db/mod.ts" });
   assertEquals(none.model.map((t: Any) => t.name), ["users", "orders"]);
   assertEquals((await s.ask("choose", "none", { choice: { create: DB } })).id, DB);
-  assertEquals((await s.ask("databases")).map((d: Any) => [d.id, d.main]), [[DB, true]]);
+  assertEquals((await s.ask("databases")).all.map((d: Any) => [d.id, d.main]), [[DB, true]]);
   assertMatch(s.read("data/.gitignore"), /shop\.db\*/);
   const p = await s.ask("project", DB);
   assertEquals([p.loose, p.changed, p.main, p.model.filter((t: Any) => t.fixed)], [false, [], true, []]);
@@ -126,7 +126,7 @@ export default { url: import.meta.url, up: async (db) => {
 `;
   assertEquals((await s.ask("check", DB, { model: next })) !== null, true);
   await s.ask("apply", DB, { model: next, name: "2026-12-23--001--rename-total", code });
-  assertEquals(s.read("src/db/schema.ts"), TABLES.replace('total: "number",', 'amount: "number",\n        "note?": "string",').replace('"note?": "string"', '"note?": "string"'));
+  assertEquals(s.read("src/db/schema.ts"), TABLES.replace('total: "number",', 'amount: "number",\n        "note?": "string",'));
   assertEquals(s.read("src/db/users.ts"), USERS);
   assertEquals(s.read("src/db/mod.ts"), APP.replace('shop.db",\n', 'shop.db",\n  migrations: [\n    import("./migrations/2026-12-23--001--rename-total.ts"),\n  ],\n'));
   assertEquals((await s.rows(DB, "orders"))[0].values.amount, 12);
@@ -220,7 +220,7 @@ Deno.test("tries changes on a copy, and gives them to the project", async () => 
   assertEquals(s.read("src/db/users.ts"), USERS.replace('"password*?": "string" }', '"password*?": "string", "age?": "number" }'));
   assertEquals((await s.ask("project", DB)).changed, ["users"]);
   await s.ask("forget", id);
-  assertEquals((await s.ask("databases")).length, 1);
+  assertEquals((await s.ask("databases")).all.length, 1);
 });
 
 Deno.test("starts a project from nothing, and from the file of another one", async () => {

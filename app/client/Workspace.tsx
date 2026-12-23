@@ -20,6 +20,7 @@ import type { Tab } from "./find/everywhere";
 import { FindInFiles } from "./find/FindInFiles";
 import { RecentFiles } from "./find/RecentFiles";
 import { SearchEverywhere } from "./find/SearchEverywhere";
+import { krvClose } from "./database/krv/api";
 import { stopTypeScript } from "./editor/typescript";
 import { stopServers } from "./lsp/session";
 import { flushHistory, loadHistory } from "./workflows";
@@ -548,6 +549,7 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
       setTimeout(() => {
         stopServers(root);
         stopTypeScript(root);
+        void krvClose(root);
         flushHistory(root);
       });
     };

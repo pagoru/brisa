@@ -35,6 +35,8 @@ type Props = {
   bar?: ReactNode;
   /** What a value that is not there reads. */
   empty?: string;
+  /** Copies rows of this card, instead of asking the connection for them. */
+  toText?: (rows: number[], columns: number[][], format: Format) => Promise<string>;
   /** A class for a row. */
   mark?: (row: number) => string;
   /** More for the menu of a cell. */
@@ -129,7 +131,7 @@ function useWidths(columns: Rows["columns"]) {
   return { table, widths, drag, reset: () => setAll(undefined) };
 }
 
-export function Grid({ id, name, rows, page = rows, first = 0, order = "", onOrder, editing, bar, empty = "NULL", mark: markOf, more, onCursor }: Props) {
+export function Grid({ id, name, rows, page = rows, first = 0, order = "", onOrder, editing, bar, empty = "NULL", toText, mark: markOf, more, onCursor }: Props) {
   const [chosen, setChosen] = useState<Chosen>([]);
   const scroll = useRef<HTMLDivElement>(null);
   /** The keys moved the cursor, so it has to be in sight. */
@@ -275,7 +277,8 @@ export function Grid({ id, name, rows, page = rows, first = 0, order = "", onOrd
     forget();
     setCopied("Copying…");
     try {
-      await writeText(await ask(id, dbExport(id, name, all.map((row) => row.row), rows.keys.length ? all.map((row) => rows.keys[row.row]) : [], columns, format)));
+      const places = all.map((row) => row.row);
+      await writeText(await (toText ? toText(places, columns, format) : ask(id, dbExport(id, name, places, rows.keys.length ? places.map((row) => rows.keys[row]) : [], columns, format))));
       setCopied(`${counted(all, length)} copied`);
     } catch (e) {
       failed(e);
@@ -507,7 +510,7 @@ export function Grid({ id, name, rows, page = rows, first = 0, order = "", onOrd
           value={format}
           onChange={(e) => (setFormat(e.target.value as Format), localStorage.setItem(FORMAT, e.target.value))}
         >
-          {Object.entries(FORMATS).filter(([value]) => value !== "sql" || empty === "NULL").map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          {Object.entries(FORMATS).filter(([value]) => value !== "sql" || !toText).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select>
         <button disabled={!ids.length} title="Copy what is selected, or all rows that are shown" onClick={() => void copyCells()}>
           {picked.length ? "Copy Selected" : "Copy All"}

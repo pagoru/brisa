@@ -1,11 +1,11 @@
 //! The Database cards: connections, their tables and rows, and queries. See docs/database.md. What differs between
 //! databases is behind `Driver`; nothing else here knows MySQL.
 
-mod export;
+pub(crate) mod export;
 mod mysql;
 mod queries;
 mod sql;
-mod store;
+pub(crate) mod store;
 #[cfg(test)]
 mod tests;
 pub mod tunnel;
@@ -251,7 +251,7 @@ impl Secrets {
 }
 
 /// The keychain may wait for the user to unlock it.
-async fn blocking<T: Send + 'static>(work: impl FnOnce() -> Result<T> + Send + 'static) -> Result<T> {
+pub async fn blocking<T: Send + 'static>(work: impl FnOnce() -> Result<T> + Send + 'static) -> Result<T> {
     let done = tauri::async_runtime::spawn_blocking(work).await;
     done.map_err(|e| Failure::from(e.to_string()))?
 }

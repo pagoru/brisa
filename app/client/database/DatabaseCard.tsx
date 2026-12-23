@@ -14,7 +14,7 @@ import { Form } from "./Form";
 import { about, failure, isShown, said } from "./format";
 import type { Place } from "./queries";
 import { ask, closed, refresh, refreshQueries, useDatabases } from "./store";
-import { CALLS, IMPORT, krvChoose, krvCopy, krvDatabases, krvDefault, krvFind, krvForget, krvSnapshot, krvTables, changed, type KrvDatabase } from "./krv/api";
+import { callsIn, importIn, krvChoose, krvCopy, krvDatabases, krvDefault, krvFind, krvForget, krvSnapshot, krvStamp, krvTables, changed, type KrvDatabase } from "./krv/api";
 import { openFileOf, Remote } from "./krv/Databases";
 import type { Wanted } from "./krv/Diagram";
 import { KrvPage } from "./krv/KrvPage";
@@ -54,6 +54,20 @@ export function DatabaseCard({ containerApi, params }: IDockviewPanelProps<{ sho
     addEventListener("brisa:krv", hear);
     return () => removeEventListener("brisa:krv", hear);
   }, [root, krv]);
+  // Tables that change in the editor, or with git, are drawn again.
+  useEffect(() => {
+    if (!krv || !shown) return;
+    let timer: ReturnType<typeof setTimeout> | undefined, last: string | undefined;
+    const look = () => void krvStamp(shown).then((now) => { if (last !== undefined && now !== last) changed(shown); last = now; }, () => {});
+    const hear = (e: Event) => {
+      if ((e as CustomEvent).detail !== root || (e as { gitOnly?: boolean }).gitOnly) return;
+      clearTimeout(timer);
+      timer = setTimeout(look, 500);
+    };
+    look();
+    addEventListener("brisa:fs", hear);
+    return () => (clearTimeout(timer), removeEventListener("brisa:fs", hear));
+  }, [krv, shown, root]);
   useEffect(() => {
     const { show } = params;
     if (show && files.some((f) => f.id === show)) choose(show);
@@ -95,12 +109,12 @@ export function DatabaseCard({ containerApi, params }: IDockviewPanelProps<{ sho
   };
 
   const add = (e: { currentTarget: HTMLElement }) => {
-    const r = e.currentTarget.getBoundingClientRect(), from = shown ?? "";
+    const r = e.currentTarget.getBoundingClientRect();
     setMenu({ x: r.left, y: r.bottom + 4, items: [
       ...(krv
         ? [
-          { label: "New Database…", hint: "Deno KRV", run: () => setQuestion({ title: "New database", initial: files.some((f) => f.name === values["database.krv.file"]) ? "krv/new.db" : values["database.krv.file"], placeholder: "krv/new.db", spaces: true, ok: "Create", run: (create) => void krvChoose(from, { create }).then((c) => choose(c.id), fail) }) },
-          { label: "Open Database File…", hint: "Deno KRV", run: () => void openFileOf(from, choose) },
+          { label: "New Database…", hint: "Deno KRV", run: () => setQuestion({ title: "New database", initial: files.some((f) => f.name === values["database.krv.file"]) ? "krv/new.db" : values["database.krv.file"], placeholder: "krv/new.db", spaces: true, ok: "Create", run: (create) => void krvChoose(root, { create }).then((c) => choose(c.id), fail) }) },
+          { label: "Open Database File…", hint: "Deno KRV", run: () => void openFileOf(root, choose) },
           { label: "Remote Database…", hint: "Deno KRV", run: () => setRemote(true) },
         ]
         : []),
@@ -111,13 +125,13 @@ export function DatabaseCard({ containerApi, params }: IDockviewPanelProps<{ sho
   };
   const settingsOf = (id: string) => (choose(id), draft.current && id !== shown ? undefined : setWanted({ turn: Date.now(), options: true }));
   const fileMenu = (f: KrvDatabase): MenuItem[] => [
-    { label: "New Call", disabled: f.id === "none", run: () => void createQuery(CALLS, "", "Call", IMPORT).then((q) => (choose(f.id), setWanted({ turn: Date.now(), call: q.name })), fail) },
-    { label: "Back Up Now", disabled: f.remote || f.id === "none", run: () => void krvSnapshot(f.id).then(() => (changed(f.id), message(`${f.name} is backed up.`, { title: "Database" })), fail) },
-    { label: "Try on a Copy", disabled: f.copy || f.id === "none", run: () => void krvCopy(f.id).then(choose, fail) },
+    { label: "New Call", disabled: f.none, run: () => void createQuery(callsIn(root), "", "Call", importIn(root)).then((q) => (choose(f.id), setWanted({ turn: Date.now(), call: q.name })), fail) },
+    { label: "Back Up Now", disabled: f.remote || f.none, run: () => void krvSnapshot(f.id).then(() => (changed(f.id), message(`${f.name} is backed up.`, { title: "Database" })), fail) },
+    { label: "Try on a Copy", disabled: f.copy || f.none, run: () => void krvCopy(f.id).then(choose, fail) },
     "separator",
-    { label: "Use in the App", disabled: f.main || f.remote || f.copy || f.id === "none", run: () => void krvDefault(f.id).then(() => changed(f.id), fail) },
+    { label: "Use in the App", disabled: f.main || f.remote || f.copy || f.none, run: () => void krvDefault(f.id).then(() => changed(f.id), fail) },
     ...(f.copy ? [] : [{ label: "Settings", run: () => settingsOf(f.id) }]),
-    { label: f.copy ? "Delete Copy" : "Remove from the List", disabled: f.main || f.id === "none", run: () => void krvForget(f.id).then(() => (f.id === shown ? choose("") : void readFiles()), fail) },
+    { label: f.copy ? "Delete Copy" : "Remove from the List", disabled: f.main || f.none, run: () => void krvForget(f.id).then(() => (f.id === shown ? choose("") : void readFiles()), fail) },
   ];
   const queryMenu = {
     onRename: (q: Place) => setQuestion({ title: `Rename ${q.name}`, initial: q.name, placeholder: "Name", spaces: true, ok: "Rename", run: (name) => void changeQuery(containerApi, q, q.schema, name.trim()).catch(failed) }),
@@ -157,7 +171,7 @@ export function DatabaseCard({ containerApi, params }: IDockviewPanelProps<{ sho
         {krv && files.map((f) => (
           <section key={f.id}>
             <Row depth={0} open={f.id === shown} on={f.id === shown} onClick={() => choose(f.id)} onMenu={(e) => onMenu(e, fileMenu(f))} onSettings={f.copy ? undefined : () => settingsOf(f.id)}>
-              <span className={f.id === "none" ? "db-dot" : "db-dot open"} />
+              <span className={f.none ? "db-dot" : "db-dot open"} />
               <b>{f.name}</b>
               <span className="hint">{f.main ? "used by the app" : f.detail}</span>
             </Row>
@@ -213,7 +227,7 @@ export function DatabaseCard({ containerApi, params }: IDockviewPanelProps<{ sho
     <div className="database dbs" ref={place}>
       {!(beside && (narrow || !panels.left)) && <div className={beside ? "dbs-list" : "dbs-list alone"}>{list}</div>}
       {beside && <KrvPage key={shown} id={shown} panels={panels} onPanels={setPanels} wanted={wanted} onChoose={choose} onDraft={(n) => (draft.current = n)} onBack={narrow ? () => setShown(undefined) : undefined} />}
-      {remote && <Remote id={shown ?? ""} onClose={() => setRemote(false)} onChoose={(id) => (setRemote(false), choose(id))} />}
+      {remote && <Remote root={root} onClose={() => setRemote(false)} onChoose={(id) => (setRemote(false), choose(id))} />}
       {menu && <ContextMenu at={menu} onClose={() => setMenu(undefined)} />}
       {question && <NameDialog question={question} onClose={() => setQuestion(undefined)} />}
     </div>
@@ -321,11 +335,12 @@ type KrvListProps = { root: string; id: string; filter: string; onMenu: Menu; on
 function KrvList({ root, id, filter, onMenu, onTable, ...actions }: KrvListProps) {
   const { queries } = useDatabases(root);
   const { value: tables } = useKrv(id, () => krvTables(id));
-  useEffect(() => void refreshQueries(CALLS).catch(fail), []);
+  const folder = callsIn(root);
+  useEffect(() => void refreshQueries(folder).catch(fail), [folder]);
   const wanted = filter.trim().toLowerCase(), fits = (o: { name: string }) => o.name.toLowerCase().includes(wanted);
   return (
     <>
-      {(queries[CALLS] ?? []).filter(fits).map((q) => <QueryRow key={q.name} q={{ connection: CALLS, ...q }} what="call" depth={1} onMenu={onMenu} {...actions} />)}
+      {(queries[folder] ?? []).filter(fits).map((q) => <QueryRow key={q.name} q={{ connection: folder, ...q }} what="call" depth={1} onMenu={onMenu} {...actions} />)}
       {tables?.filter(fits).map((t) => (
         <Row key={t.name} depth={1} onClick={() => onTable(t.name)} onMenu={(e) => onMenu(e, [{ label: "Show Rows", run: () => onTable(t.name) }, { label: "Copy Name", run: () => void navigator.clipboard.writeText(t.name) }])}>
           {icons.table}

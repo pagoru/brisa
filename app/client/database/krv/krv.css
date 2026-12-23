@@ -47,3 +47,6 @@
   color: inherit;
   font: inherit;
 }
+.krv-secrets { display: grid; flex: 1; gap: 6px; max-width: calc(420px * var(--ui-scale)); }
+.krv-secrets label { display: grid; grid-template-columns: 90px 1fr; align-items: center; gap: 8px; }
+.database .krv-secrets :is(input, select) { box-sizing: border-box; width: 100%; max-width: none; height: calc(28px * var(--ui-scale)); }

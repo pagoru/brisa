@@ -47,6 +47,7 @@ function TablePart({ model, base, table, onRename, onSelect, onDelete, onKey, on
   const out = links(model).filter((l) => l.from.id === table.id), into = links(model).filter((l) => l.to.id === table.id);
   return (
     <>
+      {table.fixed && <p className="hint">{table.fixed}</p>}
       <Row label="Name"><Text label="Name" value={table.name} onDone={(name) => onRename(table.id, name.replace(/[^\w.$-]+/g, "_"))} /></Row>
       <Row label="Holds">
         <select disabled={applied} title={applied ? "This is fixed once a table has been applied" : undefined} value={key ? "many" : "one"} onChange={(e) => onKey(table.id, e.target.value === "many")}>
@@ -84,11 +85,13 @@ function FieldPart({ model, base, table, f, validators, onField, onDelete, onMan
         <Row label="Type">
           <select disabled={f.key && applied} value={custom ? `custom:${custom}` : f.kind} onChange={(e) => setKind(e.target.value)}>
             {NAMES.map(([kind, name]) => <option key={kind} value={kind}>{name}</option>)}
-            <optgroup label="From validators.ts">{validators.map((v) => <option key={v} value={`custom:${v}`}>{v}</option>)}</optgroup>
+            {f.kind === "code" && <option value="code">As in the code</option>}
+            <optgroup label="Of the project">{validators.map((v) => <option key={v} value={`custom:${v}`}>{v}</option>)}</optgroup>
           </select>
         </Row>
       )}
       {f.kind === "choice" && <Row label="Choices"><Text label="Choices" value={f.options!.join(", ")} onDone={(v) => set({ options: [...new Set(v.split(",").map((s) => s.trim()).filter(Boolean))] })} /></Row>}
+      {f.kind === "code" && <Row label="Code"><Text mono label="Code" value={f.text!} onDone={(text) => set({ text })} /></Row>}
       {f.kind === "object" && <Row label="Fields"><Text mono label="Fields" value={f.text!} onDone={(text) => set({ text })} /></Row>}
       {custom?.includes("(") && <Row label="With"><Text mono label="With" value={f.text!} onDone={(text) => set({ text })} /></Row>}
       {f.kind === "ref" && to && (

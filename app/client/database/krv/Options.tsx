@@ -4,9 +4,8 @@ import { ask as confirm } from "../../dialog";
 import { NameDialog, type Question } from "../../git/popups";
 import { showSettings, useProject } from "../../project";
 import { useSettings } from "../../settings/store";
-import { KeepSelect, useNoKeychain } from "../Keep";
-import type { Keep } from "../api";
 import { backupsOf, callFile, changed, folderOf, krvDefault, krvEmpty, krvForget, krvMove, krvPaths, krvRemoveFile, krvSet, krvThere, type KrvOptions, type KrvPaths, type KrvProject } from "./api";
+import { SecretsForm } from "./Databases";
 import { fail } from "./use";
 
 type Props = { id: string; project: KrvProject; onChoose: (id: string) => void };
@@ -16,8 +15,6 @@ export function Options({ id, project, onChoose }: Props) {
   const { values } = useSettings();
   const { options: o, paths } = project;
   const [question, setQuestion] = useState<Question>();
-  const [keep, setKeep] = useState<Keep>("keychain");
-  const noKeychain = useNoKeychain();
   const none = !project.database;
   const act = (work: Promise<unknown>) => void work.then(() => changed(id), fail);
   const set = (part: Partial<KrvOptions>) => act(krvSet(id, part));
@@ -50,7 +47,7 @@ export function Options({ id, project, onChoose }: Props) {
           <Line label="Name" hint="In the list, in place of its file."><Text label="Name" value={o.name} placeholder={project.database} onDone={(name) => set({ name })} /></Line>
           <Line label={project.remote ? "Address" : "File"} hint={project.remote ? "Remote, such as Deno Deploy." : "Git ignores it."}>
             <code>{project.database}</code>
-            {!project.remote && !project.loose && <button className="db-button" onClick={() => setQuestion({ title: "Move the database", initial: project.database, placeholder: project.database, spaces: true, ok: "Move", run: (path) => act(krvMove(id, path.trim())) })}>Move…</button>}
+            {!project.remote && !project.loose && <button className="db-button" onClick={() => setQuestion({ title: "Move the database", initial: project.database, placeholder: project.database, spaces: true, ok: "Move", run: (path) => void krvMove(id, path.trim()).then((next) => (changed(id), onChoose(next)), fail) })}>Move…</button>}
           </Line>
           {!project.loose && !project.remote && (
             <Line label="The app" hint={`What ${paths.app} opens. It is shared with the project.`}>
@@ -90,14 +87,7 @@ export function Options({ id, project, onChoose }: Props) {
                 <Text label="Variable of the pepper" value={o.pepperName} onDone={(pepperName) => set({ pepperName })} />
               </Line>
             )}
-            {o.secrets === "typed" && (
-              <>
-                <Line label="Key"><input type="password" aria-label="Key" autoComplete="off" /></Line>
-                <Line label="Pepper"><input type="password" aria-label="Pepper" autoComplete="off" /></Line>
-                <Line label="Save them"><KeepSelect value={keep} noKeychain={noKeychain} onChange={setKeep} /></Line>
-              </>
-            )}
-            {project.remote && <Line label="Access token" hint="Of Deno Deploy."><input type="password" aria-label="Access token" autoComplete="off" placeholder="Unchanged" /></Line>}
+            {(o.secrets === "typed" || project.remote) && <Line label={project.remote ? "Typed" : "Key and pepper"}><SecretsForm id={id} onDone={() => changed(id)} /></Line>}
           </Part>
           <Part title="Changes" scope="Only on this computer">
             <Line label="Read only" hint="Nothing in Brisa changes it: no rows, tables, calls or migrations. Good for production.">

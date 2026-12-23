@@ -3,11 +3,11 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { createViewer } from "../../editor/viewer";
 import { failure, said } from "../format";
-import { krvApply, krvCheck, krvNames } from "./api";
-import { diff, firstAnswer, migrationOf, nameOf, sourceOf, tableById, type Field, type Model, type Step } from "../../../core/krv/model";
+import { krvApply, krvCheck, krvNames, krvPreview } from "./api";
+import { diff, firstAnswer, migrationOf, nameOf, tableById, type Field, type Model, type Step } from "../../../core/krv/model";
 
 type Checked = Awaited<ReturnType<typeof krvCheck>>;
-type Props = { id: string; base: Model; model: Model; database: string; remote: boolean; /** Of the migrations. */ folder: string; taken: string[]; onDone: (steps: number, took: number, file: string) => void; onClose: () => void };
+type Props = { id: string; base: Model; model: Model; database: string; remote: boolean; /** Of the migrations. */ folder: string; /** The file with the tables. */ tables: string; taken: string[]; onDone: (steps: number, took: number, file: string) => void; onClose: () => void };
 
 const today = () => { const d = new Date(), two = (n: number) => String(n).padStart(2, "0"); return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`; };
 
@@ -26,23 +26,27 @@ function Answer({ id, model, base, f, value, onChange }: { id: string; model: Mo
   return <input type={f.kind === "date" ? "date" : "text"} spellCheck={false} value={value} placeholder={f.optional ? "Empty" : f.kind === "date" ? "" : "An empty text"} onChange={(e) => onChange(e.target.value)} />;
 }
 
-export function Review({ id, base, model, database, remote, folder, taken, onDone, onClose }: Props) {
+export function Review({ id, base, model, database, remote, folder, tables, taken, onDone, onClose }: Props) {
   const steps = useMemo(() => diff(base, model), []);
   const [checked, setChecked] = useState<Checked>();
   const [answers, setAnswers] = useState<Record<string, string>>(() => Object.fromEntries(steps.flatMap((s) => (s.ask ? [[s.id, s.ask.optional ? "" : firstAnswer(s.ask.field)]] : []))));
   const [name, setName] = useState(() => nameOf(steps));
   const [tab, setTab] = useState<"migration" | "tables">("migration");
+  const [source, setSource] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const place = useRef<HTMLDivElement>(null);
-  useEffect(() => void krvCheck(id, model).then(setChecked, (e) => setError(said(failure(e)))), []);
+  useEffect(() => {
+    // The file comes first: what cannot be written there is told before anything else.
+    void krvPreview(id, model).then(setSource).then(() => krvCheck(id, model)).then(setChecked, (e) => setError(said(failure(e))));
+  }, []);
   // Without rows to change, the files are enough.
   const affects = (s: Step) => !!checked && (checked[s.id]?.rows ?? 0) > 0;
   const code = checked && steps.some((s) => affects(s) && (s.code || s.sign === "-" || /^Rename the table/.test(s.text))) ? migrationOf(base, model, steps, answers) : "";
   const number = String(1 + Math.max(0, ...taken.filter((n) => n.startsWith(today())).map((n) => Number(n.slice(12, 15))))).padStart(3, "0");
   const file = `${today()}--${number}--${name.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "change"}`;
   const shown = code ? tab : "tables";
-  const text = shown === "migration" ? code : sourceOf(model, "validators");
+  const text = shown === "migration" ? code : source;
   useEffect(() => (checked ? createViewer(place.current!, shown === "migration" ? "migration.ts" : "tables.ts", text) : undefined), [text, shown, !!checked]);
   const stuck = steps.some((s) => s.ask?.field.kind === "ref" && !s.ask.field.optional && (checked?.[s.id]?.bad ?? 0) > 0 && !answers[s.id]);
   const loses = steps.filter((s) => s.loses && affects(s));
@@ -51,7 +55,7 @@ export function Review({ id, base, model, database, remote, folder, taken, onDon
     setBusy(true);
     setError("");
     try {
-      const { took } = await krvApply({ id, model, name: file, code });
+      const { took } = await krvApply(id, { model, name: file, code });
       onDone(steps.length, took, code ? `${file}.ts` : "");
     } catch (e) {
       setError(`Nothing was changed. ${said(failure(e))}`);
@@ -86,7 +90,7 @@ export function Review({ id, base, model, database, remote, folder, taken, onDon
           <div className="kd-code">
             <div className="db-bar" role="tablist">
               {code && <button role="tab" aria-selected={shown === "migration"} onClick={() => setTab("migration")}>Migration</button>}
-              <button role="tab" aria-selected={shown === "tables"} onClick={() => setTab("tables")}>tables.ts</button>
+              <button role="tab" aria-selected={shown === "tables"} onClick={() => setTab("tables")}>{tables}</button>
               <span className="db-gap" />
               {code ? <input aria-label="Name of the migration" title={`${folder}/${file}.ts`} spellCheck={false} value={name} onChange={(e) => setName(e.target.value)} /> : <span className="hint">{checked && "No migration needed"}</span>}
             </div>
@@ -95,7 +99,7 @@ export function Review({ id, base, model, database, remote, folder, taken, onDon
         </div>
         {error && <div className="db-error krv-error">{error}</div>}
         <div className="buttons">
-          <span className="hint kd-note">{remote ? "The database is remote, so no copy is made first and this cannot be undone." : loses.length ? `${database} is copied first, and you can undo this until the next change.` : `${database} is copied first.`}</span>
+          <span className="hint kd-note">{remote ? "The database is remote, so no copy is made first and this cannot be undone." : loses.length ? `${database} is copied first, and you can undo this until the next change.` : "It is copied first, and nothing changes if a step fails."}</span>
           <button type="button" disabled={busy} onClick={onClose}>Cancel</button>
           <button className="primary" autoFocus disabled={busy || !checked || stuck} onClick={() => void apply()}>{busy ? "Applying…" : "Apply"}</button>
         </div>

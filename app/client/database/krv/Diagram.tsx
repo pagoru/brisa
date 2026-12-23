@@ -4,6 +4,7 @@ import { ask as confirm } from "../../dialog";
 import { ContextMenu, type MenuAt } from "../../git/popups";
 import { chevron, redoIcon, undoIcon } from "../../icons";
 import { useProject } from "../../project";
+import { setting } from "../../settings/store";
 import { changed, folderOf, krvAdopt, krvChoose, krvDefault, krvMigrate, krvPlace, krvProject, krvRefs, krvUndo, time, whereOf, type KrvProject, type KrvAnswer, type KrvRowData, type KrvTableInfo } from "./api";
 import { Canvas, type CanvasApi, type Selected } from "./Canvas";
 import { Code, type Added } from "./Code";
@@ -37,6 +38,7 @@ const freeField = (t: Table, name: string) => { let n = name, i = 2; while (t.fi
 export function Diagram({ id, bottom, onBottom, project, tables, wanted, onChoose, onDraft }: Props) {
   const name = `krv:${id}`;
   const { openFile, root } = useProject();
+  const fresh = project.suggested || setting("database.krv.file");
   const base = project.model;
   const [past, setPast] = useState<Model[]>([]);
   const [future, setFuture] = useState<Model[]>([]);
@@ -64,10 +66,10 @@ export function Diagram({ id, bottom, onBottom, project, tables, wanted, onChoos
   const card = useRef<HTMLDivElement>(null);
   for (const t of tables ?? []) keys[t.name] = t.fields.find((f) => f.key)?.name ?? "id";
   const rows = asked && tableById(model, asked.table) ? asked : model[0] && { table: model[0].id, where: "" };
-  const pending = project.migrations.filter((m) => !m.at);
+  const pending = project.migrations.filter((m) => m.at === null), behind = pending.length > 0 || project.changed.length > 0;
   /** The project is here, but no database of it yet. */
   const none = !project.database;
-  const locked = pending.length > 0 || none || project.loose || project.options.readOnly;
+  const locked = behind || none || project.loose || project.options.readOnly;
   const steps = useMemo(() => diff(base, model), [base, model]);
 
   // Applied, undone or pulled: the files are the truth again.
@@ -81,7 +83,9 @@ export function Diagram({ id, bottom, onBottom, project, tables, wanted, onChoos
   }, [wanted?.turn, !tables]);
 
   const change = (next: Model) => {
-    if (locked) return fail({ kind: "message", message: project.options.readOnly ? `${project.database} is read only. Its Settings change that.` : none ? "Choose a database first." : project.loose ? `${project.database} is not of this project, so its tables stay as they are.` : "Run the pending migration first, so the tables and the rows match." });
+    if (locked) return fail({ kind: "message", message: project.options.readOnly ? `${project.database} is read only. Its Settings change that.` : none ? "Choose a database first." : project.loose ? `${project.database} is not of this project, so its tables stay as they are.` : "Run what is pending first, so the tables and the rows match." });
+    const fixed = model.find((t) => t.fixed && JSON.stringify({ ...t, x: 0, y: 0 }) !== JSON.stringify({ ...tableById(next, t.id), x: 0, y: 0 }));
+    if (fixed) return fail({ kind: "message", message: `${fixed.name}: ${fixed.fixed}` });
     setPast([...past, model]);
     setFuture([]);
     setModel(next);
@@ -182,7 +186,7 @@ export function Diagram({ id, bottom, onBottom, project, tables, wanted, onChoos
     setSelected(undefined);
   };
   const run = async () => {
-    if (project.remote && !await confirm(`${project.database} is not copied first, so a migration that fails halfway stays that way. Run ${pending.length === 1 ? pending[0].name : `${pending.length} migrations`}?`, { title: "Tables", kind: "warning", okLabel: "Run" })) return;
+    if (project.remote && !await confirm(`${project.database} is not copied first, so a migration that fails halfway stays that way. Run ${pending.length === 1 ? pending[0].name : pending.length ? `${pending.length} migrations` : "it"}?`, { title: "Tables", kind: "warning", okLabel: "Run" })) return;
     setRunning(true);
     await krvMigrate(id).catch(fail);
     setRunning(false);
@@ -191,7 +195,7 @@ export function Diagram({ id, bottom, onBottom, project, tables, wanted, onChoos
   const history = (e: { currentTarget: HTMLElement }) => {
     const r = e.currentTarget.getBoundingClientRect();
     setMenu({ x: r.left, y: r.bottom + 4, items: [
-      ...[...project.migrations].reverse().map((m) => ({ label: m.name, hint: m.at ? time(m.at) : "pending", run: () => openFile(`${root}/${m.file}`) })),
+      ...[...project.migrations].reverse().map((m) => ({ label: m.name, hint: m.at ? time(m.at) : m.at === 0 ? "off" : "pending", run: () => openFile(`${root}/${m.file}`) })),
       ...(project.migrations.length ? ["separator" as const] : []),
       ...(project.main || project.remote || none || project.loose ? [] : [{ label: `Use ${project.database} in the App Too`, run: () => void krvDefault(id).then(() => changed(id), fail) }]),
       { label: `Open ${project.paths.tables.split("/").at(-1)}`, run: () => openFile(`${root}/${project.paths.tables}`) },
@@ -243,8 +247,8 @@ export function Diagram({ id, bottom, onBottom, project, tables, wanted, onChoos
         <div className="krv-pending">
           <span>These are the project's tables. There is no database for them on this computer yet.</span>
           <div className="kd-buttons">
-            <button className="db-button" onClick={() => void openFileOf(id, onChoose)}>Open File…</button>
-            <button className="db-button main" onClick={() => void krvChoose(id, { create: "krv/local.db" }).then((c) => onChoose(c.id), fail)}>Create krv/local.db</button>
+            <button className="db-button" onClick={() => void openFileOf(root, onChoose)}>Open File…</button>
+            <button className="db-button main" onClick={() => void krvChoose(root, { create: fresh }).then((c) => onChoose(c.id), fail)}>Create {fresh}</button>
           </div>
         </div>
       )}
@@ -254,9 +258,13 @@ export function Diagram({ id, bottom, onBottom, project, tables, wanted, onChoos
           {!project.own && <button className="db-button main" onClick={() => void krvAdopt(id).then(() => changed(id), fail)}>Use in This Project</button>}
         </div>
       )}
-      {pending.length > 0 && !none && (
+      {behind && !none && !project.loose && (
         <div className="krv-pending">
-          <span>The project's tables are newer than this database: {pending.length === 1 ? "one migration" : `${pending.length} migrations`} to run. {pending.map((m) => m.name.replace(/^[\d-]+--\d+--/, "")).join(", ")}</span>
+          <span>
+            {pending.length > 0
+              ? `The project's tables are newer than this database: ${pending.length === 1 ? "one migration" : `${pending.length} migrations`} to run. ${pending.map((m) => m.name.replace(/^[\d-]+--\d+-*/, "")).join(", ")}`
+              : `The project's tables changed since this database was opened last: ${project.changed.join(", ")}. Run checks the rows and builds the indexes, as the app does when it starts.`}
+          </span>
           <button className="db-button" disabled={running || project.options.readOnly} onClick={() => void run()}>{running ? "Running…" : "Run"}</button>
         </div>
       )}
@@ -288,7 +296,7 @@ export function Diagram({ id, bottom, onBottom, project, tables, wanted, onChoos
               <span className="hint">They are kept in the project, in the folder krv.</span>
               <button className="main" onClick={() => create(0, 0)}>New Table</button>
               <span className="hint">Or start from</span>
-              <div className="db-buttons"><button onClick={() => void openFileOf(id, onChoose)}>A Database File…</button>{Object.entries(STARTERS).map(([label, make]) => <button key={label} onClick={() => { change(make()); requestAnimationFrame(() => canvas.current?.fit()); }}>{label}</button>)}</div>
+              <div className="db-buttons"><button onClick={() => void openFileOf(root, onChoose)}>A Database File…</button>{Object.entries(STARTERS).map(([label, make]) => <button key={label} onClick={() => { change(make()); requestAnimationFrame(() => canvas.current?.fit()); }}>{label}</button>)}</div>
             </div>
           )}
           {model.length > 1 && !locked && !selected && <span className="hint kd-tip">Drag the dot of a table onto another to relate them, or a table onto Code to call it. Double click an empty place for a new one.</span>}
@@ -351,6 +359,7 @@ export function Diagram({ id, bottom, onBottom, project, tables, wanted, onChoos
           database={project.database}
           remote={project.remote}
           folder={project.paths.migrations}
+          tables={project.paths.tables.split("/").at(-1)!}
           taken={project.migrations.map((m) => m.name)}
           onClose={() => setReview(false)}
           onDone={(n, took, file) => {

@@ -1,4 +1,5 @@
 /** The backups of a database: made by Brisa before anything that could lose rows, or by hand. Each can be opened as a copy before it is put back. */
+import { open, save } from "@tauri-apps/plugin-dialog";
 import { useState, type FormEvent } from "react";
 import { createPortal } from "react-dom";
 import { ask as confirm, message } from "../../dialog";
@@ -12,7 +13,7 @@ type Props = { id: string; project: KrvProject; onCopy: (backup: string) => void
 export function Backups({ id, project, onCopy, onOptions }: Props) {
   const { values } = useSettings();
   const { value: list, error } = useKrv(id, () => krvBackups(id));
-  const [file, setFile] = useState<"export" | "import">();
+  const [file, setFile] = useState<{ path: string; restore: boolean }>();
   const [busy, setBusy] = useState(false);
   const act = (work: Promise<unknown>) => (setBusy(true), void work.then(() => changed(id), fail).finally(() => setBusy(false)));
   const back = async (b: KrvSaved) => {
@@ -21,6 +22,11 @@ export function Backups({ id, project, onCopy, onOptions }: Props) {
   const drop = async (b: KrvSaved) => {
     if (await confirm(`Delete the backup of ${time(b.at)}?`, { title: "Backups", kind: "warning", okLabel: "Delete" })) act(krvDrop(id, b.name));
   };
+  const pick = async (restore: boolean) => {
+    const filters = [{ name: "Backup of deno-krv", extensions: ["krvb"] }], name = project.database.split("/").at(-1)!.replace(/\.\w+$/, "");
+    const path = await (restore ? open({ multiple: false, title: "Import a backup file", filters }) : save({ title: "Export a backup file", defaultPath: `${name}.krvb`, filters }));
+    if (path) setFile({ path: String(path), restore });
+  };
   if (project.remote) return <div className="kp-page"><p className="hint">This database is remote. deno-krv backs up files only, so its backups are up to the service that keeps it.</p></div>;
   const { before, daily, keep } = project.options, on = (own: string, general: boolean) => (own ? own === "on" : general);
   const when = [on(before, values["database.krv.backupBeforeMigration"]) && "before each migration", on(daily, values["database.krv.dailyBackup"]) && "once a day"].filter(Boolean).join(" and ");
@@ -28,8 +34,8 @@ export function Backups({ id, project, onCopy, onOptions }: Props) {
     <div className="kp-page">
       <div className="kp-head">
         <button className="db-button main" disabled={busy || !project.database} onClick={() => act(krvSnapshot(id))}>{busy ? "Working…" : "Back Up Now"}</button>
-        <button className="db-button" disabled={!project.database} onClick={() => setFile("export")}>Export…</button>
-        <button className="db-button" disabled={!project.database} onClick={() => setFile("import")}>Import…</button>
+        <button className="db-button" disabled={!project.database} onClick={() => void pick(false)}>Export…</button>
+        <button className="db-button" disabled={!project.database} onClick={() => void pick(true)}>Import…</button>
         <span className="hint">
           {when ? `Brisa also makes one ${when}, and keeps ${keep ?? values["database.krv.keepBackups"]}.` : "Brisa makes none by itself."} <button className="krv-link kd-inline" onClick={onOptions}>Change</button>
         </span>
@@ -58,13 +64,12 @@ export function Backups({ id, project, onCopy, onOptions }: Props) {
         </table>
       )}
       <p className="hint">They are kept on this computer, in {backupsOf(project)}, which git ignores. Export makes one file with a password, to take it elsewhere.</p>
-      {file && <FileDialog id={id} project={project} restore={file === "import"} onClose={() => setFile(undefined)} />}
+      {file && <FileDialog id={id} project={project} {...file} onClose={() => setFile(undefined)} />}
     </div>
   );
 }
 
-function FileDialog({ id, project, restore, onClose }: { id: string; project: KrvProject; restore: boolean; onClose: () => void }) {
-  const [path, setPath] = useState("backup.krvb");
+function FileDialog({ id, project, path, restore, onClose }: { id: string; project: KrvProject; path: string; restore: boolean; onClose: () => void }) {
   const [password, setPassword] = useState("");
   const [again, setAgain] = useState("");
   const [busy, setBusy] = useState(false);
@@ -83,7 +88,7 @@ function FileDialog({ id, project, restore, onClose }: { id: string; project: Kr
     <div className="scrim" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <form className="dialog krv-dialog" onKeyDown={(e) => e.key === "Escape" && onClose()} onSubmit={(e) => void start(e)}>
         <strong>{restore ? "Import a backup file" : `Export ${project.database}`}</strong>
-        <label>File <input value={path} onChange={(e) => setPath(e.target.value)} /></label>
+        <span className="hint db-cut" title={path}>{path}</span>
         <label>Password <input type="password" autoFocus value={password} onChange={(e) => setPassword(e.target.value)} /></label>
         {!restore && <label>Again <input type="password" value={again} onChange={(e) => setAgain(e.target.value)} /></label>}
         <span className="hint">

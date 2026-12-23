@@ -17,8 +17,8 @@
 .kd-line.on path:not(.hit) { stroke-width: 2; }
 .kd-line.drawn { color: var(--accent); pointer-events: none; }
 .kd-line.drawn path { stroke-width: 2; stroke-dasharray: 6 5; }
-.kd-count { display: block; width: max-content; margin: 0 auto; padding: 2px 8px; border-radius: var(--radius); background: var(--accent); color: #fff; font-size: 12px; line-height: 16px; }
-.kd-table { position: absolute; border: 1px solid var(--border); border-radius: var(--radius); background: var(--island); box-shadow: 0 2px 8px #0004; font-size: 13px; cursor: default; }
+.kd-count { display: block; width: max-content; margin: 0 auto; padding: 2px 8px; border-radius: var(--radius); background: var(--accent); color: #fff; font-size: calc(12px * var(--ui-scale)); line-height: 16px; }
+.kd-table { position: absolute; border: 1px solid var(--border); border-radius: var(--radius); background: var(--island); box-shadow: 0 2px 8px #0004; font-size: calc(13px * var(--ui-scale)); cursor: default; }
 .kd-table.new { border-color: var(--ansi-green); }
 .kd-table.on, .kd-table.over { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 2px 8px #0004; }
 .kd-table.moving { z-index: 1; box-shadow: 0 0 0 1px var(--accent), 0 8px 24px #0008; }
@@ -26,7 +26,7 @@
 .kd-head { position: relative; display: flex; box-sizing: border-box; height: 34px; align-items: center; gap: 8px; padding: 0 8px 0 10px; border-radius: 7px 7px 0 0; background: var(--raised); cursor: move; }
 .kd-head b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .kd.database .kd-head input { flex: 1; width: 0; height: 24px; box-sizing: border-box; padding: 0 6px; font-weight: 600; }
-.kd-rows { flex: none; padding: 2px 6px; border: 0; border-radius: 6px; background: none; color: var(--text-dim); font: inherit; font-size: 12px; cursor: pointer; }
+.kd-rows { flex: none; padding: 2px 6px; border: 0; border-radius: 6px; background: none; color: var(--text-dim); font: inherit; font-size: calc(12px * var(--ui-scale)); cursor: pointer; }
 .kd-rows:hover { background: var(--hover); color: var(--text); text-decoration: underline; }
 .kd-field { position: relative; display: flex; box-sizing: border-box; height: 24px; align-items: center; gap: 6px; padding: 0 10px 0 8px; cursor: pointer; }
 .kd-field:hover { background: var(--hover); }
@@ -36,7 +36,7 @@
 .kd-mark { display: flex; flex: none; width: 12px; color: var(--text-dim); }
 .kd-icon { width: 12px; height: 12px; }
 .kd-name { flex: none; max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.kd-type { flex: 1; min-width: 0; overflow: hidden; color: var(--text-dim); font-family: var(--font-code); font-size: 12px; text-align: right; text-overflow: ellipsis; white-space: nowrap; }
+.kd-type { flex: 1; min-width: 0; overflow: hidden; color: var(--text-dim); font-family: var(--font-code); font-size: calc(12px * var(--ui-scale)); text-align: right; text-overflow: ellipsis; white-space: nowrap; }
 .kd-dot { position: absolute; top: 50%; right: -7px; z-index: 1; width: 12px; height: 12px; margin-top: -6px; box-sizing: border-box; border: 2px solid var(--window); border-radius: 50%; background: var(--accent); opacity: 0; cursor: crosshair; }
 .kd-dot::after { position: absolute; inset: -7px; content: ""; }
 .kd-table:hover .kd-head .kd-dot, .kd-table.on .kd-head .kd-dot, .kd-field:hover .kd-dot { opacity: 1; }
@@ -45,7 +45,7 @@
 .kd-more:hover { background: var(--hover) !important; color: var(--text) !important; }
 .kd-add { position: relative; display: flex; height: 24px; align-items: center; }
 .kd.database .kd-add input { flex: 1; width: 0; height: 24px; box-sizing: border-box; padding: 0 8px 0 25px; border-color: var(--accent); border-radius: 0 0 7px 7px; outline: none; }
-.kd-add .hint { position: absolute; right: 8px; font-family: var(--font-code); font-size: 12px; pointer-events: none; }
+.kd-add .hint { position: absolute; right: 8px; font-family: var(--font-code); font-size: calc(12px * var(--ui-scale)); pointer-events: none; }
 .kd.database .kd-add.bad input { border-color: var(--error); }
 .kd-tip { position: absolute; bottom: 14px; left: 14px; right: 160px; pointer-events: none; }
 .kd-view:has(.kd-done) .kd-tip { display: none; }
@@ -122,13 +122,13 @@
 .kp-checks { margin-top: 12px; }
 .kp-check { display: flex; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); line-height: 1.45; }
 .kp-check .hint { margin-left: 6px; }
-.kp-sign { flex: none; width: 18px; height: 18px; border-radius: 50%; background: var(--raised); color: var(--text-dim); font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; }
+.kp-sign { flex: none; width: 18px; height: 18px; border-radius: 50%; background: var(--raised); color: var(--text-dim); font-size: calc(11px * var(--ui-scale)); font-weight: 700; line-height: 18px; text-align: center; }
 .kp-sign.good { background: color-mix(in srgb, var(--ansi-green) 30%, transparent); color: var(--ansi-bright-green); }
 .kp-sign.bad { background: var(--error); color: #fff; }
 .kd-inline { display: inline !important; padding: 0; }
 .kd-below { padding-left: 12px; }
 .kd-below [data-code].over, .kd [data-code].over { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: var(--radius); }
-.kd-used { flex: none; padding: 1px 6px; border-radius: 6px; background: color-mix(in srgb, var(--accent) 30%, transparent); font-size: 11px; }
+.kd-used { flex: none; padding: 1px 6px; border-radius: 6px; background: color-mix(in srgb, var(--accent) 30%, transparent); font-size: calc(11px * var(--ui-scale)); }
 .kd-table.read { border-color: var(--accent); }
 .kd-table.changed { border-color: var(--ansi-yellow, #e8bf6a); }
 .kd-table.changed .kd-used { background: color-mix(in srgb, var(--ansi-yellow, #e8bf6a) 30%, transparent); }
@@ -139,7 +139,7 @@
 .kc-context { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .kc-editor { flex: 1; min-height: 0; overflow: hidden; }
 .kc-editor .cm-editor { height: 100%; }
-.kc-text { flex: 1; min-height: 0; margin: 0; padding: 8px 12px; overflow: auto; font-family: var(--font-code); font-size: 12px; line-height: 1.5; user-select: text; -webkit-user-select: text; white-space: pre-wrap; }
+.kc-text { flex: 1; min-height: 0; margin: 0; padding: 8px 12px; overflow: auto; font-family: var(--font-code); font-size: calc(12px * var(--ui-scale)); line-height: 1.5; user-select: text; -webkit-user-select: text; white-space: pre-wrap; }
 .kc .db-bar button.main:hover:enabled { background: var(--accent); filter: brightness(1.1); }
 .ko { box-sizing: border-box; }
 .ko section { max-width: 760px; }

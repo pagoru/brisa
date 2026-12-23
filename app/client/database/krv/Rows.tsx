@@ -7,7 +7,7 @@ import { failure, said } from "../format";
 import { Grid } from "../Grid";
 import { SqlField } from "../SqlField";
 import { ask } from "../store";
-import { cellOf, changed, krvDelete, krvInsert, krvRestore, krvRows, krvSave, literalOf, STORED, whereOf, type KrvPage, type KrvRowData, type KrvRows, type KrvTableInfo } from "./api";
+import { cellOf, changed, krvDelete, krvInsert, krvRestore, krvRows, krvSave, krvText, literalOf, STORED, whereOf, type KrvPage, type KrvRowData, type KrvRows, type KrvTableInfo } from "./api";
 import { fail as tell } from "./use";
 import { DeleteDialog, keys, NewRow, RowPanel } from "./RowPanel";
 import "./krv.css";
@@ -59,7 +59,7 @@ export function RowsTab({ id, name, table, where: given, onTable, onRow, onCode 
   const locked = !!found?.value.fixed;
   const names = table.fields.filter((f) => f.name !== "expireAt" || list.some((r) => r.values.expireAt !== undefined));
   const rows = useMemo<Rows | undefined>(() => found && {
-    columns: names.map((f) => ({ name: f.name, number: f.plain === "number", editable: !f.key && !f.fixed && !f.ref && !/[*#]/.test(f.stored), hint: f.stored ? STORED[f.stored] : f.ref ? `→ ${f.ref}` : undefined })),
+    columns: names.map((f) => ({ name: f.name, number: f.plain === "number" || f.plain === "bigint", editable: !f.key && !f.fixed && !f.ref && !/[*#]/.test(f.stored), hint: f.stored ? STORED[f.stored] : f.ref ? `→ ${f.ref}` : undefined })),
     rows: list.map((r) => names.map((f) => cellOf(r.values[f.name], f.plain))),
     keys: list.map((r) => JSON.stringify(r.key)),
     more: found.value.more, affected: null, took: found.value.took, fixed: found.value.fixed,
@@ -146,6 +146,7 @@ export function RowsTab({ id, name, table, where: given, onTable, onRow, onCode 
               first={from}
               bar={bar}
               empty="undefined"
+              toText={(rows, columns, format) => krvText(names.map((f) => f.name), rows.map((i) => names.map((f) => list[i].values[f.name])), columns, format)}
               mark={(i) => (isGone(i) ? "krv-gone" : "")}
               onCursor={(i) => i !== undefined && list[i] && side !== "new" && setSide({ key: rows.keys[i] })}
               more={(i, column) => {
@@ -195,7 +196,7 @@ export function RowsTab({ id, name, table, where: given, onTable, onRow, onCode 
           onClose={() => setDeleting(undefined)}
           onDelete={async (options) => {
             const { key } = list[deleting];
-            await ask(id, krvDelete({ id, key, options }));
+            await ask(id, krvDelete(id, key, options));
             setEdits(({ [JSON.stringify(key)]: _, ...rest }) => rest);
             changed(id);
           }}

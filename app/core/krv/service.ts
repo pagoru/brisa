@@ -232,12 +232,14 @@ export class Service {
     const name = (key: string, usual: string) => this.#optionsOf(key).name || usual;
     const files = there.map((f) => ({ id: f, name: name(f, f), detail: isAbsolute(f) ? "outside the project" : "", remote: false, copy: false, main: f === main }));
     const first = exists(this.#home.at(paths.tables)) && (!main || !there.includes(main)) ? [{ id: "none", name: main ?? "No database yet", detail: "not created yet", remote: false, copy: false, main: false }] : [];
-    return [
+    const all = [
       ...first, ...files,
       ...Object.entries(s.remotes).map(([id, url]) => ({ id, name: name(id, new URL(url).host), detail: "remote", remote: true, copy: false, main: false })),
       ...Object.entries(s.copies).map(([id, c]) => ({ id, name: c.name, detail: "copy", remote: false, copy: true, main: false })),
     ];
+    return { app: paths.app, all };
   }
+  async stamp(key: string) { const paths = await this.#pathsOf(); return `${JSON.stringify(paths)} ${this.#base(key).place.signature(paths)}`; }
 
   async project(key: string, general: General) {
     const paths = await this.#pathsOf(), b = this.#base(key), main = await this.#mainOf(paths), text = b.place.read(paths.tables);
