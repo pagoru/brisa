@@ -1,0 +1,523 @@
+/** The databases of one project: which there are, and everything that the panel asks of them. */
+import { dirname, isAbsolute, join } from "node:path";
+import { pathToFileURL } from "node:url";
+import * as backups from "./backups.ts";
+import { envOf, exists, ignore, isKv, moveDatabase, readText, remove, removeDatabase, replace, secretsOf, snapshot, writeText } from "./disk.ts";
+import type { Secrets, Start } from "./engine.ts";
+import { Failure, wrong } from "./failure.ts";
+import { Closed, Host, job } from "./host.ts";
+import { diff, type Model } from "./model.ts";
+import { type Copy, denoConfig, diagramText, findPaths, firstFiles, folder, OPTIONS, type Options, type Paths, Place, savePaths, type State } from "./project.ts";
+import type { Any, Places } from "./shape.ts";
+import type { Files } from "./source.ts";
+
+/** What Settings > Databases says, for a database that has no wish of its own. */
+export type General = { before: boolean; daily: boolean; keep: number };
+type Base = { key: string; place: Place; /** A file, or the address of a remote one. */ path: string; shown: string; remote: boolean; copy?: Copy; options: Options };
+type Undo = { files: Record<string, string | undefined>; written: Record<string, string>; backup: string };
+const source = () => import("./source.ts");
+const SKIP = /^(node_modules|vendor|dist|build|target|coverage|backups|\..*)$/;
+
+export class Service {
+  #home: Place;
+  #file: string;
+  #state: State;
+  #hosts = new Map<string, { host: Host; signature: string; ready: Promise<Any> }>();
+  #runs = new Map<string, Host>();
+  /** The last change of each database that cannot run with others. */
+  #busy = new Map<string, Promise<unknown>>();
+  #undo = new Map<string, Undo>();
+  #typed = new Map<string, Secrets>();
+  #paths?: { at: number; stamp: string; paths: Paths };
+  #main?: { signature: string; path: string | null };
+
+  constructor(root: string, readonly dir: string) {
+    this.#home = new Place(root);
+    this.#file = join(dir, "state.json");
+    this.#state = { files: [], hidden: [], remotes: {}, copies: {}, options: {}, places: {}, ...JSON.parse(readText(this.#file) ?? "{}") };
+    for (const [name, value] of Object.entries(envOf(join(root, ".env")))) if (Deno.env.get(name) === undefined) Deno.env.set(name, value);
+  }
+  #save = () => writeText(this.#file, `${JSON.stringify(this.#state, null, 2)}\n`);
+  #optionsOf = (key: string): Options => ({ ...OPTIONS, ...(key in this.#state.remotes && { secrets: "typed" }), ...this.#state.options[key] });
+  #copyDir = (key: string) => join(this.dir, "copies", key.slice(2));
+
+  async #pathsOf(): Promise<Paths> {
+    const stamp = String(exists(this.#home.at("brisa.json"))?.mtime?.getTime()), now = this.#paths;
+    if (now && now.stamp === stamp && (Date.now() - now.at < 5000 || (exists(this.#home.at(now.paths.tables)) && exists(this.#home.at(now.paths.app))))) return now.paths;
+    const paths = await findPaths(this.#home);
+    this.#paths = { at: Date.now(), stamp, paths };
+    return paths;
+  }
+
+  /** The file that the project's own code opens. */
+  async #mainOf(paths: Paths): Promise<string | null> {
+    const signature = this.#home.signature(paths);
+    if (this.#main?.signature === signature) return this.#main.path;
+    let path = (await source()).pathOf(this.#home.files, paths.app, (name) => Deno.env.get(name));
+    if (path === undefined && exists(this.#home.at(paths.app))) {
+      const host = new Host();
+      path = await host.call("path", { url: pathToFileURL(this.#home.at(paths.app)).href }).catch(() => null);
+      host.close();
+    }
+    path = path && !/^(https?:|:memory:$)/.test(path) ? this.#home.rel(this.#home.at(path)) : null;
+    this.#main = { signature, path };
+    return path;
+  }
+
+  #base(key: string): Base {
+    const { remotes, copies } = this.#state, options = this.#optionsOf(key);
+    if (key.startsWith("c:")) {
+      const copy = copies[key] ?? wrong("This copy was deleted.");
+      return { key, place: new Place(join(this.#copyDir(key), "files")), path: join(this.#copyDir(key), "copy.db"), shown: copy.name, remote: false, copy, options };
+    }
+    if (key.startsWith("r:")) {
+      const url = remotes[key] ?? wrong("This database is not in the list any more.");
+      return { key, place: this.#home, path: url, shown: new URL(url).host, remote: true, options };
+    }
+    return { key, place: this.#home, path: key === "none" ? ":memory:" : this.#home.at(key), shown: key === "none" ? "" : key, remote: false, options };
+  }
+
+  #secretsOf(b: Base): Secrets {
+    // A copy opens with the file that was copied along.
+    const { secrets: from, keyName, pepperName } = b.copy ? { ...b.options, ...this.#optionsOf(b.copy.of) } : b.options;
+    if (b.key === "none") return {};
+    const typed = () => this.#typed.get(b.copy?.of ?? b.key) ?? (() => { throw new Failure({ kind: "secrets", key: b.copy?.of ?? b.key }); })();
+    const token = b.remote ? typed().token || Deno.env.get("DENO_KV_ACCESS_TOKEN") : undefined;
+    if (from === "typed") return { ...typed(), token };
+    return { ...(from === "env" ? { key: Deno.env.get(keyName), pepper: Deno.env.get(pepperName) } : secretsOf(b.path)), token };
+  }
+
+  #start(b: Base, paths: Paths): Start {
+    if (!b.remote && b.key !== "none" && !exists(b.path)) wrong(`${b.shown} is not there any more.`);
+    return {
+      path: b.path, secrets: this.#secretsOf(b), copy: !!b.copy, fixed: b.options.readOnly ? "This database is read only. Its Settings change that." : "",
+      tables: exists(b.place.at(paths.tables)) ? pathToFileURL(b.place.at(paths.tables)).href : undefined,
+      migrations: b.place.migrations(paths).map((m) => ({ name: m.name, url: pathToFileURL(b.place.at(m.file)).href })),
+    };
+  }
+
+  /** The worker of a database, anew when what it depends on changed. */
+  async #host(key: string): Promise<Host> {
+    const paths = await this.#pathsOf(), b = this.#base(key), start = this.#start(b, paths);
+    const signature = JSON.stringify([start, b.place.signature(paths), b.remote ? 0 : exists(b.path)?.ino]);
+    let it = this.#hosts.get(key);
+    if (it?.signature !== signature || it.host.closed) {
+      it?.host.close();
+      const host = new Host();
+      it = { host, signature, ready: host.call("start", start) };
+      it.ready.catch(() => {});
+      this.#hosts.set(key, it);
+    }
+    await it.ready;
+    return it.host;
+  }
+  #close(key: string) {
+    this.#hosts.get(key)?.host.close();
+    this.#hosts.delete(key);
+    this.#runs.get(key)?.close();
+  }
+  async #ask(key: string, method: string, args: Any = {}): Promise<Any> {
+    await this.#busy.get(key);
+    try {
+      return await (await this.#host(key)).call(method, args);
+    } catch (e) {
+      // Something else closed it, such as a change of the tables. Nothing is written twice.
+      if (!(e instanceof Closed) || !/^(state|tables|rows|refs|compare|names|check|test)$/.test(method)) throw e;
+      await this.#busy.get(key);
+      return (await this.#host(key)).call(method, args);
+    }
+  }
+  /** Work that must be alone with the database. */
+  #alone<T>(key: string, work: () => Promise<T>): Promise<T> {
+    const next = (this.#busy.get(key) ?? Promise.resolve()).then(work);
+    const quiet = next.catch(() => {}).then(() => { if (this.#busy.get(key) === quiet) this.#busy.delete(key); });
+    this.#busy.set(key, quiet);
+    return next;
+  }
+
+  #wants = (o: Options, general: General) => ({ before: o.before ? o.before === "on" : general.before, daily: o.daily ? o.daily === "on" : general.daily, keep: o.keep ?? general.keep });
+  #backUp = (b: Base, why: string, general: General, auto = true) => backups.make(b.path, why, auto, this.#wants(b.options, general).keep);
+  #isFile = (b: Base): Base => (b.remote ? wrong("This is for files, not for remote databases.") : b.key === "none" ? wrong("There is no database yet.") : b);
+  #mayWrite = (b: Base): Base => (b.options.readOnly ? wrong("This database is read only. Its Settings change that.") : b);
+
+  /**
+   * Runs what is pending. A file is copied first and put back when it fails; the copy stays as a backup if those are wanted.
+   * Answers how long it took and the name of that backup.
+   */
+  async #migrate(b: Base, paths: Paths, general: General, why: string): Promise<{ took: number; backup: string }> {
+    const start = this.#start(b, paths);
+    this.#close(b.key);
+    if (b.remote) return { took: await job(start, "migrate"), backup: "" };
+    const keep = !b.copy && this.#wants(b.options, general).before, spare = join(this.dir, `before-${crypto.randomUUID().slice(0, 8)}.db`);
+    const backup = keep ? await this.#backUp(b, why, general) : "", from = backup ? backups.pathOf(b.path, backup) : spare;
+    if (!backup) await snapshot(b.path, spare);
+    try {
+      return { took: await job(start, "migrate"), backup };
+    } catch (e) {
+      await replace(b.path, from);
+      throw e;
+    } finally {
+      if (!backup) for (const part of ["", ".secrets"]) remove(spare + part);
+    }
+  }
+
+  /** Writes files, and gives back what they had. */
+  #write(place: Place, files: Record<string, string>): Record<string, string | undefined> {
+    const before = Object.fromEntries(Object.keys(files).map((f) => [f, place.read(f)]));
+    for (const [file, text] of Object.entries(files)) writeText(place.at(file), text);
+    return before;
+  }
+  #writeBack(place: Place, before: Record<string, string | undefined>) {
+    for (const [file, text] of Object.entries(before)) text === undefined ? remove(place.at(file)) : writeText(place.at(file), text);
+  }
+
+  /** The files of the project with other tables. */
+  async #edited(place: Place, paths: Paths, old: Model, now: Model, database: string, migration?: { name: string; code: string }): Promise<Record<string, string>> {
+    const { addMigration, changeTables } = await source(), out: Record<string, string> = {};
+    // Each change goes on top of the ones before.
+    const files: Files = { read: (f) => out[f] ?? place.read(f), resolve: place.files.resolve };
+    if (files.read(paths.tables) === undefined) Object.assign(out, firstFiles(place, paths, now, database), await denoConfig(place));
+    else Object.assign(out, changeTables(files, paths.tables, old, now));
+    if (migration?.code) {
+      const file = `${paths.migrations}/${migration.name}.ts`;
+      if (!/^\d{4}-\d{2}-\d{2}--\d{3}--[a-z0-9-]+$/.test(migration.name) || files.read(file) !== undefined) wrong(`${file} is there already.`);
+      out[file] = migration.code;
+      Object.assign(out, addMigration(files, paths.app, place.specifier(paths.app, file)));
+    }
+    out[place.diagram(paths)] = diagramText(Object.fromEntries(now.map((t) => [t.name, [t.x, t.y]])));
+    return out;
+  }
+
+  async #change(b: Base, paths: Paths, files: Record<string, string>, general: General, why: string): Promise<{ took: number }> {
+    const before = this.#write(b.place, files);
+    try {
+      const { took, backup } = await this.#migrate(b, paths, general, why);
+      this.#undo.delete(b.key);
+      if (backup) this.#undo.set(b.key, { files: before, written: files, backup });
+      return { took };
+    } catch (e) {
+      this.#writeBack(b.place, before);
+      throw e;
+    }
+  }
+
+  /** A new name for a database in what is remembered of it. */
+  #rename(from: string, to: string) {
+    const s = this.#state;
+    s.files = s.files.filter((f) => f !== from && f !== to);
+    if (to) s.files.push(to);
+    for (const of of [s.options, s.places] as Record<string, Any>[]) if (from in of) { if (to) of[to] = of[from]; delete of[from]; }
+    for (const c of Object.values(s.copies)) if (c.of === from && to) c.of = c.ofName = to;
+    this.#undo.delete(from);
+    this.#save();
+  }
+
+  #found(): string[] {
+    const out: string[] = [];
+    const walk = (dir: string, depth: number) => {
+      let all: Deno.DirEntry[];
+      try { all = [...Deno.readDirSync(dir)]; } catch { return; }
+      for (const e of all) {
+        if (e.isFile && /\.(db|sqlite3?|kv)$/.test(e.name) && isKv(join(dir, e.name))) out.push(this.#home.rel(join(dir, e.name)));
+        if (e.isDirectory && depth < 5 && !SKIP.test(e.name)) walk(join(dir, e.name), depth + 1);
+      }
+    };
+    walk(this.#home.root, 0);
+    return out;
+  }
+
+  async databases() {
+    const s = this.#state, paths = await this.#pathsOf(), main = await this.#mainOf(paths);
+    const there = [...new Set([...(main ? [main] : []), ...this.#found(), ...s.files])].filter((f) => (f === main || !s.hidden.includes(f)) && exists(this.#home.at(f)));
+    const name = (key: string, usual: string) => this.#optionsOf(key).name || usual;
+    const files = there.map((f) => ({ id: f, name: name(f, f), detail: isAbsolute(f) ? "outside the project" : "", remote: false, copy: false, main: f === main }));
+    const first = exists(this.#home.at(paths.tables)) && (!main || !there.includes(main)) ? [{ id: "none", name: main ?? "No database yet", detail: "not created yet", remote: false, copy: false, main: false }] : [];
+    return [
+      ...first, ...files,
+      ...Object.entries(s.remotes).map(([id, url]) => ({ id, name: name(id, new URL(url).host), detail: "remote", remote: true, copy: false, main: false })),
+      ...Object.entries(s.copies).map(([id, c]) => ({ id, name: c.name, detail: "copy", remote: false, copy: true, main: false })),
+    ];
+  }
+
+  async project(key: string, general: General) {
+    const paths = await this.#pathsOf(), b = this.#base(key), main = await this.#mainOf(paths), text = b.place.read(paths.tables);
+    let state = await this.#ask(key, "state", { places: b.place.places(paths), fixed: {} });
+    if (!state.loose && text !== undefined && state.model.length) {
+      const fixed = (await source()).fixedIn(b.place.files, paths.tables, state.model.map((t: { name: string }) => t.name));
+      if (Object.keys(fixed).length) state = await this.#ask(key, "state", { places: b.place.places(paths), fixed });
+    } else if (state.loose) state = await this.#ask(key, "state", { places: this.#state.places[key] ?? {}, fixed: {} });
+    const file = !b.remote && !b.copy && key !== "none";
+    if (file && this.#wants(b.options, general).daily) try { if (backups.due(b.path)) await this.#alone(key, () => this.#backUp(b, "Once a day", general)); } catch { /* It opens without one too. */ }
+    const undo = this.#undo.get(key);
+    return {
+      model: state.model, validators: state.validators, loose: state.loose, changed: state.changed,
+      undo: !!undo && Object.entries(undo.written).every(([f, t]) => b.place.read(f) === t),
+      database: b.shown, host: "", remote: b.remote, main: file && key === main, copy: b.copy?.ofName, ahead: !!b.copy?.ahead, own: text !== undefined, suggested: main ?? "",
+      paths, options: b.options,
+      migrations: state.loose ? [] : b.place.migrations(paths).map((m) => { const at = state.applied[m.name.slice(0, 15)]; return { ...m, at: at?.at ?? (state.pending.includes(m.name) || key === "none" ? null : 0), took: at?.took ?? null }; }),
+    };
+  }
+
+  async place(key: string, places: Places) {
+    const b = this.#base(key), paths = await this.#pathsOf();
+    if (b.place.read(paths.tables) === undefined || (await this.#ask(key, "state", { places: {}, fixed: {} })).loose) {
+      this.#state.places[key] = places;
+      return this.#save();
+    }
+    const text = diagramText(places);
+    if (b.place.read(b.place.diagram(paths)) !== text) writeText(b.place.at(b.place.diagram(paths)), text);
+  }
+
+  async #ready(key: string): Promise<{ b: Base; paths: Paths; model: Model }> {
+    const b = this.#mayWrite(this.#base(key)), paths = await this.#pathsOf();
+    if (key === "none") wrong("Choose a database first.");
+    const state = await (await this.#host(key)).call("state", { places: b.place.places(paths), fixed: {} });
+    if (state.loose) wrong(`${b.shown} is not of this project, so its tables stay as they are.`);
+    if (state.pending.length || state.changed.length) wrong("Run what is pending first, so the tables and the rows match.");
+    return { b, paths, model: state.model };
+  }
+  apply = (key: string, a: { model: Model; name: string; code: string }, general: General) => this.#alone(key, async () => {
+    const { b, paths, model } = await this.#ready(key);
+    const files = await this.#edited(b.place, paths, model, a.model, b.remote || b.copy ? "krv/local.db" : key, a);
+    const done = await this.#change(b, paths, files, general, a.code ? `Before ${a.name.slice(17)}` : "Before a change of the tables");
+    if (b.copy) b.copy.ahead = true, this.#save();
+    return done;
+  });
+  /** What the file of the tables will be. */
+  async preview(key: string, now: Model) {
+    const b = this.#base(key), paths = await this.#pathsOf(), { model } = await this.#ask(key, "state", { places: {}, fixed: {} });
+    return (await this.#edited(b.place, paths, model, now, key))[paths.tables] ?? b.place.read(paths.tables) ?? "";
+  }
+  check = async (key: string, model: Model) => this.#ask(key, "check", { model, steps: diff((await this.#ask(key, "state", { places: {}, fixed: {} })).model, model).map(({ code: _, ...s }) => s) });
+  undo = (key: string, general: General) => this.#alone(key, async () => {
+    const it = this.#undo.get(key), b = this.#mayWrite(this.#base(key));
+    if (!it) return wrong("There is nothing to undo.");
+    this.#close(key);
+    await this.#backUp(b, "Before an undo", { ...general, keep: general.keep + 1 });
+    await replace(b.path, backups.pathOf(b.path, it.backup));
+    this.#writeBack(b.place, it.files);
+    this.#undo.delete(key);
+  });
+  migrate = (key: string, general: General) => this.#alone(key, async () => {
+    const b = this.#mayWrite(this.#base(key)), paths = await this.#pathsOf();
+    if (key === "none") wrong("Choose a database first.");
+    await this.#migrate(b, paths, general, "Before a migration");
+  });
+
+  async choose(choice: { path?: string; create?: string; url?: string; secrets?: Secrets }) {
+    const s = this.#state;
+    if (choice.url) {
+      const url = URL.parse(choice.url), key = `r:${crypto.randomUUID()}`;
+      if (!url || (url.protocol !== "https:" && !/^(localhost|127\.0\.0\.1)$/.test(url.hostname))) return wrong("The address starts with https://");
+      s.remotes[key] = choice.url;
+      s.options[key] = { secrets: choice.secrets?.key ? "typed" : "env" };
+      this.#typed.set(key, choice.secrets ?? {});
+      try {
+        const { loose } = await this.#ask(key, "state", { places: {}, fixed: {} });
+        this.#save();
+        return { id: key, loose };
+      } catch (e) {
+        this.#close(key);
+        delete s.remotes[key];
+        delete s.options[key];
+        throw e;
+      }
+    }
+    if (choice.create !== undefined) {
+      const name = choice.create.trim().replaceAll("\\", "/"), key = this.#home.rel(this.#home.at(/\.\w+$/.test(name) ? name : `${name}.db`)), path = this.#home.at(key);
+      if (!name || isAbsolute(key)) return wrong("Give it a path inside the project.");
+      if (exists(path)) return wrong(`${key} already exists. Open it from the menu.`);
+      Deno.mkdirSync(dirname(path), { recursive: true });
+      (await Deno.openKv(path)).close();
+      try {
+        // Nothing can be lost: its tables and migrations run at once.
+        if (exists(this.#home.at((await this.#pathsOf()).tables))) await this.#migrate(this.#base(key), await this.#pathsOf(), { before: false, daily: false, keep: 1 }, "");
+      } catch (e) {
+        this.#close(key);
+        removeDatabase(path);
+        throw e;
+      }
+      ignore(path);
+      this.#show(key);
+      return { id: key, loose: false };
+    }
+    const path = choice.path!, key = this.#home.rel(path);
+    if (!exists(path)) return wrong(`${path} is not there.`);
+    if (!isKv(path)) return wrong(`${path} is not a Deno KV database.`);
+    this.#show(key);
+    return { id: key, loose: (await this.#ask(key, "state", { places: {}, fixed: {} })).loose };
+  }
+  #show(key: string) {
+    const s = this.#state;
+    s.hidden = s.hidden.filter((f) => f !== key);
+    if (!s.files.includes(key)) s.files.push(key);
+    this.#save();
+  }
+  forget = (key: string) => this.#alone(key, async () => {
+    const s = this.#state;
+    this.#close(key);
+    if (key.startsWith("c:")) remove(this.#copyDir(key)), delete s.copies[key], delete s.options[key];
+    else if (key.startsWith("r:")) delete s.remotes[key], delete s.options[key], this.#typed.delete(key);
+    else s.files = s.files.filter((f) => f !== key), s.hidden.push(key);
+    this.#save();
+    await Promise.resolve();
+  });
+
+  /** The tables that were worked out from a file become the project's. */
+  adopt = (key: string, general: General) => this.#alone(key, async () => {
+    const b = this.#mayWrite(this.#isFile(this.#base(key))), paths = await this.#pathsOf();
+    if (b.place.read(paths.tables) !== undefined) wrong(`The project has tables already, in ${paths.tables}.`);
+    const { model } = await (await this.#host(key)).call("state", { places: this.#state.places[key] ?? {}, fixed: {} });
+    const bad = (model as Model).find((t) => t.fixed);
+    if (bad) wrong(`${bad.name}: ${bad.fixed} Its table has to be written by hand.`);
+    await this.#change(b, paths, await this.#edited(b.place, paths, [], model, key), general, "Before its tables were made");
+    ignore(b.path);
+  });
+  async default(key: string) {
+    const b = this.#isFile(this.#base(key)), paths = await this.#pathsOf(), path = isAbsolute(key) ? key : `./${key}`;
+    if (b.place.read(paths.app) === undefined) writeText(b.place.at(paths.app), firstFiles(b.place, paths, [], key)[paths.app]);
+    else for (const [file, text] of Object.entries((await source()).setPath(b.place.files, paths.app, path))) writeText(b.place.at(file), text);
+  }
+
+  copy = (key: string, backup?: string) => this.#alone(key, async () => {
+    const s = this.#state, b = this.#base(key), paths = await this.#pathsOf();
+    if (key === "none") wrong("There is no database to copy yet.");
+    const made = `c:${1 + Math.max(0, ...Object.keys(s.copies).map((k) => Number(k.slice(2))))}`, dir = this.#copyDir(made), files: Record<string, string> = {};
+    remove(dir);
+    const to = join(dir, "copy.db");
+    if (b.remote) Deno.mkdirSync(dir, { recursive: true }), await (await this.#host(key)).call("dump", { to });
+    else await snapshot(backup ? backups.pathOf(b.path, backup) : b.path, to);
+    for (const [file, text] of [...b.place.graph(paths.tables), ...b.place.migrations(paths).flatMap((m) => [...b.place.graph(m.file)])]) files[file] = text;
+    for (const file of [paths.app, b.place.diagram(paths)]) { const text = b.place.read(file); if (text !== undefined) files[file] = text; }
+    for (const [file, text] of Object.entries(files)) if (!isAbsolute(file)) writeText(join(dir, "files", file), text);
+    const name = b.options.name || b.shown, when = backup && backups.list(b.path).find((x) => x.name === backup)?.at;
+    s.copies[made] = { of: b.copy?.of ?? key, ofName: b.copy?.ofName ?? b.shown, name: when ? `${name}, ${new Date(when).toLocaleDateString("en-US", { month: "short", day: "numeric" })}` : `Copy of ${name}`, ahead: false, stale: false, files };
+    s.places[made] = s.places[key] ?? {};
+    this.#save();
+    return made;
+  });
+  /** Gives the project the files that were changed in a copy. */
+  async keep(key: string) {
+    const b = this.#base(key), copy = b.copy ?? wrong("This is not a copy."), paths = await this.#pathsOf(), out: Record<string, string> = {};
+    const now = [...b.place.graph(paths.tables), ...b.place.migrations(paths).map((m) => [m.file, b.place.read(m.file)!] as const), ...[paths.app, b.place.diagram(paths)].flatMap((f) => { const t = b.place.read(f); return t === undefined ? [] : [[f, t] as const]; })];
+    for (const [file, text] of now) if (copy.files[file] !== text) out[file] = text;
+    const other = Object.keys(out).find((f) => f !== b.place.diagram(paths) && this.#home.read(f) !== copy.files[f] && this.#home.read(f) !== out[f]);
+    if (other) wrong(`${other} changed in the project since this copy was made. Make a new copy to keep both.`);
+    this.#write(this.#home, out);
+    for (const [file, text] of Object.entries(out)) copy.files[file] = text;
+    copy.ahead = false;
+    this.#save();
+    return copy.of in this.#state.remotes || exists(this.#home.at(copy.of)) ? copy.of : key;
+  }
+
+  async backups(key: string) { const b = this.#base(key); return b.remote || key === "none" ? [] : (await this.#busy.get(key), backups.shown(b.path)); }
+  snapshot = (key: string, general: General) => this.#alone(key, async () => void await this.#backUp(this.#isFile(this.#base(key)), "By hand", general, false));
+  back = (key: string, name: string, general: General) => this.#alone(key, async () => {
+    const b = this.#mayWrite(this.#isFile(this.#base(key))), spare = join(this.dir, `back-${crypto.randomUUID().slice(0, 8)}.db`);
+    this.#close(key);
+    // The backup that is made first may push this one out.
+    await snapshot(backups.pathOf(b.path, name), spare);
+    try {
+      await this.#backUp(b, "Before a restore", general);
+      await replace(b.path, spare);
+    } finally {
+      for (const part of ["", ".secrets"]) remove(spare + part);
+    }
+    this.#undo.delete(key);
+  });
+  drop = (key: string, name: string) => this.#alone(key, () => Promise.resolve(backups.drop(this.#base(key).path, name)));
+  async export(key: string, password: string) {
+    const bytes: Uint8Array = await this.#alone(key, async () => job(this.#start(this.#isFile(this.#base(key)), await this.#pathsOf()), "export", { password }));
+    return bytes.toBase64();
+  }
+  import = (key: string, data: string, password: string, general: General) => this.#alone(key, async () => {
+    const b = this.#mayWrite(this.#isFile(this.#base(key))), start = this.#start(b, await this.#pathsOf());
+    this.#close(key);
+    await this.#backUp(b, "Before an import", general);
+    await job(start, "import", { bytes: Uint8Array.fromBase64(data), password });
+    this.#undo.delete(key);
+  });
+
+  async empty(key: string, general: General) {
+    const b = this.#mayWrite(this.#base(key));
+    if (!b.remote && !b.copy) await this.#alone(key, () => this.#backUp(this.#isFile(b), "Before rows were deleted", general));
+    this.#undo.delete(key);
+    return this.#ask(key, "empty");
+  }
+  removeFile = (key: string) => this.#alone(key, async () => {
+    const b = this.#mayWrite(this.#isFile(this.#base(key)));
+    if (key === await this.#mainOf(await this.#pathsOf())) wrong("The app uses it. Choose another one for the app first.");
+    this.#close(key);
+    removeDatabase(b.path);
+    this.#rename(key, "");
+  });
+  move = (key: string, to: string) => this.#alone(key, async () => {
+    const b = this.#isFile(this.#base(key)), paths = await this.#pathsOf(), next = this.#home.rel(this.#home.at(to));
+    if (!to || exists(this.#home.at(next))) wrong(`${to || "Nothing"} cannot be its name: there is one already.`);
+    if (isAbsolute(next)) wrong("Give it a path inside the project.");
+    const main = key === await this.#mainOf(paths), files = main ? (await source()).setPath(this.#home.files, paths.app, `./${next}`) : {};
+    this.#close(key);
+    moveDatabase(b.path, this.#home.at(next));
+    this.#write(this.#home, files);
+    ignore(this.#home.at(next));
+    this.#rename(key, next);
+    return next;
+  });
+  set(key: string, options: Partial<Options>) {
+    this.#state.options[key] = { ...this.#state.options[key], ...options };
+    this.#save();
+  }
+  /** Typed ones, which the app keeps. */
+  secrets(key: string, secrets: Secrets) {
+    this.#typed.set(key, secrets);
+    this.#close(key);
+  }
+  there(path: string) { return !!exists(this.#home.at(path)); }
+
+  /** Uses other files, or moves the ones there are. */
+  async paths(part: Partial<Paths>) {
+    const now = await this.#pathsOf(), next = { ...now, ...part }, { reimport } = await source();
+    for (const [name, p] of Object.entries(part)) {
+      if (!/^[\w@-][\w.@-]*(\/[\w@-][\w.@-]*)*$/.test(p)) wrong(`${p} is not a path inside the project.`);
+      if (name !== "migrations" && !/\.(ts|mts|js|mjs)$/.test(p)) wrong("This has to be a .ts file.");
+    }
+    const calls = (p: Paths) => { try { return [...Deno.readDirSync(this.#home.at(`${folder(p.app)}calls`))].filter((e) => e.isFile).map((e) => e.name); } catch { return []; } };
+    const moved = new Map<string, string>(), put = (from: string, to: string) => { if (from !== to && exists(this.#home.at(from)) && !exists(this.#home.at(to))) moved.set(from, to); };
+    if (now.tables !== next.tables && !this.there(next.tables)) {
+      put(now.tables, next.tables);
+      if (now.app === now.tables && !part.app) next.app = next.tables;
+      put(this.#home.diagram(now), this.#home.diagram(next));
+    }
+    if (now.app !== next.app) {
+      if (!this.there(next.app)) put(now.app, next.app);
+      for (const c of calls(now)) put(`${folder(now.app)}calls/${c}`, `${folder(next.app)}calls/${c}`);
+    }
+    if (now.migrations !== next.migrations && !this.there(next.migrations)) for (const m of this.#home.migrations(now)) put(m.file, m.file.replace(now.migrations, next.migrations));
+    // Whatever imports a file that moves, or moves itself.
+    const all = new Set([now.tables, now.app, ...this.#home.graph(now.tables).keys(), ...this.#home.graph(now.app).keys(), ...this.#home.migrations(now).map((m) => m.file), ...calls(now).map((c) => `${folder(now.app)}calls/${c}`), ...moved.keys()]);
+    const out: Record<string, string> = {};
+    for (const file of all) {
+      const text = this.#home.read(file), to = moved.get(file) ?? file;
+      if (text === undefined || isAbsolute(file)) continue;
+      const changed = /\.\w*[jt]s$/.test(file) ? reimport(text, (s) => { const at = this.#home.files.resolve(file, s), then = moved.get(at) ?? at; return moved.has(file) || moved.has(at) ? this.#home.specifier(to, then) : s; }) : text;
+      if (to !== file || changed !== text) out[to] = changed;
+    }
+    for (const key of [...this.#hosts.keys()]) this.#close(key);
+    this.#write(this.#home, out);
+    for (const file of moved.keys()) remove(this.#home.at(file));
+    await savePaths(this.#home, next);
+    this.#paths = undefined;
+  }
+
+  async run(key: string, name: string, text: string, write: boolean) {
+    const paths = await this.#pathsOf(), b = this.#base(key), file = this.#home.at(`${folder(paths.app)}calls/${name}.ts`);
+    if (key === "none") wrong("There is no database yet.");
+    const code = (await source()).moduleOf(text, (s) => pathToFileURL(join(dirname(file), s)).href);
+    await this.#busy.get(key);
+    this.#runs.get(key)?.close();
+    return await job(this.#start(b, paths), "run", { url: `data:application/typescript;charset=utf-8,${encodeURIComponent(code)}`, write }, (host) => this.#runs.set(key, host));
+  }
+  stop(key: string) { this.#runs.get(key)?.close(); }
+  /** What only the open database is needed for. */
+  ask = (key: string, method: string, args: Any) => this.#ask(key, method, args);
+}

@@ -11,6 +11,7 @@ import { type Any, type Config, infer, modelOf, type Places, type Shape, shapesO
 import { type Model, type Step, tableById, tablesOf } from "./model.ts";
 import { fill } from "./fill.ts";
 import { check } from "./check.ts";
+import { Failure, failureOf, wrong } from "./failure.ts";
 
 export type Secrets = { key?: string; pepper?: string; token?: string };
 export type Start = {
@@ -26,11 +27,6 @@ export type Start = {
 };
 type Key = (string | number)[];
 type Row = Record<string, Any>;
-
-export class Told extends Error {
-  constructor(readonly failure: Any) { super(failure.message ?? failure.kind); }
-}
-export const wrong = (message: string): never => { throw new Told({ kind: "message", message }); };
 
 const openKv = Deno.openKv;
 const setOpenKv = (value: Any) => Object.defineProperty(Deno, "openKv", { value, configurable: true, writable: true });
@@ -285,7 +281,7 @@ function guarded(write: boolean, used: Record<string, "read" | "changed">) {
     return (...a: Any[]) => {
       if (WRITES.test(k)) {
         if (open.fixed) wrong(open.fixed);
-        if (!write) throw new Told({ kind: "writes", call: k });
+        if (!write) throw new Failure({ kind: "writes", call: k });
       }
       const t = use(a[0], WRITES.test(k) ? "changed" : "read");
       for (const e of Object.values(a[1]?.expand ?? {}) as Any[]) {
@@ -296,9 +292,6 @@ function guarded(write: boolean, used: Record<string, "read" | "changed">) {
     };
   } });
 }
-
-/** What failed, as the panel shows it. deno-krv explains itself; where in its code does not matter. */
-export const failureOf = (e: Any) => e instanceof Told ? e.failure : { kind: "message", message: e instanceof Error ? e.message.replaceAll(/file:\/\/\S*\/|data:\S+/g, "") : String(e) };
 
 // deno-lint-ignore no-explicit-any
 const self = globalThis as any;

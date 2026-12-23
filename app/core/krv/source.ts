@@ -111,7 +111,7 @@ function without(source: ts.SourceFile, all: ts.NodeArray<ts.Node>, i: number): 
   }
   const after = /^\s*,([ \t]*\/\/[^\n]*)?/.exec(text.slice(to));
   if (after) to += after[0].length;
-  else if (i > 0) from = all[i - 1].end;
+  else if (i > 0 && !text.slice(all[i - 1].end, node.getStart(source)).includes("\n")) from = all[i - 1].end;
   return { from, to, text: "" };
 }
 
@@ -213,6 +213,28 @@ export function setPath(files: Files, file: string, path: string): Record<string
   while (at && ts.isBinaryExpression(at.node)) at = follow(files, { ...at, node: at.node.right });
   if (!at || !ts.isStringLiteralLike(at.node)) throw new Error(`The path of openKRV is made by code. Change it in ${file}.`);
   return apply(files, [{ file: at.file, from: at.node.getStart(at.source), to: at.node.end, text: JSON.stringify(path) }]);
+}
+
+/** The path that `openKRV` gets, when it can be told without running anything. `null` when it gets none. */
+export function pathOf(files: Files, file: string, env: (name: string) => string | undefined): string | null | undefined {
+  const options = optionsOf(files, file, ["openKRV"]);
+  if (!options) return undefined;
+  const value = property(options.node, "path");
+  if (!value) return options.node.properties.some((p) => nameOfProperty(p) === "path") ? undefined : null;
+  const NONE = Symbol();
+  const say = (at?: Place): string | undefined | typeof NONE => {
+    if (!at) return NONE;
+    const { node } = at, text = node.getText();
+    if (ts.isStringLiteralLike(node)) return node.text;
+    if (ts.isBinaryExpression(node) && /^(\?\?|\|\|)$/.test(node.operatorToken.getText())) {
+      const first = say(follow(files, { ...at, node: node.left }));
+      return first === undefined || first === "" ? say(follow(files, { ...at, node: node.right })) : first;
+    }
+    const name = /^Deno\.env\.get\(\s*["'](\w+)["']\s*\)$/.exec(text)?.[1] ?? /^process\.env\.(\w+)$/.exec(text)?.[1];
+    return name ? env(name) : NONE;
+  };
+  const found = say(follow(files, { ...options, node: value }));
+  return found === NONE ? undefined : found ?? null;
 }
 
 /** The folder that the migrations of `openKRV` are in, from the first one. */

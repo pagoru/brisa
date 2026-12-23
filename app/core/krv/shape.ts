@@ -44,7 +44,7 @@ const validatorOf = (config: Config, spec: unknown) => {
   return base ? Object.entries(config.validators ?? {}).find(([n]) => n.split("(")[0] === base) : undefined;
 };
 const isChoice = (s: unknown) => typeof s === "string" && /^\|.*\|$/.test(s);
-const isRef = (s: unknown): s is string => typeof s === "string" && /^\{.+\..+\}$/.test(s);
+const isRef = (s: unknown): s is `{${string}}` => typeof s === "string" && /^\{.+\..+\}$/.test(s);
 const targetOf = (ref: string) => ref.slice(1, ref.lastIndexOf("."));
 
 const said = (s: unknown): string =>

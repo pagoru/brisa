@@ -38,11 +38,10 @@ export async function snapshot(from: string, to: string) {
   if (exists(`${from}.secrets`)) Deno.copyFileSync(`${from}.secrets`, `${to}.secrets`);
 }
 const PARTS = ["", "-wal", "-shm"];
-/** Puts a copy in place of a database that nothing here has open. */
-export function replace(path: string, by: string) {
-  Deno.copyFileSync(by, `${path}.restoring`);
-  for (const part of PARTS.slice(1)) remove(path + part);
-  Deno.renameSync(`${path}.restoring`, path);
+/** Makes a database what a copy is, in one step, also for a program that has it open. */
+export async function replace(path: string, by: string) {
+  const db = new DatabaseSync(by, { readOnly: true });
+  try { await backup(db, path); } finally { db.close(); }
   if (exists(`${by}.secrets`)) Deno.copyFileSync(`${by}.secrets`, `${path}.secrets`);
 }
 export function removeDatabase(path: string) { for (const part of [...PARTS, ".secrets", ".lock"]) remove(path + part); }
@@ -54,14 +53,25 @@ export function moveDatabase(from: string, to: string) {
 /** deno-krv's own entries, which are not rows: their key starts with `__krv`. */
 const ROWS = "substr(k, 1, 7) <> x'025F5F6B727600' and (expiration_ms < 0 or expiration_ms > unixepoch() * 1000)";
 export const countRows = (path: string) => read(path, (db) => (db.prepare(`select count(*) n from kv where ${ROWS}`).get() as { n: number }).n);
-/** How many rows are only in one of two databases, or not the same. */
-export function changedRows(path: string, other: string) {
-  return read(path, (db) => {
-    db.prepare("attach database ? as other").run(other);
-    const mine = ROWS.replaceAll(/\bk\b/g, "a.k").replaceAll("expiration_ms", "a.expiration_ms");
-    const n = (one: string, two: string, same: string) => (db.prepare(`select count(*) n from ${one}.kv a left join ${two}.kv b on a.k = b.k where ${mine} and (b.k is null ${same})`).get() as { n: number }).n;
-    return n("main", "other", "or a.v <> b.v") + n("other", "main", "");
-  });
+const order = (a: Uint8Array, b: Uint8Array) => {
+  for (let i = 0; i < a.length && i < b.length; i++) if (a[i] !== b[i]) return a[i] - b[i];
+  return a.length - b.length;
+};
+/** How many rows are only in one of two databases, or not the same. Both are read once, side by side. */
+export function changedRows(path: string, other: string): number {
+  type Entry = { k: Uint8Array; v: Uint8Array };
+  const all = (db: DatabaseSync) => db.prepare(`select k, v from kv where ${ROWS} order by k`).iterate() as unknown as Iterator<Entry>;
+  return read(path, (mine) => read(other, (theirs) => {
+    const a = all(mine), b = all(theirs);
+    let x = a.next(), y = b.next(), n = 0;
+    while (!x.done || !y.done) {
+      const o = x.done ? 1 : y.done ? -1 : order(x.value.k, y.value.k);
+      if (o || order(x.value.v, y.value.v)) n++;
+      if (o <= 0) x = a.next();
+      if (o >= 0) y = b.next();
+    }
+    return n;
+  }));
 }
 
 /** `<path>.secrets` of deno-krv: a head of five bytes, then the key and the pepper. */

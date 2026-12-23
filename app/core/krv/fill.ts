@@ -1,6 +1,7 @@
 /** Made-up rows that fit the tables. */
 import type { Any, Info, Shape } from "./shape.ts";
-import { type Open, wrong } from "./engine.ts";
+import type { Open } from "./engine.ts";
+import { wrong } from "./failure.ts";
 
 const NAMES = ["Ivy Chen", "Jonas Berg", "Kira Novak", "Leo Costa", "Maya Haddad", "Nils Vogt", "Olga Petrov", "Paul Mensah"];
 const WORDS = ["amber", "birch", "cobalt", "dune", "ember", "fjord", "grove", "harbor"];
