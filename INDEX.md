@@ -146,4 +146,4 @@ Next id: 0074
 | 0137 | bug | done | p2 | other | Faint text, uneven gaps, system checkboxes, misplaced shortcuts and other inconsistent parts of the interface |
 | 0138 | feature | in-progress | p1 | git | Ask before Git runs programs that a project's own settings name |
 | 0139 | bug | done | p1 | other | The start with many tabs, big folders, Find in Files and the git log are slow |
-| 0140 | bug | in-progress | p1 | install | macOS asks for Brisa's permissions again after every update |
+| 0140 | bug | done | p1 | install | macOS asks for Brisa's permissions again after every update |

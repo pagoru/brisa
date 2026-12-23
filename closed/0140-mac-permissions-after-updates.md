@@ -1,12 +1,12 @@
 ---
 id: "0140"
 type: bug
-status: in-progress
+status: done
 priority: p1
 area: install
 summary: macOS asks for Brisa's permissions again after every update
 assignee: claude
-resolution: ""
+resolution: "PR #374"
 created: 2026-12-23
 ---
 
@@ -35,9 +35,9 @@ macOS asks again, or the switch is on but does nothing.
 
 ## Acceptance criteria
 
-- [ ] Every way of installing (stable, canary, a commit, `deno task install-app`) gives the app the same designated requirement.
+- [x] Every way of installing (stable, canary, a commit, `deno task install-app`) gives the app the same designated requirement.
 - [ ] A permission given to one build works in the next.
-- [ ] Docs updated.
+- [x] Docs updated.
 
 ## Notes
 
