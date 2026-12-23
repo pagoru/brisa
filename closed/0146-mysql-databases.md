@@ -1,12 +1,12 @@
 ---
 id: "0146"
 type: feature
-status: in-progress
+status: done
 priority: p1
 area: other
 summary: MySQL databases in the Database panel with their tables drawn, migrations in SQL, queries, backups, server and settings
 assignee: "claude"
-resolution: ""
+resolution: "PR #380"
 created: 2026-12-23
 ---
 
