@@ -21,6 +21,13 @@ export const cancelAi = (key: string) => invoke<void>("ai_cancel", { key });
 /** Edits that are not in the project's folder yet, copied to Brisa's own in case it never gets to write them. */
 export type Recovered = { path: string; text: string; /** When it was copied, in ms. */ at: number; /** What is on disk now; `null` when the file is gone. */ disk: string | null; /** The disk changed after the copy was made. */ changed: boolean };
 /** Keeps an edit in the core's memory, written on quit. With `copy` it also outlives a crash. */
+/** A setting of the project's own Git configuration that names a program; `module` is the submodule that has it, or empty. */
+export type GitProgram = { module: string; name: string; value: string };
+export type TrustQuestion = { id: string; settings: GitProgram[] };
+/** What to ask before Git is used in the project, or null. */
+export const trustQuestion = (root: string) => invoke<TrustQuestion | null>("trust_question", { root });
+export const trustAccept = (root: string, id: string) => invoke<void>("trust_accept", { root, id });
+
 export const recoveryHold = (root: string, path: string, base: string, text: string, copy: boolean) => invoke<void>("recovery_hold", { root, path, base, text, copy });
 export const recoveryClear = (path: string) => invoke<void>("recovery_clear", { path });
 /** Forgets what a crash left of these files. */

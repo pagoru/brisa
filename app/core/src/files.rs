@@ -653,7 +653,7 @@ fn noise(path: &Path) -> bool {
     let inside = &names[at + 1..];
     let first = inside.first().and_then(|n| n.to_str()).unwrap_or("");
     let last = inside.last().and_then(|n| n.to_str()).unwrap_or("");
-    !(matches!(first, "HEAD" | "index" | "packed-refs" | "refs") && !last.ends_with(".lock"))
+    !(matches!(first, "HEAD" | "config" | "config.worktree" | "index" | "packed-refs" | "refs") && !last.ends_with(".lock"))
 }
 
 #[derive(Default)]
@@ -706,10 +706,10 @@ mod tests {
     #[test]
     fn skips_noise() {
         let noise = |p: &str| super::noise(std::path::Path::new(p));
-        for path in ["/p/.brisa/x", "/p/node_modules/a/b.js", "/p/target/debug/x", "/p/.git/objects/ab/cd", "/p/.git/FETCH_HEAD", "/p/.git/index.lock", "/p/.git/refs/heads/x.lock", "/p/src/.brisa-12-3.tmp"] {
+        for path in ["/p/.brisa/x", "/p/node_modules/a/b.js", "/p/target/debug/x", "/p/.git/objects/ab/cd", "/p/.git/FETCH_HEAD", "/p/.git/index.lock", "/p/.git/refs/heads/x.lock", "/p/.git/config.lock", "/p/src/.brisa-12-3.tmp"] {
             assert!(noise(path), "{path}");
         }
-        for path in ["/p/src/a.ts", "/p/.git/HEAD", "/p/.git/index", "/p/.git/refs/heads/main", "/p/.git/packed-refs", "/p/.gitignore"] {
+        for path in ["/p/src/a.ts", "/p/.git/HEAD", "/p/.git/config", "/p/.git/index", "/p/.git/refs/heads/main", "/p/.git/packed-refs", "/p/.gitignore"] {
             assert!(!noise(path), "{path}");
         }
     }

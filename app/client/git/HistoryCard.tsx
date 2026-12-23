@@ -5,6 +5,8 @@ import { useProject } from "../project";
 import * as git from "./api";
 import { DiffView } from "./DiffView";
 import { useGitData } from "./repo";
+import { GitOff } from "../trust/GitOff";
+import { useTrust } from "../trust/trust";
 import "./git.css";
 
 const LIMIT = 500;
@@ -18,6 +20,7 @@ export function HistoryCard({ api, params }: IDockviewPanelProps<{ file: string 
   }, [api]);
 
   const { data: revisions, error } = useGitData(root, visible, () => git.fileLog(params.file, LIMIT), [params.file]);
+  const { question } = useTrust(root);
   const [selected, setSelected] = useState("");
   const shown = revisions?.find((r) => r.hash === selected) ?? revisions?.[0];
   const diff = useGitData(
@@ -27,6 +30,7 @@ export function HistoryCard({ api, params }: IDockviewPanelProps<{ file: string 
     [shown?.hash],
   );
 
+  if (question) return <GitOff root={root} />;
   if (!revisions) return <div className="center error">{error}</div>;
   if (!shown) return <div className="center">No commit has this file yet</div>;
 

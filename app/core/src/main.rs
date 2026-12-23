@@ -205,6 +205,8 @@ fn main() {
             files::list_files,
             search::find_in_files,
             todos::todo_files,
+            git::trust::trust_question,
+            git::trust::trust_accept,
             recovery::recovery_hold,
             recovery::recovery_clear,
             recovery::recovery_list,
