@@ -1,12 +1,12 @@
 ---
 id: "0135"
 type: bug
-status: in-progress
+status: done
 priority: p1
 area: other
 summary: The last task cannot be run, files stay highlighted, tabs are cut, and five more broken parts of the interface
 assignee: "claude"
-resolution: ""
+resolution: "PR #366"
 created: 2026-12-23
 ---
 
@@ -48,15 +48,15 @@ See the acceptance criteria.
 
 ## Acceptance criteria
 
-- [ ] The last task runs, and long commands end in an ellipsis.
-- [ ] Only the open file is highlighted.
-- [ ] The tab of the active card is always whole, unless it is wider than the bar.
-- [ ] The counts can be read in both themes.
-- [ ] A disabled switch looks like a switch.
-- [ ] Every commit shows its message.
-- [ ] Docker's text wraps and its buttons are in view.
-- [ ] No frame around the card; controls keep theirs.
-- [ ] Docs updated.
+- [x] The last task runs, and long commands end in an ellipsis.
+- [x] Only the open file is highlighted.
+- [x] The tab of the active card is always whole, unless it is wider than the bar.
+- [x] The counts can be read in both themes.
+- [x] A disabled switch looks like a switch.
+- [x] Every commit shows its message.
+- [x] Docker's text wraps and its buttons are in view.
+- [x] No frame around the card; controls keep theirs.
+- [x] Docs updated.
 
 ## Notes
 

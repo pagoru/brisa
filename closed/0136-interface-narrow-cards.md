@@ -1,12 +1,12 @@
 ---
 id: "0136"
 type: bug
-status: in-progress
+status: done
 priority: p2
 area: other
 summary: Problems, TODO, status bar, Preview, commit details, merge view and header are cut in narrow cards and windows
 assignee: "claude"
-resolution: ""
+resolution: "PR #370"
 created: 2026-12-23
 ---
 
@@ -34,14 +34,14 @@ See the acceptance criteria.
 
 ## Acceptance criteria
 
-- [ ] Problems: the count is always in view.
-- [ ] TODO: the filter has its own line.
-- [ ] The workflow status stays on one line.
-- [ ] Preview: localhost:3000 fits.
-- [ ] Commit details: the date line is whole.
-- [ ] Merge view: long names end in an ellipsis.
-- [ ] Header: the file name hides when it does not fit.
-- [ ] Docs updated.
+- [x] Problems: the count is always in view.
+- [x] TODO: the filter has its own line.
+- [x] The workflow status stays on one line.
+- [x] Preview: localhost:3000 fits.
+- [x] Commit details: the date line is whole.
+- [x] Merge view: long names end in an ellipsis.
+- [x] Header: the file name hides when it does not fit.
+- [x] Docs updated.
 
 ## Notes
 

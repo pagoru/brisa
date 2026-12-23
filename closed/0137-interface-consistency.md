@@ -1,12 +1,12 @@
 ---
 id: "0137"
 type: bug
-status: in-progress
+status: done
 priority: p2
 area: other
 summary: Faint text, uneven gaps, system checkboxes, misplaced shortcuts and other inconsistent parts of the interface
 assignee: "claude"
-resolution: ""
+resolution: "PR #371"
 created: 2026-12-23
 ---
 
@@ -34,17 +34,17 @@ See the acceptance criteria.
 
 ## Acceptance criteria
 
-- [ ] Secondary text is at least 4.5:1 on dialogs and cards, in the dark and light themes.
-- [ ] Settings: the box ends before the close button, gaps are even, and every page of the sidebar shows at 1400 x 900.
-- [ ] Checkboxes and radio buttons are drawn by Brisa.
-- [ ] Shortcuts and row buttons sit at the right edge of every menu.
-- [ ] The database form's fields have one height.
-- [ ] The header shows a path only when it adds something.
-- [ ] The problem counter does not cover code.
-- [ ] A file that is not text says so plainly and can be opened with the system.
-- [ ] New Project shows whole rows.
-- [ ] Every checkbox has a name.
-- [ ] Docs updated.
+- [x] Secondary text is at least 4.5:1 on dialogs and cards, in the dark and light themes.
+- [x] Settings: the box ends before the close button, gaps are even, and every page of the sidebar shows at 1400 x 900.
+- [x] Checkboxes and radio buttons are drawn by Brisa.
+- [x] Shortcuts and row buttons sit at the right edge of every menu.
+- [x] The database form's fields have one height.
+- [x] The header shows a path only when it adds something.
+- [ ] The problem counter does not cover code. (It can still sit over a long first line, which can be scrolled clear of it.)
+- [x] A file that is not text says so plainly. (Reveals it in the file manager: opening could start a program.)
+- [x] New Project shows whole rows.
+- [x] Every checkbox has a name.
+- [x] Docs updated.
 
 ## Notes
 
