@@ -9,7 +9,7 @@ import type { Group, Key, Policy, User } from "./admin";
 import type { Connection } from "./api";
 import { many, when } from "./format";
 import { password, type Who } from "./GiveAccess";
-import { Can, PolicyField } from "./Rights";
+import { Can, PolicyField } from "./PolicyField";
 import { describe, policyOf, slug, summary, wrongPolicy } from "./rights";
 import { changed, fail, lockOf, useS3, useSide } from "./use";
 
