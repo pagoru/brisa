@@ -1,0 +1,36 @@
+.krv-split { display: flex; flex: 1; min-height: 0; }
+.krv-split > .db-grid { min-width: 0; }
+.krv-row { display: flex; flex: 0 0 min(300px, 50%); flex-direction: column; min-width: 0; border-left: 1px solid var(--border); }
+.krv-row > .db-bar { padding-left: 12px; }
+.krv-fields { flex: 1; min-height: 0; padding: 4px 12px 12px; overflow: auto; }
+.krv-fields h4 { margin: 14px 0 4px; }
+.krv-field { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 3px 8px; margin-bottom: 10px; }
+.krv-field > :not(.krv-name, .krv-type) { grid-column: 1 / -1; }
+.krv-type { overflow: hidden; text-align: right; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-code); }
+.krv-field input, .krv-field select { box-sizing: border-box; width: 100%; height: calc(28px * var(--ui-scale)); }
+.database .krv-field select, .dialog .krv-field select {
+  appearance: none; -webkit-appearance: none; padding: 0 24px 0 8px; text-overflow: ellipsis;
+  background: var(--island) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23999' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 8px center;
+}
+.krv-field textarea { box-sizing: border-box; width: 100%; padding: 4px 8px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--island); color: var(--text); font-family: var(--font-code); resize: vertical; outline-color: var(--accent); }
+.krv-field :disabled:not(button) { opacity: 0.7; }
+.krv-field.edited > :is(input, select, textarea) { background-color: color-mix(in srgb, var(--ansi-green) 24%, var(--island)); }
+.krv-field .db-file { flex-wrap: wrap; }
+.krv-answer { width: 100%; }
+.krv-link { justify-self: start; display: block; padding: 2px 0; border: 0; background: none; color: var(--accent); filter: brightness(1.35); font: inherit; text-align: left; cursor: pointer; }
+.krv-link:hover:enabled { text-decoration: underline; }
+.krv-end { margin-top: 14px; }
+.database .db-error.krv-error, .krv-error { padding: 6px 0; }
+.krv-pending { display: flex; box-sizing: border-box; align-items: center; justify-content: space-between; gap: 8px; margin: 4px 8px; padding: 6px 6px 6px 10px; border-radius: var(--radius); background: color-mix(in srgb, var(--ansi-yellow, #e8bf6a) 16%, transparent); white-space: normal; }
+.tree .krv-pending { flex-wrap: wrap; width: 0; min-width: calc(100% - 16px); }
+.krv-pending span { flex: 1 1 130px; }
+.krv-pending button { flex: none; }
+.krv-fields .krv-pending { margin: 0 0 12px; }
+.db-scroll tr.krv-gone td { color: var(--text-dim); text-decoration: line-through; }
+.krv-under { margin: -4px 0 4px 90px !important; }
+.db-scroll thead .hint { margin-left: 6px; }
+.dialog.krv-dialog { width: min(calc(440px * var(--ui-scale)), 92vw); }
+.krv-dialog > label:not(.krv-way) { display: grid; grid-template-columns: 90px 1fr; align-items: center; }
+.krv-dialog .krv-way { display: flex; align-items: baseline; gap: 8px; }
+.krv-way .hint { display: block; }
+.dialog .krv-way input[type="number"] { width: 64px; padding: 2px 6px; }

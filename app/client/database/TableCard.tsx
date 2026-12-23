@@ -12,6 +12,7 @@ import { failure, orderBy, said } from "./format";
 import { Grid } from "./Grid";
 import { SqlField } from "./SqlField";
 import { ask, useDatabases } from "./store";
+import { KrvTable } from "./krv/KrvTable";
 import "./database.css";
 
 const TABS = { rows: "Rows", structure: "Structure", create: "Create Statement" };
@@ -29,6 +30,7 @@ export function TableCard({ api, containerApi, params }: IDockviewPanelProps<Tab
   if (!connections) return <div className="center">Reading the connections…</div>;
   if (!connection) return <div className="center">The connection of this table was removed.</div>;
   if (!open.has(connection.id)) return <div className="center"><Connect root={root} connection={connection} lost={lost[connection.id]} /></div>;
+  if (connection.kind === "krv") return <KrvTable api={api} containerApi={containerApi} connection={connection} params={params} />;
   return (
     <div className="database">
       <div className="db-bar" role="tablist">

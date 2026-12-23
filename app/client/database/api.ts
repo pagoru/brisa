@@ -8,7 +8,9 @@ export type Keep = "none" | "keychain" | "file";
 export type Connection = {
   id: string;
   name: string;
-  kind: "mysql";
+  kind: "mysql" | "krv";
+  /** What a Deno KRV connection has in place of a host. */
+  krv?: import("./krv/api").Krv;
   host: string;
   port: number;
   user: string;
@@ -32,7 +34,7 @@ export type Failure =
   | { kind: "cancelled" };
 
 export type Cell = null | string | { text: string; size: number; binary: boolean };
-export type Head = { name: string; number: boolean; editable: boolean };
+export type Head = { name: string; number: boolean; editable: boolean; hint?: string };
 export type Rows = {
   columns: Head[];
   rows: Cell[][];

@@ -13,6 +13,7 @@ import { Form } from "./Form";
 import { about, failure, isShown, said } from "./format";
 import type { Place } from "./queries";
 import { ask, closed, refresh, refreshQueries, useDatabases } from "./store";
+import { BackupDialog, krvMenu, KrvTree } from "./krv/KrvTree";
 import "./database.css";
 
 export function DatabaseCard({ containerApi }: IDockviewPanelProps) {
@@ -22,6 +23,7 @@ export function DatabaseCard({ containerApi }: IDockviewPanelProps) {
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
   const [filter, setFilter] = useState("");
   const [menu, setMenu] = useState<MenuAt>();
+  const [backup, setBackup] = useState<{ connection: Connection; restore: boolean }>();
   const [question, setQuestion] = useState<Question>();
 
   if (form) {
@@ -84,6 +86,7 @@ export function DatabaseCard({ containerApi }: IDockviewPanelProps) {
                   onMenu(e, [
                     { label: "New Query", disabled: !isOpen, run: () => void newQuery(containerApi, c.id, c.database).catch(failed) },
                     { label: "Disconnect", disabled: !isOpen, run: () => void disconnect(c) },
+                    ...(c.kind === "krv" ? krvMenu(c, isOpen, (restore) => setBackup({ connection: c, restore })) : []),
                     "separator",
                     { label: "Edit…", run: () => setForm({ old: c }) },
                     { label: "Remove…", run: () => void remove(c) },
@@ -91,7 +94,7 @@ export function DatabaseCard({ containerApi }: IDockviewPanelProps) {
               >
                 <span className={isOpen ? "db-dot open" : "db-dot"} />
                 <b>{c.name}</b>
-                <span className="hint">{c.user}@{c.host}{c.ssh && ` via ${c.ssh.host}`}</span>
+                <span className="hint">{c.krv ? `Deno KRV, ${c.krv.where === "file" ? c.krv.path : c.krv.where === "url" ? "remote" : "default place"}` : `${c.user}@${c.host}${c.ssh ? ` via ${c.ssh.host}` : ""}`}</span>
               </Row>
               {expanded.has(c.id) && notes[c.id] && <div className="db-note db-long">{notes[c.id]}</div>}
               {expanded.has(c.id) && (isOpen
@@ -125,6 +128,7 @@ export function DatabaseCard({ containerApi }: IDockviewPanelProps) {
           );
         })}
       </div>
+      {backup && <BackupDialog {...backup} onClose={() => setBackup(undefined)} />}
       {menu && <ContextMenu at={menu} onClose={() => setMenu(undefined)} />}
       {question && <NameDialog question={question} onClose={() => setQuestion(undefined)} />}
     </div>
@@ -170,6 +174,7 @@ type SchemasProps = {
 };
 
 function Schemas({ root, connection, filter, onMenu, onTable, onNew, onShow, ...actions }: SchemasProps) {
+  if (connection.kind === "krv") return <KrvObjects {...{ root, connection, filter, onMenu, onTable, onNew, onShow, ...actions }} />;
   const { value, error, again } = useAsked(connection.id, () => dbSchemas(connection.id));
   const { queries } = useDatabases(root);
   const [expanded, setExpanded] = useState<Record<string, boolean>>(connection.database ? { [connection.database]: true } : {});
@@ -222,6 +227,21 @@ function Schemas({ root, connection, filter, onMenu, onTable, onNew, onShow, ...
       )}
       {all && hidden.map((s) => row(s, false))}
     </>
+  );
+}
+
+function KrvObjects({ root, connection, filter, onMenu, onTable, ...actions }: SchemasProps) {
+  const { queries } = useDatabases(root);
+  const saved = (queries[connection.id] ?? []).filter((q) => q.name.toLowerCase().includes(filter.trim().toLowerCase()));
+  return (
+    <KrvTree
+      connection={connection}
+      filter={filter}
+      row={Row}
+      onMenu={onMenu}
+      onTable={(table) => onTable("", table)}
+      queries={saved.map((q) => <QueryRow key={q.name} q={{ connection: connection.id, ...q }} depth={1} onMenu={onMenu} {...actions} />)}
+    />
   );
 }
 
