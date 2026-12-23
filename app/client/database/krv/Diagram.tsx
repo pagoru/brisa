@@ -21,6 +21,8 @@ import { fail } from "./use";
 export type Wanted = { turn: number; table?: string; where?: string; call?: string; /** Its settings. */ options?: boolean };
 type Props = {
   id: string;
+  /** Only the rows or the code, without the diagram. */
+  data: boolean;
   /** Whether the rows or the code show below the tables. */
   bottom: boolean;
   onBottom: (open: boolean) => void;
@@ -35,7 +37,7 @@ type Props = {
 const free = (m: Model, name: string) => { let n = name, i = 2; while (m.some((t) => t.name === n)) n = `${name}_${i++}`; return n; };
 const freeField = (t: Table, name: string) => { let n = name, i = 2; while (t.fields.some((f) => f.name === n)) n = `${name}${i++}`; return n; };
 
-export function Diagram({ id, bottom, onBottom, project, tables, wanted, onChoose, onDraft }: Props) {
+export function Diagram({ id, data, bottom, onBottom, project, tables, wanted, onChoose, onDraft }: Props) {
   const name = `krv:${id}`;
   const { openFile, root } = useProject();
   const fresh = project.suggested || setting("database.krv.file");
@@ -51,8 +53,8 @@ export function Diagram({ id, bottom, onBottom, project, tables, wanted, onChoos
   const [quiet, setQuiet] = useState(false);
   /** What is below the tables. */
   const [kind, setKind] = useState<"rows" | "code">("rows");
-  const below = bottom ? kind : undefined;
-  const setBelow = (to: "rows" | "code") => { setKind(to); if (!bottom) onBottom(true); };
+  const below = bottom || data ? kind : undefined;
+  const setBelow = (to: "rows" | "code") => { setKind(to); if (!below) onBottom(true); };
   const [call, setCall] = useState<string>();
   const [added, setAdded] = useState<Added>();
   const [used, setUsed] = useState<KrvAnswer["used"]>({});
@@ -149,17 +151,21 @@ export function Diagram({ id, bottom, onBottom, project, tables, wanted, onChoos
     setRows({ table, where });
     setBelow("rows");
     setLinked({});
-    requestAnimationFrame(() => canvas.current?.fit(table));
+    requestAnimationFrame(() => fit(table));
   };
+  // While it is hidden it has no size to fit in.
+  const fitted = useRef(!data);
+  const fit = (table?: string) => { if (data) fitted.current = false; else canvas.current?.fit(table); };
+  useEffect(() => { if (!data && !fitted.current) fitted.current = true, requestAnimationFrame(() => canvas.current?.fit()); }, [data]);
   // The panel beside it may have come over the table.
-  useEffect(() => { if (selected && !quiet) requestAnimationFrame(() => canvas.current?.show(selected.table)); }, [selected?.table, quiet]);
+  useEffect(() => { if (selected && !quiet && !data) requestAnimationFrame(() => canvas.current?.show(selected.table)); }, [selected?.table, quiet]);
   // Opened or closed: the tables have other room.
   const opened = useRef(bottom);
   useEffect(() => {
     if (opened.current === bottom) return;
     opened.current = bottom;
     if (!bottom) setLinked({}), setUsed({});
-    requestAnimationFrame(() => canvas.current?.fit());
+    requestAnimationFrame(() => fit());
   }, [bottom]);
   const showNamed = (name: string, where: string) => { const t = base.find((t) => t.name === name); if (t) show(t.id, where); };
   /** Counts what belongs to a row, on the lines of its table. */
@@ -206,7 +212,7 @@ export function Diagram({ id, bottom, onBottom, project, tables, wanted, onChoos
   const onKey = (e: React.KeyboardEvent) => {
     const typing = (e.target as Element).closest("input, textarea, select, .cm-editor, .db-cells");
     const mod = e.ctrlKey || e.metaKey, key = e.key.toLowerCase();
-    if (typing) return;
+    if (typing || data) return;
     if (mod && key === "z") e.shiftKey ? again() : back();
     else if ((key === "delete" || key === "backspace") && selected) remove(selected);
     else if (key === "escape") setSelected(undefined);
@@ -226,7 +232,7 @@ export function Diagram({ id, bottom, onBottom, project, tables, wanted, onChoos
   const info = rows && tables?.find((t) => t.name === tableById(base, rows.table)?.name);
   return (
     <div className="database kd" ref={card} tabIndex={-1} onKeyDown={onKey}>
-      <div className="db-bar">
+      {!data && <div className="db-bar">
         <button disabled={locked} title="Or double click an empty place" onClick={() => { const at = canvas.current?.middle() ?? { x: 0, y: 0 }; create(Math.round(at.x / 10) * 10, Math.round(at.y / 10) * 10); }}>New Table</button>
         <button className="kd-small" title="Undo" aria-label="Undo" disabled={!past.length} onClick={back}>{undoIcon}</button>
         <button className="kd-small" title="Redo" aria-label="Redo" disabled={!future.length} onClick={again}>{redoIcon}</button>
@@ -243,7 +249,7 @@ export function Diagram({ id, bottom, onBottom, project, tables, wanted, onChoos
           )
           : null}
         {!below && <button data-code title="Calls on these tables. Drop a table here to call it" onClick={() => setBelow("code")}>Code</button>}
-      </div>
+      </div>}
       {none && (
         <div className="krv-pending">
           <span>These are the project's tables. There is no database for them on this computer yet.</span>
@@ -269,7 +275,7 @@ export function Diagram({ id, bottom, onBottom, project, tables, wanted, onChoos
           <button className="db-button" disabled={running || project.options.readOnly} onClick={() => void run()}>{running ? "Running…" : "Run"}</button>
         </div>
       )}
-      <div className="kd-top">
+      <div className="kd-top" style={data ? { display: "none" } : undefined}>
         <div className="kd-view">
           <Canvas
             api={canvas}
@@ -334,15 +340,20 @@ export function Diagram({ id, bottom, onBottom, project, tables, wanted, onChoos
         )}
       </div>
       {below && (
-        <div className="kd-data" style={{ height: `${height}%` }}>
-          <div className="kd-edge" onPointerDown={resize} />
+        <div className="kd-data" style={data ? { flex: 1, borderTop: 0 } : { height: `${height}%` }}>
+          {!data && <div className="kd-edge" onPointerDown={resize} />}
           <div className="db-bar kd-below" role="tablist">
-            <button role="tab" aria-selected={below === "rows"} onClick={() => setBelow("rows")}>{rows ? `Rows of ${info?.name ?? tableById(model, rows.table)?.name}` : "Rows"}</button>
+            <button role="tab" aria-selected={below === "rows"} onClick={() => setBelow("rows")}>{data ? "Rows" : rows ? `Rows of ${info?.name ?? tableById(model, rows.table)?.name}` : "Rows"}</button>
             <button role="tab" data-code aria-selected={below === "code"} onClick={() => setBelow("code")}>Code</button>
+            {data && below === "rows" && base.length > 0 && (
+              <select aria-label="Table" value={rows && tableById(base, rows.table) ? rows.table : ""} onChange={(e) => show(e.target.value)}>
+                {base.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+              </select>
+            )}
             {below === "rows" && rows?.where && <button onClick={() => show(rows.table)}>Show all rows</button>}
             <span className="db-gap" />
             {below === "rows" && steps.some((s) => s.rowsOf === info?.name) && <span className="hint">As they are, without the changes above</span>}
-            <button onClick={() => onBottom(false)}>Close</button>
+            {!data && <button onClick={() => onBottom(false)}>Close</button>}
           </div>
           <div className="db-part" hidden={below !== "rows"}>
             {info && !none

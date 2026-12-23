@@ -331,9 +331,29 @@ export const dbModule = () => {
   const answer = await p.ask("run", id, { name: "Call", text: `import { db } from "../db.module.ts";\nimport { DB_FILE } from "shared/consts/main.ts";\n(await db.list(["posts"])).map((x: any) => x.title + DB_FILE);`, write: false });
   assertEquals(answer.rows, [{ value: "Oneshop.db" }]);
 
-  // When only the app can tell which list it uses, all of them count.
+  // Only the app can tell which list it uses.
   p.write(`${db}db.module.ts`, was.replace('Deno.env.get("SHOP_VERSION") !== "live"', 'envs.version === "development"'));
   assertEquals((await p.ask("project", id)).migrations.map((m: Any) => !!m.at), [true, true, true]);
+
+  // Two lists apart, with some of the same: a database is of the one that it ran.
+  const seed = "2026-01-02--001--seed.ts", first = "2026-01-01--001--first.ts", note = "2026-01-03--001--add-note.ts";
+  for (const [name, files] of [["development", [first, seed, note]], ["production", ["2026-01-01--002--live.ts", first, note]]] as const) {
+    Deno.mkdirSync(p.at(`${db}migrations/${name}`), { recursive: true });
+    for (const f of files) p.write(`${db}migrations/${name}/${f}`, migration(f));
+    p.write(`${db}migrations/${name}/main.ts`, `export const ${name.toUpperCase()}_MIGRATIONS = [\n${files.map((f) => `  import("./${f}"),\n`).join("")}];\n`);
+  }
+  p.write(`${db}migrations/main.ts`, `export * from "./development/main.ts";\nexport { PRODUCTION_MIGRATIONS as MIGRATIONS } from "./production/main.ts";\n`);
+  const own = await p.ask("project", id);
+  assertEquals(own.migrations.map((m: Any) => [m.file.replace(`${db}migrations/`, ""), !!m.at]), [first, seed, note].map((f) => [`development/${f}`, true]));
+  await p.ask("apply", id, { model: change(own.model, "posts", (t) => ({ ...t, fields: [...t.fields, field({ name: "tag", optional: true })] })), ...code("2026-01-04--001--add-tag") });
+  for (const name of ["development", "production"]) {
+    assertMatch(p.read(`${db}migrations/${name}/main.ts`), /add-note.ts"\),\n  import\("\.\/2026-01-04--001--add-tag.ts"\),\n\];/);
+    assertMatch(p.read(`${db}migrations/${name}/2026-01-04--001--add-tag.ts`), /up/);
+  }
+  assertEquals((await p.ask("project", id)).migrations.length, 4);
+  // A new one starts with those for development.
+  const next = await p.ask("choose", "", { choice: { create: "app/core/new.db" } });
+  assertEquals((await p.ask("project", next.id)).migrations.every((m: Any) => m.at && m.file.includes("/development/")), true);
 });
 
 Deno.test("edits lists and objects in their own style", () => {

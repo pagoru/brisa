@@ -128,6 +128,8 @@ export function Canvas(p: Props) {
   });
   const fit = (around?: string) => {
     const { clientWidth: w, clientHeight: h } = place.current!, { model } = now.current;
+    // Hidden.
+    if (!w) return;
     const all = around ? model.filter((t) => t.id === around || links(model).some((l) => (l.from.id === around && l.to === t) || (l.to.id === around && l.from === t))) : model;
     if (!all.length) return setLook({ x: 40, y: 40, zoom: 1 });
     const x1 = Math.min(...all.map((t) => t.x)), y1 = Math.min(...all.map((t) => t.y));

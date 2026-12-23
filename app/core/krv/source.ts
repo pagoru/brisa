@@ -237,12 +237,15 @@ function lists(files: Files, at: Place): (Place & { node: ts.ArrayLiteralExpress
   return (spread && of(spread.expression)) ?? [at as Place & { node: ts.ArrayLiteralExpression }];
 }
 
-/** Adds a migration to the list that `openKRV` gets. Nothing when that list is made by code. */
-export function addMigration(files: Files, file: string, specifier: (from: string) => string): Record<string, string> {
+/**
+ * Adds a migration to the list that `openKRV` gets. Nothing when that list is made by code. `specifier` gets the file of
+ * the list and the folder of what is in it, as each list may keep its own.
+ */
+export function addMigration(files: Files, file: string, specifier: (from: string, folder?: string) => string): Record<string, string> {
   const options = optionsOf(files, file, ["openKRV"]);
   if (!options) return {};
-  const item = (from: string) => `import(${JSON.stringify(specifier(from))})`, value = property(options.node, "migrations"), list = value && follow(files, { ...options, node: value });
-  if (list) return apply(files, (lists(files, list) ?? []).map((l) => ({ file: l.file, ...append(l.source, l.node, l.node.elements, [item(l.file)], new Set()) })));
+  const item = (from: string, folder?: string) => `import(${JSON.stringify(specifier(from, folder))})`, value = property(options.node, "migrations"), list = value && follow(files, { ...options, node: value });
+  if (list) return apply(files, (lists(files, list) ?? []).map((l) => ({ file: l.file, ...append(l.source, l.node, l.node.elements, [item(l.file, l.node.elements.map((e) => migrationAt(files, l.file, e)).findLast(Boolean)?.replace(/\/?[^/]*$/, ""))], new Set()) })));
   if (options.node.properties.some((p) => nameOfProperty(p) === "migrations")) return {};
   return apply(files, [{ file: options.file, ...append(options.source, options.node, options.node.properties, [`migrations: [\n  ${item(options.file)},\n]`], new Set()) }]);
 }
@@ -347,23 +350,35 @@ export function migrationsElsewhere(files: Files, file: string): boolean {
   const options = optionsOf(files, file, ["openKRV"]), value = options && property(options.node, "migrations"), node = value && bare(value);
   return !!node && !(ts.isArrayLiteralExpression(node) && node.elements.every(ts.isCallExpression));
 }
-/** Every migration that the lists of `openKRV` name, for when only the running app can tell which of them it uses. */
-export function migrationsNamed(files: Files, file: string): string[] | undefined {
-  const options = optionsOf(files, file, ["openKRV"]), value = options && property(options.node, "migrations"), out = new Set<string>();
-  const walk = (at?: Place): void => {
-    if (!at) return;
-    const { node } = at, of = (n: ts.Expression) => walk(follow(files, { ...at, node: n }));
-    if (ts.isConditionalExpression(node)) return of(node.whenTrue), of(node.whenFalse);
-    if (ts.isArrayLiteralExpression(node)) for (const e of node.elements) {
-      const name = bare(e), s = ts.isIdentifier(name) ? declared(name) : undefined;
-      const specifier = ts.isCallExpression(name) && name.expression.kind === ts.SyntaxKind.ImportKeyword ? name.arguments[0] : s && ts.isImportDeclaration(s) ? s.moduleSpecifier : undefined;
-      const to = specifier && ts.isStringLiteralLike(specifier) ? files.resolve(at.file, specifier.text) : undefined;
-      if (to) out.add(to);
-      else if (ts.isSpreadElement(name)) of(name.expression);
+/** The lists of migrations that `openKRV` may get, one for each way that its conditions can go. */
+export type List = { name: string; files: string[] };
+export function migrationLists(files: Files, file: string): List[] {
+  const options = optionsOf(files, file, ["openKRV"]), value = options && property(options.node, "migrations");
+  const walk = (at: Place): List[] => {
+    const to = follow(files, at), name = at.node.getText();
+    if (!to) return [];
+    const { node } = to, of = (n: ts.Expression) => walk({ ...to, node: n });
+    if (ts.isConditionalExpression(node)) return [...of(node.whenTrue), ...of(node.whenFalse)];
+    if (!ts.isArrayLiteralExpression(node)) return [];
+    let all: List[] = [{ name, files: [] }];
+    for (const e of node.elements) {
+      if (ts.isSpreadElement(e)) {
+        const more = of(e.expression);
+        if (more.length) all = all.flatMap((l) => more.map((m) => ({ name: more.length > 1 ? m.name : l.name, files: [...l.files, ...m.files] })));
+        continue;
+      }
+      const one = migrationAt(files, to.file, e);
+      if (one) for (const l of all) l.files.push(one);
     }
+    return all;
   };
-  if (value) walk(follow(files, { ...options!, node: value }));
-  return out.size ? [...out] : undefined;
+  return value ? walk({ ...options!, node: value }).filter((l) => l.files.length) : [];
+}
+/** The file of `import("…")` in a list, or of a name that was imported. */
+function migrationAt(files: Files, from: string, element: ts.Expression): string | undefined {
+  const node = bare(element), s = ts.isIdentifier(node) ? declared(node) : undefined;
+  const specifier = ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword ? node.arguments[0] : s && ts.isImportDeclaration(s) ? s.moduleSpecifier : undefined;
+  return specifier && ts.isStringLiteralLike(specifier) ? files.resolve(from, specifier.text) : undefined;
 }
 /** Whether the file gives `db` to whoever imports it. */
 export const givesDb = (text: string) => parse("app.ts", text).statements.some((s) => (ts.isVariableStatement(s) && s.modifiers?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword) && s.declarationList.declarations.some((d) => names(d.name).includes("db")))

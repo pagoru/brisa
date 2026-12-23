@@ -22,6 +22,7 @@ An edit of the files by hand, or by git, shows at once.
 
 ## Rows and calls
 
+- The tab **Data** has the rows and calls without the diagram. A database opens on the one of the two that was used last.
 - **Rows**: `where` takes values, as `{ status: "paid" }`, and `filter` a function. Double-click changes a value. Deleting tells which rows refer to it.
 - **Code**: calls are files in the folder `calls`, next to the file with `openKRV`. Drop a table there to start one. `db` is the database that shows, whichever the app opens. The last expression is the answer. A call that changes rows asks first.
 

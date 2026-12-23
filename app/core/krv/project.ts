@@ -75,10 +75,10 @@ export class Place {
   specifier = (from: string, to: string) => { const r = relative(dirname(this.at(from)), this.at(to)).replaceAll("\\", "/"); return r.startsWith(".") ? r : `./${r}`; };
   diagram = (paths: Paths) => `${folder(paths.tables)}diagram.json`;
   places = (paths: Paths): Places => { try { return JSON.parse(this.read(this.diagram(paths)) ?? "{}"); } catch { return {}; } };
-  /** The migrations that the app itself has in its list, when that is not simply its folder. */
+  /** The migrations that the app itself has in its list, when that is not simply its folder. All of them if it has more lists. */
   listed?: string[];
   migrations(paths: Paths) {
-    if (this.listed) return this.listed.map((file) => ({ name: file.replace(/^.*\/|\.\w+$/g, ""), file })).sort((a, b) => a.name.localeCompare(b.name));
+    if (this.listed) return [...new Set(this.listed)].map((file) => ({ name: file.replace(/^.*\/|\.\w+$/g, ""), file })).sort((a, b) => a.name.localeCompare(b.name));
     try {
       return [...Deno.readDirSync(this.at(paths.migrations))].filter((e) => e.isFile && /^\d{4}-\d{2}-\d{2}--\d{3}.*\.(ts|mts|js|mjs)$/.test(e.name)).map((e) => ({ name: e.name.replace(/\.\w+$/, ""), file: `${paths.migrations}/${e.name}` })).sort((a, b) => a.name.localeCompare(b.name));
     } catch { return []; }

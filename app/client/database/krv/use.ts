@@ -22,11 +22,11 @@ export function useKrv<T>(id: string, get: () => Promise<T>, keys: unknown[] = [
   return state;
 }
 
-/** Which panels of the Database card are open: the list at the left, and the rows or the code at the bottom. On this computer, for every project. */
-export type Panels = { left: boolean; bottom: boolean };
+/** Which panels of the Database card are open: the list at the left, and the rows or the code at the bottom. And whether a database opens as its diagram or its data. On this computer, for every project. */
+export type Panels = { left: boolean; bottom: boolean; view: "tables" | "data" };
 const PANELS = "brisa:database-panels";
 export function usePanels() {
-  const [panels, setPanels] = useState<Panels>(() => ({ left: true, bottom: true, ...JSON.parse(localStorage.getItem(PANELS) ?? "{}") }));
+  const [panels, setPanels] = useState<Panels>(() => ({ left: true, bottom: true, view: "tables", ...JSON.parse(localStorage.getItem(PANELS) ?? "{}") }));
   const set = (part: Partial<Panels>) => setPanels((now) => {
     const next = { ...now, ...part };
     localStorage.setItem(PANELS, JSON.stringify(next));

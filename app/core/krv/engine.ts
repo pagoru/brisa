@@ -308,6 +308,13 @@ self.onmessage = async ({ data: { id, method, args } }: { data: { id: number; me
       await import(args.url);
       return self.postMessage({ id, value: path ?? null });
     }
+    if (method === "applied") {
+      if (args.token) Deno.env.set("DENO_KV_ACCESS_TOKEN", args.token);
+      const kv = await openKv(args.path), all = [];
+      for await (const { value } of kv.list<Any>({ prefix: ["__krv", "migrations"] })) all.push(value.id);
+      kv.close();
+      return self.postMessage({ id, value: all });
+    }
     if (method === "path of" || method === "migrations of") {
       const value = await (await import(args.url)).default;
       if (method === "path of") return self.postMessage({ id, value: value instanceof URL ? value.href : typeof value === "string" ? value : null });
