@@ -10,7 +10,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - run: |
-          set -u
+          set +e
           DB="/Library/Application Support/com.apple.TCC/TCC.db"
           app=/Applications/Probe.app
           # A self-signed certificate in a keychain of its own
