@@ -127,8 +127,8 @@ export function Log({ root, active, current }: { root: string; active: boolean; 
               >
                 {!query && <Graph row={graph[i]} />}
                 <span className="subject">
-                  {c.refs.map((ref) => <RefLabel key={ref} name={ref} />)}
-                  {c.subject}
+                  {c.refs.length > 0 && <span className="refs">{c.refs.map((ref) => <RefLabel key={ref} name={ref} />)}</span>}
+                  <span className="text">{c.subject}</span>
                 </span>
                 <Runs list={runs.get(c.hash)} />
                 <span className="author">{c.author}</span>

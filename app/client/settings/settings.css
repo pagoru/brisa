@@ -305,6 +305,10 @@
   padding: 0;
 }
 
+.settings .switch:disabled {
+  background: var(--editor-gutter);
+}
+
 .settings .switch::after {
   content: "";
   position: absolute;
@@ -317,7 +321,8 @@
   transition: transform 0.15s;
 }
 
-.settings .switch[aria-checked="true"] {
+.settings .switch[aria-checked="true"],
+.settings .switch[aria-checked="true"]:disabled {
   background: var(--accent);
 }
 

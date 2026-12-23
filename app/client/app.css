@@ -956,6 +956,8 @@ html.round:not([data-glass]) .glow::after {
 /* Card content is drawn in a layer over its card, so it needs the card's corners too. */
 .dockview-theme-islands .dv-render-overlay {
   border-radius: 0 0 var(--radius) var(--radius);
+  /* It takes the focus after a click on an empty part of the card, but it is not a control. */
+  outline: none;
   /* Dockview makes every card layer its own GPU layer. On Linux (WebKitGTK) each one costs about 4 ms on every
      layout, so a view switch of 14 layers paid it on every step. One shared layer is enough. */
   will-change: auto;
@@ -1033,6 +1035,28 @@ html.round:not([data-glass]) .glow::after {
 .tasks-tree .row {
   padding-left: 10px;
 }
+
+/* A long command ends in an ellipsis. Scrolling sideways would put the scrollbar over the last task. */
+.tasks-tree {
+  height: 100%;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.tasks-tree .row {
+  min-width: 0;
+}
+
+.tasks-tree .task-name,
+.tasks-tree .task > .hint {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tasks-tree .task > .hint {
+  flex: 1 1 0;
+}
+
 .row {
   display: flex;
   align-items: center;
@@ -1557,6 +1581,15 @@ html.round:not([data-glass]) .glow::after {
 
 .problems-badge .none {
   color: #9a9da3;
+}
+
+/* The counts have the theme's colors, which are dark here, so they need a light pill. */
+[data-theme="light"] .problems-badge {
+  background: var(--island);
+}
+
+[data-theme="light"] .problems-badge .none {
+  color: var(--text-dim);
 }
 
 .problems-card {
