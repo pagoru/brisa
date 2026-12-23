@@ -166,6 +166,19 @@ Deno.test("looking at a database that is behind changes nothing", async () => {
   await s.ask("insert", DB, { table: "users", cells: { name: "Leo", email: "leo@mail.example" } });
 });
 
+Deno.test("a refresh sees what the app did to the database", async () => {
+  await using s = await filled();
+  await Deno.mkdir(s.at("src/db/migrations"));
+  s.write("src/db/migrations/2026-12-23--001--late.ts", `export default { url: import.meta.url, up: async () => {} };\n`);
+  const at = async () => (await s.ask("project", DB)).migrations[0].at;
+  assertEquals(await at(), null);
+  const kv = await Deno.openKv(s.at(DB));
+  await kv.set(["__krv", "migrations", "2026-12-23--001"], { id: "2026-12-23--001", fileName: "2026-12-23--001--late.ts", appliedAt: 5, durationMs: 1 });
+  kv.close();
+  await s.ask("refresh", DB);
+  assertEquals(await at(), 5);
+});
+
 Deno.test("backs up, restores and keeps only so many", async () => {
   await using s = await filled();
   await s.ask("snapshot", DB);

@@ -19,7 +19,7 @@ import { openFileOf, Remote } from "./krv/Databases";
 import type { Wanted } from "./krv/Diagram";
 import { KrvPage } from "./krv/KrvPage";
 import { Setup } from "./krv/Setup";
-import { clear, fail, useKrv, usePanels } from "./krv/use";
+import { clear, fail, refresh as refreshKrv, useKrv, usePanels } from "./krv/use";
 import { createQuery } from "./queries";
 import "./database.css";
 
@@ -132,6 +132,7 @@ export function DatabaseCard({ containerApi, params }: IDockviewPanelProps<{ sho
   const settingsOf = (id: string) => (choose(id), draft.current && id !== shown ? undefined : setWanted({ turn: Date.now(), options: true }));
   const fileMenu = (f: KrvDatabase): MenuItem[] => [
     { label: "New Call", disabled: f.none, run: () => void createQuery(callsIn(root), "", "Call", importIn(root)).then((q) => (choose(f.id), setWanted({ turn: Date.now(), call: q.name })), fail) },
+    { label: "Refresh", run: () => void refreshKrv(f.id) },
     { label: "Back Up Now", disabled: f.remote || f.none, run: () => void krvSnapshot(f.id).then(() => (changed(f.id), message(`${f.name} is backed up.`, { title: "Database" })), fail) },
     { label: "Try on a Copy", disabled: f.copy || f.none, run: () => void krvCopy(f.id).then(choose, fail) },
     "separator",

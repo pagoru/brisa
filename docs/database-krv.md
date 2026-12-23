@@ -21,7 +21,7 @@ Looking at a database never changes it. When the project's tables are newer, a b
 - A project with migrations for development and others for production has a menu to choose which ones this database gets.
 - Tables that code builds, as in a loop, are drawn but change only in the code.
 
-An edit of the files by hand, or by git, shows at once.
+Edited files show at once. **Refresh** reads what the app did to the database.
 
 ## Migrations
 
@@ -37,7 +37,7 @@ The tab **Migrations** shows when each ran here and which are missing. **Run Mis
 
 - **Try on a Copy** touches neither the database nor the files. **Keep the Tables** gives its changes to the project.
 - **Backups** are made before each change of the tables and once a day, in `backups` next to the database, which git ignores. Each can be opened as a copy or restored. **Export…** makes one file with a password.
-- **Clear Database…**, in its menu and its Settings, backs up and deletes everything. Migrations can run again.
+- **Clear Database…** backs up and deletes everything. Migrations can run again.
 - **Test** reads everything and tells what does not fit: types, relations, indexes, secrets. It can also add made-up rows.
 
 ## Settings of a database

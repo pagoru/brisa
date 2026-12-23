@@ -375,6 +375,15 @@ export class Service {
     // The setup is for what is on this computer to stay: not for copies, or before there is one.
     return { app: paths.app, all: all.map((d) => ({ ...d, ready: d.copy || d.id === "none" || this.#optionsOf(d.id).ready })) };
   }
+  /** Forgets what was worked out before, as the app may have changed the database since. Calls that run go on. */
+  refresh = (key: string) => this.#alone(key, () => {
+    this.#hosts.get(key)?.host.close();
+    this.#hosts.delete(key);
+    this.#paths = undefined;
+    this.#seen.clear();
+    this.#lists.clear();
+    return Promise.resolve();
+  });
   async stamp(key: string) { const paths = await this.#pathsOf(), b = this.#base(key), { place } = b; await this.#prepare(place, paths, b); return `${JSON.stringify(paths)} ${place.signature(paths)}`; }
 
   async project(key: string, general: General) {

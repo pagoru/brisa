@@ -82,6 +82,7 @@ export const krvEnd = (id: string) => ask<void>(id, "stop");
 /** The file with `openKRV` of each project, from the last answer. */
 const apps: Record<string, string> = {};
 /** Where `queries.ts` keeps the calls: a folder of the project, for any of its databases. */
+export const rootOf = (id: string) => id.slice(0, id.indexOf("\0"));
 export const callsIn = (root: string) => `krv:${root}/${folderOf(apps[root] ?? "krv/mod.ts")}calls`;
 /** What a new call starts with. */
 export const importIn = (root: string) => `import { db } from "../${(apps[root] ?? "krv/mod.ts").split("/").at(-1)}";\n\n`;
@@ -137,6 +138,8 @@ export const krvProject = async (id: string) => {
   return project;
 };
 /** Changes when the files that its tables come from do. */
+/** Before everything is read again: what other programs did to the database, such as migrations that the app ran, counts from now on. */
+export const krvRefresh = (id: string) => ask<void>(id, "refresh");
 export const krvStamp = (id: string) => ask<string>(id, "stamp");
 /** Where the tables are drawn: `diagram.json`, next to them. */
 export const krvPlace = (id: string, places: Record<string, [number, number]>) => ask<void>(id, "place", { places });

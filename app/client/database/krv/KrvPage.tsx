@@ -8,7 +8,7 @@ import { Diagram, type Wanted } from "./Diagram";
 import { Migrations } from "./Migrations";
 import { Options } from "./Options";
 import { Test } from "./Test";
-import { fail, useKrv, type Panels } from "./use";
+import { fail, refresh, useKrv, type Panels } from "./use";
 import "./krv.css";
 import "./diagram.css";
 
@@ -33,6 +33,7 @@ export function KrvPage({ id, wanted, panels, onPanels, onChoose, onDraft, onBac
   const { value: tables } = useKrv(id, () => krvTables(id));
   const [tab, setTab] = useState<Tab>(panels.view);
   const [own, setOwn] = useState<Wanted>();
+  const [reading, setReading] = useState(false);
   const [seen, setSeen] = useState(0);
   // Asked for in the list: it is on the first tabs, the one that was used last.
   if (wanted && wanted.turn !== seen) setSeen(wanted.turn), setTab(wanted.options ? "options" : panels.view);
@@ -40,6 +41,7 @@ export function KrvPage({ id, wanted, panels, onPanels, onChoose, onDraft, onBac
   const toggle = (panel: "left" | "bottom", label: string, disabled = false) => (
     <button className="kd-small kp-panel" aria-pressed={panels[panel]} disabled={disabled} title={`${panels[panel] ? "Hide" : "Show"} ${label}`} aria-label={label} onClick={() => onPanels({ [panel]: !panels[panel] })}>{panel === "left" ? icons.panelLeft : icons.panelBottom}</button>
   );
+  const again = <button className="kd-small kp-panel" disabled={reading} title="Refresh: reads the database, its files and its migrations again" aria-label="Refresh" onClick={() => { setReading(true); void refresh(id).finally(() => setReading(false)); }}>{icons.reload}</button>;
   const left = !onBack && toggle("left", "the list of databases");
   if (locked) return (
     <div className="kp">
@@ -47,7 +49,7 @@ export function KrvPage({ id, wanted, panels, onPanels, onChoose, onDraft, onBac
       <div className="kp-page"><p>{isRemote(id) ? "This database needs its access token." : "The key and the pepper of this database have to be typed."}</p><SecretsForm id={id} asked onDone={() => changed(id)} /></div>
     </div>
   );
-  if (error) return <div className="kp"><div className="db-bar">{back}<span className="db-gap" />{left}</div><div className="db-error">{error}</div><div className="kp-page"><button className="db-button" onClick={onSetup}>Set Up…</button></div></div>;
+  if (error) return <div className="kp"><div className="db-bar">{back}<span className="db-gap" />{again}{left}</div><div className="db-error">{error}</div><div className="kp-page"><button className="db-button" onClick={onSetup}>Set Up…</button></div></div>;
   if (!project) return <div className="kp"><div className="db-bar">{back}<span className="db-gap" />{left}</div><div className="db-note">Opening the database…</div></div>;
   const behind = project.migrations.filter((m) => m.at === null).length;
   const copy = async (then?: (id: string) => Promise<unknown>, backup?: string) => {
@@ -68,6 +70,7 @@ export function KrvPage({ id, wanted, panels, onPanels, onChoose, onDraft, onBac
         <span className="db-gap" />
         <span className="hint db-cut">{project.copy ? `Copy of ${project.copy}` : project.options.name || project.database}{project.options.readOnly && ", read only"}</span>
         {!project.copy && <button disabled={!project.database || project.loose} title="A copy where nothing can go wrong" onClick={() => void copy()}>Try on a Copy</button>}
+        {again}
         {left}
         {toggle("bottom", "the rows and the code", tab !== "tables")}
       </div>

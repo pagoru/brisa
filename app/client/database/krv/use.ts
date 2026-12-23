@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { ask as confirm, message } from "../../dialog";
 import { failure, said } from "../format";
-import { ask } from "../store";
-import { changed, krvEmpty, krvMigrate, krvSet, type KrvProject } from "./api";
+import { ask, refreshQueries } from "../store";
+import { changed, krvEmpty, krvMigrate, krvRefresh, krvSet, callsIn, rootOf, type KrvProject } from "./api";
 
 export const fail = (e: unknown) => void message(said(failure(e)), { title: "Database", kind: "error" });
 
@@ -10,6 +10,13 @@ export const fail = (e: unknown) => void message(said(failure(e)), { title: "Dat
 export async function clear(id: string, name: string, copy = false) {
   const sure = await confirm(`Delete everything in ${name}? Every row goes, and its migrations can run again from the first one. The project's files stay. ${copy ? "It is a copy: the database it was made from is not touched." : "It is backed up first, so Backups can bring it back."}`, { title: "Clear Database", kind: "warning", okLabel: "Clear" });
   if (sure) await krvEmpty(id).then(() => changed(id), fail);
+}
+
+/** Reads the database, its files and its calls again. */
+export async function refresh(id: string) {
+  await krvRefresh(id).catch(fail);
+  await refreshQueries(callsIn(rootOf(id))).catch(fail);
+  changed(id);
 }
 
 /** Runs what is pending, or only up to a migration. A remote database has no copy to go back to, so it is asked first. */

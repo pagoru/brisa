@@ -13,6 +13,7 @@ const service = new Service(root, dir);
 const methods: Record<string, (key: string, a: Any) => unknown> = {
   databases: () => service.databases(),
   stamp: (key) => service.stamp(key),
+  refresh: (key) => service.refresh(key),
   project: (key, a) => service.project(key, a.general),
   place: (key, a) => service.place(key, a.places),
   apply: (key, a) => service.apply(key, a, a.general),
