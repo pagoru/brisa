@@ -1,6 +1,6 @@
 import { ask, message } from "../dialog";
 import type { IDockviewPanelProps } from "dockview-react";
-import { memo, useContext, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
+import { memo, startTransition, useContext, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { clipboardFiles, clipboardSetFiles, createPath, duplicatePath, gitStatus, readDir, renamePath, revealPath, trashPath, type Entry, type GitStatus } from "../backend";
 import { isZip, zipStatus } from "../archive/zip";
@@ -666,6 +666,14 @@ function Folder(props: Props) {
   const wanted = (path: string) => props.target.path === path || props.target.path.startsWith(`${path}/`);
   const shown = all ? entries : entries.filter((entry) => props.status[entry.path] !== "ignored" || wanted(entry.path));
 
+  // A big folder shows its first rows at once, and the rest without holding up the window.
+  const [whole, setWhole] = useState(false);
+  const long = shown.length > FIRST;
+  useEffect(() => {
+    if (long && !whole) startTransition(() => setWhole(true));
+  }, [long, whole]);
+  const listed = long && !whole ? shown.slice(0, FIRST) : shown;
+
   const adding = props.creating?.folder === props.path ? props.creating : undefined;
   return (
     <>
@@ -680,10 +688,13 @@ function Folder(props: Props) {
           />
         </div>
       )}
-      {shown.map((entry) => <Node key={entry.path} entry={entry} {...props} />)}
+      {listed.map((entry) => <Node key={entry.path} entry={entry} {...props} />)}
     </>
   );
 }
+
+/** Rows of a big folder drawn first: more than fit on a screen. */
+const FIRST = 120;
 
 /** Whether `path` is this row or lies inside it, when it is a folder. */
 const within = (row: string, path: string) => path === row || path.startsWith(`${row}/`);
