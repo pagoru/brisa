@@ -108,7 +108,7 @@ fn memory_of(_pid: u32, all: u64) -> u64 {
 /// macOS starts the web view's processes itself, and knows which app they are for. The call is in no public
 /// header, so it is looked up, and nothing is known without it.
 #[cfg(target_os = "macos")]
-fn works_for(pid: u32) -> Option<u32> {
+pub fn works_for(pid: u32) -> Option<u32> {
     type Ask = unsafe extern "C" fn(libc::pid_t) -> libc::pid_t;
     static ASK: std::sync::LazyLock<Option<Ask>> = std::sync::LazyLock::new(|| {
         // SAFETY: a function of this name takes and returns a process id.
@@ -126,7 +126,7 @@ fn works_for(pid: u32) -> Option<u32> {
 }
 
 #[cfg(not(target_os = "macos"))]
-fn works_for(_pid: u32) -> Option<u32> {
+pub fn works_for(_pid: u32) -> Option<u32> {
     None
 }
 

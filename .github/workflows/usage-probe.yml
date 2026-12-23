@@ -7,5 +7,5 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - run: cargo test --release -- --nocapture
+      - run: cargo run --release
         working-directory: probe
