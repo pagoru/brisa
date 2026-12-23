@@ -1,0 +1,87 @@
+/** What a bucket itself is set to. Each change is made at once. */
+import { useState } from "react";
+import { ask as confirm } from "../dialog";
+import { Line, Part, Text } from "../database/krv/Options";
+import { useProject } from "../project";
+import { abort, count, details, save, setDetails, type Connection, type Details } from "./api";
+import { many, size, when } from "./format";
+import { KINDS } from "./kinds";
+import { changed, fail, lockOf, useS3 } from "./use";
+
+const METHODS = ["GET", "PUT", "POST", "DELETE", "HEAD"];
+
+export function BucketDetails({ c, bucket, onDelete }: { c: Connection; bucket: string; onDelete: () => void }) {
+  const { root } = useProject();
+  const { value: d, error } = useS3(c.id, () => details(c.id, bucket), [bucket]);
+  const [total, setTotal] = useState<{ files: number; size: number }>(), [busy, setBusy] = useState(false);
+  const lock = lockOf(c), off = !!lock;
+  if (error) return <div className="db-error">{error}</div>;
+  if (!d) return <div className="db-note">Reading…</div>;
+  const set = (part: Partial<Details>) => void setDetails(c.id, bucket, part).then(() => changed(c.id), fail);
+  const open = async (to: "public" | "private") => {
+    if (to === "public" && !await confirm(`Anyone will read every file of ${bucket}, without a key.`, { title: "Make public", kind: "warning", okLabel: "Make Public" })) return;
+    set({ public: to });
+  };
+  const versions = async (on: boolean) => {
+    if (!on && !await confirm("New changes will not keep the old file. The versions that are there stay.", { title: "Versions", kind: "warning", okLabel: "Turn Off" })) return;
+    set({ versions: on ? "on" : "off" });
+  };
+  const stale = d.unfinished.reduce((n, u) => n + u.size, 0);
+  return (
+    <div className="kp-page ko">
+      {lock && <p className="hint">{lock}</p>}
+      <Part title={bucket} scope={`${d.region === "auto" ? KINDS[c.kind].name : d.region}, since ${when(d.created).slice(0, 10)}`}>
+        <Line label="Size" hint="Reads the name of every file, so it takes a while in a large one.">
+          {total ? <span>{many(total.files, "file")}, {size(total.size)}</span> : <button className="db-button" disabled={busy} onClick={() => { setBusy(true); void count(c.id, bucket).then(setTotal, fail).finally(() => setBusy(false)); }}>{busy ? "Counting…" : "Count"}</button>}
+        </Line>
+        <Line label="Address of its files" hint="Where people get them, such as a CDN or a domain of yours. Copy Address uses it. Only on this computer.">
+          <Text label="Address of its files" value={c.sites[bucket] ?? ""} placeholder="https://cdn.my-shop.example" onDone={(to) => { const sites = { ...c.sites, [bucket]: to }; if (!to) delete sites[bucket]; void save(root, { ...c, sites }).then(() => { c.sites = sites; changed(c.id); }, fail); }} />
+        </Line>
+      </Part>
+      <Part title="Who reads it">
+        <Line label="Public" hint={d.public === "elsewhere" ? "R2 sets it in Cloudflare’s dashboard, with a domain or an r2.dev address." : d.public === "public" ? "Anyone gets the files with their address." : "Only with a key or a share link."}>
+          {d.public === "elsewhere" ? <span>Not known here</span> : <select aria-label="Public" disabled={off} value={d.public} onChange={(e) => void open(e.target.value as "public" | "private")}><option value="private">Private</option><option value="public">Public, to read</option></select>}
+        </Line>
+        <Line label="Sites that may use it" hint={<>Pages in a browser need this to read or upload files with <code>fetch</code> (CORS).</>}>
+          <div className="s3-rules">
+            {d.cors.map((rule, i) => (
+              <div key={i} className="s3-rule">
+                <Text label="Site" value={rule.origins.join(", ")} onDone={(to) => set({ cors: d.cors.flatMap((r, j) => j !== i ? [r] : to ? [{ ...r, origins: to.split(/[\s,]+/) }] : []) })} />
+                <span>{METHODS.map((m) => <label key={m}><input type="checkbox" disabled={off} checked={rule.methods.includes(m)} onChange={(e) => set({ cors: d.cors.map((r, j) => (j === i ? { ...r, methods: METHODS.filter((o) => (o === m ? e.target.checked : r.methods.includes(o))) } : r)) })} />{m}</label>)}</span>
+                <button className="db-button" disabled={off} onClick={() => set({ cors: d.cors.filter((_, j) => j !== i) })}>Remove</button>
+              </div>
+            ))}
+            <div className="db-buttons">
+              <button className="db-button" disabled={off} onClick={() => set({ cors: [...d.cors, { origins: ["http://localhost:8000"], methods: ["GET", "PUT"] }] })}>Allow a Site</button>
+            </div>
+          </div>
+        </Line>
+      </Part>
+      <Part title="What it keeps">
+        <Line label="Old versions" hint={d.versions === "none" ? "R2 has none: what is replaced or deleted is gone." : "What is replaced or deleted can be brought back. They take room too."}>
+          <input type="checkbox" aria-label="Old versions" disabled={off || d.versions === "none"} checked={d.versions === "on"} onChange={(e) => void versions(e.target.checked)} />
+        </Line>
+        <Line label="Delete by itself" hint="The storage does it, about once a day.">
+          <div className="s3-rules">
+            {d.expiry.map((rule, i) => (
+              <div key={i} className="s3-rule">
+                <span>{rule.old ? "Old versions in" : "Files in"}</span>
+                <Text label="Folder" value={rule.prefix} placeholder="The whole bucket" onDone={(prefix) => set({ expiry: d.expiry.map((r, j) => (j === i ? { ...r, prefix } : r)) })} />
+                <span>after</span><input className="s3-days" type="number" min={1} aria-label="Days" disabled={off} defaultValue={rule.days} onBlur={(e) => Number(e.target.value) >= 1 && Number(e.target.value) !== rule.days && set({ expiry: d.expiry.map((r, j) => (j === i ? { ...r, days: Math.round(Number(e.target.value)) } : r)) })} /><span>days</span>
+                <button className="db-button" disabled={off} onClick={() => set({ expiry: d.expiry.filter((_, j) => j !== i) })}>Remove</button>
+              </div>
+            ))}
+            <div className="db-buttons">
+              <button className="db-button" disabled={off} onClick={() => set({ expiry: [...d.expiry, { prefix: "tmp/", days: 7, old: false }] })}>Add a Rule</button>
+              {d.versions === "on" && !d.expiry.some((r) => r.old) && <button className="db-button" disabled={off} onClick={() => set({ expiry: [...d.expiry, { prefix: "", days: 30, old: true }] })}>For Old Versions</button>}
+            </div>
+          </div>
+        </Line>
+        <Line label="Unfinished uploads" hint="Large files that stopped halfway. They do not show in Files, but take room.">
+          {d.unfinished.length ? <><span>{many(d.unfinished.length, "upload")}, {size(stale)}, since {when(Math.min(...d.unfinished.map((u) => u.started))).slice(0, 10)}</span><button className="db-button" disabled={off} onClick={() => void abort(c.id, bucket, d.unfinished.map((u) => u.id)).then(() => changed(c.id), fail)}>Delete Them</button></> : <span>None</span>}
+        </Line>
+      </Part>
+      <Part title="Remove"><Line label="The bucket" hint="With every file in it. It asks for its name first."><button className="db-button" disabled={off} onClick={onDelete}>Delete Bucket…</button></Line></Part>
+    </div>
+  );
+}

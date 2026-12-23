@@ -52,6 +52,7 @@ import { ChatCard } from "./chat/ChatCard";
 import { AiCard } from "./ai/AiCard";
 import { StatsCard } from "./stats/StatsCard";
 import { UsageCard } from "./usage/UsageCard";
+import { S3Card } from "./s3/S3Card";
 import { HttpCard } from "./http/HttpCard";
 import { RequestsCard } from "./http/RequestsCard";
 import { SettingsModal } from "./settings/SettingsModal";
@@ -85,6 +86,7 @@ const components = {
   history: HistoryCard,
   stats: StatsCard,
   usage: UsageCard,
+  s3: S3Card,
   docker: DockerCard,
   issues: IssuesCard,
   chat: ChatCard,
@@ -440,6 +442,9 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
   useEffect(() => {
     if (!values["usage.enabled"]) dockApi?.getPanel("usage")?.api.close();
   }, [values["usage.enabled"], dockApi]);
+  useEffect(() => {
+    if (!values["s3.enabled"]) dockApi?.getPanel("s3")?.api.close();
+  }, [values["s3.enabled"], dockApi]);
   // Settings follow the shown project, whose brisa.json may override them.
   useEffect(() => {
     if (isShown) setSettingsProject(root);

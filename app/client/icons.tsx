@@ -130,6 +130,7 @@ export const icons = {
   ),
   check: glyph("M3.5 8.5l3 3 6-7"),
   panelLeft: glyph("M2.5 3h11v10h-11zM6.5 3v10"),
+  panelRight: glyph("M2.5 3h11v10h-11zM9.5 3v10"),
   panelBottom: glyph("M2.5 3h11v10h-11zM2.5 9.5h11"),
   branch: glyph("M5 5.3v5.4M5 2.7a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 0 0 0-2.6ZM5 10.7a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 0 0 0-2.6ZM11 4.2a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 0 0 0-2.6ZM11 6.8c0 2.6-6 1.4-6 3.9"),
   log: glyph("M3 4h10M3 8h10M3 12h6"),
@@ -153,6 +154,10 @@ export const icons = {
   warning: glyph("M8 2.5l6 10.5H2zM8 6.5v3M8 11.2v.01"),
   chart: glyph("M3.5 13V8M8 13V3M12.5 13V6"),
   database: glyph("M3 4.2c0-1 2.2-1.8 5-1.8s5 .8 5 1.8v7.6c0 1-2.2 1.8-5 1.8s-5-.8-5-1.8zM3 4.2C3 5.2 5.2 6 8 6s5-.8 5-1.8M3 8c0 1 2.2 1.8 5 1.8s5-.8 5-1.8"),
+  /** A bucket, seen a little from above. */
+  bucket: glyph("M2.5 4.4c0-1 2.5-1.8 5.5-1.8s5.5.8 5.5 1.8-2.5 1.8-5.5 1.8-5.5-.8-5.5-1.8ZM2.6 4.7l1.5 7.4c.2.8 1.8 1.4 3.9 1.4s3.7-.6 3.9-1.4l1.5-7.4"),
+  list: glyph("M6 4h7.5M6 8h7.5M6 12h7.5M2.7 4h.01M2.7 8h.01M2.7 12h.01"),
+  grid: glyph("M2.5 2.5h4.5v4.5H2.5zM9 2.5h4.5v4.5H9zM2.5 9h4.5v4.5H2.5zM9 9h4.5v4.5H9z"),
   table: glyph("M2.5 3.5h11v9h-11zM2.5 6.5h11M6.5 6.5v6"),
   containers: glyph("M2.5 8.5h3v3h-3zM6.5 8.5h3v3h-3zM10.5 8.5h3v3h-3zM6.5 4.5h3v3h-3z"),
   sparkle: glyph("M7 2.5l1.3 3.7L12 7.5l-3.7 1.3L7 12.5 5.7 8.8 2 7.5l3.7-1.3zM12.5 10.5v3M11 12h3"),

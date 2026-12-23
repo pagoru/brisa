@@ -1,0 +1,105 @@
+/** The settings of a connection: what was found in the project fills it in, and testing it shows its buckets. */
+import { useEffect, useState } from "react";
+import { failure, said } from "../database/format";
+import { KeepSelect, useNoKeychain } from "../database/Keep";
+import { Line, Part } from "../database/krv/Options";
+import { icons } from "../icons";
+import { showSettings } from "../project";
+import { setting } from "../settings/store";
+import { save, test, type Connection, type Kind, type Stage } from "./api";
+import { many } from "./format";
+import { isLocal, KINDS, STAGES } from "./kinds";
+
+type Props = { root: string; old: Connection; fresh: boolean; onCancel: () => void; onDone: (id: string, bucket?: string) => void };
+
+export function Setup({ root, old, fresh, onCancel, onDone }: Props) {
+  const [c, setC] = useState(old);
+  const [typed, setTyped] = useState({ key: "", secret: "" });
+  const [answer, setAnswer] = useState<{ buckets?: string[]; error?: string }>();
+  const [busy, setBusy] = useState<"test" | "save">();
+  const [only, setOnly] = useState(c.buckets.length > 0);
+  const noKeychain = useNoKeychain();
+  const kind = KINDS[c.kind], pattern = kind.endpoint.split("{}");
+  const set = (part: Partial<Connection>) => (setC((now) => ({ ...now, ...part })), setAnswer(undefined));
+  /** The account or the region, out of the address. */
+  const part = kind.endpoint && c.endpoint.startsWith(pattern[0]) ? c.endpoint.slice(pattern[0].length, -pattern[1].length) : "";
+  const choose = (next: Kind) => {
+    const to = KINDS[next], region = to.regions[0];
+    set({ kind: next, region, endpoint: next === "r2" ? to.endpoint.replace("{}", "") : to.endpoint.replace("{}", region), pathStyle: next === "other", signIn: next !== "aws" && c.signIn === "profile" ? "typed" : c.signIn });
+  };
+  const region = (r: string) => set({ region: r, ...((c.kind === "spaces" || c.kind === "b2") && { endpoint: kind.endpoint.replace("{}", r) }) });
+  const ready = { ...c, buckets: only ? c.buckets : [], name: c.name.trim() || kind.name, keep: noKeychain && c.keep === "keychain" ? "none" as const : c.keep };
+  const keys = c.signIn === "typed" && typed.key ? typed : undefined;
+  const run = async (what: "test" | "save") => {
+    setBusy(what);
+    try {
+      const buckets = await test(ready, keys);
+      setAnswer({ buckets });
+      if (what === "save") return onDone(await save(root, ready, keys), buckets[0]);
+    } catch (e) {
+      setAnswer({ error: said(failure(e)) });
+    }
+    setBusy(undefined);
+  };
+  // What was found is tried at once: often there is nothing left to answer.
+  useEffect(() => { if (fresh && old.found && old.signIn !== "typed") void run("test"); }, []);
+  const local = isLocal(c.endpoint);
+  return (
+    <div className="kp">
+      <form className="kp-page ko ks" onSubmit={(e) => { e.preventDefault(); void run("save"); }}>
+        <h3>{fresh ? (old.found ? `Set up ${old.name}` : "New connection") : `Settings of ${old.name}`}</h3>
+        <p className="hint">{fresh && old.found ? `Filled in with what was found: ${old.found}.` : fresh ? "Works with Amazon S3 and everything that speaks its language." : "They are of this connection. The bucket’s own are in its Bucket tab."}</p>
+        <Part title="Storage">
+          <Line label="Service">
+            <div className="s3-kinds" role="radiogroup" aria-label="Service">{(Object.keys(KINDS) as Kind[]).map((k) => <button key={k} type="button" role="radio" aria-checked={c.kind === k} onClick={() => k !== c.kind && choose(k)}>{KINDS[k].name}</button>)}</div>
+          </Line>
+          {c.kind === "r2" && <Line label="Account" hint="Its ID, in Cloudflare’s dashboard, under R2."><input aria-label="Account" required value={part} spellCheck={false} placeholder="32 letters and numbers" onChange={(e) => set({ endpoint: kind.endpoint.replace("{}", e.target.value.trim().replace(/^https?:\/\//, "").split(".")[0]) })} /></Line>}
+          {c.kind === "other" && <Line label="Address" hint="Such as SeaweedFS, Garage, RustFS or MinIO."><input aria-label="Address" required type="url" value={c.endpoint} spellCheck={false} placeholder="http://localhost:8333" onChange={(e) => set({ endpoint: e.target.value.trim(), ...(isLocal(e.target.value) && { stage: "local" as const }) })} /></Line>}
+          {kind.regions.length > 1 && <Line label="Region"><select aria-label="Region" value={c.region} onChange={(e) => region(e.target.value)}>{[...new Set([...kind.regions, c.region])].map((r) => <option key={r}>{r}</option>)}</select></Line>}
+          {c.kind === "other" && <Line label="Bucket in the path" hint="As in localhost:8333/bucket. Most servers of your own need it."><input type="checkbox" aria-label="Bucket in the path" checked={c.pathStyle} onChange={(e) => set({ pathStyle: e.target.checked })} /></Line>}
+        </Part>
+        <Part title="Keys" scope="Never in the project’s files">
+          <Line label="From" hint={{ env: "The ones that the app uses. Read each time, so a new key needs nothing here.", profile: "As the AWS command line does. It can sign in through your browser.", typed: "" }[c.signIn]}>
+            <select aria-label="From" value={c.signIn} onChange={(e) => set({ signIn: e.target.value as Connection["signIn"] })}>
+              <option value="env">Variables of .env</option>
+              {c.kind === "aws" && <option value="profile">A profile of AWS</option>}
+              <option value="typed">Typed here</option>
+            </select>
+          </Line>
+          {c.signIn === "env" && <Line label="Variables"><input aria-label="Variable of the key" value={c.keyName} spellCheck={false} onChange={(e) => set({ keyName: e.target.value })} /><input aria-label="Variable of the secret" value={c.secretName} spellCheck={false} onChange={(e) => set({ secretName: e.target.value })} /></Line>}
+          {c.signIn === "profile" && <Line label="Profile" hint="From ~/.aws/config."><input aria-label="Profile" required value={c.profile} spellCheck={false} placeholder="default" onChange={(e) => set({ profile: e.target.value })} /></Line>}
+          {c.signIn === "typed" && (
+            <>
+              <Line label="Access key"><input aria-label="Access key" required={fresh} value={typed.key} autoComplete="off" spellCheck={false} placeholder={fresh ? "" : "Unchanged"} onChange={(e) => (setTyped({ ...typed, key: e.target.value.trim() }), setAnswer(undefined))} /></Line>
+              <Line label="Secret"><input aria-label="Secret" required={fresh} type="password" value={typed.secret} autoComplete="off" placeholder={fresh ? "" : "Unchanged"} onChange={(e) => (setTyped({ ...typed, secret: e.target.value.trim() }), setAnswer(undefined))} /></Line>
+              <Line label="Save them"><KeepSelect value={c.keep} noKeychain={noKeychain} onChange={(keep) => set({ keep })} /></Line>
+            </>
+          )}
+          <Line label="Buckets" hint="A key for one bucket often cannot list them all. Name it then.">
+            <select aria-label="Buckets" value={only ? "only" : "all"} onChange={(e) => (setOnly(e.target.value === "only"), setAnswer(undefined))}><option value="all">All that the key sees</option><option value="only">Only these</option></select>
+            {only && <input aria-label="Names of the buckets" required value={c.buckets.join(", ")} spellCheck={false} placeholder="my-shop-uploads" onChange={(e) => set({ buckets: e.target.value.split(/,\s*/) })} />}
+          </Line>
+        </Part>
+        <Part title="In Brisa">
+          <Line label="Name"><input aria-label="Name" value={c.name} placeholder={kind.name} spellCheck={false} onChange={(e) => setC({ ...c, name: e.target.value })} /></Line>
+          <Line label="It is" hint={c.stage === "production" ? "Marked in red, and asks before anything goes there." : undefined}>
+            <select aria-label="It is" value={c.stage} onChange={(e) => setC({ ...c, stage: e.target.value as Stage, readOnly: e.target.value === "production" || (c.readOnly && c.stage !== "production") })}>{Object.entries(STAGES).map(([k, label]) => <option key={k} value={k}>{label}</option>)}</select>
+          </Line>
+          <Line label="Read only" hint="Nothing in Brisa changes it: no uploads, names, deletes or settings."><input type="checkbox" aria-label="Read only" checked={c.readOnly} onChange={(e) => setC({ ...c, readOnly: e.target.checked })} /></Line>
+          <Line label="Share with the project" hint={c.signIn === "typed" ? "Puts its address in brisa.json, without the keys. Others type their own." : "Puts its address and the names of the variables or the profile in brisa.json, without the keys."}><input type="checkbox" aria-label="Share with the project" checked={c.shared} onChange={(e) => setC({ ...c, shared: e.target.checked })} /></Line>
+          <Line label="Refresh every" hint={`Seconds. 0 is never.${local ? "" : " Each time is a request that may be billed."}`}><input aria-label="Refresh every" inputMode="numeric" value={c.refresh ?? ""} placeholder={local ? `${setting("s3.refresh")}, as in Settings` : "Never"} onChange={(e) => { const n = e.target.value.replace(/\D/g, ""); setC({ ...c, refresh: n ? Math.min(3600, Number(n)) : null }); }} /></Line>
+        </Part>
+        <p className="hint">What is the same for all of them is in <button type="button" className="krv-link kd-inline" onClick={() => showSettings("s3")}>Settings &gt; S3 buckets</button>.</p>
+        <div className="ks-end">
+          {answer?.error && <div className="db-error krv-error">{answer.error}</div>}
+          {answer?.buckets && <div className="s3-works">{icons.check}<span>It works. {many(answer.buckets.length, "bucket")}{answer.buckets.length ? `: ${answer.buckets.slice(0, 4).join(", ")}${answer.buckets.length > 4 ? "…" : ""}` : ""}</span></div>}
+          <div className="db-buttons">
+            <button className="db-button main" disabled={!!busy}>{busy === "save" ? "Connecting…" : fresh ? "Connect" : "Save"}</button>
+            <button type="button" className="db-button" disabled={!!busy} onClick={() => void run("test")}>{busy === "test" ? "Testing…" : "Test"}</button>
+            <button type="button" className="db-button" onClick={onCancel}>Cancel</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  );
+}
