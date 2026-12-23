@@ -92,9 +92,11 @@ fn target(folder: &Path, to: &str) -> String {
     made.map_or_else(|()| to.to_owned(), Into::into)
 }
 
-/// The imports of a project, as its own Deno would have them, by name. The first one to say a name wins.
-fn imports(root: &Path) -> BTreeMap<String, String> {
-    let mut found = BTreeMap::new();
+type Imports = BTreeMap<String, String>;
+
+/// What `deno.json` and `package.json` of one folder say. The first one to say a name wins.
+fn imports_of(folder: &Path) -> Imports {
+    let mut found = Imports::new();
     let mut add = |folder: &Path, all: Option<&Map<String, Value>>| {
         for (name, to) in all.into_iter().flatten() {
             let Some(to) = to.as_str() else { continue };
@@ -109,33 +111,83 @@ fn imports(root: &Path) -> BTreeMap<String, String> {
         }
     };
     let of = |v: &Value, key: &str| v.get(key).and_then(Value::as_object).cloned();
-    if let Some(own) = config(root) {
-        if let Some(file) = own.get("importMap").and_then(Value::as_str).map(|f| root.join(f)) {
-            add(file.parent().unwrap_or(root), read_json(&file).and_then(|m| of(&m, "imports")).as_ref());
+    if let Some(own) = config(folder) {
+        if let Some(file) = own.get("importMap").and_then(Value::as_str).map(|f| folder.join(f)) {
+            add(file.parent().unwrap_or(folder), read_json(&file).and_then(|m| of(&m, "imports")).as_ref());
         }
-        add(root, of(&own, "imports").as_ref());
-        let members = own.get("workspace").map(|w| w.get("members").unwrap_or(w));
-        for member in members.and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str) {
-            let folder = root.join(member.trim_start_matches("./"));
-            add(&folder, config(&folder).and_then(|c| of(&c, "imports")).as_ref());
-        }
+        add(folder, of(&own, "imports").as_ref());
     }
-    if let Some(package) = read_json(&root.join("package.json")) {
+    if let Some(package) = read_json(&folder.join("package.json")) {
         for key in ["dependencies", "devDependencies"] {
-            let all = of(&package, key).unwrap_or_default().into_iter().filter_map(|(name, version)| {
-                let version = version.as_str().filter(|v| !v.contains([':', '/']))?;
-                let to = format!("npm:{name}@{version}");
-                Some((name, Value::from(to)))
-            });
-            add(root, Some(&all.collect()));
+            let all = of(&package, key).unwrap_or_default().into_iter();
+            add(folder, Some(&all.filter_map(|(name, v)| Some((name.clone(), dependency(&name, v.as_str()?)?.into()))).collect()));
         }
     }
     found
 }
 
+/// A dependency of `package.json` as Deno names it. JSR ones come as `jsr:^1` or `npm:@jsr/std__ulid@^1`.
+fn dependency(name: &str, version: &str) -> Option<String> {
+    if let Some((scope, rest)) = version.strip_prefix("npm:@jsr/").and_then(|v| v.split_once("__")) {
+        return Some(format!("jsr:@{scope}/{rest}"));
+    }
+    if let Some(version) = version.strip_prefix("jsr:") {
+        return Some(if version.starts_with('@') { format!("jsr:{version}") } else { format!("jsr:{name}@{version}") });
+    }
+    if version.starts_with("npm:") {
+        return Some(version.to_owned());
+    }
+    (!version.contains([':', '/'])).then(|| format!("npm:{name}@{version}"))
+}
+
+/// Folders above the project whose `deno.json` counts in it: the one of its workspace, or the nearest when it has none.
+fn above(root: &Path) -> Option<PathBuf> {
+    let own = config(root).is_some();
+    root.ancestors().skip(1).find(|f| config(f).is_some_and(|c| !own || c.get("workspace").is_some())).map(Path::to_owned)
+}
+
+/// Folders in the project with a `deno.json` or `package.json` of their own, the nearest to its root first.
+fn inside(root: &Path) -> Vec<PathBuf> {
+    const SKIP: [&str; 6] = ["node_modules", "vendor", "dist", "build", "target", "coverage"];
+    let (mut found, mut level) = (Vec::new(), vec![root.to_owned()]);
+    for _ in 0..5 {
+        let mut next = Vec::new();
+        for entry in level.iter().filter_map(|f| std::fs::read_dir(f).ok()).flatten().flatten() {
+            let name = entry.file_name();
+            let name = name.to_string_lossy();
+            // Links are not followed: they may lead anywhere.
+            if entry.file_type().is_ok_and(|t| t.is_dir()) && !name.starts_with('.') && !SKIP.contains(&&*name) {
+                next.push(entry.path());
+            }
+        }
+        next.sort();
+        let has = |f: &&PathBuf| ["deno.json", "deno.jsonc", "package.json"].iter().any(|name| f.join(name).is_file());
+        found.extend(next.iter().filter(has).cloned());
+        level = next;
+    }
+    found
+}
+
+/// The imports of a project, as its own Deno would have them, and those that differ in a folder of it, by its address.
+fn imports(root: &Path) -> (Imports, BTreeMap<String, Imports>) {
+    let mut all = imports_of(root);
+    let mut add = |more: &Imports| {
+        for (name, to) in more {
+            all.entry(name.clone()).or_insert_with(|| to.clone());
+        }
+    };
+    above(root).iter().for_each(|f| add(&imports_of(f)));
+    let folders = inside(root).into_iter().map(|f| (target(&f, "./"), imports_of(&f))).collect::<Vec<_>>();
+    // Also for the files that are run from elsewhere, as those of a copy.
+    folders.iter().for_each(|(_, own)| add(own));
+    let differ = |own: Imports| own.into_iter().filter(|(name, to)| all.get(name) != Some(to)).collect::<Imports>();
+    let scopes = folders.into_iter().map(|(at, own)| (at, differ(own))).filter(|(_, own)| !own.is_empty()).collect();
+    (all, scopes)
+}
+
 /// The project's own imports, with ours in place of deno-krv, which passes on to the project's version of it.
 fn import_map(root: &Path, service: &Path) -> String {
-    let mut imports = imports(root);
+    let (mut imports, mut scopes) = imports(root);
     let library = imports.get(LIBRARY).cloned().unwrap_or_else(|| SPECIFIER.into());
     let shim = target(service, "./shim.ts");
     // Code may also name the package in full.
@@ -146,7 +198,10 @@ fn import_map(root: &Path, service: &Path) -> String {
     imports.insert("brisa:deno-krv".into(), library);
     imports.insert("typescript".into(), "npm:typescript@5.9.3".into());
     imports.insert("jsonc-parser".into(), "npm:jsonc-parser@3.3.1".into());
-    json!({ "imports": imports }).to_string()
+    for own in scopes.values_mut() {
+        own.retain(|name, _| name.trim_end_matches('/') != LIBRARY);
+    }
+    json!({ "imports": imports, "scopes": scopes }).to_string()
 }
 
 type Asked = Arc<Mutex<HashMap<u64, oneshot::Sender<Answer>>>>;
@@ -504,7 +559,7 @@ pub async fn krv_file(root: String, key: String, path: PathBuf, password: String
 /// How the project imports deno-krv, if it does.
 #[tauri::command]
 pub async fn krv_find(root: String) -> db::Result<Option<String>> {
-    db::blocking(move || Ok(imports(Path::new(&root)).remove(LIBRARY))).await
+    db::blocking(move || Ok(imports(Path::new(&root)).0.remove(LIBRARY))).await
 }
 
 /// Ends the process of a project that closes.
@@ -562,16 +617,23 @@ mod tests {
         let project = Folder::new(
             "imports",
             &[
-                ("deno.jsonc", r#"{ "workspace": ["./web"], /* own */ "imports": { "@da/deno-krv": "jsr:@da/deno-krv@1.5.0", "@/": "./src/", "zod": "npm:zod@3", }, }"#),
-                ("web/deno.json", r#"{ "imports": { "zod": "npm:zod@4", "ui": "./ui.ts" } }"#),
-                ("package.json", r#"{ "dependencies": { "ms": "^2.1.0", "own": "workspace:*" } }"#),
+                ("deno.jsonc", r#"{ "workspace": ["./apps/*"], /* own */ "imports": { "@da/deno-krv": "jsr:@da/deno-krv@1.5.0", "@/": "./src/", "zod": "npm:zod@3", }, }"#),
+                ("apps/web/deno.json", r#"{ "imports": { "zod": "npm:zod@4", "ui": "./ui.ts", "@std/ulid": "jsr:@std/ulid@1" } }"#),
+                ("node_modules/x/package.json", r#"{ "dependencies": { "deep": "1" } }"#),
+                ("package.json", r#"{ "dependencies": { "ms": "^2.1.0", "own": "workspace:*", "@std/path": "npm:@jsr/std__path@^1" } }"#),
             ],
         );
-        let all = imports(&project.0);
+        let (all, scopes) = imports(&project.0);
         let at = |path: &str| Url::from_file_path(project.0.join(path)).unwrap().to_string();
         assert_eq!(all["@/"], at("src") + "/");
         assert_eq!((all["zod"].as_str(), all["zod/"].as_str()), ("npm:zod@3", "npm:/zod@3/"));
-        assert_eq!((all["ui"].clone(), all["ms"].as_str(), all.get("own")), (at("web/ui.ts"), "npm:ms@^2.1.0", None));
+        assert_eq!((all["ui"].clone(), all["ms"].as_str(), all.get("own")), (at("apps/web/ui.ts"), "npm:ms@^2.1.0", None));
+        assert_eq!((all["@std/ulid"].as_str(), all["@std/path"].as_str(), all.get("deep")), ("jsr:@std/ulid@1", "jsr:@std/path@^1", None));
+        // Each folder keeps its own version.
+        assert_eq!(scopes[&(at("apps/web") + "/")]["zod"], "npm:zod@4");
+        // The workspace counts when only a part of it is open.
+        let part = imports(&project.0.join("apps/web")).0;
+        assert_eq!((part["zod"].as_str(), part["@/"].clone()), ("npm:zod@4", at("src") + "/"));
 
         let map: Value = serde_json::from_str(&import_map(&project.0, Path::new("/app/krv"))).unwrap();
         assert!(map["imports"][LIBRARY].as_str().unwrap().ends_with("/app/krv/shim.ts"));

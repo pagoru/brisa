@@ -15,6 +15,8 @@ It cannot run programs. The two grants are in `krv.json`, next to the settings, 
 
 ## The library
 
+The project's imports come from every `deno.json` and `package.json` in it, and from its workspace when only a part of it is open. A folder with its own keeps its own versions.
+
 An import map gives the project's code `shim.ts` in place of deno-krv. It passes on the project's own version, but Brisa decides what `openKRV` opens:
 
 - To read the tables, it opens nothing.
