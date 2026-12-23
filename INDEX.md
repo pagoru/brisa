@@ -125,3 +125,4 @@ Next id: 0074
 | 0116 | feature | in-progress | p2 | editor | Format each file type with its own formatter (Rust, PHP, Lua, Markdown, JSON, YAML, TOML, shell), not only with a pinned Prettier |
 | 0117 | feature | in-progress | p2 | editor | Point at a change marker beside the line numbers to see what changed there since the last commit, with gray for removed lines |
 | 0118 | bug | in-progress | p1 | editor | Names in TypeScript files are sometimes drawn in two colors, after a file is opened again with other text |
+| 0119 | bug | in-progress | p2 | git | The Log card has no padding on the left, so branches and the selected row touch its edge |
