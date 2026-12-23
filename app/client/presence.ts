@@ -1,4 +1,4 @@
-import type { DockviewApi } from "dockview";
+import type { DockviewApi } from "dockview-react";
 import { presenceSet } from "./backend";
 import { activeCard, baseName } from "./project";
 import { setting } from "./settings/store";
