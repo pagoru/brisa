@@ -22,7 +22,7 @@ import { redraws, useMoveFiles } from "./dragMove";
 import { treeMove } from "./treeKeys";
 import { StatusBar } from "../StatusBar";
 import { renameFolder, useOnlyFolder, useSearchFolder } from "../find/folder";
-import { menuLabel } from "../keymap";
+import { shortcut } from "../keymap";
 
 /** Folders that hold installed or generated files, shown apart when git ignores them. */
 const GENERATED = ["node_modules", "dist", "build", "out", "target", "coverage", "vendor", ".next", ".cache"];
@@ -367,7 +367,7 @@ export function FilesCard({ api, containerApi, params }: IDockviewPanelProps<{ a
         void remove(picked);
       },
     };
-    const change = [{ label: menuLabel("Rename…", "RenameElement"), run: () => setRenaming(entry.path) }, trash];
+    const change = [{ label: "Rename…", hint: shortcut("RenameElement"), run: () => setRenaming(entry.path) }, trash];
     const latest = latestRun(projectRuns(root), entry.name);
     const run = { label: "Run Workflow", run: () => void runWorkflow(containerApi, root, entry.path) };
     const again = {

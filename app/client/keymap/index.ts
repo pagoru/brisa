@@ -65,8 +65,3 @@ export const withShortcut = (text: string, id: ActionId) => {
   return key ? `${text} (${key})` : text;
 };
 
-/** `text  key` for menus, or just `text` when the action has no key in this keymap. */
-export const menuLabel = (text: string, id: ActionId) => {
-  const key = shortcut(id);
-  return key ? `${text}  ${key}` : text;
-};

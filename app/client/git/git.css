@@ -48,7 +48,7 @@
 
 .git input:not([type="checkbox"]),
 .git textarea,
-.dialog input:not([type="checkbox"]) {
+.dialog input:not([type="checkbox"], [type="radio"]) {
   background: var(--island);
   border: 1px solid var(--hover);
   border-radius: var(--radius);
@@ -66,14 +66,7 @@
 
 .git input[type="checkbox"],
 .dialog input[type="checkbox"] {
-  accent-color: var(--accent);
-  margin: 0 4px 0 0;
-  cursor: pointer;
-}
-
-.git input[type="checkbox"]:disabled,
-.dialog input[type="checkbox"]:disabled {
-  cursor: default;
+  margin-right: 4px;
 }
 
 .git button:disabled,
@@ -619,6 +612,7 @@ button.secondary:disabled {
 }
 
 .menu.context button.item {
+  width: 100%;
   text-align: left;
 }
 
@@ -681,9 +675,8 @@ button.secondary:disabled {
   display: block;
 }
 
-.dialog input[type="radio"] {
-  accent-color: var(--accent);
-  margin: 2px 0 0;
+.dialog .choice > input {
+  margin-top: 1px;
 }
 
 .rebase-rows {

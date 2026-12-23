@@ -78,6 +78,75 @@ textarea,
 }
 
 /* Sliders are dragged, not typed into. */
+/* Checkboxes and radio buttons: the system's own are bright white on dark themes in Linux. */
+:root input:is([type="checkbox"], [type="radio"]) {
+  appearance: none;
+  -webkit-appearance: none;
+  display: inline-grid;
+  flex: none;
+  place-content: center;
+  box-sizing: border-box;
+  width: calc(14px * var(--ui-scale));
+  height: calc(14px * var(--ui-scale));
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--text-dim);
+  border-radius: 4px;
+  background: transparent;
+  vertical-align: -2px;
+  cursor: pointer;
+}
+
+:root input[type="radio"] {
+  border-radius: 50%;
+}
+
+/* A radio button counts as indeterminate until one of its group is picked, so only checkboxes are asked. */
+:root input:is([type="checkbox"], [type="radio"]):checked,
+:root input[type="checkbox"]:indeterminate {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+:root input:is([type="checkbox"], [type="radio"]):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+:root input:is([type="checkbox"], [type="radio"]):disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+:root input[type="checkbox"]:checked::before {
+  content: "";
+  width: 4px;
+  height: 7px;
+  margin-top: -2px;
+  border: solid white;
+  border-width: 0 1.6px 1.6px 0;
+  transform: rotate(45deg);
+}
+
+/* Some of what it stands for is checked. */
+:root input[type="checkbox"]:indeterminate::before {
+  content: "";
+  width: 7px;
+  height: 1.6px;
+  margin: 0;
+  border: 0;
+  background: white;
+  transform: none;
+}
+
+:root input[type="radio"]:checked::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: white;
+}
+
 input[type="range"] {
   cursor: pointer;
 }
@@ -993,6 +1062,9 @@ html.round:not([data-glass]) .glow::after {
 }
 
 .dockview-theme-islands .dv-context-menu-item {
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
   border-radius: var(--radius);
   padding: 4px 10px;
 }
@@ -1387,6 +1459,11 @@ html.round:not([data-glass]) .glow::after {
   opacity: 0.45;
 }
 
+/* Buttons sit at the right edge, whatever the length of the name. */
+.menu .item > span:not(.hint) + .action {
+  margin-left: auto;
+}
+
 .menu .item .action {
   display: inline-flex;
   align-items: center;
@@ -1683,9 +1760,6 @@ button.status-item:hover {
   color: var(--text);
 }
 
-.status-item[data-empty] {
-  opacity: 0.7;
-}
 
 .status-mark {
   font-weight: 700;
