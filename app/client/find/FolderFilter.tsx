@@ -12,7 +12,7 @@ type Props = {
 export function FolderFilter({ folder, files, onChange }: Props) {
   const [picking, setPicking] = useState(false);
   const [typed, setTyped] = useState("");
-  const folders = useMemo(() => foldersOf(files), [files]);
+  const folders = useMemo(() => (picking ? foldersOf(files) : []), [files, picking]);
   const shown = useMemo(() => {
     const words = typed.toLowerCase().split(/\s+/).filter(Boolean);
     return folders.filter((f) => words.every((w) => f.toLowerCase().includes(w))).slice(0, 50);

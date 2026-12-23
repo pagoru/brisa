@@ -1,5 +1,5 @@
 import { useSplit } from "./Splitter";
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { memo, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { isMod } from "../keys";
 import * as git from "./api";
@@ -78,6 +78,14 @@ export function Log({ root, active, current }: { root: string; active: boolean; 
     openMenu(e, commitMenu(root, current, chosen, { prompt: setQuestion, rebase: setRebasing, reset: setResetting }));
   };
 
+  // The rows are memoized, so what they call keeps its identity.
+  const latest = useRef({ click, menuFor });
+  latest.current = { click, menuFor };
+  const [onCommit] = useState(() => ({
+    click: (e: React.MouseEvent, hash: string) => latest.current.click(e, hash),
+    menu: (e: React.MouseEvent, hash: string) => latest.current.menuFor(e, hash),
+  }));
+
   const keys = (e: React.KeyboardEvent) => {
     const step = e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0;
     if (!step) return;
@@ -117,23 +125,15 @@ export function Log({ root, active, current }: { root: string; active: boolean; 
         <div className="git-commits" tabIndex={0} onKeyDown={keys}>
           {commits.map((c, i) =>
             query && !matches(c) ? null : (
-              <div
+              <Commit
                 key={c.hash}
-                data-hash={c.hash}
-                className={picked.has(c.hash) ? "git-commit selected" : "git-commit"}
-                title={`${c.hash.slice(0, 8)}  ${c.author} <${c.email}>\n${c.subject}`}
-                onClick={(e) => click(e, c.hash)}
-                onContextMenu={(e) => menuFor(e, c.hash)}
-              >
-                {!query && <Graph row={graph[i]} />}
-                <span className="subject">
-                  {c.refs.length > 0 && <span className="refs">{c.refs.map((ref) => <RefLabel key={ref} name={ref} />)}</span>}
-                  <span className="text">{c.subject}</span>
-                </span>
-                <Runs list={runs.get(c.hash)} />
-                <span className="author">{c.author}</span>
-                <span className="date">{date(c.time)}</span>
-              </div>
+                commit={c}
+                row={query ? undefined : graph[i]}
+                runs={runs.get(c.hash)}
+                picked={picked.has(c.hash)}
+                onClick={onCommit.click}
+                onMenu={onCommit.menu}
+              />
             )
           )}
           {commits.length === limit && (
@@ -150,6 +150,37 @@ export function Log({ root, active, current }: { root: string; active: boolean; 
     </div>
   );
 }
+
+type CommitProps = {
+  commit: git.Commit;
+  /** Its piece of the graph; none while searching. */
+  row?: GraphRow;
+  runs?: Run[];
+  picked: boolean;
+  onClick: (e: React.MouseEvent, hash: string) => void;
+  onMenu: (e: React.MouseEvent, hash: string) => void;
+};
+
+const Commit = memo(function Commit({ commit: c, row, runs, picked, onClick, onMenu }: CommitProps) {
+  return (
+    <div
+      data-hash={c.hash}
+      className={picked ? "git-commit selected" : "git-commit"}
+      title={`${c.hash.slice(0, 8)}  ${c.author} <${c.email}>\n${c.subject}`}
+      onClick={(e) => onClick(e, c.hash)}
+      onContextMenu={(e) => onMenu(e, c.hash)}
+    >
+      {row && <Graph row={row} />}
+      <span className="subject">
+        {c.refs.length > 0 && <span className="refs">{c.refs.map((ref) => <RefLabel key={ref} name={ref} />)}</span>}
+        <span className="text">{c.subject}</span>
+      </span>
+      <Runs list={runs} />
+      <span className="author">{c.author}</span>
+      <span className="date">{date(c.time)}</span>
+    </div>
+  );
+});
 
 const line = { fill: "none", stroke: "currentColor", strokeWidth: 1.6, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
 
@@ -281,9 +312,11 @@ function RefLabel({ name }: { name: string }) {
 }
 
 /** The time today, else the date. */
+// Made once: `toLocaleDateString` makes a new one on every call, which was most of drawing the log.
+const time = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit" });
+const day = new Intl.DateTimeFormat(undefined, { year: "numeric", month: "short", day: "numeric" });
+
 function date(seconds: number) {
   const when = new Date(seconds * 1000);
-  return when.toDateString() === new Date().toDateString()
-    ? when.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })
-    : when.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
+  return (when.toDateString() === new Date().toDateString() ? time : day).format(when);
 }

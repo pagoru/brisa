@@ -1,7 +1,7 @@
 /** Find in Files (⇧⌘F): text across the project, in a popup. It keeps its query between uses. */
-import { useEffect, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import { Snippet } from "./Snippet";
-import { findInFiles, listFiles, type Matches } from "../backend";
+import { findInFiles, listFiles, type Match, type Matches } from "../backend";
 import { fileIcon } from "../icons";
 import { baseName, type Position } from "../project";
 import { FolderFilter } from "./FolderFilter";
@@ -17,6 +17,9 @@ type Props = {
   onOpen: (path: string, goto: Position) => void;
 };
 
+/** Rows drawn at first, and added each time the end of the list comes near. */
+const STEP = 100;
+
 const NONE: Matches = { matches: [], files: 0, more: false };
 
 export function FindInFiles({ root, asked, onClose, onOpen }: Props) {
@@ -26,11 +29,14 @@ export function FindInFiles({ root, asked, onClose, onOpen }: Props) {
   const [searching, setSearching] = useState(false);
   const [error, setError] = useState("");
   const [index, setIndex] = useState(0);
+  const [drawn, setDrawn] = useState(STEP);
   const [folder, setFolder] = useSearchFolder(root);
   const [all, setAll] = useState<string[]>([]);
   const field = useRef<HTMLInputElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const before = useRef<HTMLElement | null>(null);
+  const pick = useRef<(at: number) => void>(() => {});
+  const [onPick] = useState(() => (at: number) => pick.current(at));
   const open = asked > 0;
 
   useEffect(() => {
@@ -63,6 +69,8 @@ export function FindInFiles({ root, asked, onClose, onOpen }: Props) {
         (found) => {
           if (stale) return;
           setResult(found);
+          setDrawn(STEP);
+          list.current?.scrollTo(0, 0);
           setError("");
           setSearching(false);
           setIndex(0);
@@ -95,6 +103,7 @@ export function FindInFiles({ root, asked, onClose, onOpen }: Props) {
     onClose();
     onOpen(`${root}/${match.path}`, { line: match.line, column: match.column, length: match.length });
   };
+  pick.current = choose;
   const dismiss = () => {
     onClose();
     before.current?.focus();
@@ -105,7 +114,11 @@ export function FindInFiles({ root, asked, onClose, onOpen }: Props) {
     const name = switchFor(e);
     const step = e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0;
     if (name) toggle(name);
-    else if (step) setIndex((index + step + matches.length) % (matches.length || 1));
+    else if (step) {
+      const next = (index + step + matches.length) % (matches.length || 1);
+      if (next >= drawn - 1) setDrawn(next + STEP);
+      setIndex(next);
+    }
     else if (e.key === "Enter") choose(index);
     else if (e.key === "Escape") dismiss();
     else return;
@@ -151,21 +164,22 @@ export function FindInFiles({ root, asked, onClose, onOpen }: Props) {
           ))}
         </div>
         <FolderFilter folder={folder} files={all} onChange={setFolder} />
-        <div className="results" ref={list}>
-          {matches.map((match, i) => (
-            <div key={`${match.path}:${match.line}:${match.column}`}>
-              {match.path !== matches[i - 1]?.path && (
-                <div className="file-heading">
-                  {fileIcon(baseName(match.path))}
-                  <span>{baseName(match.path)}</span>
-                  <span className="folder">{match.path.slice(0, -baseName(match.path).length - 1)}</span>
-                </div>
-              )}
-              <div className={i === index ? "match active" : "match"} onClick={() => choose(i)}>
-                <span className="line">{match.line}</span>
-                <Snippet match={match} />
-              </div>
-            </div>
+        <div
+          className="results"
+          ref={list}
+          onScroll={({ currentTarget: e }) => {
+            if (drawn < matches.length && e.scrollHeight - e.scrollTop < e.clientHeight * 3) setDrawn(drawn + STEP);
+          }}
+        >
+          {matches.slice(0, drawn).map((match, i) => (
+            <Result
+              key={`${match.path}:${match.line}:${match.column}`}
+              match={match}
+              at={i}
+              heading={match.path !== matches[i - 1]?.path}
+              active={i === index}
+              onPick={onPick}
+            />
           ))}
           {!matches.length && query && !searching && !error && <div className="nothing">No matches</div>}
         </div>
@@ -173,3 +187,22 @@ export function FindInFiles({ root, asked, onClose, onOpen }: Props) {
     </div>
   );
 }
+
+/** Memoized: an arrow key changes two rows of up to a thousand. */
+const Result = memo(function Result({ match, at, heading, active, onPick }: { match: Match; at: number; heading: boolean; active: boolean; onPick: (at: number) => void }) {
+  return (
+    <div>
+      {heading && (
+        <div className="file-heading">
+          {fileIcon(baseName(match.path))}
+          <span>{baseName(match.path)}</span>
+          <span className="folder">{match.path.slice(0, -baseName(match.path).length - 1)}</span>
+        </div>
+      )}
+      <div className={active ? "match active" : "match"} onClick={() => onPick(at)}>
+        <span className="line">{match.line}</span>
+        <Snippet match={match} />
+      </div>
+    </div>
+  );
+});
