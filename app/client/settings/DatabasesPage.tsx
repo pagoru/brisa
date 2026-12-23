@@ -4,6 +4,7 @@ import { languagePrograms, type LanguageProgram } from "../backend";
 import type { Connection } from "../database/api";
 import type { Kind } from "../database/kinds";
 import { krvDatabases, krvFind, type KrvDatabase } from "../database/krv/api";
+import { liteDatabases, liteFind } from "../database/sqlite/api";
 import { useDatabases } from "../database/store";
 import { useProject } from "../project";
 import { useSettings } from "./store";
@@ -26,22 +27,23 @@ export function DatabasesPage({ shown, open, toggle, rows }: Props) {
   const { values } = useSettings();
   const { connections = [] } = useDatabases(root);
   const [selected, select] = useState(shown[0]?.id);
-  const [files, setFiles] = useState<KrvDatabase[]>([]);
-  const [used, setUsed] = useState<{ version: string } | null>(null);
+  /** The files of each kind that keeps its database in one. */
+  const [filesOf, setFilesOf] = useState<Record<string, Pick<KrvDatabase, "id" | "name" | "detail" | "main">[]>>({});
+  const [found, setFound] = useState<Record<string, string | undefined>>({});
   const [deno, setDeno] = useState<LanguageProgram>();
   useEffect(() => {
     if (!open) return;
-    void krvDatabases(root).then(setFiles, () => setFiles([]));
-    void krvFind(root).then(setUsed, () => setUsed(null));
+    void Promise.all([krvDatabases(root), liteDatabases(root)].map((p) => p.catch(() => []))).then(([krv, sqlite]) => setFilesOf({ krv, sqlite }));
+    void Promise.all([krvFind(root).catch(() => null), liteFind(root).catch(() => null)]).then(([krv, sqlite]) => setFound({ krv: krv?.version, sqlite: sqlite?.file }));
     void languagePrograms(root, "typescript", "", "").then((all) => setDeno(all.find((p) => p.name === "deno")), () => {});
-  }, [root, open, values["database.krv.enabled"]]);
+  }, [root, open, values["database.krv.enabled"], values["database.sqlite.enabled"]]);
 
   const kind = shown.find((it) => it.id === selected) ?? shown[0];
   if (!kind) return null;
-  const here = (it: Kind) => it.id === "krv" ? files.length : connections.filter((c) => c.kind === it.id).length;
+  const here = (it: Kind) => it.id !== "mysql" ? filesOf[it.id]?.length ?? 0 : connections.filter((c) => c.kind === it.id).length;
   const said = (it: Kind) => {
-    const n = here(it), what = it.id === "krv" ? "database" : "connection";
-    if (!values[it.enabled]) return it.id === "krv" && used ? "Off, and this project uses it" : "Off";
+    const n = here(it), what = it.id === "mysql" ? "connection" : "database";
+    if (!values[it.enabled]) return found[it.id] ? "Off, and this project uses it" : "Off";
     return n ? `On, ${n} ${what}${n === 1 ? "" : "s"} here` : "On";
   };
   const on = values[kind.enabled];
@@ -57,7 +59,7 @@ export function DatabasesPage({ shown, open, toggle, rows }: Props) {
                 <span>{it.short}</span>
                 <span>{said(it)}</span>
               </span>
-              <span className={`dot ${values[it.enabled] ? "good" : it.id === "krv" && used ? "warn" : ""}`} />
+              <span className={`dot ${values[it.enabled] ? "good" : found[it.id] ? "warn" : ""}`} />
             </button>
           ))}
         </div>
@@ -85,8 +87,8 @@ export function DatabasesPage({ shown, open, toggle, rows }: Props) {
               <>
                 <div className="group">
                   <div className="option heading"><div className="title">In this project</div></div>
-                  {kind.id === "krv"
-                    ? files.map((f) => <Line key={f.id} name={f.name} detail={f.main ? "Used by the app" : f.detail} id={f.id} />)
+                  {kind.id !== "mysql"
+                    ? filesOf[kind.id]?.map((f) => <Line key={f.id} name={f.name} detail={f.main ? "Used by the app" : f.detail} id={f.id} />)
                     : connections.filter((c: Connection) => c.kind === kind.id).map((c) => <Line key={c.id} name={c.name} detail={`${c.user}@${c.host}`} id={c.id} />)}
                   {!here(kind) && <div className="option"><p>None yet. Add one in the Database panel.</p></div>}
                 </div>
@@ -94,7 +96,13 @@ export function DatabasesPage({ shown, open, toggle, rows }: Props) {
                   <div className="group">
                     <div className="option heading"><div className="title">Tools</div></div>
                     <Tool name="deno" ok={!!deno?.version || !!deno?.path} detail={deno?.version ?? "The version that the project pins"} text="Opens the database and runs the calls." />
-                    <Tool name="@da/deno-krv" ok={!!used} detail={used?.version ?? "Added to deno.json with the first table"} text="The library behind the tables. Brisa uses the version of the project." />
+                    <Tool name="@da/deno-krv" ok={!!found.krv} detail={found.krv ?? "Added to deno.json with the first table"} text="The library behind the tables. Brisa uses the version of the project." />
+                  </div>
+                )}
+                {kind.id === "sqlite" && (
+                  <div className="group">
+                    <div className="option heading"><div className="title">Tools</div></div>
+                    <Tool name="SQLite" ok badge="Built in" detail="Nothing to install" text="Opens the files, runs the queries and makes the backups." />
                   </div>
                 )}
                 {rows(kind)}
@@ -117,10 +125,10 @@ const Line = ({ name, detail, id }: { name: string; detail: string; id: string }
   </div>
 );
 
-const Tool = ({ name, ok, detail, text }: { name: string; ok: boolean; detail: string; text: string }) => (
+const Tool = ({ name, ok, badge, detail, text }: { name: string; ok: boolean; badge?: string; detail: string; text: string }) => (
   <div className="option">
     <div className="about">
-      <div className="title">{name} <span className={`badge ${ok ? "good" : ""}`}>{ok ? "Found" : "Not needed yet"}</span></div>
+      <div className="title">{name} <span className={`badge ${ok ? "good" : ""}`}>{badge ?? (ok ? "Found" : "Not needed yet")}</span></div>
       <p>{text}</p>
       <p>{detail}</p>
     </div>

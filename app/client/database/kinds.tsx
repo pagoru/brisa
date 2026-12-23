@@ -4,7 +4,7 @@ import type { Key } from "../settings/schema";
 
 export type Kind = {
   /** As in `database.<id>.*`. */
-  id: "krv" | "mysql";
+  id: "krv" | "sqlite" | "mysql";
   name: string;
   /** One line for the list. */
   short: string;
@@ -35,6 +35,16 @@ export const kinds: Kind[] = [
     enabled: "database.krv.enabled",
     gives: ["Tables by drag and drop", "Migrations", "Rows", "Calls in TypeScript", "Backups", "Tests and test rows"],
     words: "deno krv kv tables diagram relations migrations backups key value sqlite database databases",
+  },
+  {
+    id: "sqlite",
+    name: "SQLite",
+    short: "A database in one file",
+    about: "Tables and relations drawn as a diagram, over any SQLite file. Migrations are plain SQL in the project's db folder. SQLite is part of Brisa, so there is nothing to install or start.",
+    icon: badge("var(--ansi-bright-cyan, #5fb8c4)", "LITE", 4.4),
+    enabled: "database.sqlite.enabled",
+    gives: ["Tables by drag and drop", "Migrations", "Rows", "Queries in SQL", "Backups", "Tests and test rows"],
+    words: "sqlite sql file db tables diagram relations migrations backups database databases",
   },
   {
     id: "mysql",

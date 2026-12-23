@@ -1,4 +1,4 @@
-/** The project's databases: the Deno KRV ones, which show beside the list, and the connections to servers. */
+/** The project's databases: the files, of Deno KRV and SQLite, which show beside the list, and the connections to servers. */
 import type { IDockviewPanelProps } from "dockview-react";
 import { ask as confirm, message } from "../dialog";
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
@@ -14,7 +14,11 @@ import { Form } from "./Form";
 import { about, failure, isShown, said } from "./format";
 import type { Place } from "./queries";
 import { ask, closed, refresh, refreshQueries, useDatabases } from "./store";
-import { CALLS, IMPORT, krvChoose, krvCopy, krvDatabases, krvDefault, krvFind, krvForget, krvSnapshot, krvTables, changed, type KrvDatabase } from "./krv/api";
+import { CALLS, IMPORT, krvChoose, krvCopy, krvDatabases, krvDefault, krvFind, krvForget, krvSnapshot, krvTables, changed as krvChanged } from "./krv/api";
+import * as lite from "./sqlite/api";
+import { openFileOf as openLite } from "./sqlite/Databases";
+import { SqlitePage } from "./sqlite/SqlitePage";
+import { useLite } from "./sqlite/use";
 import { openFileOf, Remote } from "./krv/Databases";
 import type { Wanted } from "./krv/Diagram";
 import { KrvPage } from "./krv/KrvPage";
@@ -22,24 +26,39 @@ import { fail, useKrv, usePanels } from "./krv/use";
 import { createQuery } from "./queries";
 import "./database.css";
 
+/** A database that is a file, or a remote one that works as if it was. */
+type FileDb = { kind: "krv" | "sqlite"; id: string; name: string; detail: string; main: boolean; copy: boolean; remote?: boolean };
+/** What both kinds do in the list. */
+const acts = {
+  krv: { queries: CALLS, start: IMPORT, word: "Call", copy: krvCopy, snapshot: krvSnapshot, use: krvDefault, forget: krvForget, changed: krvChanged },
+  sqlite: { queries: lite.QUERIES, start: "", word: "Query", copy: lite.liteCopy, snapshot: lite.liteSnapshot, use: lite.liteDefault, forget: lite.liteForget, changed: lite.changed },
+};
+
 /** Less room than this shows the list or a database, not both. */
 const NARROW = 720;
 
 export function DatabaseCard({ containerApi, params }: IDockviewPanelProps<{ show?: string; turn?: number }>) {
   const { root } = useProject();
   const { values } = useSettings();
-  const krv = values["database.krv.enabled"], mysql = values["database.mysql.enabled"];
-  const [files, setFiles] = useState<KrvDatabase[]>([]);
-  const [uses, setUses] = useState(false);
-  /** The Deno KRV database that shows. Nothing is the list alone. */
+  const krv = values["database.krv.enabled"], sqlite = values["database.sqlite.enabled"], mysql = values["database.mysql.enabled"];
+  const [files, setFiles] = useState<FileDb[]>([]);
+  /** The kinds that the project has files of. */
+  const [uses, setUses] = useState({ krv: false, sqlite: false });
+  /** The file database that shows. Nothing is the list alone. */
   const [shown, setShown] = useState<string>();
-  const [wanted, setWanted] = useState<Wanted>();
+  const [wanted, setWanted] = useState<Wanted & { query?: string }>();
   const [remote, setRemote] = useState(false);
   const [narrow, setNarrow] = useState(false);
   const [panels, setPanels] = usePanels();
   const draft = useRef(0);
   const place = useRef<HTMLDivElement>(null);
-  const readFiles = () => krvDatabases(root).then((all) => (setFiles(all), all), () => []);
+  const readFiles = async () => {
+    const none = () => [];
+    const [a, b] = await Promise.all([krv ? krvDatabases(root).catch(none) : [], sqlite ? lite.liteDatabases(root).catch(none) : []]);
+    const all: FileDb[] = [...a.map((f) => ({ kind: "krv" as const, ...f })), ...b.map((f) => ({ kind: "sqlite" as const, ...f }))];
+    setFiles(all);
+    return all;
+  };
   const choose = (id: string) => {
     if (id === shown) return;
     if (draft.current) return fail({ kind: "message", message: "Apply or discard the changes of the tables first." });
@@ -47,13 +66,14 @@ export function DatabaseCard({ containerApi, params }: IDockviewPanelProps<{ sho
     void readFiles().then((all) => setShown(id || all.find((f) => f.main)?.id || all[0]?.id));
   };
   useEffect(() => {
-    void krvFind(root).then((found) => setUses(!!found), () => {});
-    if (!krv) return setShown(undefined), setFiles([]);
-    void readFiles().then((all) => setShown((now) => now ?? (params.show && all.some((f) => f.id === params.show) ? params.show : (all.find((f) => f.main) ?? all[0])?.id)));
+    void Promise.all([krvFind(root), lite.liteFind(root)]).then(([a, b]) => setUses({ krv: !!a, sqlite: !!b }), () => {});
+    if (!krv && !sqlite) return setShown(undefined), setFiles([]);
+    void readFiles().then((all) => setShown((now) => now && all.some((f) => f.id === now) ? now : (params.show && all.some((f) => f.id === params.show) ? params.show : all.some((f) => f.id === now) ? now : (all.find((f) => f.main) ?? all[0])?.id)));
     const hear = () => void readFiles();
-    addEventListener("brisa:krv", hear);
-    return () => removeEventListener("brisa:krv", hear);
-  }, [root, krv]);
+    const events = ["brisa:krv", "brisa:sqlite"];
+    for (const e of events) addEventListener(e, hear);
+    return () => events.forEach((e) => removeEventListener(e, hear));
+  }, [root, krv, sqlite]);
   useEffect(() => {
     const { show } = params;
     if (show && files.some((f) => f.id === show)) choose(show);
@@ -95,7 +115,7 @@ export function DatabaseCard({ containerApi, params }: IDockviewPanelProps<{ sho
   };
 
   const add = (e: { currentTarget: HTMLElement }) => {
-    const r = e.currentTarget.getBoundingClientRect(), from = shown ?? "";
+    const r = e.currentTarget.getBoundingClientRect(), of = (kind: FileDb["kind"]) => (files.find((f) => f.id === shown && f.kind === kind) ?? files.find((f) => f.kind === kind))?.id ?? "", from = of("krv"), own = of("sqlite"), file = values["database.sqlite.file"];
     setMenu({ x: r.left, y: r.bottom + 4, items: [
       ...(krv
         ? [
@@ -104,21 +124,31 @@ export function DatabaseCard({ containerApi, params }: IDockviewPanelProps<{ sho
           { label: "Remote Database…", hint: "Deno KRV", run: () => setRemote(true) },
         ]
         : []),
+      ...(sqlite
+        ? [
+          { label: "New Database…", hint: "SQLite", run: () => setQuestion({ title: "New database", initial: files.some((f) => f.name === file) ? "db/new.db" : file, placeholder: "db/new.db", spaces: true, ok: "Create", run: (create) => void lite.liteChoose(own, { create }).then((c) => choose(c.id), fail) }) },
+          { label: "Open Database File…", hint: "SQLite", run: () => void openLite(own, choose) },
+        ]
+        : []),
       ...(mysql ? [{ label: "Connection…", hint: "MySQL", run: () => setForm({}) }] : []),
       "separator",
       { label: "Choose Kinds…", hint: "Settings", run: () => showSettings("database") },
     ] });
   };
   const settingsOf = (id: string) => (choose(id), draft.current && id !== shown ? undefined : setWanted({ turn: Date.now(), options: true }));
-  const fileMenu = (f: KrvDatabase): MenuItem[] => [
-    { label: "New Call", disabled: f.id === "none", run: () => void createQuery(CALLS, "", "Call", IMPORT).then((q) => (choose(f.id), setWanted({ turn: Date.now(), call: q.name })), fail) },
-    { label: "Back Up Now", disabled: f.remote || f.id === "none", run: () => void krvSnapshot(f.id).then(() => (changed(f.id), message(`${f.name} is backed up.`, { title: "Database" })), fail) },
-    { label: "Try on a Copy", disabled: f.copy || f.id === "none", run: () => void krvCopy(f.id).then(choose, fail) },
-    "separator",
-    { label: "Use in the App", disabled: f.main || f.remote || f.copy || f.id === "none", run: () => void krvDefault(f.id).then(() => changed(f.id), fail) },
-    ...(f.copy ? [] : [{ label: "Settings", run: () => settingsOf(f.id) }]),
-    { label: f.copy ? "Delete Copy" : "Remove from the List", disabled: f.main || f.id === "none", run: () => void krvForget(f.id).then(() => (f.id === shown ? choose("") : void readFiles()), fail) },
-  ];
+  const fileMenu = (f: FileDb): MenuItem[] => {
+    const act = acts[f.kind], none = f.id.endsWith("none");
+    return [
+      { label: `New ${act.word}`, disabled: none, run: () => void createQuery(act.queries, "", act.word, act.start).then((q) => (choose(f.id), show(f.kind, q.name)), fail) },
+      { label: "Back Up Now", disabled: f.remote || none, run: () => void act.snapshot(f.id).then(() => (act.changed(f.id), message(`${f.name} is backed up.`, { title: "Database" })), fail) },
+      { label: "Try on a Copy", disabled: f.copy || none, run: () => void act.copy(f.id).then(choose, fail) },
+      "separator",
+      { label: "Use in the App", disabled: f.main || f.remote || f.copy || none, run: () => void act.use(f.id).then(() => act.changed(f.id), fail) },
+      ...(f.copy ? [] : [{ label: "Settings", run: () => settingsOf(f.id) }]),
+      { label: f.copy ? "Delete Copy" : "Remove from the List", disabled: f.main || none, run: () => void act.forget(f.id).then(() => (f.id === shown ? choose("") : void readFiles()), fail) },
+    ];
+  };
+  const show = (kind: FileDb["kind"], name: string) => setWanted({ turn: Date.now(), ...(kind === "krv" ? { call: name } : { query: name }) });
   const queryMenu = {
     onRename: (q: Place) => setQuestion({ title: `Rename ${q.name}`, initial: q.name, placeholder: "Name", spaces: true, ok: "Rename", run: (name) => void changeQuery(containerApi, q, q.schema, name.trim()).catch(failed) }),
     onDelete: async (q: Place) => {
@@ -126,7 +156,7 @@ export function DatabaseCard({ containerApi, params }: IDockviewPanelProps<{ sho
       if (sure) await deleteQuery(containerApi, q).catch(failed);
     },
   };
-  const beside = krv && shown && !form;
+  const page = files.find((f) => f.id === shown), beside = page && !form;
   const list = form
     ? (
       <Form
@@ -148,23 +178,23 @@ export function DatabaseCard({ containerApi, params }: IDockviewPanelProps<{ sho
       </div>
       {error && <div className="db-error">{error}</div>}
       <div className="tree">
-        {!krv && uses && (
-          <div className="krv-pending">
-            <span>This project uses Deno KRV.</span>
-            <button className="db-button" onClick={() => update("database.krv.enabled", true)}>Turn On</button>
+        {([["krv", "Deno KRV"], ["sqlite", "SQLite"]] as const).map(([kind, label]) => !values[`database.${kind}.enabled`] && uses[kind] && (
+          <div key={kind} className="krv-pending">
+            <span>This project uses {label}.</span>
+            <button className="db-button" onClick={() => update(`database.${kind}.enabled`, true)}>Turn On</button>
           </div>
-        )}
-        {krv && files.map((f) => (
+        ))}
+        {files.map((f) => (
           <section key={f.id}>
             <Row depth={0} open={f.id === shown} on={f.id === shown} onClick={() => choose(f.id)} onMenu={(e) => onMenu(e, fileMenu(f))} onSettings={f.copy ? undefined : () => settingsOf(f.id)}>
-              <span className={f.id === "none" ? "db-dot" : "db-dot open"} />
+              <span className={f.id.endsWith("none") ? "db-dot" : "db-dot open"} />
               <b>{f.name}</b>
               <span className="hint">{f.main ? "used by the app" : f.detail}</span>
             </Row>
-            {f.id === shown && <KrvList root={root} id={f.id} filter={filter} onMenu={onMenu} {...queryMenu} onTable={(table) => setWanted({ turn: Date.now(), table })} onOpen={(q) => setWanted({ turn: Date.now(), call: q.name })} />}
+            {f.id === shown && <FileList root={root} file={f} filter={filter} onMenu={onMenu} {...queryMenu} onTable={(table) => setWanted({ turn: Date.now(), table })} onOpen={(q) => show(f.kind, q.name)} />}
           </section>
         ))}
-        {connections && (!mysql || !connections.length) && (!krv || !files.length) && <div className="db-note">No databases in this project yet.</div>}
+        {connections && (!mysql || !connections.length) && !files.length && <div className="db-note">No databases in this project yet.</div>}
         {mysql && connections?.map((c) => {
           const isOpen = open.has(c.id);
           return (
@@ -212,7 +242,8 @@ export function DatabaseCard({ containerApi, params }: IDockviewPanelProps<{ sho
   return (
     <div className="database dbs" ref={place}>
       {!(beside && (narrow || !panels.left)) && <div className={beside ? "dbs-list" : "dbs-list alone"}>{list}</div>}
-      {beside && <KrvPage key={shown} id={shown} panels={panels} onPanels={setPanels} wanted={wanted} onChoose={choose} onDraft={(n) => (draft.current = n)} onBack={narrow ? () => setShown(undefined) : undefined} />}
+      {beside && page.kind === "sqlite" && <SqlitePage key={page.id} id={page.id} panels={panels} onPanels={setPanels} wanted={wanted} onChoose={choose} onDraft={(n) => (draft.current = n)} onBack={narrow ? () => setShown(undefined) : undefined} />}
+      {beside && page.kind === "krv" && <KrvPage key={page.id} id={page.id} panels={panels} onPanels={setPanels} wanted={wanted} onChoose={choose} onDraft={(n) => (draft.current = n)} onBack={narrow ? () => setShown(undefined) : undefined} />}
       {remote && <Remote id={shown ?? ""} onClose={() => setRemote(false)} onChoose={(id) => (setRemote(false), choose(id))} />}
       {menu && <ContextMenu at={menu} onClose={() => setMenu(undefined)} />}
       {question && <NameDialog question={question} onClose={() => setQuestion(undefined)} />}
@@ -315,22 +346,23 @@ function Schemas({ root, connection, filter, onMenu, onTable, onNew, onShow, ...
   );
 }
 
-type KrvListProps = { root: string; id: string; filter: string; onMenu: Menu; onTable: (table: string) => void } & Pick<SchemasProps, "onOpen" | "onRename" | "onDelete">;
+type FileListProps = { root: string; file: FileDb; filter: string; onMenu: Menu; onTable: (table: string) => void } & Pick<SchemasProps, "onOpen" | "onRename" | "onDelete">;
 
-/** The calls and the tables of the database that shows. */
-function KrvList({ root, id, filter, onMenu, onTable, ...actions }: KrvListProps) {
+/** The calls or queries, and the tables of the database that shows. */
+function FileList({ root, file: { id, kind }, filter, onMenu, onTable, ...actions }: FileListProps) {
   const { queries } = useDatabases(root);
-  const { value: tables } = useKrv(id, () => krvTables(id));
-  useEffect(() => void refreshQueries(CALLS).catch(fail), []);
+  const krv = useKrv(id, () => (kind === "krv" ? krvTables(id) : Promise.resolve([]))), own = useLite(id, () => (kind === "sqlite" ? lite.liteTables(id) : Promise.resolve([])));
+  const tables: { name: string; count: number; view?: boolean }[] | undefined = kind === "krv" ? krv.value : own.value, { queries: list, word } = acts[kind];
+  useEffect(() => void refreshQueries(list).catch(fail), []);
   const wanted = filter.trim().toLowerCase(), fits = (o: { name: string }) => o.name.toLowerCase().includes(wanted);
   return (
     <>
-      {(queries[CALLS] ?? []).filter(fits).map((q) => <QueryRow key={q.name} q={{ connection: CALLS, ...q }} what="call" depth={1} onMenu={onMenu} {...actions} />)}
+      {(queries[list] ?? []).filter(fits).map((q) => <QueryRow key={q.name} q={{ connection: list, ...q }} what={word.toLowerCase()} depth={1} onMenu={onMenu} {...actions} />)}
       {tables?.filter(fits).map((t) => (
         <Row key={t.name} depth={1} onClick={() => onTable(t.name)} onMenu={(e) => onMenu(e, [{ label: "Show Rows", run: () => onTable(t.name) }, { label: "Copy Name", run: () => void navigator.clipboard.writeText(t.name) }])}>
           {icons.table}
           <span>{t.name}</span>
-          <span className="hint">{t.count}</span>
+          <span className="hint">{t.view ? "view" : t.count}</span>
         </Row>
       ))}
     </>
