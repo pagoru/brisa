@@ -149,6 +149,6 @@ Next id: 0074
 | 0140 | bug | done | p1 | install | macOS asks for Brisa's permissions again after every update |
 | 0141 | bug | done | p2 | editor | Closing the last file shows an empty Editor tab though its group has other cards |
 | 0142 | feature | done | p1 | other | Deno KRV databases in the Database panel, with their tables drawn, migrations, calls, backups and settings |
-| 0143 | feature | in-progress | p2 | other | Show CPU, GPU, memory and disk usage, always in the header and in a card |
+| 0143 | feature | done | p2 | other | Show CPU, GPU, memory and disk usage, always in the header and in a card |
 | 0144 | feature | in-progress | p1 | other | SQLite databases in the Database panel, with their tables drawn, migrations in SQL, queries, backups and settings |
 | 0145 | feature | in-progress | p2 | other | Plain Deno KV databases in the Database panel, with their entries, calls, backups, test and settings |

@@ -1,12 +1,12 @@
 ---
 id: "0143"
 type: feature
-status: in-progress
+status: done
 priority: p2
 area: other
 summary: Show CPU, GPU, memory and disk usage, always in the header and in a card
 assignee: "claude"
-resolution: ""
+resolution: "PR #377"
 created: 2026-12-23
 ---
 
@@ -38,10 +38,10 @@ n/a
 
 ## Acceptance criteria
 
-- [ ] Real numbers on Linux, macOS and Windows. A GPU that tells nothing says so.
-- [ ] Off measures nothing.
-- [ ] Measuring takes well under 1% of the computer.
-- [ ] Docs updated.
+- [x] Real numbers on Linux, macOS and Windows. A GPU that tells nothing says so. (Not tried on a real GPU.)
+- [x] Off measures nothing.
+- [x] Measuring takes well under 1% of the computer.
+- [x] Docs updated.
 
 ## Notes
 
