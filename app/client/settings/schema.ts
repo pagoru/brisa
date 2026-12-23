@@ -25,6 +25,7 @@ export const categories = [
   { id: "background", label: "Background tasks" },
   { id: "chat", label: "Chat" },
   { id: "discord", label: "Discord" },
+  { id: "usage", label: "System usage" },
   { id: "update", label: "Updates" },
   { id: "debug", label: "Debug" },
 ] as const;
@@ -289,6 +290,19 @@ export const settings = {
 
   "debug.stallLog": toggle("Log window freezes", false,
     "Writes each frame that takes over 200 ms to .brisa/stalls.txt in the project, with the commands and events just before it. Restart Brisa after turning it on."),
+
+  "usage.enabled": toggle("System usage", true,
+    "Shows how much of this computer's processor, GPU, memory and disk is in use, and how much of it by Brisa and its tasks. Off removes the rail button and the card, and nothing is measured."),
+  "usage.header": toggle("Always show in the header", true,
+    "Keeps the bars and percentages at the top of the window. Click them for the card. Off leaves only the bars of the rail."),
+  "usage.cpu": inGroup("Show", toggle("CPU", true, "How busy the processor is.")),
+  "usage.gpu": inGroup("Show", toggle("GPU", true, "How busy the GPU is, when it tells.")),
+  "usage.memory": inGroup("Show", toggle("Memory", true, "How much memory is in use.")),
+  "usage.disk": inGroup("Show", toggle("Disk", true, "How full the project's disk is, and how much is read and written.")),
+  "usage.interval": choice("Measure every", "2", { "1": "1 second", "2": "2 seconds", "5": "5 seconds" },
+    "Less often takes less of the processor."),
+  "usage.warnAt": number("Warn at", 90, [50, 100, 5],
+    "The bars of memory and disk turn red when they are this full.", { unit: "%", slider: true }),
 
   "update.auto": toggle("Automatic updates", true,
     "The brisa command installs newer versions in the background. They are used the next time Brisa starts."),

@@ -1,0 +1,463 @@
+/* System Usage: the rail's bars, the panel on hover, the header's numbers and the card. Blue is Brisa, gray the rest. */
+.usage-meter {
+  --ours: var(--chart-1);
+  --rest: var(--chart-other);
+  display: flex;
+  overflow: hidden;
+  height: calc(6px * var(--ui-scale));
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--text) 14%, transparent);
+}
+
+.usage-meter i {
+  width: var(--part);
+  background: var(--ours);
+  transition: width 0.4s, height 0.4s;
+}
+
+.usage-meter i + i {
+  background: var(--rest);
+}
+
+.usage-meter[data-full] i {
+  background: var(--error);
+}
+
+.usage-icon {
+  display: flex;
+  gap: 1.5px;
+  width: calc(17px * var(--ui-scale));
+  height: calc(15px * var(--ui-scale));
+}
+
+.usage-icon .usage-meter {
+  flex: 1;
+  flex-direction: column-reverse;
+  height: 100%;
+  border-radius: 1px;
+}
+
+.usage-icon .usage-meter i {
+  width: 100%;
+  height: var(--part);
+}
+
+/* Shown in place of the button's name. */
+.usage-hover {
+  position: absolute;
+  right: calc(100% + 10px);
+  top: 50%;
+  z-index: 900;
+  display: none;
+  width: calc(330px * var(--ui-scale));
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  background: var(--raised);
+  color: var(--text);
+  box-shadow: 0 10px 32px rgb(0 0 0 / 45%);
+  font-size: calc(12px * var(--ui-scale));
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+  pointer-events: none;
+  transform: translateY(-50%);
+}
+
+.rail button:hover > .usage-hover,
+.rail button:focus-visible > .usage-hover,
+.rail button[data-peek] > .usage-hover {
+  display: block;
+}
+
+.usage-hover em,
+.usage-header em {
+  color: var(--text-dim);
+  font-style: normal;
+}
+
+.usage-hover > em {
+  display: block;
+  padding-top: 8px;
+}
+
+.usage-levels {
+  display: grid;
+  grid-template-columns: auto 1fr auto auto;
+  gap: 7px 10px;
+  align-items: center;
+  margin-top: 8px;
+}
+
+.usage-level {
+  display: contents;
+}
+
+.usage-level strong,
+.usage-level > em:last-child {
+  text-align: right;
+}
+
+.usage-top {
+  display: block;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid color-mix(in srgb, var(--text) 14%, transparent);
+}
+
+.usage-top > span {
+  display: grid;
+  grid-template-columns: 1fr 40px 56px;
+  padding-top: 4px;
+}
+
+.usage-top > span em {
+  text-align: right;
+}
+
+[data-full]:is(strong, .usage-header > span) {
+  color: var(--error);
+}
+
+.usage-header {
+  display: flex;
+  flex: none;
+  gap: 10px;
+  font-size: calc(12px * var(--ui-scale));
+  font-variant-numeric: tabular-nums;
+}
+
+.usage-header > span {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+}
+
+.usage-header .usage-meter {
+  width: calc(22px * var(--ui-scale));
+}
+
+/* As wide as "100%", so that the header does not move with the numbers. */
+.usage-header b {
+  min-width: 2.7em;
+  font-weight: 500;
+  text-align: left;
+}
+
+@media (max-width: 1150px) {
+  .usage-header {
+    gap: 5px;
+  }
+
+  .usage-header :is(em, b) {
+    display: none;
+  }
+}
+
+.usage {
+  container: usage / inline-size;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: var(--glass);
+  font-variant-numeric: tabular-nums;
+}
+
+.usage-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  align-items: center;
+  padding: 6px 14px 6px 8px;
+}
+
+.usage-tabs {
+  display: flex;
+  gap: 4px;
+}
+
+.usage-tabs .on {
+  background: var(--raised);
+}
+
+.usage-time,
+.usage-legend {
+  color: var(--text-dim);
+  font-size: calc(12px * var(--ui-scale));
+}
+
+.usage-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  margin-left: auto;
+}
+
+.usage-legend i,
+.usage-name i {
+  display: inline-block;
+  flex: none;
+  width: calc(8px * var(--ui-scale));
+  height: calc(8px * var(--ui-scale));
+  margin-right: 6px;
+  border-radius: 2px;
+  background: var(--chart-other);
+}
+
+.usage-legend i[data-ours],
+.usage-name i[data-ours] {
+  background: var(--chart-1);
+}
+
+.usage-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 4px 14px 14px;
+}
+
+.usage-panels {
+  display: grid;
+  grid-template-columns: repeat(var(--columns, 1), minmax(0, 1fr));
+  gap: 22px 28px;
+}
+
+.usage-panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.usage-panel header {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+}
+
+.usage-panel h3 {
+  margin: 0;
+  font-size: calc(13px * var(--ui-scale));
+}
+
+.usage-panel header span {
+  overflow: hidden;
+  color: var(--text-dim);
+  font-size: calc(12px * var(--ui-scale));
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.usage-now {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
+  align-items: baseline;
+  min-height: calc(34px * var(--ui-scale));
+}
+
+.usage-now strong {
+  min-width: 2.2em;
+  color: var(--text-strong);
+  font-size: calc(24px * var(--ui-scale));
+  font-weight: 600;
+}
+
+.usage-now > span {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
+  font-size: calc(12px * var(--ui-scale));
+}
+
+.usage-now .usage-warn {
+  color: var(--error);
+}
+
+.usage-activity {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 12px;
+  padding-top: 8px;
+  color: var(--text-dim);
+  font-size: calc(12px * var(--ui-scale));
+}
+
+.usage-chart {
+  display: flex;
+  flex: 1;
+  gap: 8px;
+  min-height: calc(84px * var(--ui-scale));
+  padding-top: 6px;
+}
+
+.usage-panel[data-kind="disk"] .usage-chart {
+  min-height: calc(52px * var(--ui-scale));
+}
+
+.usage-scale {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-end;
+  width: calc(52px * var(--ui-scale));
+  color: var(--text-dim);
+  font-size: calc(11px * var(--ui-scale));
+  line-height: 1;
+}
+
+.usage-plot {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.usage-plot svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.usage-plot :is(line, polyline) {
+  fill: none;
+  vector-effect: non-scaling-stroke;
+}
+
+.usage-grid {
+  stroke: var(--border);
+}
+
+.usage-rest {
+  fill: color-mix(in srgb, var(--chart-other) 32%, transparent);
+}
+
+.usage-ours {
+  fill: var(--chart-1);
+}
+
+.usage-line {
+  stroke: var(--text-dim);
+  stroke-width: 1.5px;
+}
+
+.usage-cursor {
+  stroke: var(--text);
+}
+
+.usage-none {
+  flex: 1;
+  margin: 0;
+  color: var(--text-dim);
+}
+
+.usage-programs {
+  margin-top: 22px;
+}
+
+.usage-programs table {
+  width: 100%;
+  margin-top: 6px;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.usage-programs :is(th, td) {
+  width: calc(84px * var(--ui-scale));
+  padding: 4px 8px;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.usage-programs th {
+  padding: 2px 0;
+  border-bottom: 1px solid var(--border);
+  font-weight: normal;
+}
+
+.usage-programs th button {
+  padding: 2px 8px;
+  color: var(--text-dim);
+}
+
+.usage-programs th button.on {
+  color: var(--text);
+}
+
+.usage-programs :is(th, td):first-child {
+  width: auto;
+  text-align: left;
+}
+
+.usage-programs :is(th, td):last-child {
+  width: calc(32px * var(--ui-scale));
+  padding: 2px 4px;
+}
+
+.usage-programs tbody tr:hover {
+  background: var(--hover);
+}
+
+.usage-bar {
+  --bar: var(--chart-other);
+  background: linear-gradient(var(--bar), var(--bar)) right 8px bottom 1px / calc(var(--share) * 0.8) 2px no-repeat;
+}
+
+[data-ours] > .usage-bar {
+  --bar: var(--chart-1);
+}
+
+.usage-name {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.usage-name > :is(button, span) {
+  overflow: hidden;
+  padding: 0;
+  text-overflow: ellipsis;
+}
+
+.usage-name > button:hover {
+  background: none;
+  text-decoration: underline;
+}
+
+.usage-name em {
+  flex: 1 100 0;
+  overflow: hidden;
+  margin-left: 10px;
+  color: var(--text-dim);
+  font-size: calc(12px * var(--ui-scale));
+  font-style: normal;
+  text-overflow: ellipsis;
+}
+
+/* One, two or four in a row, so that none is left alone. */
+@container usage (min-width: 620px) {
+  .usage-panels {
+    --columns: 2;
+  }
+}
+
+@container usage (min-width: 1180px) {
+  .usage-panels {
+    --columns: 4;
+  }
+}
+
+@container usage (max-width: 520px) {
+  .usage-name em {
+    display: none;
+  }
+
+  .usage-programs :is(th, td) {
+    width: calc(66px * var(--ui-scale));
+    padding-inline: 4px;
+    font-size: calc(12px * var(--ui-scale));
+  }
+
+  .usage-programs th button {
+    padding-inline: 4px;
+  }
+}

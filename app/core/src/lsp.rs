@@ -65,6 +65,12 @@ fn read_message(from: &mut impl BufRead) -> Option<String> {
     String::from_utf8(body).ok()
 }
 
+/// Each running server: its process, project and name.
+pub fn processes(servers: &Servers) -> Vec<(u32, String, String)> {
+    let servers = servers.0.lock().unwrap();
+    servers.iter().map(|((root, server), it)| (it.child.id(), root.clone(), server.clone())).collect()
+}
+
 /// How much of each end of the standard error is kept.
 const KEPT: usize = 8000;
 

@@ -21,6 +21,13 @@ pub struct Running {
 #[derive(Default)]
 pub struct Service(Mutex<HashMap<String, Running>>);
 
+/// Each running service: its process and project.
+pub fn processes(service: &Service) -> Vec<(u32, String)> {
+    let service = service.0.lock().unwrap();
+    let project = |key: &str| key.split('\0').next().unwrap_or_default().to_owned();
+    service.iter().map(|(key, it)| (it.child.id(), project(key))).collect()
+}
+
 fn stop(running: Option<Running>) {
     if let Some(Running { mut child, input }) = running {
         // Ends the writer thread, which may be waiting on a full pipe.
