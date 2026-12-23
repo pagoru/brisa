@@ -4,14 +4,16 @@ import "./tokens.css";
 import "./app.css";
 import "./editor/registry.css";
 import "./editor/completionPanel.css";
+import { listen } from "@tauri-apps/api/event";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
-import { initialProject, previewWindowMode } from "./backend";
+import { initialProject, previewWindowMode, quit } from "./backend";
 import { PreviewWindow } from "./PreviewWindow";
 import { shareServers } from "./preview/share";
 import { loadSchemes } from "./schemes/store";
 import { loadSettings } from "./settings/store";
 import { loadShared } from "./sync/shared";
+import { flushAll } from "./temp";
 import { watchTyping } from "./typing";
 import { loadSync } from "./sync/store";
 import { migrateViews } from "./views/store";
@@ -31,6 +33,9 @@ for (const type of ["mousedown", "mouseup", "auxclick"])
   window.addEventListener(type, (e) => (e as MouseEvent).button === 1 && e.preventDefault(), true);
 
 watchRoundedWindow();
+
+// Brisa is being stopped (app/core/src/quit.rs): the last words typed go to disk first.
+void listen("quit-asked", () => void flushAll().catch(console.error).finally(quit));
 
 // Background work reads this to stay out of the way of typing.
 watchTyping();
