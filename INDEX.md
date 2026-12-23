@@ -141,3 +141,6 @@ Next id: 0074
 | 0132 | bug | in-progress | p1 | other | Stopping Brisa with a signal loses the last edits |
 | 0133 | bug | in-progress | p1 | editor | Unsaved changes in a zip are lost in a crash |
 | 0134 | bug | in-progress | p2 | preview | The preview's Chrome keeps running after a crash, also when the next Brisa quits |
+| 0135 | bug | in-progress | p1 | other | The last task cannot be run, files stay highlighted, tabs are cut, and five more broken parts of the interface |
+| 0136 | bug | in-progress | p2 | other | Problems, TODO, status bar, Preview, commit details, merge view and header are cut in narrow cards and windows |
+| 0137 | bug | in-progress | p2 | other | Faint text, uneven gaps, system checkboxes, misplaced shortcuts and other inconsistent parts of the interface |
