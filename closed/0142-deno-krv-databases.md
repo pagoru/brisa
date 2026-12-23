@@ -1,12 +1,12 @@
 ---
 id: "0142"
 type: feature
-status: in-progress
+status: done
 priority: p1
 area: other
 summary: Deno KRV databases in the Database panel, with their tables drawn, migrations, calls, backups and settings
 assignee: "agent"
-resolution: ""
+resolution: "PR #376"
 created: 2026-12-23
 ---
 
@@ -41,11 +41,11 @@ n/a
 
 ## Acceptance criteria
 
-- [ ] Opens a database that an app made with deno-krv, without changing it.
-- [ ] A change of the tables edits only what changed in the project's file, comments kept.
-- [ ] A migration that fails leaves the files and the rows as they were.
-- [ ] The project's code runs without access to the network or to files outside the project.
-- [ ] Docs updated.
+- [x] Opens a database that an app made with deno-krv, without changing it.
+- [x] A change of the tables edits only what changed in the project's file, comments kept.
+- [x] A migration that fails leaves the files and the rows as they were.
+- [x] The project's code runs without access to the network or to files outside the project.
+- [x] Docs updated.
 
 ## Notes
 
