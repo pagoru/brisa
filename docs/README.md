@@ -7,6 +7,7 @@ Start here. Every doc in the project lives under `/docs` and is linked from an i
 | [info.md](info.md) | Project overview |
 | [install.md](install.md) | Install the app, the `brisa` command and updates |
 | [app-links.md](app-links.md) | `brisa://update?commit=` links that install a commit |
+| [mac-permissions.md](mac-permissions.md) | How macOS permissions survive updates |
 | [releases.md](releases.md) | GitHub releases, installers for macOS, Linux, Windows |
 | [development.md](development.md) | Run the app, code layout, behavior, known gaps |
 | [interface-style.md](interface-style.md) | What cards, dialogs and menus share: text colors, checkboxes, menus, forms |
