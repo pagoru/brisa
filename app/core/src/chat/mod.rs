@@ -130,9 +130,9 @@ impl Running {
     fn due(&self, state: &State, slug: &str) -> bool {
         let now = self.engine.now();
         let Some(repo) = state.repos.get(slug) else { return false };
-        let linking = Engine::linking(state).iter().any(|r| r == slug);
+        let linking = Engine::expects(state, slug, now);
         let ours = || state.chats.iter().filter(|c| c.repo == slug);
-        if !linking && !repo.join && !ours().any(|c| c.standing != Standing::Out) {
+        if !state.asking.contains_key(slug) && !repo.join && !ours().any(|c| c.standing != Standing::Out) {
             return false;
         }
         let writes = ours().any(|c| c.waiting.iter().any(|w| !w.failed) || c.introduce && c.standing == Standing::In);
@@ -276,10 +276,12 @@ pub enum Action {
     Answer { invitation: Invited, accept: bool },
     Profile { profile: Profile },
     Dismiss { chat: String },
-    LinkBegin,
-    LinkWait,
-    LinkAdd,
-    LinkStop,
+    /// The chats of this account from its other computers.
+    FetchMine,
+    /// Goes on without them.
+    GoApart,
+    /// The note about added computers was read.
+    Added,
     SaveKeys { path: String, password: String },
     OpenKeys { path: String, password: String },
 }
@@ -344,10 +346,12 @@ fn act(engine: &Engine, action: Action) -> Result<Option<String>> {
             state.chat(&chat)?.damage = None;
             Ok(())
         })?,
-        Action::LinkBegin => engine.link_begin()?,
-        Action::LinkWait => engine.link_wait()?,
-        Action::LinkAdd => engine.link_add()?,
-        Action::LinkStop => engine.link_stop()?,
+        Action::FetchMine => engine.fetch_mine()?,
+        Action::GoApart => engine.go_apart()?,
+        Action::Added => engine.store.with(|state| {
+            state.added.clear();
+            Ok(())
+        })?,
         Action::SaveKeys { path, password } => {
             if password.chars().count() < 12 {
                 return Err("The password needs 12 characters or more.".into());

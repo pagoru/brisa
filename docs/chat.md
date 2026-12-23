@@ -8,7 +8,7 @@ There is no server of Brisa's. Messages go through a private GitHub repository, 
 
 - Sign in to [GitHub](github-account.md). People are GitHub accounts: there are no links or tokens to join.
 - **New Chat** uses the repository `brisa-chat` of your account, which Brisa creates, or a private and empty one that you pick. It never has more than a README that says what it is.
-- **Invite** takes a GitHub username and gives that account access to the repository. The person sees the invitation in their Chat card and clicks Join. The owner's Brisa lets them in, so it has to be open.
+- **Invite** takes a GitHub username and gives that account access to the repository. The person sees the invitation in their Chat card and clicks Join, also when they accepted it on GitHub's page before. The owner's Brisa lets them in, so it has to be open.
 - Only the chat's owner invites, removes people and changes the days.
 
 ## Write
@@ -36,6 +36,10 @@ GitHub [recommends](https://docs.github.com/en/repositories/creating-and-managin
 - At the limit, messages wait in the card and say for how long.
 
 Brisa checks for messages every 5 seconds while people write, 15 with the card in sight, and 60 otherwise. After errors it waits longer, up to 5 minutes.
+
+## Another computer
+
+Sign in to the same GitHub account there and open Chat: the chats arrive by themselves. See [chat-computers.md](chat-computers.md).
 
 ## Off
 

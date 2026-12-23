@@ -145,8 +145,18 @@ pub struct State {
     pub invitations: Vec<Invited>,
     #[serde(default)]
     pub declined: Vec<String>,
+    /// Chats that were left here, so that they are not fetched from another computer.
     #[serde(default)]
-    pub link: Option<super::link::Link>,
+    pub left: Vec<String>,
+    /// By repository: what the other computers of this person are asked for.
+    #[serde(default)]
+    pub asking: BTreeMap<String, super::link::Asking>,
+    /// Computers that got chats from this one, until dismissed.
+    #[serde(default)]
+    pub added: Vec<String>,
+    /// Goes on without the chats of the other computers.
+    #[serde(default)]
+    pub apart: bool,
 }
 
 impl State {

@@ -44,9 +44,13 @@ pub struct Engine {
     pub hub: Box<dyn Hub>,
     cache: Mutex<HashMap<String, Cached>>,
     /// Branches that did not hold, with the commit and the number of entries of the chat at that time.
-    refused: Mutex<HashSet<(String, String, usize)>>,
+    pub(super) refused: Mutex<HashSet<(String, String, usize)>>,
     /// Invitations to repositories that this account cannot read yet.
     pub found: Mutex<Vec<Invited>>,
+    /// Repositories with chats of this account that were not asked for yet, since that needs the keychain or a password.
+    pub elsewhere: Mutex<BTreeSet<String>>,
+    /// Repositories with chats of this account that cannot come here.
+    pub apart: Mutex<BTreeSet<String>>,
     /// For tests, in milliseconds.
     pub skew: AtomicI64,
 }
@@ -112,7 +116,7 @@ fn others(owners: &Control, who: &Public) -> bool {
 
 impl Engine {
     pub fn new(folder: PathBuf, store: Store, hub: Box<dyn Hub>) -> Self {
-        Self { store, folder, hub, cache: Mutex::default(), refused: Mutex::default(), found: Mutex::default(), skew: AtomicI64::new(0) }
+        Self { store, folder, hub, cache: Mutex::default(), refused: Mutex::default(), found: Mutex::default(), elsewhere: Mutex::default(), apart: Mutex::default(), skew: AtomicI64::new(0) }
     }
 
     /// Milliseconds.
@@ -236,17 +240,17 @@ impl Engine {
         self.refresh(slug, &state)?;
         let arrivals = self.arrivals(slug, &state, &repo, &remote)?;
         let invited = self.invited(slug, &state, &repo, &remote)?;
-        self.link(slug, &state, &repo, &remote)?;
 
         let plans = self.store.with(|state| {
             self.follow(slug, state, &invited)?;
             self.plan(slug, state, &repo, &remote, &seen, &arrivals, &damage)
         })?;
+        let came = self.link(slug, &repo, &remote)?;
         let pushes: Vec<Push> = plans.iter().map(|p| p.push.clone()).collect();
         let arrived = repo.push(&pushes)?;
         if pushes.is_empty() {
             // Chats that came from another computer were not looked at yet.
-            return Ok(self.store.read()?.chats.len() > state.chats.len());
+            return Ok(came);
         }
         for (push, _) in pushes.iter().zip(&arrived).filter(|(_, ok)| **ok) {
             repo.see(&push.branch, push.commit.as_deref())?;
@@ -268,7 +272,7 @@ impl Engine {
             Ok(())
         })?;
         // One that was refused met somebody else's push: look again.
-        Ok(arrived.contains(&false) || plans.iter().any(|p| matches!(p.after, After::Control { .. } | After::Join)))
+        Ok(came || arrived.contains(&false) || plans.iter().any(|p| matches!(p.after, After::Control { .. } | After::Join)))
     }
 
     fn arrived(&self, slug: &str, state: &mut State, after: &After, now: u64) {
@@ -492,7 +496,7 @@ impl Engine {
     }
 
     /// Chats of this repository that this account may join, once GitHub says that an owner really wrote it.
-    fn invited(&self, slug: &str, state: &State, repo: &Repo, remote: &Remote) -> Result<Vec<Invited>> {
+    pub(super) fn invited(&self, slug: &str, state: &State, repo: &Repo, remote: &Remote) -> Result<Vec<Invited>> {
         let mut all = Vec::new();
         for (name, commit) in &remote.branches {
             let Some((id, "control")) = parts(name) else { continue };
@@ -516,22 +520,35 @@ impl Engine {
         Ok(all)
     }
 
-    /// Asks GitHub who invited this account, and answers whether that changed. Kept in memory: on a computer that has no
-    /// chats yet, nothing is saved and no password is asked for.
+    /// Asks GitHub who invited this account and where its chats are, and answers whether that changed. Kept in memory: on
+    /// a computer that has no chats yet, nothing is saved and no password is asked for.
     pub fn invitations(&self) -> Result<bool> {
         let login = self.hub.login()?;
-        let found: Vec<Invited> = self.hub.invitations()?.into_iter().map(|i| Invited { id: i.id, repo: i.repo, chat: String::new(), by: i.by }).collect();
+        let mut found: Vec<Invited> = self.hub.invitations()?.into_iter().map(|i| Invited { id: i.id, repo: i.repo, chat: String::new(), by: i.by }).collect();
         if self.store.stamp().is_some() {
             // Another account may be signed in now.
             self.store.with(|state| {
-                state.login = login;
+                state.login = login.clone();
                 Ok(())
             })?;
         }
-        let mut now = self.found.lock().unwrap();
-        let changed = *now != found;
-        *now = found;
-        Ok(changed)
+        let state = State { login, ..self.store.read()? };
+        let around = self.around(&state)?;
+        found.extend(around.invited);
+        // With the keychain it goes by itself. Otherwise the card asks for the password.
+        let tried = !around.elsewhere.is_empty() && *self.elsewhere.lock().unwrap() == around.elsewhere;
+        let left = if tried || self.ask_for(&around.elsewhere).is_err() { around.elsewhere } else { BTreeSet::new() };
+        let left_before = std::mem::replace(&mut *self.elsewhere.lock().unwrap(), left.clone());
+        let found_before = std::mem::replace(&mut *self.found.lock().unwrap(), found.clone());
+        Ok(found_before != found || left_before != left)
+    }
+
+    /// The person wants the chats of their other computers now.
+    pub fn fetch_mine(&self) -> Result<()> {
+        let slugs = self.elsewhere.lock().unwrap().clone();
+        self.ask_for(&slugs)?;
+        self.elsewhere.lock().unwrap().clear();
+        Ok(())
     }
 
     /// Accepts an invitation, or not.
@@ -575,6 +592,9 @@ impl Engine {
             }
             chat.waiting.clear();
             chat.changes.clear();
+            state.left.retain(|l| l != id);
+            state.left.push(id.to_owned());
+            let chat = state.chat(id)?;
             match chat.standing {
                 Standing::In => chat.standing = Standing::Leaving,
                 _ => state.chats.retain(|c| c.id != id),
@@ -673,6 +693,7 @@ impl Engine {
     pub fn begin_joining(&self, state: &mut State, it: &Invited) -> Result<()> {
         state.invitations.retain(|i| i.chat != it.chat || i.repo != it.repo);
         state.chats.retain(|c| c.id != it.chat);
+        state.left.retain(|id| *id != it.chat);
         let inboxes = vec![Inbox { key: Secret::new()?, replaced: None }];
         state.chats.push(Chat { id: it.chat.clone(), repo: it.repo.clone(), by: it.by.clone(), inboxes, ..Chat::default() });
         Ok(())

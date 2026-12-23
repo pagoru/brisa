@@ -58,7 +58,6 @@ export type Chat = {
 };
 export type Profile = { name: string; tone: number; picture: string; computer: string; online: boolean; at: number };
 export type Invitation = { id: number; repo: string; chat: string; by: string };
-export type Link = { new: boolean; computer: string; digits: string | null; done: boolean };
 export type View = {
   login: string;
   profile: Profile | null;
@@ -66,7 +65,10 @@ export type View = {
   invitations: Invitation[];
   /** An invitation was accepted and its chat has not come yet. */
   joining: boolean;
-  link: Link | null;
+  /** The chats of this account on its other computers: `found` until asked for, `asked` until one answers, `apart` when this one began its own. */
+  elsewhere: "found" | "asked" | "apart" | null;
+  /** Computers that got the chats from this one. */
+  added: string[];
 };
 
 export type Action =
@@ -79,7 +81,7 @@ export type Action =
   | { do: "days"; chat: string; days: number }
   | { do: "answer"; invitation: Invitation; accept: boolean }
   | { do: "profile"; profile: Profile }
-  | { do: "linkBegin" | "linkWait" | "linkAdd" | "linkStop" }
+  | { do: "fetchMine" | "goApart" | "added" }
   | { do: "saveKeys" | "openKeys"; path: string; password: string };
 
 type Failure = { kind: "message"; message: string } | { kind: "vault"; exists: boolean } | { kind: "cancelled" };

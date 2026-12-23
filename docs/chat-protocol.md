@@ -23,13 +23,19 @@ New people cannot read what was written before. Those removed cannot read what c
 | `c/<chat>/d-<computer>` | Its certificate, one-time keys and messages | That computer |
 | `c/<chat>/p-<computer>` | The online mark, overwritten | That computer |
 | `c/<chat>/j-<computer>` | A request to come in | An invited account |
-| `link/<id>/new`, `old` | [Another computer](chat-computers.md) | Both computers |
+| `link/<id>/new`, `old` | [Another computer](chat-computers.md) asks, and one with the chats answers | Computers of one account |
 
 Each message is signed, numbered, and says the hash of the one before, so a missing, repeated or moved one is noticed. Sizes are padded. Files of messages that disappeared are removed from the branches, with their commits.
 
 ## Joining
 
-The owner invites an account. The invited Brisa pushes its keys to a `j-` branch. GitHub's activity list says which account made that push, so the owner's Brisa only lets in the invited one, without tokens. This trusts GitHub for who has an account, never for reading messages.
+The owner invites an account. The invited Brisa pushes its keys to a `j-` branch. GitHub's activity list says which account made that push, so the owner's Brisa only lets in the invited one, without tokens.
+
+Invitations come from GitHub's list, and from the control branches of the private repositories that the account can already read, for one that was accepted on GitHub's page.
+
+## What is trusted to GitHub
+
+Who has an account. It cannot read messages by itself, but whoever controls an account, GitHub included, could join as it or [add a computer](chat-computers.md#who-could-misuse-it) to its chats.
 
 ## Damage
 
