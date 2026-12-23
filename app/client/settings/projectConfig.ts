@@ -86,7 +86,7 @@ function addSection(source: string, section: string, key: string, value: unknown
 }
 
 /** Sets or removes (`undefined`) one value, keeping comments, other keys and the file's layout. */
-export function edit(text: string, path: [section: "toolchain" | "prettier" | "preview", key: string], value: unknown) {
+export function edit(text: string, path: [section: "toolchain" | "prettier" | "preview" | "mysql", key: string], value: unknown) {
   const source = text.trim() ? text : "{}\n";
   const indent = /^\n?([ \t]+)"/m.exec(source)?.[1] ?? "  ";
   const eol = source.includes("\r\n") ? "\r\n" : "\n";

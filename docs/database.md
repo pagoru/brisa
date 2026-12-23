@@ -1,6 +1,6 @@
 # Database
 
-The Database card connects to databases and looks inside them. Open it from the [rail](rail.md) or Search actions. **Settings > Databases** has the kinds and turns each on: MySQL 8, which is below, [Deno KRV](database-krv.md), [Deno KV](database-kv.md) and [SQLite](database-sqlite.md).
+The Database card connects to databases and looks inside them. Open it from the [rail](rail.md) or Search actions. **Settings > Databases** has the kinds and turns each on: [MySQL](database-mysql.md), whose connections are below, [Deno KRV](database-krv.md), [Deno KV](database-kv.md) and [SQLite](database-sqlite.md).
 
 ## Connections
 
@@ -13,11 +13,9 @@ The Database card connects to databases and looks inside them. Open it from the 
 
 Uses the system's `ssh`, so names of `~/.ssh/config`, the agent and `known_hosts` work as in a terminal. The tunnel opens and closes with the connection. An unknown host key is shown and asked about; a changed one is refused.
 
-The server's own databases (`information_schema`, `mysql`, `performance_schema`, `sys`) are hidden: **hidden databases**, at the end of the list, shows them. Right-click a database to hide it or to always show it. Each connection remembers its own.
+## A table in a card
 
-## Tables
-
-Click a table to open it in a card:
+**Open in a Card**, in the menu of a table in the list, shows it beside other cards:
 
 - **Rows**: 200 at a time, in the order of the primary key. `WHERE` takes a condition and `ORDER BY` an order, as `id desc`; Enter applies both. Right-click a header to sort by it, up or down, or not at all. Long values are cut: click one to see it whole, up to 5 MB.
 - **Structure**: columns, indexes and foreign keys.
@@ -35,7 +33,7 @@ It takes a primary or unique key to find the row again. Views, binary and genera
 
 ## Limits
 
-- No adding or deleting rows in the grid.
+- No adding or deleting rows in such a card.
 - Changes that were not saved are lost if the card closes or the connection is lost.
 - If Brisa is killed, the `ssh` of an open tunnel may stay until its connection ends.
 

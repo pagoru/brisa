@@ -97,15 +97,30 @@ macro_rules! with {
         let line = &$line;
         let mut guard = line.take().await;
         let result = match guard.as_mut() {
-            None => Err(lost("The connection was lost.")),
+            None => Err($crate::db::mysql::lost("The connection was lost.")),
             Some($conn) => tokio::select! {
                 result = $work => result,
-                _ = line.abort.notified() => Err(lost("The server did not answer, so the connection was closed.")),
+                _ = line.abort.notified() => Err($crate::db::mysql::lost("The server did not answer, so the connection was closed.")),
             },
         };
         line.done(guard, result)
     }};
 }
+
+pub(self) use with;
+
+// The databases of the panel, with their tables, migrations and backups. After the macro, which they use.
+mod answer;
+mod dump;
+mod find;
+mod migrations;
+mod place;
+mod rows;
+mod server;
+pub mod studio;
+mod tables;
+#[cfg(test)]
+mod studio_tests;
 
 /// The rows behind a grid, to open a value that it shows cut.
 struct Kept {
@@ -605,8 +620,17 @@ async fn read_page(conn: &mut Conn, page: &Page) -> Result<(Rows, Kept)> {
 
 impl MySql {
     pub async fn open(connection: &Connection, password: Option<String>, tunnel: Option<u16>) -> Result<Self> {
-        let opts = options(connection, password, tunnel);
-        let browse = dial(&opts).await?;
+        let mut opts = options(connection, password, tunnel);
+        let mut current = connection.database.clone();
+        let browse = match dial(&opts).await {
+            // Its database is not there yet, or went. The others are.
+            Err(Failure::Message { message }) if message.ends_with("(1049)") => {
+                opts = OptsBuilder::from_opts(opts).db_name(None::<String>).into();
+                current.clear();
+                dial(&opts).await?
+            }
+            other => other?,
+        };
         let query = dial(&opts).await?;
         Ok(Self {
             opts,
@@ -614,7 +638,7 @@ impl MySql {
             query: Line::new(query),
             kept: Mutex::default(),
             held: Mutex::default(),
-            current: Lock::new(connection.database.clone()),
+            current: Lock::new(current),
         })
     }
 
@@ -925,6 +949,10 @@ fn whole(value: &Value, binary: bool, size: Option<u64>) -> Whole {
 }
 
 impl Driver for MySql {
+    fn mysql(&self) -> Option<&MySql> {
+        Some(self)
+    }
+
     fn schemas(&self) -> Boxed<'_, Vec<Schema>> {
         Box::pin(async move {
             with!(self.browse, |conn| async {

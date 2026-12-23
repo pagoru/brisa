@@ -162,6 +162,17 @@ fn apply_and_undo() {
 }
 
 #[test]
+fn the_code_of_a_mysql_database_is_not_for_sqlite() {
+    let lab = Lab::new("mysql");
+    lab.write("db/migrations/2026-01-01--001--first.sql", "CREATE TABLE users (id INT NOT NULL AUTO_INCREMENT, PRIMARY KEY (id));");
+    lab.write("db/mod.ts", "import mysql from \"npm:mysql2@^3/promise\";");
+    let project = super::project::Project { root: lab.root.join("project"), dir: lab.root.join("state") };
+    let found = project.scan();
+    assert!(found.migrations.is_empty() && found.app.is_empty());
+    assert_eq!(project.paths(&found).app, "db/sqlite/mod.ts");
+}
+
+#[test]
 fn sql_of_a_project_stays_in_its_file() {
     let lab = Lab::shop("guard");
     let other = lab.root.join("other.db");

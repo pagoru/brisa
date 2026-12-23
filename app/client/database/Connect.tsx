@@ -1,5 +1,5 @@
 /** Opens a connection, and asks what that needs: a password, or whether an SSH host is the right one. */
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { dbOpen, type Connection, type Failure, type Keep, type Secrets } from "./api";
 import { failure, said } from "./format";
 import { KeepSelect, useNoKeychain } from "./Keep";
@@ -70,13 +70,14 @@ export function useAttempt(attempt: Attempt, kept?: Keep) {
   return { busy, trouble, start, asking: problem?.kind === "hostKey" || (problem?.kind === "password" && !form) };
 }
 
-/** What a card shows in place of its content while its connection is closed. */
-export function Connect({ root, connection, lost }: { root: string; connection: Connection; lost?: string }) {
+/** What a card shows in place of its content while its connection is closed. `auto` connects without being asked. */
+export function Connect({ root, connection, lost, auto }: { root: string; connection: Connection; lost?: string; auto?: boolean }) {
   const { busy, trouble, start, asking } = useAttempt(async ({ secrets, trusted, keep }) => {
     const unsaved = await dbOpen(root, connection.id, secrets, trusted, keep);
     opened(connection.id, unsaved ? `Connected, but the password was not saved. ${said(unsaved)}` : "");
     if (keep) void refresh(root);
   }, connection.keep);
+  useEffect(() => { if (auto && !lost) void start(); }, []);
   return (
     <div className="db-connect">
       {lost && !trouble && !busy && <div className="db-error">{lost}</div>}
