@@ -155,3 +155,4 @@ Next id: 0074
 | 0146 | feature | done | p1 | other | MySQL databases in the Database panel with their tables drawn, migrations in SQL, queries, backups, server and settings |
 | 0147 | feature | in-progress | p1 | other | S3 buckets in a panel of their own, with files, versions, share links, folder sync and connections that follow you between projects and computers |
 | 0148 | bug | done | p1 | terminal | High GPU use for as long as a program such as Claude Code is open in the Terminal |
+| 0149 | feature | in-progress | p1 | other | Manage a whole MinIO server in the S3 Buckets panel, with users, groups, access keys and permissions told in plain words |
