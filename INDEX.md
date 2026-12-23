@@ -147,4 +147,4 @@ Next id: 0074
 | 0138 | feature | done | p1 | git | Ask before Git runs programs that a project's own settings name |
 | 0139 | bug | done | p1 | other | The start with many tabs, big folders, Find in Files and the git log are slow |
 | 0140 | bug | done | p1 | install | macOS asks for Brisa's permissions again after every update |
-| 0141 | bug | in-progress | p2 | editor | Closing the last file shows an empty Editor tab though its group has other cards |
+| 0141 | bug | done | p2 | editor | Closing the last file shows an empty Editor tab though its group has other cards |
