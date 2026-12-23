@@ -13,6 +13,7 @@ import { formatEditor } from "../editor/format";
 import { createEditor } from "../editor/setup";
 import { SymbolPopups } from "../editor/SymbolPopups";
 import { EditorError } from "./EditorError";
+import { Unreadable } from "./Unreadable";
 import { headText } from "../git/base";
 import { ContextMenu, type MenuAt } from "../git/popups";
 import { EnvironmentBar } from "../http/EnvironmentBar";
@@ -563,7 +564,7 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
     if (next !== "preview") requestAnimationFrame(() => actions.current?.focus());
   };
 
-  const missing = unreadable && <div className="center error">{unreadable}</div>;
+  const missing = unreadable && <Unreadable reason={unreadable} path={params.path} inZip={inZip} />;
   const failure = missing || (error && <EditorError text={error} onClose={() => setError("")} />);
   const popups = symbol && (
     <SymbolPopups

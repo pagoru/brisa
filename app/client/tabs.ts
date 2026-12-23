@@ -7,7 +7,8 @@ import { isHttpFile } from "./http/parse";
 import { isMarkdown } from "./markdown/render";
 import { baseName, closeCards, showHistory } from "./project";
 import { canRerun, canStop, isWorkflow, latestRun, projectRuns, rerunWorkflow, runWorkflow, stopWorkflow } from "./workflows";
-import { menuLabel } from "./keymap";
+import { shortcut } from "./keymap";
+import { TabMenuItem } from "./TabMenuItem";
 import { isZip } from "./archive/zip";
 
 type Which = "this" | "others" | "left" | "right" | "all";
@@ -41,11 +42,11 @@ function workflowItems(api: GetTabContextMenuItemsParams["api"], root: string, f
 }
 
 export const tabMenu = (root: string) => ({ panel, api }: GetTabContextMenuItemsParams) => {
-  const item = (label: string, which: Which) => ({
-    label,
-    disabled: pick(panel, which).length === 0,
-    action: () => closeTabs(api, panel, which),
-  });
+  const item = (label: string, which: Which, hint?: string) => {
+    const it = { label, disabled: pick(panel, which).length === 0, action: () => closeTabs(api, panel, which) };
+    // Dockview draws a label alone, so an item with a key is drawn here.
+    return hint ? { ...it, component: TabMenuItem, componentProps: { ...it, hint } } : it;
+  };
   const file: string | undefined = panel.view.contentComponent === "editor" ? panel.params?.path : undefined;
   const history = file && !isZip(root) ? [{ label: "Show History", action: () => showHistory(api, file) }] : [];
   // Only a text file has a second pane to show: images, archives and `.http` files are not editors.
@@ -60,9 +61,9 @@ export const tabMenu = (root: string) => ({ panel, api }: GetTabContextMenuItems
   const paths = file ? pathItems(root, file).map(({ label, run }) => ({ label, action: run })) : [];
   const extra = [...workflow, ...history, ...paths];
   return [
-    item(menuLabel("Close", "CloseContent"), "this"),
-    item(menuLabel("Close Other Tabs", "CloseAllEditorsButActive"), "others"),
-    item(menuLabel("Close All Tabs", "CloseAllEditors"), "all"),
+    item("Close", "this", shortcut("CloseContent")),
+    item("Close Other Tabs", "others", shortcut("CloseAllEditorsButActive")),
+    item("Close All Tabs", "all", shortcut("CloseAllEditors")),
     "separator" as const,
     item("Close Tabs to the Left", "left"),
     item("Close Tabs to the Right", "right"),

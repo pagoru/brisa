@@ -1,6 +1,6 @@
 import { forEachDiagnostic, type Diagnostic } from "@codemirror/lint";
-import { EditorSelection } from "@codemirror/state";
-import { EditorView, ViewPlugin, type ViewUpdate } from "@codemirror/view";
+import { EditorSelection, StateField, type EditorState } from "@codemirror/state";
+import { Decoration, EditorView, ViewPlugin, type DecorationSet, type ViewUpdate } from "@codemirror/view";
 import { editorActions } from "./actions";
 
 const icon = (paths: string) =>
@@ -98,6 +98,8 @@ const marks = ViewPlugin.fromClass(
       const errors = list.filter((d) => d.error).length;
       const warnings = list.length - errors;
       this.chip.hidden = !list.length;
+      view.dom.toggleAttribute("data-problems", list.length > 0);
+      view.requestMeasure();
       this.lane.hidden = !list.length;
       this.chip.innerHTML =
         `<span class="errors${errors ? "" : " none"}">${errorIcon}${errors}</span>` +
@@ -125,10 +127,22 @@ const marks = ViewPlugin.fromClass(
   },
 );
 
+/** The lines beside the chip keep its room at their end, so the end of a long one can be scrolled to or wraps before it. */
+const beside = Decoration.line({ class: "cm-beside-chip" });
+const besideLines = (state: EditorState) =>
+  Decoration.set([1, 2].filter((n) => n <= state.doc.lines).map((n) => beside.range(state.doc.line(n).from)));
+const room = StateField.define<DecorationSet>({
+  create: besideLines,
+  update: (value, tr) => (tr.docChanged ? besideLines(tr.state) : value),
+  provide: (field) => EditorView.decorations.from(field),
+});
+
 export const problemMarks = [
   marks,
+  room,
   editorActions.of({ GotoNextError: (v) => jump(v, 1), GotoPreviousError: (v) => jump(v, -1) }),
   EditorView.theme({
+    "&[data-problems] .cm-beside-chip": { paddingRight: "190px" },
     ".cm-problems-chip": {
       position: "absolute",
       top: "6px",

@@ -245,7 +245,7 @@ export function TitleBar({ root, shown, recent, dock, file, error, ...props }: P
             <>
               {fileIcon(baseName(file))}
               <span className="file">{baseName(file)}</span>
-              <span className="path">[{shownPath(root, file, inFolder.folder)}]</span>
+              {shownPath(root, file, inFolder.folder) !== baseName(file) && <span className="path">[{shownPath(root, file, inFolder.folder)}]</span>}
             </>
           )}
       </div>
