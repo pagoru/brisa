@@ -153,3 +153,4 @@ Next id: 0074
 | 0144 | feature | done | p1 | other | SQLite databases in the Database panel, with their tables drawn, migrations in SQL, queries, backups and settings |
 | 0145 | feature | done | p2 | other | Plain Deno KV databases in the Database panel, with their entries, calls, backups, test and settings |
 | 0146 | feature | in-progress | p1 | other | MySQL databases in the Database panel with their tables drawn, migrations in SQL, queries, backups, server and settings |
+| 0147 | feature | in-progress | p1 | other | S3 buckets in a panel of their own, with files, versions, share links, folder sync and connections that follow you between projects and computers |
