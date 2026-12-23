@@ -5,7 +5,6 @@ use super::{
     cache::Cached,
     crypto::Public,
     engine::{Engine, PER, PUSHES, allowed},
-    link::Link,
     state::{Chat, Invited, Standing, State},
     wire::{Body, Profile, Quote, life},
 };
@@ -24,17 +23,24 @@ pub struct View {
     pub invitations: Vec<Invited>,
     /// An invitation was accepted and its chat has not come yet.
     pub joining: bool,
-    pub link: Option<LinkView>,
+    /// About the chats of this account on its other computers: `found` until asked for, `asked` until one answers,
+    /// `refused` when the person said no there, or `apart` when this one began its own.
+    pub elsewhere: Option<&'static str>,
+    /// What both computers show while this one waits for its chats.
+    pub digits: Option<String>,
+    /// Another computer of this account wants the chats.
+    pub asks: Option<Asks>,
+    /// Computers that got the chats from this one.
+    pub added: Vec<String>,
 }
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct LinkView {
-    /// On the new computer, and not on the one with the chats.
-    pub new: bool,
+pub struct Asks {
     pub computer: String,
     pub digits: Option<String>,
-    pub done: bool,
+    /// The person said no, until dismissed.
+    pub refused: bool,
 }
 
 #[derive(Debug, Serialize)]
@@ -235,22 +241,25 @@ impl Engine {
         let empty = Cached::default();
         let chats = state.chats.iter().filter(|c| c.standing != Standing::Leaving);
         let chats = chats.filter_map(|c| Some(self.chat(&state, c, cache.get(&c.id).unwrap_or(&empty), me.as_ref()?))).collect();
-        let link = state.link.as_ref().map(|link| match link {
-            Link::New { digits, .. } => LinkView { new: true, computer: String::new(), digits: digits.clone(), done: false },
-            Link::Old { ask, done, .. } => LinkView {
-                new: false,
-                computer: ask.as_ref().map(|a| a.computer.clone()).unwrap_or_default(),
-                digits: ask.as_ref().and_then(|a| a.digits.clone()),
-                done: *done,
-            },
-        });
+        let elsewhere = if state.turned_down {
+            Some("refused")
+        } else if !self.elsewhere.lock().unwrap().is_empty() {
+            Some("found")
+        } else if !state.asking.is_empty() {
+            Some("asked")
+        } else {
+            (!self.apart.lock().unwrap().is_empty()).then_some("apart")
+        };
         Ok(View {
             joining: state.repos.values().any(|r| r.join),
             login: state.login,
             profile: state.profile,
             chats,
             invitations: self.found.lock().unwrap().iter().chain(&state.invitations).cloned().collect(),
-            link,
+            elsewhere,
+            digits: state.asking.values().find_map(|a| a.digits.clone()),
+            asks: state.asked.map(|a| Asks { computer: a.computer, digits: a.digits, refused: a.refused }),
+            added: state.added,
         })
     }
 

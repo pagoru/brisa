@@ -699,20 +699,26 @@ fn a_repository_that_does_not_suit() {
     assert_eq!(why(&ana), "This repository is public. Pick a private one.");
 }
 
+/// What the thread of a new computer does: it finds its chats and asks, the other answers.
 fn link(old: &Person, new: &Person) {
-    old.act(Action::LinkWait);
-    new.act(Action::LinkBegin);
-    for _ in 0..4 {
-        old.sync();
-        new.sync();
-    }
-    let (here, there) = (old.view().link.unwrap(), new.view().link.unwrap());
-    assert!(here.digits.is_some());
-    assert_eq!(here.digits, there.digits);
-    old.act(Action::LinkAdd);
-    new.sync();
+    new.engine.invitations().unwrap();
+    assert_eq!(new.view().elsewhere, Some("asked"));
     old.sync();
     new.sync();
+    old.sync();
+    same_number(old, new);
+    old.act(Action::GiveChats);
+    new.sync();
+}
+
+fn number_of_old(old: &Person) -> Option<String> {
+    old.view().asks.and_then(|a| a.digits)
+}
+
+fn same_number(old: &Person, new: &Person) {
+    assert!(new.view().chats.is_empty(), "nothing before the person confirms");
+    assert!(new.view().digits.is_some());
+    assert_eq!(number_of_old(old), new.view().digits);
 }
 
 #[test]
@@ -726,6 +732,10 @@ fn another_computer_of_the_same_person() {
     assert_eq!(laptop.view().chats.len(), 1);
     assert_eq!(laptop.texts(), ["Earlier"]);
     assert!(!world.branches().iter().any(|b| b.starts_with("link/")));
+    assert_eq!(laptop.view().elsewhere, None);
+    assert_eq!(theo.view().added.len(), 1);
+    theo.act(Action::Added);
+    assert!(theo.view().added.is_empty());
 
     // Both write at once.
     theo.write("from one");
@@ -748,19 +758,223 @@ fn another_computer_of_the_same_person() {
     assert_eq!((theo.texts().last().unwrap().as_str(), laptop.texts().last().unwrap().as_str()), ("New key", "New key"));
 }
 
+/// Eve can write to the repository, and copies what Theo's computers say to each other.
 #[test]
 fn someone_else_cannot_pose_as_another_computer() {
     let world = World::new();
-    let (_ana, [theo]) = chat_of(&world, 3, ["theo"]);
-    let eve = world.computer("eve", "one");
-    theo.act(Action::LinkWait);
-    eve.act(Action::LinkBegin);
-    for _ in 0..3 {
-        theo.sync();
-        eve.sync();
+    let (_ana, [theo, eve]) = chat_of(&world, 3, ["theo", "eve"]);
+    let pushed_by = |login: &str, from: &str, to: &str| {
+        let hash = world.git(&["rev-parse", from]);
+        world.git(&["update-ref", &format!("refs/heads/{to}"), &hash]);
+        let line = format!("{login} refs/heads/{to} {hash}\n");
+        let log = world.remote().join("activity");
+        fs::write(&log, fs::read_to_string(&log).unwrap() + &line).unwrap();
+    };
+    let links = |end: &str| world.branches().into_iter().filter(|b| b.starts_with("link/") && b.ends_with(end)).collect::<Vec<_>>();
+
+    // An ask that says it is from Theo, pushed by Eve.
+    let posing = world.computer("theo", "posing");
+    posing.engine.invitations().unwrap();
+    let ask = links("/new").remove(0);
+    let hash = world.git(&["rev-parse", &ask]);
+    let log = world.remote().join("activity");
+    let theirs = fs::read_to_string(&log).unwrap().replace(&format!("theo refs/heads/{ask} {hash}"), &format!("eve refs/heads/{ask} {hash}"));
+    fs::write(&log, theirs).unwrap();
+    theo.sync();
+    assert!(links("/old").is_empty());
+    assert!(theo.view().added.is_empty());
+    world.git(&["update-ref", "-d", &format!("refs/heads/{ask}")]);
+
+    // An answer from Eve is thrown away, and Theo's own arrives.
+    let laptop = world.computer("theo", "laptop");
+    laptop.engine.invitations().unwrap();
+    let ask = links("/new").remove(0);
+    pushed_by("eve", &ask, &ask.replace("/new", "/old"));
+    laptop.sync();
+    assert!(laptop.view().chats.is_empty());
+    assert!(links("/old").is_empty());
+    link(&theo, &laptop);
+    assert_eq!(laptop.view().chats.len(), 1);
+    drop(eve);
+}
+
+#[test]
+fn computers_that_are_never_on_together() {
+    let world = World::new();
+    let (ana, [theo]) = chat_of(&world, 7, ["theo"]);
+    ana.say("Earlier");
+    theo.sync();
+    let laptop = world.computer("theo", "laptop");
+    laptop.engine.invitations().unwrap();
+    all_later(&[&ana, &theo, &laptop], 20 * HOUR);
+    theo.sync();
+    all_later(&[&ana, &theo, &laptop], 20 * HOUR);
+    laptop.sync();
+    theo.sync();
+    same_number(&theo, &laptop);
+    let first = number_of_old(&theo);
+
+    // Nobody confirmed for hours, so there is another number, which is good for as long.
+    all_later(&[&ana, &theo, &laptop], 2 * HOUR);
+    for person in [&laptop, &laptop, &theo, &theo, &laptop, &theo] {
+        person.sync();
     }
-    assert_eq!(theo.view().link.unwrap().digits, None);
-    assert!(act(&theo.engine, Action::LinkAdd).is_err());
+    same_number(&theo, &laptop);
+    assert_ne!(number_of_old(&theo), first);
+    theo.act(Action::GiveChats);
+    all_later(&[&ana, &theo, &laptop], 20 * HOUR);
+    laptop.sync();
+    assert_eq!(laptop.texts(), ["Earlier"]);
+
+    // The answer waits while the chat gets a new key, so it is of no use anymore.
+    let phone = world.computer("theo", "phone");
+    phone.later(62 * HOUR);
+    phone.engine.invitations().unwrap();
+    theo.calm();
+    theo.sync();
+    phone.sync();
+    theo.sync();
+    theo.act(Action::GiveChats);
+    ana.act(Action::Days { chat: ana.chat().id, days: 3 });
+    ana.say("New key");
+    phone.sync();
+    assert!(phone.view().chats.is_empty());
+    theo.sync();
+    phone.sync();
+    assert_eq!(phone.texts().last().unwrap(), "New key");
+}
+
+#[test]
+fn the_person_says_no() {
+    let world = World::new();
+    let (ana, [theo]) = chat_of(&world, 3, ["theo"]);
+    let laptop = world.computer("theo", "laptop");
+    laptop.engine.invitations().unwrap();
+    for person in [&theo, &laptop, &theo] {
+        person.sync();
+    }
+    theo.act(Action::RefuseChats);
+    assert!(theo.view().asks.unwrap().refused);
+    laptop.sync();
+    assert_eq!((laptop.view().elsewhere, laptop.view().digits), (Some("refused"), None));
+    assert!(!world.branches().iter().any(|b| b.starts_with("link/")));
+    // It does not insist by itself.
+    laptop.engine.invitations().unwrap();
+    laptop.sync();
+    theo.sync();
+    assert!(!world.branches().iter().any(|b| b.starts_with("link/")));
+    assert!(theo.view().asks.unwrap().refused, "until it was read");
+    laptop.act(Action::FetchMine);
+    link(&theo, &laptop);
+    assert_eq!(laptop.view().chats.len(), 1);
+    drop(ana);
+}
+
+/// Someone in Theo's GitHub account asks at the same time as his laptop.
+#[test]
+fn one_number_at_a_time() {
+    let world = World::new();
+    let (ana, [theo]) = chat_of(&world, 3, ["theo"]);
+    let laptop = world.computer("theo", "laptop");
+    let between = world.computer("theo", "between");
+    laptop.engine.invitations().unwrap();
+    between.engine.invitations().unwrap();
+    for person in [&theo, &laptop, &between, &theo, &laptop, &between, &theo] {
+        person.sync();
+    }
+    // One at a time: only one of them has a number, and it is the one that Theo sees.
+    let shown: Vec<String> = [&laptop, &between].iter().filter_map(|p| p.view().digits).collect();
+    assert_eq!(shown, [number_of_old(&theo).unwrap()]);
+    assert!(laptop.view().chats.is_empty() && between.view().chats.is_empty());
+    theo.act(Action::RefuseChats);
+    laptop.sync();
+    between.sync();
+    assert!(laptop.view().chats.is_empty() && between.view().chats.is_empty());
+    drop(ana);
+}
+
+/// Each number is a guess for someone in between, so there are not many.
+#[test]
+fn numbers_run_out() {
+    let world = World::new();
+    let (ana, [theo]) = chat_of(&world, 3, ["theo"]);
+    theo.engine.store.with(|s| { s.numbers = vec![theo.engine.now(); 30]; Ok(()) }).unwrap();
+    let laptop = world.computer("theo", "laptop");
+    laptop.engine.invitations().unwrap();
+    theo.sync();
+    assert!(theo.view().asks.is_none());
+    all_later(&[&ana, &theo, &laptop], 25 * HOUR);
+    theo.sync();
+    assert!(theo.view().asks.is_some());
+}
+
+/// Chats that come later reach the other computers too.
+#[test]
+fn a_later_chat_reaches_every_computer() {
+    let world = World::new();
+    let (ana, [theo]) = chat_of(&world, 3, ["theo"]);
+    let laptop = world.computer("theo", "laptop");
+    link(&theo, &laptop);
+    let second = ana.act(Action::Create { name: "Second".into(), repo: None, days: 3 }).unwrap();
+    ana.act(Action::Invite { chat: second.clone(), login: "theo".into() });
+    laptop.sync();
+    let invitation = laptop.view().invitations.remove(0);
+    laptop.act(Action::Answer { invitation, accept: true });
+    ana.sync();
+    laptop.sync();
+    assert_eq!(laptop.view().chats.len(), 2);
+    theo.sync();
+    assert_eq!(theo.view().chats.len(), 1);
+    laptop.sync();
+    theo.sync();
+    assert_eq!(theo.view().chats.len(), 2);
+
+    // A chat that was left does not come back from the other one.
+    theo.act(Action::Leave { chat: second.clone() });
+    theo.sync();
+    laptop.sync();
+    theo.sync();
+    assert_eq!(theo.view().chats.len(), 1);
+    ana.sync();
+    laptop.sync();
+    assert_eq!(laptop.view().chats.iter().filter(|c| c.standing == "in").count(), 1);
+}
+
+#[test]
+fn accepted_on_the_page_of_github() {
+    let world = World::new();
+    let ana = world.person("ana");
+    let id = ana.act(Action::Create { name: "My shop".into(), repo: None, days: 3 }).unwrap();
+    ana.act(Action::Invite { chat: id, login: "theo".into() });
+    let theo = world.person("theo");
+    let number = theo.engine.hub.invitations().unwrap()[0].id;
+    theo.engine.hub.answer(number, true).unwrap();
+    assert!(theo.engine.invitations().unwrap());
+    assert!(theo.kept.0.lock().unwrap().is_none(), "nothing is saved for only looking");
+    let invitation = theo.view().invitations.remove(0);
+    assert_eq!((invitation.id, invitation.by.as_str()), (0, "ana"));
+    theo.act(Action::Answer { invitation, accept: true });
+    ana.sync();
+    theo.sync();
+    assert_eq!(theo.chat().name, "My shop");
+}
+
+#[test]
+fn a_computer_that_began_on_its_own() {
+    let world = World::new();
+    let (ana, [theo]) = chat_of(&world, 3, ["theo"]);
+    let laptop = world.computer("ana", "laptop");
+    laptop.engine.invitations().unwrap();
+    laptop.act(Action::GoApart);
+    assert_eq!(laptop.view().elsewhere, None);
+    assert!(!world.branches().iter().any(|b| b.starts_with("link/")));
+    laptop.act(Action::Create { name: "Mine".into(), repo: None, days: 3 });
+    laptop.sync();
+    assert_eq!(laptop.view().chats.len(), 1);
+    ana.sync();
+    assert_eq!(ana.view().chats.len(), 1);
+    assert_eq!(ana.view().elsewhere, Some("apart"));
+    drop(theo);
 }
 
 #[test]

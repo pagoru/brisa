@@ -95,7 +95,7 @@ Start here. Every doc in the project lives under `/docs` and is linked from an i
 | [git-merge-view.md](git-merge-view.md) | Three-column merge view for conflicted files |
 | [chat.md](chat.md) | Encrypted chat between people who use Brisa: inviting, days, limits, turning it off |
 | [chat-protocol.md](chat-protocol.md) | How the chat is sealed and carried by a GitHub repository, and what GitHub sees |
-| [chat-computers.md](chat-computers.md) | The same chats on another computer, with digits or a file |
+| [chat-computers.md](chat-computers.md) | The same chats on every computer of a GitHub account, with a number to confirm or with a file |
 | [discord.md](discord.md) | Discord Rich Presence: what shows, settings, creating the Discord app |
 | [logo.md](logo.md) | The logo, its files and app icons |
 | [shortcuts.md](shortcuts.md) | Keyboard shortcuts |

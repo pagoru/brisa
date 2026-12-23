@@ -1,14 +1,14 @@
 /** Encrypted chat with other people who use Brisa. See docs/chat.md. */
 import type { IDockviewPanelProps } from "dockview-react";
 import { useEffect, useState } from "react";
-import { githubStatus } from "../backend";
+import { githubStatus, openOutside } from "../backend";
 import { ask } from "../dialog";
 import { Dropdown } from "../Dropdown";
 import { ErrorText } from "../ErrorText";
 import { GithubAccount } from "../GithubAccount";
 import { icons } from "../icons";
 import { chatLook, type Chat, type Invitation, type View } from "./api";
-import { KeyFile, Mine, Other } from "./computers";
+import { KeyFile, OpenKeys, Other, pickKeys } from "./computers";
 import { Conversation } from "./Conversation";
 import { Days, Invite, Members, New, ProfileBox } from "./dialogs";
 import { lasts, others } from "./format";
@@ -19,7 +19,7 @@ import "../markdown/markdown.css";
 import "../newProject.css";
 import "./chat.css";
 
-type Dialog = "invite" | "members" | "days" | "new" | "mine" | "other" | "file" | "profile";
+type Dialog = "invite" | "members" | "days" | "new" | "other" | "file" | "profile";
 
 export function ChatCard({ api, containerApi }: IDockviewPanelProps) {
   const { view, locked, problem, current } = useChat();
@@ -52,10 +52,6 @@ export function ChatCard({ api, containerApi }: IDockviewPanelProps) {
   useEffect(() => {
     if (looking && chat?.unread) void act({ do: "read", chat: chat.id }).catch(() => {});
   }, [looking, chat?.id, chat?.unread]);
-  // The chats came from the other computer.
-  useEffect(() => {
-    if (dialog === "mine" && view?.chats.length) setDialog(undefined);
-  }, [view?.chats.length]);
 
   if (locked) {
     return (
@@ -73,6 +69,7 @@ export function ChatCard({ api, containerApi }: IDockviewPanelProps) {
   return (
     <div className="chat git">
       {chat && <Bar view={view} chat={chat} show={setDialog} />}
+      {!!chat && <Computers view={view} />}
       {!!chat && view.invitations.map((i) => <Asks key={`${i.id} ${i.chat}`} invitation={i} />)}
       {chat ? <Page key={chat.id} chat={chat} dock={containerApi} /> : <Nothing view={view} show={setDialog} />}
       {problem && <ErrorText title="Chat" text={problem} />}
@@ -80,8 +77,7 @@ export function ChatCard({ api, containerApi }: IDockviewPanelProps) {
       {dialog === "members" && chat && <Members chat={chat} onClose={close} onProfile={() => setDialog("profile")} />}
       {dialog === "days" && chat && <Days chat={chat} onClose={close} />}
       {dialog === "new" && <New login={view.login || "you"} onClose={close} onCreated={() => setDialog("invite")} />}
-      {dialog === "mine" && <Mine link={view.link} onClose={close} />}
-      {dialog === "other" && <Other link={view.link} login={view.login} onClose={close} />}
+      {dialog === "other" && <Other login={view.login} onFile={() => setDialog("file")} onClose={close} />}
       {dialog === "file" && <KeyFile onClose={close} />}
       {dialog === "profile" && view.profile && <ProfileBox profile={view.profile} login={view.login} onClose={close} />}
     </div>
@@ -147,7 +143,6 @@ function Bar({ view, chat, show }: { view: View; chat: Chat; show: (dialog: Dial
           "separator" as const,
           ...(inside ? [{ label: "Disappearing Messages…", run: () => show("days") }] : []),
           { label: "Use on Another Computer…", run: () => show("other") },
-          { label: "Save Keys to a File…", run: () => show("file") },
           ...(inside ? ["separator" as const, { label: "Leave Chat…", run: () => void leave() }] : []),
         ]}
       >
@@ -170,9 +165,77 @@ function Asks({ invitation }: { invitation: Invitation }) {
   );
 }
 
+/** What happened with this account's other computers. */
+function Computers({ view }: { view: View }) {
+  const { busy, problem, run } = useWork();
+  return (
+    <>
+      {view.asks?.digits && !view.asks.refused && (
+        <div className="git-stopped">
+          <span><b>{view.asks.computer}</b> wants your chats. Does it show this number?</span>
+          <code className="chat-number">{view.asks.digits}</code>
+          <button className="primary" disabled={busy} onClick={() => void run(() => act({ do: "giveChats" }))}>Yes, Same Number</button>
+          <button disabled={busy} onClick={() => void run(() => act({ do: "refuseChats" }))}>No</button>
+        </div>
+      )}
+      {view.asks?.refused && (
+        <div className="git-stopped">
+          <span>Nothing was sent. If <b>{view.asks.computer}</b> is not yours, someone else is signed in to your GitHub account.</span>
+          <button className="primary" onClick={() => void openOutside("https://github.com/settings/sessions")}>Check My Account</button>
+          <button disabled={busy} onClick={() => void run(() => act({ do: "refused" }))}>OK</button>
+        </div>
+      )}
+      {view.added.length > 0 && (
+        <div className="git-stopped">
+          <span><b>{view.added.join(", ")}</b> now has your chats too.</span>
+          <button className="primary" disabled={busy} onClick={() => void run(() => act({ do: "added" }))}>OK</button>
+        </div>
+      )}
+      {view.elsewhere === "apart" && <div className="git-stopped"><span>You have chats on another computer that cannot come here, because this one began its own. Leave the ones here to get them.</span></div>}
+      {problem && <span className="error-text">{problem}</span>}
+    </>
+  );
+}
+
+/** This account has chats, but not on this computer. */
+function Elsewhere({ view }: { view: View }) {
+  const { busy, problem, run } = useWork();
+  const [file, setFile] = useState("");
+  const alone = async () => {
+    const text = "Your earlier chats cannot come to this computer afterwards, unless you leave those that you start here.";
+    if (await ask(text, { title: "Start without your chats", kind: "warning", okLabel: "Start Without Them" })) await run(() => act({ do: "goApart" }));
+  };
+  return (
+    <div className="center">
+      {view.elsewhere === "found" ? (
+        <>
+          <span>You have chats on another computer.</span>
+          <button className="primary" disabled={busy} onClick={() => void run(() => act({ do: "fetchMine" }))}>{busy ? "Asking…" : "Get Them Here"}</button>
+        </>
+      ) : view.elsewhere === "refused" ? (
+        <>
+          <span>Your other computer said that the number is not the same. Nothing was sent.</span>
+          <button className="primary" disabled={busy} onClick={() => void run(() => act({ do: "fetchMine" }))}>Ask Again</button>
+        </>
+      ) : view.digits ? (
+        <>
+          <span>Check that your other computer shows this number, and confirm there.</span>
+          <code className="chat-number">{view.digits}</code>
+        </>
+      ) : <span className="chat-empty">{lock}Open Brisa on a computer that has your chats. Both will show a number.</span>}
+      <button onClick={() => void pickKeys().then((path) => path && setFile(path))}>Open Keys File…</button>
+      <button disabled={busy} onClick={() => void alone()}>Start Without Them…</button>
+      {problem && <span className="error-text">{problem}</span>}
+      {file && <OpenKeys file={file} onClose={() => setFile("")} />}
+    </div>
+  );
+}
+
 function Nothing({ view, show }: { view: View; show: (dialog: Dialog) => void }) {
   const [login, setLogin] = useState<string | null>();
   useEffect(() => void githubStatus().then((s) => setLogin(s.login), () => setLogin(null)), []);
+  // Before the invitations: joining as somebody new would keep the other chats away.
+  if (view.elsewhere) return <Elsewhere view={view} />;
   if (view.invitations.length) return <div className="center">{view.invitations.map((i) => <Asks key={`${i.id} ${i.chat}`} invitation={i} />)}</div>;
   if (view.joining) return <div className="center">Joining…</div>;
   if (login === undefined) return null;
@@ -182,7 +245,6 @@ function Nothing({ view, show }: { view: View; show: (dialog: Dialog) => void })
         <>
           <span className="chat-empty">{lock}No chats yet. Someone can invite you as @{login}.</span>
           <button className="primary" onClick={() => show("new")}>New Chat…</button>
-          <button onClick={() => show("mine")}>Open My Chats from Another Computer…</button>
         </>
       ) : (
         <>

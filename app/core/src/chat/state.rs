@@ -145,8 +145,33 @@ pub struct State {
     pub invitations: Vec<Invited>,
     #[serde(default)]
     pub declined: Vec<String>,
+    /// Chats that were left here, so that they are not fetched from another computer.
     #[serde(default)]
-    pub link: Option<super::link::Link>,
+    pub left: Vec<String>,
+    /// By repository: what the other computers of this person are asked for.
+    #[serde(default, rename = "wanting")]
+    pub asking: BTreeMap<String, super::link::Asking>,
+    /// Repositories and ids of asks whose branches have to go.
+    #[serde(default)]
+    pub withdrawn: Vec<(String, String)>,
+    /// Another computer said that the number is not the same. It asks again only when told to.
+    #[serde(default)]
+    pub turned_down: bool,
+    /// Another computer that wants the chats of this one.
+    #[serde(default)]
+    pub asked: Option<super::link::Asked>,
+    /// The keys with which computers asked that the person confirmed.
+    #[serde(default)]
+    pub trusted: Vec<super::crypto::Public>,
+    /// When the numbers of the last day were made, in milliseconds.
+    #[serde(default)]
+    pub numbers: Vec<u64>,
+    /// Computers that got chats from this one, until dismissed.
+    #[serde(default)]
+    pub added: Vec<String>,
+    /// Goes on without the chats of the other computers.
+    #[serde(default)]
+    pub apart: bool,
 }
 
 impl State {
