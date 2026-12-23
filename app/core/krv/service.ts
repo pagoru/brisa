@@ -8,7 +8,7 @@ import type { Secrets, Start } from "./engine.ts";
 import { Failure, failureOf, wrong } from "./failure.ts";
 import { Closed, Host, job } from "./host.ts";
 import { diff, type Model } from "./model.ts";
-import { type Copy, denoConfig, diagramText, findPaths, firstFiles, folder, OPTIONS, type Options, type Paths, Place, savePaths, scan, type State } from "./project.ts";
+import { type Copy, databaseFiles, denoConfig, diagramText, findPaths, firstFiles, folder, OPTIONS, type Options, type Paths, Place, savePaths, scan, type State } from "./project.ts";
 import type { Any, Places } from "./shape.ts";
 import type { Files, List, Made } from "./source.ts";
 
@@ -20,7 +20,6 @@ const source = () => import("./source.ts");
 /** What is stored of a migration that ran, from its file. */
 const idOf = (file: string) => file.replace(/^.*\//, "").slice(0, 15);
 const moduleUrl = (code: string) => `data:application/typescript;charset=utf-8,${encodeURIComponent(code)}`;
-const SKIP = /^(node_modules|vendor|dist|build|target|coverage|backups|\..*)$/;
 
 export class Service {
   #home: Place;
@@ -347,23 +346,9 @@ export class Service {
     this.#save();
   }
 
-  #found(): string[] {
-    const out: string[] = [];
-    const walk = (dir: string, depth: number) => {
-      let all: Deno.DirEntry[];
-      try { all = [...Deno.readDirSync(dir)]; } catch { return; }
-      for (const e of all) {
-        if (e.isFile && /^[^.]+$|\.(db|sqlite3?|kv)$/.test(e.name) && isKv(join(dir, e.name))) out.push(this.#home.rel(join(dir, e.name)));
-        if (e.isDirectory && depth < 5 && !SKIP.test(e.name)) walk(join(dir, e.name), depth + 1);
-      }
-    };
-    walk(this.#home.root, 0);
-    return out;
-  }
-
   async databases() {
     const s = this.#state, paths = await this.#pathsOf(), main = await this.#mainOf(paths);
-    const there = [...new Set([...(main ? [main] : []), ...this.#found(), ...s.files])].filter((f) => (f === main || !s.hidden.includes(f)) && exists(this.#home.at(f)));
+    const there = [...new Set([...(main ? [main] : []), ...databaseFiles(this.#home), ...s.files])].filter((f) => (f === main || !s.hidden.includes(f)) && exists(this.#home.at(f)));
     const name = (key: string, usual: string) => this.#optionsOf(key).name || usual;
     const files = there.map((f) => ({ id: f, name: name(f, f), detail: isAbsolute(f) ? "outside the project" : "", remote: false, copy: false, main: f === main }));
     const first = exists(this.#home.at(paths.tables)) && (main ? !there.includes(main) : !there.length) ? [{ id: "none", name: main ?? "No database yet", detail: "not created yet", remote: false, copy: false, main: false }] : [];

@@ -32,7 +32,7 @@ export type Failure =
   | { kind: "cancelled" };
 
 export type Cell = null | string | { text: string; size: number; binary: boolean };
-export type Head = { name: string; number: boolean; editable: boolean; hint?: string };
+export type Head = { name: string; number: boolean; editable: boolean; hint?: string; /** In place of the name. */ title?: string };
 export type Rows = {
   columns: Head[];
   rows: Cell[][];

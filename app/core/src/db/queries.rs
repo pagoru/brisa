@@ -1,6 +1,6 @@
 //! The queries of a connection, each a file in `queries/<connection>/<database>/<name>.sql` next to the user's settings,
 //! so they outlive their cards and no repository brings one along. Without a database they are in the folder `%`.
-//! The calls of the Deno KRV databases are the project's: `<folder>/<name>.ts`, for a connection named `krv:<folder>`.
+//! The calls of the Deno KRV and Deno KV databases are the project's: `<folder>/<name>.ts`, for a connection named `krv:<folder>`.
 
 use super::Result;
 use serde::Serialize;

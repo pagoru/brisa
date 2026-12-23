@@ -39,11 +39,11 @@ const cut = (id: string) => ({ root: id.slice(0, id.indexOf("\0")), key: id.slic
 /** What Settings > Databases says. A database may have its own. */
 const general = () => ({ before: setting("database.krv.backupBeforeMigration"), daily: setting("database.krv.dailyBackup"), keep: setting("database.krv.keepBackups") });
 /** Asks the service of app/core/krv. */
-const ask = <T>(id: string, method: string, args: object = {}) => withVault(() => invoke<T>("krv", { ...cut(id), method, args: { ...args, general: general() } }));
+const ask = <T>(id: string, method: string, args: object = {}) => withVault(() => invoke<T>("krv", { service: "krv", ...cut(id), method, args: { ...args, general: general() } }));
 
 /** How the project imports deno-krv, if it does. */
 export const krvFind = (root: string) => invoke<string | null>("krv_find", { root });
-/** When its project closes. */
+/** When its project closes. Those of plain Deno KV too. */
 export const krvClose = (root: string) => invoke<void>("krv_stop", { root });
 export const krvTables = (id: string) => ask<KrvTableInfo[]>(id, "tables");
 /** Runs what is pending, or only up to a migration. Backs up first, and puts everything back when one fails. */
@@ -168,7 +168,7 @@ export const krvDatabases = async (root: string): Promise<KrvDatabase[]> => {
 /** Forgets one that was opened, or deletes a copy. */
 export const krvForget = (id: string) => ask<void>(id, "forget");
 export const krvChoose = async (root: string, choice: KrvChoice): Promise<KrvChosen> => {
-  const { id, loose } = await withVault(() => invoke<KrvChosen>("krv_choose", { root, choice, general: general() }));
+  const { id, loose } = await withVault(() => invoke<KrvChosen>("krv_choose", { service: "krv", root, choice, general: general() }));
   return { id: idOf(root, id), loose };
 };
 /** What the setup of a database asks, with what was found in the project. */
@@ -198,7 +198,7 @@ export const krvSetup = (id: string, paths: Partial<KrvPaths>, environment?: str
 /** Keeps what was answered. `create` makes the database. Answers its id. */
 export const krvReady = async (id: string, a: { paths: Partial<KrvPaths>; options: Partial<KrvOptions>; create?: string }) => idOf(cut(id).root, await ask<string>(id, "ready", a));
 /** What was typed for a database. An empty one stays as it was. */
-export const krvSecrets = (id: string, secrets: KrvSecrets, keep: Keep) => withVault(() => invoke<void>("krv_secrets", { ...cut(id), secrets, keep }));
+export const krvSecrets = (id: string, secrets: KrvSecrets, keep: Keep) => withVault(() => invoke<void>("krv_secrets", { service: "krv", ...cut(id), secrets, keep }));
 export const isRemote = (id: string) => cut(id).key.startsWith("r:");
 /** Makes the tables that were worked out from a file's rows the project's. */
 export const krvAdopt = (id: string) => ask<void>(id, "adopt");

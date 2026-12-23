@@ -35,7 +35,7 @@ export function isKv(path: string) {
   } catch { return false; }
 }
 
-function read<T>(path: string, get: (db: Database) => T): T {
+export function read<T>(path: string, get: (db: Database) => T): T {
   const db = new DatabaseSync(path, { readOnly: true });
   try { return get(db); } finally { db.close(); }
 }

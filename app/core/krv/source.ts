@@ -253,11 +253,65 @@ export function addMigration(files: Files, file: string, specifier: (from: strin
 /** Has `openKRV` open another file. The path has to be there as a text, alone or as what a variable falls back to. */
 export function setPath(files: Files, file: string, path: string): Record<string, string> {
   const options = optionsOf(files, file, ["openKRV"]), value = options && property(options.node, "path");
-  let at = value && follow(files, { ...options, node: value });
-  while (at && ts.isBinaryExpression(at.node)) at = follow(files, { ...at, node: at.node.right });
-  if (!at || !ts.isStringLiteralLike(at.node)) throw new Error(`The path of openKRV is made by code. Change it in ${file}.`);
-  return apply(files, [{ file: at.file, from: at.node.getStart(at.source), to: at.node.end, text: JSON.stringify(path) }]);
+  return setText(files, value && { ...options, node: value }, path, `The path of openKRV is made by code. Change it in ${file}.`);
 }
+function setText(files: Files, from: Place | undefined, text: string, why: string): Record<string, string> {
+  let at = from && follow(files, from);
+  while (at && ts.isBinaryExpression(at.node)) at = follow(files, { ...at, node: at.node.right });
+  if (!at || !ts.isStringLiteralLike(at.node)) throw new Error(why);
+  return apply(files, [{ file: at.file, from: at.node.getStart(at.source), to: at.node.end, text: JSON.stringify(text) }]);
+}
+
+/** The first `Deno.openKv` of a file. */
+function kvIn(files: Files, file: string): Place & { node: ts.CallExpression } | undefined {
+  const text = files.read(file);
+  if (text === undefined) return;
+  const source = parse(file, text), visit = (n: ts.Node): ts.CallExpression | undefined => (ts.isCallExpression(n) && n.expression.getText() === "Deno.openKv" ? n : ts.forEachChild(n, visit)), node = visit(source);
+  return node && { file, source, node };
+}
+export const opensKv = (files: Files, file: string) => !!kvIn(files, file);
+/** What `Deno.openKv` gets. `null` is nothing: the database that Deno keeps for the project. */
+export function kvPathOf(files: Files, file: string, env: (name: string) => string | undefined): string | null | undefined {
+  const at = kvIn(files, file), arg = at?.node.arguments[0];
+  return at && (arg ? textIn(files, { ...at, node: arg }, env) : null);
+}
+/** The same, when it has to be worked out by running it. */
+export function kvPathIn(files: Files, file: string, target: (from: string, specifier: string) => string): Made | undefined {
+  const at = kvIn(files, file), arg = at?.node.arguments[0];
+  return at && arg && made(files, { ...at, node: arg }, arg.getText(), [arg], target);
+}
+/** Has `Deno.openKv` open another file, or with `null` the one that Deno keeps for the project. */
+export function setKvPath(files: Files, file: string, path: string | null): Record<string, string> {
+  const at = kvIn(files, file), why = `What Deno.openKv gets is made by code. Change it in ${file}.`;
+  if (!at) throw new Error(`${file} has no Deno.openKv.`);
+  const [arg] = at.node.arguments;
+  if (arg && path !== null) return setText(files, { ...at, node: arg }, path, why);
+  if (arg && !ts.isStringLiteralLike(arg)) throw new Error(why);
+  return apply(files, [{ file, from: arg ? arg.getStart(at.source) : at.node.end - 1, to: arg ? at.node.arguments.end : at.node.end - 1, text: path === null ? "" : JSON.stringify(path) }]);
+}
+/** The name that a file exports what `Deno.openKv` gives by, if it does. */
+export function kvNameOf(files: Files, file: string): string | undefined {
+  const at = kvIn(files, file);
+  if (!at) return;
+  let n: ts.Node = at.node;
+  while (ts.isAwaitExpression(n.parent) || ts.isParenthesizedExpression(n.parent) || ts.isAsExpression(n.parent)) n = n.parent;
+  if (ts.isExportAssignment(n.parent)) return "default";
+  const list = n.parent.parent, s = list?.parent;
+  if (!ts.isVariableDeclaration(n.parent) || !ts.isIdentifier(n.parent.name) || !s || !ts.isVariableStatement(s) || !ts.isSourceFile(s.parent)) return;
+  const name = n.parent.name.text;
+  if (s.modifiers?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword)) return name;
+  for (const x of at.source.statements) {
+    if (ts.isExportAssignment(x) && x.expression.getText() === name) return "default";
+    const one = ts.isExportDeclaration(x) && !x.moduleSpecifier && x.exportClause && ts.isNamedExports(x.exportClause) ? x.exportClause.elements.find((e) => (e.propertyName ?? e.name).text === name) : undefined;
+    if (one) return one.name.text;
+  }
+}
+/** Whether a file takes only `name` from what it imports as `specifier`. */
+export const takesOnly = (text: string, specifier: string, name: string) => parse("call.ts", text).statements.every((s) => {
+  if (!ts.isImportDeclaration(s) || (s.moduleSpecifier as ts.StringLiteral).text !== specifier) return true;
+  const { name: one, namedBindings: some } = s.importClause ?? {};
+  return !!s.importClause && (!one || name === "default") && (!some || (ts.isNamedImports(some) && some.elements.every((e) => (e.propertyName ?? e.name).text === name)));
+});
 
 /** The path that `openKRV` gets, when it can be told without running anything. `null` when it gets none. */
 export function pathOf(files: Files, file: string, env: (name: string) => string | undefined): string | null | undefined {
@@ -265,6 +319,10 @@ export function pathOf(files: Files, file: string, env: (name: string) => string
   if (!options) return undefined;
   const value = property(options.node, "path");
   if (!value) return options.node.properties.some((p) => nameOfProperty(p) === "path") ? undefined : null;
+  return textIn(files, { ...options, node: value }, env);
+}
+/** A text of the code, when it can be told without running anything. `null` when what it comes from is not set. */
+function textIn(files: Files, at: Place, env: (name: string) => string | undefined): string | null | undefined {
   const NONE = Symbol();
   const say = (at?: Place): string | undefined | typeof NONE => {
     if (!at) return NONE;
@@ -277,7 +335,7 @@ export function pathOf(files: Files, file: string, env: (name: string) => string
     const name = /^Deno\.env\.get\(\s*["'](\w+)["']\s*\)$/.exec(text)?.[1] ?? /^process\.env\.(\w+)$/.exec(text)?.[1];
     return name ? env(name) : NONE;
   };
-  const found = say(follow(files, { ...options, node: value }));
+  const found = say(follow(files, at));
   return found === NONE ? undefined : found ?? null;
 }
 

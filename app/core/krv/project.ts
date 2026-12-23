@@ -1,7 +1,7 @@
 /** Where a project has its deno-krv code, and what this computer remembers of its databases. */
 import { dirname, isAbsolute, join, relative } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { exists, readText, writeText } from "./disk.ts";
+import { exists, isKv, readText, writeText } from "./disk.ts";
 import type { Places } from "./shape.ts";
 import { sourceOf, type Model } from "./model.ts";
 import type { Files } from "./source.ts";
@@ -24,11 +24,26 @@ export type State = {
 
 const SKIP = /^(node_modules|vendor|dist|build|target|coverage|\..*)$/;
 /** The TypeScript files of a project that a search should read. */
-function* sources(dir: string, depth = 0): Generator<string> {
+export function* sources(dir: string, depth = 0): Generator<string> {
   let all;
   try { all = [...Deno.readDirSync(dir)]; } catch { return; }
   for (const e of all.sort((a, b) => a.name.localeCompare(b.name))) if (e.isFile && /\.(ts|tsx|mts|js|mjs)$/.test(e.name) && !/(\.d\.ts|[._]test\.\w+)$/.test(e.name)) yield join(dir, e.name);
   if (depth < 8) for (const e of all) if (e.isDirectory && !SKIP.test(e.name)) yield* sources(join(dir, e.name), depth + 1);
+}
+
+/** The Deno KV databases in a project, also those that a `.gitignore` hides. */
+export function databaseFiles(place: Place): string[] {
+  const out: string[] = [];
+  const walk = (dir: string, depth: number) => {
+    let all: Deno.DirEntry[];
+    try { all = [...Deno.readDirSync(dir)]; } catch { return; }
+    for (const e of all) {
+      if (e.isFile && /^[^.]+$|\.(db|sqlite3?|kv)$/.test(e.name) && isKv(join(dir, e.name))) out.push(place.rel(join(dir, e.name)));
+      if (e.isDirectory && depth < 5 && e.name !== "backups" && !SKIP.test(e.name)) walk(join(dir, e.name), depth + 1);
+    }
+  };
+  walk(place.root, 0);
+  return out;
 }
 
 export type ImportMap = { imports?: Record<string, string>; scopes?: Record<string, Record<string, string>> };
@@ -164,12 +179,12 @@ export const db = await openKRV({
 `;
   return out;
 }
-/** `deno.json` with what deno-krv needs, or nothing when it is there. */
-export async function denoConfig(place: Place): Promise<Record<string, string>> {
+/** `deno.json` with what deno-krv needs, or only Deno KV. Nothing when it is there. */
+export async function denoConfig(place: Place, krv = true): Promise<Record<string, string>> {
   const file = ["deno.json", "deno.jsonc"].find((f) => place.read(f) !== undefined) ?? "deno.json", text = place.read(file) ?? "{}\n";
   const { applyEdits, modify, parse } = await import("jsonc-parser"), now = parse(text) ?? {}, formattingOptions = { insertSpaces: true, tabSize: 2 };
   let next = text;
-  if (!now.imports?.["@da/deno-krv"] && !now.importMap) next = applyEdits(next, modify(next, ["imports", "@da/deno-krv"], "jsr:@da/deno-krv@^1.5.3", { formattingOptions }));
+  if (krv && !now.imports?.["@da/deno-krv"] && !now.importMap) next = applyEdits(next, modify(next, ["imports", "@da/deno-krv"], "jsr:@da/deno-krv@^1.5.3", { formattingOptions }));
   if (!now.unstable?.includes("kv")) next = applyEdits(next, now.unstable ? modify(next, ["unstable", now.unstable.length], "kv", { formattingOptions, isArrayInsertion: true }) : modify(next, ["unstable"], ["kv"], { formattingOptions }));
   return next === text ? {} : { [file]: next };
 }

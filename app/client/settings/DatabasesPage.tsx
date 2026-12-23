@@ -4,6 +4,7 @@ import { languagePrograms, type LanguageProgram } from "../backend";
 import type { Connection } from "../database/api";
 import type { Kind } from "../database/kinds";
 import { krvDatabases, krvFind, type KrvDatabase } from "../database/krv/api";
+import { kvDatabases, kvFind } from "../database/kv/api";
 import { useDatabases } from "../database/store";
 import { useProject } from "../project";
 import { useSettings } from "./store";
@@ -28,20 +29,25 @@ export function DatabasesPage({ shown, open, toggle, rows }: Props) {
   const [selected, select] = useState(shown[0]?.id);
   const [files, setFiles] = useState<KrvDatabase[]>([]);
   const [used, setUsed] = useState<string | null>(null);
+  const [plain, setPlain] = useState<KrvDatabase[]>([]);
+  const [opens, setOpens] = useState(false);
   const [deno, setDeno] = useState<LanguageProgram>();
   useEffect(() => {
     if (!open) return;
     void (values["database.krv.enabled"] ? krvDatabases(root) : Promise.resolve([])).then(setFiles, () => setFiles([]));
+    void (values["database.kv.enabled"] ? kvDatabases(root) : Promise.resolve([])).then(setPlain, () => setPlain([]));
+    void kvFind(root).then(setOpens, () => setOpens(false));
     void krvFind(root).then(setUsed, () => setUsed(null));
     void languagePrograms(root, "typescript", "", "").then((all) => setDeno(all.find((p) => p.name === "deno")), () => {});
-  }, [root, open, values["database.krv.enabled"]]);
+  }, [root, open, values["database.krv.enabled"], values["database.kv.enabled"]]);
 
   const kind = shown.find((it) => it.id === selected) ?? shown[0];
   if (!kind) return null;
-  const here = (it: Kind) => it.id === "krv" ? files.length : connections.filter((c) => c.kind === it.id).length;
+  const here = (it: Kind) => it.id === "krv" ? files.length : it.id === "kv" ? plain.length : connections.filter((c) => c.kind === it.id).length;
+  const uses = (it: Kind) => (it.id === "krv" ? !!used : it.id === "kv" && opens);
   const said = (it: Kind) => {
-    const n = here(it), what = it.id === "krv" ? "database" : "connection";
-    if (!values[it.enabled]) return it.id === "krv" && used ? "Off, and this project uses it" : "Off";
+    const n = here(it), what = it.id === "mysql" ? "connection" : "database";
+    if (!values[it.enabled]) return uses(it) ? "Off, and this project uses it" : "Off";
     return n ? `On, ${n} ${what}${n === 1 ? "" : "s"} here` : "On";
   };
   const on = values[kind.enabled];
@@ -57,7 +63,7 @@ export function DatabasesPage({ shown, open, toggle, rows }: Props) {
                 <span>{it.short}</span>
                 <span>{said(it)}</span>
               </span>
-              <span className={`dot ${values[it.enabled] ? "good" : it.id === "krv" && used ? "warn" : ""}`} />
+              <span className={`dot ${values[it.enabled] ? "good" : uses(it) ? "warn" : ""}`} />
             </button>
           ))}
         </div>
@@ -85,8 +91,8 @@ export function DatabasesPage({ shown, open, toggle, rows }: Props) {
               <>
                 <div className="group">
                   <div className="option heading"><div className="title">In this project</div></div>
-                  {kind.id === "krv"
-                    ? files.map((f) => <Line key={f.id} name={f.name} detail={f.main ? "Used by the app" : f.detail} id={f.id} />)
+                  {kind.id !== "mysql"
+                    ? (kind.id === "krv" ? files : plain).map((f) => <Line key={f.id} name={f.name} detail={f.main ? "Used by the app" : f.detail} id={f.id} />)
                     : connections.filter((c: Connection) => c.kind === kind.id).map((c) => <Line key={c.id} name={c.name} detail={`${c.user}@${c.host}`} id={c.id} />)}
                   {!here(kind) && <div className="option"><p>None yet. Add one in the Database panel.</p></div>}
                 </div>
@@ -95,6 +101,12 @@ export function DatabasesPage({ shown, open, toggle, rows }: Props) {
                     <div className="option heading"><div className="title">Tools</div></div>
                     <Tool name="deno" ok={!!deno?.version || !!deno?.path} detail={deno?.version ?? "The version that the project pins"} text="Opens the database and runs the calls." />
                     <Tool name="@da/deno-krv" ok={!!used} detail={used ?? "Added to deno.json with the first table"} text="The library behind the tables. Brisa uses the version of the project." />
+                  </div>
+                )}
+                {kind.id === "kv" && (
+                  <div className="group">
+                    <div className="option heading"><div className="title">Tools</div></div>
+                    <Tool name="deno" ok={!!deno?.version || !!deno?.path} detail={deno?.version ?? "The version that the project pins"} text="Opens the database and runs the calls. Nothing else is needed." />
                   </div>
                 )}
                 {rows(kind)}
