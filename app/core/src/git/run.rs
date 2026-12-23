@@ -6,10 +6,18 @@ use std::{
     process::{Command, Stdio},
 };
 
+/// Goes before a command that runs by itself, such as the automatic fetch: hooks are for what the user does.
+pub const NO_HOOKS: [&str; 2] = ["-c", "core.hooksPath=/dev/null"];
+
+/// For every read. Checking signatures would run another program, and its output would be in the way.
+const READ: [&str; 3] = ["--no-optional-locks", "-c", "log.showSignature=false"];
+
 fn command(root: &str) -> Command {
     let mut command = crate::spawn::command("git");
     command
         .args(["-C", root])
+        // Git finds the changed files itself, also where the project's own settings name a program for it.
+        .args(["-c", "core.fsmonitor=false"])
         // Nothing here can answer a prompt, so fail instead of hanging.
         .env("GIT_TERMINAL_PROMPT", "0")
         .env("GIT_EDITOR", "true")
@@ -26,7 +34,7 @@ pub fn read(root: &str, args: &[&str]) -> Result<String, String> {
     // No optional locks: refreshing the index would wake the file watcher, which asks again.
     finish(
         command(root)
-            .arg("--no-optional-locks")
+            .args(READ)
             .args(args)
             .output()
             .map_err(|e| e.to_string())?,
@@ -36,7 +44,7 @@ pub fn read(root: &str, args: &[&str]) -> Result<String, String> {
 /// The raw output of a read-only command that may also exit with `accept`.
 pub fn bytes(root: &str, args: &[&str], accept: i32) -> Result<Vec<u8>, String> {
     let output = command(root)
-        .arg("--no-optional-locks")
+        .args(READ)
         .args(args)
         .output()
         .map_err(|e| e.to_string())?;

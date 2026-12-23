@@ -31,6 +31,7 @@ Required (D6). Goal: the everyday JetBrains git flow, simple and fast.
 Also:
 
 - Reads use `--no-optional-locks`, so refreshing does not wake the file watcher.
+- Git looks for changed files itself (`core.fsmonitor` is off), reads check no signatures, and automatic fetches run no hooks.
 - Writes never wait for a prompt or an editor.
 - Git hooks run with the pinned toolchain ([project-config.md](project-config.md)), once that exists.
 - Credentials come from the user's existing git config and credential helper; the IDE stores none.

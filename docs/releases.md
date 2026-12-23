@@ -38,7 +38,7 @@ A `.dmg` installs the app alone; it [updates itself](install.md#updates). `insta
 
 ## Install any commit
 
-To try a pull request, install any commit by its short or full hash: **Settings > Updates > Install a commit**, or `brisa --install <hash>`. Brisa fetches all branches and pull requests into its own clone under `~/.cache/brisa/source` (your checkouts are not touched), checks out the commit, builds it on this computer (needs Deno and Rust) and replaces the installed app. Problems, such as an unknown hash or a failed build, are in the update log. Automatic updates later move back to the channel's newest version.
+To try a pull request, install any commit by its short or full hash: **Settings > Updates > Install a commit**, or `brisa --install <hash>`. Only a commit on a branch or a release of the repository is installed, not one of a fork or of a deleted branch. Brisa fetches all branches into its own clone under `~/.cache/brisa/source` (your checkouts are not touched), checks out the commit, builds it on this computer (needs Deno and Rust) and replaces the installed app. Problems, such as an unknown hash or a failed build, are in the update log. Automatic updates later move back to the channel's newest version.
 
 ## Limits
 

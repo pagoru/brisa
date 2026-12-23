@@ -51,6 +51,10 @@ export type Latest = {
 };
 export const updateStatus = () => invoke<UpdateStatus>("update_status");
 export const updateCheck = (channel: string) => track("Checking for updates", () => invoke<Latest>("update_check", { channel }), { key: "update-check" });
+/** What a commit is and where it comes from. Fails for one that is on no branch or release of Brisa's repository. */
+export type UpdateOffer = { commit: string; subject: string; author: string; place: string };
+export const updateOffer = (commit: string) =>
+  track(`Looking up ${commit.slice(0, 8)}`, () => invoke<UpdateOffer>("update_offer", { commit }), { key: "update-offer" });
 /** The update shown as a background task in this window, if any. */
 let following = false;
 const WATCH_MS = 3000;
