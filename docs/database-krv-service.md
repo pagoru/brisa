@@ -25,7 +25,7 @@ An import map gives the project's code `shim.ts` in place of deno-krv. It passes
 
 A `defineKRV` or `openKRV` inside a function is never called by Brisa. What it gets is run as a module of its own, with only the imports and names that it needs, so the app does not start.
 
-When a condition chooses between lists of migrations, as for development and production, a database has the one that it ran most of. A new one has what the app would choose, or else the one for development. A new migration goes in each list, beside the others of it.
+When a condition chooses between lists of migrations, as for development and production, a database has the one that it ran most of. A new one has what the app would choose, or else the one for development. The menu beside the migrations, or its Settings, choose another. A new migration goes in each list, beside the others of it.
 
 Each database has a worker, which starts again when the code that it depends on changes, since modules load once. Calls and migrations have one of their own, so they can be stopped.
 

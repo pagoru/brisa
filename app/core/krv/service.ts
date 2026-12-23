@@ -78,14 +78,18 @@ export class Service {
   }
   /**
    * An app may have a list of migrations for development and another for production. A database is of the one that it ran
-   * most of. A new one gets what the app would choose here, or else the one for development.
+   * most of, unless its settings name another. A new one gets the one that was chosen while there was none, then what the
+   * app would choose here, or else the one for development.
    */
-  async #listOf(b: Base, lists: List[], chosen: string[] | undefined): Promise<string[]> {
+  async #listOf(b: Base, lists: List[], names: string[], chosen: string[] | undefined): Promise<string[]> {
+    const wanted = (o: Options) => lists[names.indexOf(o.environment)]?.files;
+    const said = wanted(b.options) ?? (b.copy && wanted(this.#optionsOf(b.copy.of)));
+    if (said) return said;
     const stamp = JSON.stringify(lists), had = this.#lists.get(b.key);
     const applied: string[] = b.key === "none" || had?.startsWith(stamp) ? [] : await this.#look("applied", { path: b.path, token: this.#secretsOf(b).token }) ?? [];
     if (had?.startsWith(stamp)) return lists[Number(had.slice(stamp.length))].files;
     const ran = (l: List) => l.files.filter((f) => applied.includes(idOf(f))).length, most = Math.max(...lists.map(ran));
-    if (!most) return chosen ?? (lists.find((l) => /dev/i.test(l.name)) ?? lists.find((l) => l.files.some((f) => /\bdev/i.test(f))) ?? lists[0]).files;
+    if (!most) return wanted(this.#optionsOf("none")) ?? chosen ?? (lists.find((l) => /dev/i.test(l.name)) ?? lists.find((l) => l.files.some((f) => /\bdev/i.test(f))) ?? lists[0]).files;
     const best = lists.filter((l) => ran(l) === most).sort((x, y) => x.files.length - y.files.length)[0];
     this.#lists.set(b.key, stamp + lists.indexOf(best));
     return best.files;
@@ -102,7 +106,7 @@ export class Service {
   }
   /** Finds what a place has in functions, which nothing here runs, and in lists of its own. */
   async #prepare(place: Place, paths: Paths, b?: Base): Promise<Made | undefined> {
-    const { configIn, migrationsElsewhere, migrationLists, optionIn } = await source();
+    const { configIn, environmentsOf, migrationsElsewhere, migrationLists, optionIn } = await source();
     await this.#mirror(place);
     const config = await this.#once("config", place, [paths.tables], () => configIn(place.files, paths.tables, place.target));
     place.only = config ? { [paths.tables]: config.uses } : {};
@@ -126,8 +130,11 @@ export class Service {
         const from = new Place(place.run), rel = (url: string) => { const f = from.rel(fileURLToPath(url)); return isAbsolute(f) ? this.#home.rel(f) : f; };
         return all?.every((u) => u.startsWith("file:")) ? all.map(rel) : undefined;
       });
-      if (lists.length > 1) place.listed = b ? await this.#listOf(b, lists, place.listed) : lists.flatMap((l) => l.files);
-      else place.listed ??= lists[0]?.files;
+      if (lists.length > 1) {
+        const all = environmentsOf(lists), listed = b ? await this.#listOf(b, lists, all, place.listed) : lists.flatMap((l) => l.files), same = (l: List) => JSON.stringify([...l.files].sort()) === JSON.stringify([...listed].sort());
+        place.listed = listed;
+        place.environments = { all, now: all[lists.findIndex(same)] ?? "" };
+      } else place.listed ??= lists[0]?.files;
     } else place.listed = undefined;
     return config;
   }
@@ -383,7 +390,8 @@ export class Service {
       model: state.model, validators: state.validators, loose: state.loose, changed: state.changed,
       undo: !!undo && Object.entries(undo.written).every(([f, t]) => b.place.read(f) === t),
       database: b.shown, host: "", remote: b.remote, main: file && key === main, copy: b.copy?.ofName, ahead: !!b.copy?.ahead, own: text !== undefined, suggested: main ?? "",
-      paths, options: b.options,
+      // Each environment has a folder of its own.
+      paths: b.place.environments.all.length && b.place.listed?.length ? { ...paths, migrations: folder(b.place.listed.at(-1)!).slice(0, -1) } : paths, options: b.options, environments: state.loose ? { all: [], now: "" } : b.place.environments,
       migrations: state.loose ? [] : b.place.migrations(paths).map((m) => { const at = state.applied[m.name.slice(0, 15)]; return { ...m, at: at?.at ?? (state.pending.includes(m.name) || key === "none" ? null : 0), took: at?.took ?? null }; }),
     };
   }

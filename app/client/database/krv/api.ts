@@ -125,6 +125,8 @@ export type KrvProject = {
   ahead: boolean;
   paths: KrvPaths;
   options: KrvOptions;
+  /** Its app has a list of migrations for each, such as development and production. Empty when it has one. */
+  environments: { all: string[]; now: string };
 };
 export const krvProject = async (id: string) => {
   const project = await ask<KrvProject>(id, "project");
@@ -190,6 +192,8 @@ export const krvFill = (id: string, tables: string[], count: number) => ask<numb
 
 /** What each database keeps for itself. Without a value it goes by Settings > Databases. */
 export type KrvOptions = {
+  /** Which list of migrations it has. Empty is the one it ran. */
+  environment: string;
   /** In the list, in place of its file. */
   name: string;
   readOnly: boolean;

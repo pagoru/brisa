@@ -5,7 +5,7 @@ import { ContextMenu, type MenuAt } from "../../git/popups";
 import { chevron, redoIcon, undoIcon } from "../../icons";
 import { useProject } from "../../project";
 import { setting } from "../../settings/store";
-import { changed, folderOf, krvAdopt, krvChoose, krvDefault, krvMigrate, krvPlace, krvProject, krvRefs, krvUndo, time, whereOf, type KrvProject, type KrvAnswer, type KrvRowData, type KrvTableInfo } from "./api";
+import { changed, folderOf, krvAdopt, krvChoose, krvDefault, krvMigrate, krvPlace, krvProject, krvRefs, krvSet, krvUndo, time, whereOf, type KrvProject, type KrvAnswer, type KrvRowData, type KrvTableInfo } from "./api";
 import { Canvas, type CanvasApi, type Selected } from "./Canvas";
 import { Code, type Added } from "./Code";
 import { openFileOf } from "./Databases";
@@ -232,12 +232,18 @@ export function Diagram({ id, data, bottom, onBottom, project, tables, wanted, o
   const info = rows && tables?.find((t) => t.name === tableById(base, rows.table)?.name);
   return (
     <div className="database kd" ref={card} tabIndex={-1} onKeyDown={onKey}>
-      {!data && <div className="db-bar">
+      {!data && <div className="db-bar kd-bar">
         <button disabled={locked} title="Or double click an empty place" onClick={() => { const at = canvas.current?.middle() ?? { x: 0, y: 0 }; create(Math.round(at.x / 10) * 10, Math.round(at.y / 10) * 10); }}>New Table</button>
         <button className="kd-small" title="Undo" aria-label="Undo" disabled={!past.length} onClick={back}>{undoIcon}</button>
         <button className="kd-small" title="Redo" aria-label="Redo" disabled={!future.length} onClick={again}>{redoIcon}</button>
         <button disabled={!model.length} onClick={tidy}>Arrange</button>
         <button className="kd-history" onClick={history}>{project.migrations.length === 1 ? "1 migration" : `${project.migrations.length || "No"} migrations`} {chevron(true)}</button>
+        {project.environments.all.length > 0 && (
+          <select aria-label="Environment" title="Which migrations this database has. The project has a list for each" value={project.environments.now} onChange={(e) => void krvSet(id, { environment: e.target.value }).then(() => changed(id), fail)}>
+            {!project.environments.now && <option value="">Environment</option>}
+            {project.environments.all.map((name) => <option key={name}>{name}</option>)}
+          </select>
+        )}
         <span className="db-gap" />
         {steps.length > 0
           ? (

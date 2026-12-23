@@ -36,7 +36,7 @@
 .dialog .krv-way input[type="number"] { width: 64px; padding: 2px 6px; }
 
 /* The system's own look differs from the fields next to it. */
-.krv-dialog select, .database .ko-value select, .database .krv-secrets select, .database .kp-head select, .database .kd-below select {
+.krv-dialog select, .database .ko-value select, .database .krv-secrets select, .database .kp-head select, .database .kd-below select, .database .kd-bar select {
   height: calc(28px * var(--ui-scale));
   padding: 0 24px 0 8px;
   border: 1px solid var(--border);

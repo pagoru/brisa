@@ -8,8 +8,8 @@ import type { Files } from "./source.ts";
 
 export type Paths = { tables: string; migrations: string; app: string };
 export const DEFAULT: Paths = { tables: "krv/tables.ts", migrations: "krv/migrations", app: "krv/mod.ts" };
-export type Options = { name: string; readOnly: boolean; confirm: string; before: string; daily: string; keep: number | null; secrets: "file" | "env" | "typed"; keyName: string; pepperName: string };
-export const OPTIONS: Options = { name: "", readOnly: false, confirm: "", before: "", daily: "", keep: null, secrets: "file", keyName: "KRV_KEY", pepperName: "KRV_PEPPER" };
+export type Options = { name: string; /** Which list of migrations it has, when the app has more. Empty is the one it ran. */ environment: string; readOnly: boolean; confirm: string; before: string; daily: string; keep: number | null; secrets: "file" | "env" | "typed"; keyName: string; pepperName: string };
+export const OPTIONS: Options = { name: "", environment: "", readOnly: false, confirm: "", before: "", daily: "", keep: null, secrets: "file", keyName: "KRV_KEY", pepperName: "KRV_PEPPER" };
 export type Copy = { of: string; name: string; ofName: string; ahead: boolean; /** The text of each file when it was copied. */ files: Record<string, string> };
 export type State = {
   /** Files opened or made here, from the root or absolute. */
@@ -77,6 +77,8 @@ export class Place {
   places = (paths: Paths): Places => { try { return JSON.parse(this.read(this.diagram(paths)) ?? "{}"); } catch { return {}; } };
   /** The migrations that the app itself has in its list, when that is not simply its folder. All of them if it has more lists. */
   listed?: string[];
+  /** The names of those lists, when there is more than one, and the one that counts here. */
+  environments: { all: string[]; now: string } = { all: [], now: "" };
   migrations(paths: Paths) {
     if (this.listed) return [...new Set(this.listed)].map((file) => ({ name: file.replace(/^.*\/|\.\w+$/g, ""), file })).sort((a, b) => a.name.localeCompare(b.name));
     try {

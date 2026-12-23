@@ -63,8 +63,18 @@ export function Options({ id, project, onChoose }: Props) {
             <button className="db-button" onClick={() => openFile(`${root}/${paths.tables}`)}>Open</button>
           </Line>
           <Line label="Migrations" hint={`A folder with a file for each one. It has ${project.migrations.length}.`}>
-            <Text label="Migrations" value={paths.migrations} onDone={(to) => void go({ migrations: to.replace(/\/+$/, "") })} />
+            {project.environments.all.length > 0
+              ? <code>{paths.migrations}</code>
+              : <Text label="Migrations" value={paths.migrations} onDone={(to) => void go({ migrations: to.replace(/\/+$/, "") })} />}
           </Line>
+          {project.environments.all.length > 0 && (
+            <Line label="Environment" hint="The project has a list of migrations for each. This choice is only for this database, on this computer.">
+              <select aria-label="Environment" value={o.environment} onChange={(e) => set({ environment: e.target.value })}>
+                <option value="">{o.environment ? "The one it ran" : `The one it ran (${project.environments.now})`}</option>
+                {project.environments.all.map((name) => <option key={name}>{name}</option>)}
+              </select>
+            </Line>
+          )}
           <Line label="Opened by" hint={`The file with openKRV, which your app imports. Calls are next to it, in ${folderOf(callFile(paths, ""))}.`}>
             <Text label="Opened by" value={paths.app} onDone={(app) => void go({ app })} />
             <button className="db-button" onClick={() => openFile(`${root}/${paths.app}`)}>Open</button>

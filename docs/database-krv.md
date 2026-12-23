@@ -16,6 +16,7 @@ Looking at a database never changes it. When the project's tables are newer, a b
 - Drag the dot of a table onto another to relate them. The line shows how many rows are at each end.
 - Changes are a draft until **Apply…**, which shows what each does to the rows, asks what the ones without a value get, and writes the migration.
 - Applying edits only the lines that change in the project's own files, comments kept. If a step fails, the files and the rows stay as they were. **Undo** takes back the last one.
+- A project with migrations for development and others for production has a menu to choose which ones this database gets.
 - Tables that code builds, as in a loop, are drawn but change only in the code.
 
 An edit of the files by hand, or by git, shows at once.

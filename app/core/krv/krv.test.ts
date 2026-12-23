@@ -354,6 +354,19 @@ export const dbModule = () => {
   // A new one starts with those for development.
   const next = await p.ask("choose", "", { choice: { create: "app/core/new.db" } });
   assertEquals((await p.ask("project", next.id)).migrations.every((m: Any) => m.at && m.file.includes("/development/")), true);
+  assertEquals(own.environments, { all: ["development", "production"], now: "development" });
+  // Unless one is chosen: for a database, or before there is one.
+  await p.ask("set", next.id, { options: { environment: "production" } });
+  const live = await p.ask("project", next.id);
+  assertEquals(live.paths.migrations, `${db}migrations/production`);
+  assertEquals([live.environments.now, live.migrations.length, live.migrations.filter((m: Any) => !m.at).map((m: Any) => m.name)], ["production", 4, ["2026-01-01--002--live"]]);
+  assertEquals((await p.ask("project", await p.ask("copy", next.id))).environments.now, "production");
+  await p.ask("set", next.id, { options: { environment: "" } });
+  assertEquals((await p.ask("project", next.id)).environments.now, "development");
+  await p.ask("set", "none", { options: { environment: "production" } });
+  const other = await p.ask("choose", "", { choice: { create: "app/core/live.db" } });
+  assertEquals((await p.ask("project", other.id)).migrations.every((m: Any) => m.at && m.file.includes("/production/")), true);
+  assertEquals((await p.ask("project", id)).environments.now, "development");
 });
 
 Deno.test("edits lists and objects in their own style", () => {

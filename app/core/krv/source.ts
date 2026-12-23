@@ -374,6 +374,13 @@ export function migrationLists(files: Files, file: string): List[] {
   };
   return value ? walk({ ...options!, node: value }).filter((l) => l.files.length) : [];
 }
+/** What each list is called: as its name in the code, or else as the folder of its own files. */
+export function environmentsOf(lists: List[]): string[] {
+  const plain = lists.map((l) => (/^\w+$/.test(l.name) ? l.name.replace(/_?migrations?_?/i, "").toLowerCase() : ""));
+  const folders = lists.map((l) => l.files.at(-1)!.split("/").at(-2) ?? "");
+  const all = [plain, folders].find((names) => names.every(Boolean) && new Set(names).size === names.length);
+  return all ?? lists.map((l, i) => (plain[i] && plain.indexOf(plain[i]) === plain.lastIndexOf(plain[i]) ? plain[i] : `list ${i + 1}`));
+}
 /** The file of `import("…")` in a list, or of a name that was imported. */
 function migrationAt(files: Files, from: string, element: ts.Expression): string | undefined {
   const node = bare(element), s = ts.isIdentifier(node) ? declared(node) : undefined;
