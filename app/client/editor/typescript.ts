@@ -392,11 +392,13 @@ export function typeScript({ root, path, onNavigate, onEnvironment, onSymbol }: 
         view.dispatch(setDiagnostics(view.state, shown(early.diagnostics, asked.length)));
       }
       await whenIdle();
+      const doc = view.state.doc;
       const result = await ask<{ env: string; diagnostics: Found[] }>(view, "diagnostics");
       env = result.env;
       onEnvironment(result.env);
-      const end = view.state.doc.length;
-      const doc = view.state.doc;
+      // After more typing the offsets are old; the next check is already on its way.
+      if (view.state.doc !== doc) return [];
+      const end = doc.length;
       view.dispatch({ effects: dim.of(unusedRanges(result.diagnostics, end)) });
       setFile(root, path, allowed(result.diagnostics).map((d) => {
         const line = doc.lineAt(Math.min(d.from, end));
