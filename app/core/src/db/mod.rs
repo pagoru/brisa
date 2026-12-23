@@ -2,7 +2,7 @@
 //! databases is behind `Driver`; nothing else here knows MySQL.
 
 pub(crate) mod export;
-mod mysql;
+pub mod mysql;
 mod queries;
 mod sql;
 pub(crate) mod store;
@@ -214,6 +214,10 @@ pub trait Driver: Send + Sync {
     fn export<'a>(&'a self, key: &'a str, rows: &'a [usize], keys: &'a [String], columns: &'a [Vec<usize>], format: Format) -> Boxed<'a, String>;
     fn forget(&self, key: &str);
     fn cancel(&self, lane: Lane) -> Boxed<'_, ()>;
+    /// For what only MySQL has.
+    fn mysql(&self) -> Option<&mysql::MySql> {
+        None
+    }
 }
 
 struct Open {
@@ -238,7 +242,7 @@ impl Databases {
 }
 
 /// What the user typed. What is missing comes from where the connection keeps it.
-#[derive(Default, Deserialize)]
+#[derive(Clone, Default, Deserialize)]
 pub struct Secrets {
     password: Option<String>,
     ssh: Option<String>,

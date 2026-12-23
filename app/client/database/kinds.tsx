@@ -60,10 +60,10 @@ export const kinds: Kind[] = [
     id: "mysql",
     name: "MySQL",
     short: "MySQL and MariaDB servers",
-    about: "Connects to a server, also through an SSH tunnel. Passwords stay in your system's keychain.",
+    about: "Tables and relations drawn as a diagram, over any MySQL or MariaDB server, also through an SSH tunnel. Migrations are plain SQL in the project. Passwords stay in your system's keychain.",
     icon: badge("var(--ansi-bright-blue, #6f9fd8)", "SQL", 4.8),
     enabled: "database.mysql.enabled",
-    gives: ["Rows", "Table structure", "Queries in SQL", "SQL completion in strings"],
-    words: "mysql mariadb sql server ssh tunnel database databases",
+    gives: ["Tables by drag and drop", "Migrations", "Rows", "Queries in SQL", "Backups", "Tests and test rows", "What the server runs", "SQL completion in strings"],
+    words: "mysql mariadb sql server ssh tunnel tables diagram relations migrations backups database databases",
   },
 ];

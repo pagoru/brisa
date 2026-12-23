@@ -142,10 +142,10 @@
 .kc-editor .cm-editor { height: 100%; }
 .kc-text { flex: 1; min-height: 0; margin: 0; padding: 8px 12px; overflow: auto; font-family: var(--font-code); font-size: calc(12px * var(--ui-scale)); line-height: 1.5; user-select: text; -webkit-user-select: text; white-space: pre-wrap; }
 .kc .db-bar button.main:hover:enabled { background: var(--accent); filter: brightness(1.1); }
-.ko { box-sizing: border-box; }
+.ko { box-sizing: border-box; container: ko / inline-size; }
 .ko section { max-width: 760px; }
 .ko section + section { margin-top: 26px; }
-.ko h4 { display: flex; align-items: baseline; justify-content: space-between; margin: 0 0 4px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+.ko h4 { display: flex; align-items: baseline; gap: 12px; justify-content: space-between; margin: 0 0 4px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
 .ko h4 .hint { font-weight: 400; }
 .ko-line { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 12px; padding: 7px 0; line-height: 1.45; }
 .ko-line > span { padding-top: 4px; }
@@ -157,6 +157,7 @@
 .db-gear:hover { color: var(--text); }
 .ks h3 { margin: 0; font-size: calc(15px * var(--ui-scale)); }
 .ks-bad { color: var(--error); user-select: text; -webkit-user-select: text; }
+@container ko (width < 460px) { .ko-line { grid-template-columns: minmax(0, 1fr); gap: 2px; } .ko-value { flex-wrap: wrap; } }
 .kp-page.ks > p { margin: 4px 0 20px; }
 /* In sight, however long the page is. */
 .ks-end { position: sticky; bottom: -14px; max-width: 760px; margin-top: 18px; padding: 10px 0 14px; background: var(--island); }

@@ -75,6 +75,8 @@ Start here. Every doc in the project lives under `/docs` and is linked from an i
 | [database-kv-service.md](database-kv-service.md) | Its Deno process: files, how entries that lead to others are found, locks |
 | [database-sqlite.md](database-sqlite.md) | SQLite files: tables drawn as a diagram, migrations in SQL, rows, queries, copies, backups |
 | [database-sqlite-code.md](database-sqlite-code.md) | How it works: what the project's SQL may do, how a change is applied, where files are |
+| [database-mysql.md](database-mysql.md) | MySQL and MariaDB: tables drawn as a diagram, migrations in SQL, rows, queries, copies, backups, the server |
+| [database-mysql-code.md](database-mysql-code.md) | How it works: reading the tables, applying a change, backups, tests |
 | [database-queries.md](database-queries.md) | Saved queries, what runs, selecting cells and copying them as CSV, TSV, JSON or SQL |
 | [s3.md](s3.md) | S3 Buckets: files, folder sync and settings of buckets in S3, R2, MinIO and others |
 | [s3-connections.md](s3-connections.md) | S3 connections in every project, synced between computers, and their keys |

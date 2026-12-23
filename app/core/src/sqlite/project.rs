@@ -232,6 +232,8 @@ impl Project {
 
     pub fn scan(&self) -> Found {
         let mut found = Found::default();
+        // The folders with the code of a MySQL database, whose migrations are not for SQLite.
+        let mut mysql = Vec::new();
         for path in files(&self.root, 6) {
             let name = path.file_name().unwrap_or_default().to_string_lossy();
             let rel = self.rel(&path);
@@ -245,11 +247,15 @@ impl Project {
                 let text = if small { read(&path).unwrap_or_default() } else { String::new() };
                 if LIBRARIES.iter().any(|l| text.contains(l)) && LITERAL.is_match(&text) {
                     found.app.push(rel);
+                } else if text.contains("mysql2") {
+                    mysql.push(folder_of(&rel).to_owned());
                 }
             } else if could_be_database(&path) && is_sqlite(&path) {
                 found.databases.push(rel);
             }
         }
+        let theirs = |folder: &String| mysql.iter().any(|m| m == folder_of(folder)) && !found.app.iter().any(|a| folder_of(a) == folder_of(folder));
+        found.migrations.retain(|folder| !theirs(folder));
         found
     }
 
@@ -266,8 +272,10 @@ impl Project {
         let app = inside(own.app).or_else(|| found.app.iter().find(|p| *p == "db/mod.ts").or(found.app.first()).cloned());
         let ours = |folder: &&String| migrations_in(&self.at(folder)).is_ok_and(|all| all.iter().any(|m| is_name(&m.name)));
         let migrations = inside(own.migrations).or_else(|| found.migrations.iter().find(ours).cloned());
-        let base = app.as_deref().map_or("db/", folder_of).to_owned();
-        Paths { migrations: migrations.unwrap_or(format!("{base}migrations")), app: app.unwrap_or("db/mod.ts".into()) }
+        // Another kind of database may have the usual place.
+        let taken = read(&self.at("db/mod.ts")).is_some_and(|text| text.contains("mysql2"));
+        let app = app.unwrap_or(if taken { "db/sqlite/mod.ts" } else { "db/mod.ts" }.into());
+        Paths { migrations: migrations.unwrap_or(format!("{}migrations", folder_of(&app))), app }
     }
 
     /// Writes them in `brisa.json`, for everyone who has the project.

@@ -53,8 +53,8 @@ The keys of [`settings.json`](settings.md). Settings may show one on [another pa
 | `preview.enabled` | `true` |
 | `preview.ownWindow` | `false` |
 | `preview.hardwareAcceleration` | `auto`, `on`, `off` |
-| `database.mysql.enabled` | `true` |
-| `s3.*` | `enabled` `true`, `refresh` `5` (seconds, only for storage on this computer, 0 is never), `previewSize` `5` (MB), `uploads` `4` (at once), `linkTime` `"3600"` (seconds), `confirmDelete` `true`: [S3 Buckets](s3.md) |
+| `database.mysql.*` | `enabled` `true`, `confirmWrites` `true`, `refresh` `5`, `backupBeforeMigration` `true`, `dailyBackup` `true`, `keepBackups` `10`: [MySQL](database-mysql.md) |
+| `s3.*` | Off switch, refresh and uploads of [S3 Buckets](s3.md) |
 | `database.krv.*` | `enabled` `false`, `file` `krv/local.db`, `confirmWrites` `true`, `refresh` `5` (seconds, 0 is never), `backupBeforeMigration` `true`, `dailyBackup` `true`, `keepBackups` `10`: [Deno KRV](database-krv.md) |
 | `database.kv.*` | `enabled` `false`, `file` `kv/local.db`, `confirmWrites` `true`, `refresh` `5`, `keepIndexes` `true`, `dailyBackup` `true`, `keepBackups` `10`: [Deno KV](database-kv.md) |
 | `chat.enabled` | `true`: [encrypted chat](chat.md#off) |
