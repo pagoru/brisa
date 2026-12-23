@@ -1,6 +1,7 @@
 // Stands in for the Rust side of Brisa, so its real client runs in a browser.
 import cart from "./cart.ts.txt?raw";
 import { calls as s3, start } from "./s3";
+import { calls as admin, start as startAdmin, onEnv } from "./admin";
 import { VERSION } from "../settings/migrations";
 try { localStorage.getItem("x"); localStorage.clear(); } catch {
   const m = new Map<string, string>();
@@ -19,8 +20,8 @@ const files: Record<string, string> = {
   "src/users/admin/roles.ts": "export const roles = [\"admin\", \"clerk\"] as const;\n",
   "tests/cart.test.ts": "Deno.test(\"empty cart\", () => {});\n",
   "src/types.ts": "import type { Money } from \"./money\";\n\nexport type Item = { sku: string; name: string; price: Money; quantity: number };\nexport type Coupon = { code: string; kind: \"percent\" | \"amount\"; value: number; minimum: Money; expires: Date };\nexport type Address = { name: string; street: string; city: string; postalCode: string; country: string };\nexport type Shipping = { speed: \"standard\" | \"express\" | \"pickup\" };\nexport type Order = { id: string; total: Money };\n",
-  ".env": "S3_ENDPOINT=http://localhost:8333\nS3_ACCESS_KEY_ID=local\nS3_SECRET_ACCESS_KEY=local-secret\n",
-  "compose.yml": "services:\n  storage:\n    image: chrislusf/seaweedfs\n    command: server -s3 -dir=/data\n    ports: [\"8333:8333\"]\n",
+  ".env": "S3_ENDPOINT=http://localhost:9000\nS3_ACCESS_KEY_ID=local\nS3_SECRET_ACCESS_KEY=local-secret\n",
+  "compose.yml": "services:\n  storage:\n    image: minio/minio\n    command: server /data --console-address :9001\n    environment:\n      MINIO_ROOT_USER: ${S3_ACCESS_KEY_ID}\n      MINIO_ROOT_PASSWORD: ${S3_SECRET_ACCESS_KEY}\n    ports: [\"9000:9000\", \"9001:9001\"]\n",
   "deno.json": "{\n  \"tasks\": {\n    \"dev\": \"deno run --watch --allow-net src/main.ts\",\n    \"test\": \"deno test\"\n  }\n}\n",
   ".gitignore": "node_modules/\ndist/\n",
   "README.md": "# My shop\n\nA small store.\n",
@@ -43,7 +44,7 @@ const never = new Promise(() => {});
 const opened = new Set<string>();
 const db: Record<string, (a: any) => unknown> = {
   krv_databases: () => [], krv_find: () => null, krv_tables: () => [], db_connections: () => [], db_keychain: () => null, db_opened: () => [], db_schemas: () => [], db_queries: () => [],
-  ...s3,
+  ...s3, ...admin,
 };
 const pickFile = (title: string, list: [string, string][]) => new Promise((resolve) => {
   const scrim = document.createElement("div");
@@ -111,3 +112,5 @@ addEventListener("dragover", (e) => seen(e, "over"));
 addEventListener("dragleave", (e) => { if (!e.relatedTarget) emit("tauri://drag-leave", null); });
 addEventListener("drop", (e) => { const dropped = [...(e.dataTransfer?.files ?? [])]; seen(e, "drop", { paths: dropped.map((f) => (((window as any).dropped ??= {})[`/dropped/${f.name}`] = f, `/dropped/${f.name}`)) }); });
 start(emit);
+startAdmin(emit);
+onEnv((text) => (files[".env"] = `${files[".env"].trimEnd()}\n${text}\n`));

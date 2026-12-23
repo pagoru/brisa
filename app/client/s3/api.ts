@@ -32,6 +32,8 @@ export type Connection = {
   refresh: number | null;
   /** The address that people see, by bucket. */
   sites: Record<string, string>;
+  /** The server's name, as `MinIO`, when these keys may manage all of it. */
+  server?: string;
   /** Where it was found, until it is set up. */
   found?: string;
 };

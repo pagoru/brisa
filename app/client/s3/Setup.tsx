@@ -7,6 +7,7 @@ import { icons } from "../icons";
 import { showSettings } from "../project";
 import { setting } from "../settings/store";
 import { save, test, type Connection, type Kind, type Stage } from "./api";
+import { probe } from "./admin";
 import { many } from "./format";
 import { isLocal, KINDS, STAGES } from "./kinds";
 
@@ -15,7 +16,7 @@ type Props = { root: string; old: Connection; fresh: boolean; onCancel: () => vo
 export function Setup({ root, old, fresh, onCancel, onDone }: Props) {
   const [c, setC] = useState(old);
   const [typed, setTyped] = useState({ key: "", secret: "" });
-  const [answer, setAnswer] = useState<{ buckets?: string[]; error?: string }>();
+  const [answer, setAnswer] = useState<{ buckets?: string[]; server?: string; error?: string }>();
   const [busy, setBusy] = useState<"test" | "save">();
   const [only, setOnly] = useState(c.buckets.length > 0);
   const noKeychain = useNoKeychain();
@@ -34,8 +35,9 @@ export function Setup({ root, old, fresh, onCancel, onDone }: Props) {
     setBusy(what);
     try {
       const buckets = await test(ready, keys);
-      setAnswer({ buckets });
-      if (what === "save") return onDone(await save(root, ready, keys), buckets[0]);
+      const server = c.kind === "other" ? await probe(ready, keys).catch(() => "") : "";
+      setAnswer({ buckets, server });
+      if (what === "save") return onDone(await save(root, { ...ready, server }, keys), buckets[0]);
     } catch (e) {
       setAnswer({ error: said(failure(e)) });
     }
@@ -54,9 +56,9 @@ export function Setup({ root, old, fresh, onCancel, onDone }: Props) {
             <div className="s3-kinds" role="radiogroup" aria-label="Service">{(Object.keys(KINDS) as Kind[]).map((k) => <button key={k} type="button" role="radio" aria-checked={c.kind === k} onClick={() => k !== c.kind && choose(k)}>{KINDS[k].name}</button>)}</div>
           </Line>
           {c.kind === "r2" && <Line label="Account" hint="Its ID, in Cloudflare’s dashboard, under R2."><input aria-label="Account" required value={part} spellCheck={false} placeholder="32 letters and numbers" onChange={(e) => set({ endpoint: kind.endpoint.replace("{}", e.target.value.trim().replace(/^https?:\/\//, "").split(".")[0]) })} /></Line>}
-          {c.kind === "other" && <Line label="Address" hint="Such as SeaweedFS, Garage, RustFS or MinIO."><input aria-label="Address" required type="url" value={c.endpoint} spellCheck={false} placeholder="http://localhost:8333" onChange={(e) => set({ endpoint: e.target.value.trim(), ...(isLocal(e.target.value) && { stage: "local" as const }) })} /></Line>}
+          {c.kind === "other" && <Line label="Address" hint="Such as SeaweedFS, Garage, RustFS or MinIO."><input aria-label="Address" required type="url" value={c.endpoint} spellCheck={false} placeholder="http://localhost:9000" onChange={(e) => set({ endpoint: e.target.value.trim(), ...(isLocal(e.target.value) && { stage: "local" as const }) })} /></Line>}
           {kind.regions.length > 1 && <Line label="Region"><select aria-label="Region" value={c.region} onChange={(e) => region(e.target.value)}>{[...new Set([...kind.regions, c.region])].map((r) => <option key={r}>{r}</option>)}</select></Line>}
-          {c.kind === "other" && <Line label="Bucket in the path" hint="As in localhost:8333/bucket. Most servers of your own need it."><input type="checkbox" aria-label="Bucket in the path" checked={c.pathStyle} onChange={(e) => set({ pathStyle: e.target.checked })} /></Line>}
+          {c.kind === "other" && <Line label="Bucket in the path" hint="As in localhost:9000/bucket. Most servers of your own need it."><input type="checkbox" aria-label="Bucket in the path" checked={c.pathStyle} onChange={(e) => set({ pathStyle: e.target.checked })} /></Line>}
         </Part>
         <Part title="Keys" scope="Never in the project’s files">
           <Line label="From" hint={{ env: "The ones that the app uses. Read each time, so a new key needs nothing here.", profile: "As the AWS command line does. It can sign in through your browser.", typed: "" }[c.signIn]}>
@@ -93,6 +95,7 @@ export function Setup({ root, old, fresh, onCancel, onDone }: Props) {
         <div className="ks-end">
           {answer?.error && <div className="db-error krv-error">{answer.error}</div>}
           {answer?.buckets && <div className="s3-works">{icons.check}<span>It works. {many(answer.buckets.length, "bucket")}{answer.buckets.length ? `: ${answer.buckets.slice(0, 4).join(", ")}${answer.buckets.length > 4 ? "…" : ""}` : ""}</span></div>}
+          {answer?.server && <p className="hint">These keys are of an admin of {answer.server}, so users, access keys and the server itself can be managed here too.</p>}
           <div className="db-buttons">
             <button className="db-button main" disabled={!!busy}>{busy === "save" ? "Connecting…" : fresh ? "Connect" : "Save"}</button>
             <button type="button" className="db-button" disabled={!!busy} onClick={() => void run("test")}>{busy === "test" ? "Testing…" : "Test"}</button>

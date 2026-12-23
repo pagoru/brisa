@@ -1,6 +1,7 @@
 import "../main";
 import { showBuckets, showFiles, showSettings } from "../project";
 import { setShared } from "../settings/store";
+import { resetAdmin } from "./admin";
 import { reset } from "./s3";
 const w = window as any;
 const until = async <T,>(get: () => T | undefined | null) => { for (let i = 0; i < 80; i++) { const found = get(); if (found) return found; await new Promise((r) => setTimeout(r, 50)); } };
@@ -15,6 +16,7 @@ export async function scene(name: string) {
   document.querySelectorAll<HTMLElement>(".scrim").forEach((s) => s.dispatchEvent(new MouseEvent("mousedown", { bubbles: true })));
   for (const p of [...api.panels]) api.removePanel(p);
   reset({ project: "project", setup: "project" }[name] ?? "");
+  resetAdmin();
   setShared("s3.enabled", true);
   panels({ grid: name === "pictures" });
   await new Promise((r) => setTimeout(r, 60));
@@ -23,6 +25,16 @@ export async function scene(name: string) {
   if (name === "setup") return click(".s3-offer", "Local");
   if (name === "project") return;
   const open = async (connection: string, bucket: string) => { await click(".dbs-list .row", connection); await click(".dbs-list .row", bucket); };
+  const server = async (tab: string) => { await click(".dbs-list .row", "Server"); await click(".kp-tabs [role=tab]", tab); };
+  if (name === "server") await server("Overview");
+  if (name === "users") { await server("Users"); await click(".s3-table tr", "ana"); }
+  if (name === "keys") { await server("Access Keys"); await click(".s3-table tr", "shop-website"); }
+  if (name === "permissions") { await server("Permissions"); await click(".s3-table tr", "app-pictures"); }
+  if (name === "requests") await server("Requests");
+  if (name === "serverbuckets") { await server("Buckets"); await click(".s3-table tr", "shop-uploads"); }
+  if (name === "serversettings") { await server("Settings"); await click(".s3-fold", "Compression"); }
+  if (name === "give") { await server("Overview"); await click(".s3-recipes button", "Connect an app"); }
+  if (name === "health") { await click(".dbs-list .row", "Files server"); await new Promise((r) => setTimeout(r, 350)); (await until(() => { const all = [...document.querySelectorAll<HTMLElement>(".dbs-list .row")].filter((r) => r.textContent!.startsWith("Server")); return all[1]; }))?.click(); }
   if (name === "list") (await file("shop.json"))?.click();
   if (name === "pictures" || name === "files") { (await file("products/"))?.dispatchEvent(new MouseEvent("dblclick", { bubbles: true })); (await file("products/mugs/"))?.dispatchEvent(new MouseEvent("dblclick", { bubbles: true })); (await file("products/mugs/mug-blue.png"))?.click(); }
   if (name === "text") (await file("shop.json"))?.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));

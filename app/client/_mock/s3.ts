@@ -63,15 +63,17 @@ const site = (o: Partial<Details>): Store => {
 };
 const logs = (): Store => ({ info: details({ region: "eu-south-2", expiry: [{ prefix: "", days: 30, old: false }] }), objects: new Map(Array.from({ length: 2600 }, (_, i) => { const key = `requests-${String(i).padStart(5, "0")}.log.gz`; return [key, obj(key, { size: 9000 + ((i * 7717) % 90_000), modified: now - i * 0.01 * DAY })] as const; })) });
 
-const LOCAL: Connection = { ...empty(), id: "local", name: "Local", kind: "other", endpoint: "http://localhost:8333", pathStyle: true, signIn: "env", stage: "local", shared: true };
+const LOCAL: Connection = { ...empty(), id: "local", name: "Local", kind: "other", endpoint: "http://localhost:9000", pathStyle: true, signIn: "env", stage: "local", shared: true, server: "MinIO" };
 const make = (): Connection[] => [
   { ...LOCAL },
+  { ...empty(), id: "files", name: "Files server", kind: "other", endpoint: "https://files.my-shop.example", pathStyle: true, signIn: "typed", stage: "production", readOnly: true, server: "MinIO" },
   { ...empty(), id: "staging", name: "Staging", kind: "r2", endpoint: "https://4b1f0c9d7e2a4b1f0c9d7e2a4b1f0c9d.r2.cloudflarestorage.com", region: "auto", signIn: "typed", stage: "staging" },
   { ...empty(), id: "production", name: "Shop", kind: "aws", region: "eu-south-2", signIn: "profile", profile: "shop", stage: "production", readOnly: true, shared: true, sites: { "my-shop-uploads": "https://cdn.my-shop.example" } },
   { ...empty(), id: "blog", name: "Old blog", kind: "aws", region: "eu-west-1", signIn: "profile", profile: "blog", stage: "staging" },
 ];
 const world = (): Record<string, Record<string, Store>> => ({
   local: { "shop-uploads": uploads({ versions: "on", cors: [{ origins: ["http://localhost:8000"], methods: ["GET", "PUT"] }] }, true), "shop-site": site({ public: "public" }), "shop-backups": backups(), "scratch": { info: details(), objects: new Map() } },
+  files: { "customer-files": uploads({ versions: "on" }, true), "shop-site": site({ public: "public" }), "nightly-backups": backups() },
   staging: { "shop-uploads-staging": uploads({ versions: "none", public: "elsewhere", region: "auto", cors: [{ origins: ["https://staging.my-shop.example"], methods: ["GET", "HEAD"] }], unfinished: [{ key: "launch.mp4", id: "u1", started: now - 12 * DAY, size: 41_900_000 }, { key: "catalog-2026.pdf", id: "u2", started: now - 5 * DAY, size: 10_500_000 }] }, false), "shop-site-staging": site({ versions: "none", public: "elsewhere", region: "auto" }) },
   production: { "my-shop-uploads": uploads({ versions: "on", region: "eu-south-2", expiry: [{ prefix: "", days: 60, old: true }] }, true), "my-shop-site": site({ public: "public", versions: "on", region: "eu-south-2" }), "my-shop-logs": logs() },
   blog: { "blog-pictures": uploads({ region: "eu-west-1" }, false) },
@@ -81,12 +83,15 @@ const FOUND: Connection[] = [
   { ...LOCAL, found: "compose.yml and .env" },
   { ...empty(), id: "aws-shop", name: "shop", kind: "aws", region: "eu-south-2", signIn: "profile", profile: "shop", stage: "production", readOnly: true, found: "Profile of ~/.aws/config" },
 ];
+/** For the admin side. The numbers of the large server are made up. */
+export const bucketsOf = (id: string) => Object.entries(data[id] ?? {}).map(([name, s]) => { const all = live(s), k = id === "files" ? 9000 : 1; return { name, files: all.length * k, size: all.reduce((n, [, o]) => n + o.versions[0].size, 0) * k, versions: s.info.versions === "on", public: s.info.public === "public" }; });
+export const isReadOnly = (id: string) => !!list.find((c) => c.id === id)?.readOnly;
 export function reset(scene: string) {
   data = world();
   signed = false;
   found = scene === "project" ? FOUND.map((c) => ({ ...c })) : [];
   list = scene === "project" ? [] : make();
-  if (scene === "writable") list.find((c) => c.id === "production")!.readOnly = false;
+  if (scene === "writable") for (const c of list) c.readOnly = false;
   jobs = { local: [{ folder: "dist", bucket: "shop-site", prefix: "", remove: true, cache: "hashed" }], staging: [{ folder: "dist", bucket: "shop-site-staging", prefix: "", remove: false, cache: "hashed" }], production: [{ folder: "dist", bucket: "my-shop-site", prefix: "", remove: true, cache: "hashed" }] };
 }
 reset("");
@@ -155,7 +160,7 @@ export const calls: Record<string, (a: any) => unknown> = {
   s3_test: async ({ connection: c, typed }: { connection: Connection; typed?: { key: string } }) => {
     await wait(700);
     if (c.kind === "r2" && !/\/\/[0-9a-f]{32}\./.test(c.endpoint)) oops("Cloudflare knows no such account.");
-    if (c.kind === "other" && !/localhost:8333/.test(c.endpoint)) oops(`Nothing answers at ${c.endpoint || "that address"}. Is it running?`);
+    if (c.kind === "other" && !/localhost:9000|files\.my-shop/.test(c.endpoint)) oops(`Nothing answers at ${c.endpoint || "that address"}. Is it running?`);
     if (typed?.key === "wrong") oops("The access key is not known there.");
     return c.buckets.length ? c.buckets : Object.keys(data[c.id] ?? (c.kind === "aws" ? data.production : c.kind === "r2" ? data.staging : data.local));
   },

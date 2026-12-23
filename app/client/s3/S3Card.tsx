@@ -9,6 +9,7 @@ import { buckets as readBuckets, connections as readConnections, findAll, remove
 import { BucketPage, type Tab } from "./BucketPage";
 import { NewBucket } from "./NewBucket";
 import { empty, hostOf, STAGES } from "./kinds";
+import { ServerPage, type ServerTab } from "./Server";
 import { Setup } from "./Setup";
 import { changed, fail, usePanels, useS3 } from "./use";
 import "../database/database.css";
@@ -24,7 +25,7 @@ export function S3Card({ api }: IDockviewPanelProps) {
   const [all, setAll] = useState<Connection[]>();
   const [found, setFound] = useState<Connection[]>([]);
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
-  const [at, setAt] = useState<Place & { tab?: Tab; turn: number }>();
+  const [at, setAt] = useState<Place & { /** Without a bucket it is the server itself. */ tab?: Tab | ServerTab; turn: number }>();
   const [setup, setSetup] = useState<Connection>();
   const [making, setMaking] = useState<Connection>();
   const [filter, setFilter] = useState("");
@@ -56,7 +57,7 @@ export function S3Card({ api }: IDockviewPanelProps) {
     return () => watch.disconnect();
   }, []);
 
-  const show = (id: string, bucket: string, tab?: Tab, prefix = "") => (setSetup(undefined), setAt({ id, bucket, prefix, tab, turn: Date.now() }));
+  const show = (id: string, bucket: string, tab?: Tab | ServerTab, prefix = "") => (setSetup(undefined), setAt({ id, bucket, prefix, tab, turn: Date.now() }));
   const toggle = (id: string) => setOpen((now) => {
     const next = new Set(now);
     if (!next.delete(id)) next.add(id);
@@ -81,6 +82,7 @@ export function S3Card({ api }: IDockviewPanelProps) {
     await read();
   };
   const connectionMenu = (c: Connection): MenuItem[] => [
+    ...(c.server ? [{ label: "Manage the Server", run: () => show(c.id, "") }, { label: "Users", run: () => show(c.id, "", "users") }, { label: "Access Keys", run: () => show(c.id, "", "keys") }, "separator" as const] : []),
     { label: "New Bucket…", disabled: c.readOnly, run: () => setMaking(c) },
     { label: "Refresh", run: () => changed(c.id) },
     "separator",
@@ -118,6 +120,7 @@ export function S3Card({ api }: IDockviewPanelProps) {
               <StageMark c={c} inList />
               <span className="hint">{hostOf(c)}</span>
             </Row>
+            {open.has(c.id) && c.server && !wanted && <Row depth={1} on={!setup && at?.id === c.id && !at.bucket} onClick={() => show(c.id, "")} onMenu={(e) => onMenu(e, connectionMenu(c))}>{icons.server}<span>Server</span><span className="hint">users, keys, health</span></Row>}
             {open.has(c.id) && <Buckets c={c} filter={wanted} at={setup ? undefined : at} onShow={(b) => show(c.id, b)} onMenu={(e, b) => onMenu(e, bucketMenu(c, b))} onSetup={() => setSetup(c)} />}
           </section>
         ))}
@@ -148,10 +151,13 @@ export function S3Card({ api }: IDockviewPanelProps) {
           onDone={(id, bucket) => { setSetup(undefined); setOpen((o) => new Set([...o, id])); changed(id); void read(); if (bucket) show(id, bucket); }}
         />
       )}
-      {!setup && at && now && (
-        <BucketPage key={`${at.id} ${at.bucket} ${at.turn}`} card={api} connection={now} all={all!} start={at} narrow={narrow} panels={panels} onPanels={setPanels} onBack={narrow ? () => setAt(undefined) : undefined} onSetup={() => setSetup(now)} onDelete={() => drop(now, at.bucket)} />
+      {!setup && at && now && !at.bucket && (
+        <ServerPage key={`${at.id} ${at.turn}`} c={now} tab={at.tab as ServerTab} narrow={narrow} panels={panels} onPanels={setPanels} onBack={narrow ? () => setAt(undefined) : undefined} onSetup={() => setSetup(now)} onBucket={(b) => show(now.id, b)} onNew={() => setMaking(now)} onDelete={(b) => drop(now, b)} />
       )}
-      {making && <NewBucket c={making} onClose={() => setMaking(undefined)} onDone={(b) => { setMaking(undefined); setOpen((o) => new Set([...o, making.id])); changed(making.id); show(making.id, b); }} />}
+      {!setup && at && now && at.bucket && (
+        <BucketPage key={`${at.id} ${at.bucket} ${at.turn}`} card={api} connection={now} all={all!} start={{ ...at, tab: at.tab as Tab }} narrow={narrow} panels={panels} onPanels={setPanels} onBack={narrow ? () => setAt(undefined) : undefined} onSetup={() => setSetup(now)} onDelete={() => drop(now, at.bucket)} />
+      )}
+      {making && <NewBucket c={making} onClose={() => setMaking(undefined)} onDone={(b) => { setMaking(undefined); setOpen((o) => new Set([...o, making.id])); changed(making.id); if (at?.id !== making.id || at.bucket) show(making.id, b); }} />}
       {menu && <ContextMenu at={menu} onClose={() => setMenu(undefined)} />}
       {question && <NameDialog question={question} onClose={() => setQuestion(undefined)} />}
     </div>
