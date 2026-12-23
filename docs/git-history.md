@@ -48,3 +48,5 @@ Abort, Skip and taking a side ask first, since they discard edits.
 ## Workflow runs
 
 Each commit shows the GitHub Actions runs made for it, one circle per workflow (its newest run), between the message and the author: gray for queued, green for passed, red for failed, yellow while running. Hover for the workflow name and status; click to open the run on GitHub. The runs come from the signed-in `gh` (`gh run list`, the recent runs of every branch), are cached per project, and are fetched when the history opens or the window comes back, every 20 seconds only while a run is going, and never while typing. Without `gh`, a sign-in or a GitHub remote, the column stays empty.
+
+A commit's message always has room: names of branches and tags shorten first, and a narrow card shows two of them.

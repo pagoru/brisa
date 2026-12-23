@@ -699,10 +699,14 @@ function sameRow(a: Props & { entry: Entry }, b: Props & { entry: Entry }) {
   if (touches(a.opened, b.opened) || touches(a.selected, b.selected) || touches(a.renaming, b.renaming)) return false;
   if (touches(a.target.path, b.target.path) || (within(path, b.target.path) && a.target !== b.target)) return false;
   if (a.creating !== b.creating && (within(path, a.creating?.folder ?? "\0") || within(path, b.creating?.folder ?? "\0"))) return false;
-  if (a.multi !== b.multi && a.multi.has(path) !== b.multi.has(path)) return false;
+  if (a.multi !== b.multi && !sameSelection(path, a.multi, b.multi)) return false;
   const keys = Object.keys(b);
   return keys.length === Object.keys(a).length && keys.every((key) => IGNORE.has(key) || (a as never)[key] === (b as never)[key]);
 }
+
+/** Whether the same rows are selected at `path` and below it: a folder passes the selection on to its rows. */
+const sameSelection = (path: string, a: Set<string>, b: Set<string>) =>
+  [...a].every((p) => b.has(p) || !within(path, p)) && [...b].every((p) => a.has(p) || !within(path, p));
 
 const IGNORE = new Set(["opened", "selected", "multi", "target", "creating", "renaming"]);
 

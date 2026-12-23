@@ -63,6 +63,7 @@ import type { ProjectViews } from "./views/store";
 import { ViewBar } from "./views/ViewBar";
 import { GAP, spaced, splitGit, withoutCards, withoutSettings } from "./views/layout";
 import type { Recent } from "./recent";
+import { keepTabInSight } from "./tabInSight";
 import { cardsOff, keepEditor, noteEditor, activeCard, leaveStash, stashed, loading, SETTINGS, baseName, hideStash, closeTaskTerminals, defaultLayout, IgnoredFiles, newTerminal, OpenFile, openEditor, ProjectContext, showFiles, showGit, showHttp, showPreview, closePreview, rootOf, showSettings, showTasks, type Project, useProject } from "./project";
 import { showLayersAtOnce } from "./showNow";
 import { reportPresence } from "./presence";
@@ -376,6 +377,7 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
       hideStash(event.api);
       project.persist();
     });
+    keepTabInSight(event.api);
     event.api.onDidActivePanelChange(({ panel }) => {
       noteEditor(panel);
       // Many cards become active while a view loads; the one that stays is told once, after.

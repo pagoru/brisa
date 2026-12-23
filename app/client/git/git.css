@@ -297,7 +297,34 @@ button.secondary:disabled {
 }
 
 .git-commit .subject {
+  display: flex;
   flex: 1;
+  align-items: center;
+  min-width: 0;
+}
+
+/* The message always has room: the names of branches give way first. */
+.git-commit .refs {
+  display: flex;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 55%;
+  overflow: hidden;
+}
+
+.git-commit .refs .ref {
+  min-width: calc(34px * var(--ui-scale));
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: calc(16px * var(--ui-scale));
+}
+
+.git-commit .refs .ref.head {
+  flex: none;
+}
+
+.git-commit .text {
+  flex: 1 1 0;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -606,7 +633,8 @@ button.secondary:disabled {
 @container (max-width: 420px) {
   .git-branches,
   .git-splitter,
-  .git-commit .date {
+  .git-commit .date,
+  .git-commit .refs .ref:nth-child(n + 3) {
     display: none;
   }
 }

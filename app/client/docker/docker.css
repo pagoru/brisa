@@ -1,16 +1,26 @@
 .docker {
+  container-type: inline-size;
   height: 100%;
   overflow: auto;
 }
 
 .docker .tree {
+  grid-template-columns: minmax(0, 1fr);
   padding: 8px 0 12px;
 }
 
 .docker .row {
   gap: 8px;
   height: calc(28px * var(--ui-scale));
+  min-width: 0;
   padding: 0 12px;
+}
+
+.docker .row > span:not(.docker-dot, .docker-buttons),
+.docker .row > strong {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .docker section + section {
@@ -95,10 +105,33 @@
   padding: 4px 12px;
   color: var(--error);
   white-space: pre-wrap;
+  overflow-wrap: anywhere;
   user-select: text;
 }
 
 .docker-all {
   margin-top: 8px;
   color: var(--text-dim);
+}
+
+/* A narrow card shows only the buttons that apply, on their own line when they do not fit beside the name. */
+@container (max-width: 620px) {
+  .docker .row:has(.docker-buttons) {
+    flex-wrap: wrap;
+    height: auto;
+    min-height: calc(28px * var(--ui-scale));
+    row-gap: 2px;
+  }
+
+  .docker .row > .docker-dot + span {
+    max-width: calc(100% - 195px * var(--ui-scale));
+  }
+
+  .docker-buttons {
+    padding-left: 8px;
+  }
+
+  .docker-buttons button:disabled {
+    display: none;
+  }
 }

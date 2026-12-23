@@ -9,6 +9,8 @@ The Docker card lists the services of the project's Compose files with their sta
 - **Every container of this computer** also lists the other containers, by Compose project, with **Start**, **Stop**, **Restart**, **Remove** and **Logs**. It is on by itself when the project has no Compose file.
 - Remove and Down ask first. They stop the containers in order and keep named volumes; anything written outside a volume is lost.
 
+In a narrow card, long names shorten and only the buttons that apply show, below the name when they do not fit.
+
 The state refreshes every 4 seconds while the card is in sight, and waits while you type.
 
 ## Requirements
