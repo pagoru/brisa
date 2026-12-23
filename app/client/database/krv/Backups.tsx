@@ -3,14 +3,13 @@ import { useState, type FormEvent } from "react";
 import { createPortal } from "react-dom";
 import { ask as confirm, message } from "../../dialog";
 import { size } from "../../http/body";
-import { showSettings } from "../../project";
 import { useSettings } from "../../settings/store";
-import { changed, krvBackup, krvBackups, krvDrop, krvReturn, krvSnapshot, time, type KrvProject, type KrvSaved } from "./api";
+import { backupsOf, changed, krvBackup, krvBackups, krvDrop, krvReturn, krvSnapshot, time, type KrvProject, type KrvSaved } from "./api";
 import { fail, useKrv } from "./use";
 
-type Props = { id: string; project: KrvProject; onCopy: (backup: string) => void };
+type Props = { id: string; project: KrvProject; onCopy: (backup: string) => void; onOptions: () => void };
 
-export function Backups({ id, project, onCopy }: Props) {
+export function Backups({ id, project, onCopy, onOptions }: Props) {
   const { values } = useSettings();
   const { value: list, error } = useKrv(id, () => krvBackups(id));
   const [file, setFile] = useState<"export" | "import">();
@@ -23,7 +22,8 @@ export function Backups({ id, project, onCopy }: Props) {
     if (await confirm(`Delete the backup of ${time(b.at)}?`, { title: "Backups", kind: "warning", okLabel: "Delete" })) act(krvDrop(id, b.name));
   };
   if (project.remote) return <div className="kp-page"><p className="hint">This database is remote. deno-krv backs up files only, so its backups are up to the service that keeps it.</p></div>;
-  const when = [values["database.krv.backupBeforeMigration"] && "before each migration", values["database.krv.dailyBackup"] && "once a day"].filter(Boolean).join(" and ");
+  const { before, daily, keep } = project.options, on = (own: string, general: boolean) => (own ? own === "on" : general);
+  const when = [on(before, values["database.krv.backupBeforeMigration"]) && "before each migration", on(daily, values["database.krv.dailyBackup"]) && "once a day"].filter(Boolean).join(" and ");
   return (
     <div className="kp-page">
       <div className="kp-head">
@@ -31,7 +31,7 @@ export function Backups({ id, project, onCopy }: Props) {
         <button className="db-button" disabled={!project.database} onClick={() => setFile("export")}>Export…</button>
         <button className="db-button" disabled={!project.database} onClick={() => setFile("import")}>Import…</button>
         <span className="hint">
-          {when ? `Brisa also makes one ${when}, and keeps ${values["database.krv.keepBackups"]}.` : "Brisa makes none by itself."} <button className="krv-link kd-inline" onClick={() => showSettings("database")}>Change</button>
+          {when ? `Brisa also makes one ${when}, and keeps ${keep ?? values["database.krv.keepBackups"]}.` : "Brisa makes none by itself."} <button className="krv-link kd-inline" onClick={onOptions}>Change</button>
         </span>
       </div>
       {error && <div className="db-error">{error}</div>}
@@ -49,7 +49,7 @@ export function Backups({ id, project, onCopy }: Props) {
                 <td className="hint">{b.since ? `${b.since} ${b.since === 1 ? "row" : "rows"} changed` : "No changes"}</td>
                 <td className="kp-acts">
                   <button className="db-button" title="Look at it, or try it, without changing the database" onClick={() => onCopy(b.name)}>Open a Copy</button>
-                  <button className="db-button" disabled={busy} onClick={() => void back(b)}>Restore…</button>
+                  <button className="db-button" disabled={busy || project.options.readOnly} onClick={() => void back(b)}>Restore…</button>
                   <button className="db-button" disabled={busy} onClick={() => void drop(b)}>Delete…</button>
                 </td>
               </tr>
@@ -57,7 +57,7 @@ export function Backups({ id, project, onCopy }: Props) {
           </tbody>
         </table>
       )}
-      <p className="hint">They are kept on this computer, in krv/backups, which git ignores. Export makes one file with a password, to take it elsewhere.</p>
+      <p className="hint">They are kept on this computer, in {backupsOf(project)}, which git ignores. Export makes one file with a password, to take it elsewhere.</p>
       {file && <FileDialog id={id} project={project} restore={file === "import"} onClose={() => setFile(undefined)} />}
     </div>
   );

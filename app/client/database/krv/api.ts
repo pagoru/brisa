@@ -78,7 +78,7 @@ export const changed = (id: string) => void dispatchEvent(new CustomEvent("brisa
 
 // The diagram, which is the `krv` folder of the project.
 import type { Model } from "./model";
-export type KrvProject = { model: Model; validators: string[]; migrations: KrvMigrationInfo[]; undo: boolean; database: string; host: string; remote: boolean; loose: boolean; /** It is the one that the project's own code opens. */ main: boolean; /** The project has tables of its own. */ own: boolean; /** The database that it is a copy of. */ copy?: string; /** Tables changed on the copy, that the project does not have. */ ahead: boolean };
+export type KrvProject = { model: Model; validators: string[]; migrations: KrvMigrationInfo[]; undo: boolean; database: string; host: string; remote: boolean; loose: boolean; /** It is the one that the project's own code opens. */ main: boolean; /** The project has tables of its own. */ own: boolean; /** The database that it is a copy of. */ copy?: string; /** Tables changed on the copy, that the project does not have. */ ahead: boolean; paths: KrvPaths; options: KrvOptions };
 export const krvProject = (id: string) => invoke<KrvProject>("krv_project", { id });
 /** Where the tables are drawn: `krv/diagram.json`. */
 export const krvPlace = (id: string, places: Record<string, [number, number]>) => invoke<void>("krv_place", { id, places });
@@ -121,3 +121,35 @@ export type KrvCheck = { name: string; state: "good" | "bad" | "off"; text: stri
 export const krvTest = (id: string) => invoke<KrvCheck[]>("krv_test", { id });
 /** Adds made-up rows that fit the tables. Answers how many. */
 export const krvFill = (id: string, tables: string[], count: number) => invoke<number>("krv_fill", { id, tables, count });
+
+/** What each database keeps for itself. Without a value it goes by Settings > Databases. */
+export type KrvOptions = {
+  /** In the list, in place of its file. */
+  name: string;
+  readOnly: boolean;
+  confirm: "" | "on" | "off";
+  before: "" | "on" | "off";
+  daily: "" | "on" | "off";
+  keep: number | null;
+  /** Where the key and the pepper come from: the file next to the database, variables, or typed and kept in the keychain. */
+  secrets: "file" | "env" | "typed";
+  keyName: string;
+  pepperName: string;
+};
+export const krvSet = (id: string, options: Partial<KrvOptions>) => invoke<void>("krv_set", { id, options });
+/** Where the project has its code, from its root. In brisa.json, when it is not the krv folder. */
+export type KrvPaths = { tables: string; migrations: string; app: string };
+/** Whether a file or folder is already there. */
+export const krvThere = (root: string, path: string) => invoke<boolean>("krv_there", { root, path });
+/** Uses other files, or moves the ones there are, with what imports them. */
+export const krvPaths = (id: string, paths: Partial<KrvPaths>) => invoke<void>("krv_paths", { id, paths });
+/** Moves the file of a database, with its secrets. */
+export const krvMove = (id: string, path: string) => invoke<void>("krv_move", { id, path });
+/** Deletes every row, or the whole database. A backup is made first. */
+export const krvEmpty = (id: string) => invoke<void>("krv_empty", { id });
+export const krvRemoveFile = (id: string) => invoke<void>("krv_remove_file", { id });
+/** The folder of a path, with its slash. */
+export const folderOf = (path: string) => path.slice(0, path.lastIndexOf("/") + 1);
+export const callFile = (paths: KrvPaths, name: string) => `${folderOf(paths.app)}calls/${name}.ts`;
+/** Next to its file. */
+export const backupsOf = (project: KrvProject) => `${folderOf(project.database)}backups`;

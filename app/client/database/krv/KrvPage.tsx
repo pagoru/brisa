@@ -4,12 +4,13 @@ import { chevron } from "../../icons";
 import { changed, krvCopy, krvForget, krvKeep, krvProject, krvTables } from "./api";
 import { Backups } from "./Backups";
 import { Diagram, type Wanted } from "./Diagram";
+import { Options } from "./Options";
 import { Test } from "./Test";
 import { fail, useKrv } from "./use";
 import "./krv.css";
 import "./diagram.css";
 
-const TABS = { tables: "Tables", backups: "Backups", test: "Test" };
+const TABS = { tables: "Tables", backups: "Backups", test: "Test", options: "Settings" };
 type Tab = keyof typeof TABS;
 type Props = {
   id: string;
@@ -28,7 +29,7 @@ export function KrvPage({ id, wanted, onChoose, onDraft, onBack }: Props) {
   const [own, setOwn] = useState<Wanted>();
   const [seen, setSeen] = useState(0);
   // Asked for in the list: it is on the first tab.
-  if (wanted && wanted.turn !== seen) setSeen(wanted.turn), setTab("tables");
+  if (wanted && wanted.turn !== seen) setSeen(wanted.turn), setTab(wanted.options ? "options" : "tables");
   const back = onBack && <button className="kd-history" onClick={onBack}><span className="kp-back">{chevron(false)}</span>Databases</button>;
   if (error) return <div className="kp"><div className="db-bar">{back}</div><div className="db-error">{error}</div></div>;
   if (!project) return <div className="kp"><div className="db-bar">{back}</div><div className="db-note">Opening the database…</div></div>;
@@ -46,9 +47,9 @@ export function KrvPage({ id, wanted, onChoose, onDraft, onBack }: Props) {
     <div className="kp">
       <div className="db-bar kp-tabs" role="tablist">
         {back}
-        {Object.entries(TABS).map(([name, label]) => <button key={name} role="tab" aria-selected={tab === name} onClick={() => setTab(name as Tab)}>{label}</button>)}
+        {Object.entries(TABS).filter(([name]) => name !== "options" || !project.copy).map(([name, label]) => <button key={name} role="tab" aria-selected={tab === name} onClick={() => setTab(name as Tab)}>{label}</button>)}
         <span className="db-gap" />
-        <span className="hint db-cut">{project.copy ? `Copy of ${project.copy}` : project.database}{project.host && ` on ${project.host}`}</span>
+        <span className="hint db-cut">{project.copy ? `Copy of ${project.copy}` : project.options.name || project.database}{project.options.readOnly && ", read only"}{project.host && ` on ${project.host}`}</span>
         {!project.copy && <button disabled={!project.database || project.loose} title="A copy where nothing can go wrong" onClick={() => void copy()}>Try on a Copy</button>}
       </div>
       {project.copy && (
@@ -63,7 +64,8 @@ export function KrvPage({ id, wanted, onChoose, onDraft, onBack }: Props) {
       <div className="db-part" hidden={tab !== "tables"}>
         <Diagram id={id} project={project} tables={tables} wanted={own && own.turn > (wanted?.turn ?? 0) ? own : wanted} onChoose={onChoose} onDraft={onDraft} />
       </div>
-      {tab === "backups" && <Backups id={id} project={project} onCopy={(b) => void copy(undefined, b)} />}
+      {tab === "backups" && <Backups id={id} project={project} onCopy={(b) => void copy(undefined, b)} onOptions={() => setTab("options")} />}
+      {tab === "options" && <Options id={id} project={project} onChoose={onChoose} />}
       {tab === "test" && <Test id={id} project={project} tables={tables ?? []} onCopy={copy} onRow={(table, where) => { setOwn({ turn: Date.now(), table, where }); setTab("tables"); }} />}
     </div>
   );

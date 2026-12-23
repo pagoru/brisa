@@ -4,7 +4,7 @@ import { ask as confirm } from "../../dialog";
 import { ContextMenu, type MenuAt } from "../../git/popups";
 import { chevron, redoIcon, undoIcon } from "../../icons";
 import { useProject } from "../../project";
-import { changed, krvAdopt, krvChoose, krvDefault, krvMigrate, krvPlace, krvProject, krvRefs, krvUndo, time, whereOf, type KrvProject, type KrvAnswer, type KrvRowData, type KrvTableInfo } from "./api";
+import { changed, folderOf, krvAdopt, krvChoose, krvDefault, krvMigrate, krvPlace, krvProject, krvRefs, krvUndo, time, whereOf, type KrvProject, type KrvAnswer, type KrvRowData, type KrvTableInfo } from "./api";
 import { Canvas, type CanvasApi, type Selected } from "./Canvas";
 import { Code, type Added } from "./Code";
 import { openFileOf } from "./Databases";
@@ -17,7 +17,7 @@ import { callsOf } from "./snippets";
 import { fail } from "./use";
 
 /** What the list, or another tab, asks to show. */
-export type Wanted = { turn: number; table?: string; where?: string; call?: string };
+export type Wanted = { turn: number; table?: string; where?: string; call?: string; /** Its settings. */ options?: boolean };
 type Props = {
   id: string;
   project: KrvProject;
@@ -58,7 +58,7 @@ export function Diagram({ id, project, tables, wanted, onChoose, onDraft }: Prop
   const pending = project.migrations.filter((m) => !m.at);
   /** The project is here, but no database of it yet. */
   const none = !project.database;
-  const locked = pending.length > 0 || none || project.loose;
+  const locked = pending.length > 0 || none || project.loose || project.options.readOnly;
   const steps = useMemo(() => diff(base, model), [base, model]);
 
   // Applied, undone or pulled: the files are the truth again.
@@ -72,7 +72,7 @@ export function Diagram({ id, project, tables, wanted, onChoose, onDraft }: Prop
   }, [wanted?.turn, !tables]);
 
   const change = (next: Model) => {
-    if (locked) return fail({ kind: "message", message: none ? "Choose a database first." : project.loose ? `${project.database} is not of this project, so its tables stay as they are.` : "Run the pending migration first, so the tables and the rows match." });
+    if (locked) return fail({ kind: "message", message: project.options.readOnly ? `${project.database} is read only. Its Settings change that.` : none ? "Choose a database first." : project.loose ? `${project.database} is not of this project, so its tables stay as they are.` : "Run the pending migration first, so the tables and the rows match." });
     setPast([...past, model]);
     setFuture([]);
     setModel(next);
@@ -176,8 +176,8 @@ export function Diagram({ id, project, tables, wanted, onChoose, onDraft }: Prop
       ...[...project.migrations].reverse().map((m) => ({ label: m.name, hint: m.at ? time(m.at) : "pending", run: () => openFile(`${root}/${m.file}`) })),
       ...(project.migrations.length ? ["separator" as const] : []),
       ...(project.main || project.remote || none || project.loose ? [] : [{ label: `Use ${project.database} in the App Too`, run: () => void krvDefault(id).then(() => changed(id), fail) }]),
-      { label: "Open tables.ts", run: () => openFile(`${root}/krv/tables.ts`) },
-      { label: "Open diagram.json", run: () => openFile(`${root}/krv/diagram.json`) },
+      { label: `Open ${project.paths.tables.split("/").at(-1)}`, run: () => openFile(`${root}/${project.paths.tables}`) },
+      { label: "Open diagram.json", run: () => openFile(`${root}/${folderOf(project.paths.tables)}diagram.json`) },
     ] });
   };
   const onKey = (e: React.KeyboardEvent) => {
@@ -239,7 +239,7 @@ export function Diagram({ id, project, tables, wanted, onChoose, onDraft }: Prop
       {pending.length > 0 && !none && (
         <div className="krv-pending">
           <span>The project's tables are newer than this database: {pending.length === 1 ? "one migration" : `${pending.length} migrations`} to run. {pending.map((m) => m.name.replace(/^[\d-]+--\d+--/, "")).join(", ")}</span>
-          <button className="db-button" disabled={running} onClick={() => void run()}>{running ? "Running…" : "Run"}</button>
+          <button className="db-button" disabled={running || project.options.readOnly} onClick={() => void run()}>{running ? "Running…" : "Run"}</button>
         </div>
       )}
       <div className="kd-top">
@@ -282,7 +282,7 @@ export function Diagram({ id, project, tables, wanted, onChoose, onDraft }: Prop
           {done && (
             <div className="kd-done" role="status">
               <span>{done.text}</span>
-              {done.file && <button onClick={() => openFile(`${root}/krv/migrations/${done.file}`)}>Open Migration</button>}
+              {done.file && <button onClick={() => openFile(`${root}/${project.paths.migrations}/${done.file}`)}>Open Migration</button>}
               {done.undo && project.undo && <button onClick={() => void krvUndo(id).then(() => { changed(id); setDone({ text: "Undone. The files and the rows are as before.", file: "", undo: false }); }, fail)}>Undo</button>}
               <button aria-label="Close" onClick={() => setDone(undefined)}>×</button>
             </div>
@@ -332,6 +332,7 @@ export function Diagram({ id, project, tables, wanted, onChoose, onDraft }: Prop
           model={model}
           database={project.database}
           remote={project.remote}
+          folder={project.paths.migrations}
           taken={project.migrations.map((m) => m.name)}
           onClose={() => setReview(false)}
           onDone={(n, took, file) => {

@@ -67,11 +67,11 @@ export function Test({ id, project, tables, onRow, onCopy }: Props) {
           {many.map((t) => <option key={t.name}>{t.name}</option>)}
         </select>
         {!project.copy && <button className="db-button main" onClick={() => void onCopy(fill)}>Add to a Copy</button>}
-        {!project.remote && <button className={project.copy ? "db-button main" : "db-button"} onClick={here}>{project.copy ? "Add" : "Add Here"}</button>}
+        {!project.remote && !project.options.readOnly && <button className={project.copy ? "db-button main" : "db-button"} onClick={here}>{project.copy ? "Add" : "Add Here"}</button>}
       </div>
       <h4>Clean up</h4>
       <div className="kp-head">
-        <button className="db-button" onClick={() => void purge()}>Purge Deleted Rows…</button>
+        <button className="db-button" disabled={project.options.readOnly} onClick={() => void purge()}>Purge Deleted Rows…</button>
         <span className="hint">{tables.reduce((n, t) => n + t.deleted, 0)} deleted rows can still be restored.</span>
       </div>
     </div>

@@ -18,7 +18,7 @@ import { failure, said } from "../format";
 import { Grid } from "../Grid";
 import { createQuery, flush, saveLater } from "../queries";
 import { ask, refreshQueries, useDatabases } from "../store";
-import { CALLS, cellOf, changed, IMPORT, krvRun, literalOf, type KrvAnswer, type KrvProject, type KrvTableInfo } from "./api";
+import { callFile, CALLS, cellOf, changed, IMPORT, krvRun, literalOf, type KrvAnswer, type KrvProject, type KrvTableInfo } from "./api";
 import { fail } from "./use";
 
 const METHODS = ["list", "find", "get", "insert", "update", "set", "delete", "restore", "compare", "purge"];
@@ -122,7 +122,7 @@ function Call({ id, name, project, tables, call, calls, added, onCall, onUsed, o
     setError("");
     onUsed({});
     // On a copy there is nothing to lose.
-    const free = !!project.copy || (!project.remote && !setting("database.krv.confirmWrites"));
+    const free = !!project.copy || (!project.remote && (project.options.confirm ? project.options.confirm === "off" : !setting("database.krv.confirmWrites")));
     try {
       const go = (write: boolean) => ask(id, krvRun(id, name, text, write));
       const answer = await go(free).catch(async (e) => {
@@ -154,7 +154,7 @@ function Call({ id, name, project, tables, call, calls, added, onCall, onUsed, o
       ...calls.map((name) => ({ label: name, hint: name === call ? "open" : undefined, run: () => onCall(name) })),
       "separator",
       { label: "New Call", run: onNew },
-      { label: "Open as a File", hint: `krv/calls/${call}.ts`, run: () => openFile(`${root}/krv/calls/${call}.ts`) },
+      { label: "Open as a File", hint: callFile(project.paths, call), run: () => openFile(`${root}/${callFile(project.paths, call)}`) },
     ] });
   };
   const used = Object.entries(found?.used ?? {});
@@ -165,7 +165,7 @@ function Call({ id, name, project, tables, call, calls, added, onCall, onUsed, o
           <button className="main" disabled={busy || !project.database} title={MAC ? "⌘↩" : "Ctrl+Enter"} onClick={() => void run()}>{busy ? "Running…" : "Run"}</button>
           <button className="kd-history" onClick={pick}>{call} {chevron(true)}</button>
           <span className="db-gap" />
-          <span className="hint kc-context" title="krv/mod.ts opens the database of the app. When Brisa runs a call, it is the one that shows here."><code>db</code> is {project.copy ? "the copy" : project.database || "not there yet"}</span>
+          <span className="hint kc-context" title={`${project.paths.app} opens the database of the app. When Brisa runs a call, it is the one that shows here.`}><code>db</code> is {project.copy ? "the copy" : project.database || "not there yet"}</span>
         </div>
         <div ref={place} className="kc-editor" />
       </div>

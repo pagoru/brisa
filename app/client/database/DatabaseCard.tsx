@@ -108,12 +108,14 @@ export function DatabaseCard({ containerApi, params }: IDockviewPanelProps<{ sho
       { label: "Choose Kinds…", hint: "Settings", run: () => showSettings("database") },
     ] });
   };
+  const settingsOf = (id: string) => (choose(id), draft.current && id !== shown ? undefined : setWanted({ turn: Date.now(), options: true }));
   const fileMenu = (f: KrvDatabase): MenuItem[] => [
     { label: "New Call", disabled: f.id === "none", run: () => void createQuery(CALLS, "", "Call", IMPORT).then((q) => (choose(f.id), setWanted({ turn: Date.now(), call: q.name })), fail) },
     { label: "Back Up Now", disabled: f.remote || f.id === "none", run: () => void krvSnapshot(f.id).then(() => (changed(f.id), message(`${f.name} is backed up.`, { title: "Database" })), fail) },
     { label: "Try on a Copy", disabled: f.copy || f.id === "none", run: () => void krvCopy(f.id).then(choose, fail) },
     "separator",
-    { label: "Use in the App", disabled: f.main || f.remote || f.copy || f.id === "none", hint: "krv/mod.ts", run: () => void krvDefault(f.id).then(() => changed(f.id), fail) },
+    { label: "Use in the App", disabled: f.main || f.remote || f.copy || f.id === "none", run: () => void krvDefault(f.id).then(() => changed(f.id), fail) },
+    ...(f.copy ? [] : [{ label: "Settings", run: () => settingsOf(f.id) }]),
     { label: f.copy ? "Delete Copy" : "Remove from the List", disabled: f.main || f.id === "none", run: () => void krvForget(f.id).then(() => (f.id === shown ? choose("") : void readFiles()), fail) },
   ];
   const queryMenu = {
@@ -153,7 +155,7 @@ export function DatabaseCard({ containerApi, params }: IDockviewPanelProps<{ sho
         )}
         {krv && files.map((f) => (
           <section key={f.id}>
-            <Row depth={0} open={f.id === shown} on={f.id === shown} onClick={() => choose(f.id)} onMenu={(e) => onMenu(e, fileMenu(f))}>
+            <Row depth={0} open={f.id === shown} on={f.id === shown} onClick={() => choose(f.id)} onMenu={(e) => onMenu(e, fileMenu(f))} onSettings={f.copy ? undefined : () => settingsOf(f.id)}>
               <span className={f.id === "none" ? "db-dot" : "db-dot open"} />
               <b>{f.name}</b>
               <span className="hint">{f.main ? "used by the app" : f.detail}</span>
@@ -170,6 +172,7 @@ export function DatabaseCard({ containerApi, params }: IDockviewPanelProps<{ sho
                 depth={0}
                 open={expanded.has(c.id)}
                 onClick={() => toggle(c.id)}
+                onSettings={() => setForm({ old: c })}
                 onMenu={(e) =>
                   onMenu(e, [
                     { label: "New Query", disabled: !isOpen, run: () => void newQuery(containerApi, c.id, c.database).catch(failed) },
@@ -216,13 +219,14 @@ export function DatabaseCard({ containerApi, params }: IDockviewPanelProps<{ sho
   );
 }
 
-type RowProps = { depth: number; open?: boolean; /** It is the one that shows. */ on?: boolean; title?: string; onClick: () => void; onMenu?: (e: MouseEvent) => void; children: ReactNode };
+type RowProps = { depth: number; open?: boolean; /** It is the one that shows. */ on?: boolean; title?: string; onClick: () => void; onMenu?: (e: MouseEvent) => void; onSettings?: () => void; children: ReactNode };
 
-function Row({ depth, open, on, title, onClick, onMenu, children }: RowProps) {
+function Row({ depth, open, on, title, onClick, onMenu, onSettings, children }: RowProps) {
   return (
     <div className="row" aria-current={on || undefined} title={title} style={{ paddingLeft: 8 + depth * 16 }} onClick={onClick} onContextMenu={onMenu}>
       <span className="db-chevron">{open !== undefined && chevron(open)}</span>
       {children}
+      {onSettings && <button className="db-gear" title="Settings of this database" aria-label="Settings of this database" onClick={(e) => (e.stopPropagation(), onSettings())}>{icons.settings}</button>}
     </div>
   );
 }

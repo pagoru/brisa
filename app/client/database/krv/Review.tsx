@@ -7,7 +7,7 @@ import { krvApply, krvCheck, krvNames } from "./api";
 import { diff, firstAnswer, migrationOf, nameOf, sourceOf, tableById, type Field, type Model, type Step } from "./model";
 
 type Checked = Awaited<ReturnType<typeof krvCheck>>;
-type Props = { id: string; base: Model; model: Model; database: string; remote: boolean; taken: string[]; onDone: (steps: number, took: number, file: string) => void; onClose: () => void };
+type Props = { id: string; base: Model; model: Model; database: string; remote: boolean; /** Of the migrations. */ folder: string; taken: string[]; onDone: (steps: number, took: number, file: string) => void; onClose: () => void };
 
 const today = () => { const d = new Date(), two = (n: number) => String(n).padStart(2, "0"); return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`; };
 
@@ -26,7 +26,7 @@ function Answer({ id, model, base, f, value, onChange }: { id: string; model: Mo
   return <input type={f.kind === "date" ? "date" : "text"} spellCheck={false} value={value} placeholder={f.optional ? "Empty" : f.kind === "date" ? "" : "An empty text"} onChange={(e) => onChange(e.target.value)} />;
 }
 
-export function Review({ id, base, model, database, remote, taken, onDone, onClose }: Props) {
+export function Review({ id, base, model, database, remote, folder, taken, onDone, onClose }: Props) {
   const steps = useMemo(() => diff(base, model), []);
   const [checked, setChecked] = useState<Checked>();
   const [answers, setAnswers] = useState<Record<string, string>>(() => Object.fromEntries(steps.flatMap((s) => (s.ask ? [[s.id, s.ask.optional ? "" : firstAnswer(s.ask.field)]] : []))));
@@ -88,7 +88,7 @@ export function Review({ id, base, model, database, remote, taken, onDone, onClo
               {code && <button role="tab" aria-selected={shown === "migration"} onClick={() => setTab("migration")}>Migration</button>}
               <button role="tab" aria-selected={shown === "tables"} onClick={() => setTab("tables")}>tables.ts</button>
               <span className="db-gap" />
-              {code ? <input aria-label="Name of the migration" title={`krv/migrations/${file}.ts`} spellCheck={false} value={name} onChange={(e) => setName(e.target.value)} /> : <span className="hint">{checked && "No migration needed"}</span>}
+              {code ? <input aria-label="Name of the migration" title={`${folder}/${file}.ts`} spellCheck={false} value={name} onChange={(e) => setName(e.target.value)} /> : <span className="hint">{checked && "No migration needed"}</span>}
             </div>
             <div ref={place} className="kd-source" />
           </div>
