@@ -30,3 +30,7 @@ Now `types/stdin.ts` (a worker) reads the requests and raises a flag in shared m
 ## Opening a file (issue 0072)
 
 Opening a file adds it to the program, and TypeScript then resolved every import of every file again with no cache: about 1 s of `stat` calls, so each new file cost 300 to 600 ms before its first answer. The service now keeps a module resolution cache per set of options (`resolutions` in `types/main.ts`, forgotten by `refresh`), and versions of files under `node_modules`, `.brisa/types` and TypeScript's `lib` are not read from disk again until a refresh. Measured on this repo: first answer for a new file 300-600 ms before, about 50 ms after.
+
+## Versions of open files (issue 0118)
+
+TypeScript reads a file again only when its version changes. `types/overlays.ts` counts versions once for all open files and never starts again, so a file closed and opened with other text gets a new one. Before, it got version 1 again, and colors and warnings landed at the positions of the old text.
