@@ -591,7 +591,7 @@ pub fn save_merge(root: &str, path: &str, key: &str, content: &str) -> Result<()
         ));
     }
     let file = PathBuf::from(&top).join(path);
-    fs::write(&file, content).map_err(|e| format!("{}: {e}", file.display()))?;
+    crate::files::write_synced(&file, content).map_err(|e| format!("{}: {e}", file.display()))?;
     on_path(&top, &["add"], path).map(|_| ())
 }
 

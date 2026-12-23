@@ -69,14 +69,74 @@ pub async fn write_file(path: String, content: String) -> Result<()> {
     write_synced(Path::new(&path), &content).map_err(err)
 }
 
+/// Writes a file of the user. A full disk or a power cut leaves the old text or the new one, never a part.
 /// Waits until the disk itself has it, since the recovery copy is deleted right after.
 pub fn write_synced(path: &Path, content: &str) -> std::io::Result<()> {
+    // A link stays a link: what it points to is written.
+    let Ok(real) = fs::canonicalize(path) else { return fill(path, content.as_bytes()) };
+    let meta = fs::metadata(&real)?;
+    if !meta.is_file() {
+        return fill(path, content.as_bytes());
+    }
+    // Moving a new file into place would also work on one that may not be written.
+    drop(fs::OpenOptions::new().write(true).open(&real)?);
+    match swap(&real, &meta, content.as_bytes()) {
+        Ok(true) => Ok(()),
+        Err(e) if matches!(e.kind(), std::io::ErrorKind::StorageFull | std::io::ErrorKind::QuotaExceeded) => Err(e),
+        // The folder may not allow new files, or something holds on to this one.
+        _ => {
+            let old = fs::read(&real)?;
+            fill(&real, content.as_bytes()).inspect_err(|_| _ = fill(&real, &old))
+        }
+    }
+}
+
+fn fill(path: &Path, content: &[u8]) -> std::io::Result<()> {
     use std::io::Write;
     let mut file = fs::File::create(path)?;
-    file.write_all(content.as_bytes())?;
+    file.write_all(content)?;
     // Some network drives cannot do this: the write itself went well.
     let _ = file.sync_all();
     Ok(())
+}
+
+/// Writes a new file beside `path` and moves it over. `false` when it would not be the same file to others: it
+/// has more names, or another owner.
+#[cfg_attr(not(unix), allow(unused_variables))]
+fn swap(path: &Path, meta: &fs::Metadata, content: &[u8]) -> std::io::Result<bool> {
+    static NEXT: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+    #[cfg(unix)]
+    use std::os::unix::fs::MetadataExt;
+    #[cfg(unix)]
+    if meta.nlink() > 1 {
+        return Ok(false);
+    }
+    let id = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let temp = path.with_file_name(format!(".brisa-{}-{id}.tmp", std::process::id()));
+    let write = || {
+        // A copy first: it brings the permissions, and on macOS and Windows also tags and attributes.
+        fs::copy(path, &temp)?;
+        #[cfg(unix)]
+        {
+            let new = fs::metadata(&temp)?;
+            if (new.uid(), new.gid()) != (meta.uid(), meta.gid()) {
+                return Ok(false);
+            }
+        }
+        fill(&temp, content)?;
+        fs::rename(&temp, path)?;
+        Ok(true)
+    };
+    let done = write();
+    if !matches!(done, Ok(true)) {
+        let _ = fs::remove_file(&temp);
+    }
+    // The folder has to reach the disk too, or a power cut could bring the old name back.
+    #[cfg(unix)]
+    if let Some(Ok(folder)) = path.parent().map(fs::File::open) {
+        let _ = folder.sync_all();
+    }
+    done
 }
 
 /// Whether there is a folder (`true`), a file (`false`) or nothing at a path, on disk or in an open zip.
@@ -166,17 +226,34 @@ fn copy_to_disk(from: &Path, to: &Path) -> Result<()> {
     zips::copy_out(from, to).unwrap_or_else(|| copy_all(from, to).map_err(err))
 }
 
+/// Links in a folder stay links: following them copies a `node_modules` of pnpm or Deno many times over, or
+/// without end. What was picked itself is copied, also through a link.
 fn copy_all(from: &Path, to: &Path) -> std::io::Result<()> {
     if from.is_dir() {
         fs::create_dir(to)?;
         for entry in fs::read_dir(from)? {
             let entry = entry?;
-            copy_all(&entry.path(), &to.join(entry.file_name()))?;
+            let (from, to) = (entry.path(), to.join(entry.file_name()));
+            if !(entry.file_type()?.is_symlink() && link(&from, &to).is_ok()) {
+                copy_all(&from, &to)?;
+            }
         }
         Ok(())
     } else {
         fs::copy(from, to).map(|_| ())
     }
+}
+
+#[cfg(unix)]
+fn link(from: &Path, to: &Path) -> std::io::Result<()> {
+    std::os::unix::fs::symlink(fs::read_link(from)?, to)
+}
+
+/// Refused without a right that few users have. The content is copied then.
+#[cfg(windows)]
+fn link(from: &Path, to: &Path) -> std::io::Result<()> {
+    let there = fs::read_link(from)?;
+    if from.is_dir() { std::os::windows::fs::symlink_dir(there, to) } else { std::os::windows::fs::symlink_file(there, to) }
 }
 
 /// `name copy.ext`, `name copy 2.ext`...: the first free name for a copy of `from` inside `folder`.
@@ -566,6 +643,10 @@ fn noise(path: &Path) -> bool {
     if names.iter().any(|n| *n == ".brisa" || *n == "node_modules" || *n == "target") {
         return true;
     }
+    // On its way to being a saved file, which tells about itself.
+    if names.last().and_then(|n| n.to_str()).is_some_and(|n| n.starts_with(".brisa-") && n.ends_with(".tmp")) {
+        return true;
+    }
     let Some(at) = names.iter().position(|n| *n == ".git") else {
         return false;
     };
@@ -625,11 +706,75 @@ mod tests {
     #[test]
     fn skips_noise() {
         let noise = |p: &str| super::noise(std::path::Path::new(p));
-        for path in ["/p/.brisa/x", "/p/node_modules/a/b.js", "/p/target/debug/x", "/p/.git/objects/ab/cd", "/p/.git/FETCH_HEAD", "/p/.git/index.lock", "/p/.git/refs/heads/x.lock"] {
+        for path in ["/p/.brisa/x", "/p/node_modules/a/b.js", "/p/target/debug/x", "/p/.git/objects/ab/cd", "/p/.git/FETCH_HEAD", "/p/.git/index.lock", "/p/.git/refs/heads/x.lock", "/p/src/.brisa-12-3.tmp"] {
             assert!(noise(path), "{path}");
         }
         for path in ["/p/src/a.ts", "/p/.git/HEAD", "/p/.git/index", "/p/.git/refs/heads/main", "/p/.git/packed-refs", "/p/.gitignore"] {
             assert!(!noise(path), "{path}");
+        }
+    }
+
+    fn folder(name: &str) -> std::path::PathBuf {
+        let dir = std::env::temp_dir().join(format!("brisa-files-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    #[test]
+    fn saving_keeps_the_file_what_it_was() {
+        use std::fs;
+        let dir = folder("save");
+        let file = dir.join("a.sh");
+        super::write_synced(&file, "new").unwrap();
+        assert_eq!(fs::read_to_string(&file).unwrap(), "new");
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::{MetadataExt, PermissionsExt, symlink};
+            fs::set_permissions(&file, fs::Permissions::from_mode(0o754)).unwrap();
+            symlink("a.sh", dir.join("link")).unwrap();
+            super::write_synced(&dir.join("link"), "by link").unwrap();
+            assert!(dir.join("link").is_symlink());
+            assert_eq!(fs::read_to_string(&file).unwrap(), "by link");
+            assert_eq!(fs::metadata(&file).unwrap().mode() & 0o777, 0o754);
+            fs::hard_link(&file, dir.join("twin")).unwrap();
+            super::write_synced(&file, "both").unwrap();
+            assert_eq!(fs::read_to_string(dir.join("twin")).unwrap(), "both");
+            symlink("later", dir.join("nowhere")).unwrap();
+            super::write_synced(&dir.join("nowhere"), "made").unwrap();
+            assert_eq!(fs::read_to_string(dir.join("later")).unwrap(), "made");
+        }
+        assert!(!fs::read_dir(&dir).unwrap().flatten().any(|e| e.file_name().to_string_lossy().ends_with(".tmp")));
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_copied_folder_keeps_its_links() {
+        use std::{fs, os::unix::fs::symlink};
+        let dir = folder("links");
+        // Two packages that need each other, as pnpm lays them out.
+        for (a, b) in [("a", "b"), ("b", "a")] {
+            fs::create_dir_all(dir.join(format!("p/{a}/node_modules"))).unwrap();
+            symlink(format!("../../{b}"), dir.join(format!("p/{a}/node_modules/{b}"))).unwrap();
+        }
+        fs::write(dir.join("p/a/i.js"), "x").unwrap();
+        super::copy_all(&dir.join("p"), &dir.join("copy")).unwrap();
+        assert_eq!(fs::read_link(dir.join("copy/a/node_modules/b")).unwrap().to_str(), Some("../../b"));
+        assert_eq!(fs::read_to_string(dir.join("copy/b/node_modules/a/i.js")).unwrap(), "x");
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn reads_any_address_on_the_clipboard() {
+        for (uri, path) in [
+            ("file:///x/50%25%20-%C3%B1.txt\r\n", "/x/50% -ñ.txt"),
+            ("file:///x/50%-ñ.txt", "/x/50%-ñ.txt"),
+            ("file:///x/%ñ%", "/x/%ñ%"),
+            ("file:///x/%+1", "/x/%+1"),
+            ("/plain %20", "/plain %20"),
+        ] {
+            assert_eq!(super::from_uri(uri), path);
         }
     }
 
@@ -767,8 +912,10 @@ fn from_uri(uri: &str) -> String {
     let mut out = Vec::with_capacity(bytes.len());
     let mut i = 0;
     while i < bytes.len() {
-        if bytes[i] == b'%' && i + 2 < bytes.len() && let Ok(v) = u8::from_str_radix(&rest[i + 1..i + 3], 16) {
-            out.push(v);
+        // By bytes: a bare `%` can stand right before a letter of several.
+        let digit = |at: usize| bytes.get(at).and_then(|b| (*b as char).to_digit(16));
+        if bytes[i] == b'%' && let (Some(high), Some(low)) = (digit(i + 1), digit(i + 2)) {
+            out.push((high * 16 + low) as u8);
             i += 3;
         } else {
             out.push(bytes[i]);
