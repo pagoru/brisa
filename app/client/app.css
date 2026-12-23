@@ -1761,6 +1761,10 @@ button.status-item:hover {
 }
 
 
+.status-item[data-empty] {
+  opacity: 0.7;
+}
+
 .status-mark {
   font-weight: 700;
   color: var(--ansi-green);
