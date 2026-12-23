@@ -312,7 +312,11 @@
   overflow: auto;
 }
 
+/* Scroll bars lie over what scrolls, so its end has room for them. */
 .db-scroll table {
+  box-sizing: content-box;
+  border: solid transparent;
+  border-width: 0 14px 14px 0;
   border-collapse: separate;
   border-spacing: 0;
   font-family: var(--font-code);

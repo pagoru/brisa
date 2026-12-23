@@ -49,6 +49,8 @@ const FORMATS: Record<Format, string> = { csv: "CSV", tsv: "TSV", json: "JSON ar
 const FORMAT = "brisa.database.format";
 /** The row of a message that is about no value. */
 const NOWHERE = -1;
+/** What a scroll bar covers, which the end of the table has room for (database.css). */
+const BAR = 14;
 const NO_PAIRS = "A JSON object takes two columns, with the same rows in both: the first has the keys and the second the values.";
 
 type LineProps = {
@@ -261,8 +263,8 @@ export function Grid({ id, name, rows, page = rows, first = 0, order = "", onOrd
     const view = box.getBoundingClientRect();
     const top = view.top + table.current!.tHead!.offsetHeight;
     const { kind } = chosen.at(-1)!;
-    if (kind !== "columns") box.scrollTop += Math.min(0, cell.top - top) || Math.max(0, cell.bottom - view.top - box.clientHeight);
-    if (kind !== "rows") box.scrollLeft += Math.min(0, cell.left - view.left) || Math.max(0, cell.right - view.left - box.clientWidth);
+    if (kind !== "columns") box.scrollTop += Math.min(0, cell.top - top) || Math.max(0, cell.bottom + BAR - view.top - box.clientHeight);
+    if (kind !== "rows") box.scrollLeft += Math.min(0, cell.left - view.left) || Math.max(0, cell.right + BAR - view.left - box.clientWidth);
   }, [cursor]);
 
   const failed = (e: unknown) => {
