@@ -52,8 +52,8 @@ A hash of the project's folder name picks one color, which also fills the projec
 
 The [Settings card](settings.md), under Appearance > Glow, turns it off and sets its intensity, speed, number of tones and hue spread (narrow by default, medium or wide). It pauses while another app is in front, and stays still when the system asks for reduced motion.
 
-To stay cheap, the blobs are plain gradients that only move (no blur filter, no repaint), at 20 steps a second or fewer.
+To stay cheap, the blobs are plain gradients that only move (no blur filter, no repaint), 6 times a second: see [redraws.md](redraws.md).
 
 ## Glow in a big window
 
-The glow blobs only move (`translate`, no `scale`, own layer with `will-change`), so a step does not draw the gradients again. Above about 1920 x 1200 CSS pixels (full screen) the colors hold still (`.glow-large`), since moving blobs that size made the whole window slow (issue 0067). Settings > Glow > Motion: Off does the same at any size.
+Above about 1920 x 1200 CSS pixels (full screen) the colors hold still, since moving blobs that size made the whole window slow (issue 0067). Settings > Glow > Motion: Off does the same at any size.

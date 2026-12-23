@@ -23,7 +23,7 @@
 .cp .cm-kind { flex: none; width: 20px; height: 20px; border-radius: 6px; border: none; margin: 0; background: color-mix(in srgb, var(--kind) 20%, transparent); color: var(--kind); font: 700 11px/20px var(--font-ui); text-align: center; }
 .cp .cm-kind.none { background: none; }
 .cp .cm-badge { flex: none; padding: 1px 6px; border-radius: 4px; font: 600 9px var(--font-ui); text-transform: uppercase; letter-spacing: .04em; background: color-mix(in srgb, var(--icon-yellow, #e0b34a) 20%, transparent); color: var(--icon-yellow, #e0b34a); }
-.cp-skeleton { height: 26px; margin: 2px 8px; border-radius: 6px; background: linear-gradient(90deg, var(--hover), color-mix(in srgb, var(--text) 10%, transparent), var(--hover)); background-size: 200% 100%; animation: cp-shimmer 1.2s linear infinite; }
+.cp-skeleton { height: 26px; margin: 2px 8px; border-radius: 6px; background: linear-gradient(90deg, var(--hover), color-mix(in srgb, var(--text) 10%, transparent), var(--hover)); background-size: 200% 100%; animation: cp-shimmer 1.25s steps(15) infinite; }
 .cp-skeleton.short { width: 60%; }
 .cp-prev .cp-skeleton { margin: 14px; height: 16px; }
 .cp-prev .cp-skeleton.wide { height: 22px; width: 50%; }
