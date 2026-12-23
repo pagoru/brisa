@@ -23,7 +23,7 @@
 .kd-table.on, .kd-table.over { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 2px 8px #0004; }
 .kd-table.moving { z-index: 1; box-shadow: 0 0 0 1px var(--accent), 0 8px 24px #0008; }
 .kd-table.far { opacity: 0.4; }
-.kd-head { position: relative; display: flex; box-sizing: border-box; height: 34px; align-items: center; gap: 8px; padding: 0 8px 0 10px; border-radius: 7px 7px 0 0; background: var(--raised); cursor: move; }
+.kd-head { position: relative; display: flex; box-sizing: border-box; height: 34px; align-items: center; gap: 8px; padding: 0 8px 0 10px; border-radius: calc(var(--radius) - 1px) calc(var(--radius) - 1px) 0 0; background: var(--raised); cursor: move; }
 .kd-head b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .kd.database .kd-head input { flex: 1; width: 0; height: 24px; box-sizing: border-box; padding: 0 6px; font-weight: 600; }
 .kd-rows { flex: none; padding: 2px 6px; border: 0; border-radius: 6px; background: none; color: var(--text-dim); font: inherit; font-size: calc(12px * var(--ui-scale)); cursor: pointer; }
@@ -41,10 +41,10 @@
 .kd-dot::after { position: absolute; inset: -7px; content: ""; }
 .kd-table:hover .kd-head .kd-dot, .kd-table.on .kd-head .kd-dot, .kd-field:hover .kd-dot { opacity: 1; }
 .kd-canvas.drawing, .kd-canvas.drawing * { cursor: crosshair; }
-.kd.database .kd-more { display: block; width: 100%; height: 24px; padding: 0 10px 0 26px; border: 0; border-radius: 0 0 7px 7px; background: none; color: var(--text-dim); font: inherit; text-align: left; cursor: pointer; }
+.kd.database .kd-more { display: block; width: 100%; height: 24px; padding: 0 10px 0 26px; border: 0; border-radius: 0 0 calc(var(--radius) - 1px) calc(var(--radius) - 1px); background: none; color: var(--text-dim); font: inherit; text-align: left; cursor: pointer; }
 .kd-more:hover { background: var(--hover) !important; color: var(--text) !important; }
 .kd-add { position: relative; display: flex; height: 24px; align-items: center; }
-.kd.database .kd-add input { flex: 1; width: 0; height: 24px; box-sizing: border-box; padding: 0 8px 0 25px; border-color: var(--accent); border-radius: 0 0 7px 7px; outline: none; }
+.kd.database .kd-add input { flex: 1; width: 0; height: 24px; box-sizing: border-box; padding: 0 8px 0 25px; border-color: var(--accent); border-radius: 0 0 calc(var(--radius) - 1px) calc(var(--radius) - 1px); outline: none; }
 .kd-add .hint { position: absolute; right: 8px; font-family: var(--font-code); font-size: calc(12px * var(--ui-scale)); pointer-events: none; }
 .kd.database .kd-add.bad input { border-color: var(--error); }
 .kd-tip { position: absolute; bottom: 14px; left: 14px; right: 160px; pointer-events: none; }

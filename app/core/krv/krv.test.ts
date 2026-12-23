@@ -172,11 +172,11 @@ Deno.test("backs up, restores and keeps only so many", async () => {
   await s.ask("empty", DB);
   assertEquals(await s.rows(DB, "users"), []);
   const [last, first] = await s.ask("backups", DB);
-  assertEquals([first.why, first.rows, first.since, last.why], ["By hand", 2, 2, "Before rows were deleted"]);
+  assertEquals([first.why, first.rows, first.since, last.why], ["By hand", 2, 2, "Before it was cleared"]);
   await s.ask("return", DB, { name: first.name });
   assertEquals((await s.rows(DB, "users", '{ email: "ivy@mail.example" }')).length, 1);
   for (let i = 0; i < 3; i++) await s.ask("empty", DB, { general: { ...general, keep: 2 } });
-  assertEquals((await s.ask("backups", DB)).map((b: Any) => b.why), ["Before rows were deleted", "Before rows were deleted", "By hand"]);
+  assertEquals((await s.ask("backups", DB)).map((b: Any) => b.why), ["Before it was cleared", "Before it was cleared", "By hand"]);
   const file = await s.ask("export", DB, { password: "tulip" });
   await s.ask("fill", DB, { tables: ["orders", "users"], count: 5 });
   assertEquals((await s.ask("tables", DB)).map((t: Any) => t.count), [5, 5]);
@@ -382,6 +382,13 @@ export const dbModule = () => {
   assertEquals((await p.ask("project", id)).others.map((m: Any) => m.name), ["2026-01-02--001--seed"]);
   assertMatch((await p.ask("migrate", id, { upTo: "2026-01-01--002--live" })).backup, /./);
   assertEquals(await waiting(), ["2026-01-05--001--later"]);
+  await p.ask("migrate", id);
+  assertEquals(await waiting(), []);
+  // Cleared, it is as a new one of the same environment, and all of them can run again.
+  await p.ask("set", id, { options: { environment: "" } });
+  await p.ask("empty", id);
+  const cleared = await p.ask("project", id);
+  assertEquals([cleared.environments.now, cleared.others, (await waiting()).length], ["production", [], cleared.migrations.length]);
   await p.ask("migrate", id);
   assertEquals(await waiting(), []);
   assertEquals((await p.ask("databases")).all.filter((d: Any) => !d.copy).map((d: Any) => d.ready), [false, false, false]);

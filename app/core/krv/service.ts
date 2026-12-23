@@ -622,12 +622,24 @@ export class Service {
     this.#undo.delete(key);
   });
 
-  async empty(key: string, general: General) {
+  /** As a new one: without rows, and with its migrations still to run. */
+  empty = (key: string, general: General) => this.#alone(key, async () => {
     const b = this.#mayWrite(this.#base(key));
-    if (!b.remote && !b.copy) await this.#alone(key, () => this.#backUp(this.#isFile(b), "Before rows were deleted", general));
+    if (key === "none") wrong("Choose a database first.");
+    const state = async () => (await this.#host(key)).call("state", { places: {}, fixed: {} }), { loose } = await state();
+    // What ran tells which environment it is of, so that is noted before it goes.
+    const { all, now } = (await this.#start(b, await this.#pathsOf()), b.place.environments);
+    if (all.length && !b.options.environment && !loose) this.set(key, { environment: now });
+    if (!b.remote && !b.copy) await this.#backUp(this.#isFile(b), "Before it was cleared", general);
     this.#undo.delete(key);
-    return this.#ask(key, "empty");
-  }
+    await (await this.#host(key)).call("empty", {});
+    this.#close(key);
+    // Without migrations there is nothing to wait for.
+    if (!loose && !(await state()).pending.length) {
+      this.#close(key);
+      await job(await this.#start(b, await this.#pathsOf()), "migrate", {});
+    }
+  });
   removeFile = (key: string) => this.#alone(key, async () => {
     const b = this.#mayWrite(this.#isFile(this.#base(key)));
     if (key === await this.#mainOf(await this.#pathsOf())) wrong("The app uses it. Choose another one for the app first.");

@@ -37,7 +37,7 @@ The tab **Migrations** shows when each ran here and which are missing. **Run Mis
 
 - **Try on a Copy** touches neither the database nor the files. **Keep the Tables** gives its changes to the project.
 - **Backups** are made before each change of the tables and once a day, in `backups` next to the database, which git ignores. Each can be opened as a copy or restored. **Export…** makes one file with a password.
-- **Clear Database…**, in its menu and its Settings, deletes every row after a backup. The tables stay.
+- **Clear Database…**, in its menu and its Settings, backs up and deletes everything. Migrations can run again.
 - **Test** reads everything and tells what does not fit: types, relations, indexes, secrets. It can also add made-up rows.
 
 ## Settings of a database

@@ -109,7 +109,7 @@ export function Options({ id, project, onChoose }: Props) {
             <Line label="From the list" hint="Its file stays where it is."><button className="db-button" disabled={project.main} onClick={() => void krvForget(id).then(() => (changed(id), onChoose("")), fail)}>Remove</button></Line>
             {!project.remote && !project.loose && (
               <>
-                <Line label="Rows" hint="Every row, not the tables. It is backed up first."><button className="db-button" disabled={o.readOnly} onClick={() => void clear(id, project.database)}>Clear Database…</button></Line>
+                <Line label="Everything in it" hint="Its migrations can run again after that. It is backed up first."><button className="db-button" disabled={o.readOnly} onClick={() => void clear(id, project.database)}>Clear Database…</button></Line>
                 <Line label="Database" hint={project.main ? "The app uses it. Choose another one for the app first." : "The file and its secrets."}><button className="db-button" disabled={project.main || o.readOnly} onClick={() => void remove()}>Delete…</button></Line>
               </>
             )}

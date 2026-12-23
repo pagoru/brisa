@@ -6,9 +6,9 @@ import { changed, krvEmpty, krvMigrate, krvSet, type KrvProject } from "./api";
 
 export const fail = (e: unknown) => void message(said(failure(e)), { title: "Database", kind: "error" });
 
-/** Deletes every row of a database, when the user is sure. */
+/** Deletes everything in a database, when the user is sure. */
 export async function clear(id: string, name: string, copy = false) {
-  const sure = await confirm(`Delete every row of ${name}? Its tables and migrations stay. ${copy ? "It is a copy: the database it was made from is not touched." : "It is backed up first, so Backups can bring the rows back."}`, { title: "Clear Database", kind: "warning", okLabel: "Clear" });
+  const sure = await confirm(`Delete everything in ${name}? Every row goes, and its migrations can run again from the first one. The project's files stay. ${copy ? "It is a copy: the database it was made from is not touched." : "It is backed up first, so Backups can bring it back."}`, { title: "Clear Database", kind: "warning", okLabel: "Clear" });
   if (sure) await krvEmpty(id).then(() => changed(id), fail);
 }
 

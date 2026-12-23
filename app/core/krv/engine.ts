@@ -213,11 +213,11 @@ export const methods: Record<string, (a: Any) => Any> = {
   },
   test: () => check(open, entries),
   fill: ({ tables, count }) => (writable(), fill(open, entries, tables, count)),
+  /** Everything, also what is noted of the migrations that ran, so they can run again. */
   empty: async () => {
-    writable();
     let keys: Deno.KvKey[] = [];
     const flush = async () => { const op = open.kv.atomic(); for (const key of keys) op.delete(key); await op.commit(); keys = []; };
-    for await (const { key } of open.kv.list({ prefix: [] })) if (!(key[0] === "__krv" && /^(migrations|schema)$/.test(String(key[1]))) && keys.push(key) === 500) await flush();
+    for await (const { key } of open.kv.list({ prefix: [] })) if (keys.push(key) === 500) await flush();
     if (keys.length) await flush();
   },
   /** Writes everything to a new file: how a remote one is copied. */
