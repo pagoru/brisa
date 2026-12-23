@@ -1,12 +1,12 @@
 ---
 id: "0118"
 type: bug
-status: in-progress
+status: done
 priority: p1
 area: editor
 summary: Names in TypeScript files are sometimes drawn in two colors, after a file is opened again with other text
 assignee: "claude"
-resolution: ""
+resolution: "PR #364"
 created: 2026-12-23
 ---
 
@@ -37,9 +37,9 @@ The colors are those of the old text, at its positions.
 
 ## Acceptance criteria
 
-- [ ] A file opened again with other text gets the colors of that text.
-- [ ] Unused names are not grayed from an answer about older text.
-- [ ] Test and docs updated.
+- [x] A file opened again with other text gets the colors of that text.
+- [x] Unused names are not grayed from an answer about older text.
+- [x] Test and docs updated.
 
 ## Notes
 
