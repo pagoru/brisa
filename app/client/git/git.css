@@ -14,6 +14,11 @@
   white-space: nowrap;
 }
 
+/* The Log card's own bars start where its tab's name does. */
+.git.in-log > .git-bar {
+  padding-left: 12px;
+}
+
 .git-title {
   color: var(--text-strong);
   font-weight: 600;
@@ -227,14 +232,17 @@ button.secondary:disabled {
   min-width: 0;
 }
 
+/* Rows are inset like the filter above them, and their text lines up with the card's title. */
 .git-branches .tree {
   flex: 1;
   min-height: 0;
+  padding: 0 6px 4px;
 }
 
 .git-branches .row {
   padding-left: 6px;
   gap: 6px;
+  border-radius: var(--radius);
 }
 
 .git-branches .row.current {

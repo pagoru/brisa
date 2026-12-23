@@ -16,6 +16,7 @@ import { AMBIENT, AMBIENT_NAME, assetAt, assetFile, hasViteTypes } from "./asset
 import { isDeclaration, renamePlan, usages } from "./usages.ts";
 import { CHECKS, RequestQueue } from "./queue.ts";
 import * as interrupt from "./interrupt.ts";
+import { Overlays } from "./overlays.ts";
 import { Classes } from "./classes.ts";
 import type { NameAnswer, NameQuery } from "./classText.ts";
 import { ClassUses } from "./classUses.ts";
@@ -24,7 +25,7 @@ import { IMPORTS } from "./importPrefs.ts";
 import { shortPath } from "./shortPath.ts";
 
 const root = Deno.args[0];
-const overlays = new Map<string, { text: string; version: number }>();
+const overlays = new Overlays();
 const remote = new Remote(join(root, ".brisa/types"));
 const ignored = new Ignored(root);
 const classes = new Classes(root, (file) => overlays.get(file)?.text, ignored);
@@ -479,11 +480,6 @@ type Request = {
   also?: number[];
 };
 
-function overlay(path: string, content: string) {
-  const old = overlays.get(path);
-  if (old?.text !== content) overlays.set(path, { text: content, version: (old?.version ?? 0) + 1 });
-}
-
 /** Programs still to build for `index`. */
 let indexing: ts.LanguageService[] | undefined;
 /** Returned by a request that has more steps: it goes back in the queue, behind the editing ones. */
@@ -523,8 +519,8 @@ function handle({ id, names, method, path, content, offset = 0, name = "", sheet
   }
   // Before the overlays: stylesheets and pages are no sources, and nothing would take them out again.
   if (method === "classUses" && names) return findNames(id, path, names, content === undefined ? buffers : { ...buffers, [path]: content });
-  if (content !== undefined) overlay(path, content);
-  for (const [file, text] of Object.entries(buffers)) overlay(file, text);
+  if (content !== undefined) overlays.write(path, content);
+  for (const [file, text] of Object.entries(buffers)) overlays.write(file, text);
   if (method === "close") {
     overlays.delete(path);
     for (const s of services.values()) s.open.delete(path);
