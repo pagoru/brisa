@@ -33,6 +33,14 @@ type Props = {
   editing?: Editing;
   /** More for the bar below. */
   bar?: ReactNode;
+  /** What a value that is not there reads. */
+  empty?: string;
+  /** A class for a row. */
+  mark?: (row: number) => string;
+  /** More for the menu of a cell. */
+  more?: (row: number, column: number) => MenuItem[];
+  /** The row where the keys are. */
+  onCursor?: (row?: number) => void;
 };
 
 const FORMATS: Record<Format, string> = { csv: "CSV", tsv: "TSV", json: "JSON array", object: "JSON object", sql: "SQL inserts" };
@@ -49,6 +57,8 @@ type LineProps = {
   edits?: Edits[string];
   /** The column that is being typed in. */
   typing?: number;
+  empty: string;
+  className?: string;
   /** Which of its cells are chosen. */
   mask: string;
   /** The column where the keys are. */
@@ -57,8 +67,8 @@ type LineProps = {
   done: (value?: string, back?: boolean) => void;
 };
 
-const Line = memo(({ cells, row, at, columns, edits, typing, mask, cursor, done }: LineProps) => (
-  <tr data-row={row}>
+const Line = memo(({ cells, row, at, columns, edits, typing, mask, cursor, done, empty, className }: LineProps) => (
+  <tr data-row={row} className={className || undefined}>
     <th className={mask && !mask.includes("0") ? "chosen" : undefined}>{at}</th>
     {cells.map((old, i) => {
       const edit = edits?.[columns[i].name];
@@ -66,7 +76,7 @@ const Line = memo(({ cells, row, at, columns, edits, typing, mask, cursor, done 
       const kind = `${cell === null ? "null" : typeof cell === "object" ? "part" : columns[i].number ? "number" : ""}${edit ? " edited" : ""}${cursor === i ? " cursor" : ""}`;
       return (
         <td key={i} data-at={`${row} ${i}`} className={kind} aria-selected={mask[i] === "1"} title={edit ? `Was ${cellText(old)}` : undefined}>
-          {cellText(cell)}
+          {cell === null ? empty : cellText(cell)}
           {typing === i && <Input value={typeof cell === "string" ? cell : ""} done={done} />}
         </td>
       );
@@ -119,7 +129,7 @@ function useWidths(columns: Rows["columns"]) {
   return { table, widths, drag, reset: () => setAll(undefined) };
 }
 
-export function Grid({ id, name, rows, page = rows, first = 0, order = "", onOrder, editing, bar }: Props) {
+export function Grid({ id, name, rows, page = rows, first = 0, order = "", onOrder, editing, bar, empty = "NULL", mark: markOf, more, onCursor }: Props) {
   const [chosen, setChosen] = useState<Chosen>([]);
   const scroll = useRef<HTMLDivElement>(null);
   /** The keys moved the cursor, so it has to be in sight. */
@@ -225,6 +235,7 @@ export function Grid({ id, name, rows, page = rows, first = 0, order = "", onOrd
   const masks = useMemo(() => field.masks(chosen), [field, chosen]);
   const picked = useMemo(() => pickedOf(masks), [masks]);
   const cursor = useMemo(() => field.head(chosen), [field, chosen]);
+  useEffect(() => void onCursor?.(cursor?.row), [cursor?.row]);
   /** Of the numbers that are chosen, as they show: with the changes that are not saved. */
   const total = useMemo(() => {
     const cells = picked.flatMap(({ row, columns }) =>
@@ -276,7 +287,7 @@ export function Grid({ id, name, rows, page = rows, first = 0, order = "", onOrd
       const value = at.edit ? at.edit.value : at.old;
       const found = value !== null && typeof value === "object" ? await ask(id, dbCell(id, name, at.row, at.column)) : undefined;
       if (found?.cut) throw new Error("This value is too long to copy.");
-      await writeText(found ? found.text : value as string | null ?? "NULL");
+      await writeText(found ? found.text : value as string | null ?? empty);
       setCopied("Value copied");
     } catch (e) {
       failed(e);
@@ -383,12 +394,13 @@ export function Grid({ id, name, rows, page = rows, first = 0, order = "", onOrd
         items.push(
           "separator",
           { label: "Edit", disabled: !cell.can, hint: "Enter", run: () => void start(cell) },
-          { label: "Set to NULL", disabled: !cell.can, run: () => void set(cell, null) },
+          { label: `Set to ${empty}`, disabled: !cell.can, run: () => void set(cell, null) },
           { label: "Set to Empty Text", disabled: !cell.can, run: () => void set(cell, "") },
           { label: "Undo Change", disabled: !cell.edit, run: () => editing.change(cell.key!, cell.head.name, cell.old) },
         );
       }
     }
+    if (cell && more) items.push("separator", ...more(cell.row, cell.column));
     if (head && onOrder) {
       const now = sorted.get(head.name.toLowerCase());
       const mark = (on: boolean) => (on ? "✓" : undefined);
@@ -425,6 +437,7 @@ export function Grid({ id, name, rows, page = rows, first = 0, order = "", onOrd
                 return (
                   <th key={i} title={c.name} data-column={i} className={whole.has(i) ? "chosen" : undefined} aria-sort={!onOrder || down === undefined ? undefined : down ? "descending" : "ascending"}>
                     {c.name}
+                    {c.hint && <span className="hint">{c.hint}</span>}
                     <span className="db-resize" title="Drag to resize, double click for automatic widths" onPointerDown={(e) => drag(e, i + 1)} onDoubleClick={reset} />
                   </th>
                 );
@@ -435,6 +448,8 @@ export function Grid({ id, name, rows, page = rows, first = 0, order = "", onOrd
             {rows.rows.map((cells, i) => (
               <Line
                 key={ids[i]}
+                empty={empty}
+                className={markOf?.(i)}
                 mask={masks[i]}
                 cursor={cursor?.row === i ? cursor.column : undefined}
                 cells={cells}
@@ -492,7 +507,7 @@ export function Grid({ id, name, rows, page = rows, first = 0, order = "", onOrd
           value={format}
           onChange={(e) => (setFormat(e.target.value as Format), localStorage.setItem(FORMAT, e.target.value))}
         >
-          {Object.entries(FORMATS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          {Object.entries(FORMATS).filter(([value]) => value !== "sql" || empty === "NULL").map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select>
         <button disabled={!ids.length} title="Copy what is selected, or all rows that are shown" onClick={() => void copyCells()}>
           {picked.length ? "Copy Selected" : "Copy All"}
