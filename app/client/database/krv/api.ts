@@ -46,7 +46,8 @@ export const krvFind = (root: string) => invoke<string | null>("krv_find", { roo
 /** When its project closes. */
 export const krvClose = (root: string) => invoke<void>("krv_stop", { root });
 export const krvTables = (id: string) => ask<KrvTableInfo[]>(id, "tables");
-export const krvMigrate = (id: string) => ask<void>(id, "migrate");
+/** Runs what is pending, or only up to a migration. Backs up first, and puts everything back when one fails. */
+export const krvMigrate = (id: string, upTo?: string) => ask<{ took: number; backup: string }>(id, "migrate", { upTo });
 export const krvRows = (id: string, page: KrvPage) => ask<KrvRows>(id, "rows", { page });
 export const krvSave = (id: string, table: string, changes: KrvChange[]) => ask<void>(id, "save", { table, changes });
 export const krvInsert = (id: string, table: string, cells: Record<string, string | null>) => ask<KrvRowData["key"]>(id, "insert", { table, cells });
@@ -105,6 +106,8 @@ export type KrvProject = {
   model: Model;
   validators: string[];
   migrations: KrvMigrationInfo[];
+  /** Ran here, but not in the list of the project: of another environment, or deleted. */
+  others: { name: string; at: number; took: number }[];
   /** Tables that are not as they were when this database was opened last. */
   changed: string[];
   undo: boolean;

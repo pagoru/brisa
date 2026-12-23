@@ -274,15 +274,15 @@ export class Service {
    * Runs what is pending. A file is copied first and put back when it fails; the copy stays as a backup if those are wanted.
    * Answers how long it took and the name of that backup.
    */
-  async #migrate(b: Base, paths: Paths, general: General, why: string): Promise<{ took: number; backup: string }> {
+  async #migrate(b: Base, paths: Paths, general: General, why: string, upTo?: string): Promise<{ took: number; backup: string }> {
     const start = await this.#start(b, paths);
     this.#close(b.key);
-    if (b.remote) return { took: await job(start, "migrate"), backup: "" };
+    if (b.remote) return { took: await job(start, "migrate", { upTo }), backup: "" };
     const keep = !b.copy && this.#wants(b.options, general).before, spare = join(this.dir, `before-${crypto.randomUUID().slice(0, 8)}.db`);
     const backup = keep ? await this.#backUp(b, why, general) : "", from = backup ? backups.pathOf(b.path, backup) : spare;
     if (!backup) await snapshot(b.path, spare);
     try {
-      return { took: await job(start, "migrate"), backup };
+      return { took: await job(start, "migrate", { upTo }), backup };
     } catch (e) {
       await replace(b.path, from);
       throw e;
@@ -393,6 +393,8 @@ export class Service {
       database: b.shown, host: "", remote: b.remote, main: file && key === main, copy: b.copy?.ofName, ahead: !!b.copy?.ahead, own: text !== undefined, suggested: main ?? "",
       // Each environment has a folder of its own.
       paths: b.place.environments.all.length && b.place.listed?.length ? { ...paths, migrations: folder(b.place.listed.at(-1)!).slice(0, -1) } : paths, options: b.options, environments: state.loose ? { all: [], now: "" } : b.place.environments,
+      // Those that ran and are not in the list, as the ones of another environment.
+      others: state.loose ? [] : Object.entries(state.applied as Record<string, { name: string; at: number; took: number }>).filter(([id]) => !b.place.migrations(paths).some((m) => idOf(m.name) === id)).map(([, m]) => ({ ...m, name: idOf(m.name) === m.name ? m.name : m.name.replace(/\.\w+$/, "") })),
       migrations: state.loose ? [] : b.place.migrations(paths).map((m) => { const at = state.applied[m.name.slice(0, 15)]; return { ...m, at: at?.at ?? (state.pending.includes(m.name) || key === "none" ? null : 0), took: at?.took ?? null }; }),
     };
   }
@@ -437,10 +439,10 @@ export class Service {
     this.#writeBack(b.place, it.files);
     this.#undo.delete(key);
   });
-  migrate = (key: string, general: General) => this.#alone(key, async () => {
+  migrate = (key: string, general: General, upTo?: string) => this.#alone(key, async () => {
     const b = this.#mayWrite(this.#base(key)), paths = await this.#pathsOf();
     if (key === "none") wrong("Choose a database first.");
-    await this.#migrate(b, paths, general, "Before a migration");
+    return await this.#migrate(b, paths, general, upTo ? `Before ${upTo.slice(17) || upTo}` : "Before a migration", upTo);
   });
 
   async choose(choice: { path?: string; create?: string; url?: string; secrets?: Secrets }) {

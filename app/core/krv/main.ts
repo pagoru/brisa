@@ -19,7 +19,7 @@ const methods: Record<string, (key: string, a: Any) => unknown> = {
   preview: (key, a) => service.preview(key, a.model),
   check: (key, a) => service.check(key, a.model),
   undo: (key, a) => service.undo(key, a.general),
-  migrate: (key, a) => service.migrate(key, a.general),
+  migrate: (key, a) => service.migrate(key, a.general, a.upTo),
   choose: (_, a) => service.choose(a.choice),
   setup: (key, a) => service.setup(key, a),
   ready: (key, a) => service.ready(key, a),

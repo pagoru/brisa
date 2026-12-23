@@ -74,7 +74,7 @@ async function stored(kv: Deno.Kv) {
   return all;
 }
 
-export type Open = { db: Any; kv: Deno.Kv; config: Config; shapes: Shape[]; start: Start; fixed: string; pending: string[]; changed: string[]; loose: boolean; applied: Record<string, { at: number; took: number }> };
+export type Open = { db: Any; kv: Deno.Kv; config: Config; shapes: Shape[]; start: Start; fixed: string; pending: string[]; changed: string[]; loose: boolean; applied: Record<string, { name: string; at: number; took: number }> };
 let open: Open;
 let broken: unknown;
 
@@ -94,7 +94,7 @@ async function begin(start: Start): Promise<Open> {
   }
   const { db, schemas } = await view(config, kv, start.secrets);
   const applied: Open["applied"] = {};
-  for await (const { value } of kv.list<Any>({ prefix: ["__krv", "migrations"] })) applied[value.id] = { at: value.appliedAt, took: value.durationMs };
+  for await (const { value } of kv.list<Any>({ prefix: ["__krv", "migrations"] })) applied[value.id] = { name: value.fileName ?? value.id, at: value.appliedAt, took: value.durationMs };
   const pending = [];
   if (!loose) for (const m of start.migrations) {
     if (applied[idOf(m.name)]) continue;
@@ -231,9 +231,11 @@ export const methods: Record<string, (a: Any) => Any> = {
     await op.commit();
     target.close();
   },
-  /** Opens it as the project does: runs what is pending, checks the rows and builds the indexes. All or nothing. */
-  migrate: async () => {
-    const { config, start: { path, migrations, secrets } } = open, at = performance.now();
+  /** Opens it as the project does: runs what is pending, or the ones up to a name, checks the rows and builds the indexes. All or nothing. */
+  migrate: async ({ upTo }: { upTo?: string }) => {
+    const { config, pending, start: { path, secrets } } = open, at = performance.now();
+    // The ones after it wait.
+    const migrations = open.start.migrations.filter((m) => !upTo || m.name <= upTo || !pending.includes(m.name));
     open.kv.close();
     const db: Any = await krv.openKRV({ ...config, path, migrations: migrations.map((m) => import(m.url)), ...(secrets.key && secrets.pepper && { secrets: { key: secrets.key, pepper: secrets.pepper } }) } as Any);
     void db;

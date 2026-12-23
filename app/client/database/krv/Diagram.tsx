@@ -5,7 +5,7 @@ import { ContextMenu, type MenuAt } from "../../git/popups";
 import { chevron, redoIcon, undoIcon } from "../../icons";
 import { useProject } from "../../project";
 import { setting } from "../../settings/store";
-import { changed, folderOf, krvAdopt, krvDefault, krvMigrate, krvPlace, krvProject, krvRefs, krvSet, krvUndo, time, whereOf, type KrvProject, type KrvAnswer, type KrvRowData, type KrvTableInfo } from "./api";
+import { changed, folderOf, krvAdopt, krvDefault, krvPlace, krvProject, krvRefs, krvUndo, time, whereOf, type KrvProject, type KrvAnswer, type KrvRowData, type KrvTableInfo } from "./api";
 import { Canvas, type CanvasApi, type Selected } from "./Canvas";
 import { Code, type Added } from "./Code";
 import { openFileOf } from "./Databases";
@@ -15,7 +15,7 @@ import { arrange, diff, field, keyField, links, newTable, singular, spot, STARTE
 import { Review } from "./Review";
 import { keys } from "./RowPanel";
 import { callsOf } from "./snippets";
-import { fail } from "./use";
+import { fail, migrate, setEnvironment } from "./use";
 
 /** What the list, or another tab, asks to show. */
 export type Wanted = { turn: number; table?: string; where?: string; call?: string; /** Its settings. */ options?: boolean };
@@ -33,13 +33,15 @@ type Props = {
   onDraft: (count: number) => void;
   /** Makes the database that the project has none of yet. */
   onSetup: () => void;
+  /** To the list of the migrations. */
+  onMigrations: () => void;
 };
 
 /** `orders.items`, or `orders_2` when there is one. */
 const free = (m: Model, name: string) => { let n = name, i = 2; while (m.some((t) => t.name === n)) n = `${name}_${i++}`; return n; };
 const freeField = (t: Table, name: string) => { let n = name, i = 2; while (t.fields.some((f) => f.name === n)) n = `${name}${i++}`; return n; };
 
-export function Diagram({ id, data, bottom, onBottom, project, tables, wanted, onChoose, onDraft, onSetup }: Props) {
+export function Diagram({ id, data, bottom, onBottom, project, tables, wanted, onChoose, onDraft, onSetup, onMigrations }: Props) {
   const name = `krv:${id}`;
   const { openFile, root } = useProject();
   const fresh = project.suggested || setting("database.krv.file");
@@ -195,11 +197,9 @@ export function Diagram({ id, data, bottom, onBottom, project, tables, wanted, o
     setSelected(undefined);
   };
   const run = async () => {
-    if (project.remote && !await confirm(`${project.database} is not copied first, so a migration that fails halfway stays that way. Run ${pending.length === 1 ? pending[0].name : pending.length ? `${pending.length} migrations` : "it"}?`, { title: "Tables", kind: "warning", okLabel: "Run" })) return;
     setRunning(true);
-    await krvMigrate(id).catch(fail);
+    await migrate(id, project);
     setRunning(false);
-    changed(id);
   };
   const history = (e: { currentTarget: HTMLElement }) => {
     const r = e.currentTarget.getBoundingClientRect();
@@ -241,7 +241,7 @@ export function Diagram({ id, data, bottom, onBottom, project, tables, wanted, o
         <button disabled={!model.length} onClick={tidy}>Arrange</button>
         <button className="kd-history" onClick={history}>{project.migrations.length === 1 ? "1 migration" : `${project.migrations.length || "No"} migrations`} {chevron(true)}</button>
         {project.environments.all.length > 0 && (
-          <select aria-label="Environment" title="Which migrations this database has. The project has a list for each" value={project.environments.now} onChange={(e) => void krvSet(id, { environment: e.target.value }).then(() => changed(id), fail)}>
+          <select aria-label="Environment" title="Which migrations this database has. The project has a list for each" value={project.environments.now} onChange={(e) => setEnvironment(id, e.target.value)}>
             {!project.environments.now && <option value="">Environment</option>}
             {project.environments.all.map((name) => <option key={name}>{name}</option>)}
           </select>
@@ -280,6 +280,7 @@ export function Diagram({ id, data, bottom, onBottom, project, tables, wanted, o
               ? `The project's tables are newer than this database: ${pending.length === 1 ? "one migration" : `${pending.length} migrations`} to run. ${pending.map((m) => m.name.replace(/^[\d-]+--\d+-*/, "")).join(", ")}`
               : `The project's tables changed since this database was opened last: ${project.changed.join(", ")}. Run checks the rows and builds the indexes, as the app does when it starts.`}
           </span>
+          {pending.length > 0 && <button className="db-button" onClick={onMigrations}>See Them</button>}
           <button className="db-button" disabled={running || project.options.readOnly} onClick={() => void run()}>{running ? "Running…" : "Run"}</button>
         </div>
       )}

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { ask as confirm, message } from "../../dialog";
 import { failure, said } from "../format";
 import { ask } from "../store";
-import { changed, krvEmpty } from "./api";
+import { changed, krvEmpty, krvMigrate, krvSet, type KrvProject } from "./api";
 
 export const fail = (e: unknown) => void message(said(failure(e)), { title: "Database", kind: "error" });
 
@@ -11,6 +11,17 @@ export async function clear(id: string, name: string, copy = false) {
   const sure = await confirm(`Delete every row of ${name}? Its tables and migrations stay. ${copy ? "It is a copy: the database it was made from is not touched." : "It is backed up first, so Backups can bring the rows back."}`, { title: "Clear Database", kind: "warning", okLabel: "Clear" });
   if (sure) await krvEmpty(id).then(() => changed(id), fail);
 }
+
+/** Runs what is pending, or only up to a migration. A remote database has no copy to go back to, so it is asked first. */
+export async function migrate(id: string, project: KrvProject, upTo?: string) {
+  const pending = project.migrations.filter((m) => m.at === null && (!upTo || m.name <= upTo));
+  if (project.remote && !await confirm(`${project.database} is not copied first, so a migration that fails halfway stays that way. Run ${pending.length === 1 ? pending[0].name : pending.length ? `${pending.length} migrations` : "it"}?`, { title: "Migrations", kind: "warning", okLabel: "Run" })) return;
+  const done = await krvMigrate(id, upTo).catch(fail);
+  changed(id);
+  return done ? { ...done, count: pending.length } : undefined;
+}
+/** Another list of migrations, for one database. */
+export const setEnvironment = (id: string, environment: string) => void krvSet(id, { environment }).then(() => changed(id), fail);
 
 /** Reads again when something changed the database. */
 export function useKrv<T>(id: string, get: () => Promise<T>, keys: unknown[] = []) {

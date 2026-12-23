@@ -5,13 +5,14 @@ import { changed, isRemote, krvCopy, krvForget, krvKeep, krvProject, krvTables }
 import { Backups } from "./Backups";
 import { SecretsForm } from "./Databases";
 import { Diagram, type Wanted } from "./Diagram";
+import { Migrations } from "./Migrations";
 import { Options } from "./Options";
 import { Test } from "./Test";
 import { fail, useKrv, type Panels } from "./use";
 import "./krv.css";
 import "./diagram.css";
 
-const TABS = { tables: "Tables", data: "Data", backups: "Backups", test: "Test", options: "Settings" };
+const TABS = { tables: "Tables", data: "Data", migrations: "Migrations", backups: "Backups", test: "Test", options: "Settings" };
 type Tab = keyof typeof TABS;
 type Props = {
   id: string;
@@ -48,6 +49,7 @@ export function KrvPage({ id, wanted, panels, onPanels, onChoose, onDraft, onBac
   );
   if (error) return <div className="kp"><div className="db-bar">{back}<span className="db-gap" />{left}</div><div className="db-error">{error}</div><div className="kp-page"><button className="db-button" onClick={onSetup}>Set Up…</button></div></div>;
   if (!project) return <div className="kp"><div className="db-bar">{back}<span className="db-gap" />{left}</div><div className="db-note">Opening the database…</div></div>;
+  const behind = project.migrations.filter((m) => m.at === null).length;
   const copy = async (then?: (id: string) => Promise<unknown>, backup?: string) => {
     try {
       const made = await krvCopy(id, backup);
@@ -62,7 +64,7 @@ export function KrvPage({ id, wanted, panels, onPanels, onChoose, onDraft, onBac
     <div className="kp">
       <div className="db-bar kp-tabs" role="tablist">
         {back}
-        {Object.entries(TABS).filter(([name]) => name !== "options" || !project.copy).map(([name, label]) => <button key={name} role="tab" aria-selected={tab === name} title={name === "data" ? "The rows and the code, without the diagram" : undefined} onClick={() => { setTab(name as Tab); if (name === "tables" || name === "data") onPanels({ view: name }); }}>{label}</button>)}
+        {Object.entries(TABS).filter(([name]) => name !== "options" || !project.copy).map(([name, label]) => <button key={name} role="tab" aria-selected={tab === name} title={name === "data" ? "The rows and the code, without the diagram" : undefined} onClick={() => { setTab(name as Tab); if (name === "tables" || name === "data") onPanels({ view: name }); }}>{label}{name === "migrations" && behind > 0 && <span className="kp-count" title={`${behind} to run`}>{behind}</span>}</button>)}
         <span className="db-gap" />
         <span className="hint db-cut">{project.copy ? `Copy of ${project.copy}` : project.options.name || project.database}{project.options.readOnly && ", read only"}</span>
         {!project.copy && <button disabled={!project.database || project.loose} title="A copy where nothing can go wrong" onClick={() => void copy()}>Try on a Copy</button>}
@@ -79,8 +81,9 @@ export function KrvPage({ id, wanted, panels, onPanels, onChoose, onDraft, onBac
         </div>
       )}
       <div className="db-part" hidden={tab !== "tables" && tab !== "data"}>
-        <Diagram data={panels.view === "data"} bottom={panels.bottom} onBottom={(bottom) => onPanels({ bottom })} id={id} project={project} tables={tables} wanted={own && own.turn > (wanted?.turn ?? 0) ? own : wanted} onChoose={onChoose} onDraft={onDraft} onSetup={onSetup} />
+        <Diagram data={panels.view === "data"} bottom={panels.bottom} onBottom={(bottom) => onPanels({ bottom })} id={id} project={project} tables={tables} wanted={own && own.turn > (wanted?.turn ?? 0) ? own : wanted} onChoose={onChoose} onDraft={onDraft} onSetup={onSetup} onMigrations={() => setTab("migrations")} />
       </div>
+      {tab === "migrations" && <Migrations id={id} project={project} />}
       {tab === "backups" && <Backups id={id} project={project} onCopy={(b) => void copy(undefined, b)} onOptions={() => setTab("options")} />}
       {tab === "options" && <Options id={id} project={project} onChoose={onChoose} />}
       {tab === "test" && <Test id={id} project={project} tables={tables ?? []} onCopy={copy} onRow={(table, where) => { setOwn({ turn: Date.now(), table, where }); setTab(panels.view); }} />}

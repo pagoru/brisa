@@ -372,6 +372,18 @@ export const dbModule = () => {
   const asked = await p.ask("setup", id, { paths: {} });
   assertEquals([asked.tables, asked.error, asked.fits, asked.listed, asked.migrations, asked.environments.now], [["users", "posts"], "", { loose: false, pending: 0 }, true, 4, "development"]);
   assertEquals((await p.ask("setup", id, { paths: {}, environment: "production" })).fits.pending, 1);
+
+  // Only up to one of those that are missing. The others wait, and what another environment ran is told apart.
+  await p.ask("set", id, { options: { environment: "production" } });
+  p.write(`${db}migrations/production/2026-01-05--001--later.ts`, migration("later"));
+  p.write(`${db}migrations/production/main.ts`, p.read(`${db}migrations/production/main.ts`).replace("\n];", `\n  import("./2026-01-05--001--later.ts"),\n];`));
+  const waiting = async () => (await p.ask("project", id)).migrations.filter((m: Any) => m.at === null).map((m: Any) => m.name);
+  assertEquals(await waiting(), ["2026-01-01--002--live", "2026-01-05--001--later"]);
+  assertEquals((await p.ask("project", id)).others.map((m: Any) => m.name), ["2026-01-02--001--seed"]);
+  assertMatch((await p.ask("migrate", id, { upTo: "2026-01-01--002--live" })).backup, /./);
+  assertEquals(await waiting(), ["2026-01-05--001--later"]);
+  await p.ask("migrate", id);
+  assertEquals(await waiting(), []);
   assertEquals((await p.ask("databases")).all.filter((d: Any) => !d.copy).map((d: Any) => d.ready), [false, false, false]);
 });
 

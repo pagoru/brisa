@@ -23,6 +23,10 @@ Looking at a database never changes it. When the project's tables are newer, a b
 
 An edit of the files by hand, or by git, shows at once.
 
+## Migrations
+
+The tab **Migrations** shows when each ran here and which are missing. **Run Missing** runs those in order, **Run up to Here** leaves the ones after it. A backup is made first, and a failure puts everything back. Those that ran but are not in the project's list, as of another environment, show below.
+
 ## Rows and calls
 
 - The tab **Data** has the rows and calls without the diagram. A database opens on the one of the two that was used last.
