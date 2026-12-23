@@ -10,7 +10,8 @@ type Props = {
   model: Model;
   /** The tables as they are applied, to mark what is new. */
   base: Model;
-  counts: Record<string, number>;
+  /** Absent without a database. */
+  counts?: Record<string, number>;
   /** How many rows of a table belong to the chosen one, by table id. */
   linked: Record<string, number>;
   validators: string[];
@@ -253,7 +254,7 @@ export function Canvas(p: Props) {
                     />
                   )
                   : <b title="Double click to rename">{t.name}</b>}
-                {old && <button className="kd-rows" title="Show the rows" onClick={() => p.onRows(t.id)}>{t.fields.some((f) => f.key) ? `${p.counts[old.name] ?? 0} rows` : "1 value"}</button>}
+                {old && p.counts && <button className="kd-rows" title="Show the rows" onClick={() => p.onRows(t.id)}>{t.fields.some((f) => f.key) ? `${p.counts?.[old.name] ?? 0} rows` : "1 value"}</button>}
                 <span className="kd-dot" title="Drag to another table to relate them" onPointerDown={(e) => draw(e, { table: t.id })} />
               </div>
               {t.fields.map((f) => {

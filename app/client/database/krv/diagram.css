@@ -89,3 +89,10 @@
 .kd-source { flex: 1; min-height: 0; overflow: hidden; }
 .kd-source .cm-editor { height: 100%; }
 .kd-note { margin-right: auto; }
+.kd-db { display: inline-flex; align-items: center; gap: 4px; }
+.kd-dbs { left: auto; min-width: 300px; }
+.kd-dbs .item { display: flex; align-items: center; gap: 6px; }
+.kd-dbs .item .hint { margin-left: auto; padding-left: 20px; }
+.kd-tick { display: inline-flex; flex: none; justify-content: center; width: 16px; }
+.kd .krv-pending .db-button.main { background: var(--accent); }
+.kd-buttons { display: flex; flex: none; gap: 6px; }

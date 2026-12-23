@@ -7,7 +7,7 @@ import { krvApply, krvCheck, krvNames } from "./api";
 import { diff, firstAnswer, migrationOf, nameOf, sourceOf, tableById, type Field, type Model, type Step } from "./model";
 
 type Checked = Awaited<ReturnType<typeof krvCheck>>;
-type Props = { id: string; base: Model; model: Model; database: string; taken: string[]; onDone: (steps: number, took: number, file: string) => void; onClose: () => void };
+type Props = { id: string; base: Model; model: Model; database: string; remote: boolean; taken: string[]; onDone: (steps: number, took: number, file: string) => void; onClose: () => void };
 
 const today = () => { const d = new Date(), two = (n: number) => String(n).padStart(2, "0"); return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`; };
 
@@ -26,7 +26,7 @@ function Answer({ id, model, base, f, value, onChange }: { id: string; model: Mo
   return <input type={f.kind === "date" ? "date" : "text"} spellCheck={false} value={value} placeholder={f.optional ? "Empty" : f.kind === "date" ? "" : "An empty text"} onChange={(e) => onChange(e.target.value)} />;
 }
 
-export function Review({ id, base, model, database, taken, onDone, onClose }: Props) {
+export function Review({ id, base, model, database, remote, taken, onDone, onClose }: Props) {
   const steps = useMemo(() => diff(base, model), []);
   const [checked, setChecked] = useState<Checked>();
   const [answers, setAnswers] = useState<Record<string, string>>(() => Object.fromEntries(steps.flatMap((s) => (s.ask ? [[s.id, s.ask.optional ? "" : firstAnswer(s.ask.field)]] : []))));
@@ -95,7 +95,7 @@ export function Review({ id, base, model, database, taken, onDone, onClose }: Pr
         </div>
         {error && <div className="db-error krv-error">{error}</div>}
         <div className="buttons">
-          <span className="hint kd-note">{loses.length ? `${database} is copied first, and you can undo this until the next change.` : `${database} is copied first.`}</span>
+          <span className="hint kd-note">{remote ? "The database is remote, so no copy is made first and this cannot be undone." : loses.length ? `${database} is copied first, and you can undo this until the next change.` : `${database} is copied first.`}</span>
           <button type="button" disabled={busy} onClick={onClose}>Cancel</button>
           <button className="primary" autoFocus disabled={busy || !checked || stuck} onClick={() => void apply()}>{busy ? "Applying…" : "Apply"}</button>
         </div>

@@ -3,12 +3,13 @@ import type { IDockviewPanelProps } from "dockview-react";
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import { ask as confirm } from "../../dialog";
 import { ContextMenu, type MenuAt } from "../../git/popups";
-import { chevron, redoIcon, undoIcon } from "../../icons";
+import { chevron, icons, redoIcon, undoIcon } from "../../icons";
 import { useProject } from "../../project";
 import type { Connection } from "../api";
 import { failure, said } from "../format";
-import { changed, krvMigrate, krvPlace, krvProject, krvRefs, krvTables, krvUndo, time, whereOf, type KrvProject, type KrvRowData } from "./api";
+import { changed, krvAdopt, krvChoose, krvDefault, krvMigrate, krvPlace, krvProject, krvRefs, krvTables, krvUndo, time, whereOf, type KrvProject, type KrvRowData } from "./api";
 import { Canvas, type CanvasApi, type Selected } from "./Canvas";
+import { Databases, openFileOf } from "./Databases";
 import { Inspector } from "./Inspector";
 import { RowsTab } from "./KrvTable";
 import { fail, useKrv } from "./KrvTree";
@@ -21,18 +22,22 @@ import "./diagram.css";
 export type DiagramParams = { id: string };
 
 export function DiagramCard({ params, containerApi, api }: IDockviewPanelProps<DiagramParams>) {
-  const { id } = params;
+  const [id, setId] = useState(params.id);
+  return <Loaded key={id} id={id} name={api.id} dock={containerApi} onChoose={setId} />;
+}
+
+function Loaded({ id, name, dock, onChoose }: { id: string; name: string; dock: IDockviewPanelProps["containerApi"]; onChoose: (id: string) => void }) {
   const { value, error } = useKrv(id, () => krvProject(id));
   if (error) return <div className="database"><div className="db-error">{error}</div></div>;
-  if (!value) return <div className="database"><div className="db-note">Reading the tables…</div></div>;
-  return <Diagram key={id} id={id} name={api.id} project={value} dock={containerApi} />;
+  if (!value) return <div className="database"><div className="db-note">Opening the database…</div></div>;
+  return <Diagram id={id} name={name} project={value} dock={dock} onChoose={onChoose} />;
 }
 
 /** `orders.items`, or `orders_2` when there is one. */
 const free = (m: Model, name: string) => { let n = name, i = 2; while (m.some((t) => t.name === n)) n = `${name}_${i++}`; return n; };
 const freeField = (t: Table, name: string) => { let n = name, i = 2; while (t.fields.some((f) => f.name === n)) n = `${name}${i++}`; return n; };
 
-function Diagram({ id, name, project, dock }: { id: string; name: string; project: KrvProject; dock: IDockviewPanelProps["containerApi"] }) {
+function Diagram({ id, name, project, dock, onChoose }: { id: string; name: string; project: KrvProject; dock: IDockviewPanelProps["containerApi"]; onChoose: (id: string) => void }) {
   const { openFile, root } = useProject();
   const base = project.model;
   const [past, setPast] = useState<Model[]>([]);
@@ -46,13 +51,20 @@ function Diagram({ id, name, project, dock }: { id: string; name: string; projec
   const [menu, setMenu] = useState<MenuAt>();
   const [done, setDone] = useState<{ text: string; file: string; undo: boolean }>();
   const [running, setRunning] = useState(false);
+  const [choosing, setChoosing] = useState<DOMRect>();
+  const choose = (to: string) => {
+    if (steps.length) return fail({ kind: "message", message: "Apply or discard the changes of the tables first." });
+    onChoose(to);
+  };
   const [height, setHeight] = useState(46);
   const canvas = useRef<CanvasApi>(null);
   const card = useRef<HTMLDivElement>(null);
   const { value: tables } = useKrv(id, () => krvTables(id));
   for (const t of tables ?? []) keys[t.name] = t.fields.find((f) => f.key)?.name ?? "id";
   const pending = project.migrations.filter((m) => !m.at);
-  const locked = pending.length > 0;
+  /** The project is here, but no database of it yet. */
+  const none = !project.database;
+  const locked = pending.length > 0 || none || project.loose;
   const steps = useMemo(() => diff(base, model), [base, model]);
 
   // Applied, undone or pulled: the files are the truth again.
@@ -60,7 +72,7 @@ function Diagram({ id, name, project, dock }: { id: string; name: string; projec
   useEffect(() => { if (!steps.length) return; setDone(undefined); }, [steps.length]);
 
   const change = (next: Model) => {
-    if (locked) return fail({ kind: "message", message: "Run the pending migration first, so the tables and the rows match." });
+    if (locked) return fail({ kind: "message", message: none ? "Choose a database first." : project.loose ? `${project.database} is not of this project, so its tables stay as they are.` : "Run the pending migration first, so the tables and the rows match." });
     setPast([...past, model]);
     setFuture([]);
     setModel(next);
@@ -144,6 +156,7 @@ function Diagram({ id, name, project, dock }: { id: string; name: string; projec
     setSelected(undefined);
   };
   const run = async () => {
+    if (project.remote && !await confirm(`${project.database} is not copied first, so a migration that fails halfway stays that way. Run ${pending.length === 1 ? pending[0].name : `${pending.length} migrations`}?`, { title: "Tables", kind: "warning", okLabel: "Run" })) return;
     setRunning(true);
     await krvMigrate(id).catch(fail);
     setRunning(false);
@@ -154,6 +167,7 @@ function Diagram({ id, name, project, dock }: { id: string; name: string; projec
     setMenu({ x: r.left, y: r.bottom + 4, items: [
       ...[...project.migrations].reverse().map((m) => ({ label: m.name, hint: m.at ? time(m.at) : "pending", run: () => openFile(`${root}/${m.file}`) })),
       ...(project.migrations.length ? ["separator" as const] : []),
+      ...(project.main || project.remote || none || project.loose ? [] : [{ label: `Use ${project.database} in the App Too`, run: () => void krvDefault(id).then(() => changed(id), fail) }]),
       { label: "Open tables.ts", run: () => openFile(`${root}/krv/tables.ts`) },
       { label: "Open diagram.json", run: () => openFile(`${root}/krv/diagram.json`) },
     ] });
@@ -198,9 +212,26 @@ function Diagram({ id, name, project, dock }: { id: string; name: string; projec
               <button className="main" onClick={() => setReview(true)}>Apply…</button>
             </>
           )
-          : <span className="hint">{project.database} on {project.host}</span>}
+          : null}
+        {steps.length === 0 && project.host && <span className="hint">{project.host}</span>}
+        <button className="kd-db" title="Choose the database" onClick={(e) => setChoosing(e.currentTarget.getBoundingClientRect())}>{icons.database} {project.database || "Choose a database"} {chevron(true)}</button>
       </div>
-      {locked && (
+      {none && (
+        <div className="krv-pending">
+          <span>These are the project's tables. There is no database for them on this computer yet.</span>
+          <div className="kd-buttons">
+            <button className="db-button" onClick={() => void openFileOf(id, onChoose)}>Open File…</button>
+            <button className="db-button main" onClick={() => void krvChoose(id, { create: "krv/local.db" }).then((c) => onChoose(c.id), fail)}>Create krv/local.db</button>
+          </div>
+        </div>
+      )}
+      {project.loose && (
+        <div className="krv-pending">
+          <span>{project.own ? `${project.database} has other tables than this project. They were worked out from its rows.` : `These tables were worked out from the rows of ${project.database}.`}</span>
+          {!project.own && <button className="db-button main" onClick={() => void krvAdopt(id).then(() => changed(id), fail)}>Use in This Project</button>}
+        </div>
+      )}
+      {pending.length > 0 && !none && (
         <div className="krv-pending">
           <span>The project's tables are newer than this database: {pending.length === 1 ? "one migration" : `${pending.length} migrations`} to run. {pending.map((m) => m.name.replace(/^[\d-]+--\d+--/, "")).join(", ")}</span>
           <button className="db-button" disabled={running} onClick={() => void run()}>{running ? "Running…" : "Run"}</button>
@@ -212,7 +243,7 @@ function Diagram({ id, name, project, dock }: { id: string; name: string; projec
             api={canvas}
             model={model}
             base={base}
-            counts={counts}
+            counts={none ? undefined : counts}
             linked={linked}
             validators={project.validators}
             selected={selected}
@@ -232,7 +263,7 @@ function Diagram({ id, name, project, dock }: { id: string; name: string; projec
               <span className="hint">They are kept in the project, in the folder krv.</span>
               <button className="main" onClick={() => create(0, 0)}>New Table</button>
               <span className="hint">Or start from</span>
-              <div className="db-buttons">{Object.entries(STARTERS).map(([label, make]) => <button key={label} onClick={() => { change(make()); requestAnimationFrame(() => canvas.current?.fit()); }}>{label}</button>)}</div>
+              <div className="db-buttons"><button onClick={() => void openFileOf(id, onChoose)}>A Database File…</button>{Object.entries(STARTERS).map(([label, make]) => <button key={label} onClick={() => { change(make()); requestAnimationFrame(() => canvas.current?.fit()); }}>{label}</button>)}</div>
             </div>
           )}
           {model.length > 1 && !locked && !rows && <span className="hint kd-tip">Drag the dot of a table onto another to relate them. Double click an empty place for a new table.</span>}
@@ -289,6 +320,7 @@ function Diagram({ id, name, project, dock }: { id: string; name: string; projec
           base={base}
           model={model}
           database={project.database}
+          remote={project.remote}
           taken={project.migrations.map((m) => m.name)}
           onClose={() => setReview(false)}
           onDone={(n, took, file) => {
@@ -299,6 +331,7 @@ function Diagram({ id, name, project, dock }: { id: string; name: string; projec
           }}
         />
       )}
+      {choosing && <Databases id={id} at={choosing} onChoose={choose} onClose={() => setChoosing(undefined)} />}
       {menu && <ContextMenu at={menu} onClose={() => setMenu(undefined)} />}
     </div>
   );

@@ -66,7 +66,7 @@ export const changed = (id: string) => void dispatchEvent(new CustomEvent("brisa
 
 // The diagram, which is the `krv` folder of the project.
 import type { Model } from "./model";
-export type KrvProject = { model: Model; validators: string[]; migrations: KrvMigrationInfo[]; undo: boolean; database: string; host: string };
+export type KrvProject = { model: Model; validators: string[]; migrations: KrvMigrationInfo[]; undo: boolean; database: string; host: string; remote: boolean; loose: boolean; /** It is the one that the project's own code opens. */ main: boolean; /** The project has tables of its own. */ own: boolean };
 export const krvProject = (id: string) => invoke<KrvProject>("krv_project", { id });
 /** Where the tables are drawn: `krv/diagram.json`. */
 export const krvPlace = (id: string, places: Record<string, [number, number]>) => invoke<void>("krv_place", { id, places });
@@ -76,3 +76,15 @@ export const krvApply = (a: KrvApply) => invoke<{ took: number }>("krv_apply", a
 export const krvUndo = (id: string) => invoke<void>("krv_undo", { id });
 /** For each step, how many rows it changes, and the ones that need an answer with a few of their values. */
 export const krvCheck = (id: string, model: Model) => invoke<Record<string, { rows: number; bad: number; values: string[] }>>("krv_check", { id, model });
+
+export type KrvDatabase = { id: string; name: string; detail: string; remote: boolean };
+/** What a file that was chosen turned out to be: `loose` when its tables are not the project's. */
+export type KrvChosen = { id: string; loose: boolean };
+export type KrvChoice = { path: string } | { create: string } | { url: string; token: string; key: string; pepper: string };
+/** The database files in the project, and the ones opened before on this computer. */
+export const krvDatabases = (id: string) => invoke<KrvDatabase[]>("krv_databases", { id });
+export const krvChoose = (id: string, choice: KrvChoice) => invoke<KrvChosen>("krv_choose", { id, choice });
+/** Makes the tables that were worked out from a file's rows the project's. */
+export const krvAdopt = (id: string) => invoke<void>("krv_adopt", { id });
+/** The database that `krv/mod.ts` opens. */
+export const krvDefault = (id: string) => invoke<void>("krv_default", { id });
