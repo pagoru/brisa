@@ -1,0 +1,11 @@
+name: usage probe
+on: { push: { branches: ["claude/project-thread-iz0lst"] } }
+jobs:
+  probe:
+    strategy: { fail-fast: false, matrix: { os: [macos-latest, windows-latest] } }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo test --release -- --nocapture
+        working-directory: probe
