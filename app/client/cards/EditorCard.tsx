@@ -368,6 +368,7 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
         saved = disk;
         if (!inZip) keepText(path, disk);
         editor.replace(disk);
+        second?.setEndings(disk);
         if (markdown) setSource(editor.text());
         retitle();
       };

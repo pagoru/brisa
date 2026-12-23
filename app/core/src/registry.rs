@@ -895,7 +895,7 @@ pub fn registry_apply(
     };
     let mut install = None;
     if let Some(changed) = changed {
-        fs::write(&config, changed).map_err(|e| e.to_string())?;
+        crate::files::write_synced(&config, &changed).map_err(|e| e.to_string())?;
         if kind == Kind::Node {
             install = config
                 .parent()

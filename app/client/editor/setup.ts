@@ -11,6 +11,7 @@ import { backticks } from "./backticks";
 import { selfCloseTags } from "./selfClose";
 import { attrValues } from "./attrEquals";
 import { isJsonFile, jsonKeys } from "./jsonKeys";
+import { lineEndings } from "./lineEndings";
 import { blockComments } from "./blockComments";
 import { changeMarkers } from "./changes";
 import { colorHighlight } from "./colors";
@@ -106,8 +107,8 @@ export function createEditor(parent: HTMLElement, options: Options) {
   // No type service runs inside a zip.
   const typed = isTypeScript(options.path) && !isZip(options.root);
   const language = new Compartment();
-  // Keep the file's own line endings.
-  const crlf = options.content.includes("\r\n");
+  // The file's own line endings, swapped when another program changes them.
+  const endings = new Compartment();
   const found = /^(\t| {2,8})\S/m.exec(options.content)?.[1];
 
   const preferences = new Compartment();
@@ -187,7 +188,7 @@ export function createEditor(parent: HTMLElement, options: Options) {
         isHttpFile(options.path) ? httpEditor(options.requests) : [],
         preferences.of(preferred()),
         settingsLint(options.path),
-        crlf ? EditorState.lineSeparator.of("\r\n") : [],
+        endings.of(lineEndings(options.content)),
         EditorView.updateListener.of((update) => {
           if (update.docChanged && !update.transactions.some((t) => t.annotation(Transaction.remote))) {
             options.onChange();
@@ -232,7 +233,7 @@ export function createEditor(parent: HTMLElement, options: Options) {
           language.of([]),
           side.of(sideSettings()),
           todoMarks(options.path, false),
-          crlf ? EditorState.lineSeparator.of("\r\n") : [],
+          lineEndings(options.content),
         ],
       },
       b: { doc: options.content, selection, extensions: config.extensions },
@@ -275,8 +276,12 @@ export function createEditor(parent: HTMLElement, options: Options) {
     merge?.a.dispatch({ effects: language.reconfigure(support) });
   });
 
+  const setEndings = (content: string) => view.dispatch({ effects: endings.reconfigure(lineEndings(content)) });
+
   return {
     view,
+    /** Takes the line endings of `content`, the text that the other pane of a split view got from disk. */
+    setEndings,
     text: () => view.state.sliceDoc(),
     /** The selected part, as offsets in `text()`, where a line break may be two characters. */
     selection: () => {
@@ -310,6 +315,7 @@ export function createEditor(parent: HTMLElement, options: Options) {
     },
     /** Content changed on disk: swap it in without marking the file as edited. */
     replace: (content: string) => {
+      setEndings(content);
       // Not a step of its own, so Undo still walks back through the user's edits.
       view.dispatch({ changes: difference(view, content), annotations: [Transaction.remote.of(true), Transaction.addToHistory.of(false)] });
     },
