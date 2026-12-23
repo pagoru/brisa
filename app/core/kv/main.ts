@@ -16,7 +16,7 @@ const methods: Record<string, (key: string, a: any) => unknown> = {
   refresh: (key) => service.refresh(key),
   version: (key) => service.version(key),
   choose: (_, a) => service.choose(a.choice),
-  setup: (key, a) => service.setup(key, a.app),
+  setup: (key, a) => service.setup(key, a.app, a.file),
   ready: (key, a) => service.ready(key, a),
   app: (_, a) => service.app(a.path),
   default: (key) => service.default(key),

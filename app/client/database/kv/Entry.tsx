@@ -181,7 +181,7 @@ export function Entry({ id, open, locked, remote, onOpen, onFull, onDraft, onDel
             {watching && seen.map((s, i) => <div key={s.version} className="kv-seen"><span className="hint">{new Date(s.at).toLocaleTimeString("en-US", { hour12: false })}</span> <code>{textOf(valueOf(s.value))}</code>{i === seen.length - 1 && <span className="hint"> at first</span>}</div>)}
           </>
         )}
-        {isNew && open.like && <p className="hint">Made like <button className="krv-link kd-inline" onClick={() => onOpen({ key: open.like! })}>{shortKey(open.like)}</button>, with a new id. Entries that find it, such as those by email, are added with it.</p>}
+        {isNew && open.like && <p className="hint">Made like <button className="krv-link kd-inline" onClick={() => onOpen({ key: open.like! })}>{shortKey(open.like)}</button>{open.key.includes('""') ? ". Give it an id." : ", with a new id."} Entries that find it, such as those by email, are added with it.</p>}
       </div>
     </div>
   );

@@ -121,6 +121,8 @@ export const kvChoose = async (root: string, choice: KvChoice) => idOf(root, (aw
 export const kvToken = (id: string, token: string, keep: Keep) => withVault(() => invoke<void>("krv_secrets", { service: "kv", ...cut(id), secrets: { token }, keep }));
 /** What the setup of a database asks, with what was found in the project. */
 export type KvSetup = Pick<KvInfo, "database" | "own" | "remote" | "main" | "suggested" | "app" | "there" | "options"> & {
+  /** For a new one, a path that nothing has. */
+  free: string;
   /** What the file calls the database, if it exports it. */
   name: string;
   /** Files that open one. */
@@ -128,7 +130,7 @@ export type KvSetup = Pick<KvInfo, "database" | "own" | "remote" | "main" | "sug
   entries: number | null;
   error: string;
 };
-export const kvSetup = (id: string, app?: string) => ask<KvSetup>(id, "setup", { app });
+export const kvSetup = (id: string, app?: string) => ask<KvSetup>(id, "setup", { app, file: setting("database.kv.file") });
 /** Keeps what was answered. `create` makes the database. Answers its id. */
 export const kvReady = async (id: string, a: { app?: string; options: Partial<KvOptions>; create?: string }) => idOf(cut(id).root, await ask<string>(id, "ready", a));
 /** Forgets one that was opened, or deletes a copy. */

@@ -288,12 +288,17 @@ export class Service {
     if (!/\.(tsx?|mts|jsx?|mjs)$/.test(app)) wrong("This has to be a .ts file.");
   }
   /** What the setup of a database asks, answered with what was found. `chosen` is the file that was chosen so far. */
-  async setup(key: string, chosen?: string) {
+  /** `first` is what Settings calls a new database. */
+  async setup(key: string, chosen?: string, first = "kv/local.db") {
     if (chosen) this.#within(chosen);
     const b = this.#base(key), app = chosen ? await this.#appAt(chosen) : await this.#app(), { opensKv } = await source();
     let error = "", entries: number | null = null;
     if (key !== "none") try { entries = await count(await this.#db(key), []); } catch (e) { if (!(e instanceof Failure) || e.value.kind !== "secrets") error = (e as Error).message; }
-    return { database: b.shown, own: isOwn(key), remote: b.remote, main: key !== "none" && key === app.main, suggested: app.main && !isOwn(app.main) ? app.main : "", app: app.file, there: app.there, name: app.name ?? "", found: this.#scan().filter((f) => opensKv(this.#home.files, f)), entries, error, options: b.options };
+    const suggested = app.main && !isOwn(app.main) ? app.main : "";
+    let free = suggested || first;
+    if (exists(this.#home.at(free))) free = first;
+    for (let n = 2; exists(this.#home.at(free)); n++) free = first.replace(/(\.[^./]*)?$/, `-${n}$1`);
+    return { database: b.shown, own: isOwn(key), remote: b.remote, main: key !== "none" && key === app.main, suggested, free, app: app.file, there: app.there, name: app.name ?? "", found: this.#scan().filter((f) => opensKv(this.#home.files, f)), entries, error, options: b.options };
   }
   /** Ends the setup: keeps what was answered, and makes the database when it is a new one. */
   async ready(key: string, { app, options, create }: { app?: string; options: Partial<Options>; create?: string }) {

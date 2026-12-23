@@ -25,10 +25,10 @@
 .kv-meter i[data-full] { background: var(--error); }
 .kv-version { font-family: var(--font-code); user-select: text; -webkit-user-select: text; }
 .kv-related { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
-.kv-related .krv-link { flex: 1; min-width: 0; overflow: hidden; font-family: var(--font-code); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.kv-related .krv-link { flex: 1; min-width: 0; overflow: hidden; font-family: var(--font-code); font-size: calc(12px * var(--ui-scale)); text-overflow: ellipsis; white-space: nowrap; }
 .kv-related .hint { flex: none; }
 .kv-seen { overflow: hidden; line-height: 1.6; text-overflow: ellipsis; white-space: nowrap; }
-.kv-seen code, .kv-key, .kv-also code { font-family: var(--font-code); font-size: 12px; }
+.kv-seen code, .kv-key, .kv-also code { font-family: var(--font-code); font-size: calc(12px * var(--ui-scale)); }
 .kv-key { padding: 7px 10px; overflow-wrap: anywhere; border-radius: var(--radius); background: var(--raised); }
 .kv-also { display: flex; max-height: 190px; flex-direction: column; gap: 6px; overflow: auto; }
 .kv-also label { display: flex; min-width: 0; align-items: center; gap: 7px; }

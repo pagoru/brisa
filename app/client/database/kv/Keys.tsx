@@ -84,6 +84,8 @@ export function Keys({ id, project, nodes, wanted, bottom, onBottom, onChoose, o
 
   const go = (part: Partial<KvPage>) => {
     const next = { ...page, prefix: prefix.trim(), filter: filter.trim(), offset: 0, ...part };
+    // A list that is still on its way would open its own first entry.
+    turn.current++;
     setPrefix(next.prefix);
     setFilter(next.filter);
     setPage(next);

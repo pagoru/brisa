@@ -36,7 +36,7 @@ export function Setup({ id, root, onChoose, onDone, onCancel }: Props) {
   if (!found) return <div className="kp"><div className={error ? "db-error" : "db-note"}>{error || "Looking at the project…"}</div>{error && <div className="kp-page"><button className="db-button" onClick={onCancel}>Close</button></div>}</div>;
 
   const o = { ...found.options, ...options }, set = (part: Partial<KvOptions>) => setOptions((all) => ({ ...all, ...part }));
-  const at = file ?? (found.suggested || values["database.kv.file"]);
+  const at = file ?? found.free;
   const pick = async (to: string) => {
     if (to !== OTHER) return setApp(to);
     const path = await open({ multiple: false, defaultPath: root, title: "A file of the project" });
