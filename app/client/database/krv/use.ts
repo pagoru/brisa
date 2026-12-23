@@ -50,17 +50,18 @@ export async function migrate(id: string, project: KrvProject, upTo?: string) {
 export const setEnvironment = (id: string, environment: string) => void krvSet(id, { environment }).then(() => changed(id), fail);
 
 /** Reads again when something changed the database. */
-export function useKrv<T>(id: string, get: () => Promise<T>, keys: unknown[] = []) {
+export const useKrv = <T,>(id: string, get: () => Promise<T>, keys: unknown[] = []) => useRead("brisa:krv", id, get, keys);
+export function useRead<T>(event: string, id: string, get: () => Promise<T>, keys: unknown[] = []) {
   const [state, setState] = useState<{ value?: T; error?: string; /** It needs its key first. */ locked?: boolean }>({});
   useEffect(() => {
     let gone = false;
     const read = () => void ask(id, get()).then((value) => !gone && setState({ value }), (e) => !gone && setState({ error: said(failure(e)), locked: (e as { kind?: string })?.kind === "secrets" }));
     const hear = (e: Event) => (e as CustomEvent).detail === id && read();
     read();
-    addEventListener("brisa:krv", hear);
+    addEventListener(event, hear);
     return () => {
       gone = true;
-      removeEventListener("brisa:krv", hear);
+      removeEventListener(event, hear);
     };
   }, [id, ...keys]);
   return state;

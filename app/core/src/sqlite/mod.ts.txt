@@ -1,0 +1,26 @@
+/** Opens the database, and runs the migrations that it does not have yet. */
+import { readdirSync, readFileSync } from "node:fs";
+import process from "node:process";
+import { DatabaseSync } from "node:sqlite";
+
+export const db = new DatabaseSync(process.env.DB_PATH ?? "__FILE__");
+db.exec("PRAGMA busy_timeout = 5000; PRAGMA journal_mode = WAL; PRAGMA foreign_keys = OFF");
+db.exec("CREATE TABLE IF NOT EXISTS migrations (name TEXT PRIMARY KEY, at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");
+
+const folder = new URL("__MIGRATIONS__/", import.meta.url);
+for (const file of readdirSync(folder).filter((name) => name.endsWith(".sql")).sort()) {
+  const name = file.slice(0, -4);
+  db.exec("BEGIN IMMEDIATE");
+  try {
+    if (!db.prepare("SELECT 1 FROM migrations WHERE name = ?").get(name)) {
+      db.exec(readFileSync(new URL(file, folder), "utf8"));
+      if (db.prepare("PRAGMA foreign_key_check").get()) throw new Error(`${name} leaves rows that refer to nothing`);
+      db.prepare("INSERT INTO migrations (name) VALUES (?)").run(name);
+    }
+    db.exec("COMMIT");
+  } catch (error) {
+    db.exec("ROLLBACK");
+    throw error;
+  }
+}
+db.exec("PRAGMA foreign_keys = ON");

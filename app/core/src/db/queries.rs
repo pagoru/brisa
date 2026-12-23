@@ -1,6 +1,7 @@
 //! The queries of a connection, each a file in `queries/<connection>/<database>/<name>.sql` next to the user's settings,
 //! so they outlive their cards and no repository brings one along. Without a database they are in the folder `%`.
 //! The calls of the Deno KRV and Deno KV databases are the project's: `<folder>/<name>.ts`, for a connection named `krv:<folder>`.
+//! So are the queries of the SQLite ones: `<folder>/<name>.sql`, for `sqlite:<folder>`.
 
 use super::Result;
 use serde::Serialize;
@@ -10,7 +11,8 @@ use std::{
     path::{Path, PathBuf},
 };
 
-const CALLS: &str = "krv:";
+/// What the name of a connection starts with when its folder is of the project, and how the files there end.
+const OF_PROJECT: [(&str, &str); 2] = [("krv:", ".ts"), ("sqlite:", ".sql")];
 
 #[derive(Debug, PartialEq, Serialize)]
 pub struct Query {
@@ -22,6 +24,7 @@ pub struct Queries {
     folder: PathBuf,
     /// One folder without databases, in the project.
     flat: bool,
+    end: &'static str,
 }
 
 /// Any name as one that every system takes for a file. `%` starts what was replaced.
@@ -70,14 +73,14 @@ fn names(folder: &Path) -> Result<Vec<String>> {
 
 impl Queries {
     pub fn of(connection: &str) -> Result<Self> {
-        if let Some(folder) = connection.strip_prefix(CALLS) {
-            return Ok(Self { folder: folder.into(), flat: true });
+        if let Some((folder, end)) = OF_PROJECT.iter().find_map(|(start, end)| Some((connection.strip_prefix(start)?, *end))) {
+            return Ok(Self { folder: folder.into(), flat: true, end });
         }
-        Ok(Self { folder: crate::settings::folder()?.join("queries").join(encode(connection)?), flat: false })
+        Ok(Self { folder: crate::settings::folder()?.join("queries").join(encode(connection)?), flat: false, end: ".sql" })
     }
 
     fn end(&self) -> &'static str {
-        if self.flat { ".ts" } else { ".sql" }
+        self.end
     }
 
     fn inside(&self, schema: &str) -> Result<PathBuf> {
@@ -193,7 +196,7 @@ mod tests {
     #[test]
     fn queries_stay_with_their_database() {
         let folder = std::env::temp_dir().join(format!("brisa-queries-{}", std::process::id()));
-        let all = Queries { folder: folder.clone(), flat: false };
+        let all = Queries { folder: folder.clone(), flat: false, end: ".sql" };
         assert_eq!(all.list().unwrap(), []);
         assert_eq!(all.create("shop", "Query", "select 1").unwrap(), "Query");
         assert_eq!(all.create("shop", "Query", "").unwrap(), "Query 2");
@@ -230,6 +233,10 @@ mod tests {
         assert_eq!(all.create("", "Paid orders", "1;").unwrap(), "Paid orders");
         assert_eq!(fs::read_to_string(folder.join("Paid orders.ts")).unwrap(), "1;");
         assert_eq!(all.list().unwrap(), [Query { schema: String::new(), name: "Paid orders".into() }]);
+        let sql = Queries::of(&format!("sqlite:{}", folder.display())).unwrap();
+        assert_eq!(sql.list().unwrap(), []);
+        sql.create("", "Paid", "SELECT 1;").unwrap();
+        assert!(folder.join("Paid.sql").exists());
         fs::remove_dir_all(folder).unwrap();
     }
 }

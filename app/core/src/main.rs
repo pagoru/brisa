@@ -35,6 +35,7 @@ mod schemes;
 mod search;
 mod settings;
 mod spawn;
+mod sqlite;
 mod stats;
 mod storage;
 mod sync;
@@ -353,6 +354,7 @@ fn main() {
             krv::kv_find,
             krv::krv_stop,
             krv::krv_text,
+            sqlite::sqlite,
             docker::compose_files,
             docker::compose_services,
             docker::compose_containers,

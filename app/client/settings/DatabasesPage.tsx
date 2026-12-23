@@ -3,8 +3,9 @@ import { useEffect, useState, type ReactNode } from "react";
 import { languagePrograms, type LanguageProgram } from "../backend";
 import type { Connection } from "../database/api";
 import type { Kind } from "../database/kinds";
-import { krvDatabases, krvFind, type KrvDatabase } from "../database/krv/api";
+import { krvDatabases, krvFind } from "../database/krv/api";
 import { kvDatabases, kvFind } from "../database/kv/api";
+import { liteDatabases, liteFind } from "../database/sqlite/api";
 import { useDatabases } from "../database/store";
 import { useProject } from "../project";
 import { useSettings } from "./store";
@@ -27,27 +28,26 @@ export function DatabasesPage({ shown, open, toggle, rows }: Props) {
   const { values } = useSettings();
   const { connections = [] } = useDatabases(root);
   const [selected, select] = useState(shown[0]?.id);
-  const [files, setFiles] = useState<KrvDatabase[]>([]);
-  const [used, setUsed] = useState<string | null>(null);
-  const [plain, setPlain] = useState<KrvDatabase[]>([]);
-  const [opens, setOpens] = useState(false);
+  /** The databases of each kind that keeps them in files. */
+  const [filesOf, setFilesOf] = useState<Record<string, { id: string; name: string; detail: string; main: boolean }[]>>({});
+  /** What the project has of each. */
+  const [used, setUsed] = useState<Record<string, string | boolean | null>>({});
   const [deno, setDeno] = useState<LanguageProgram>();
   useEffect(() => {
     if (!open) return;
-    void (values["database.krv.enabled"] ? krvDatabases(root) : Promise.resolve([])).then(setFiles, () => setFiles([]));
-    void (values["database.kv.enabled"] ? kvDatabases(root) : Promise.resolve([])).then(setPlain, () => setPlain([]));
-    void kvFind(root).then(setOpens, () => setOpens(false));
-    void krvFind(root).then(setUsed, () => setUsed(null));
+    for (const [kind, all, find] of [["krv", krvDatabases, krvFind], ["kv", kvDatabases, kvFind], ["sqlite", liteDatabases, liteFind]] as const) {
+      void (values[`database.${kind}.enabled`] ? all(root) : Promise.resolve([])).catch(() => []).then((found) => setFilesOf((now) => ({ ...now, [kind]: found })));
+      void find(root).catch(() => null).then((found) => setUsed((now) => ({ ...now, [kind]: found })));
+    }
     void languagePrograms(root, "typescript", "", "").then((all) => setDeno(all.find((p) => p.name === "deno")), () => {});
-  }, [root, open, values["database.krv.enabled"], values["database.kv.enabled"]]);
+  }, [root, open, values["database.krv.enabled"], values["database.kv.enabled"], values["database.sqlite.enabled"]]);
 
   const kind = shown.find((it) => it.id === selected) ?? shown[0];
   if (!kind) return null;
-  const here = (it: Kind) => it.id === "krv" ? files.length : it.id === "kv" ? plain.length : connections.filter((c) => c.kind === it.id).length;
-  const uses = (it: Kind) => (it.id === "krv" ? !!used : it.id === "kv" && opens);
+  const here = (it: Kind) => it.id !== "mysql" ? filesOf[it.id]?.length ?? 0 : connections.filter((c) => c.kind === it.id).length;
   const said = (it: Kind) => {
-    const n = here(it), what = it.id === "mysql" ? "connection" : "database";
-    if (!values[it.enabled]) return uses(it) ? "Off, and this project uses it" : "Off";
+    const n = here(it), what = it.id !== "mysql" ? "database" : "connection";
+    if (!values[it.enabled]) return used[it.id] ? "Off, and this project uses it" : "Off";
     return n ? `On, ${n} ${what}${n === 1 ? "" : "s"} here` : "On";
   };
   const on = values[kind.enabled];
@@ -63,7 +63,7 @@ export function DatabasesPage({ shown, open, toggle, rows }: Props) {
                 <span>{it.short}</span>
                 <span>{said(it)}</span>
               </span>
-              <span className={`dot ${values[it.enabled] ? "good" : uses(it) ? "warn" : ""}`} />
+              <span className={`dot ${values[it.enabled] ? "good" : used[it.id] ? "warn" : ""}`} />
             </button>
           ))}
         </div>
@@ -92,7 +92,7 @@ export function DatabasesPage({ shown, open, toggle, rows }: Props) {
                 <div className="group">
                   <div className="option heading"><div className="title">In this project</div></div>
                   {kind.id !== "mysql"
-                    ? (kind.id === "krv" ? files : plain).map((f) => <Line key={f.id} name={f.name} detail={f.main ? "Used by the app" : f.detail} id={f.id} />)
+                    ? filesOf[kind.id]?.map((f) => <Line key={f.id} name={f.name} detail={f.main ? "Used by the app" : f.detail} id={f.id} />)
                     : connections.filter((c: Connection) => c.kind === kind.id).map((c) => <Line key={c.id} name={c.name} detail={`${c.user}@${c.host}`} id={c.id} />)}
                   {!here(kind) && <div className="option"><p>None yet. Add one in the Database panel.</p></div>}
                 </div>
@@ -100,7 +100,13 @@ export function DatabasesPage({ shown, open, toggle, rows }: Props) {
                   <div className="group">
                     <div className="option heading"><div className="title">Tools</div></div>
                     <Tool name="deno" ok={!!deno?.version || !!deno?.path} detail={deno?.version ?? "The version that the project pins"} text="Opens the database and runs the calls." />
-                    <Tool name="@da/deno-krv" ok={!!used} detail={used ?? "Added to deno.json with the first table"} text="The library behind the tables. Brisa uses the version of the project." />
+                    <Tool name="@da/deno-krv" ok={!!used.krv} detail={used.krv ? String(used.krv) : "Added to deno.json with the first table"} text="The library behind the tables. Brisa uses the version of the project." />
+                  </div>
+                )}
+                {kind.id === "sqlite" && (
+                  <div className="group">
+                    <div className="option heading"><div className="title">Tools</div></div>
+                    <Tool name="SQLite" ok badge="Built in" detail="Nothing to install" text="Opens the files, runs the queries and makes the backups." />
                   </div>
                 )}
                 {kind.id === "kv" && (
@@ -129,10 +135,10 @@ const Line = ({ name, detail, id }: { name: string; detail: string; id: string }
   </div>
 );
 
-const Tool = ({ name, ok, detail, text }: { name: string; ok: boolean; detail: string; text: string }) => (
+const Tool = ({ name, ok, badge = ok ? "Found" : "Not needed yet", detail, text }: { name: string; ok: boolean; badge?: string; detail: string; text: string }) => (
   <div className="option">
     <div className="about">
-      <div className="title">{name} <span className={`badge ${ok ? "good" : ""}`}>{ok ? "Found" : "Not needed yet"}</span></div>
+      <div className="title">{name} <span className={`badge ${ok ? "good" : ""}`}>{badge}</span></div>
       <p>{text}</p>
       <p>{detail}</p>
     </div>

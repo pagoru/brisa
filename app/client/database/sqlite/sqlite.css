@@ -1,0 +1,13 @@
+.sl-sql { margin: 4px 0 0; padding: 8px 10px; overflow: auto; border-radius: var(--radius); background: var(--window); font-family: var(--font-code); font-size: calc(12px * var(--ui-scale)); line-height: 1.5; user-select: text; -webkit-user-select: text; }
+.sl-values { display: flex; flex-wrap: wrap; gap: 6px 12px; padding: 6px 10px; border-bottom: 1px solid var(--border); }
+.sl-values label { display: flex; align-items: center; gap: 6px; font-family: var(--font-code); font-size: calc(12px * var(--ui-scale)); }
+.database .sl-values input { width: 130px; height: calc(26px * var(--ui-scale)); box-sizing: border-box; }
+.sl-plan { flex: 1; min-height: 0; margin: 0; padding: 8px 12px; overflow: auto; }
+.sl-plan div { padding: 4px 0; line-height: 1.45; user-select: text; -webkit-user-select: text; }
+.sl-plan code { display: block; color: var(--text-dim); font-size: calc(12px * var(--ui-scale)); }
+.sl-plan .slow { color: var(--ansi-bright-yellow, #e8bf6a); }
+.sl-gone { margin: 0; padding: 0 0 0 18px; line-height: 1.6; }
+.kc-editor .sl-now { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.ko-value input[type="number"] { flex: 0 0 110px !important; }
+.kd-below .db-cut { min-width: 0; }
+.kd-halves .kd-code .kd-source { font-size: calc(12px * var(--ui-scale)); }

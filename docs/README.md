@@ -73,6 +73,8 @@ Start here. Every doc in the project lives under `/docs` and is linked from an i
 | [database-krv-service.md](database-krv-service.md) | Its Deno process: permissions, files, how a change is applied |
 | [database-kv.md](database-kv.md) | Deno KV: entries by their keys, calls, copies, backups, remote databases |
 | [database-kv-service.md](database-kv-service.md) | Its Deno process: files, how entries that lead to others are found, locks |
+| [database-sqlite.md](database-sqlite.md) | SQLite files: tables drawn as a diagram, migrations in SQL, rows, queries, copies, backups |
+| [database-sqlite-code.md](database-sqlite-code.md) | How it works: what the project's SQL may do, how a change is applied, where files are |
 | [database-queries.md](database-queries.md) | Saved queries, what runs, selecting cells and copying them as CSV, TSV, JSON or SQL |
 | [secrets.md](secrets.md) | Where passwords are saved: keychain or encrypted file |
 | [docker.md](docker.md) | Docker card: Compose services, start, stop and logs |
