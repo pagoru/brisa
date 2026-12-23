@@ -1,12 +1,12 @@
 ---
 id: "0139"
 type: bug
-status: in-progress
+status: done
 priority: p1
 area: other
 summary: The start with many tabs, big folders, Find in Files and the git log are slow
 assignee: "claude"
-resolution: ""
+resolution: "PR #372"
 created: 2026-12-23
 ---
 
@@ -36,9 +36,9 @@ The project is on screen in about a second, and lists show their first rows at o
 
 ## Acceptance criteria
 
-- [ ] Editors behind another tab do not hold up the start, and unsaved text is not affected.
-- [ ] Long lists show their first rows without drawing all of them.
-- [ ] Docs updated, with times before and after.
+- [x] Editors behind another tab do not hold up the start, and unsaved text is not affected.
+- [x] Long lists show their first rows without drawing all of them.
+- [x] Docs updated, with times before and after.
 
 ## Notes
 

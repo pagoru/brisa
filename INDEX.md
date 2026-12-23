@@ -145,5 +145,5 @@ Next id: 0074
 | 0136 | bug | done | p2 | other | Problems, TODO, status bar, Preview, commit details, merge view and header are cut in narrow cards and windows |
 | 0137 | bug | done | p2 | other | Faint text, uneven gaps, system checkboxes, misplaced shortcuts and other inconsistent parts of the interface |
 | 0138 | feature | in-progress | p1 | git | Ask before Git runs programs that a project's own settings name |
-| 0139 | bug | in-progress | p1 | other | The start with many tabs, big folders, Find in Files and the git log are slow |
+| 0139 | bug | done | p1 | other | The start with many tabs, big folders, Find in Files and the git log are slow |
 | 0140 | bug | in-progress | p1 | install | macOS asks for Brisa's permissions again after every update |
