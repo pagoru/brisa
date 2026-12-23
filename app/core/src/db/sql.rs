@@ -43,7 +43,7 @@ impl Statement {
 }
 
 /// The end of what a quote at `at` opens. A doubled quote is part of it; so is an escaped one, except in names.
-fn quoted(bytes: &[u8], at: usize) -> usize {
+pub fn quoted(bytes: &[u8], at: usize) -> usize {
     let quote = bytes[at];
     let mut i = at + 1;
     while i < bytes.len() {
@@ -60,7 +60,7 @@ fn quoted(bytes: &[u8], at: usize) -> usize {
     bytes.len()
 }
 
-fn find(bytes: &[u8], from: usize, end: &[u8]) -> usize {
+pub fn find(bytes: &[u8], from: usize, end: &[u8]) -> usize {
     bytes[from.min(bytes.len())..]
         .windows(end.len())
         .position(|w| w == end)

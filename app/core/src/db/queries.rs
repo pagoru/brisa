@@ -1,7 +1,7 @@
 //! The queries of a connection, each a file in `queries/<connection>/<database>/<name>.sql` next to the user's settings,
 //! so they outlive their cards and no repository brings one along. Without a database they are in the folder `%`.
 //! The calls of the Deno KRV and Deno KV databases are the project's: `<folder>/<name>.ts`, for a connection named `krv:<folder>`.
-//! So are the queries of the SQLite ones: `<folder>/<name>.sql`, for `sqlite:<folder>`.
+//! So are the queries of the SQLite and MySQL ones: `<folder>/<name>.sql`, for `sqlite:<folder>` and `mysql:<folder>`.
 
 use super::Result;
 use serde::Serialize;
@@ -12,7 +12,7 @@ use std::{
 };
 
 /// What the name of a connection starts with when its folder is of the project, and how the files there end.
-const OF_PROJECT: [(&str, &str); 2] = [("krv:", ".ts"), ("sqlite:", ".sql")];
+const OF_PROJECT: [(&str, &str); 3] = [("krv:", ".ts"), ("sqlite:", ".sql"), ("mysql:", ".sql")];
 
 #[derive(Debug, PartialEq, Serialize)]
 pub struct Query {
@@ -79,10 +79,6 @@ impl Queries {
         Ok(Self { folder: crate::settings::folder()?.join("queries").join(encode(connection)?), flat: false, end: ".sql" })
     }
 
-    fn end(&self) -> &'static str {
-        self.end
-    }
-
     fn inside(&self, schema: &str) -> Result<PathBuf> {
         Ok(if self.flat { self.folder.clone() } else { self.folder.join(encode(schema)?) })
     }
@@ -91,7 +87,7 @@ impl Queries {
         if name.trim().is_empty() {
             return Err("A query needs a name.".into());
         }
-        Ok(self.inside(schema)?.join(encode(name)? + self.end()))
+        Ok(self.inside(schema)?.join(encode(name)? + self.end))
     }
 
     fn found(&self, schema: &str, name: &str) -> Result<PathBuf> {
@@ -104,7 +100,7 @@ impl Queries {
         let folders = if self.flat { vec!["%".into()] } else { names(&self.folder)? };
         for schema in folders.iter().filter_map(|f| decode(f)) {
             for file in names(&self.inside(&schema)?).unwrap_or_default() {
-                if let Some(name) = file.strip_suffix(self.end()).and_then(decode) {
+                if let Some(name) = file.strip_suffix(self.end).and_then(decode) {
                     all.push(Query { schema: schema.clone(), name });
                 }
             }

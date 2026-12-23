@@ -103,6 +103,12 @@ pub fn find(root: &str, id: &str) -> Result<Connection> {
     found.ok_or_else(|| Failure::from("This connection was removed."))
 }
 
+/// Any project's, with the project it is of.
+pub fn owner(id: &str) -> Result<(String, Connection)> {
+    let found = all()?.into_iter().find_map(|(root, list)| list.into_iter().find(|c| c.id == id).map(|c| (root, c)));
+    found.ok_or_else(|| Failure::from("This connection was removed."))
+}
+
 fn save(root: &str, connection: Connection) -> Result<()> {
     let mut all = all()?;
     let list = all.entry(root.to_owned()).or_default();

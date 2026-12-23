@@ -1,0 +1,35 @@
+/** Connects to MySQL, and runs the migrations that it does not have yet. */
+import { readdirSync, readFileSync } from "node:fs";
+import process from "node:process";
+import mysql from "$DRIVER";
+
+export const db = mysql.createPool({ uri: process.env.DATABASE_URL, namedPlaceholders: true });
+
+const FOLDER = new URL("$MIGRATIONS", import.meta.url);
+/** Each part between semicolons, which do not count inside texts, names and comments. */
+const STATEMENT = /(?:'(?:[^'\\]|\\[^]|'')*'|"(?:[^"\\]|\\[^]|"")*"|`[^`]*`|--(?=\s|$)[^\n]*|#[^\n]*|\/\*[^]*?\*\/|[^;'"`#/-]+|[^;])+/g;
+const COMMENT = /--(?=\s|$)[^\n]*|#[^\n]*|\/\*(?!M?!)[^]*?\*\//g;
+
+const one = await db.getConnection();
+try {
+  // One app at a time, when several start together.
+  const [[lock]] = await one.query<mysql.RowDataPacket[]>("SELECT GET_LOCK(SHA1(CONCAT(DATABASE(), '.migrations')), 60) AS mine");
+  if (!lock.mine) throw new Error("Another app is still running the migrations");
+  await one.query("CREATE TABLE IF NOT EXISTS brisa_migrations (name VARCHAR(200) NOT NULL PRIMARY KEY, step INT NOT NULL, done BOOLEAN NOT NULL DEFAULT FALSE, at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP, took INT)");
+  for (const file of readdirSync(FOLDER).filter((name) => name.endsWith(".sql")).sort()) {
+    const name = file.slice(0, -4);
+    const [[ran]] = await one.query<mysql.RowDataPacket[]>("SELECT step, done FROM brisa_migrations WHERE name = ?", [name]);
+    if (ran?.done) continue;
+    const statements = (readFileSync(new URL(encodeURIComponent(file), FOLDER), "utf8").match(STATEMENT) ?? []).filter((text) => text.replace(COMMENT, "").trim());
+    const start = Date.now();
+    // MySQL keeps each statement as soon as it ran, so one that stopped goes on from there.
+    for (let i = ran?.step ?? 0; i < statements.length; i++) {
+      await one.query(statements[i]);
+      await one.query("INSERT INTO brisa_migrations (name, step) VALUES (?, ?) ON DUPLICATE KEY UPDATE step = VALUES(step)", [name, i + 1]);
+    }
+    await one.query("INSERT INTO brisa_migrations (name, step, done, took) VALUES (?, ?, TRUE, ?) ON DUPLICATE KEY UPDATE done = TRUE, at = CURRENT_TIMESTAMP, took = VALUES(took)", [name, statements.length, Date.now() - start]);
+  }
+} finally {
+  await one.query("SELECT RELEASE_LOCK(SHA1(CONCAT(DATABASE(), '.migrations')))");
+  one.release();
+}

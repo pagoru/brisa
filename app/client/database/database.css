@@ -54,7 +54,7 @@
   cursor: default;
 }
 
-.database input:not([type="checkbox"]),
+.database input:not([type="checkbox"], [type="radio"]),
 .database select,
 .db-connect input:not([type="checkbox"]) {
   min-width: 0;
