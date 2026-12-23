@@ -1,12 +1,12 @@
 ---
 id: "0119"
 type: bug
-status: in-progress
+status: done
 priority: p2
 area: git
 summary: The Log card has no padding on the left, so branches and the selected row touch its edge
 assignee: "Claude"
-resolution: ""
+resolution: "PR #363"
 created: 2026-12-23
 ---
 
