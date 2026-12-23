@@ -1,12 +1,12 @@
 ---
 id: "0130"
 type: bug
-status: in-progress
+status: done
 priority: p1
 area: other
 summary: Copying a folder copies what its links point to
 assignee: "Claude"
-resolution: ""
+resolution: "PR #368"
 created: 2026-12-23
 ---
 
@@ -35,9 +35,9 @@ Links are copied as links.
 
 ## Acceptance criteria
 
-- [ ] Links inside a copied folder stay links.
-- [ ] A folder with links in a loop is copied.
-- [ ] Docs updated.
+- [x] Links inside a copied folder stay links.
+- [x] A folder with links in a loop is copied.
+- [x] Docs updated.
 
 ## Notes
 

@@ -1,12 +1,12 @@
 ---
 id: "0134"
 type: bug
-status: in-progress
+status: done
 priority: p2
 area: preview
 summary: The preview's Chrome keeps running after a crash, also when the next Brisa quits
 assignee: "Claude"
-resolution: ""
+resolution: "PR #369"
 created: 2026-12-23
 ---
 
@@ -36,9 +36,9 @@ It runs until the computer restarts.
 
 ## Acceptance criteria
 
-- [ ] A browser left by a crash is closed by the next Brisa that quits after using it.
-- [ ] A browser of another running Brisa is left alone.
-- [ ] Docs updated.
+- [x] A browser left by a crash is closed by the next Brisa that quits after using it.
+- [x] A browser of another running Brisa is left alone.
+- [x] Docs updated.
 
 ## Notes
 

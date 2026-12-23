@@ -1,12 +1,12 @@
 ---
 id: "0129"
 type: bug
-status: in-progress
+status: done
 priority: p1
 area: editor
 summary: Files change on disk without being edited, when their line endings are unusual or change
 assignee: "Claude"
-resolution: ""
+resolution: "PR #368"
 created: 2026-12-23
 ---
 
@@ -35,9 +35,9 @@ It is written back with other line endings.
 
 ## Acceptance criteria
 
-- [ ] Opening and leaving a file never writes it.
-- [ ] Line endings changed by another program are kept, also after typing.
-- [ ] Docs updated.
+- [x] Opening and leaving a file never writes it.
+- [x] Line endings changed by another program are kept, also after typing.
+- [x] Docs updated.
 
 ## Notes
 

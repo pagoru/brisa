@@ -1,12 +1,12 @@
 ---
 id: "0131"
 type: bug
-status: in-progress
+status: done
 priority: p1
 area: other
 summary: Brisa closes when a copied file name has a bare % before a non-English letter
 assignee: "Claude"
-resolution: ""
+resolution: "PR #368"
 created: 2026-12-23
 ---
 
@@ -35,8 +35,8 @@ Brisa closes.
 
 ## Acceptance criteria
 
-- [ ] Any text on the clipboard is read without a crash.
-- [ ] Docs updated.
+- [x] Any text on the clipboard is read without a crash.
+- [x] Docs updated.
 
 ## Notes
 

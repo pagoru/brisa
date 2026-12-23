@@ -132,15 +132,15 @@ Next id: 0074
 | 0123 | feature | open | p2 | editor | Search everywhere also finds classes, functions and other symbols by name |
 | 0124 | feature | open | p3 | git | Show who last changed each line, and in which commit (git blame) |
 | 0125 | feature | open | p2 | editor | A menu of text tools (Alt+M) for the selection: increment, decrement and number sequences, sort, shuffle, reverse and deduplicate lines, swap quotes |
-| 0126 | feature | in-progress | p1 | install | Say what a commit is before installing it, and install only commits of the repository's own branches and releases |
-| 0127 | feature | in-progress | p1 | git | Brisa's git commands use their own options for background reads |
-| 0128 | bug | in-progress | p0 | editor | A save that fails halfway loses the file |
-| 0129 | bug | in-progress | p1 | editor | Files change on disk without being edited, when their line endings are unusual or change |
-| 0130 | bug | in-progress | p1 | other | Copying a folder copies what its links point to |
-| 0131 | bug | in-progress | p1 | other | Brisa closes when a copied file name has a bare % before a non-English letter |
-| 0132 | bug | in-progress | p1 | other | Stopping Brisa with a signal loses the last edits |
-| 0133 | bug | in-progress | p1 | editor | Unsaved changes in a zip are lost in a crash |
-| 0134 | bug | in-progress | p2 | preview | The preview's Chrome keeps running after a crash, also when the next Brisa quits |
+| 0126 | feature | done | p1 | install | Say what a commit is before installing it, and install only commits of the repository's own branches and releases |
+| 0127 | feature | done | p1 | git | Brisa's git commands use their own options for background reads |
+| 0128 | bug | done | p0 | editor | A save that fails halfway loses the file |
+| 0129 | bug | done | p1 | editor | Files change on disk without being edited, when their line endings are unusual or change |
+| 0130 | bug | done | p1 | other | Copying a folder copies what its links point to |
+| 0131 | bug | done | p1 | other | Brisa closes when a copied file name has a bare % before a non-English letter |
+| 0132 | bug | done | p1 | other | Stopping Brisa with a signal loses the last edits |
+| 0133 | bug | done | p1 | editor | Unsaved changes in a zip are lost in a crash |
+| 0134 | bug | done | p2 | preview | The preview's Chrome keeps running after a crash, also when the next Brisa quits |
 | 0135 | bug | in-progress | p1 | other | The last task cannot be run, files stay highlighted, tabs are cut, and five more broken parts of the interface |
 | 0136 | bug | in-progress | p2 | other | Problems, TODO, status bar, Preview, commit details, merge view and header are cut in narrow cards and windows |
 | 0137 | bug | in-progress | p2 | other | Faint text, uneven gaps, system checkboxes, misplaced shortcuts and other inconsistent parts of the interface |

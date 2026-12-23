@@ -1,12 +1,12 @@
 ---
 id: "0128"
 type: bug
-status: in-progress
+status: done
 priority: p0
 area: editor
 summary: A save that fails halfway loses the file
 assignee: "Claude"
-resolution: ""
+resolution: "PR #368"
 created: 2026-12-23
 ---
 
@@ -35,10 +35,10 @@ The file on disk holds only part of the new text.
 
 ## Acceptance criteria
 
-- [ ] A failed save leaves the old text on disk.
-- [ ] Permissions, links and hard links of the file are kept.
-- [ ] Saving a merge does the same.
-- [ ] Docs updated.
+- [x] A failed save leaves the old text on disk.
+- [x] Permissions, links and hard links of the file are kept.
+- [x] Saving a merge does the same.
+- [x] Docs updated.
 
 ## Notes
 

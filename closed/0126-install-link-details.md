@@ -1,12 +1,12 @@
 ---
 id: "0126"
 type: feature
-status: in-progress
+status: done
 priority: p1
 area: install
 summary: Say what a commit is before installing it, and install only commits of the repository's own branches and releases
 assignee: "Claude"
-resolution: ""
+resolution: "PR #367"
 created: 2026-12-23
 ---
 
@@ -34,10 +34,10 @@ n/a
 
 ## Acceptance criteria
 
-- [ ] The question shows title, author, branch and short hash.
-- [ ] A commit on no branch or release is refused with a clear message.
-- [ ] A branch with an open pull request still installs.
-- [ ] Docs updated.
+- [x] The question shows title, author, branch and short hash.
+- [x] A commit on no branch or release is refused with a clear message.
+- [x] A branch with an open pull request still installs.
+- [x] Docs updated.
 
 ## Notes
 

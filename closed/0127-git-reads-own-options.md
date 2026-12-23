@@ -1,12 +1,12 @@
 ---
 id: "0127"
 type: feature
-status: in-progress
+status: done
 priority: p1
 area: git
 summary: Brisa's git commands use their own options for background reads
 assignee: "Claude"
-resolution: ""
+resolution: "PR #367"
 created: 2026-12-23
 ---
 
@@ -34,10 +34,10 @@ n/a
 
 ## Acceptance criteria
 
-- [ ] Status, diff and log use git's own implementation.
-- [ ] The automatic fetch runs no hooks.
-- [ ] Commits and pushes work as before, with hooks.
-- [ ] Docs updated.
+- [x] Status, diff and log use git's own implementation.
+- [x] The automatic fetch runs no hooks.
+- [x] Commits and pushes work as before, with hooks.
+- [x] Docs updated.
 
 ## Notes
 

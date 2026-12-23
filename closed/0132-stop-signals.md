@@ -1,12 +1,12 @@
 ---
 id: "0132"
 type: bug
-status: in-progress
+status: done
 priority: p1
 area: other
 summary: Stopping Brisa with a signal loses the last edits
 assignee: "Claude"
-resolution: ""
+resolution: "PR #369"
 created: 2026-12-23
 ---
 
@@ -36,10 +36,10 @@ The edit is gone and Chrome keeps running.
 
 ## Acceptance criteria
 
-- [ ] SIGTERM, SIGINT and SIGHUP quit Brisa as closing it does.
-- [ ] A SIGHUP that `nohup` ignores stays ignored.
-- [ ] Edits are written before terminals and other things are closed.
-- [ ] Docs updated.
+- [x] SIGTERM, SIGINT and SIGHUP quit Brisa as closing it does.
+- [x] A SIGHUP that `nohup` ignores stays ignored.
+- [x] Edits are written before terminals and other things are closed.
+- [x] Docs updated.
 
 ## Notes
 

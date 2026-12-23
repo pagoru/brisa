@@ -1,12 +1,12 @@
 ---
 id: "0133"
 type: bug
-status: in-progress
+status: done
 priority: p1
 area: editor
 summary: Unsaved changes in a zip are lost in a crash
 assignee: "Claude"
-resolution: ""
+resolution: "PR #369"
 created: 2026-12-23
 ---
 
@@ -36,10 +36,10 @@ They are gone.
 
 ## Acceptance criteria
 
-- [ ] A copy is made seconds after each change.
-- [ ] It is deleted only after saving, discarding or undoing everything.
-- [ ] Another Brisa that has the zip open does not take the copy.
-- [ ] Docs updated.
+- [x] A copy is made seconds after each change.
+- [x] It is deleted only after saving, discarding or undoing everything.
+- [x] Another Brisa that has the zip open does not take the copy.
+- [x] Docs updated.
 
 ## Notes
 
