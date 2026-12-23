@@ -6,7 +6,9 @@ It is off until **Settings > Databases** turns it on. The card offers that in a 
 
 ## Which database
 
-The list has the one that the project's code opens, the others in the project and what was opened before. **Add…** makes one, opens a file or connects to a remote one. Files of other projects open too: their tables are worked out from the rows, which can only be read.
+The list has the one that the project's code opens, the others in the project and what was opened before. **Add…** makes one, opens a file of any name or connects to a remote one. Files of other projects open too: their tables are worked out from the rows, which can only be read.
+
+A database that was not used here before starts with its setup, filled in with what was found: its file, the project's tables, migrations and environment, its secrets and settings. **Not Now** opens it as it is. **Set Up…** in its menu asks again.
 
 Looking at a database never changes it. When the project's tables are newer, a bar offers to **Run** what is missing.
 
@@ -31,6 +33,7 @@ An edit of the files by hand, or by git, shows at once.
 
 - **Try on a Copy** touches neither the database nor the files. **Keep the Tables** gives its changes to the project.
 - **Backups** are made before each change of the tables and once a day, in `backups` next to the database, which git ignores. Each can be opened as a copy or restored. **Export…** makes one file with a password.
+- **Clear Database…**, in its menu and its Settings, deletes every row after a backup. The tables stay.
 - **Test** reads everything and tells what does not fit: types, relations, indexes, secrets. It can also add made-up rows.
 
 ## Settings of a database

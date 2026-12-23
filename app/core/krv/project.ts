@@ -8,8 +8,8 @@ import type { Files } from "./source.ts";
 
 export type Paths = { tables: string; migrations: string; app: string };
 export const DEFAULT: Paths = { tables: "krv/tables.ts", migrations: "krv/migrations", app: "krv/mod.ts" };
-export type Options = { name: string; /** Which list of migrations it has, when the app has more. Empty is the one it ran. */ environment: string; readOnly: boolean; confirm: string; before: string; daily: string; keep: number | null; secrets: "file" | "env" | "typed"; keyName: string; pepperName: string };
-export const OPTIONS: Options = { name: "", environment: "", readOnly: false, confirm: "", before: "", daily: "", keep: null, secrets: "file", keyName: "KRV_KEY", pepperName: "KRV_PEPPER" };
+export type Options = { /** Its setup was done, here. */ ready: boolean; name: string; /** Which list of migrations it has, when the app has more. Empty is the one it ran. */ environment: string; readOnly: boolean; confirm: string; before: string; daily: string; keep: number | null; secrets: "file" | "env" | "typed"; keyName: string; pepperName: string };
+export const OPTIONS: Options = { ready: false, name: "", environment: "", readOnly: false, confirm: "", before: "", daily: "", keep: null, secrets: "file", keyName: "KRV_KEY", pepperName: "KRV_PEPPER" };
 export type Copy = { of: string; name: string; ofName: string; ahead: boolean; /** The text of each file when it was copied. */ files: Record<string, string> };
 export type State = {
   /** Files opened or made here, from the root or absolute. */
@@ -82,7 +82,7 @@ export class Place {
   migrations(paths: Paths) {
     if (this.listed) return [...new Set(this.listed)].map((file) => ({ name: file.replace(/^.*\/|\.\w+$/g, ""), file })).sort((a, b) => a.name.localeCompare(b.name));
     try {
-      return [...Deno.readDirSync(this.at(paths.migrations))].filter((e) => e.isFile && /^\d{4}-\d{2}-\d{2}--\d{3}.*\.(ts|mts|js|mjs)$/.test(e.name)).map((e) => ({ name: e.name.replace(/\.\w+$/, ""), file: `${paths.migrations}/${e.name}` })).sort((a, b) => a.name.localeCompare(b.name));
+      return [...Deno.readDirSync(this.at(paths.migrations))].filter((e) => e.isFile && MIGRATION.test(e.name)).map((e) => ({ name: e.name.replace(/\.\w+$/, ""), file: `${paths.migrations}/${e.name}` })).sort((a, b) => a.name.localeCompare(b.name));
     } catch { return []; }
   }
   /** The files that one imports from the project, and itself. */
@@ -101,6 +101,21 @@ export class Place {
 }
 export const folder = (path: string) => path.slice(0, path.lastIndexOf("/") + 1);
 
+const MIGRATION = /^\d{4}-\d{2}-\d{2}--\d{3}.*\.(ts|mts|js|mjs)$/;
+/** Every file of the project that could have the tables or open the database, and the folders with migrations. The nearest to the root first. */
+export function scan(place: Place): { tables: string[]; app: string[]; migrations: string[] } {
+  const tables: string[] = [], app: string[] = [], migrations = new Set<string>();
+  for (const file of sources(place.root)) {
+    if (MIGRATION.test(file.replace(/^.*[\\/]/, ""))) { migrations.add(folder(place.rel(file)).slice(0, -1)); continue; }
+    if ((exists(file)?.size ?? 0) > 500_000) continue;
+    const code = readText(file) ?? "";
+    if (!code.includes("deno-krv")) continue;
+    if (/\bdefineKRV\s*(<[^(]*>)?\(/.test(code)) tables.push(place.rel(file));
+    if (/\bopenKRV\s*(<[^(]*>)?\(/.test(code)) app.push(place.rel(file));
+  }
+  const near = (all: Iterable<string>) => [...all].sort((a, b) => a.split("/").length - b.split("/").length || a.localeCompare(b));
+  return { tables: near(tables), app: near(app), migrations: near(migrations) };
+}
 /** The paths of `brisa.json`, or else what the code of the project says. */
 export async function findPaths(place: Place): Promise<Paths> {
   let own: Partial<Paths> = {};
@@ -110,16 +125,9 @@ export async function findPaths(place: Place): Promise<Paths> {
   const { tables: t, migrations: m, app: a } = own;
   const found: Partial<Paths> = { ...(inside(t) && { tables: t }), ...(inside(m) && { migrations: m }), ...(inside(a) && { app: a }) };
   if (!found.tables || !found.app) {
-    const defines: string[] = [], opens: string[] = [];
-    for (const file of sources(place.root)) {
-      if ((exists(file)?.size ?? 0) > 500_000) continue;
-      const code = readText(file) ?? "";
-      if (!code.includes("deno-krv")) continue;
-      if (/\bdefineKRV\s*(<[^(]*>)?\(/.test(code)) defines.push(place.rel(file));
-      if (/\bopenKRV\s*(<[^(]*>)?\(/.test(code)) opens.push(place.rel(file));
-    }
+    const { tables: defines, app: opens } = scan(place);
     // The one nearest to the root, unless the usual one is there.
-    const best = (all: string[], usual: string) => all.includes(usual) ? usual : all.sort((a, b) => a.split("/").length - b.split("/").length || a.localeCompare(b))[0];
+    const best = (all: string[], usual: string) => all.includes(usual) ? usual : all[0];
     found.app ??= best(opens, DEFAULT.app);
     found.tables ??= best(defines, DEFAULT.tables) ?? found.app;
   }

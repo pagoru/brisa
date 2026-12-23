@@ -301,7 +301,7 @@ export const dbModule = () => {
 };
 `,
   }, (root) => ({ "shared/": `${root}/app/core/src/shared/` }));
-  assertEquals((await p.ask("databases")).all, [{ id: "none", name: "app/core/shop.db", detail: "not created yet", remote: false, copy: false, main: false }]);
+  assertEquals((await p.ask("databases")).all, [{ id: "none", name: "app/core/shop.db", detail: "not created yet", remote: false, copy: false, main: false, ready: true }]);
   const { id } = await p.ask("choose", "", { choice: { create: "app/core/shop.db" } });
   const now = await p.ask("project", id);
   assertEquals(now.model.map((t: Any) => [t.name, t.fixed]), [["users", undefined], ["posts", undefined]]);
@@ -367,6 +367,40 @@ export const dbModule = () => {
   const other = await p.ask("choose", "", { choice: { create: "app/core/live.db" } });
   assertEquals((await p.ask("project", other.id)).migrations.every((m: Any) => m.at && m.file.includes("/production/")), true);
   assertEquals((await p.ask("project", id)).environments.now, "development");
+
+  // Its setup is answered with what was found.
+  const asked = await p.ask("setup", id, { paths: {} });
+  assertEquals([asked.tables, asked.error, asked.fits, asked.listed, asked.migrations, asked.environments.now], [["users", "posts"], "", { loose: false, pending: 0 }, true, 4, "development"]);
+  assertEquals((await p.ask("setup", id, { paths: {}, environment: "production" })).fits.pending, 1);
+  assertEquals((await p.ask("databases")).all.filter((d: Any) => !d.copy).map((d: Any) => d.ready), [false, false, false]);
+});
+
+Deno.test("sets up a database: finds what could be its code, and a file without an extension", async () => {
+  await using s = await start({
+    "src/db/schema.ts": TABLES, "src/db/users.ts": USERS, "src/db/mod.ts": APP, "src/db/migrations/2026-01-01--001--first.ts": "export default { url: import.meta.url, up: async () => {} };\n",
+    "other/tables.ts": `import { defineKRV } from "@da/deno-krv";\nexport default defineKRV({ tables: [{ key: ["notes", "{noteId}"], schema: { id: "{noteId}", text: "string" } }] });\n`,
+    "other/broken.ts": `import { defineKRV } from "@da/deno-krv";\nthrow new Error("Not today.");\ndefineKRV({ tables: [] });\n`,
+    "LICENSE": "SQLite format 3, or not.", "README.md": "",
+  });
+  const first = await s.ask("setup", "none", { paths: {} });
+  assertEquals(first.found, { tables: ["other/broken.ts", "other/tables.ts", "src/db/schema.ts"], app: ["src/db/mod.ts"], migrations: ["src/db/migrations"] });
+  assertEquals((await s.ask("setup", "none", { paths: { tables: "other/tables.ts" } })).tables, ["notes"]);
+  assertMatch((await s.ask("setup", "none", { paths: { tables: "other/broken.ts" } })).error, /Not today/);
+  await assertRejects(() => s.ask("setup", "none", { paths: { tables: "../x.ts" } }));
+
+  const id = await s.ask("ready", "none", { paths: { tables: "src/db/schema.ts", migrations: "src/db/migrations" }, options: { name: "Shop", before: "off" }, create: "data/shop" });
+  assertEquals(id, "data/shop");
+  const [it] = (await s.ask("databases")).all.filter((d: Any) => d.id === id);
+  assertEquals([it.name, it.ready], ["Shop", true]);
+  assertEquals((await s.ask("project", id)).options.before, "off");
+  assertEquals(JSON.parse(s.read("brisa.json")).krv.tables, "src/db/schema.ts");
+  await assertRejects(() => s.ask("ready", "none", { paths: {}, options: { name: "Other" }, create: "data/shop" }));
+  assertEquals((await s.ask("project", id)).options.name, "Shop");
+  // Found again by who never opened it.
+  await s.ask("forget", id);
+  assert(!(await s.ask("databases")).all.some((d: Any) => d.id === id));
+  Deno.renameSync(s.at("data/shop"), s.at("data/moved"));
+  assert((await s.ask("databases")).all.some((d: Any) => d.id === "data/moved" && !d.ready));
 });
 
 Deno.test("edits lists and objects in their own style", () => {

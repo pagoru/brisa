@@ -14,11 +14,12 @@ import { Form } from "./Form";
 import { about, failure, isShown, said } from "./format";
 import type { Place } from "./queries";
 import { ask, closed, refresh, refreshQueries, useDatabases } from "./store";
-import { callsIn, importIn, krvChoose, krvCopy, krvDatabases, krvDefault, krvFind, krvForget, krvSnapshot, krvStamp, krvTables, changed, type KrvDatabase } from "./krv/api";
+import { callsIn, importIn, krvCopy, krvDatabases, krvDefault, krvFind, krvForget, krvSnapshot, krvStamp, krvTables, changed, newIn, type KrvDatabase } from "./krv/api";
 import { openFileOf, Remote } from "./krv/Databases";
 import type { Wanted } from "./krv/Diagram";
 import { KrvPage } from "./krv/KrvPage";
-import { fail, useKrv, usePanels } from "./krv/use";
+import { Setup } from "./krv/Setup";
+import { clear, fail, useKrv, usePanels } from "./krv/use";
 import { createQuery } from "./queries";
 import "./database.css";
 
@@ -35,15 +36,20 @@ export function DatabaseCard({ containerApi, params }: IDockviewPanelProps<{ sho
   const [shown, setShown] = useState<string>();
   const [wanted, setWanted] = useState<Wanted>();
   const [remote, setRemote] = useState(false);
+  /** The database whose setup was asked for, or a new one. */
+  const [setup, setSetup] = useState<string>();
+  /** Opened without its setup, until the card is opened again. */
+  const [later, setLater] = useState<ReadonlySet<string>>(new Set());
   const [narrow, setNarrow] = useState(false);
   const [panels, setPanels] = usePanels();
   const draft = useRef(0);
   const place = useRef<HTMLDivElement>(null);
   const readFiles = () => krvDatabases(root).then((all) => (setFiles(all), all), () => []);
   const choose = (id: string) => {
-    if (id === shown) return;
+    if (id === shown) return setSetup(undefined);
     if (draft.current) return fail({ kind: "message", message: "Apply or discard the changes of the tables first." });
     setWanted(undefined);
+    setSetup(undefined);
     void readFiles().then((all) => setShown(id || all.find((f) => f.main)?.id || all[0]?.id));
   };
   useEffect(() => {
@@ -113,7 +119,7 @@ export function DatabaseCard({ containerApi, params }: IDockviewPanelProps<{ sho
     setMenu({ x: r.left, y: r.bottom + 4, items: [
       ...(krv
         ? [
-          { label: "New Database…", hint: "Deno KRV", run: () => setQuestion({ title: "New database", initial: files.some((f) => f.name === values["database.krv.file"]) ? "krv/new.db" : values["database.krv.file"], placeholder: "krv/new.db", spaces: true, ok: "Create", run: (create) => void krvChoose(root, { create }).then((c) => choose(c.id), fail) }) },
+          { label: "New Database…", hint: "Deno KRV", run: () => (draft.current ? fail({ kind: "message", message: "Apply or discard the changes of the tables first." }) : setSetup(newIn(root))) },
           { label: "Open Database File…", hint: "Deno KRV", run: () => void openFileOf(root, choose) },
           { label: "Remote Database…", hint: "Deno KRV", run: () => setRemote(true) },
         ]
@@ -130,7 +136,8 @@ export function DatabaseCard({ containerApi, params }: IDockviewPanelProps<{ sho
     { label: "Try on a Copy", disabled: f.copy || f.none, run: () => void krvCopy(f.id).then(choose, fail) },
     "separator",
     { label: "Use in the App", disabled: f.main || f.remote || f.copy || f.none, run: () => void krvDefault(f.id).then(() => changed(f.id), fail) },
-    ...(f.copy ? [] : [{ label: "Settings", run: () => settingsOf(f.id) }]),
+    ...(f.copy ? [] : [{ label: "Settings", run: () => settingsOf(f.id) }, { label: "Set Up…", run: () => (choose(f.id), draft.current ? undefined : setSetup(f.id)) }]),
+    { label: "Clear Database…", disabled: f.remote || f.none, run: () => void clear(f.id, f.name, f.copy) },
     { label: f.copy ? "Delete Copy" : "Remove from the List", disabled: f.main || f.none, run: () => void krvForget(f.id).then(() => (f.id === shown ? choose("") : void readFiles()), fail) },
   ];
   const queryMenu = {
@@ -140,7 +147,11 @@ export function DatabaseCard({ containerApi, params }: IDockviewPanelProps<{ sho
       if (sure) await deleteQuery(containerApi, q).catch(failed);
     },
   };
-  const beside = krv && shown && !form;
+  const file = files.find((f) => f.id === shown);
+  /** What to set up: what was asked for, or a database that never was. */
+  const toSet = !krv || form ? undefined : setup ?? (file && !file.ready && !later.has(file.id) ? file.id : undefined);
+  const beside = krv && (shown || toSet) && !form;
+  const wants = filter.trim().toLowerCase(), named = (name: string) => name.toLowerCase().includes(wants);
   const list = form
     ? (
       <Form
@@ -168,18 +179,18 @@ export function DatabaseCard({ containerApi, params }: IDockviewPanelProps<{ sho
             <button className="db-button" onClick={() => update("database.krv.enabled", true)}>Turn On</button>
           </div>
         )}
-        {krv && files.map((f) => (
-          <section key={f.id}>
+        {krv && files.filter((f) => named(f.name) || f.id === shown).map((f) => (
+          <section key={f.id} className={named(f.name) ? undefined : "other"}>
             <Row depth={0} open={f.id === shown} on={f.id === shown} onClick={() => choose(f.id)} onMenu={(e) => onMenu(e, fileMenu(f))} onSettings={f.copy ? undefined : () => settingsOf(f.id)}>
               <span className={f.none ? "db-dot" : "db-dot open"} />
               <b>{f.name}</b>
               <span className="hint">{f.main ? "used by the app" : f.detail}</span>
             </Row>
-            {f.id === shown && <KrvList root={root} id={f.id} filter={filter} onMenu={onMenu} {...queryMenu} onTable={(table) => setWanted({ turn: Date.now(), table })} onOpen={(q) => setWanted({ turn: Date.now(), call: q.name })} />}
+            {f.id === shown && <KrvList root={root} id={f.id} filter={named(f.name) ? "" : filter} onMenu={onMenu} {...queryMenu} onTable={(table) => setWanted({ turn: Date.now(), table })} onOpen={(q) => setWanted({ turn: Date.now(), call: q.name })} />}
           </section>
         ))}
         {connections && (!mysql || !connections.length) && (!krv || !files.length) && <div className="db-note">No databases in this project yet.</div>}
-        {mysql && connections?.map((c) => {
+        {mysql && connections?.filter((c) => named(c.name) || open.has(c.id)).map((c) => {
           const isOpen = open.has(c.id);
           return (
             <section key={c.id}>
@@ -226,7 +237,17 @@ export function DatabaseCard({ containerApi, params }: IDockviewPanelProps<{ sho
   return (
     <div className="database dbs" ref={place}>
       {!(beside && (narrow || !panels.left)) && <div className={beside ? "dbs-list" : "dbs-list alone"}>{list}</div>}
-      {beside && <KrvPage key={shown} id={shown} panels={panels} onPanels={setPanels} wanted={wanted} onChoose={choose} onDraft={(n) => (draft.current = n)} onBack={narrow ? () => setShown(undefined) : undefined} />}
+      {beside && toSet && (
+        <Setup
+          key={toSet}
+          id={toSet}
+          root={root}
+          onChoose={choose}
+          onDone={(id) => { changed(id); setSetup(undefined); void readFiles().then(() => setShown(id)); }}
+          onCancel={() => { setSetup(undefined); setLater((now) => new Set([...now, toSet])); }}
+        />
+      )}
+      {beside && !toSet && shown && <KrvPage onSetup={() => setSetup(shown)} key={shown} id={shown} panels={panels} onPanels={setPanels} wanted={wanted} onChoose={choose} onDraft={(n) => (draft.current = n)} onBack={narrow ? () => setShown(undefined) : undefined} />}
       {remote && <Remote root={root} onClose={() => setRemote(false)} onChoose={(id) => (setRemote(false), choose(id))} />}
       {menu && <ContextMenu at={menu} onClose={() => setMenu(undefined)} />}
       {question && <NameDialog question={question} onClose={() => setQuestion(undefined)} />}

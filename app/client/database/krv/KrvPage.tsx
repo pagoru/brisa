@@ -23,9 +23,11 @@ type Props = {
   onDraft: (count: number) => void;
   /** To the list, where there is no room for both. */
   onBack?: () => void;
+  /** Asks again what its setup did. */
+  onSetup: () => void;
 };
 
-export function KrvPage({ id, wanted, panels, onPanels, onChoose, onDraft, onBack }: Props) {
+export function KrvPage({ id, wanted, panels, onPanels, onChoose, onDraft, onBack, onSetup }: Props) {
   const { value: project, error, locked } = useKrv(id, () => krvProject(id));
   const { value: tables } = useKrv(id, () => krvTables(id));
   const [tab, setTab] = useState<Tab>(panels.view);
@@ -44,7 +46,7 @@ export function KrvPage({ id, wanted, panels, onPanels, onChoose, onDraft, onBac
       <div className="kp-page"><p>{isRemote(id) ? "This database needs its access token." : "The key and the pepper of this database have to be typed."}</p><SecretsForm id={id} asked onDone={() => changed(id)} /></div>
     </div>
   );
-  if (error) return <div className="kp"><div className="db-bar">{back}<span className="db-gap" />{left}</div><div className="db-error">{error}</div></div>;
+  if (error) return <div className="kp"><div className="db-bar">{back}<span className="db-gap" />{left}</div><div className="db-error">{error}</div><div className="kp-page"><button className="db-button" onClick={onSetup}>Set Up…</button></div></div>;
   if (!project) return <div className="kp"><div className="db-bar">{back}<span className="db-gap" />{left}</div><div className="db-note">Opening the database…</div></div>;
   const copy = async (then?: (id: string) => Promise<unknown>, backup?: string) => {
     try {
@@ -77,7 +79,7 @@ export function KrvPage({ id, wanted, panels, onPanels, onChoose, onDraft, onBac
         </div>
       )}
       <div className="db-part" hidden={tab !== "tables" && tab !== "data"}>
-        <Diagram data={panels.view === "data"} bottom={panels.bottom} onBottom={(bottom) => onPanels({ bottom })} id={id} project={project} tables={tables} wanted={own && own.turn > (wanted?.turn ?? 0) ? own : wanted} onChoose={onChoose} onDraft={onDraft} />
+        <Diagram data={panels.view === "data"} bottom={panels.bottom} onBottom={(bottom) => onPanels({ bottom })} id={id} project={project} tables={tables} wanted={own && own.turn > (wanted?.turn ?? 0) ? own : wanted} onChoose={onChoose} onDraft={onDraft} onSetup={onSetup} />
       </div>
       {tab === "backups" && <Backups id={id} project={project} onCopy={(b) => void copy(undefined, b)} onOptions={() => setTab("options")} />}
       {tab === "options" && <Options id={id} project={project} onChoose={onChoose} />}

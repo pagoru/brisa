@@ -5,7 +5,7 @@ import { ContextMenu, type MenuAt } from "../../git/popups";
 import { chevron, redoIcon, undoIcon } from "../../icons";
 import { useProject } from "../../project";
 import { setting } from "../../settings/store";
-import { changed, folderOf, krvAdopt, krvChoose, krvDefault, krvMigrate, krvPlace, krvProject, krvRefs, krvSet, krvUndo, time, whereOf, type KrvProject, type KrvAnswer, type KrvRowData, type KrvTableInfo } from "./api";
+import { changed, folderOf, krvAdopt, krvDefault, krvMigrate, krvPlace, krvProject, krvRefs, krvSet, krvUndo, time, whereOf, type KrvProject, type KrvAnswer, type KrvRowData, type KrvTableInfo } from "./api";
 import { Canvas, type CanvasApi, type Selected } from "./Canvas";
 import { Code, type Added } from "./Code";
 import { openFileOf } from "./Databases";
@@ -31,13 +31,15 @@ type Props = {
   wanted?: Wanted;
   onChoose: (id: string) => void;
   onDraft: (count: number) => void;
+  /** Makes the database that the project has none of yet. */
+  onSetup: () => void;
 };
 
 /** `orders.items`, or `orders_2` when there is one. */
 const free = (m: Model, name: string) => { let n = name, i = 2; while (m.some((t) => t.name === n)) n = `${name}_${i++}`; return n; };
 const freeField = (t: Table, name: string) => { let n = name, i = 2; while (t.fields.some((f) => f.name === n)) n = `${name}${i++}`; return n; };
 
-export function Diagram({ id, data, bottom, onBottom, project, tables, wanted, onChoose, onDraft }: Props) {
+export function Diagram({ id, data, bottom, onBottom, project, tables, wanted, onChoose, onDraft, onSetup }: Props) {
   const name = `krv:${id}`;
   const { openFile, root } = useProject();
   const fresh = project.suggested || setting("database.krv.file");
@@ -261,7 +263,7 @@ export function Diagram({ id, data, bottom, onBottom, project, tables, wanted, o
           <span>These are the project's tables. There is no database for them on this computer yet.</span>
           <div className="kd-buttons">
             <button className="db-button" onClick={() => void openFileOf(root, onChoose)}>Open File…</button>
-            <button className="db-button main" onClick={() => void krvChoose(root, { create: fresh }).then((c) => onChoose(c.id), fail)}>Create {fresh}</button>
+            <button className="db-button main" onClick={onSetup}>Create {fresh}…</button>
           </div>
         </div>
       )}

@@ -8,9 +8,9 @@ import { KeepSelect, useNoKeychain } from "../Keep";
 import { isRemote, krvChoose, krvSecrets, krvSet, type KrvChoice } from "./api";
 import { fail } from "./use";
 
-/** Asks for a file, and opens it. */
+/** Asks for a file, and opens it. Any name: many have no extension. */
 export async function openFileOf(root: string, onChoose: (id: string) => void) {
-  const path = await open({ multiple: false, title: "Open a Deno KV database", filters: [{ name: "Deno KV", extensions: ["db", "sqlite", "sqlite3"] }] });
+  const path = await open({ multiple: false, title: "Open a Deno KV database" });
   if (path) await krvChoose(root, { path: String(path) }).then((c) => onChoose(c.id), fail);
 }
 

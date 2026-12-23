@@ -155,3 +155,10 @@
 .db-gear { position: sticky; right: 4px; display: inline-flex; flex: none; margin-left: auto; padding: 2px; border: 0; border-radius: 6px; background: var(--raised); color: var(--text-dim); opacity: 0; cursor: pointer; }
 .row:hover > .db-gear, .row[aria-current] > .db-gear, .db-gear:focus-visible { opacity: 1; }
 .db-gear:hover { color: var(--text); }
+.ks h3 { margin: 0; font-size: calc(15px * var(--ui-scale)); }
+.ks-bad { color: var(--error); user-select: text; -webkit-user-select: text; }
+.kp-page.ks > p { margin: 4px 0 20px; }
+/* In sight, however long the page is. */
+.ks-end { position: sticky; bottom: -14px; max-width: 760px; margin-top: 18px; padding: 10px 0 14px; background: var(--island); }
+/* The database that shows, when neither its name nor anything in it is what the filter looks for. */
+.dbs-list section.other:not(:has(.row ~ .row)) { display: none; }

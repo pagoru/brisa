@@ -1,9 +1,16 @@
 import { useEffect, useState } from "react";
-import { message } from "../../dialog";
+import { ask as confirm, message } from "../../dialog";
 import { failure, said } from "../format";
 import { ask } from "../store";
+import { changed, krvEmpty } from "./api";
 
 export const fail = (e: unknown) => void message(said(failure(e)), { title: "Database", kind: "error" });
+
+/** Deletes every row of a database, when the user is sure. */
+export async function clear(id: string, name: string, copy = false) {
+  const sure = await confirm(`Delete every row of ${name}? Its tables and migrations stay. ${copy ? "It is a copy: the database it was made from is not touched." : "It is backed up first, so Backups can bring the rows back."}`, { title: "Clear Database", kind: "warning", okLabel: "Clear" });
+  if (sure) await krvEmpty(id).then(() => changed(id), fail);
+}
 
 /** Reads again when something changed the database. */
 export function useKrv<T>(id: string, get: () => Promise<T>, keys: unknown[] = []) {

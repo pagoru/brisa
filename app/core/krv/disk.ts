@@ -31,8 +31,8 @@ export function isKv(path: string) {
     const head = new Uint8Array(16);
     file.readSync(head);
     if (!new TextDecoder().decode(head).startsWith("SQLite format 3")) return false;
+    return read(path, (db) => !!db.prepare("select 1 from sqlite_master where name = 'kv'").get() && !!db.prepare("select 1 from sqlite_master where name = 'data_version'").get());
   } catch { return false; }
-  return read(path, (db) => !!db.prepare("select 1 from sqlite_master where name = 'kv'").get() && !!db.prepare("select 1 from sqlite_master where name = 'data_version'").get());
 }
 
 function read<T>(path: string, get: (db: Database) => T): T {

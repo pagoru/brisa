@@ -5,10 +5,10 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import * as backups from "./backups.ts";
 import { envOf, exists, ignore, isKv, makeFolder, moveDatabase, readText, remove, removeDatabase, replace, secretsOf, snapshot, writeText } from "./disk.ts";
 import type { Secrets, Start } from "./engine.ts";
-import { Failure, wrong } from "./failure.ts";
+import { Failure, failureOf, wrong } from "./failure.ts";
 import { Closed, Host, job } from "./host.ts";
 import { diff, type Model } from "./model.ts";
-import { type Copy, denoConfig, diagramText, findPaths, firstFiles, folder, OPTIONS, type Options, type Paths, Place, savePaths, type State } from "./project.ts";
+import { type Copy, denoConfig, diagramText, findPaths, firstFiles, folder, OPTIONS, type Options, type Paths, Place, savePaths, scan, type State } from "./project.ts";
 import type { Any, Places } from "./shape.ts";
 import type { Files, List, Made } from "./source.ts";
 
@@ -353,7 +353,7 @@ export class Service {
       let all: Deno.DirEntry[];
       try { all = [...Deno.readDirSync(dir)]; } catch { return; }
       for (const e of all) {
-        if (e.isFile && /\.(db|sqlite3?|kv)$/.test(e.name) && isKv(join(dir, e.name))) out.push(this.#home.rel(join(dir, e.name)));
+        if (e.isFile && /^[^.]+$|\.(db|sqlite3?|kv)$/.test(e.name) && isKv(join(dir, e.name))) out.push(this.#home.rel(join(dir, e.name)));
         if (e.isDirectory && depth < 5 && !SKIP.test(e.name)) walk(join(dir, e.name), depth + 1);
       }
     };
@@ -372,7 +372,8 @@ export class Service {
       ...Object.entries(s.remotes).map(([id, url]) => ({ id, name: name(id, new URL(url).host), detail: "remote", remote: true, copy: false, main: false })),
       ...Object.entries(s.copies).map(([id, c]) => ({ id, name: c.name, detail: "copy", remote: false, copy: true, main: false })),
     ];
-    return { app: paths.app, all };
+    // The setup is for what is on this computer to stay: not for copies, or before there is one.
+    return { app: paths.app, all: all.map((d) => ({ ...d, ready: d.copy || d.id === "none" || this.#optionsOf(d.id).ready })) };
   }
   async stamp(key: string) { const paths = await this.#pathsOf(), b = this.#base(key), { place } = b; await this.#prepare(place, paths, b); return `${JSON.stringify(paths)} ${place.signature(paths)}`; }
 
@@ -462,7 +463,7 @@ export class Service {
       }
     }
     if (choice.create !== undefined) {
-      const name = choice.create.trim().replaceAll("\\", "/"), key = this.#home.rel(this.#home.at(/\.\w+$/.test(name) ? name : `${name}.db`)), path = this.#home.at(key);
+      const name = choice.create.trim().replaceAll("\\", "/"), key = this.#home.rel(this.#home.at(name)), path = this.#home.at(key);
       if (!name || isAbsolute(key)) return wrong("Give it a path inside the project.");
       if (exists(path)) return wrong(`${key} already exists. Open it from the menu.`);
       makeFolder(path);
@@ -484,6 +485,51 @@ export class Service {
     if (!isKv(path)) return wrong(`${path} is not a Deno KV database.`);
     this.#show(key);
     return { id: key, loose: (await this.#ask(key, "state", { places: {}, fixed: {} })).loose };
+  }
+  #within(paths: Partial<Paths>) {
+    for (const [name, p] of Object.entries(paths)) {
+      if (!/^[\w@-][\w.@-]*(\/[\w@-][\w.@-]*)*$/.test(p)) wrong(`${p} is not a path inside the project.`);
+      if (name !== "migrations" && !/\.(ts|mts|js|mjs)$/.test(p)) wrong("This has to be a .ts file.");
+    }
+  }
+  /** What the setup of a database asks, answered with what was found. `paths` and `environment` are what was chosen so far. */
+  async setup(key: string, { paths: chosen = {}, environment }: { paths?: Partial<Paths>; environment?: string }) {
+    this.#within(chosen);
+    const now = await this.#pathsOf(), paths = { ...now, ...chosen }, b = this.#base(key), found = scan(this.#home), main = await this.#mainOf(now);
+    if (environment !== undefined) b.options = { ...b.options, environment };
+    const made = await this.#prepare(b.place, paths, b), there = b.place.read(paths.tables) !== undefined;
+    const tables = made ? moduleUrl(made.code) : there ? b.place.url(paths.tables) : undefined;
+    const start: Start = { path: ":memory:", made: !!made, tables, migrations: [], secrets: {}, fixed: "", copy: false };
+    const state = (start: Start) => job(start, "state", { places: {}, fixed: {} });
+    let error = "", names: string[] = [];
+    if (tables) try { names = (await state(start)).model.map((t: { name: string }) => t.name); } catch (e) { error = failureOf(e).message ?? "Its tables cannot be read."; }
+    let fits: { loose: boolean; pending: number } | undefined;
+    if (key !== "none" && !error) try { const s = await state(await this.#start(b, paths)); fits = { loose: s.loose, pending: s.pending.length }; } catch { /* It may need its secrets first. */ }
+    const listed = b.place.listed?.length ? folder(b.place.listed.at(-1)!).slice(0, -1) : "";
+    return {
+      database: b.shown, remote: b.remote, main: key !== "none" && key === main, suggested: main ?? "", options: b.options, found, there, tables: names, error, fits,
+      paths: listed ? { ...paths, migrations: listed } : paths, listed: !!listed, migrations: b.place.migrations(paths).length, environments: b.place.environments,
+    };
+  }
+  /** Ends the setup: keeps what was answered, and makes the database when it is a new one. */
+  async ready(key: string, { paths, options, create }: { paths: Partial<Paths>; options: Partial<Options>; create?: string }) {
+    const now = await this.#pathsOf(), other = Object.fromEntries(Object.entries(paths).filter(([k, p]) => p !== now[k as keyof Paths]));
+    this.#within(other);
+    if (Object.keys(other).length) {
+      for (const key of [...this.#hosts.keys()]) this.#close(key);
+      await savePaths(this.#home, { ...now, ...other });
+      this.#paths = undefined;
+    }
+    if (create === undefined) return this.set(key, { ...options, ready: true }), key;
+    const file = this.#home.rel(this.#home.at(create.trim().replaceAll("\\", "/"))), had = this.#state.options[file];
+    if (!exists(this.#home.at(file))) this.set(file, { ...options, ready: true });
+    try {
+      return (await this.choose({ create })).id;
+    } catch (e) {
+      if (had) this.#state.options[file] = had; else if (!exists(this.#home.at(file))) delete this.#state.options[file];
+      this.#save();
+      throw e;
+    }
   }
   #show(key: string) {
     const s = this.#state;
@@ -613,10 +659,7 @@ export class Service {
   /** Uses other files, or moves the ones there are. */
   async paths(part: Partial<Paths>) {
     const now = await this.#pathsOf(), next = { ...now, ...part }, { reimport } = await source();
-    for (const [name, p] of Object.entries(part)) {
-      if (!/^[\w@-][\w.@-]*(\/[\w@-][\w.@-]*)*$/.test(p)) wrong(`${p} is not a path inside the project.`);
-      if (name !== "migrations" && !/\.(ts|mts|js|mjs)$/.test(p)) wrong("This has to be a .ts file.");
-    }
+    this.#within(part);
     const calls = (p: Paths) => { try { return [...Deno.readDirSync(this.#home.at(`${folder(p.app)}calls`))].filter((e) => e.isFile).map((e) => e.name); } catch { return []; } };
     const moved = new Map<string, string>(), put = (from: string, to: string) => { if (from !== to && exists(this.#home.at(from)) && !exists(this.#home.at(to))) moved.set(from, to); };
     if (now.tables !== next.tables && !this.there(next.tables)) {

@@ -146,7 +146,7 @@ export const krvUndo = (id: string) => ask<void>(id, "undo");
 /** For each step, how many rows it changes, and the ones that need an answer with a few of their values. */
 export const krvCheck = (id: string, model: Model) => ask<Record<string, { rows: number; bad: number; values: string[] }>>(id, "check", { model });
 
-export type KrvDatabase = { id: string; name: string; detail: string; remote: boolean; main: boolean; copy: boolean; /** The project has tables, but no database here yet. */ none: boolean };
+export type KrvDatabase = { id: string; name: string; detail: string; remote: boolean; main: boolean; copy: boolean; /** Its setup was done. */ ready: boolean; /** The project has tables, but no database here yet. */ none: boolean };
 /** What was chosen turned out to be: `loose` when its tables are not the project's. */
 export type KrvChosen = { id: string; loose: boolean };
 export type KrvSecrets = { key: string; pepper: string; token: string };
@@ -163,6 +163,32 @@ export const krvChoose = async (root: string, choice: KrvChoice): Promise<KrvCho
   const { id, loose } = await withVault(() => invoke<KrvChosen>("krv_choose", { root, choice, general: general() }));
   return { id: idOf(root, id), loose };
 };
+/** What the setup of a database asks, with what was found in the project. */
+export type KrvSetup = {
+  database: string;
+  remote: boolean;
+  main: boolean;
+  suggested: string;
+  options: KrvOptions;
+  /** Files and folders that could be each one. */
+  found: Record<keyof KrvPaths, string[]>;
+  paths: KrvPaths;
+  /** The file with the tables is there, with these. */
+  there: boolean;
+  tables: string[];
+  error: string;
+  /** Whether the database has other tables than the project, and how many migrations it lacks. Nothing when it cannot be read yet. */
+  fits?: { loose: boolean; pending: number };
+  /** The app has a list of its own of its migrations, so their folder is not asked. */
+  listed: boolean;
+  migrations: number;
+  environments: KrvProject["environments"];
+};
+/** The one of a database, or of a new one. */
+export const newIn = (root: string) => idOf(root, "none");
+export const krvSetup = (id: string, paths: Partial<KrvPaths>, environment?: string) => ask<KrvSetup>(id, "setup", { paths, environment });
+/** Keeps what was answered. `create` makes the database. Answers its id. */
+export const krvReady = async (id: string, a: { paths: Partial<KrvPaths>; options: Partial<KrvOptions>; create?: string }) => idOf(cut(id).root, await ask<string>(id, "ready", a));
 /** What was typed for a database. An empty one stays as it was. */
 export const krvSecrets = (id: string, secrets: KrvSecrets, keep: Keep) => withVault(() => invoke<void>("krv_secrets", { ...cut(id), secrets, keep }));
 export const isRemote = (id: string) => cut(id).key.startsWith("r:");

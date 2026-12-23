@@ -21,6 +21,8 @@ const methods: Record<string, (key: string, a: Any) => unknown> = {
   undo: (key, a) => service.undo(key, a.general),
   migrate: (key, a) => service.migrate(key, a.general),
   choose: (_, a) => service.choose(a.choice),
+  setup: (key, a) => service.setup(key, a),
+  ready: (key, a) => service.ready(key, a),
   forget: (key) => service.forget(key),
   adopt: (key, a) => service.adopt(key, a.general),
   default: (key) => service.default(key),
