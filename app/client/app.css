@@ -185,7 +185,9 @@ button.primary {
 
 /*
  * The project glow: soft radial gradients (no blur filter) that only move, so nothing is
- * repainted. The steps limit each blob to about 20 updates a second or fewer.
+ * repainted. But any change makes the web view put the whole window together again, so the blobs move
+ * 6 times a second (12 on fast, 3 on slow), all at the same moments: see pace.ts and docs/redraws.md.
+ * --glow-steps is for one leg of the first blob, a third of its period. The others keep the same pace.
  */
 .glow {
   position: absolute;
@@ -210,7 +212,7 @@ button.primary {
   opacity: var(--glow-intensity, 0.75);
   --tone: calc(var(--glow-lightness) + var(--lift, 0)) calc(var(--glow-chroma) * var(--saturation, 1)) var(--hue);
   background: radial-gradient(closest-side, oklch(var(--tone)), oklch(var(--tone) / 0.45) 50%, transparent);
-  animation: var(--glow-period, 20s) steps(var(--glow-steps, 100)) infinite;
+  animation: var(--glow-period, 20s) steps(var(--glow-steps, 40)) infinite;
   /* Its own layer, so a step moves the picture and does not draw it again. */
   will-change: transform;
 }
@@ -266,6 +268,7 @@ html.round:not([data-glass]) .glow::after {
   top: -45%;
   animation-name: glow-2;
   animation-duration: calc(var(--glow-period, 20s) * 1.3);
+  animation-timing-function: steps(round(var(--glow-steps, 40) * 1.3));
 }
 
 .glow i:nth-child(3) {
@@ -276,6 +279,7 @@ html.round:not([data-glass]) .glow::after {
   top: 40%;
   animation-name: glow-3;
   animation-duration: calc(var(--glow-period, 20s) * 1.15);
+  animation-timing-function: steps(round(var(--glow-steps, 40) * 1.15));
 }
 
 .glow i:nth-child(4) {
@@ -286,49 +290,49 @@ html.round:not([data-glass]) .glow::after {
   top: -30%;
   animation-name: glow-4;
   animation-duration: calc(var(--glow-period, 20s) * 1.45);
+  animation-timing-function: steps(round(var(--glow-steps, 40) * 1.45));
 }
 
 /* Closed loops, in percent of the blob itself. The steps are per leg. */
 @keyframes glow-1 {
-  0%, 100% { transform: translate3d(0, 0, 0); }
-  33% { transform: translate3d(55%, 12%, 0); }
-  66% { transform: translate3d(20%, 45%, 0); }
+  0%, 100% { transform: translate(0, 0); }
+  33.333% { transform: translate(55%, 12%); }
+  66.667% { transform: translate(20%, 45%); }
 }
 
 @keyframes glow-2 {
-  0%, 100% { transform: translate3d(0, 0, 0); }
-  33% { transform: translate3d(-45%, 20%, 0); }
-  66% { transform: translate3d(50%, 8%, 0); }
+  0%, 100% { transform: translate(0, 0); }
+  33.333% { transform: translate(-45%, 20%); }
+  66.667% { transform: translate(50%, 8%); }
 }
 
 @keyframes glow-3 {
-  0%, 100% { transform: translate3d(0, 0, 0); }
-  33% { transform: translate3d(35%, -55%, 0); }
-  66% { transform: translate3d(65%, 5%, 0); }
+  0%, 100% { transform: translate(0, 0); }
+  33.333% { transform: translate(35%, -55%); }
+  66.667% { transform: translate(65%, 5%); }
 }
 
 @keyframes glow-4 {
-  0%, 100% { transform: translate3d(0, 0, 0); }
-  33% { transform: translate3d(-60%, 5%, 0); }
-  66% { transform: translate3d(-5%, 65%, 0); }
+  0%, 100% { transform: translate(0, 0); }
+  33.333% { transform: translate(-60%, 5%); }
+  66.667% { transform: translate(-5%, 65%); }
 }
 
 :root[data-glow-motion="slow"] {
   --glow-period: 70s;
-  --glow-steps: 350;
+  --glow-steps: 70;
 }
 
 :root[data-glow-motion="fast"] {
   --glow-period: 12s;
-  --glow-steps: 80;
+  --glow-steps: 48;
 }
 
 :root[data-glow-motion="off"] .glow i {
   animation: none;
+  will-change: auto;
 }
 
-.resting .glow i,
-.glow-large .glow i,
 .project[inert] .glow i {
   animation-play-state: paused;
 }
@@ -531,7 +535,8 @@ html.round:not([data-glass]) .glow::after {
 }
 
 /* Something is running: beside the project name, and on its terminal's tab.
-   Only the transform moves, so the compositor turns it without repainting.
+   Only the transform moves, so the compositor turns it without repainting. In steps: a smooth turn
+   makes the web view draw the whole window at the screen's full rate (docs/redraws.md).
    An even size, so that it turns around a whole pixel. */
 .spinner,
 .dv-default-tab[data-running]::before {
@@ -543,8 +548,13 @@ html.round:not([data-glass]) .glow::after {
   border: 2px solid currentColor;
   border-top-color: transparent;
   border-radius: 50%;
-  animation: spin 1s linear infinite;
+  animation: spin 1s steps(12) infinite;
   will-change: transform;
+}
+
+:root[data-smooth-spinner="true"] .spinner,
+:root[data-smooth-spinner="true"] .dv-default-tab[data-running]::before {
+  animation-timing-function: linear;
 }
 
 .dv-default-tab[data-running]::before {
@@ -795,7 +805,7 @@ html.round:not([data-glass]) .glow::after {
   --c3: oklch(0.6 var(--tone-3, 0.14 260) / 0.2);
   --c4: oklch(0.6 var(--tone-4, 0.14 260) / 0.2);
   background: linear-gradient(90deg, var(--c1), var(--c2), var(--c3), var(--c4), var(--c1)) 0 0 / 200% 100% repeat-x;
-  animation: tint-drift 16s linear infinite;
+  animation: tint-drift 16s steps(192) infinite;
 }
 
 .menu .item.project-card + .item.project-card {
@@ -1292,7 +1302,7 @@ html.round:not([data-glass]) .glow::after {
 }
 
 .task-act[data-stopping] {
-  animation: task-stopping 1s ease-in-out infinite alternate;
+  animation: task-stopping 1s steps(12) infinite alternate;
 }
 
 @keyframes task-stopping {
@@ -2108,7 +2118,7 @@ button.status-item:hover {
 }
 
 .rail-ring[data-ring="running"] .arc {
-  animation: rail-ring-sweep 1.2s linear infinite;
+  animation: rail-ring-sweep 1.25s steps(15) infinite;
 }
 
 .rail-ring[data-ring="done"] {

@@ -12,7 +12,6 @@
 .usage-meter i {
   width: var(--part);
   background: var(--ours);
-  transition: width 0.4s, height 0.4s;
 }
 
 .usage-meter i + i {

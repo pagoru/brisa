@@ -18,7 +18,7 @@
 .registry-note { color: var(--text-dim); }
 .registry-mark { color: var(--icon-green, #5fb878); font-weight: 600; }
 .registry-row.failed .registry-mark { color: var(--icon-red, #e06c75); }
-.registry-spinner { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--border); border-top-color: var(--accent); animation: registry-spin .7s linear infinite; }
+.registry-spinner { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--border); border-top-color: var(--accent); animation: registry-spin 1s steps(12) infinite; }
 @keyframes registry-spin { to { transform: rotate(360deg); } }
 .registry-keys { color: var(--text-dim); }
 .registry-keys kbd { padding: 0 5px; border-radius: 4px; background: var(--hover); color: var(--text); font: 10.5px var(--font-ui); }
