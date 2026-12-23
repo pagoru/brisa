@@ -1,7 +1,7 @@
 /** The databases of one project: which there are, and everything that the panel asks of them. */
 import { Buffer } from "node:buffer";
-import { dirname, isAbsolute, join } from "node:path";
-import { pathToFileURL } from "node:url";
+import { dirname, isAbsolute, join, relative } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import * as backups from "./backups.ts";
 import { envOf, exists, ignore, isKv, makeFolder, moveDatabase, readText, remove, removeDatabase, replace, secretsOf, snapshot, writeText } from "./disk.ts";
 import type { Secrets, Start } from "./engine.ts";
@@ -10,13 +10,14 @@ import { Closed, Host, job } from "./host.ts";
 import { diff, type Model } from "./model.ts";
 import { type Copy, denoConfig, diagramText, findPaths, firstFiles, folder, OPTIONS, type Options, type Paths, Place, savePaths, type State } from "./project.ts";
 import type { Any, Places } from "./shape.ts";
-import type { Files } from "./source.ts";
+import type { Files, Made } from "./source.ts";
 
 /** What Settings > Databases says, for a database that has no wish of its own. */
 export type General = { before: boolean; daily: boolean; keep: number };
 type Base = { key: string; place: Place; /** A file, or the address of a remote one. */ path: string; shown: string; remote: boolean; copy?: Copy; options: Options };
 type Undo = { files: Record<string, string | undefined>; written: Record<string, string>; backup: string };
 const source = () => import("./source.ts");
+const moduleUrl = (code: string) => `data:application/typescript;charset=utf-8,${encodeURIComponent(code)}`;
 const SKIP = /^(node_modules|vendor|dist|build|target|coverage|backups|\..*)$/;
 
 export class Service {
@@ -30,13 +31,19 @@ export class Service {
   #undo = new Map<string, Undo>();
   #typed = new Map<string, Secrets>();
   #paths?: { at: number; stamp: string; paths: Paths };
-  #main?: { signature: string; path: string | null };
+  /** The file of the app, and the folder that its path is from. */
+  #main?: { signature: string; path: string | null; from: string };
+  /** What was worked out of code in functions, by its text. */
+  #seen = new Map<string, Any>();
 
   constructor(root: string, readonly dir: string) {
-    this.#home = new Place(root);
+    this.#home = new Place(root, JSON.parse(readText(join(dir, "imports.json")) ?? "{}"));
     this.#file = join(dir, "state.json");
     this.#state = { files: [], hidden: [], remotes: {}, copies: {}, options: {}, places: {}, ...JSON.parse(readText(this.#file) ?? "{}") };
-    for (const [name, value] of Object.entries(envOf(join(root, ".env")))) if (Deno.env.get(name) === undefined) Deno.env.set(name, value);
+    this.#env("");
+  }
+  #env(folder: string) {
+    for (const [name, value] of Object.entries(envOf(this.#home.at(join(folder, ".env"))))) if (Deno.env.get(name) === undefined) Deno.env.set(name, value);
   }
   #save = () => writeText(this.#file, `${JSON.stringify(this.#state, null, 2)}\n`);
   #optionsOf = (key: string): Options => ({ ...OPTIONS, ...(key in this.#state.remotes && { secrets: "typed" }), ...this.#state.options[key] });
@@ -46,30 +53,114 @@ export class Service {
     const stamp = String(exists(this.#home.at("brisa.json"))?.mtime?.getTime()), now = this.#paths;
     if (now && now.stamp === stamp && (Date.now() - now.at < 5000 || (exists(this.#home.at(now.paths.tables)) && exists(this.#home.at(now.paths.app))))) return now.paths;
     const paths = await findPaths(this.#home);
+    this.#env(this.#home.folderOf(paths.app));
     this.#paths = { at: Date.now(), stamp, paths };
+    await this.#prepare(this.#home, paths);
+    // Where the app's own list has them, when the usual folder has none.
+    const first = this.#home.listed?.[0];
+    if (first && !this.#home.listed!.some((f) => folder(f) === `${paths.migrations}/`)) paths.migrations = folder(first).slice(0, -1);
     return paths;
+  }
+
+  /** Something that depends on a file and what it imports, worked out once. */
+  async #once<T>(what: string, place: Place, files: Iterable<string>, work: () => T | Promise<T>): Promise<T> {
+    const stamp = [...files].map((f) => { const s = exists(place.at(f)); return `${f}:${s?.mtime?.getTime()}:${s?.size}`; }).join("|"), key = `${what} ${place.root}`, had = this.#seen.get(key);
+    if (had?.stamp === stamp) return had.value;
+    const value = await work();
+    this.#seen.set(key, { stamp, value });
+    return value;
+  }
+  /** Runs a piece of the app's code in a worker of its own. `undefined` when it fails or takes too long. */
+  async #look(method: string, code: string): Promise<Any> {
+    const host = new Host(), late = setTimeout(() => host.close(), 10_000);
+    try {
+      return await host.call(method, { url: moduleUrl(code) });
+    } catch { /* The app may need more than there is here. */ } finally {
+      clearTimeout(late);
+      host.close();
+    }
+  }
+  /** Finds what a place has in functions, which nothing here runs, and in lists of its own. */
+  async #prepare(place: Place, paths: Paths): Promise<Made | undefined> {
+    const { configIn, migrationsElsewhere, migrationsNamed, optionIn } = await source();
+    await this.#mirror(place);
+    const config = await this.#once("config", place, [paths.tables], () => configIn(place.files, paths.tables, place.target));
+    place.only = config ? { [paths.tables]: config.uses } : {};
+    // The app does more than its database: only what its options need is looked at.
+    const app = await this.#once("app", place, [paths.app], () => {
+      const inside = configIn(place.files, paths.app, place.target);
+      return inside && { uses: [...inside.uses, ...["path", "migrations"].flatMap((o) => optionIn(place.files, paths.app, o as "path", place.target)?.uses ?? [])] };
+    });
+    if (app && !(paths.app === paths.tables && !config)) place.only[paths.app] = [...new Set([...app.uses, ...place.only[paths.app] ?? []])];
+    if (place.read(paths.app) !== undefined && migrationsElsewhere(place.files, paths.app)) {
+      place.listed = undefined;
+      const files = place.graph(paths.app).keys();
+      place.listed = await this.#once("migrations", place, files, async () => {
+        const made = optionIn(place.files, paths.app, "migrations", place.target), all: string[] | undefined = made && await this.#look("migrations of", made.code);
+        const from = new Place(place.run), rel = (url: string) => { const f = from.rel(fileURLToPath(url)); return isAbsolute(f) ? this.#home.rel(f) : f; };
+        return all?.every((u) => u.startsWith("file:")) ? all.map(rel) : migrationsNamed(place.files, paths.app);
+      });
+    } else place.listed = undefined;
+    return config;
+  }
+  /** The code of a copy, where what it names in full is the copy's too. */
+  async #mirror(place: Place) {
+    if (!place.of) return;
+    const { reimport } = await source();
+    const walk = (dir: string) => {
+      for (const e of Deno.readDirSync(place.at(dir))) {
+        const file = dir ? `${dir}/${e.name}` : e.name;
+        if (e.isDirectory) { walk(file); continue; }
+        const text = place.read(file)!, to = join(place.run, file);
+        const next = /\.\w*[jt]sx?$/.test(file) ? reimport(text, (s) => (s.startsWith(".") && place.read(place.files.resolve(file, s) ?? "") !== undefined ? s : place.target(file, s)), true) : text;
+        if (readText(to) !== next) writeText(to, next);
+      }
+    };
+    walk("");
   }
 
   /** The file that the project's own code opens. */
   async #mainOf(paths: Paths): Promise<string | null> {
+    await this.#prepare(this.#home, paths);
     const signature = this.#home.signature(paths);
     if (this.#main?.signature === signature) return this.#main.path;
     let path = (await source()).pathOf(this.#home.files, paths.app, (name) => Deno.env.get(name));
     if (path === undefined && exists(this.#home.at(paths.app))) {
-      const host = new Host();
-      path = await host.call("path", { url: pathToFileURL(this.#home.at(paths.app)).href }).catch(() => null);
-      host.close();
+      const made = this.#home.only[paths.app] && (await source()).optionIn(this.#home.files, paths.app, "path", this.#home.target);
+      if (made) path = await this.#look("path of", made.code);
+      else if (!this.#home.only[paths.app]) {
+        const host = new Host();
+        path = await host.call("path", { url: pathToFileURL(this.#home.at(paths.app)).href }).catch(() => null);
+        host.close();
+      }
     }
-    path = path && !/^(https?:|:memory:$)/.test(path) ? this.#home.rel(this.#home.at(path)) : null;
-    this.#main = { signature, path };
+    let from = this.#home.folderOf(paths.app);
+    if (path?.startsWith("file:")) path = fileURLToPath(path);
+    if (path && !/^(https?:|:memory:$)/.test(path)) {
+      if (!isAbsolute(path) && !exists(this.#home.at(join(from, path))) && exists(this.#home.at(path))) from = "";
+      path = this.#home.rel(isAbsolute(path) ? path : this.#home.at(join(from, path)));
+    } else path = null;
+    this.#main = { signature, path, from };
     return path;
+  }
+  /** The files that say what a database is: its tables, migrations and what lists them. */
+  async #filesOf(place: Place, paths: Paths): Promise<Map<string, string>> {
+    await this.#prepare(place, paths);
+    const all = new Map([...place.graph(paths.tables), ...place.migrations(paths).flatMap((m) => [...place.graph(m.file)]), ...(place.listed ? place.graph(paths.app) : [])]);
+    for (const file of [paths.app, place.diagram(paths)]) { const text = place.read(file); if (text !== undefined) all.set(file, text); }
+    return all;
+  }
+  /** How the app names a file. */
+  async #named(paths: Paths, key: string) {
+    await this.#mainOf(paths);
+    return isAbsolute(key) ? key : `./${relative(this.#main?.from || ".", key).replaceAll("\\", "/")}`.replace("./../", "../");
   }
 
   #base(key: string): Base {
     const { remotes, copies } = this.#state, options = this.#optionsOf(key);
     if (key.startsWith("c:")) {
       const copy = copies[key] ?? wrong("This copy was deleted.");
-      return { key, place: new Place(join(this.#copyDir(key), "files")), path: join(this.#copyDir(key), "copy.db"), shown: copy.name, remote: false, copy, options };
+      return { key, place: new Place(join(this.#copyDir(key), "files"), this.#home.map, this.#home, join(this.#copyDir(key), "run")), path: join(this.#copyDir(key), "copy.db"), shown: copy.name, remote: false, copy, options };
     }
     if (key.startsWith("r:")) {
       const url = remotes[key] ?? wrong("This database is not in the list any more.");
@@ -88,18 +179,20 @@ export class Service {
     return { ...(from === "env" ? { key: Deno.env.get(keyName), pepper: Deno.env.get(pepperName) } : secretsOf(b.path)), token };
   }
 
-  #start(b: Base, paths: Paths): Start {
+  async #start(b: Base, paths: Paths): Promise<Start> {
     if (!b.remote && b.key !== "none" && !exists(b.path)) wrong(`${b.shown} is not there any more.`);
+    const made = await this.#prepare(b.place, paths);
     return {
+      made: !!made,
       path: b.path, secrets: this.#secretsOf(b), copy: !!b.copy, fixed: b.options.readOnly ? "This database is read only. Its Settings change that." : "",
-      tables: exists(b.place.at(paths.tables)) ? pathToFileURL(b.place.at(paths.tables)).href : undefined,
-      migrations: b.place.migrations(paths).map((m) => ({ name: m.name, url: pathToFileURL(b.place.at(m.file)).href })),
+      tables: made ? moduleUrl(made.code) : exists(b.place.at(paths.tables)) ? b.place.url(paths.tables) : undefined,
+      migrations: b.place.migrations(paths).map((m) => ({ name: m.name, url: b.place.url(m.file) })),
     };
   }
 
   /** The worker of a database, anew when what it depends on changed. */
   async #host(key: string): Promise<Host> {
-    const paths = await this.#pathsOf(), b = this.#base(key), start = this.#start(b, paths);
+    const paths = await this.#pathsOf(), b = this.#base(key), start = await this.#start(b, paths);
     const signature = JSON.stringify([start, b.place.signature(paths), b.remote ? 0 : exists(b.path)?.ino]);
     let it = this.#hosts.get(key);
     if (it?.signature !== signature || it.host.closed) {
@@ -146,7 +239,7 @@ export class Service {
    * Answers how long it took and the name of that backup.
    */
   async #migrate(b: Base, paths: Paths, general: General, why: string): Promise<{ took: number; backup: string }> {
-    const start = this.#start(b, paths);
+    const start = await this.#start(b, paths);
     this.#close(b.key);
     if (b.remote) return { took: await job(start, "migrate"), backup: "" };
     const keep = !b.copy && this.#wants(b.options, general).before, spare = join(this.dir, `before-${crypto.randomUUID().slice(0, 8)}.db`);
@@ -183,7 +276,7 @@ export class Service {
       const file = `${paths.migrations}/${migration.name}.ts`;
       if (!/^\d{4}-\d{2}-\d{2}--\d{3}--[a-z0-9-]+$/.test(migration.name) || files.read(file) !== undefined) wrong(`${file} is there already.`);
       out[file] = migration.code;
-      Object.assign(out, addMigration(files, paths.app, place.specifier(paths.app, file)));
+      Object.assign(out, addMigration(files, paths.app, (from) => place.specifier(from, file)));
     }
     out[place.diagram(paths)] = diagramText(Object.fromEntries(now.map((t) => [t.name, [t.x, t.y]])));
     return out;
@@ -232,7 +325,7 @@ export class Service {
     const there = [...new Set([...(main ? [main] : []), ...this.#found(), ...s.files])].filter((f) => (f === main || !s.hidden.includes(f)) && exists(this.#home.at(f)));
     const name = (key: string, usual: string) => this.#optionsOf(key).name || usual;
     const files = there.map((f) => ({ id: f, name: name(f, f), detail: isAbsolute(f) ? "outside the project" : "", remote: false, copy: false, main: f === main }));
-    const first = exists(this.#home.at(paths.tables)) && (!main || !there.includes(main)) ? [{ id: "none", name: main ?? "No database yet", detail: "not created yet", remote: false, copy: false, main: false }] : [];
+    const first = exists(this.#home.at(paths.tables)) && (main ? !there.includes(main) : !there.length) ? [{ id: "none", name: main ?? "No database yet", detail: "not created yet", remote: false, copy: false, main: false }] : [];
     const all = [
       ...first, ...files,
       ...Object.entries(s.remotes).map(([id, url]) => ({ id, name: name(id, new URL(url).host), detail: "remote", remote: true, copy: false, main: false })),
@@ -240,10 +333,10 @@ export class Service {
     ];
     return { app: paths.app, all };
   }
-  async stamp(key: string) { const paths = await this.#pathsOf(); return `${JSON.stringify(paths)} ${this.#base(key).place.signature(paths)}`; }
+  async stamp(key: string) { const paths = await this.#pathsOf(), { place } = this.#base(key); await this.#prepare(place, paths); return `${JSON.stringify(paths)} ${place.signature(paths)}`; }
 
   async project(key: string, general: General) {
-    const paths = await this.#pathsOf(), b = this.#base(key), main = await this.#mainOf(paths), text = b.place.read(paths.tables);
+    const paths = await this.#pathsOf(), b = this.#base(key), main = await this.#mainOf(paths), _ = await this.#prepare(b.place, paths), text = b.place.read(paths.tables);
     let state = await this.#ask(key, "state", { places: b.place.places(paths), fixed: {} });
     if (!state.loose && text !== undefined && state.model.length) {
       const fixed = (await source()).fixedIn(b.place.files, paths.tables, state.model.map((t: { name: string }) => t.name));
@@ -377,7 +470,7 @@ export class Service {
     ignore(b.path);
   });
   async default(key: string) {
-    const b = this.#isFile(this.#base(key)), paths = await this.#pathsOf(), path = isAbsolute(key) ? key : `./${key}`;
+    const b = this.#isFile(this.#base(key)), paths = await this.#pathsOf(), path = await this.#named(paths, key);
     if (b.place.read(paths.app) === undefined) writeText(b.place.at(paths.app), firstFiles(b.place, paths, [], key)[paths.app]);
     else for (const [file, text] of Object.entries((await source()).setPath(b.place.files, paths.app, path))) writeText(b.place.at(file), text);
   }
@@ -390,8 +483,7 @@ export class Service {
     const to = join(dir, "copy.db");
     if (b.remote) Deno.mkdirSync(dir, { recursive: true }), await (await this.#host(key)).call("dump", { to });
     else await snapshot(backup ? backups.pathOf(b.path, backup) : b.path, to);
-    for (const [file, text] of [...b.place.graph(paths.tables), ...b.place.migrations(paths).flatMap((m) => [...b.place.graph(m.file)])]) files[file] = text;
-    for (const file of [paths.app, b.place.diagram(paths)]) { const text = b.place.read(file); if (text !== undefined) files[file] = text; }
+    for (const [file, text] of await this.#filesOf(b.place, paths)) files[file] = text;
     for (const [file, text] of Object.entries(files)) if (!isAbsolute(file)) writeText(join(dir, "files", file), text);
     const name = b.options.name || b.shown, when = backup && backups.list(b.path).find((x) => x.name === backup)?.at;
     s.copies[made] = { of: b.copy?.of ?? key, ofName: b.copy?.ofName ?? b.shown, name: when ? `${name}, ${new Date(when).toLocaleDateString("en-US", { month: "short", day: "numeric" })}` : `Copy of ${name}`, ahead: false, files };
@@ -402,8 +494,7 @@ export class Service {
   /** Gives the project the files that were changed in a copy. */
   async keep(key: string) {
     const b = this.#base(key), copy = b.copy ?? wrong("This is not a copy."), paths = await this.#pathsOf(), out: Record<string, string> = {};
-    const now = [...b.place.graph(paths.tables), ...b.place.migrations(paths).map((m) => [m.file, b.place.read(m.file)!] as const), ...[paths.app, b.place.diagram(paths)].flatMap((f) => { const t = b.place.read(f); return t === undefined ? [] : [[f, t] as const]; })];
-    for (const [file, text] of now) if (copy.files[file] !== text) out[file] = text;
+    for (const [file, text] of await this.#filesOf(b.place, paths)) if (copy.files[file] !== text) out[file] = text;
     const other = Object.keys(out).find((f) => f !== b.place.diagram(paths) && this.#home.read(f) !== copy.files[f] && this.#home.read(f) !== out[f]);
     if (other) wrong(`${other} changed in the project since this copy was made. Make a new copy to keep both.`);
     this.#write(this.#home, out);
@@ -430,11 +521,11 @@ export class Service {
   });
   drop = (key: string, name: string) => this.#alone(key, () => Promise.resolve(backups.drop(this.#base(key).path, name)));
   async export(key: string, password: string) {
-    const bytes: Uint8Array = await this.#alone(key, async () => job(this.#start(this.#isFile(this.#base(key)), await this.#pathsOf()), "export", { password }));
+    const bytes: Uint8Array = await this.#alone(key, async () => job(await this.#start(this.#isFile(this.#base(key)), await this.#pathsOf()), "export", { password }));
     return Buffer.from(bytes).toString("base64");
   }
   import = (key: string, data: string, password: string, general: General) => this.#alone(key, async () => {
-    const b = this.#mayWrite(this.#isFile(this.#base(key))), start = this.#start(b, await this.#pathsOf());
+    const b = this.#mayWrite(this.#isFile(this.#base(key))), start = await this.#start(b, await this.#pathsOf());
     this.#close(key);
     await this.#backUp(b, "Before an import", general);
     await job(start, "import", { bytes: new Uint8Array(Buffer.from(data, "base64")), password });
@@ -458,7 +549,7 @@ export class Service {
     const b = this.#isFile(this.#base(key)), paths = await this.#pathsOf(), next = this.#home.rel(this.#home.at(to));
     if (!to || exists(this.#home.at(next))) wrong(`${to || "Nothing"} cannot be its name: there is one already.`);
     if (isAbsolute(next)) wrong("Give it a path inside the project.");
-    const main = key === await this.#mainOf(paths), files = main ? (await source()).setPath(this.#home.files, paths.app, `./${next}`) : {};
+    const main = key === await this.#mainOf(paths), files = main ? (await source()).setPath(this.#home.files, paths.app, await this.#named(paths, next)) : {};
     this.#close(key);
     moveDatabase(b.path, this.#home.at(next));
     this.#write(this.#home, files);
@@ -502,7 +593,7 @@ export class Service {
     for (const file of all) {
       const text = this.#home.read(file), to = moved.get(file) ?? file;
       if (text === undefined || isAbsolute(file)) continue;
-      const changed = /\.\w*[jt]s$/.test(file) ? reimport(text, (s) => { const at = this.#home.files.resolve(file, s), then = moved.get(at) ?? at; return moved.has(file) || moved.has(at) ? this.#home.specifier(to, then) : s; }) : text;
+      const changed = /\.\w*[jt]s$/.test(file) ? reimport(text, (s) => { const at = this.#home.files.resolve(file, s); return at && (moved.has(at) || (moved.has(file) && s.startsWith("."))) ? this.#home.specifier(to, moved.get(at) ?? at) : s; }, true) : text;
       if (to !== file || changed !== text) out[to] = changed;
     }
     for (const key of [...this.#hosts.keys()]) this.#close(key);
@@ -515,10 +606,13 @@ export class Service {
   async run(key: string, name: string, text: string, write: boolean) {
     const paths = await this.#pathsOf(), b = this.#base(key), file = this.#home.at(`${folder(paths.app)}calls/${name}.ts`);
     if (key === "none") wrong("There is no database yet.");
-    const code = (await source()).moduleOf(text, (s) => pathToFileURL(join(dirname(file), s)).href);
+    const { givesDb, moduleOf } = await source(), at = this.#home.rel(file);
+    // An app that opens its database in a function has no `db` to give to a call.
+    const own = !givesDb(this.#home.read(paths.app) ?? "") && moduleUrl(`import { openKRV } from ${JSON.stringify(this.#home.target(paths.app, "@da/deno-krv"))};\nexport const db = await openKRV({});`);
+    const code = moduleOf(text, (s) => (own && this.#home.files.resolve(at, s) === paths.app ? own : this.#home.target(at, s)));
     await this.#busy.get(key);
     this.#runs.get(key)?.close();
-    return await job(this.#start(b, paths), "run", { url: `data:application/typescript;charset=utf-8,${encodeURIComponent(code)}`, write }, (host) => this.#runs.set(key, host));
+    return await job(await this.#start(b, paths), "run", { url: moduleUrl(code), write }, (host) => this.#runs.set(key, host));
   }
   stop(key: string) { this.#runs.get(key)?.close(); }
   /** What only the open database is needed for. */

@@ -1,5 +1,5 @@
 import { assert, assertEquals, assertMatch, assertRejects } from "jsr:@std/assert@1";
-import { fromFileUrl, join } from "jsr:@std/path@1";
+import { fromFileUrl, join, toFileUrl } from "jsr:@std/path@1";
 import type { Model } from "./model.ts";
 import type { Any } from "./shape.ts";
 import { addMigration, changeTables, moduleOf } from "./source.ts";
@@ -44,12 +44,15 @@ export const db = await openKRV({
 `;
 
 /** The service on a project, as Brisa runs it. */
-async function start(files: Record<string, string>) {
+async function start(files: Record<string, string>, aliases?: (root: string) => Record<string, string>) {
   const root = await Deno.realPath(await Deno.makeTempDir({ prefix: "krv" })), state = await Deno.realPath(await Deno.makeTempDir({ prefix: "krv-state" }));
   const at = (path: string) => join(root, path), here = fromFileUrl(new URL(".", import.meta.url));
   for (const [path, text] of Object.entries(files)) { await Deno.mkdir(join(at(path), ".."), { recursive: true }); await Deno.writeTextFile(at(path), text); }
+  // As Brisa does it (src/krv.rs).
+  const map = join(state, "imports.json"), own = JSON.parse((await Deno.readTextFile(join(here, "deno.jsonc"))).replace(/^ *\/\/.*$/m, "")).imports;
+  if (aliases) await Deno.writeTextFile(map, JSON.stringify({ imports: { ...own, "@da/deno-krv": new URL("./shim.ts", import.meta.url).href, ...aliases(toFileUrl(root).href) } }));
   const child = new Deno.Command(Deno.execPath(), {
-    args: ["run", "--no-prompt", "--no-lock", "--unstable-kv", "--config", join(here, "deno.jsonc"), `--allow-read=${root},${state},${here}`, `--allow-write=${root},${state}`, `--deny-write=${at(".git")}`, "--allow-env", join(here, "main.ts"), root, state],
+    args: ["run", "--no-prompt", "--no-lock", "--unstable-kv", ...(aliases ? ["--no-config", "--import-map", map] : ["--config", join(here, "deno.jsonc")]), `--allow-read=${root},${state},${here}`, `--allow-write=${root},${state}`, `--deny-write=${at(".git")}`, "--allow-env", join(here, "main.ts"), root, state],
     cwd: root, stdin: "piped", stdout: "piped", stderr: "inherit",
   }).spawn();
   const input = child.stdin.getWriter(), waiting = new Map<number, (line: Any) => void>();
@@ -253,6 +256,86 @@ Deno.test("moves the code and the database, with what refers to them", async () 
   await assertRejects(() => s.ask("choose", "", { choice: { path: s.at("deno.json") } }), Error, "not a Deno KV database");
 });
 
+Deno.test("reads tables, migrations and the path of an app that opens its database in a function", async () => {
+  const db = "app/core/src/shared/modules/db/", migration = (name: string) => `export default { url: import.meta.url, up: async () => {} };\n// ${name}\n`;
+  await using p = await start({
+    "app/core/deno.json": `{ "imports": { "shared/": "./src/shared/" } }`,
+    "app/core/src/shared/consts/main.ts": `export * from "./db.ts";\n`,
+    "app/core/src/shared/consts/db.ts": `export const DB_FILE = "shop.db";\n`,
+    "app/core/src/server.ts": `throw new Error("The app must not run.");\n`,
+    [`${db}users.ts`]: USERS,
+    [`${db}tables.ts`]: `import { users } from "shared/modules/db/users.ts";\n\nexport const TABLES = [\n  users,\n  { key: ["posts", "{postId}"], schema: { id: "{postId}", title: "title" } }, // news\n] as const;\n`,
+    [`${db}validators.ts`]: `export const VALIDATORS = { title: ["string", (v: string) => v.length < 10] } as const;\n`,
+    [`${db}migrations/main.ts`]: `export const MIGRATIONS = [\n  import("./all/2026-01-01--001--first.ts"),\n];\nexport const DEVELOPMENT_MIGRATIONS = [...MIGRATIONS, import("./development/2026-01-02--001--seed.ts")];\n`,
+    [`${db}migrations/all/2026-01-01--001--first.ts`]: migration("first"),
+    [`${db}migrations/development/2026-01-02--001--seed.ts`]: migration("seed"),
+    [`${db}db.module.ts`]: `import { defineKRV, openKRV } from "@da/deno-krv";
+import "../../../server.ts";
+import { getServer } from "../../../server.ts";
+import { DB_FILE } from "shared/consts/main.ts";
+import { TABLES } from "shared/modules/db/tables.ts";
+import { VALIDATORS } from "./validators.ts";
+import { DEVELOPMENT_MIGRATIONS, MIGRATIONS } from "./migrations/main.ts";
+
+export const dbModule = () => {
+  let database;
+  const load = async (envs: { version: string }) => {
+    const server = getServer();
+    const pathname = \`./\${DB_FILE}\`;
+
+    const dbConfig = defineKRV({
+      validators: VALIDATORS,
+      tables: TABLES,
+    });
+
+    database = await openKRV({
+      ...dbConfig,
+      path: pathname,
+      migrations:
+        Deno.env.get("SHOP_VERSION") !== "live"
+          ? DEVELOPMENT_MIGRATIONS
+          : MIGRATIONS,
+    });
+  };
+  return { load, get: () => database };
+};
+`,
+  }, (root) => ({ "shared/": `${root}/app/core/src/shared/` }));
+  assertEquals((await p.ask("databases")).all, [{ id: "none", name: "app/core/shop.db", detail: "not created yet", remote: false, copy: false, main: false }]);
+  const { id } = await p.ask("choose", "", { choice: { create: "app/core/shop.db" } });
+  const now = await p.ask("project", id);
+  assertEquals(now.model.map((t: Any) => [t.name, t.fixed]), [["users", undefined], ["posts", undefined]]);
+  assertEquals(now.migrations.map((m: Any) => m.file.replace(db, "")), ["migrations/all/2026-01-01--001--first.ts", "migrations/development/2026-01-02--001--seed.ts"]);
+  assert(now.migrations.every((m: Any) => m.at));
+  await p.ask("insert", id, { table: "posts", cells: { title: "One" } });
+  await assertRejects(() => p.ask("insert", id, { table: "posts", cells: { title: "Longer than ten" } }));
+
+  // A change goes where the table is written, and its migration in the list that both have.
+  const code = (name: string) => ({ name, code: migration(name) }), was = p.read(`${db}db.module.ts`);
+  await p.ask("apply", id, { model: change(now.model, "posts", (t) => ({ ...t, fields: [...t.fields, field({ name: "note", optional: true })] })), ...code("2026-01-03--001--add-note") });
+  assertMatch(p.read(`${db}tables.ts`), /"note\?": "string"[^]*\/\/ news/);
+  assertMatch(p.read(`${db}migrations/main.ts`), /first.ts"\),\n  import\(".\/all\/2026-01-03--001--add-note.ts"\),\n\];/);
+  assertEquals(p.read(`${db}db.module.ts`), was);
+  assertEquals((await p.ask("project", id)).migrations.length, 3);
+
+  // A copy has code of its own, also where it is named in full.
+  const copy = await p.ask("copy", id), model = (await p.ask("project", copy)).model;
+  await p.ask("apply", copy, { model: change(model, "users", (t) => ({ ...t, fields: [...t.fields, field({ name: "age", kind: "number", optional: true })] })), name: "", code: "" });
+  assert((await p.ask("project", copy)).model[0].fields.some((f: Any) => f.name === "age"));
+  assertEquals(p.read(`${db}users.ts`), USERS);
+  await p.ask("keep", copy);
+  assertMatch(p.read(`${db}users.ts`), /"age\?": "number"/);
+  await p.ask("migrate", id);
+
+  // The app has no `db` to import: a call gets it all the same.
+  const answer = await p.ask("run", id, { name: "Call", text: `import { db } from "../db.module.ts";\nimport { DB_FILE } from "shared/consts/main.ts";\n(await db.list(["posts"])).map((x: any) => x.title + DB_FILE);`, write: false });
+  assertEquals(answer.rows, [{ value: "Oneshop.db" }]);
+
+  // When only the app can tell which list it uses, all of them count.
+  p.write(`${db}db.module.ts`, was.replace('Deno.env.get("SHOP_VERSION") !== "live"', 'envs.version === "development"'));
+  assertEquals((await p.ask("project", id)).migrations.map((m: Any) => !!m.at), [true, true, true]);
+});
+
 Deno.test("edits lists and objects in their own style", () => {
   const edit = (text: string, old: Model, now: Model) => changeTables({ read: () => text, resolve: (_, s) => s }, "t.ts", old, now)["t.ts"];
   const a = newTable("a", 0, 0, [field({ name: "x" }), field({ name: "y", kind: "number" })]), b = newTable("b", 0, 0);
@@ -267,6 +350,6 @@ Deno.test("edits lists and objects in their own style", () => {
 ] });`);
   assertMatch(edit(text, [a, b], [a, b, newTable("c", 0, 0)]), /schema: \{ id: "\{bId\}" \} \},\n  \{\n    key: \["c", "\{cId\}"\],/);
   const app = 'export const db = await openKRV({ ...config, path: "./a.db" });';
-  assertEquals(addMigration({ read: () => app, resolve: (_, s) => s }, "mod.ts", "./m/1.ts")["mod.ts"], 'export const db = await openKRV({ ...config, path: "./a.db",\n  migrations: [\n    import("./m/1.ts"),\n  ],\n});');
+  assertEquals(addMigration({ read: () => app, resolve: (_, s) => s }, "mod.ts", () => "./m/1.ts")["mod.ts"], 'export const db = await openKRV({ ...config, path: "./a.db",\n  migrations: [\n    import("./m/1.ts"),\n  ],\n});');
   assertEquals(moduleOf('import { a } from "../a.ts";\nawait a();\na(1);', (x) => `file:///p/${x.slice(3)}`), 'import { a } from "file:///p/a.ts";\nawait a();\nexport default await (a(1));');
 });

@@ -23,6 +23,8 @@ An import map gives the project's code `shim.ts` in place of deno-krv. It passes
 - To look at a database, it opens an empty one in memory and is then pointed at the real one, so nothing is migrated.
 - To run a migration, it is the real one.
 
+A `defineKRV` or `openKRV` inside a function is never called by Brisa. What it gets is run as a module of its own, with only the imports and names that it needs, so the app does not start.
+
 Each database has a worker, which starts again when the code that it depends on changes, since modules load once. Calls and migrations have one of their own, so they can be stopped.
 
 ## Files

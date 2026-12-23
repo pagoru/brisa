@@ -19,6 +19,8 @@ export type Start = {
   path: string;
   /** The file with the tables; without one they are worked out from the rows. */
   tables?: string;
+  /** That file gives the tables itself, and has no `defineKRV` that runs. */
+  made?: boolean;
   migrations: { name: string; url: string }[];
   secrets: Secrets;
   /** Why nothing here may change it. */
@@ -32,7 +34,8 @@ const openKv = Deno.openKv;
 const setOpenKv = (value: Any) => Object.defineProperty(Deno, "openKv", { value, configurable: true, writable: true });
 
 /** The tables that a file declares, with `defineKRV` or in `openKRV` itself. */
-export async function configOf(url: string): Promise<Config> {
+export async function configOf(url: string, made = false): Promise<Config> {
+  if (made) return (await import(url)).default;
   let found: Config | undefined;
   hooks.defined = (config) => void (found = config);
   hooks.open = (options) => { found ??= options; return Promise.resolve(nothing); };
@@ -41,7 +44,7 @@ export async function configOf(url: string): Promise<Config> {
   } finally {
     hooks.defined = hooks.open = undefined;
   }
-  return found ?? wrong(`${decodeURIComponent(new URL(url).pathname)} has no defineKRV.`);
+  return found ?? wrong(`${decodeURIComponent(new URL(url).pathname)} has no defineKRV that Brisa can read.`);
 }
 /** Stands for a database while only its options are wanted: any call of it does nothing. */
 // deno-lint-ignore no-explicit-any
@@ -78,7 +81,7 @@ let broken: unknown;
 async function begin(start: Start): Promise<Open> {
   if (start.secrets.token) Deno.env.set("DENO_KV_ACCESS_TOKEN", start.secrets.token);
   const kv = await openKv(start.path);
-  const own = start.tables ? await configOf(start.tables) : {}, stands = await stored(kv);
+  const own = start.tables ? await configOf(start.tables, start.made) : {}, stands = await stored(kv);
   let config = own, loose = false;
   const names = shapesOf(own).map((s) => s.name);
   if (!names.length || (stands.size && !names.some((n) => stands.has(n)))) {
@@ -304,6 +307,12 @@ self.onmessage = async ({ data: { id, method, args } }: { data: { id: number; me
       hooks.open = (options) => { path = options.path ?? null; return Promise.resolve(nothing); };
       await import(args.url);
       return self.postMessage({ id, value: path ?? null });
+    }
+    if (method === "path of" || method === "migrations of") {
+      const value = await (await import(args.url)).default;
+      if (method === "path of") return self.postMessage({ id, value: value instanceof URL ? value.href : typeof value === "string" ? value : null });
+      const all = await Promise.all(value);
+      return self.postMessage({ id, value: all.map((m) => String((m.default ?? m).url)) });
     }
     await ready;
     self.postMessage({ id, value: await methods[method](args) ?? null });

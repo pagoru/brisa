@@ -1,5 +1,6 @@
 /** Where a project has its deno-krv code, and what this computer remembers of its databases. */
-import { dirname, isAbsolute, join, relative, resolve } from "node:path";
+import { dirname, isAbsolute, join, relative } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { exists, readText, writeText } from "./disk.ts";
 import type { Places } from "./shape.ts";
 import { sourceOf, type Model } from "./model.ts";
@@ -30,22 +31,54 @@ function* sources(dir: string, depth = 0): Generator<string> {
   if (depth < 8) for (const e of all) if (e.isDirectory && !SKIP.test(e.name)) yield* sources(join(dir, e.name), depth + 1);
 }
 
+export type ImportMap = { imports?: Record<string, string>; scopes?: Record<string, Record<string, string>> };
+/** What `specifier` leads to from a file, as Deno has it. */
+export function leads(map: ImportMap, from: string, specifier: string): string {
+  if (/^\.{0,2}\//.test(specifier)) return new URL(specifier, from).href;
+  const { imports = {}, scopes = {} } = map;
+  for (const of of [...Object.keys(scopes).filter((s) => from.startsWith(s)).sort((a, b) => b.length - a.length).map((s) => scopes[s]), imports]) {
+    if (of[specifier]) return of[specifier];
+    const under = Object.keys(of).filter((k) => k.endsWith("/") && specifier.startsWith(k)).sort((a, b) => b.length - a.length)[0];
+    if (under) return of[under] + specifier.slice(under.length);
+  }
+  return specifier;
+}
+
 /** A project, or a copy of its files where changes of the tables are tried. */
 export class Place {
-  constructor(readonly root: string) {}
+  /** `of` is the project of a copy, whose code runs from `run`: there, what the project names in full leads to the copy too. */
+  constructor(readonly root: string, readonly map: ImportMap = {}, readonly of?: Place, readonly run = root) {}
+  /** The imports that count of a file, when what Brisa needs of it is less than the whole. */
+  only: Record<string, string[] | undefined> = {};
   at = (path: string) => (isAbsolute(path) ? path : join(this.root, path));
   /** From the root, with `/`. */
   rel = (path: string) => { const r = relative(this.root, path); return r.startsWith("..") || isAbsolute(r) ? path : r.replaceAll("\\", "/"); };
   read = (path: string) => readText(this.at(path));
   files: Files = {
     read: this.read,
-    resolve: (from, specifier) => this.rel(resolve(dirname(this.at(from)), specifier)),
+    resolve: (from, specifier) => {
+      const to = leads(this.map, pathToFileURL((this.of ?? this).at(from)).href, specifier);
+      if (!to.startsWith("file:")) return;
+      const file = (this.of ?? this).rel(fileURLToPath(to.replace(/[?#].*$/, "")));
+      return isAbsolute(file) ? undefined : file;
+    },
   };
+  /** Where a file runs from. One that a copy does not have is the project's. */
+  url = (file: string) => pathToFileURL(!this.of || this.read(file) !== undefined ? join(this.run, file) : this.of.at(file)).href;
+  target = (from: string, specifier: string) => { const file = this.files.resolve(from, specifier); return file ? this.url(file) : leads(this.map, pathToFileURL((this.of ?? this).at(from)).href, specifier); };
+  /** The folder that the app runs in, which its paths are from: the nearest one with a `deno.json`. */
+  folderOf(file: string) {
+    for (let dir = dirname(file); dir !== "."; dir = dirname(dir)) if (["deno.json", "deno.jsonc", "package.json"].some((f) => exists(this.at(join(dir, f))))) return dir;
+    return "";
+  }
   /** How a file imports another. */
   specifier = (from: string, to: string) => { const r = relative(dirname(this.at(from)), this.at(to)).replaceAll("\\", "/"); return r.startsWith(".") ? r : `./${r}`; };
   diagram = (paths: Paths) => `${folder(paths.tables)}diagram.json`;
   places = (paths: Paths): Places => { try { return JSON.parse(this.read(this.diagram(paths)) ?? "{}"); } catch { return {}; } };
+  /** The migrations that the app itself has in its list, when that is not simply its folder. */
+  listed?: string[];
   migrations(paths: Paths) {
+    if (this.listed) return this.listed.map((file) => ({ name: file.replace(/^.*\/|\.\w+$/g, ""), file })).sort((a, b) => a.name.localeCompare(b.name));
     try {
       return [...Deno.readDirSync(this.at(paths.migrations))].filter((e) => e.isFile && /^\d{4}-\d{2}-\d{2}--\d{3}.*\.(ts|mts|js|mjs)$/.test(e.name)).map((e) => ({ name: e.name.replace(/\.\w+$/, ""), file: `${paths.migrations}/${e.name}` })).sort((a, b) => a.name.localeCompare(b.name));
     } catch { return []; }
@@ -55,7 +88,7 @@ export class Place {
     const text = found.has(file) ? undefined : this.read(file);
     if (text === undefined) return found;
     found.set(file, text);
-    for (const [, specifier] of text.matchAll(/(?:from|import)\s*\(?\s*["'](\.[^"']+)["']/g)) this.graph(this.files.resolve(file, specifier), found);
+    for (const to of this.only[file] ?? [...text.matchAll(/(?:from|import)\s*\(?\s*["']([^"'\n]+)["']/g)].map((m) => this.files.resolve(file, m[1]))) if (to) this.graph(to, found);
     return found;
   }
   /** Changes when the code that a database needs does. */

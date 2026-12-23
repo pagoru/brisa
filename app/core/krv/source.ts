@@ -3,7 +3,7 @@ import ts from "typescript";
 import { literal, type Model, tableById, tablesOf } from "./model.ts";
 import { nameOfKey } from "./shape.ts";
 
-export type Files = { read: (path: string) => string | undefined; resolve: (from: string, specifier: string) => string };
+export type Files = { read: (path: string) => string | undefined; /** The file of the project that an import leads to. */ resolve: (from: string, specifier: string) => string | undefined };
 type Edit = { file: string; from: number; to: number; text: string };
 type Place = { file: string; source: ts.SourceFile; node: ts.Expression };
 type AnyTable = { key: readonly string[]; schema: Record<string, unknown>; indexes?: Record<string, unknown> };
@@ -18,34 +18,64 @@ const bare = (node: ts.Expression): ts.Expression =>
 function follow(files: Files, at: Place): Place | undefined {
   const node = bare(at.node);
   if (!ts.isIdentifier(node)) return { ...at, node };
-  for (const s of at.source.statements) {
-    if (ts.isVariableStatement(s)) for (const d of s.declarationList.declarations) if (d.name.getText() === node.text && d.initializer) return follow(files, { ...at, node: d.initializer });
-    if (!ts.isImportDeclaration(s) || !ts.isStringLiteral(s.moduleSpecifier) || !s.moduleSpecifier.text.startsWith(".")) continue;
-    const { importClause: clause } = s, named = clause?.namedBindings;
-    const it = named && ts.isNamedImports(named) ? named.elements.find((e) => e.name.text === node.text) : undefined;
-    if (!it && clause?.name?.text !== node.text) continue;
-    const file = files.resolve(at.file, s.moduleSpecifier.text), text = files.read(file);
-    if (text === undefined) return;
-    const source = parse(file, text), wanted = it ? (it.propertyName ?? it.name).text : "default";
-    for (const x of source.statements) {
-      if (wanted === "default" && ts.isExportAssignment(x)) return follow(files, { file, source, node: x.expression });
-      if (ts.isVariableStatement(x)) for (const d of x.declarationList.declarations) if (d.name.getText() === wanted && d.initializer) return follow(files, { file, source, node: d.initializer });
+  const s = declared(node);
+  if (s && ts.isVariableStatement(s)) {
+    const d = s.declarationList.declarations.find((d) => d.name.getText() === node.text);
+    return d?.initializer && follow(files, { ...at, node: d.initializer });
+  }
+  if (!s || !ts.isImportDeclaration(s)) return;
+  const named = s.importClause?.namedBindings, it = named && ts.isNamedImports(named) ? named.elements.find((e) => e.name.text === node.text) : undefined;
+  return it || s.importClause?.name?.text === node.text ? exported(files, at.file, (s.moduleSpecifier as ts.StringLiteral).text, it ? (it.propertyName ?? it.name).text : "default") : undefined;
+}
+
+/** What a file exports by a name, also when it passes on that of another. */
+function exported(files: Files, from: string, specifier: string, wanted: string, depth = 0): Place | undefined {
+  const file = files.resolve(from, specifier), text = file && files.read(file);
+  if (!file || text === undefined || depth > 8) return;
+  const source = parse(file, text!);
+  for (const x of source.statements) {
+    if (wanted === "default" && ts.isExportAssignment(x)) return follow(files, { file, source, node: x.expression });
+    if (ts.isVariableStatement(x)) for (const d of x.declarationList.declarations) if (d.name.getText() === wanted && d.initializer) return follow(files, { file, source, node: d.initializer });
+    if (!ts.isExportDeclaration(x)) continue;
+    const to = x.moduleSpecifier as ts.StringLiteral | undefined, one = x.exportClause && ts.isNamedExports(x.exportClause) ? x.exportClause.elements.find((e) => e.name.text === wanted) : undefined;
+    if (one && !to) return follow(files, { file, source, node: (one.propertyName ?? one.name) as ts.Identifier });
+    const found = to && (one || !x.exportClause) ? exported(files, file, to.text, one ? (one.propertyName ?? one.name).text : wanted, depth + 1) : undefined;
+    if (found) return found;
+  }
+}
+
+const names = (n: ts.BindingName): string[] => ts.isIdentifier(n) ? [n.text] : n.elements.flatMap((e) => (ts.isOmittedExpression(e) ? [] : names(e.name)));
+/** The statement, or parameter, that a name comes from: the nearest one around it. */
+function declared(name: ts.Identifier): ts.Statement | ts.ParameterDeclaration | undefined {
+  for (let n: ts.Node = name.parent; n; n = n.parent) {
+    if (ts.isFunctionLike(n)) { const p = n.parameters.find((p) => ts.isParameter(p) && names(p.name).includes(name.text)); if (p) return p as ts.ParameterDeclaration; }
+    if (!ts.isSourceFile(n) && !ts.isBlock(n) && !ts.isModuleBlock(n)) continue;
+    for (const s of n.statements) {
+      if (ts.isVariableStatement(s) && s.declarationList.declarations.some((d) => names(d.name).includes(name.text))) return s;
+      if ((ts.isFunctionDeclaration(s) || ts.isClassDeclaration(s) || ts.isEnumDeclaration(s)) && s.name?.text === name.text) return s;
+      if (!ts.isImportDeclaration(s) || !s.importClause) continue;
+      const { name: one, namedBindings: some } = s.importClause;
+      if (one?.text === name.text || (some && (ts.isNamespaceImport(some) ? some.name.text === name.text : some.elements.some((e) => e.name.text === name.text)))) return s;
     }
   }
 }
 
-/** The options of the last call of `name`. */
-function optionsOf(files: Files, file: string, names: string[]): Place & { node: ts.ObjectLiteralExpression } | undefined {
+/** What the last call of `name` in a file gets. */
+function callOf(files: Files, file: string, name: string): Place | undefined {
   const text = files.read(file);
   if (text === undefined) return;
   const source = parse(file, text);
   let found: ts.Expression | undefined;
   const visit = (n: ts.Node): void => {
-    if (ts.isCallExpression(n) && names.includes(n.expression.getText().split(".").at(-1)!) && n.arguments[0]) found = n.arguments[0];
+    if (ts.isCallExpression(n) && name === n.expression.getText().split(".").at(-1) && n.arguments[0]) found = n.arguments[0];
     ts.forEachChild(n, visit);
   };
   visit(source);
-  const at = found && follow(files, { file, source, node: found });
+  return found && { file, source, node: found };
+}
+/** Its options, of the first of `names` that is there. */
+function optionsOf(files: Files, file: string, names: string[]): Place & { node: ts.ObjectLiteralExpression } | undefined {
+  const call = names.map((n) => callOf(files, file, n)).find(Boolean), at = call && follow(files, call);
   return at && ts.isObjectLiteralExpression(at.node) ? at as Place & { node: ts.ObjectLiteralExpression } : undefined;
 }
 
@@ -198,14 +228,23 @@ function apply(files: Files, edits: Edit[]): Record<string, string> {
   return out;
 }
 
+/** The lists that a list is made of, the fewest that a new last one has to go in so that it is always there. */
+function lists(files: Files, at: Place): (Place & { node: ts.ArrayLiteralExpression })[] | undefined {
+  const { node } = at, of = (n: ts.Expression) => { const to = follow(files, { ...at, node: n }); return to && lists(files, to); };
+  if (ts.isConditionalExpression(node)) { const a = of(node.whenTrue), b = of(node.whenFalse); return a && b && [...a, ...b.filter((y) => !a.some((x) => x.file === y.file && x.node.pos === y.node.pos))]; }
+  if (!ts.isArrayLiteralExpression(node)) return;
+  const spread = node.elements.find(ts.isSpreadElement);
+  return (spread && of(spread.expression)) ?? [at as Place & { node: ts.ArrayLiteralExpression }];
+}
+
 /** Adds a migration to the list that `openKRV` gets. Nothing when that list is made by code. */
-export function addMigration(files: Files, file: string, specifier: string): Record<string, string> {
+export function addMigration(files: Files, file: string, specifier: (from: string) => string): Record<string, string> {
   const options = optionsOf(files, file, ["openKRV"]);
   if (!options) return {};
-  const item = `import(${JSON.stringify(specifier)})`, value = property(options.node, "migrations"), list = value && follow(files, { ...options, node: value });
-  if (list) return ts.isArrayLiteralExpression(list.node) ? apply(files, [{ file: list.file, ...append(list.source, list.node, list.node.elements, [item], new Set()) }]) : {};
+  const item = (from: string) => `import(${JSON.stringify(specifier(from))})`, value = property(options.node, "migrations"), list = value && follow(files, { ...options, node: value });
+  if (list) return apply(files, (lists(files, list) ?? []).map((l) => ({ file: l.file, ...append(l.source, l.node, l.node.elements, [item(l.file)], new Set()) })));
   if (options.node.properties.some((p) => nameOfProperty(p) === "migrations")) return {};
-  return apply(files, [{ file: options.file, ...append(options.source, options.node, options.node.properties, [`migrations: [\n  ${item},\n]`], new Set()) }]);
+  return apply(files, [{ file: options.file, ...append(options.source, options.node, options.node.properties, [`migrations: [\n  ${item(options.file)},\n]`], new Set()) }]);
 }
 
 /** Has `openKRV` open another file. The path has to be there as a text, alone or as what a variable falls back to. */
@@ -244,12 +283,95 @@ export function migrationsOf(files: Files, file: string): string | undefined {
   const text = files.read(file);
   if (text === undefined) return;
   const one = ts.preProcessFile(text, true, true).importedFiles.find((f) => /\d{4}-\d{2}-\d{2}--\d{3}[^/]*$/.test(f.fileName));
-  return one && files.resolve(file, one.fileName).replace(/\/[^/]*$/, "");
+  return one && files.resolve(file, one.fileName)?.replace(/\/[^/]*$/, "");
 }
 
-/** Points the relative imports of a text elsewhere. */
-export function reimport(text: string, to: (specifier: string) => string): string {
-  const all = ts.preProcessFile(text, true, true).importedFiles.filter((f) => f.fileName.startsWith("."));
+/**
+ * Code that gives what a call gets, as a module of its own, for a call in a function that nothing runs. It has only what
+ * that needs of the file: its imports, and the statements around it that say what its names are. `target` tells what an
+ * import leads to, and `uses` are the files of the project among them.
+ */
+export type Made = { code: string; uses: string[] };
+function made(files: Files, at: Place, expression: string, nodes: ts.Node[], target: (from: string, specifier: string) => string): Made | undefined {
+  const statements = new Set<ts.Statement>(), named = new Map<string, ts.Node>(), imports = new Map<ts.Statement, Set<string>>();
+  const need = (n: ts.Node): boolean => {
+    if (ts.isTypeNode(n)) return true;
+    if (ts.isIdentifier(n)) {
+      const p = n.parent;
+      if ((ts.isPropertyAccessExpression(p) && p.name === n) || (!ts.isShorthandPropertyAssignment(p) && !ts.isVariableDeclaration(p) && (p as ts.PropertyAssignment).name === n) || (ts.isBindingElement(p) && p.propertyName === n)) return true;
+      const s = declared(n);
+      if (!s) return true;
+      // Within what is taken along.
+      for (let x: ts.Node = s.parent; x; x = x.parent) if (nodes.includes(x) || statements.has(x as ts.Statement)) return true;
+      if (ts.isParameter(s) || (named.get(n.text) ?? s) !== s) return false;
+      named.set(n.text, s);
+      if (ts.isImportDeclaration(s)) { imports.set(s, (imports.get(s) ?? new Set()).add(n.text)); return true; }
+      if (statements.has(s)) return true;
+      statements.add(s);
+      return !ts.forEachChild(s, (c) => !need(c));
+    }
+    return !ts.forEachChild(n, (c) => !need(c));
+  };
+  if (!nodes.every(need)) return;
+  const uses = new Set<string>(), to = (specifier: string) => { const file = files.resolve(at.file, specifier); if (file) uses.add(file); return target(at.file, specifier); };
+  const lines = [...imports].map(([s, some]) => {
+    const { importClause, moduleSpecifier } = s as ts.ImportDeclaration, bindings = importClause!.namedBindings, all: string[] = [];
+    if (importClause!.name && some.has(importClause!.name.text)) all.push(importClause!.name.text);
+    if (bindings && ts.isNamespaceImport(bindings)) { if (some.has(bindings.name.text)) all.push(bindings.getText()); }
+    else if (bindings) { const used = bindings.elements.filter((e) => some.has(e.name.text)); if (used.length) all.push(`{ ${used.map((e) => e.getText()).join(", ")} }`); }
+    return `import ${importClause!.isTypeOnly ? "type " : ""}${all.join(", ")} from ${moduleSpecifier.getText()};`;
+  });
+  const code = [...lines, ...[...statements].sort((a, b) => a.pos - b.pos).map((s) => s.getText()), `export default (${expression}\n);`].join("\n");
+  const own = new URL(target(at.file, `./${at.file.split("/").at(-1)}`)), path = decodeURIComponent(own.pathname);
+  const meta: Record<string, string> = { url: own.href, filename: path, dirname: path.replace(/\/[^/]*$/, "") };
+  return { code: reimport(code, to, true).replace(/\bimport\.meta\.(url|filename|dirname)\b/g, (_, k) => JSON.stringify(meta[k])), uses: [...uses] };
+}
+const within = (n: ts.Node) => { for (let p = n.parent; p; p = p.parent) if (ts.isFunctionLike(p)) return true; return false; };
+
+/** The tables of a file whose `defineKRV` is in a function. */
+export function configIn(files: Files, file: string, target: (from: string, specifier: string) => string): Made | undefined {
+  const at = callOf(files, file, "defineKRV") ?? callOf(files, file, "openKRV");
+  if (!at || !within(at.node)) return;
+  const node = bare(at.node);
+  if (!ts.isObjectLiteralExpression(node)) return made(files, at, node.getText(), [node], target);
+  const parts = node.properties.filter((p) => ts.isSpreadAssignment(p) || /^(tables|validators|transforms)$/.test(nameOfProperty(p) ?? ""));
+  return made(files, at, `{ ${parts.map((p) => p.getText()).join(", ")} }`, parts, target);
+}
+/** One option of an `openKRV` that has to be worked out by running it. */
+export function optionIn(files: Files, file: string, name: "path" | "migrations", target: (from: string, specifier: string) => string): Made | undefined {
+  const options = optionsOf(files, file, ["openKRV"]), value = options && property(options.node, name);
+  return value && made(files, options, value.getText(), [value], target);
+}
+/** Whether the list of migrations is more than imports in the call itself. */
+export function migrationsElsewhere(files: Files, file: string): boolean {
+  const options = optionsOf(files, file, ["openKRV"]), value = options && property(options.node, "migrations"), node = value && bare(value);
+  return !!node && !(ts.isArrayLiteralExpression(node) && node.elements.every(ts.isCallExpression));
+}
+/** Every migration that the lists of `openKRV` name, for when only the running app can tell which of them it uses. */
+export function migrationsNamed(files: Files, file: string): string[] | undefined {
+  const options = optionsOf(files, file, ["openKRV"]), value = options && property(options.node, "migrations"), out = new Set<string>();
+  const walk = (at?: Place): void => {
+    if (!at) return;
+    const { node } = at, of = (n: ts.Expression) => walk(follow(files, { ...at, node: n }));
+    if (ts.isConditionalExpression(node)) return of(node.whenTrue), of(node.whenFalse);
+    if (ts.isArrayLiteralExpression(node)) for (const e of node.elements) {
+      const name = bare(e), s = ts.isIdentifier(name) ? declared(name) : undefined;
+      const specifier = ts.isCallExpression(name) && name.expression.kind === ts.SyntaxKind.ImportKeyword ? name.arguments[0] : s && ts.isImportDeclaration(s) ? s.moduleSpecifier : undefined;
+      const to = specifier && ts.isStringLiteralLike(specifier) ? files.resolve(at.file, specifier.text) : undefined;
+      if (to) out.add(to);
+      else if (ts.isSpreadElement(name)) of(name.expression);
+    }
+  };
+  if (value) walk(follow(files, { ...options!, node: value }));
+  return out.size ? [...out] : undefined;
+}
+/** Whether the file gives `db` to whoever imports it. */
+export const givesDb = (text: string) => parse("app.ts", text).statements.some((s) => (ts.isVariableStatement(s) && s.modifiers?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword) && s.declarationList.declarations.some((d) => names(d.name).includes("db")))
+  || (ts.isExportDeclaration(s) && s.exportClause && ts.isNamedExports(s.exportClause) && s.exportClause.elements.some((e) => e.name.text === "db")));
+
+/** Points the relative imports of a text elsewhere, or all of them. */
+export function reimport(text: string, to: (specifier: string) => string, every = false): string {
+  const all = ts.preProcessFile(text, true, true).importedFiles.filter((f) => every || f.fileName.startsWith("."));
   for (const f of all.sort((a, b) => b.pos - a.pos)) {
     // `pos` is at the quote.
     const at = text.indexOf(f.fileName, f.pos), next = to(f.fileName);
