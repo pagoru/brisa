@@ -144,6 +144,6 @@ Next id: 0074
 | 0135 | bug | done | p1 | other | The last task cannot be run, files stay highlighted, tabs are cut, and five more broken parts of the interface |
 | 0136 | bug | done | p2 | other | Problems, TODO, status bar, Preview, commit details, merge view and header are cut in narrow cards and windows |
 | 0137 | bug | done | p2 | other | Faint text, uneven gaps, system checkboxes, misplaced shortcuts and other inconsistent parts of the interface |
-| 0138 | feature | in-progress | p1 | git | Ask before Git runs programs that a project's own settings name |
+| 0138 | feature | done | p1 | git | Ask before Git runs programs that a project's own settings name |
 | 0139 | bug | done | p1 | other | The start with many tabs, big folders, Find in Files and the git log are slow |
 | 0140 | bug | done | p1 | install | macOS asks for Brisa's permissions again after every update |

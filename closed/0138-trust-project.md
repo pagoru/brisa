@@ -1,12 +1,12 @@
 ---
 id: "0138"
 type: feature
-status: in-progress
+status: done
 priority: p1
 area: git
 summary: Ask before Git runs programs that a project's own settings name
 assignee: "Claude"
-resolution: ""
+resolution: "PR #373"
 created: 2026-12-23
 ---
 
@@ -34,10 +34,10 @@ n/a
 
 ## Acceptance criteria
 
-- [ ] Projects without such settings never ask.
-- [ ] The answer is remembered, and asked again when those settings change.
-- [ ] After "Not Now" the project can be trusted from the Changes and Log cards.
-- [ ] Docs updated.
+- [x] Projects without such settings never ask.
+- [x] The answer is remembered, and asked again when those settings change.
+- [x] After "Not Now" the project can be trusted from the Changes and Log cards.
+- [x] Docs updated.
 
 ## Notes
 
