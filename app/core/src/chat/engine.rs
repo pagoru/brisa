@@ -533,7 +533,10 @@ impl Engine {
             })?;
         }
         let state = State { login, ..self.store.read()? };
-        let around = self.around(&state)?;
+        let mut around = self.around(&state)?;
+        if state.turned_down {
+            around.elsewhere.clear();
+        }
         found.extend(around.invited);
         // With the keychain it goes by itself. Otherwise the card asks for the password.
         let tried = !around.elsewhere.is_empty() && *self.elsewhere.lock().unwrap() == around.elsewhere;
@@ -545,7 +548,12 @@ impl Engine {
 
     /// The person wants the chats of their other computers now.
     pub fn fetch_mine(&self) -> Result<()> {
-        let slugs = self.elsewhere.lock().unwrap().clone();
+        let state = self.store.read()?;
+        let slugs = if state.turned_down { self.around(&state)?.elsewhere } else { self.elsewhere.lock().unwrap().clone() };
+        self.store.with(|state| {
+            state.turned_down = false;
+            Ok(())
+        })?;
         self.ask_for(&slugs)?;
         self.elsewhere.lock().unwrap().clear();
         Ok(())

@@ -35,7 +35,7 @@ Invitations come from GitHub's list, and from the control branches of the privat
 
 ## What is trusted to GitHub
 
-Who has an account. It cannot read messages by itself, but whoever controls an account, GitHub included, could join as it or [add a computer](chat-computers.md#who-could-misuse-it) to its chats.
+Who has an account. It cannot read messages by itself, but whoever controls an account, GitHub included, could join as it where it is invited. It cannot [add a computer](chat-computers.md#who-could-misuse-it) by itself: that needs a number confirmed on one that has the chats.
 
 ## Damage
 

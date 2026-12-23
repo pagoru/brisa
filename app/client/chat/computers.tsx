@@ -1,4 +1,4 @@
-/** The same chats on another computer of the same person: by themselves, or with a file. See docs/chat-computers.md. */
+/** The same chats on another computer of the same person: once both show the same number, or with a file. See docs/chat-computers.md. */
 import { open, save } from "@tauri-apps/plugin-dialog";
 import { useState } from "react";
 import { Box, useWork } from "./parts";
@@ -10,7 +10,7 @@ const KEYS = [{ name: "Chat keys", extensions: ["keys"] }];
 export function Other({ login, onFile, onClose }: { login: string; onFile: () => void; onClose: () => void }) {
   return (
     <Box title="Your chats on another computer" onClose={onClose}>
-      <div>Sign in to GitHub in Brisa there as @{login} and open Chat. Your chats arrive by themselves once Brisa is open here too, with the messages that you can still read.</div>
+      <div>Sign in to GitHub in Brisa there as @{login} and open Chat. Both computers will show a number. Once you confirm it here, your chats arrive there with the messages that you can still read.</div>
       <div className="hint">Whoever can sign in to your GitHub account can get them this way. This computer tells you when another one did.</div>
       <div className="buttons">
         <button type="button" onClick={onFile}>Save Keys to a File…</button>

@@ -1,7 +1,7 @@
 /** Encrypted chat with other people who use Brisa. See docs/chat.md. */
 import type { IDockviewPanelProps } from "dockview-react";
 import { useEffect, useState } from "react";
-import { githubStatus } from "../backend";
+import { githubStatus, openOutside } from "../backend";
 import { ask } from "../dialog";
 import { Dropdown } from "../Dropdown";
 import { ErrorText } from "../ErrorText";
@@ -170,9 +170,24 @@ function Computers({ view }: { view: View }) {
   const { busy, problem, run } = useWork();
   return (
     <>
+      {view.asks?.digits && !view.asks.refused && (
+        <div className="git-stopped">
+          <span><b>{view.asks.computer}</b> wants your chats. Does it show this number?</span>
+          <code className="chat-number">{view.asks.digits}</code>
+          <button className="primary" disabled={busy} onClick={() => void run(() => act({ do: "giveChats" }))}>Yes, Same Number</button>
+          <button disabled={busy} onClick={() => void run(() => act({ do: "refuseChats" }))}>No</button>
+        </div>
+      )}
+      {view.asks?.refused && (
+        <div className="git-stopped">
+          <span>Nothing was sent. If <b>{view.asks.computer}</b> is not yours, someone else is signed in to your GitHub account.</span>
+          <button className="primary" onClick={() => void openOutside("https://github.com/settings/sessions")}>Check My Account</button>
+          <button disabled={busy} onClick={() => void run(() => act({ do: "refused" }))}>OK</button>
+        </div>
+      )}
       {view.added.length > 0 && (
         <div className="git-stopped">
-          <span><b>{view.added.join(", ")}</b> now has your chats too, through your GitHub account.</span>
+          <span><b>{view.added.join(", ")}</b> now has your chats too.</span>
           <button className="primary" disabled={busy} onClick={() => void run(() => act({ do: "added" }))}>OK</button>
         </div>
       )}
@@ -197,7 +212,17 @@ function Elsewhere({ view }: { view: View }) {
           <span>You have chats on another computer.</span>
           <button className="primary" disabled={busy} onClick={() => void run(() => act({ do: "fetchMine" }))}>{busy ? "Asking…" : "Get Them Here"}</button>
         </>
-      ) : <span className="chat-empty">{lock}Getting your chats. Open Brisa on a computer that has them.</span>}
+      ) : view.elsewhere === "refused" ? (
+        <>
+          <span>Your other computer said that the number is not the same. Nothing was sent.</span>
+          <button className="primary" disabled={busy} onClick={() => void run(() => act({ do: "fetchMine" }))}>Ask Again</button>
+        </>
+      ) : view.digits ? (
+        <>
+          <span>Check that your other computer shows this number, and confirm there.</span>
+          <code className="chat-number">{view.digits}</code>
+        </>
+      ) : <span className="chat-empty">{lock}Open Brisa on a computer that has your chats. Both will show a number.</span>}
       <button onClick={() => void pickKeys().then((path) => path && setFile(path))}>Open Keys File…</button>
       <button disabled={busy} onClick={() => void alone()}>Start Without Them…</button>
       {problem && <span className="error-text">{problem}</span>}

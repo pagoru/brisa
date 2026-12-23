@@ -705,6 +705,20 @@ fn link(old: &Person, new: &Person) {
     assert_eq!(new.view().elsewhere, Some("asked"));
     old.sync();
     new.sync();
+    old.sync();
+    same_number(old, new);
+    old.act(Action::GiveChats);
+    new.sync();
+}
+
+fn number_of_old(old: &Person) -> Option<String> {
+    old.view().asks.and_then(|a| a.digits)
+}
+
+fn same_number(old: &Person, new: &Person) {
+    assert!(new.view().chats.is_empty(), "nothing before the person confirms");
+    assert!(new.view().digits.is_some());
+    assert_eq!(number_of_old(old), new.view().digits);
 }
 
 #[test]
@@ -779,8 +793,7 @@ fn someone_else_cannot_pose_as_another_computer() {
     laptop.sync();
     assert!(laptop.view().chats.is_empty());
     assert!(links("/old").is_empty());
-    theo.sync();
-    laptop.sync();
+    link(&theo, &laptop);
     assert_eq!(laptop.view().chats.len(), 1);
     drop(eve);
 }
@@ -797,13 +810,31 @@ fn computers_that_are_never_on_together() {
     theo.sync();
     all_later(&[&ana, &theo, &laptop], 20 * HOUR);
     laptop.sync();
+    theo.sync();
+    same_number(&theo, &laptop);
+    let first = number_of_old(&theo);
+
+    // Nobody confirmed for hours, so there is another number, which is good for as long.
+    all_later(&[&ana, &theo, &laptop], 2 * HOUR);
+    for person in [&laptop, &laptop, &theo, &theo, &laptop, &theo] {
+        person.sync();
+    }
+    same_number(&theo, &laptop);
+    assert_ne!(number_of_old(&theo), first);
+    theo.act(Action::GiveChats);
+    all_later(&[&ana, &theo, &laptop], 20 * HOUR);
+    laptop.sync();
     assert_eq!(laptop.texts(), ["Earlier"]);
 
     // The answer waits while the chat gets a new key, so it is of no use anymore.
     let phone = world.computer("theo", "phone");
+    phone.later(62 * HOUR);
     phone.engine.invitations().unwrap();
     theo.calm();
     theo.sync();
+    phone.sync();
+    theo.sync();
+    theo.act(Action::GiveChats);
     ana.act(Action::Days { chat: ana.chat().id, days: 3 });
     ana.say("New key");
     phone.sync();
@@ -811,6 +842,70 @@ fn computers_that_are_never_on_together() {
     theo.sync();
     phone.sync();
     assert_eq!(phone.texts().last().unwrap(), "New key");
+}
+
+#[test]
+fn the_person_says_no() {
+    let world = World::new();
+    let (ana, [theo]) = chat_of(&world, 3, ["theo"]);
+    let laptop = world.computer("theo", "laptop");
+    laptop.engine.invitations().unwrap();
+    for person in [&theo, &laptop, &theo] {
+        person.sync();
+    }
+    theo.act(Action::RefuseChats);
+    assert!(theo.view().asks.unwrap().refused);
+    laptop.sync();
+    assert_eq!((laptop.view().elsewhere, laptop.view().digits), (Some("refused"), None));
+    assert!(!world.branches().iter().any(|b| b.starts_with("link/")));
+    // It does not insist by itself.
+    laptop.engine.invitations().unwrap();
+    laptop.sync();
+    theo.sync();
+    assert!(!world.branches().iter().any(|b| b.starts_with("link/")));
+    assert!(theo.view().asks.unwrap().refused, "until it was read");
+    laptop.act(Action::FetchMine);
+    link(&theo, &laptop);
+    assert_eq!(laptop.view().chats.len(), 1);
+    drop(ana);
+}
+
+/// Someone in Theo's GitHub account asks at the same time as his laptop.
+#[test]
+fn one_number_at_a_time() {
+    let world = World::new();
+    let (ana, [theo]) = chat_of(&world, 3, ["theo"]);
+    let laptop = world.computer("theo", "laptop");
+    let between = world.computer("theo", "between");
+    laptop.engine.invitations().unwrap();
+    between.engine.invitations().unwrap();
+    for person in [&theo, &laptop, &between, &theo, &laptop, &between, &theo] {
+        person.sync();
+    }
+    // One at a time: only one of them has a number, and it is the one that Theo sees.
+    let shown: Vec<String> = [&laptop, &between].iter().filter_map(|p| p.view().digits).collect();
+    assert_eq!(shown, [number_of_old(&theo).unwrap()]);
+    assert!(laptop.view().chats.is_empty() && between.view().chats.is_empty());
+    theo.act(Action::RefuseChats);
+    laptop.sync();
+    between.sync();
+    assert!(laptop.view().chats.is_empty() && between.view().chats.is_empty());
+    drop(ana);
+}
+
+/// Each number is a guess for someone in between, so there are not many.
+#[test]
+fn numbers_run_out() {
+    let world = World::new();
+    let (ana, [theo]) = chat_of(&world, 3, ["theo"]);
+    theo.engine.store.with(|s| { s.numbers = vec![theo.engine.now(); 30]; Ok(()) }).unwrap();
+    let laptop = world.computer("theo", "laptop");
+    laptop.engine.invitations().unwrap();
+    theo.sync();
+    assert!(theo.view().asks.is_none());
+    all_later(&[&ana, &theo, &laptop], 25 * HOUR);
+    theo.sync();
+    assert!(theo.view().asks.is_some());
 }
 
 /// Chats that come later reach the other computers too.

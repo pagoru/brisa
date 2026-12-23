@@ -39,7 +39,7 @@ Brisa checks for messages every 5 seconds while people write, 15 with the card i
 
 ## Another computer
 
-Sign in to the same GitHub account there and open Chat: the chats arrive by themselves. See [chat-computers.md](chat-computers.md).
+Sign in to the same GitHub account there and open Chat: both computers show a number, and the chats arrive once you confirm it. See [chat-computers.md](chat-computers.md).
 
 ## Off
 

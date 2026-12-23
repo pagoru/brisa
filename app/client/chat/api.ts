@@ -66,7 +66,11 @@ export type View = {
   /** An invitation was accepted and its chat has not come yet. */
   joining: boolean;
   /** The chats of this account on its other computers: `found` until asked for, `asked` until one answers, `apart` when this one began its own. */
-  elsewhere: "found" | "asked" | "apart" | null;
+  elsewhere: "found" | "asked" | "refused" | "apart" | null;
+  /** What both computers show while this one waits for its chats. */
+  digits: string | null;
+  /** Another computer of this account wants the chats. `refused` until dismissed. */
+  asks: { computer: string; digits: string | null; refused: boolean } | null;
   /** Computers that got the chats from this one. */
   added: string[];
 };
@@ -81,7 +85,7 @@ export type Action =
   | { do: "days"; chat: string; days: number }
   | { do: "answer"; invitation: Invitation; accept: boolean }
   | { do: "profile"; profile: Profile }
-  | { do: "fetchMine" | "goApart" | "added" }
+  | { do: "fetchMine" | "goApart" | "added" | "giveChats" | "refuseChats" | "refused" }
   | { do: "saveKeys" | "openKeys"; path: string; password: string };
 
 type Failure = { kind: "message"; message: string } | { kind: "vault"; exists: boolean } | { kind: "cancelled" };

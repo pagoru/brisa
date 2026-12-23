@@ -132,7 +132,7 @@ impl Running {
         let Some(repo) = state.repos.get(slug) else { return false };
         let linking = Engine::expects(state, slug, now);
         let ours = || state.chats.iter().filter(|c| c.repo == slug);
-        if !state.asking.contains_key(slug) && !repo.join && !ours().any(|c| c.standing != Standing::Out) {
+        if !state.asking.contains_key(slug) && !state.withdrawn.iter().any(|(of, _)| of == slug) && !repo.join && !ours().any(|c| c.standing != Standing::Out) {
             return false;
         }
         let writes = ours().any(|c| c.waiting.iter().any(|w| !w.failed) || c.introduce && c.standing == Standing::In);
@@ -280,6 +280,11 @@ pub enum Action {
     FetchMine,
     /// Goes on without them.
     GoApart,
+    /// The other computer shows the same number.
+    GiveChats,
+    RefuseChats,
+    /// What was said after that was read.
+    Refused,
     /// The note about added computers was read.
     Added,
     SaveKeys { path: String, password: String },
@@ -348,6 +353,12 @@ fn act(engine: &Engine, action: Action) -> Result<Option<String>> {
         })?,
         Action::FetchMine => engine.fetch_mine()?,
         Action::GoApart => engine.go_apart()?,
+        Action::GiveChats => engine.confirm()?,
+        Action::RefuseChats => engine.refuse()?,
+        Action::Refused => engine.store.with(|state| {
+            state.asked.take_if(|a| a.refused);
+            Ok(())
+        })?,
         Action::Added => engine.store.with(|state| {
             state.added.clear();
             Ok(())
