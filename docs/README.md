@@ -20,7 +20,7 @@ Start here. Every doc in the project lives under `/docs` and is linked from an i
 | [narrow-cards.md](narrow-cards.md) | What gives way when a card or the window is narrow |
 | [rail.md](rail.md) | Right rail of card buttons, and its Settings page: hide, order, spaces |
 | [project-cards.md](project-cards.md) | Hash color on project menu cards |
-| [card-tabs.md](card-tabs.md) | How the open tab of a card stays in sight |
+| [card-tabs.md](card-tabs.md) | How the open tab of a card stays in sight, and what closing the last file shows |
 | [editor.md](editor.md) | Color highlighting, completion and hover popups |
 | [ai-completion.md](ai-completion.md) | Inline completion with a local Ollama model |
 | [registry-completion.md](registry-completion.md) | Ctrl+Space finds @std, JSR and npm packages, previews them, adds the import and the config entry |

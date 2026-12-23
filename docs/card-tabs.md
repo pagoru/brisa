@@ -6,3 +6,11 @@ The open tab of every card is always whole in its bar, with its close button (`a
 - After setting `scrollLeft`, a `scroll` event is sent at once. Without it, dockview puts back the place it remembers on its next frame.
 - Nothing runs while a view loads: [views-speed.md](views-speed.md) shows the tabs at the end.
 - A tab wider than its bar shows its start.
+
+## Closing the last file
+
+- In a group with other cards, one of them comes to the front. No empty Editor tab is added.
+- When the file was all its group had, the empty Editor takes its place, so the group keeps its size. Moving files to the trash does the same.
+- The next file opens in the group where the last one closed, and a new terminal or Chat goes next to it. That group is remembered through view switches and restarts (`filesHome` in `.brisa/workspace.json`), until those cards leave it.
+
+Code: `keepEditor`, `closeNow` and `editorPosition` in `app/client/project.ts`.

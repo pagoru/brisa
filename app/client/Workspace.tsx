@@ -65,7 +65,7 @@ import { ViewBar } from "./views/ViewBar";
 import { GAP, spaced, splitGit, withoutCards, withoutSettings } from "./views/layout";
 import type { Recent } from "./recent";
 import { keepTabInSight } from "./tabInSight";
-import { cardsOff, keepEditor, noteEditor, activeCard, leaveStash, stashed, loading, SETTINGS, baseName, hideStash, closeTaskTerminals, defaultLayout, IgnoredFiles, newTerminal, OpenFile, openEditor, ProjectContext, showFiles, showGit, showHttp, showPreview, closePreview, rootOf, showSettings, showTasks, type Project, useProject } from "./project";
+import { cardsOff, filesHome, keepEditor, setFilesHome, noteEditor, activeCard, leaveStash, stashed, loading, SETTINGS, baseName, hideStash, closeTaskTerminals, defaultLayout, IgnoredFiles, newTerminal, OpenFile, openEditor, ProjectContext, showFiles, showGit, showHttp, showPreview, closePreview, rootOf, showSettings, showTasks, type Project, useProject } from "./project";
 import { showLayersAtOnce } from "./showNow";
 import { reportPresence } from "./presence";
 import { withShortcut } from "./keymap";
@@ -272,6 +272,7 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
       views: latestViews.current.own,
       view: latestViews.current.current,
       viewStates: latestViews.current.states,
+      filesHome: filesHome(api.current!),
       showIgnored: latestShowIgnored.current,
     });
 
@@ -346,6 +347,7 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
       event.api.fromJSON(spaced(withoutCards(layout, cardsOff())) as never);
       latestViews.current = { own: state.views ?? [], current: state.view ?? "", states: state.viewStates ?? {} };
       setViews(latestViews.current);
+      setFilesHome(event.api, state.filesHome);
       closeTaskTerminals(event.api);
       applyMinimized(event.api);
     } catch {
@@ -386,13 +388,15 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
       if (isEditor(panel)) setFile(panel!.id);
     });
     event.api.onDidRemovePanel((panel) => {
-      setFile((current) => (current === panel.id ? shown() : current));
+      // Dockview still has the closed card as the active one here.
+      setTimeout(() => setFile((current) => (current === panel.id ? shown() : current)), 0);
       if (loading.on) return;
+      const { group } = panel;
       // After dockview has finished removing the card, not in the middle of it: the empty editor takes
       // the place of the last file, and the focus leaves the stash it can be left in.
       setTimeout(() => {
         if (loading.on) return;
-        if (["editor", "history"].includes(panel.view.contentComponent ?? "")) keepEditor(event.api);
+        if (["editor", "history"].includes(panel.view.contentComponent ?? "")) keepEditor(event.api, group);
         leaveStash(event.api);
       }, 0);
     });

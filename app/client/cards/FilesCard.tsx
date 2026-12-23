@@ -7,7 +7,7 @@ import { isZip, zipStatus } from "../archive/zip";
 import { ContextMenu, type MenuAt } from "../git/popups";
 import { copyText, pathItems } from "../copyPath";
 import { chevron, fileIcon, folderIcon } from "../icons";
-import { baseName, IgnoredFiles, OpenFile, shortPath, showHistory, showPage, showProblems, showRequests, showSettings, useProject } from "../project";
+import { baseName, closeNow, IgnoredFiles, OpenFile, shortPath, showHistory, showPage, showProblems, showRequests, showSettings, useProject } from "../project";
 import { renameExpanded, renameStored, renameTabs, type Renamed } from "../rename";
 import { previewEnabled } from "../preview/enabled";
 import { isPage } from "../preview/pages";
@@ -242,12 +242,9 @@ export function FilesCard({ api, containerApi, params }: IDockviewPanelProps<{ a
         break;
       }
       // Its editors close with it.
-      for (const panel of [...containerApi.panels]) {
-        const open: string | undefined = panel.params?.path;
-        if (open !== path && !open?.startsWith(`${path}/`)) continue;
-        localStorage.removeItem(`brisa.draft:${open}`);
-        panel.api.close();
-      }
+      const gone = containerApi.panels.filter(({ params }) => params?.path === path || params?.path?.startsWith(`${path}/`));
+      for (const panel of gone) localStorage.removeItem(`brisa.draft:${panel.params?.path}`);
+      closeNow(containerApi, gone);
     }
     setMulti(new Set());
     setSelected("");

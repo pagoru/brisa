@@ -125,12 +125,39 @@ export function noteEditor(panel?: IDockviewPanel) {
   if (panel && ["editor", "empty"].includes(panel.view.contentComponent ?? "") && !stashed(panel)) lastEditor = panel;
 }
 
-/** Where a new editor goes: in the last selected editor card, else the first one, else above the terminal, else beside the tree. Problems, like Project, never takes it. */
+const FILES = ["editor", "empty", "history"];
+const isFile = (p: IDockviewPanel) => FILES.includes(p.view.contentComponent ?? "");
+
+/** The group the last file closed in, by its id and the cards left there: both outlive a view switch and a restart. */
+export type FilesHome = { group: string; cards: string[] };
+const homes = new WeakMap<DockviewApi, FilesHome>();
+export const filesHome = (api: DockviewApi) => homes.get(api);
+export const setFilesHome = (api: DockviewApi, home?: FilesHome) => void (home && homes.set(api, home));
+
+/** That group, while it still holds one of those cards: the next file opens there. */
+function homeGroup(api: DockviewApi) {
+  const home = homes.get(api);
+  return home && api.groups.find((g) => g.id === home.group && !inStash(g) && g.panels.some((p) => home.cards.includes(p.id)));
+}
+
+/** Where the files are, open or not, for a card that goes next to them. */
+export function besideFiles(api: DockviewApi, direction: "below" | "right") {
+  const editor = api.panels.find((p) => ["editor", "empty"].includes(p.view.contentComponent) && !stashed(p));
+  if (editor) return { referencePanel: editor, direction };
+  const group = homeGroup(api);
+  return group && { referenceGroup: group, direction };
+}
+
+/** Where a new editor goes: in the last selected editor card, else an open one, else where the last file closed, else the first card like it, else above the terminal, else beside the tree. Problems, like Project, never takes it unless a file was there. */
 export function editorPosition(api: DockviewApi) {
   const active = activeCard(api);
   const last = lastEditor && api.panels.includes(lastEditor) && !stashed(lastEditor) ? lastEditor : undefined;
   const isEditor = (p?: IDockviewPanel) => !!p && !stashed(p) && ["editor", "empty", "changes", "log", "history", "stats", "docker", "issues", "ai", "dbtable", "dbquery"].includes(p?.view.contentComponent ?? "");
-  const editor = isEditor(active) ? active : last ?? api.panels.find(isEditor);
+  const open = isEditor(active) ? active : last ?? api.panels.find((p) => isFile(p) && !stashed(p));
+  if (open) return { referencePanel: open, direction: "within" as const };
+  const home = homeGroup(api);
+  if (home) return { referenceGroup: home, direction: "within" as const };
+  const editor = api.panels.find(isEditor);
   if (editor) return { referencePanel: editor, direction: "within" as const };
   const terminal = byComponent(api, "terminal")[0];
   if (terminal) return { referencePanel: terminal, direction: "above" as const };
@@ -193,7 +220,6 @@ export function takeCommand(id: string) {
 
 export function newTerminal(api: DockviewApi, task?: Pick<Task, "name" | "command" | "cwd">) {
   const terminal = byComponent(api, "terminal")[0];
-  const editor = api.panels.find((p) => ["editor", "empty"].includes(p.view.contentComponent));
   const id = `terminal-${crypto.randomUUID()}`;
   if (task) pending.set(id, task.command);
   api.addPanel({
@@ -203,7 +229,7 @@ export function newTerminal(api: DockviewApi, task?: Pick<Task, "name" | "comman
     params: { cwd: task?.cwd },
     position: terminal
       ? { referencePanel: terminal, direction: "within" }
-      : editor && { referencePanel: editor, direction: "below" },
+      : besideFiles(api, "below"),
     initialHeight: 260,
   });
   return id;
@@ -238,10 +264,16 @@ export function showEditor(api: DockviewApi) {
   api.addPanel({ id: "empty", component: "empty", title: "Editor", position: editorPosition(api) });
 }
 
-/** After a file closes: with no editor left in sight, the empty one takes its place, so no group is left bare. */
-export function keepEditor(api: DockviewApi) {
-  const shown = api.panels.filter((p) => !stashed(p));
-  if (shown.some((p) => ["editor", "empty", "history"].includes(p.view.contentComponent ?? ""))) return;
+/**
+ * After a file closes: with no editor left in sight, the empty one takes its place, so no group is left bare.
+ * A group that still has other cards shows one of them instead, and is remembered for the next file.
+ */
+export function keepEditor(api: DockviewApi, group?: DockviewGroupPanel) {
+  if (api.panels.some((p) => isFile(p) && !stashed(p))) return;
+  if (group && api.groups.includes(group) && !inStash(group) && group.panels.length) {
+    homes.set(api, { group: group.id, cards: group.panels.map((p) => p.id) });
+    return;
+  }
   if (api.getPanel("empty")) return;
   showEditor(api);
 }
@@ -253,21 +285,21 @@ export function keepEditor(api: DockviewApi) {
 export function closeCards(api: DockviewApi, panels: IDockviewPanel[]) {
   // A zip with unsaved changes asks first.
   const zips = panels.filter((p) => openZips.has(p.id));
-  if (!zips.length) return close(api, panels);
+  if (!zips.length) return closeNow(api, panels);
   void (async () => {
     for (const zip of zips) if (!(await mayClose(zip.id))) return;
     const left = panels.filter((p) => api.getPanel(p.id) === p);
-    if (left.length) close(api, left);
+    if (left.length) closeNow(api, left);
   })();
 }
 
-function close(api: DockviewApi, panels: IDockviewPanel[]) {
-  const group = panels[0]?.group;
+/** `closeCards` without asking, as when the files are gone from the disk. */
+export function closeNow(api: DockviewApi, panels: IDockviewPanel[]) {
   const files = ["editor", "history"];
-  const emptied = group && !stashed(panels[0]) && group.panels.every((p) => panels.includes(p))
-    && panels.every((p) => p.group === group) && panels.some((p) => files.includes(p.view.contentComponent ?? ""));
+  const emptied = [...new Set(panels.map((p) => p.group))].find((group) => !inStash(group)
+    && group.panels.every((p) => panels.includes(p)) && group.panels.some((p) => files.includes(p.view.contentComponent ?? "")));
   if (emptied && !api.getPanel("empty")) {
-    api.addPanel({ id: "empty", component: "empty", title: "Editor", position: { referenceGroup: group }, inactive: true });
+    api.addPanel({ id: "empty", component: "empty", title: "Editor", position: { referenceGroup: emptied }, inactive: true });
   }
   panels.forEach((p) => p.api.close());
 }
@@ -353,8 +385,7 @@ export function showChat(api: DockviewApi) {
   const open = api.getPanel("chat");
   if (open) return bring(api, open), open.api.setActive();
   // Beside the code, so both are in sight.
-  const editor = api.panels.find((p) => ["editor", "empty"].includes(p.view.contentComponent) && !stashed(p));
-  api.addPanel({ id: "chat", component: "chat", title: "Chat", initialWidth: 400, position: editor ? { referencePanel: editor, direction: "right" } : atSelection(api, { direction: "right" as const }) });
+  api.addPanel({ id: "chat", component: "chat", title: "Chat", initialWidth: 400, position: besideFiles(api, "right") ?? atSelection(api, { direction: "right" as const }) });
 }
 
 /** The kinds of cards that a setting turned off. */
