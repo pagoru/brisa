@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Brisa MySQL mock</title>
+<meta name="claude:search" content="Interactive mock of the Database panel of a code editor for MySQL: a visual table designer with relations, rows, queries in SQL with their plan, migrations with what each step locks, a setup for new connections, staging and production databases, backups, tests and what the server runs. Works on a made-up shop. Dark theme.">
+<style>
+*{box-sizing:border-box}body{margin:0;height:100vh;display:flex;flex-direction:column;background:#17181a;color:#d5d7db;font:14px/1.4 Inter,system-ui,sans-serif;overflow:hidden}
+#bar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:10px 14px}
+#bar div{display:flex;flex-wrap:wrap;border:1px solid #43454a;border-radius:8px;overflow:hidden}
+button{height:34px;padding:0 14px;border:0;background:none;color:inherit;font:inherit;cursor:pointer}
+button:hover{background:#2b2d30}button[aria-pressed=true]{background:#2e436e;color:#fff}
+button:focus-visible{outline:2px solid #548af7;outline-offset:-2px}span{color:#a3a6ad}
+#stage{flex:1;min-height:0;overflow:auto hidden;padding:0 10px 10px}
+#fit{position:relative;height:100%}iframe{position:absolute;left:0;top:0;border:1px solid #393b40;border-radius:12px;transform-origin:0 0;background:#1e1f22}
+</style></head><body>
+<div id="bar"><div role="group" aria-label="Scene"><button data-scene="diagram" aria-pressed="true">Tables</button><button data-scene="data" aria-pressed="false">Data</button><button data-scene="code" aria-pressed="false">Query</button><button data-scene="setup" aria-pressed="false">Setup</button><button data-scene="empty" aria-pressed="false">New project</button><button data-scene="migrations" aria-pressed="false">Migrations</button><button data-scene="stopped" aria-pressed="false">Stopped migration</button><button data-scene="production" aria-pressed="false">Production</button><button data-scene="password" aria-pressed="false">Password</button><button data-scene="server" aria-pressed="false">Server</button><button data-scene="backups" aria-pressed="false">Backups</button><button data-scene="test" aria-pressed="false">Test</button><button data-scene="options" aria-pressed="false">Database settings</button><button data-scene="settings" aria-pressed="false">All databases</button><button data-scene="off" aria-pressed="false">Turned off</button><button data-scene="files" aria-pressed="false">With the files</button></div>
+<span>A made-up shop. No server is reached: the rows are kept in memory, and what you change stays until you reload.</span></div>
+<div id="stage"><div id="fit"><iframe id="app" src="app.html" title="Brisa window"></iframe></div></div>
+<script>
+{
+  const app = document.getElementById("app"), stage = document.getElementById("stage"), fit = document.getElementById("fit");
+  const buttons = [...document.querySelectorAll("[data-scene]")];
+  for (const b of buttons) b.onclick = () => {
+    app.contentWindow.postMessage({ scene: b.dataset.scene }, "*");
+    for (const o of buttons) o.ariaPressed = String(o === b);
+  };
+  // The window keeps a desktop width and shrinks to fit, down to 60%.
+  const size = () => {
+    const room = stage.clientWidth - 20, scale = Math.max(0.6, Math.min(1, room / 1240)), width = Math.max(1240, room / scale);
+    app.style.width = width + "px";
+    app.style.height = fit.clientHeight / scale + "px";
+    app.style.transform = `scale(${scale})`;
+    fit.style.width = width * scale + "px";
+  };
+  const watch = new ResizeObserver(size);
+  watch.observe(stage);
+  size();
+}
+</script></body></html>
