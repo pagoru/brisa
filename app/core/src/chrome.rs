@@ -4,6 +4,7 @@
 use crate::spawn;
 use std::{
     collections::BTreeMap,
+    fs::File,
     io::{BufRead, BufReader},
     net::{TcpListener, TcpStream},
     path::{Path, PathBuf},
@@ -18,8 +19,11 @@ use tauri::{Manager, State};
 pub struct Chrome(Mutex<Option<Running>>);
 
 pub struct Running {
-    /// Nothing for a browser another Brisa started: that one stops it.
+    /// Nothing for a browser another Brisa started.
     child: Option<Child>,
+    /// The lock that says who closes the browser. The system lets go of it however a Brisa ends, so for a
+    /// browser that was left by a crash the next one gets it.
+    owner: Option<File>,
     program: PathBuf,
     /// The browser's own DevTools socket.
     socket: String,
@@ -27,6 +31,45 @@ pub struct Running {
     cache: PathBuf,
     /// The hardware acceleration setting it was started with.
     acceleration: String,
+}
+
+impl Running {
+    /// Whether this Brisa closes it.
+    fn ours(&self) -> bool {
+        self.child.is_some() || self.owner.is_some()
+    }
+
+    /// Closes it, unless another Brisa that still runs does.
+    fn close(mut self) {
+        if let Some(mut child) = self.child.take() {
+            return quit(&mut child, &self.socket, &self.cache);
+        }
+        // That one may be gone since.
+        if self.owner.take().or_else(|| own(&self.cache.join("chrome"))).is_some() {
+            let asked = close_over_socket(&self.socket);
+            log(&self.cache, &format!("quit: a browser left by another Brisa, Browser.close sent: {asked}"));
+            for _ in 0..if asked { 100 } else { 0 } {
+                if !listening(&self.socket) {
+                    break;
+                }
+                thread::sleep(Duration::from_millis(100));
+            }
+        }
+    }
+}
+
+/// Takes the lock on the browser of `profile`, if no other Brisa has it.
+fn own(profile: &Path) -> Option<File> {
+    let lock = File::create(profile.join("brisa-owner.lock")).ok()?;
+    // A program that is being started can hold a lock of the Brisa that starts it for an instant.
+    (0..4)
+        .any(|turn| {
+            if turn > 0 {
+                thread::sleep(Duration::from_millis(25));
+            }
+            lock.try_lock().is_ok()
+        })
+        .then_some(lock)
 }
 
 /// The first Chrome, Chromium or Edge found.
@@ -189,15 +232,13 @@ pub fn chrome_start(
     let scale = scale_flag(screens.iter().map(|screen| screen.scale_factor()));
     let mut running = chrome.0.lock().map_err(|e| e.to_string())?;
     if let Some(it) = running.as_ref() {
-        // A browser another Brisa started cannot be restarted, so it is used as it is.
-        if listening(&it.socket) && (it.acceleration == acceleration || it.child.is_none()) {
+        // The browser of another Brisa cannot be restarted, so it is used as it is.
+        if listening(&it.socket) && (it.acceleration == acceleration || !it.ours()) {
             return Ok(Some(it.socket.clone()));
         }
     }
     if let Some(gone) = running.take() {
-        if let Some(mut child) = gone.child {
-            quit(&mut child, &gone.socket, &gone.cache);
-        }
+        gone.close();
     }
     let Some(program) = find() else {
         return Ok(None);
@@ -235,6 +276,7 @@ pub fn chrome_start(
     );
     *running = Some(Running {
         child,
+        owner: own(&profile),
         program,
         socket: socket.clone(),
         cache,
@@ -279,13 +321,11 @@ fn keep_session_cookies(profile: &Path) {
 #[tauri::command(async)]
 pub fn chrome_clear(app: tauri::AppHandle, chrome: State<Chrome>) -> Result<(), String> {
     let mut running = chrome.0.lock().map_err(|e| e.to_string())?;
-    if running.as_ref().is_some_and(|it| it.child.is_none()) {
+    if running.as_ref().is_some_and(|it| !it.ours()) {
         return Err("Another Brisa window runs the preview browser. Quit it first.".into());
     }
     if let Some(gone) = running.take() {
-        if let Some(mut child) = gone.child {
-            quit(&mut child, &gone.socket, &gone.cache);
-        }
+        gone.close();
     }
     let profile = profile_root(&app)?.join("chrome");
     if profile.exists() {
@@ -525,15 +565,24 @@ pub fn chrome_stop(chrome: State<Chrome>) {
 pub fn stop(chrome: &Chrome) {
     let running = chrome.0.lock().ok().and_then(|mut running| running.take());
     if let Some(it) = running {
-        if let Some(mut child) = it.child {
-            quit(&mut child, &it.socket, &it.cache);
-        }
+        it.close();
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn one_brisa_owns_the_browser_until_it_ends() {
+        let profile = std::env::temp_dir().join(format!("brisa-owner-{}", std::process::id()));
+        std::fs::create_dir_all(&profile).unwrap();
+        let first = own(&profile).unwrap();
+        assert!(own(&profile).is_none());
+        drop(first);
+        assert!(own(&profile).is_some());
+        std::fs::remove_dir_all(&profile).unwrap();
+    }
 
     #[test]
     fn store_keeps_entries_across_reads() {

@@ -25,6 +25,7 @@ mod preview_window;
 mod presence;
 mod print_width;
 mod problems_cache;
+mod quit;
 mod recovery;
 mod projects;
 mod registry;
@@ -148,6 +149,8 @@ fn main() {
             update::auto(app.handle());
             deeplink::listen(app.handle());
             preview_window::watch(app.handle());
+            #[cfg(unix)]
+            quit::listen(app.handle());
             #[cfg(target_os = "macos")]
             menu(app.handle())?;
             Ok(())
@@ -386,6 +389,7 @@ fn main() {
             temp::temp_discard,
             temp::temp_save,
             open::open_url,
+            quit::quit,
             pages::pages_open,
             pages::pages_close,
             pages::pages_changed,
@@ -401,13 +405,14 @@ fn main() {
         .expect("error while running Brisa")
         .run(|app, event| {
             if let tauri::RunEvent::Exit = event {
-                // Terminals first: what runs in them may be writing to a temporary project.
+                // What the user wrote comes first: whoever stops Brisa may not wait long.
+                recovery::finish(app);
+                zips::keep_drafts(app);
+                // Terminals before temporary projects: what runs in them may be writing there.
                 terminal::close_all(&app.state());
                 app.state::<db::Databases>().close_all();
                 chat::exit(app);
                 window_state::forget();
-                recovery::finish(app);
-                zips::keep_drafts(app);
                 preview_window::forget();
                 temp::clear(app);
                 chrome::note_exit(app);

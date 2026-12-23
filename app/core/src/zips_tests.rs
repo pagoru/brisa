@@ -203,11 +203,44 @@ fn unsaved_changes_come_back_after_quitting() {
     lock(&OPEN).remove(Path::new(&zip));
 
     open(&zip, Some(draft.clone())).unwrap();
-    assert!(!draft.exists());
+    assert!(draft.exists());
     let now = state(&zip).unwrap();
     assert_eq!((now.changes, now.undo.as_deref()), (2, Some("Restore unsaved changes")));
     assert_eq!(text(&zip, "src/a.txt"), "two");
     go(&zip, true).unwrap();
+    assert_eq!(state(&zip).unwrap().changes, 0);
+    lock(&opened(&zip).unwrap()).keep().unwrap();
+    assert!(!draft.exists());
+}
+
+#[test]
+fn a_copy_of_unsaved_changes_outlives_a_crash() {
+    let temp = Temp::new("crash");
+    let zip = temp.zip();
+    let draft = temp.0.join("drafts/draft.zip");
+    let keep = || lock(&opened(&zip).unwrap()).keep().unwrap();
+    // Gone without a word, twice: the copy that was read back is still there the second time.
+    let crash = || {
+        lock(&OPEN).remove(Path::new(&zip));
+        open(&zip, Some(draft.clone())).unwrap();
+    };
+    crash();
+    put(&zip, "src/a.txt", "two");
+    keep();
+    crash();
+    crash();
+    assert_eq!(text(&zip, "src/a.txt"), "two");
+
+    // Another Brisa that opens the zip meanwhile leaves the copy alone.
+    let mut other = load(Path::new(&zip)).unwrap();
+    other.draft = Some(draft.clone());
+    assert!(!other.owns_draft());
+    other.keep().unwrap();
+    assert!(draft.exists());
+
+    save(&zip, None).unwrap();
+    assert!(!draft.exists());
+    crash();
     assert_eq!(state(&zip).unwrap().changes, 0);
 }
 

@@ -49,6 +49,7 @@ export type Latest = {
   unknown: boolean;
   changes: { commit: string; date: string; subject: string; new: boolean }[];
 };
+export const quit = () => invoke<void>("quit");
 export const updateStatus = () => invoke<UpdateStatus>("update_status");
 export const updateCheck = (channel: string) => track("Checking for updates", () => invoke<Latest>("update_check", { channel }), { key: "update-check" });
 /** The update shown as a background task in this window, if any. */

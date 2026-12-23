@@ -12,7 +12,7 @@ A zip opens in its own card, with its project tree on the left and editor tabs o
 - Every change is a step of one history for the whole zip: typing, creating, renaming, moving and deleting. Cmd+Z and Shift+Cmd+Z, or the two buttons, go back and forward. Undo still works after saving.
 - Cmd+S on a file keeps it in memory only. **Save** in the bar writes the zip. **Save as Copy…** writes another zip and leaves this one with its changes.
 - Deleting in a zip does not ask, since it can be undone. Closing the tab with unsaved changes asks: Cancel, Don't Save or Save.
-- Quitting with unsaved changes keeps a copy in the app data folder (`zip-drafts`). It comes back when the zip opens next, as the step "Restore unsaved changes". A crash loses them.
+- A copy of the unsaved changes goes to the app data folder (`zip-drafts`) 5 seconds after a change, less often for a zip that takes long to write, and on quitting. It comes back when the zip opens next, as the step "Restore unsaved changes", also after a crash. Saving, Don't Save or undoing everything deletes it. When two running Brisas change the same zip, the copy belongs to the first.
 
 ## Saving
 

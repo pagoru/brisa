@@ -8,6 +8,7 @@ use std::{
     io::{BufReader, Read, Write},
     path::{Component, Path, PathBuf},
     sync::{Arc, Mutex, MutexGuard, OnceLock},
+    time::{Duration, Instant},
 };
 use tauri::{AppHandle, Emitter, Manager};
 
@@ -81,7 +82,17 @@ struct Open {
     future: Vec<Change>,
     /// How many cards show it.
     cards: usize,
+    /// Where a copy of unsaved changes goes.
+    draft: Option<PathBuf>,
+    /// Held once this Brisa keeps that copy. The system lets go of it however Brisa ends.
+    draft_lock: Option<File>,
 }
+
+/// How long after a change the copy is made, at the least.
+const DRAFT_AFTER: Duration = Duration::from_secs(5);
+
+/// The zips whose copy is about to be made, and how long the next one waits.
+static DRAFTS: Mutex<BTreeMap<PathBuf, (bool, Duration)>> = Mutex::new(BTreeMap::new());
 
 static OPEN: Mutex<BTreeMap<PathBuf, Arc<Mutex<Open>>>> = Mutex::new(BTreeMap::new());
 static APP: OnceLock<AppHandle> = OnceLock::new();
@@ -98,7 +109,33 @@ fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
 fn notify(zip: &Path) {
     if let Some(app) = APP.get() {
         let _ = app.emit("zip-changed", zip.to_string_lossy());
+        draft_soon(zip);
     }
+}
+
+/// Copies the unsaved changes a little later, once for all that change until then.
+fn draft_soon(zip: &Path) {
+    let mut drafts = lock(&DRAFTS);
+    let (waiting, wait) = drafts.entry(zip.into()).or_insert((false, DRAFT_AFTER));
+    if std::mem::replace(waiting, true) {
+        return;
+    }
+    let (zip, wait) = (zip.to_path_buf(), *wait);
+    std::thread::spawn(move || {
+        std::thread::sleep(wait);
+        if let Some(it) = lock(&DRAFTS).get_mut(&zip) {
+            it.0 = false;
+        }
+        let Some(found) = lock(&OPEN).get(&zip).cloned() else { return };
+        let started = Instant::now();
+        if let Err(e) = lock(&found).keep() {
+            eprintln!("{}: its unsaved changes could not be copied: {e}", zip.display());
+        }
+        // A large zip takes a while to write, so it is written less often.
+        if let Some(it) = lock(&DRAFTS).get_mut(&zip) {
+            it.1 = DRAFT_AFTER.max(started.elapsed() * 10);
+        }
+    });
 }
 
 fn stamp(meta: fs::Metadata) -> Result<String> {
@@ -198,6 +235,8 @@ fn load(path: &Path) -> Result<Open> {
         past: vec![],
         future: vec![],
         cards: 0,
+        draft: None,
+        draft_lock: None,
     })
 }
 
@@ -411,7 +450,8 @@ impl Open {
                 }
             }
         }
-        out.finish().map_err(err)?;
+        // Some network drives cannot do this: the write itself went well.
+        let _ = out.finish().map_err(err)?.sync_all();
         Ok(())
     }
 
@@ -424,6 +464,30 @@ impl Open {
         self.write(&real)?;
         self.saved = self.files.clone();
         self.stamp = stamp_of(&real)?;
+        Ok(())
+    }
+
+    /// Whether the copy is this Brisa's to read and write. Not while another one has changes in the same zip.
+    fn owns_draft(&mut self) -> bool {
+        if self.draft_lock.is_none()
+            && let Some(draft) = &self.draft
+        {
+            let _ = fs::create_dir_all(draft.parent().unwrap_or(draft));
+            let file = File::create(draft.with_extension("lock"));
+            self.draft_lock = file.ok().filter(|file| file.try_lock().is_ok());
+        }
+        self.draft_lock.is_some()
+    }
+
+    /// Copies the unsaved changes for after a crash, or deletes the copy when there are none.
+    fn keep(&mut self) -> Result<()> {
+        let Some(draft) = self.draft.clone() else { return Ok(()) };
+        if self.changes() > 0 {
+            return if self.owns_draft() { self.write(&draft) } else { Ok(()) };
+        }
+        if self.draft_lock.is_some() && draft.exists() {
+            fs::remove_file(&draft).map_err(err)?;
+        }
         Ok(())
     }
 
@@ -723,13 +787,12 @@ pub fn keep_drafts(app: &AppHandle) {
     let open: Vec<_> = lock(&OPEN).values().cloned().collect();
     for zip in open {
         let mut zip = lock(&zip);
-        if zip.changes() == 0 {
-            continue;
-        }
-        let kept = draft_file(app, &zip.path).and_then(|draft| {
-            fs::create_dir_all(draft.parent().unwrap_or(&draft)).map_err(err)?;
-            zip.write(&draft)
-        });
+        // Written now also when another Brisa has the copy: it is the last chance.
+        let kept = if zip.changes() == 0 || zip.owns_draft() {
+            zip.keep()
+        } else {
+            draft_file(app, &zip.path).and_then(|draft| zip.write(&draft))
+        };
         if let Err(e) = kept {
             eprintln!("{}: its unsaved changes could not be kept: {e}", zip.path.display());
         }
@@ -760,21 +823,25 @@ fn opened(zip: &str) -> Result<Arc<Mutex<Open>>> {
 }
 
 fn open(zip: &str, draft: Option<PathBuf>) -> Result<()> {
+    // One at a time: two that open the same zip would both reach for its copy.
+    static ONE: Mutex<()> = Mutex::new(());
+    let _one = lock(&ONE);
     let path = PathBuf::from(zip);
-    if let Some(found) = lock(&OPEN).get(&path) {
-        lock(found).cards += 1;
+    let found = lock(&OPEN).get(&path).cloned();
+    if let Some(found) = found {
+        lock(&found).cards += 1;
         return Ok(());
     }
     let mut found = load(&path)?;
-    let draft = draft.filter(|draft| draft.exists());
-    if let Some(draft) = &draft {
-        found.restore(draft).map_err(|e| format!("The unsaved changes kept in {} could not be read: {e}", draft.display()))?;
+    found.cards = 1;
+    found.draft = draft;
+    // The copy stays until these changes are saved or let go: Brisa may crash again.
+    if let Some(draft) = found.draft.clone().filter(|draft| draft.exists())
+        && found.owns_draft()
+    {
+        found.restore(&draft).map_err(|e| format!("The unsaved changes kept in {} could not be read: {e}", draft.display()))?;
     }
-    let mut open = lock(&OPEN);
-    lock(open.entry(path).or_insert_with(|| Arc::new(Mutex::new(found)))).cards += 1;
-    if let Some(draft) = draft {
-        let _ = fs::remove_file(draft);
-    }
+    lock(&OPEN).insert(path, Arc::new(Mutex::new(found)));
     Ok(())
 }
 
@@ -797,6 +864,7 @@ pub async fn zip_close(zip: String) {
     let mut found = lock(&found);
     found.cards = found.cards.saturating_sub(1);
     if found.cards == 0 && found.changes() == 0 {
+        let _ = found.keep();
         open.remove(path);
     }
 }
@@ -810,6 +878,8 @@ fn state(zip: &str) -> Result<State> {
         && let Ok(mut next) = load(&found.path)
     {
         next.cards = found.cards;
+        next.draft = found.draft.take();
+        next.draft_lock = found.draft_lock.take();
         *found = next;
         notify(&found.path);
     }
@@ -856,7 +926,10 @@ fn save(zip: &str, to: Option<String>) -> Result<()> {
         return lock(&found).write(Path::new(to));
     }
     let found = opened(zip)?;
-    lock(&found).save()?;
+    let mut held = lock(&found);
+    held.save()?;
+    let _ = held.keep();
+    drop(held);
     notify(Path::new(zip));
     Ok(())
 }
@@ -875,6 +948,7 @@ pub async fn zip_discard(zip: String) -> Result<()> {
     found.files = found.saved.clone();
     found.past.clear();
     found.future.clear();
+    let _ = found.keep();
     drop(found);
     notify(Path::new(&zip));
     Ok(())
