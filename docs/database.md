@@ -1,6 +1,6 @@
 # Database
 
-The Database card connects to databases and looks inside them. Open it from the [rail](rail.md) or Search actions. **Settings > Databases** has the kinds and turns each on: MySQL 8, which is below, [Deno KRV](database-krv.md) and [Deno KV](database-kv.md).
+The Database card connects to databases and looks inside them. Open it from the [rail](rail.md) or Search actions. **Settings > Databases** has the kinds and turns each on: MySQL 8, which is below, [Deno KRV](database-krv.md), [Deno KV](database-kv.md) and [SQLite](database-sqlite.md).
 
 ## Connections
 

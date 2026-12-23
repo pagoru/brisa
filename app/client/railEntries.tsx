@@ -37,7 +37,7 @@ export const railEntries: RailEntry[] = [
   { component: "usage", label: "System Usage", about: "CPU, GPU, memory and disk, with live bars", icon: <UsageIcon />, hover: <UsageHover />, open: showUsage, when: (values) => values["usage.enabled"] },
   { id: "http", component: "requests", label: "HTTP Requests", about: "Requests of the .http files", icon: icons.http, open: (api) => showRequests(api) },
   { component: "docker", label: "Docker", about: "Services of the Compose files", icon: icons.containers, open: showDocker },
-  { component: "database", label: "Database", about: "Tables and queries", icon: icons.database, open: (api) => showDatabase(api), when: (values) => values["database.mysql.enabled"] || values["database.krv.enabled"] || values["database.kv.enabled"] },
+  { component: "database", label: "Database", about: "Tables and queries", icon: icons.database, open: (api) => showDatabase(api), when: (values) => values["database.mysql.enabled"] || values["database.krv.enabled"] || values["database.kv.enabled"] || values["database.sqlite.enabled"] },
   { component: "ai", label: "AI Completion", about: "Completion with a language model", icon: icons.sparkle, open: showAi, when: (values) => values["ai.completion.enabled"] },
   { component: CHAT, label: "Chat", about: "Encrypted messages with other people who use Brisa", icon: <ChatIcon />, open: showChat, when: (values) => values["chat.enabled"] },
 ];

@@ -50,6 +50,9 @@ tokio = { version = "1", features = ["macros", "sync", "rt-multi-thread", "net",
 mysql_async = { version = "0.37", default-features = false, features = ["default-rustls"] }
 keyring = "4"
 
+# SQLite databases of a project (sqlite/), with SQLite itself.
+rusqlite = { version = "0.44", features = ["bundled", "hooks", "backup"] }
+
 # The encrypted file for secrets (vault.rs): the same library that TLS uses, and a slow hash for its password.
 aws-lc-rs = { version = "1", default-features = false, features = ["aws-lc-sys", "alloc"] }
 argon2 = "0.5"
