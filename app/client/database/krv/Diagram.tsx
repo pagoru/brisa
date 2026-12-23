@@ -74,7 +74,7 @@ export function Diagram({ id, bottom, onBottom, project, tables, wanted, onChoos
 
   // Applied, undone or pulled: the files are the truth again.
   useEffect(() => { setModel(base); setPast([]); setFuture([]); }, [JSON.stringify(base.map((t) => ({ ...t, x: 0, y: 0 })))]);
-  useEffect(() => { onDraft(steps.length); if (steps.length) setDone(undefined); }, [steps.length]);
+  useEffect(() => { onDraft(steps.length); }, [steps.length]);
   useEffect(() => () => onDraft(0), []);
   useEffect(() => {
     if (!wanted || !tables) return;
@@ -89,6 +89,7 @@ export function Diagram({ id, bottom, onBottom, project, tables, wanted, onChoos
     setPast([...past, model]);
     setFuture([]);
     setModel(next);
+    setDone(undefined);
   };
   const back = () => { const last = past.at(-1); if (last) setFuture([model, ...future]), setPast(past.slice(0, -1)), setModel(last); };
   const again = () => { const [next, ...rest] = future; if (next) setPast([...past, model]), setFuture(rest), setModel(next); };
@@ -365,8 +366,7 @@ export function Diagram({ id, bottom, onBottom, project, tables, wanted, onChoos
           onDone={(n, took, file) => {
             setReview(false);
             changed(id);
-            // After the effect above, which clears it.
-            setTimeout(() => setDone({ text: `${n} ${n === 1 ? "change" : "changes"} applied in ${took} ms.`, file, undo: true }), 60);
+            setDone({ text: `${n} ${n === 1 ? "change" : "changes"} applied in ${took} ms.`, file, undo: true });
           }}
         />
       )}

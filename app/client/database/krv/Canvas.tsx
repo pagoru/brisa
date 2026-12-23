@@ -272,7 +272,7 @@ export function Canvas(p: Props) {
                   )
                   : <b title="Double click to rename">{t.name}</b>}
                 {p.used[t.name] && <span className="kd-used">{p.used[t.name]}</span>}
-                {old && p.counts && <button className="kd-rows" title="Show the rows" onClick={() => p.onRows(t.id)}>{t.fields.some((f) => f.key) ? `${p.counts?.[old.name] ?? 0} rows` : "1 value"}</button>}
+                {old && p.counts && <button className="kd-rows" title="Show the rows" onClick={() => p.onRows(t.id)}>{t.fields.some((f) => f.key) ? `${p.counts[old.name] ?? 0} ${p.counts[old.name] === 1 ? "row" : "rows"}` : "1 value"}</button>}
                 <span className="kd-dot" title="Drag to another table to relate them" onPointerDown={(e) => draw(e, { table: t.id })} />
               </div>
               {t.fields.map((f) => {

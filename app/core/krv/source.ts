@@ -127,8 +127,10 @@ function append(source: ts.SourceFile, node: ts.ArrayLiteralExpression | ts.Obje
   if (!block) return { from: last.end, to: comma ? last.end + comma[0].length : last.end, text: `${needs || comma ? ", " : ""}${lines.join(", ")}` };
   let at = last.end + (comma?.[0].length ?? 0);
   const rest = /^[ \t]*(\/\/[^\n]*)?/.exec(text.slice(at))![0];
-  at += rest.length;
-  return { from: needs ? last.end : at, to: at, text: `${needs ? `,${text.slice(last.end, at)}` : ""}${lines.map((t) => `\n${inner}${t},`).join("")}` };
+  // Spaces before the close of a list on one line are not needed after it.
+  if (rest.trim()) at += rest.length;
+  // What was on one line closes on its own.
+  return { from: needs ? last.end : at, to: many ? at : close, text: `${needs ? `,${text.slice(last.end, at)}` : ""}${lines.map((t) => `\n${inner}${t},`).join("")}${many ? "" : `\n${outer}`}` };
 }
 
 const tableText = (t: AnyTable) => `{

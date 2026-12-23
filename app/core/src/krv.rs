@@ -402,9 +402,27 @@ pub async fn krv(root: String, key: String, method: String, args: Value, app: Ap
     }
     let answer = ask(&krv, &app, &root, &key, &method, args).await?;
     if method == "forget" {
-        work(move || forget(&root, &key)).await?;
+        let project = root.clone();
+        work(move || forget(&project, &key)).await?;
+        withdraw(&krv, &app, &root).await?;
     }
     Ok(answer)
+}
+
+/// Takes back what no database of the project needs any more.
+async fn withdraw(krv: &Krv, app: &AppHandle, root: &str) -> std::result::Result<(), Value> {
+    let found = ask(krv, app, root, "", "databases", json!({})).await?;
+    let all = found["all"].as_array().cloned().unwrap_or_default();
+    let project = root.to_owned();
+    work(move || {
+        let remote = all.iter().any(|d| d["remote"] == true);
+        let used = |folder: &PathBuf| all.iter().filter_map(|d| d["id"].as_str()).any(|id| Path::new(id).parent() == Some(folder));
+        allow(&project, |g| {
+            g.network &= remote;
+            g.folders.retain(used);
+        })
+    })
+    .await
 }
 
 #[derive(Deserialize)]
@@ -432,13 +450,25 @@ pub async fn krv_choose(root: String, choice: Choice, general: Value, app: AppHa
     .await?;
     let choose = |choice: Value| ask(&krv, &app, &root, "", "choose", json!({ "choice": choice, "general": general }));
     match choice {
-        Choice::Path { path } => choose(json!({ "path": path })).await,
+        Choice::Path { path } => match choose(json!({ "path": path })).await {
+            Err(e) => {
+                withdraw(&krv, &app, &root).await?;
+                Err(e)
+            }
+            made => made,
+        },
         Choice::Create { create } => choose(json!({ "create": create })).await,
         Choice::Remote { url, secrets, keep } => {
             if keep == Keep::File {
                 work(|| Ok(crate::vault::VAULT.ready()?)).await?;
             }
-            let made = choose(json!({ "url": url, "secrets": secrets })).await?;
+            let made = match choose(json!({ "url": url, "secrets": secrets })).await {
+                Err(e) => {
+                    withdraw(&krv, &app, &root).await?;
+                    return Err(e);
+                }
+                Ok(made) => made,
+            };
             let (project, id) = (root.clone(), made["id"].as_str().unwrap_or_default().to_owned());
             work(move || save(&project, &id, secrets, keep)).await?;
             Ok(made)

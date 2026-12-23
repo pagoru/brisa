@@ -1,12 +1,22 @@
 /** Database files as SQLite sees them: copies that are whole while something writes, and counting without opening them as Deno KV. */
-import { backup, DatabaseSync } from "node:sqlite";
+import * as sqlite from "node:sqlite";
 import { dirname, join } from "node:path";
 
+const { DatabaseSync } = sqlite;
+type Database = InstanceType<typeof DatabaseSync>;
+/** Copies while others write. Deno has it since 2.6. */
+const backup: typeof sqlite.backup = (...a) => {
+  if (!sqlite.backup) throw new Error(`Backups and changes of tables need Deno 2.6 or newer. This project uses ${Deno.version.deno}.`);
+  return sqlite.backup(...a);
+};
+
 export const exists = (path: string) => { try { return Deno.statSync(path); } catch { return undefined; } };
+/** The folder that a file goes in. */
+export const makeFolder = (path: string) => { if (!exists(dirname(path))) Deno.mkdirSync(dirname(path), { recursive: true }); };
 export const readText = (path: string) => { try { return Deno.readTextFileSync(path); } catch (e) { if (e instanceof Deno.errors.NotFound || e instanceof Deno.errors.NotADirectory) return undefined; throw e; } };
 /** Never half written: another program may read it. */
 export function writeText(path: string, text: string) {
-  Deno.mkdirSync(dirname(path), { recursive: true });
+  makeFolder(path);
   const temporary = `${path}.${crypto.randomUUID().slice(0, 8)}.tmp`;
   Deno.writeTextFileSync(temporary, text);
   try { const { mode } = Deno.statSync(path); if (mode !== null && Deno.build.os !== "windows") Deno.chmodSync(temporary, mode & 0o777); } catch { /* It is new. */ }
@@ -25,14 +35,14 @@ export function isKv(path: string) {
   return read(path, (db) => !!db.prepare("select 1 from sqlite_master where name = 'kv'").get() && !!db.prepare("select 1 from sqlite_master where name = 'data_version'").get());
 }
 
-function read<T>(path: string, get: (db: DatabaseSync) => T): T {
+function read<T>(path: string, get: (db: Database) => T): T {
   const db = new DatabaseSync(path, { readOnly: true });
   try { return get(db); } finally { db.close(); }
 }
 
 /** Copies a database that may be open and changing. */
 export async function snapshot(from: string, to: string) {
-  Deno.mkdirSync(dirname(to), { recursive: true });
+  makeFolder(to);
   const db = new DatabaseSync(from, { readOnly: true });
   try { await backup(db, to); } finally { db.close(); }
   if (exists(`${from}.secrets`)) Deno.copyFileSync(`${from}.secrets`, `${to}.secrets`);
@@ -46,7 +56,7 @@ export async function replace(path: string, by: string) {
 }
 export function removeDatabase(path: string) { for (const part of [...PARTS, ".secrets", ".lock"]) remove(path + part); }
 export function moveDatabase(from: string, to: string) {
-  Deno.mkdirSync(dirname(to), { recursive: true });
+  makeFolder(to);
   for (const part of [...PARTS, ".secrets"]) if (exists(from + part)) Deno.renameSync(from + part, to + part);
 }
 
@@ -60,7 +70,7 @@ const order = (a: Uint8Array, b: Uint8Array) => {
 /** How many rows are only in one of two databases, or not the same. Both are read once, side by side. */
 export function changedRows(path: string, other: string): number {
   type Entry = { k: Uint8Array; v: Uint8Array };
-  const all = (db: DatabaseSync) => db.prepare(`select k, v from kv where ${ROWS} order by k`).iterate() as unknown as Iterator<Entry>;
+  const all = (db: Database) => db.prepare(`select k, v from kv where ${ROWS} order by k`).iterate() as unknown as Iterator<Entry>;
   return read(path, (mine) => read(other, (theirs) => {
     const a = all(mine), b = all(theirs);
     let x = a.next(), y = b.next(), n = 0;

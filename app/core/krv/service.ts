@@ -1,8 +1,9 @@
 /** The databases of one project: which there are, and everything that the panel asks of them. */
+import { Buffer } from "node:buffer";
 import { dirname, isAbsolute, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import * as backups from "./backups.ts";
-import { envOf, exists, ignore, isKv, moveDatabase, readText, remove, removeDatabase, replace, secretsOf, snapshot, writeText } from "./disk.ts";
+import { envOf, exists, ignore, isKv, makeFolder, moveDatabase, readText, remove, removeDatabase, replace, secretsOf, snapshot, writeText } from "./disk.ts";
 import type { Secrets, Start } from "./engine.ts";
 import { Failure, wrong } from "./failure.ts";
 import { Closed, Host, job } from "./host.ts";
@@ -329,7 +330,7 @@ export class Service {
       const name = choice.create.trim().replaceAll("\\", "/"), key = this.#home.rel(this.#home.at(/\.\w+$/.test(name) ? name : `${name}.db`)), path = this.#home.at(key);
       if (!name || isAbsolute(key)) return wrong("Give it a path inside the project.");
       if (exists(path)) return wrong(`${key} already exists. Open it from the menu.`);
-      Deno.mkdirSync(dirname(path), { recursive: true });
+      makeFolder(path);
       (await Deno.openKv(path)).close();
       try {
         // Nothing can be lost: its tables and migrations run at once.
@@ -393,7 +394,7 @@ export class Service {
     for (const file of [paths.app, b.place.diagram(paths)]) { const text = b.place.read(file); if (text !== undefined) files[file] = text; }
     for (const [file, text] of Object.entries(files)) if (!isAbsolute(file)) writeText(join(dir, "files", file), text);
     const name = b.options.name || b.shown, when = backup && backups.list(b.path).find((x) => x.name === backup)?.at;
-    s.copies[made] = { of: b.copy?.of ?? key, ofName: b.copy?.ofName ?? b.shown, name: when ? `${name}, ${new Date(when).toLocaleDateString("en-US", { month: "short", day: "numeric" })}` : `Copy of ${name}`, ahead: false, stale: false, files };
+    s.copies[made] = { of: b.copy?.of ?? key, ofName: b.copy?.ofName ?? b.shown, name: when ? `${name}, ${new Date(when).toLocaleDateString("en-US", { month: "short", day: "numeric" })}` : `Copy of ${name}`, ahead: false, files };
     s.places[made] = s.places[key] ?? {};
     this.#save();
     return made;
@@ -430,13 +431,13 @@ export class Service {
   drop = (key: string, name: string) => this.#alone(key, () => Promise.resolve(backups.drop(this.#base(key).path, name)));
   async export(key: string, password: string) {
     const bytes: Uint8Array = await this.#alone(key, async () => job(this.#start(this.#isFile(this.#base(key)), await this.#pathsOf()), "export", { password }));
-    return bytes.toBase64();
+    return Buffer.from(bytes).toString("base64");
   }
   import = (key: string, data: string, password: string, general: General) => this.#alone(key, async () => {
     const b = this.#mayWrite(this.#isFile(this.#base(key))), start = this.#start(b, await this.#pathsOf());
     this.#close(key);
     await this.#backUp(b, "Before an import", general);
-    await job(start, "import", { bytes: Uint8Array.fromBase64(data), password });
+    await job(start, "import", { bytes: new Uint8Array(Buffer.from(data, "base64")), password });
     this.#undo.delete(key);
   });
 

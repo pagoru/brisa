@@ -2,7 +2,7 @@
 .kd-small { display: inline-flex; padding: 3px 5px !important; }
 .kd-history { display: inline-flex; align-items: center; gap: 2px; }
 .kd-top { display: flex; flex: 1; min-height: 0; border-top: 1px solid var(--border); }
-.kd-view { position: relative; flex: 1; min-width: 0; }
+.kd-view { container: kd-view / inline-size; position: relative; flex: 1; min-width: 0; }
 .kd-canvas { position: absolute; inset: 0; overflow: hidden; background-color: var(--window); background-image: radial-gradient(circle, color-mix(in srgb, var(--text-dim) 28%, transparent) 1px, transparent 1.2px); cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
 .kd-canvas:active { cursor: grabbing; }
 .kd-plane { position: absolute; transform-origin: 0 0; }
@@ -49,6 +49,7 @@
 .kd.database .kd-add.bad input { border-color: var(--error); }
 .kd-tip { position: absolute; bottom: 14px; left: 14px; right: 160px; pointer-events: none; }
 .kd-view:has(.kd-done) .kd-tip { display: none; }
+@container kd-view (width < 560px) { .kd-tip { display: none; } }
 .kd-zoom { position: absolute; right: 10px; bottom: 10px; display: flex; border: 1px solid var(--border); border-radius: var(--radius); background: var(--island); overflow: hidden; }
 .kd-zoom button, .kd-done button { padding: 4px 10px; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
 .kd-zoom button:hover, .kd-done button:hover { background: var(--hover); }

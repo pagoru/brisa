@@ -2,7 +2,7 @@ import { assert, assertEquals, assertMatch, assertRejects } from "jsr:@std/asser
 import { fromFileUrl, join } from "jsr:@std/path@1";
 import type { Model } from "./model.ts";
 import type { Any } from "./shape.ts";
-import { changeTables, moduleOf } from "./source.ts";
+import { addMigration, changeTables, moduleOf } from "./source.ts";
 import { field, newTable } from "./model.ts";
 
 const general = { before: true, daily: false, keep: 10 };
@@ -266,5 +266,7 @@ Deno.test("edits lists and objects in their own style", () => {
   { key: ["a", "{aId}"], schema: { id: "{aId}", x: "string", y: "number" } }, // first
 ] });`);
   assertMatch(edit(text, [a, b], [a, b, newTable("c", 0, 0)]), /schema: \{ id: "\{bId\}" \} \},\n  \{\n    key: \["c", "\{cId\}"\],/);
+  const app = 'export const db = await openKRV({ ...config, path: "./a.db" });';
+  assertEquals(addMigration({ read: () => app, resolve: (_, s) => s }, "mod.ts", "./m/1.ts")["mod.ts"], 'export const db = await openKRV({ ...config, path: "./a.db",\n  migrations: [\n    import("./m/1.ts"),\n  ],\n});');
   assertEquals(moduleOf('import { a } from "../a.ts";\nawait a();\na(1);', (x) => `file:///p/${x.slice(3)}`), 'import { a } from "file:///p/a.ts";\nawait a();\nexport default await (a(1));');
 });

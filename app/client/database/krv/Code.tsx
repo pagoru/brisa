@@ -124,7 +124,7 @@ function Call({ id, name, project, tables, call, calls, added, onCall, onUsed, o
     // On a copy there is nothing to lose.
     const free = !!project.copy || (!project.remote && (project.options.confirm ? project.options.confirm === "off" : !setting("database.krv.confirmWrites")));
     try {
-      const go = (write: boolean) => ask(id, krvRun(id, name, text, write));
+      const go = (write: boolean) => ask(id, krvRun(id, call, text, write));
       const answer = await go(free).catch(async (e) => {
         if (failure(e).kind !== "writes") throw e;
         if (!await confirm(`This call changes rows, with db.${(e as { call: string }).call}. Run it on ${project.database}?`, { title: "Database", kind: "warning", okLabel: "Run" })) throw { kind: "cancelled" };
