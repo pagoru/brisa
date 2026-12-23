@@ -131,3 +131,4 @@ Next id: 0074
 | 0122 | feature | open | p1 | editor | Extract the selected expression to a variable, replacing its other uses if wanted |
 | 0123 | feature | open | p2 | editor | Search everywhere also finds classes, functions and other symbols by name |
 | 0124 | feature | open | p3 | git | Show who last changed each line, and in which commit (git blame) |
+| 0125 | feature | open | p2 | editor | A menu of text tools (Alt+M) for the selection: increment, decrement and number sequences, sort, shuffle, reverse and deduplicate lines, swap quotes |
