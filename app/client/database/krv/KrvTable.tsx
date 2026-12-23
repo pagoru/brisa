@@ -10,7 +10,7 @@ import { failure, said } from "../format";
 import { Grid } from "../Grid";
 import { SqlField } from "../SqlField";
 import { ask } from "../store";
-import { cellOf, changed, krvDelete, krvInsert, krvRestore, krvRows, krvSave, krvTables, literalOf, STORED, whereOf, type KrvPage, type KrvRows, type KrvTableInfo } from "./api";
+import { cellOf, changed, krvDelete, krvInsert, krvRestore, krvRows, krvSave, krvTables, literalOf, STORED, whereOf, type KrvPage, type KrvRowData, type KrvRows, type KrvTableInfo } from "./api";
 import { fail as tell, useKrv } from "./KrvTree";
 import { DeleteDialog, keys, NewRow, RowPanel } from "./RowPanel";
 import "./krv.css";
@@ -42,7 +42,9 @@ export function KrvTable({ api, containerApi, connection, params }: Props) {
   );
 }
 
-function RowsTab({ name, connection, table, where: given, dock }: { name: string; connection: Connection; table: KrvTableInfo; where: string; dock: DockviewApi }) {
+type RowsProps = { name: string; connection: Connection; table: KrvTableInfo; where: string; dock: DockviewApi; /** Instead of a card of its own. */ onTable?: (name: string, where: string) => void; onRow?: (row?: KrvRowData) => void };
+
+export function RowsTab({ name, connection, table, where: given, dock, onTable, onRow }: RowsProps) {
   const { id } = connection;
   const [page, setPage] = useState<KrvPage>({ table: table.name, where: given, filter: "", reverse: true, deleted: false, offset: 0 });
   const [where, setWhere] = useState(given);
@@ -87,6 +89,7 @@ function RowsTab({ name, connection, table, where: given, dock }: { name: string
 
   const isGone = (i: number) => list[i]?.values.deletedAt !== undefined;
   const sideRow = side && side !== "new" ? list.find((r) => JSON.stringify(r.key) === side.key) : undefined;
+  useEffect(() => onRow?.(sideRow), [sideRow && JSON.stringify(sideRow.key), sideRow?.version]);
   const dirty = Object.keys(edits).length > 0;
   const save = async () => {
     try {
@@ -99,7 +102,7 @@ function RowsTab({ name, connection, table, where: given, dock }: { name: string
       setError(said(failure(e)));
     }
   };
-  const show = (name: string, where?: string) => openTable(dock, connection, "", name, where);
+  const show = (name: string, where = "") => onTable ? onTable(name, where) : openTable(dock, connection, "", name, where);
   const restore = (i: number) => void krvRestore(id, list[i].key).then(() => changed(id), tell);
   const query = () => {
     const options = [where.trim() && `where: ${where.trim()}`, filter.trim() && `filter: ${filter.trim()}`, page.reverse && "reverse: true", page.deleted && "deleted: true", "limit: 100"].filter(Boolean);

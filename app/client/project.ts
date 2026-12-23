@@ -341,6 +341,14 @@ export function showDatabase(api: DockviewApi) {
   byComponent(api, "empty").forEach((p) => p.api.close());
 }
 
+/** The tables of the project's `krv` folder. */
+export function showDiagram(api: DockviewApi, id = "local") {
+  const open = api.getPanel("krv");
+  if (open) return bring(api, open), open.api.setActive();
+  api.addPanel({ id: "krv", component: "krv", title: "Tables", params: { id }, position: atSelection(api, editorPosition(api)) });
+  byComponent(api, "empty").forEach((p) => p.api.close());
+}
+
 export function showIssues(api: DockviewApi) {
   const open = api.getPanel("issues");
   if (open) return bring(api, open), open.api.setActive();

@@ -63,3 +63,16 @@ export const whereOf = (field: string, value: string) => `{ ${field}: ${JSON.str
 export const literalOf = (table: string) => `[${table.split(".").map((p) => JSON.stringify(p)).join(", ")}]`;
 /** Tells every card of a connection to read again. */
 export const changed = (id: string) => void dispatchEvent(new CustomEvent("brisa:krv", { detail: id }));
+
+// The diagram, which is the `krv` folder of the project.
+import type { Model } from "./model";
+export type KrvProject = { model: Model; validators: string[]; migrations: KrvMigrationInfo[]; undo: boolean; database: string; host: string };
+export const krvProject = (id: string) => invoke<KrvProject>("krv_project", { id });
+/** Where the tables are drawn: `krv/diagram.json`. */
+export const krvPlace = (id: string, places: Record<string, [number, number]>) => invoke<void>("krv_place", { id, places });
+export type KrvApply = { id: string; model: Model; name: string; code: string };
+/** Writes the files, copies the database and runs the migration on it. All or nothing. */
+export const krvApply = (a: KrvApply) => invoke<{ took: number }>("krv_apply", a);
+export const krvUndo = (id: string) => invoke<void>("krv_undo", { id });
+/** For each step, how many rows it changes, and the ones that need an answer with a few of their values. */
+export const krvCheck = (id: string, model: Model) => invoke<Record<string, { rows: number; bad: number; values: string[] }>>("krv_check", { id, model });

@@ -41,6 +41,7 @@ import { TasksCard } from "./cards/TasksCard";
 import { TerminalCard } from "./cards/TerminalCard";
 import { ProblemsCard } from "./problems/ProblemsCard";
 import { TodoCard } from "./todo/TodoCard";
+import { DiagramCard } from "./database/krv/DiagramCard";
 import { DatabaseCard } from "./database/DatabaseCard";
 import { QueryCard } from "./database/QueryCard";
 import { TableCard } from "./database/TableCard";
@@ -85,6 +86,7 @@ const components = {
   issues: IssuesCard,
   chat: ChatCard,
   database: DatabaseCard,
+  krv: DiagramCard,
   dbtable: TableCard,
   dbquery: QueryCard,
   ai: AiCard,
