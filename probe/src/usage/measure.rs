@@ -143,6 +143,12 @@ impl Meter {
             programs: Vec::new(),
         };
         meter.look();
+        if cfg!(windows) {
+            // The library starts to count at its second look there, and would tell the average since the
+            // computer started.
+            thread::sleep(FIRST);
+            meter.look();
+        }
         meter.traffic.moved();
         thread::sleep(FIRST);
         Ok(meter)
