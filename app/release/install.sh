@@ -12,6 +12,9 @@ if [ "$(uname -s)" = Darwin ]; then
   app=${BRISA_APP:-/Applications/Brisa.app}
   [ -n "${BRISA_APP:-}" ] || [ -d "$app" ] || app="$HOME/Applications/Brisa.app"
   mkdir -p "$(dirname "$app")"
+  # macOS keeps permissions for the apps that fit the "designated" rule. Without one of our own it names this
+  # exact build, and every update would ask again. The same as in app/install-mac.sh. See docs/mac-permissions.md.
+  codesign --force --sign - -r='designated => identifier "dev.pagoru.brisa"' Brisa.app
   rm -rf "$app.new"
   cp -R Brisa.app "$app.new"
   # Not notarized by Apple: without this macOS refuses to open a downloaded app.

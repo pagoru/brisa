@@ -42,6 +42,6 @@ To try a pull request, install any commit by its short or full hash: **Settings 
 
 ## Limits
 
-- Nothing is signed with a developer certificate. macOS `.dmg` and Windows downloads show a warning; `install.sh` clears it on macOS.
+- Nothing is signed with a developer certificate. macOS `.dmg` and Windows downloads show a warning; `install.sh` clears it on macOS. [Permissions on macOS](mac-permissions.md) survive updates anyway.
 - Linux and Windows are built but untested.
 - Actions minutes of a private repository are limited, and macOS counts ten times.
