@@ -14,6 +14,6 @@ Deno.test("keys and mistakes", () => {
   throws(() => keyOf("[]"), /at least one/);
   throws(() => keyOf('["a", {}]'), /parts of a key/);
   throws(() => valueOf("{ a: paid }"), /Line 1: paid is a name/);
-  throws(() => valueOf("{ a: 1,, }"), /Line 1/);
+  throws(() => valueOf("{ a: }"), /Line 1/);
   throws(() => valueOf("fetch('x')"), /not a value/);
 });
