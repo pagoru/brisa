@@ -1,0 +1,70 @@
+/** A Deno KRV database inside the Database card: its tables with their rows and calls, its backups and its test. */
+import { useState } from "react";
+import { chevron } from "../../icons";
+import { changed, krvCopy, krvForget, krvKeep, krvProject, krvTables } from "./api";
+import { Backups } from "./Backups";
+import { Diagram, type Wanted } from "./Diagram";
+import { Test } from "./Test";
+import { fail, useKrv } from "./use";
+import "./krv.css";
+import "./diagram.css";
+
+const TABS = { tables: "Tables", backups: "Backups", test: "Test" };
+type Tab = keyof typeof TABS;
+type Props = {
+  id: string;
+  wanted?: Wanted;
+  onChoose: (id: string) => void;
+  /** How many changes of the tables are not applied. */
+  onDraft: (count: number) => void;
+  /** To the list, where there is no room for both. */
+  onBack?: () => void;
+};
+
+export function KrvPage({ id, wanted, onChoose, onDraft, onBack }: Props) {
+  const { value: project, error } = useKrv(id, () => krvProject(id));
+  const { value: tables } = useKrv(id, () => krvTables(id));
+  const [tab, setTab] = useState<Tab>("tables");
+  const [own, setOwn] = useState<Wanted>();
+  const [seen, setSeen] = useState(0);
+  // Asked for in the list: it is on the first tab.
+  if (wanted && wanted.turn !== seen) setSeen(wanted.turn), setTab("tables");
+  const back = onBack && <button className="kd-history" onClick={onBack}><span className="kp-back">{chevron(false)}</span>Databases</button>;
+  if (error) return <div className="kp"><div className="db-bar">{back}</div><div className="db-error">{error}</div></div>;
+  if (!project) return <div className="kp"><div className="db-bar">{back}</div><div className="db-note">Opening the database…</div></div>;
+  const copy = async (then?: (id: string) => Promise<unknown>, backup?: string) => {
+    try {
+      const made = await krvCopy(id, backup);
+      await then?.(made);
+      changed(made);
+      onChoose(made);
+    } catch (e) {
+      fail(e);
+    }
+  };
+  return (
+    <div className="kp">
+      <div className="db-bar kp-tabs" role="tablist">
+        {back}
+        {Object.entries(TABS).map(([name, label]) => <button key={name} role="tab" aria-selected={tab === name} onClick={() => setTab(name as Tab)}>{label}</button>)}
+        <span className="db-gap" />
+        <span className="hint db-cut">{project.copy ? `Copy of ${project.copy}` : project.database}{project.host && ` on ${project.host}`}</span>
+        {!project.copy && <button disabled={!project.database || project.loose} title="A copy where nothing can go wrong" onClick={() => void copy()}>Try on a Copy</button>}
+      </div>
+      {project.copy && (
+        <div className="krv-pending kp-copy">
+          <span>This is a copy. Nothing here changes {project.copy} or the files of the project.</span>
+          <div className="kd-buttons">
+            {project.ahead && <button className="db-button main" title="Writes its tables and migrations to the project. Its rows stay here." onClick={() => void krvKeep(id).then((of) => (changed(of), onChoose(of)), fail)}>Keep the Tables</button>}
+            <button className="db-button" onClick={() => void krvForget(id).then(() => (changed(id), onChoose("")), fail)}>Delete Copy</button>
+          </div>
+        </div>
+      )}
+      <div className="db-part" hidden={tab !== "tables"}>
+        <Diagram id={id} project={project} tables={tables} wanted={own && own.turn > (wanted?.turn ?? 0) ? own : wanted} onChoose={onChoose} onDraft={onDraft} />
+      </div>
+      {tab === "backups" && <Backups id={id} project={project} onCopy={(b) => void copy(undefined, b)} />}
+      {tab === "test" && <Test id={id} project={project} tables={tables ?? []} onCopy={copy} onRow={(table, where) => { setOwn({ turn: Date.now(), table, where }); setTab("tables"); }} />}
+    </div>
+  );
+}

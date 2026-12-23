@@ -41,7 +41,7 @@ import { TasksCard } from "./cards/TasksCard";
 import { TerminalCard } from "./cards/TerminalCard";
 import { ProblemsCard } from "./problems/ProblemsCard";
 import { TodoCard } from "./todo/TodoCard";
-import { DiagramCard } from "./database/krv/DiagramCard";
+import { SHOW_DATABASE } from "./settings/DatabasesPage";
 import { DatabaseCard } from "./database/DatabaseCard";
 import { QueryCard } from "./database/QueryCard";
 import { TableCard } from "./database/TableCard";
@@ -66,7 +66,7 @@ import { ViewBar } from "./views/ViewBar";
 import { GAP, spaced, splitGit, withoutCards, withoutSettings } from "./views/layout";
 import type { Recent } from "./recent";
 import { keepTabInSight } from "./tabInSight";
-import { cardsOff, keepEditor, noteEditor, activeCard, leaveStash, stashed, loading, SETTINGS, baseName, hideStash, closeTaskTerminals, defaultLayout, IgnoredFiles, newTerminal, OpenFile, openEditor, ProjectContext, showFiles, showGit, showHttp, showPreview, closePreview, rootOf, showSettings, showTasks, type Project, useProject } from "./project";
+import { cardsOff, keepEditor, noteEditor, activeCard, leaveStash, stashed, loading, SETTINGS, baseName, hideStash, closeTaskTerminals, defaultLayout, IgnoredFiles, newTerminal, OpenFile, openEditor, ProjectContext, showDatabase, showFiles, showGit, showHttp, showPreview, closePreview, rootOf, showSettings, showTasks, type Project, useProject } from "./project";
 import { showLayersAtOnce } from "./showNow";
 import { reportPresence } from "./presence";
 import { withShortcut } from "./keymap";
@@ -86,7 +86,6 @@ const components = {
   issues: IssuesCard,
   chat: ChatCard,
   database: DatabaseCard,
-  krv: DiagramCard,
   dbtable: TableCard,
   dbquery: QueryCard,
   ai: AiCard,
@@ -410,7 +409,15 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
       setSettingsOpen(true);
     };
     window.addEventListener(SETTINGS, open);
-    return () => window.removeEventListener(SETTINGS, open);
+    const show = (e: Event) => {
+      setSettingsOpen(false);
+      if (api.current) showDatabase(api.current, (e as CustomEvent).detail);
+    };
+    window.addEventListener(SHOW_DATABASE, show);
+    return () => {
+      window.removeEventListener(SETTINGS, open);
+      window.removeEventListener(SHOW_DATABASE, show);
+    };
   }, [isShown]);
 
   const { values } = useSettings();

@@ -1,8 +1,7 @@
-/** The commands of a Deno KRV connection, and how its values read. */
+/** The commands of the Deno KRV databases, and how their values read. */
 import { invoke } from "../../invoke";
 import type { Cell } from "../api";
 
-export type Krv = { file: string; name: string; where: "file" | "url" | "default"; path: string; url: string; secrets: "file" | "saved" | "env"; migrations: string };
 export type KrvField = {
   name: string;
   type: string;
@@ -33,9 +32,9 @@ export type KrvRef = { table: string; field: string; count: number; required: bo
 export type KrvChange = { key: KrvRowData["key"]; version: string; cells: Record<string, string | null> };
 type Of = { id: string };
 
-export const krvFind = (root: string) => invoke<{ file: string; name: string; tables: number }[]>("krv_find", { root });
+/** Whether the project imports deno-krv, and its version. */
+export const krvFind = (root: string) => invoke<{ version: string } | null>("krv_find", { root });
 export const krvTables = (id: string) => invoke<KrvTableInfo[]>("krv_tables", { id });
-export const krvMigrations = (id: string) => invoke<KrvMigrationInfo[]>("krv_migrations", { id });
 export const krvMigrate = (id: string) => invoke<void>("krv_migrate", { id });
 export const krvRows = (id: string, page: KrvPage) => invoke<KrvRows>("krv_rows", { id, page });
 export const krvSave = (id: string, table: string, changes: KrvChange[]) => invoke<void>("krv_save", { id, table, changes });
@@ -47,8 +46,21 @@ export const krvCompare = (id: string, key: KrvRowData["key"], field: string, pl
 export const krvPurge = (id: string) => invoke<number>("krv_purge", { id });
 export const krvBackup = (id: string, path: string, password: string, restore: boolean) => invoke<void>("krv_backup", { id, path, password, restore });
 export const krvNames = (id: string, table: string) => invoke<{ id: string; name: string }[]>("krv_names", { id, table });
-export const krvRun = (id: string, name: string, text: string, write: boolean) =>
-  invoke<{ rows: Record<string, unknown>[]; took: number; empty: string }>("krv_run", { id, name, text, write });
+export type KrvAnswer = {
+  rows: Record<string, unknown>[];
+  /** What the last expression gives, as it is. */
+  json: string;
+  took: number;
+  empty: string;
+  log: string[];
+  /** The tables that it read or changed. */
+  used: Record<string, "read" | "changed">;
+};
+/** Runs a file of `krv/calls` where `db` of `krv/mod.ts` is this database. */
+export const krvRun = (id: string, name: string, text: string, write: boolean) => invoke<KrvAnswer>("krv_run", { id, name, text, write });
+/** Where `queries.ts` keeps the calls: one list for the project, for any of its databases. */
+export const CALLS = "krv";
+export const IMPORT = 'import { db } from "../mod.ts";\n\n';
 
 export const STORED: Record<string, string> = { "&": "encrypted", "*": "bcrypt", "#": "hashed", "~": "lowercase" };
 const two = (n: number) => String(n).padStart(2, "0");
@@ -66,7 +78,7 @@ export const changed = (id: string) => void dispatchEvent(new CustomEvent("brisa
 
 // The diagram, which is the `krv` folder of the project.
 import type { Model } from "./model";
-export type KrvProject = { model: Model; validators: string[]; migrations: KrvMigrationInfo[]; undo: boolean; database: string; host: string; remote: boolean; loose: boolean; /** It is the one that the project's own code opens. */ main: boolean; /** The project has tables of its own. */ own: boolean };
+export type KrvProject = { model: Model; validators: string[]; migrations: KrvMigrationInfo[]; undo: boolean; database: string; host: string; remote: boolean; loose: boolean; /** It is the one that the project's own code opens. */ main: boolean; /** The project has tables of its own. */ own: boolean; /** The database that it is a copy of. */ copy?: string; /** Tables changed on the copy, that the project does not have. */ ahead: boolean };
 export const krvProject = (id: string) => invoke<KrvProject>("krv_project", { id });
 /** Where the tables are drawn: `krv/diagram.json`. */
 export const krvPlace = (id: string, places: Record<string, [number, number]>) => invoke<void>("krv_place", { id, places });
@@ -77,14 +89,35 @@ export const krvUndo = (id: string) => invoke<void>("krv_undo", { id });
 /** For each step, how many rows it changes, and the ones that need an answer with a few of their values. */
 export const krvCheck = (id: string, model: Model) => invoke<Record<string, { rows: number; bad: number; values: string[] }>>("krv_check", { id, model });
 
-export type KrvDatabase = { id: string; name: string; detail: string; remote: boolean };
+export type KrvDatabase = { id: string; name: string; detail: string; remote: boolean; main: boolean; copy: boolean };
 /** What a file that was chosen turned out to be: `loose` when its tables are not the project's. */
 export type KrvChosen = { id: string; loose: boolean };
 export type KrvChoice = { path: string } | { create: string } | { url: string; token: string; key: string; pepper: string };
 /** The database files in the project, and the ones opened before on this computer. */
-export const krvDatabases = (id: string) => invoke<KrvDatabase[]>("krv_databases", { id });
+export const krvDatabases = (root: string) => invoke<KrvDatabase[]>("krv_databases", { root });
+/** Forgets one that was opened, or deletes a copy. */
+export const krvForget = (id: string) => invoke<void>("krv_forget", { id });
 export const krvChoose = (id: string, choice: KrvChoice) => invoke<KrvChosen>("krv_choose", { id, choice });
 /** Makes the tables that were worked out from a file's rows the project's. */
 export const krvAdopt = (id: string) => invoke<void>("krv_adopt", { id });
 /** The database that `krv/mod.ts` opens. */
 export const krvDefault = (id: string) => invoke<void>("krv_default", { id });
+
+/** A copy to try things on: of the database, or of one of its backups. It touches neither the database nor the files of the project. */
+export const krvCopy = (id: string, backup?: string) => invoke<string>("krv_copy", { id, backup });
+/** Gives the project the tables and migrations that were made on a copy. Answers the database that it is a copy of. */
+export const krvKeep = (id: string) => invoke<string>("krv_keep", { id });
+
+/** `since`: how many rows changed after it. */
+export type KrvSaved = { name: string; at: number; why: string; size: number; rows: number; since: number };
+export const krvBackups = (id: string) => invoke<KrvSaved[]>("krv_backups", { id });
+export const krvSnapshot = (id: string) => invoke<void>("krv_snapshot", { id });
+/** The database as it was. How it is now is backed up first. */
+export const krvReturn = (id: string, name: string) => invoke<void>("krv_return", { id, name });
+export const krvDrop = (id: string, name: string) => invoke<void>("krv_drop", { id, name });
+
+export type KrvCheck = { name: string; state: "good" | "bad" | "off"; text: string; rows: { table: string; where: string; text: string }[] };
+/** Reads all of the database and changes nothing. */
+export const krvTest = (id: string) => invoke<KrvCheck[]>("krv_test", { id });
+/** Adds made-up rows that fit the tables. Answers how many. */
+export const krvFill = (id: string, tables: string[], count: number) => invoke<number>("krv_fill", { id, tables, count });

@@ -89,10 +89,53 @@
 .kd-source { flex: 1; min-height: 0; overflow: hidden; }
 .kd-source .cm-editor { height: 100%; }
 .kd-note { margin-right: auto; }
-.kd-db { display: inline-flex; align-items: center; gap: 4px; }
-.kd-dbs { left: auto; min-width: 300px; }
-.kd-dbs .item { display: flex; align-items: center; gap: 6px; }
-.kd-dbs .item .hint { margin-left: auto; padding-left: 20px; }
-.kd-tick { display: inline-flex; flex: none; justify-content: center; width: 16px; }
-.kd .krv-pending .db-button.main { background: var(--accent); }
 .kd-buttons { display: flex; flex: none; gap: 6px; }
+
+/* The Database card: its list, and a Deno KRV database beside it. */
+.database.dbs { flex-direction: row; }
+.dbs-list { display: flex; box-sizing: border-box; flex: 0 0 min(250px, 40%); flex-direction: column; min-width: 0; min-height: 0; border-right: 1px solid var(--border); }
+.dbs-list.alone { flex: 1; border-right: 0; }
+.dbs-list .tree { flex: 1; min-height: 0; overflow: auto; }
+.dbs-list .row[aria-current] { background: var(--hover); }
+.dbs-list .row > b, .dbs-list .row > span:not(.hint, .db-chevron, .db-dot) { flex: none; }
+.dbs-list .row .hint { overflow: hidden; text-overflow: ellipsis; }
+.kp { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; }
+.kp > .db-part > .kd { flex: 1; min-height: 0; }
+.kp-tabs { border-bottom: 1px solid var(--border); }
+.kp-back { display: inline-flex; transform: rotate(180deg); }
+.krv-pending.kp-copy { margin: 6px 8px 0; background: color-mix(in srgb, var(--accent) 22%, transparent); }
+.kp .krv-pending .main { background: var(--accent); }
+.kp-page { flex: 1; min-height: 0; padding: 14px 18px; overflow: auto; }
+.kp-page h4 { margin: 24px 0 4px; }
+.kp-page p { max-width: 640px; margin: 6px 0 10px; line-height: 1.45; }
+.kp-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.kp-head input[type="number"] { width: 68px; }
+.kp-table { width: 100%; margin: 14px 0; border-collapse: collapse; }
+.kp-table :is(th, td) { padding: 6px 14px 6px 0; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
+.kp-table th { color: var(--text-dim); font-weight: 400; }
+.kp-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+.kp-table td:nth-child(2) { width: 100%; white-space: normal; }
+.kp-table .kp-acts { padding-right: 0; }
+.kp-acts .db-button { margin-left: 4px; }
+.kp-checks { margin-top: 12px; }
+.kp-check { display: flex; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); line-height: 1.45; }
+.kp-check .hint { margin-left: 6px; }
+.kp-sign { flex: none; width: 18px; height: 18px; border-radius: 50%; background: var(--raised); color: var(--text-dim); font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; }
+.kp-sign.good { background: color-mix(in srgb, var(--ansi-green) 30%, transparent); color: var(--ansi-bright-green); }
+.kp-sign.bad { background: var(--error); color: #fff; }
+.kd-inline { display: inline !important; padding: 0; }
+.kd-below { padding-left: 12px; }
+.kd-below [data-code].over, .kd [data-code].over { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: var(--radius); }
+.kd-used { flex: none; padding: 1px 6px; border-radius: 6px; background: color-mix(in srgb, var(--accent) 30%, transparent); font-size: 11px; }
+.kd-table.read { border-color: var(--accent); }
+.kd-table.changed { border-color: var(--ansi-yellow, #e8bf6a); }
+.kd-table.changed .kd-used { background: color-mix(in srgb, var(--ansi-yellow, #e8bf6a) 30%, transparent); }
+.kd-taken { position: fixed; z-index: 1000; padding: 5px 12px; border: 1px solid var(--accent); border-radius: var(--radius); background: var(--raised); box-shadow: 0 6px 18px #0008; font-weight: 600; pointer-events: none; }
+.kc { display: flex; flex: 1; min-height: 0; border-top: 1px solid var(--border); }
+.kc-half { display: flex; flex: 1 1 50%; flex-direction: column; min-width: 0; min-height: 0; }
+.kc-half + .kc-half { border-left: 1px solid var(--border); }
+.kc-context { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.kc-editor { flex: 1; min-height: 0; overflow: hidden; }
+.kc-editor .cm-editor { height: 100%; }
+.kc-text { flex: 1; min-height: 0; margin: 0; padding: 8px 12px; overflow: auto; font-family: var(--font-code); font-size: 12px; line-height: 1.5; user-select: text; -webkit-user-select: text; white-space: pre-wrap; }
+.kc .db-bar button.main:hover:enabled { background: var(--accent); filter: brightness(1.1); }

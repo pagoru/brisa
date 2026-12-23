@@ -23,19 +23,9 @@ import { Grid } from "./Grid";
 import { runOutline, toRun } from "./outline";
 import { edits, flush, saveLater, startOf } from "./queries";
 import { ask, useDatabases } from "./store";
-import { KrvQuery } from "./krv/KrvQuery";
 import "./database.css";
 
-export function QueryCard(props: IDockviewPanelProps<QueryParams>) {
-  const { root } = useProject();
-  const { connections, open } = useDatabases(root);
-  const connection = connections?.find((c) => c.id === props.params.connection);
-  if (!connections) return <div className="database"><div className="db-note">Reading the connections…</div></div>;
-  if (connection?.kind === "krv" && open.has(connection.id)) return <KrvQuery key={props.params.name} name={props.api.id} connection={connection} params={props.params} />;
-  return <SqlQuery {...props} />;
-}
-
-function SqlQuery({ api, containerApi, params }: IDockviewPanelProps<QueryParams>) {
+export function QueryCard({ api, containerApi, params }: IDockviewPanelProps<QueryParams>) {
   const { root } = useProject();
   const { connections, open, lost } = useDatabases(root);
   const connection = connections?.find((c) => c.id === params.connection);

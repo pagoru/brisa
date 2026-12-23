@@ -5,7 +5,6 @@ import { dbSave, dbTest, type Connection, type Secrets, type Ssh } from "./api";
 import { useAttempt } from "./Connect";
 import { failure, said } from "./format";
 import { KeepHint, KeepSelect, useNoKeychain } from "./Keep";
-import { freshKrv, KrvForm } from "./krv/KrvForm";
 import { note as tell } from "./store";
 
 const fresh = (): Connection => ({
@@ -44,7 +43,7 @@ export function Form({ root, old, onDone }: { root: string; old?: Connection; on
     if (path) then(path);
   };
   const save = async () => {
-    const saved = { ...c, name: c.name.trim() || (c.krv && (c.krv.where === "file" ? c.krv.path : c.krv.where === "url" ? "Remote KRV" : "Default KRV")) || `${c.database || c.user}@${c.ssh?.host || c.host}` };
+    const saved = { ...c, name: c.name.trim() || `${c.database || c.user}@${c.ssh?.host || c.host}` };
     try {
       const unsaved = await dbSave(root, saved, secrets);
       tell(saved.id, unsaved ? `The connection was saved, but not its password. ${said(unsaved)}` : "");
@@ -58,14 +57,6 @@ export function Form({ root, old, onDone }: { root: string; old?: Connection; on
   return (
     <form className="db-form" onSubmit={(e) => (e.preventDefault(), void save())}>
       <label>Name <input autoFocus value={c.name} placeholder="Optional" onChange={(e) => change({ name: e.target.value })} /></label>
-      <label>
-        Type
-        <select disabled={!!old} value={c.kind} onChange={(e) => change({ kind: e.target.value as Connection["kind"], krv: e.target.value === "krv" ? freshKrv() : undefined })}>
-          <option value="mysql">MySQL</option>
-          <option value="krv">Deno KRV</option>
-        </select>
-      </label>
-      {c.kind === "krv" ? <KrvForm c={c} change={change} /> : (<>
       <label>Host <input required value={c.host} onChange={(e) => change({ host: e.target.value.trim() })} /></label>
       <label>Port <input required inputMode="numeric" value={c.port || ""} onChange={(e) => change({ port: port(e.target.value) })} /></label>
       <label>User <input value={c.user} onChange={(e) => change({ user: e.target.value })} /></label>
@@ -110,7 +101,6 @@ export function Form({ root, old, onDone }: { root: string; old?: Connection; on
           <label>Passphrase <input type="password" autoComplete="off" value={secrets.ssh ?? ""} placeholder={old && old.keep !== "none" ? "Unchanged" : "Of the key, or the SSH password"} onChange={(e) => setSecrets({ ...secrets, ssh: e.target.value })} /></label>
         </>
       )}
-      </>)}
       {test.trouble}
       {note && <div className={note === "It works." ? "db-good" : "db-error"}>{note}</div>}
       <div className="db-buttons">

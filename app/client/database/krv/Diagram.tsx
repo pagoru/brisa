@@ -1,43 +1,38 @@
-/** The project's Deno KRV tables as a diagram, their rows below it, and the migrations that its changes need. It is the `krv` folder of the project. */
-import type { IDockviewPanelProps } from "dockview-react";
+/** The project's Deno KRV tables as a diagram, with their rows or calls below it, and the migrations that its changes need. It is the `krv` folder of the project. */
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import { ask as confirm } from "../../dialog";
 import { ContextMenu, type MenuAt } from "../../git/popups";
-import { chevron, icons, redoIcon, undoIcon } from "../../icons";
+import { chevron, redoIcon, undoIcon } from "../../icons";
 import { useProject } from "../../project";
-import type { Connection } from "../api";
-import { failure, said } from "../format";
-import { changed, krvAdopt, krvChoose, krvDefault, krvMigrate, krvPlace, krvProject, krvRefs, krvTables, krvUndo, time, whereOf, type KrvProject, type KrvRowData } from "./api";
+import { changed, krvAdopt, krvChoose, krvDefault, krvMigrate, krvPlace, krvProject, krvRefs, krvUndo, time, whereOf, type KrvProject, type KrvAnswer, type KrvRowData, type KrvTableInfo } from "./api";
 import { Canvas, type CanvasApi, type Selected } from "./Canvas";
-import { Databases, openFileOf } from "./Databases";
+import { Code, type Added } from "./Code";
+import { openFileOf } from "./Databases";
 import { Inspector } from "./Inspector";
-import { RowsTab } from "./KrvTable";
-import { fail, useKrv } from "./KrvTree";
+import { RowsTab } from "./Rows";
 import { arrange, diff, field, keyField, links, newTable, singular, spot, STARTERS, tableById, uid, type Field, type Model, type Table } from "./model";
 import { Review } from "./Review";
 import { keys } from "./RowPanel";
-import "./krv.css";
-import "./diagram.css";
+import { callsOf } from "./snippets";
+import { fail } from "./use";
 
-export type DiagramParams = { id: string };
-
-export function DiagramCard({ params, containerApi, api }: IDockviewPanelProps<DiagramParams>) {
-  const [id, setId] = useState(params.id);
-  return <Loaded key={id} id={id} name={api.id} dock={containerApi} onChoose={setId} />;
-}
-
-function Loaded({ id, name, dock, onChoose }: { id: string; name: string; dock: IDockviewPanelProps["containerApi"]; onChoose: (id: string) => void }) {
-  const { value, error } = useKrv(id, () => krvProject(id));
-  if (error) return <div className="database"><div className="db-error">{error}</div></div>;
-  if (!value) return <div className="database"><div className="db-note">Opening the database…</div></div>;
-  return <Diagram id={id} name={name} project={value} dock={dock} onChoose={onChoose} />;
-}
+/** What the list, or another tab, asks to show. */
+export type Wanted = { turn: number; table?: string; where?: string; call?: string };
+type Props = {
+  id: string;
+  project: KrvProject;
+  tables?: KrvTableInfo[];
+  wanted?: Wanted;
+  onChoose: (id: string) => void;
+  onDraft: (count: number) => void;
+};
 
 /** `orders.items`, or `orders_2` when there is one. */
 const free = (m: Model, name: string) => { let n = name, i = 2; while (m.some((t) => t.name === n)) n = `${name}_${i++}`; return n; };
 const freeField = (t: Table, name: string) => { let n = name, i = 2; while (t.fields.some((f) => f.name === n)) n = `${name}${i++}`; return n; };
 
-function Diagram({ id, name, project, dock, onChoose }: { id: string; name: string; project: KrvProject; dock: IDockviewPanelProps["containerApi"]; onChoose: (id: string) => void }) {
+export function Diagram({ id, project, tables, wanted, onChoose, onDraft }: Props) {
+  const name = `krv:${id}`;
   const { openFile, root } = useProject();
   const base = project.model;
   const [past, setPast] = useState<Model[]>([]);
@@ -46,20 +41,19 @@ function Diagram({ id, name, project, dock, onChoose }: { id: string; name: stri
   const [selected, setSelected] = useState<Selected>();
   const [naming, setNaming] = useState<string>();
   const [rows, setRows] = useState<{ table: string; where: string }>();
+  /** What is below the tables. */
+  const [below, setBelow] = useState<"rows" | "code">();
+  const [call, setCall] = useState<string>();
+  const [added, setAdded] = useState<Added>();
+  const [used, setUsed] = useState<KrvAnswer["used"]>({});
   const [linked, setLinked] = useState<Record<string, number>>({});
   const [review, setReview] = useState(false);
   const [menu, setMenu] = useState<MenuAt>();
   const [done, setDone] = useState<{ text: string; file: string; undo: boolean }>();
   const [running, setRunning] = useState(false);
-  const [choosing, setChoosing] = useState<DOMRect>();
-  const choose = (to: string) => {
-    if (steps.length) return fail({ kind: "message", message: "Apply or discard the changes of the tables first." });
-    onChoose(to);
-  };
   const [height, setHeight] = useState(46);
   const canvas = useRef<CanvasApi>(null);
   const card = useRef<HTMLDivElement>(null);
-  const { value: tables } = useKrv(id, () => krvTables(id));
   for (const t of tables ?? []) keys[t.name] = t.fields.find((f) => f.key)?.name ?? "id";
   const pending = project.migrations.filter((m) => !m.at);
   /** The project is here, but no database of it yet. */
@@ -69,7 +63,13 @@ function Diagram({ id, name, project, dock, onChoose }: { id: string; name: stri
 
   // Applied, undone or pulled: the files are the truth again.
   useEffect(() => { setModel(base); setPast([]); setFuture([]); }, [JSON.stringify(base.map((t) => ({ ...t, x: 0, y: 0 })))]);
-  useEffect(() => { if (!steps.length) return; setDone(undefined); }, [steps.length]);
+  useEffect(() => { onDraft(steps.length); if (steps.length) setDone(undefined); }, [steps.length]);
+  useEffect(() => () => onDraft(0), []);
+  useEffect(() => {
+    if (!wanted || !tables) return;
+    if (wanted.table) showNamed(wanted.table, wanted.where ?? "");
+    if (wanted.call !== undefined) setCall(wanted.call), setBelow("code");
+  }, [wanted?.turn, !tables]);
 
   const change = (next: Model) => {
     if (locked) return fail({ kind: "message", message: none ? "Choose a database first." : project.loose ? `${project.database} is not of this project, so its tables stay as they are.` : "Run the pending migration first, so the tables and the rows match." });
@@ -132,11 +132,12 @@ function Diagram({ id, name, project, dock, onChoose }: { id: string; name: stri
   const show = (table: string, where = "") => {
     setSelected({ table });
     setRows({ table, where });
+    setBelow("rows");
     setLinked({});
     requestAnimationFrame(() => canvas.current?.fit(table));
   };
   // The panel beside it may have come over the table.
-  useEffect(() => { if (selected && !rows) requestAnimationFrame(() => canvas.current?.show(selected.table)); }, [selected?.table]);
+  useEffect(() => { if (selected && !below) requestAnimationFrame(() => canvas.current?.show(selected.table)); }, [selected?.table]);
   const showNamed = (name: string, where: string) => { const t = base.find((t) => t.name === name); if (t) show(t.id, where); };
   /** Counts what belongs to a row, on the lines of its table. */
   const onRow = (row?: KrvRowData) => {
@@ -148,6 +149,13 @@ function Diagram({ id, name, project, dock, onChoose }: { id: string; name: stri
       for (const l of links(base)) if (l.from.id === t.id) found[l.to.id] ??= row.values[l.field.name] === undefined ? 0 : 1;
       setLinked(found);
     }, () => {});
+  };
+  /** Asks which call, and adds it to the code. */
+  const toCode = async (table: string, x: number, y: number) => {
+    const info = tables?.find((t) => t.name === tableById(base, table)?.name);
+    if (!info) return fail({ kind: "message", message: "This table is new. Apply the changes to call it." });
+    const over = document.elementFromPoint(x, y)?.closest(".cm-content") ? { x, y } : {};
+    setMenu({ x, y, items: (await callsOf(id, info)).map(({ label, text }) => ({ label, run: () => (setBelow("code"), setAdded({ text, turn: Date.now(), ...over })) })) });
   };
   const tidy = () => { const next = arrange(model); setModel(next); place(next); requestAnimationFrame(() => canvas.current?.fit()); };
   const discard = async () => {
@@ -193,8 +201,6 @@ function Diagram({ id, name, project, dock, onChoose }: { id: string; name: stri
 
   const counts = Object.fromEntries((tables ?? []).map((t) => [t.name, t.count]));
   const info = rows && tables?.find((t) => t.name === tableById(base, rows.table)?.name);
-  // The service's own idea of a connection: the diagram needs none to be set up.
-  const connection = useMemo(() => ({ id, name: project.database, kind: "krv", krv: { file: "krv/tables.ts", name: "config", where: "file", path: project.database, url: "", secrets: "file", migrations: "krv/migrations" } }) as unknown as Connection, [id]);
   return (
     <div className="database kd" ref={card} tabIndex={-1} onKeyDown={onKey}>
       <div className="db-bar">
@@ -213,8 +219,7 @@ function Diagram({ id, name, project, dock, onChoose }: { id: string; name: stri
             </>
           )
           : null}
-        {steps.length === 0 && project.host && <span className="hint">{project.host}</span>}
-        <button className="kd-db" title="Choose the database" onClick={(e) => setChoosing(e.currentTarget.getBoundingClientRect())}>{icons.database} {project.database || "Choose a database"} {chevron(true)}</button>
+        <button data-code aria-pressed={below === "code"} title="Calls on these tables. Drop a table here to call it" onClick={() => setBelow(below === "code" ? undefined : "code")}>Code</button>
       </div>
       {none && (
         <div className="krv-pending">
@@ -245,10 +250,12 @@ function Diagram({ id, name, project, dock, onChoose }: { id: string; name: stri
             base={base}
             counts={none ? undefined : counts}
             linked={linked}
+            used={used}
+            onCode={(t, x, y) => void toCode(t, x, y)}
             validators={project.validators}
             selected={selected}
             naming={naming}
-            onSelect={(s) => { setSelected(s); if (s && rows && tableById(base, s.table) && s.table !== rows.table) setRows({ table: s.table, where: "" }), setLinked({}); }}
+            onSelect={(s) => { setSelected(s); if (s && below === "rows" && rows && tableById(base, s.table) && s.table !== rows.table) setRows({ table: s.table, where: "" }), setLinked({}); }}
             onNaming={(t) => (t && locked ? undefined : setNaming(t))}
             onMove={(table, x, y, end) => { const next = model.map((t) => (t.id === table ? { ...t, x, y } : t)); setModel(next); if (end) place(next); }}
             onRename={(table, to) => edit(table, (t) => ({ ...t, name: free(model.filter((x) => x.id !== table), to) }))}
@@ -266,7 +273,7 @@ function Diagram({ id, name, project, dock, onChoose }: { id: string; name: stri
               <div className="db-buttons"><button onClick={() => void openFileOf(id, onChoose)}>A Database File…</button>{Object.entries(STARTERS).map(([label, make]) => <button key={label} onClick={() => { change(make()); requestAnimationFrame(() => canvas.current?.fit()); }}>{label}</button>)}</div>
             </div>
           )}
-          {model.length > 1 && !locked && !rows && <span className="hint kd-tip">Drag the dot of a table onto another to relate them. Double click an empty place for a new table.</span>}
+          {model.length > 1 && !locked && !below && <span className="hint kd-tip">Drag the dot of a table onto another to relate them, or a table onto Code to call it. Double click an empty place for a new one.</span>}
           <div className="kd-zoom">
             <button title="Smaller" aria-label="Smaller" onClick={() => canvas.current?.zoom(1 / 1.2)}>−</button>
             <button title="Bigger" aria-label="Bigger" onClick={() => canvas.current?.zoom(1.2)}>+</button>
@@ -281,7 +288,7 @@ function Diagram({ id, name, project, dock, onChoose }: { id: string; name: stri
             </div>
           )}
         </div>
-        {selected && !locked && (selected.field || !rows) && (
+        {selected && !locked && (selected.field || !below) && (
           <Inspector
             model={model}
             base={base}
@@ -299,19 +306,23 @@ function Diagram({ id, name, project, dock, onChoose }: { id: string; name: stri
           />
         )}
       </div>
-      {rows && (
+      {below && (
         <div className="kd-data" style={{ height: `${height}%` }}>
           <div className="kd-edge" onPointerDown={resize} />
-          <div className="db-bar">
-            <b>{info?.name ?? tableById(model, rows.table)?.name}</b>
-            {rows.where && <button onClick={() => show(rows.table)}>Show all rows</button>}
+          <div className="db-bar kd-below" role="tablist">
+            <button role="tab" aria-selected={below === "rows"} onClick={() => setBelow("rows")}>{rows ? `Rows of ${info?.name ?? tableById(model, rows.table)?.name}` : "Rows"}</button>
+            <button role="tab" data-code aria-selected={below === "code"} onClick={() => setBelow("code")}>Code</button>
+            {below === "rows" && rows?.where && <button onClick={() => show(rows.table)}>Show all rows</button>}
             <span className="db-gap" />
-            {steps.some((s) => s.rowsOf === info?.name) && <span className="hint">As they are, without the changes above</span>}
-            <button onClick={() => (setRows(undefined), setLinked({}), requestAnimationFrame(() => canvas.current?.fit()))}>Close</button>
+            {below === "rows" && steps.some((s) => s.rowsOf === info?.name) && <span className="hint">As they are, without the changes above</span>}
+            <button onClick={() => (setBelow(undefined), setRows(undefined), setLinked({}), setUsed({}), requestAnimationFrame(() => canvas.current?.fit()))}>Close</button>
           </div>
-          {info
-            ? <RowsTab key={`${rows.table} ${rows.where}`} name={name} connection={connection} table={info} where={rows.where} dock={dock} onTable={showNamed} onRow={onRow} />
-            : <div className="db-note">{steps.length ? "This table is new. Apply the changes to add rows." : "Reading…"}</div>}
+          <div className="db-part" hidden={below !== "rows"}>
+            {info
+              ? <RowsTab key={`${rows!.table} ${rows!.where}`} id={id} name={name} table={info} where={rows!.where} onTable={showNamed} onRow={onRow} onCode={(text) => (setBelow("code"), setAdded({ text, turn: Date.now() }))} />
+              : <div className="db-note">{!rows ? "Choose a table above." : steps.length ? "This table is new. Apply the changes to add rows." : "Reading…"}</div>}
+          </div>
+          {below === "code" && <Code id={id} name={`${name}:code`} project={project} tables={tables ?? []} call={call} added={added} onCall={setCall} onUsed={setUsed} />}
         </div>
       )}
       {review && (
@@ -331,7 +342,6 @@ function Diagram({ id, name, project, dock, onChoose }: { id: string; name: stri
           }}
         />
       )}
-      {choosing && <Databases id={id} at={choosing} onChoose={choose} onClose={() => setChoosing(undefined)} />}
       {menu && <ContextMenu at={menu} onClose={() => setMenu(undefined)} />}
     </div>
   );

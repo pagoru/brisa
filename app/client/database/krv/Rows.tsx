@@ -1,51 +1,29 @@
-/** A table of Deno KRV: its rows, one of them as a form, and its structure. */
+/** The rows of a Deno KRV table, and one of them as a form. */
 import { javascript, javascriptLanguage } from "@codemirror/lang-javascript";
-import type { DockviewApi, DockviewPanelApi } from "dockview-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useProject } from "../../project";
-import type { Connection, Rows } from "../api";
-import { newQuery, openTable, type TableParams } from "../cards";
+import type { Rows } from "../api";
 import { counted, edited, type Edits } from "../edits";
 import { failure, said } from "../format";
 import { Grid } from "../Grid";
 import { SqlField } from "../SqlField";
 import { ask } from "../store";
-import { cellOf, changed, krvDelete, krvInsert, krvRestore, krvRows, krvSave, krvTables, literalOf, STORED, whereOf, type KrvPage, type KrvRowData, type KrvRows, type KrvTableInfo } from "./api";
-import { fail as tell, useKrv } from "./KrvTree";
+import { cellOf, changed, krvDelete, krvInsert, krvRestore, krvRows, krvSave, literalOf, STORED, whereOf, type KrvPage, type KrvRowData, type KrvRows, type KrvTableInfo } from "./api";
+import { fail as tell } from "./use";
 import { DeleteDialog, keys, NewRow, RowPanel } from "./RowPanel";
 import "./krv.css";
 
-type Props = { api: DockviewPanelApi; containerApi: DockviewApi; connection: Connection; params: TableParams };
+type Props = {
+  id: string;
+  name: string;
+  table: KrvTableInfo;
+  where: string;
+  onTable: (name: string, where: string) => void;
+  onRow: (row?: KrvRowData) => void;
+  /** The same as a call. */
+  onCode: (text: string) => void;
+};
 
-export function KrvTable({ api, containerApi, connection, params }: Props) {
-  const { openFile, root } = useProject();
-  const [tab, setTab] = useState<"rows" | "structure">("rows");
-  const { value: tables, error } = useKrv(connection.id, () => krvTables(connection.id));
-  for (const t of tables ?? []) keys[t.name] = t.fields.find((f) => f.key)?.name ?? t.fields.find((f) => f.ref)?.name ?? "id";
-  const table = tables?.find((t) => t.name === params.table);
-  if (error) return <div className="database"><div className="db-error">{error}</div></div>;
-  if (!table) return <div className="database"><div className="db-note">{tables ? "This table is no longer defined." : "Reading…"}</div></div>;
-  const tabs = { rows: "Rows", structure: "Structure" };
-  return (
-    <div className="database">
-      <div className="db-bar" role="tablist">
-        {Object.entries(tabs).map(([name, label]) => <button key={name} role="tab" aria-selected={tab === name} onClick={() => setTab(name as "rows")}>{label}</button>)}
-        <button title={connection.krv!.file} onClick={() => openFile(`${root}/${connection.krv!.file}`)}>Definition</button>
-        <span className="db-gap" />
-        <span className="hint">{table.name} on {connection.name}</span>
-      </div>
-      <div className="db-part" hidden={tab !== "rows"}>
-        <RowsTab key={params.where ?? ""} name={api.id} connection={connection} table={table} where={params.where ?? ""} dock={containerApi} />
-      </div>
-      {tab === "structure" && <Structure table={table} onTable={(name) => openTable(containerApi, connection, "", name)} />}
-    </div>
-  );
-}
-
-type RowsProps = { name: string; connection: Connection; table: KrvTableInfo; where: string; dock: DockviewApi; /** Instead of a card of its own. */ onTable?: (name: string, where: string) => void; onRow?: (row?: KrvRowData) => void };
-
-export function RowsTab({ name, connection, table, where: given, dock, onTable, onRow }: RowsProps) {
-  const { id } = connection;
+export function RowsTab({ id, name, table, where: given, onTable, onRow, onCode }: Props) {
   const [page, setPage] = useState<KrvPage>({ table: table.name, where: given, filter: "", reverse: true, deleted: false, offset: 0 });
   const [where, setWhere] = useState(given);
   const [filter, setFilter] = useState("");
@@ -89,7 +67,7 @@ export function RowsTab({ name, connection, table, where: given, dock, onTable, 
 
   const isGone = (i: number) => list[i]?.values.deletedAt !== undefined;
   const sideRow = side && side !== "new" ? list.find((r) => JSON.stringify(r.key) === side.key) : undefined;
-  useEffect(() => onRow?.(sideRow), [sideRow && JSON.stringify(sideRow.key), sideRow?.version]);
+  useEffect(() => onRow(sideRow), [sideRow && JSON.stringify(sideRow.key), sideRow?.version]);
   const dirty = Object.keys(edits).length > 0;
   const save = async () => {
     try {
@@ -102,11 +80,11 @@ export function RowsTab({ name, connection, table, where: given, dock, onTable, 
       setError(said(failure(e)));
     }
   };
-  const show = (name: string, where = "") => onTable ? onTable(name, where) : openTable(dock, connection, "", name, where);
+  const show = (name: string, where = "") => onTable(name, where);
   const restore = (i: number) => void krvRestore(id, list[i].key).then(() => changed(id), tell);
   const query = () => {
     const options = [where.trim() && `where: ${where.trim()}`, filter.trim() && `filter: ${filter.trim()}`, page.reverse && "reverse: true", page.deleted && "deleted: true", "limit: 100"].filter(Boolean);
-    void newQuery(dock, id, "", table.name, `await db.list(${literalOf(table.name)}, { ${options.join(", ")} });\n`).catch(tell);
+    onCode(`await db.list(${literalOf(table.name)}, { ${options.join(", ")} });`);
   };
 
   const language = useMemo(() => [
@@ -153,7 +131,7 @@ export function RowsTab({ name, connection, table, where: given, dock, onTable, 
           <label className="db-live"><input type="checkbox" checked={page.reverse} onChange={(e) => go({ reverse: e.target.checked })} /> Newest first</label>
           <label className="db-live"><input type="checkbox" checked={page.deleted} onChange={(e) => go({ deleted: e.target.checked })} /> Deleted{table.deleted > 0 && ` (${table.deleted})`}</label>
           <button>{where === page.where && filter === page.filter ? "Reload" : "Apply"}</button>
-          <button type="button" title="The same as a query, to go on from there" onClick={query}>To Query</button>
+          <button type="button" title="The same as a call, to go on from there" onClick={query}>To Code</button>
         </form>
       )}
       {error && <div className="db-error">{error}</div>}
@@ -224,51 +202,5 @@ export function RowsTab({ name, connection, table, where: given, dock, onTable, 
         />
       )}
     </>
-  );
-}
-
-function Structure({ table, onTable }: { table: KrvTableInfo; onTable: (name: string) => void }) {
-  return (
-    <div className="db-scroll db-structure">
-      <h4>Key</h4>
-      <code>{table.key.join(" / ")}</code>
-      <h4>Fields</h4>
-      <table>
-        <thead><tr><th>Name</th><th>Type</th><th>Optional</th><th>Stored</th><th>Refers to</th></tr></thead>
-        <tbody>
-          {table.fields.map((f) => (
-            <tr key={f.name}>
-              <td>{f.key ? <b title="Part of the key">{f.name}</b> : f.name}</td>
-              <td>{f.type}</td>
-              <td>{f.optional ? "yes" : "no"}</td>
-              <td>{f.stored ? `${STORED[f.stored]} (${f.stored})` : f.fixed ? "by deno-krv" : ""}</td>
-              <td>{f.ref && <button className="krv-link" onClick={() => onTable(f.ref!)}>{f.ref}</button>}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <h4>Indexes</h4>
-      {!table.indexes.length ? <div className="db-note">None.</div> : (
-        <table>
-          <thead><tr><th>Name</th><th>Fields</th><th>Unique</th><th>Using</th></tr></thead>
-          <tbody>{table.indexes.map((i) => <tr key={i.name}><td>{i.name}</td><td>{i.fields.join(", ")}</td><td>{i.unique ? "yes" : "no"}</td><td>{i.using && `${STORED[i.using]} (${i.using})`}</td></tr>)}</tbody>
-        </table>
-      )}
-      <h4>Used by</h4>
-      {!table.incoming.length ? <div className="db-note">None.</div> : (
-        <table>
-          <thead><tr><th>Table</th><th>Field</th><th>When its row here is deleted</th></tr></thead>
-          <tbody>
-            {table.incoming.map((i) => (
-              <tr key={i.table + i.field}>
-                <td><button className="krv-link" onClick={() => onTable(i.table)}>{i.table}</button></td>
-                <td>{i.field}</td>
-                <td>{i.unset ? `Can stay, with ${i.unset}` : "Has to be deleted too"}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-    </div>
   );
 }

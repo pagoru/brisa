@@ -334,18 +334,11 @@ export function showDocker(api: DockviewApi) {
   byComponent(api, "empty").forEach((p) => p.api.close());
 }
 
-export function showDatabase(api: DockviewApi) {
+/** With `show`, the database of that id. */
+export function showDatabase(api: DockviewApi, show?: string) {
   const open = api.getPanel("database");
-  if (open) return bring(api, open), open.api.setActive();
-  api.addPanel({ id: "database", component: "database", title: "Database", position: atSelection(api, editorPosition(api)) });
-  byComponent(api, "empty").forEach((p) => p.api.close());
-}
-
-/** The tables of the project's `krv` folder. */
-export function showDiagram(api: DockviewApi, id = "local") {
-  const open = api.getPanel("krv");
-  if (open) return bring(api, open), open.api.setActive();
-  api.addPanel({ id: "krv", component: "krv", title: "Tables", params: { id }, position: atSelection(api, editorPosition(api)) });
+  if (open) return show && open.api.updateParameters({ show, turn: Date.now() }), bring(api, open), open.api.setActive();
+  api.addPanel({ id: "database", component: "database", title: "Database", params: { show, turn: Date.now() }, position: atSelection(api, editorPosition(api)) });
   byComponent(api, "empty").forEach((p) => p.api.close());
 }
 

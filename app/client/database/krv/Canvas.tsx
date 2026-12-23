@@ -1,5 +1,6 @@
 /** The tables on a plane, with a line for each relation. Everything is changed where it is drawn. */
 import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode, type Ref } from "react";
+import { createPortal } from "react-dom";
 import { box, keyField, links, parseField, typeText, type Field, type Link, type Model, type Table } from "./model";
 
 export type Selected = { table: string; field?: string };
@@ -27,6 +28,10 @@ type Props = {
   onLink: (from: Selected, to: string | { x: number; y: number }) => void;
   onCreate: (x: number, y: number) => void;
   onRows: (table: string) => void;
+  /** A table was let go over the code, or over the button that opens it. */
+  onCode: (table: string, x: number, y: number) => void;
+  /** The tables of the last call, by name. */
+  used: Record<string, "read" | "changed">;
 };
 
 const { WIDTH, HEAD, ROW } = box;
@@ -109,6 +114,8 @@ export function Canvas(p: Props) {
   const [drawn, setDrawn] = useState<{ from: Selected; x: number; y: number; over?: string }>();
   const [adding, setAdding] = useState<string>();
   const [moving, setMoving] = useState<string>();
+  /** A table on its way to the code. */
+  const [taken, setTaken] = useState<{ name: string; x: number; y: number }>();
 
   const at = (e: { clientX: number; clientY: number }) => {
     const r = place.current!.getBoundingClientRect(), { x, y, zoom } = now.current.look;
@@ -188,15 +195,23 @@ export function Canvas(p: Props) {
     if (e.button !== 0 || (e.target as Element).closest("input, button, .kd-dot")) return;
     const { zoom } = now.current.look;
     let to = { x: t.x, y: t.y };
+    let code = false;
     p.onSelect({ table: t.id });
-    follow(e, (_, dx, dy) => {
+    follow(e, (now_, dx, dy) => {
+      code = !!document.elementFromPoint(now_.clientX, now_.clientY)?.closest("[data-code]");
+      for (const el of document.querySelectorAll("[data-code]")) el.classList.toggle("over", code);
+      setTaken(code ? { name: t.name, x: now_.clientX, y: now_.clientY } : undefined);
+      if (code) return setMoving(undefined), now.current.p.onMove(t.id, t.x, t.y, false);
       setMoving(t.id);
       to = { x: Math.round((t.x + dx / zoom) / 10) * 10, y: Math.round((t.y + dy / zoom) / 10) * 10 };
       own.current = true;
       now.current.p.onMove(t.id, to.x, to.y, false);
-    }, (_, moved) => {
+    }, (end, moved) => {
       setMoving(undefined);
-      if (moved) now.current.p.onMove(t.id, to.x, to.y, true);
+      setTaken(undefined);
+      for (const el of document.querySelectorAll("[data-code]")) el.classList.remove("over");
+      if (code) now.current.p.onCode(t.id, end.clientX, end.clientY);
+      else if (moved) now.current.p.onMove(t.id, to.x, to.y, true);
     });
   };
   const overAt = (e: globalThis.PointerEvent) => document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>(".kd-table")?.dataset.id;
@@ -237,7 +252,7 @@ export function Canvas(p: Props) {
         </svg>
         {model.map((t) => {
           const old = base.find((b) => b.id === t.id);
-          const names = ["kd-table", !old && "new", selected?.table === t.id && "on", near(t.id) && "near", drawn?.over === t.id && "over", moving === t.id && "moving", anyLinked && selected?.table !== t.id && p.linked[t.id] === undefined && "far"].filter(Boolean).join(" ");
+          const names = ["kd-table", !old && "new", selected?.table === t.id && "on", near(t.id) && "near", drawn?.over === t.id && "over", moving === t.id && "moving", anyLinked && selected?.table !== t.id && p.linked[t.id] === undefined && "far", p.used[t.name]].filter(Boolean).join(" ");
           return (
             <div key={t.id} data-id={t.id} data-name={t.name} className={names} style={{ left: t.x, top: t.y, width: WIDTH }}>
               <div className="kd-head" onPointerDown={(e) => drag(e, t)} onDoubleClick={() => p.onNaming(t.id)}>
@@ -254,6 +269,7 @@ export function Canvas(p: Props) {
                     />
                   )
                   : <b title="Double click to rename">{t.name}</b>}
+                {p.used[t.name] && <span className="kd-used">{p.used[t.name]}</span>}
                 {old && p.counts && <button className="kd-rows" title="Show the rows" onClick={() => p.onRows(t.id)}>{t.fields.some((f) => f.key) ? `${p.counts?.[old.name] ?? 0} rows` : "1 value"}</button>}
                 <span className="kd-dot" title="Drag to another table to relate them" onPointerDown={(e) => draw(e, { table: t.id })} />
               </div>
@@ -276,6 +292,7 @@ export function Canvas(p: Props) {
           );
         })}
       </div>
+      {taken && createPortal(<div className="kd-taken" style={{ left: taken.x + 12, top: taken.y + 8 }}>{taken.name}</div>, document.body)}
     </div>
   );
 }

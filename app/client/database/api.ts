@@ -8,9 +8,7 @@ export type Keep = "none" | "keychain" | "file";
 export type Connection = {
   id: string;
   name: string;
-  kind: "mysql" | "krv";
-  /** What a Deno KRV connection has in place of a host. */
-  krv?: import("./krv/api").Krv;
+  kind: "mysql";
   host: string;
   port: number;
   user: string;
