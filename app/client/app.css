@@ -552,6 +552,11 @@ html.round:not([data-glass]) .glow::after {
   will-change: transform;
 }
 
+:root[data-smooth-spinner="true"] .spinner,
+:root[data-smooth-spinner="true"] .dv-default-tab[data-running]::before {
+  animation-timing-function: linear;
+}
+
 .dv-default-tab[data-running]::before {
   align-self: center;
   margin-right: 6px;

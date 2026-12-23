@@ -48,6 +48,7 @@ The keys of [`settings.json`](settings.md). Settings may show one on [another pa
 | `terminal.cursorStyle` | `block`, `bar`, `underline` |
 | `terminal.cursorBlink` | `false` |
 | `terminal.scrollback` | `10000` (100 to 100000) |
+| `terminal.smoothSpinner` | `false` |
 | `git.fileColors` | `true` |
 | `git.autoFetchMinutes` | `5` (0 is off) |
 | `preview.enabled` | `true` |

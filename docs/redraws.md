@@ -6,7 +6,7 @@ On Linux (WebKitGTK) any change, even a 12 px spinner, makes the web view put th
 
 ## Rules
 
-- **An endless animation uses `steps()`, 12 changes a second at most.** `pace.test.ts` fails on a smooth one.
+- **An endless animation uses `steps()`, 12 changes a second at most.** `pace.test.ts` fails on a smooth one. Settings > Terminal > Smooth spinner (`terminal.smoothSpinner`, off) brings back smooth spinners, at their full cost.
 - **All of them change at the same moments.** `app/client/pace.ts` moves each start to a shared clock, so two spinners and the glow cost as much as one spinner.
 - **The glow moves 6 times a second** (12 on fast, 3 on slow), a share of the same clock.
 - **A glow that holds still has no animation.** A paused one keeps a layer for each of its four blobs, and every redraw mixes them. `settle` in `glow.tsx` writes down where each is, and lets it go on from there. It holds while another app is in front, and in a big window (above about 1920 x 1200 CSS pixels, issue 0067).
