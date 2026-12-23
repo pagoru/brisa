@@ -279,8 +279,8 @@ export function keepEditor(api: DockviewApi, group?: DockviewGroupPanel) {
 }
 
 /**
- * Closes cards. When that would empty a group of files, the empty editor takes its place first, in the
- * same group, so the group keeps its size instead of giving it to the neighbors.
+ * Closes cards. When that would empty the last group with files, the empty editor takes its place first, in
+ * the same group, so the group keeps its size. With files in another group, the emptied one just closes.
  */
 export function closeCards(api: DockviewApi, panels: IDockviewPanel[]) {
   // A zip with unsaved changes asks first.
@@ -293,15 +293,49 @@ export function closeCards(api: DockviewApi, panels: IDockviewPanel[]) {
   })();
 }
 
+type Part = { type: "leaf"; data: { id: string } } | { type: "branch"; data: Part[] };
+const groupIds = (part: Part): string[] => (part.type === "leaf" ? [part.data.id] : part.data.flatMap(groupIds));
+
+/**
+ * Dockview shares a split out evenly when one of its groups goes, which would widen a narrow Project card.
+ * This gives the room to the files beside it, else to its neighbor. The result puts the other sizes back.
+ */
+function keepSizes(api: DockviewApi, gone: DockviewGroupPanel) {
+  const { root, orientation } = api.toJSON().grid as unknown as { root: Part; orientation: string };
+  const find = (part: Part, across: boolean): { parts: Part[]; across: boolean } | undefined => {
+    if (part.type === "leaf") return;
+    if (part.data.some((p) => p.type === "leaf" && p.data.id === gone.id)) return { parts: part.data, across };
+    for (const child of part.data) {
+      const found = find(child, !across);
+      if (found) return found;
+    }
+  };
+  const split = find(root, orientation === "HORIZONTAL");
+  if (!split) return () => {};
+  const groupsOf = (part: Part) => groupIds(part).flatMap((id) => api.groups.find((g) => g.id === id) ?? []);
+  const at = split.parts.findIndex((p) => p.type === "leaf" && p.data.id === gone.id);
+  const rest = split.parts.filter((_, i) => i !== at);
+  const grows = rest.find((part) => groupsOf(part).some((g) => g.panels.some(isFile))) ?? rest[Math.max(at - 1, 0)];
+  const sizes = rest.filter((part) => part !== grows).flatMap((part) => {
+    // Any group of a part sizes the whole part along the split.
+    const [group] = groupsOf(part);
+    return group ? [{ group, size: split.across ? { width: group.api.width } : { height: group.api.height } }] : [];
+  });
+  return () => sizes.forEach(({ group, size }) => api.groups.includes(group) && group.api.setSize(size));
+}
+
 /** `closeCards` without asking, as when the files are gone from the disk. */
 export function closeNow(api: DockviewApi, panels: IDockviewPanel[]) {
   const files = ["editor", "history"];
   const emptied = [...new Set(panels.map((p) => p.group))].find((group) => !inStash(group)
     && group.panels.every((p) => panels.includes(p)) && group.panels.some((p) => files.includes(p.view.contentComponent ?? "")));
-  if (emptied && !api.getPanel("empty")) {
+  const others = api.panels.some((p) => isFile(p) && !stashed(p) && !panels.includes(p));
+  if (emptied && !others && !api.getPanel("empty")) {
     api.addPanel({ id: "empty", component: "empty", title: "Editor", position: { referenceGroup: emptied }, inactive: true });
   }
+  const restore = emptied && others ? keepSizes(api, emptied) : undefined;
   panels.forEach((p) => p.api.close());
+  restore?.();
 }
 
 export function showTasks(api: DockviewApi) {

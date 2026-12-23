@@ -10,7 +10,7 @@ The open tab of every card is always whole in its bar, with its close button (`a
 ## Closing the last file
 
 - In a group with other cards, one of them comes to the front. No empty Editor tab is added.
-- When the file was all its group had, the empty Editor takes its place, so the group keeps its size. Moving files to the trash does the same.
+- When the file was all its group had, the group closes if another group in sight has a file or the empty Editor. Its room goes to the files beside it, else to its neighbor, and the other cards keep their size. In the last such group the empty Editor takes the file's place, so it keeps its size. Moving files to the trash does the same.
 - The next file opens in the group where the last one closed, and a new terminal or Chat goes next to it. That group is remembered through view switches and restarts (`filesHome` in `.brisa/workspace.json`), until those cards leave it.
 
 Code: `keepEditor`, `closeNow` and `editorPosition` in `app/client/project.ts`.
