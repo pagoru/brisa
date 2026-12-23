@@ -4,7 +4,7 @@ import { isAction } from "./keymap";
 import { open } from "@tauri-apps/plugin-dialog";
 import { ask, message } from "./dialog";
 import { useCallback, useEffect, useState } from "react";
-import { tempDiscard, updateStart, watchUpdates } from "./backend";
+import { tempDiscard, updateOffer, updateStart, watchUpdates } from "./backend";
 import { folderPath, folderPaths } from "./folderPath";
 import { remember, useRecent } from "./recent";
 import { restartWhenInstalled, setRestartContext, useRestarting } from "./restart";
@@ -106,11 +106,16 @@ export function App({ folder, chooseTemp = false }: { folder: string | null; cho
   // A `brisa://update?commit=` link: install that commit after asking, see docs/app-links.md.
   useEffect(() => {
     const unlisten = listen<string>("install-link", async ({ payload }) => {
-      const yes = await ask(`Build and install commit ${payload.slice(0, 8)} on this computer? It takes a few minutes and replaces the installed Brisa.`, {
-        title: "Install a commit",
-        okLabel: "Install",
-      });
-      if (yes) updateStart("canary", payload).catch((e) => message(String(e), { title: "Update", kind: "error" }));
+      try {
+        const { commit, subject, author, place } = await updateOffer(payload);
+        const yes = await ask(
+          `“${subject}” by ${author}, on ${place} (${commit.slice(0, 8)}).\n\nBuild and install it on this computer? It takes a few minutes and replaces the installed Brisa.`,
+          { title: "Install a commit", okLabel: "Install" },
+        );
+        if (yes) await updateStart("canary", commit);
+      } catch (e) {
+        await message(String(e), { title: "Install a commit", kind: "error" });
+      }
     });
     return () => void unlisten.then((off) => off());
   }, []);

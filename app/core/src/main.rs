@@ -367,6 +367,7 @@ fn main() {
             update::update_ready,
             update::update_status,
             update::update_check,
+            update::update_offer,
             update::update_start,
             update::update_restart,
             update::open_window,

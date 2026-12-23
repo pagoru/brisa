@@ -43,8 +43,8 @@ download() {
   curl -fsSL -o "$3/$2" "https://github.com/$repo/releases/download/$1/$2"
 }
 
-# Builds the commit "$1" (a hash prefix, also from a pull request) in a clone of its own: sets $latest
-# and $source, or says why not.
+# Finds the commit "$1" (a hash prefix) in a clone of its own: sets $latest and $source, or says why not.
+# Only what is on a branch or a release of the repository: anyone can offer commits from a fork.
 get_commit() {
   needs=
   command -v deno >/dev/null 2>&1 || needs="Deno (deno.com)"
@@ -55,12 +55,16 @@ get_commit() {
   fi
   source="$state/source"
   if ! { [ -d "$source/.git" ] || git clone -q "$origin" "$source"; } ||
-    ! git -C "$source" fetch -q --force --tags origin '+refs/heads/*:refs/remotes/origin/*' '+refs/pull/*/head:refs/remotes/pull/*'; then
+    ! git -C "$source" fetch -q --force --prune --tags origin '+refs/heads/*:refs/remotes/origin/*'; then
     stop "Cannot read $origin. Check the connection; for a private repository, run: gh auth login"
     return 1
   fi
   latest=$(git -C "$source" rev-parse --verify -q "$1^{commit}") ||
     { stop "No commit $1 in $origin. Push it first, then try again."; return 1; }
+  if [ -z "$(git -C "$source" for-each-ref --count=1 --contains "$latest" refs/remotes/origin refs/tags)" ]; then
+    stop "Commit $1 is on no branch or release of $origin, so it is not installed."
+    return 1
+  fi
   git -C "$source" checkout -qf --detach "$latest" || { stop "Could not check out $latest."; return 1; }
 }
 

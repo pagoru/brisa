@@ -7,7 +7,7 @@
 //! is also what gives each issue its own number.
 
 use super::text::{field, index, last_number, number, set_field, slug};
-use crate::git::run::{blocking, bytes_with, change_in, full, git, read};
+use crate::git::run::{NO_HOOKS, blocking, bytes_with, change_in, full, git, read};
 use std::{
     collections::HashMap,
     fs,
@@ -129,7 +129,8 @@ fn fetch(root: &str, remote: &str, background: bool) -> Result<()> {
         envs.extend([("SSH_ASKPASS_REQUIRE", "never"), ("GIT_ASKPASS", "true"), ("GCM_INTERACTIVE", "never")]);
     }
     let refspec = format!("+{LOCAL}:{there}");
-    let said = full(root, &["fetch", "--no-tags", "--no-write-fetch-head", remote, &refspec], &envs);
+    let hooks: &[&str] = if background { &NO_HOOKS } else { &[] };
+    let said = full(root, &[hooks, &["fetch", "--no-tags", "--no-write-fetch-head", remote, &refspec]].concat(), &envs);
     let said = match said {
         Err(e) if e.contains("couldn't find remote ref") => {
             change_in(root, &["update-ref", "-d", &there], None, None).map(|_| ())
