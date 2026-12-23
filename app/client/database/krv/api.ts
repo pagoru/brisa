@@ -89,7 +89,7 @@ export const krvUndo = (id: string) => invoke<void>("krv_undo", { id });
 /** For each step, how many rows it changes, and the ones that need an answer with a few of their values. */
 export const krvCheck = (id: string, model: Model) => invoke<Record<string, { rows: number; bad: number; values: string[] }>>("krv_check", { id, model });
 
-export type KrvDatabase = { id: string; name: string; detail: string; remote: boolean; main: boolean; copy: boolean };
+export type KrvDatabase = { id: string; name: string; detail: string; remote: boolean; main: boolean; copy: boolean; /** Without tables: plain Deno KV. */ plain?: boolean };
 /** What a file that was chosen turned out to be: `loose` when its tables are not the project's. */
 export type KrvChosen = { id: string; loose: boolean };
 export type KrvChoice = { path: string } | { create: string } | { url: string; token: string; key: string; pepper: string };

@@ -176,7 +176,7 @@ export function Grid({ id, name, rows, page = rows, first = 0, order = "", onOrd
   };
   /** The value on its own; with `edit`, to change it there. */
   const open = async (at: At, edit: boolean) => {
-    const shown = { title: `${at.head.name}, row ${first + at.row + 1}`, row: at.row, column: at.column, key: at.can ? at.key : undefined };
+    const shown = { title: `${at.head.title ?? at.head.name}, row ${first + at.row + 1}`, row: at.row, column: at.column, key: at.can ? at.key : undefined };
     setShown(shown);
     try {
       if (edit) await hold(at);
@@ -199,7 +199,7 @@ export function Grid({ id, name, rows, page = rows, first = 0, order = "", onOrd
       setShown(undefined);
       setInput({ key: at.key!, column: at.column, old: at.old });
     } catch (e) {
-      setShown({ title: at.head.name, row: at.row, column: at.column, error: said(failure(e)) });
+      setShown({ title: at.head.title ?? at.head.name, row: at.row, column: at.column, error: said(failure(e)) });
     }
   };
   const set = async (at: At, value: string | null) => {
@@ -207,7 +207,7 @@ export function Grid({ id, name, rows, page = rows, first = 0, order = "", onOrd
       await hold(at);
       editing!.change(at.key!, at.head.name, at.old, { ...at.edit, value });
     } catch (e) {
-      setShown({ title: at.head.name, row: at.row, column: at.column, error: said(failure(e)) });
+      setShown({ title: at.head.title ?? at.head.name, row: at.row, column: at.column, error: said(failure(e)) });
     }
   };
   const done = useRef<LineProps["done"]>(() => {});
@@ -435,8 +435,8 @@ export function Grid({ id, name, rows, page = rows, first = 0, order = "", onOrd
               {rows.columns.map((c, i) => {
                 const down = sorted.get(c.name.toLowerCase());
                 return (
-                  <th key={i} title={c.name} data-column={i} className={whole.has(i) ? "chosen" : undefined} aria-sort={!onOrder || down === undefined ? undefined : down ? "descending" : "ascending"}>
-                    {c.name}
+                  <th key={i} title={c.title ?? c.name} data-column={i} className={whole.has(i) ? "chosen" : undefined} aria-sort={!onOrder || down === undefined ? undefined : down ? "descending" : "ascending"}>
+                    {c.title ?? c.name}
                     {c.hint && <span className="hint">{c.hint}</span>}
                     <span className="db-resize" title="Drag to resize, double click for automatic widths" onPointerDown={(e) => drag(e, i + 1)} onDoubleClick={reset} />
                   </th>

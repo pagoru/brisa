@@ -4,7 +4,7 @@ import type { Key } from "../settings/schema";
 
 export type Kind = {
   /** As in `database.<id>.*`. */
-  id: "krv" | "mysql";
+  id: "krv" | "kv" | "mysql";
   name: string;
   /** One line for the list. */
   short: string;
@@ -35,6 +35,16 @@ export const kinds: Kind[] = [
     enabled: "database.krv.enabled",
     gives: ["Tables by drag and drop", "Migrations", "Rows", "Calls in TypeScript", "Backups", "Tests and test rows"],
     words: "deno krv kv tables diagram relations migrations backups key value sqlite database databases",
+  },
+  {
+    id: "kv",
+    name: "Deno KV",
+    short: "Keys and values, without tables",
+    about: "The key-value database that is part of Deno: a file, or one of Deno Deploy. Brisa shows its entries as they are, and asks for no schema.",
+    icon: badge("var(--ansi-bright-yellow, #e0b95f)", "KV", 5.4),
+    enabled: "database.kv.enabled",
+    gives: ["Entries by prefix", "Fields as columns", "Values as TypeScript", "Entries that belong together", "Calls in TypeScript", "Backups", "Tests"],
+    words: "deno kv key value keys prefix entries expire versionstamp counter backups sqlite database databases",
   },
   {
     id: "mysql",

@@ -133,14 +133,14 @@ export function Options({ id, project, onChoose }: Props) {
   );
 }
 
-const Part = ({ title, scope, children }: { title: string; scope?: string; children: ReactNode }) => (
+export const Part = ({ title, scope, children }: { title: string; scope?: string; children: ReactNode }) => (
   <section>
     <h4>{title}{scope && <span className="hint">{scope}</span>}</h4>
     {children}
   </section>
 );
 
-const Line = ({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) => (
+export const Line = ({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) => (
   <div className="ko-line">
     <span>{label}</span>
     <div>
@@ -151,7 +151,7 @@ const Line = ({ label, hint, children }: { label: string; hint?: string; childre
 );
 
 /** Saved with Enter, or when it is left. */
-function Text({ label, value, placeholder, onDone }: { label: string; value: string; placeholder?: string; onDone: (text: string) => void }) {
+export function Text({ label, value, placeholder, onDone }: { label: string; value: string; placeholder?: string; onDone: (text: string) => void }) {
   const [text, setText] = useState(value);
   useEffect(() => setText(value), [value]);
   const done = () => { if (text.trim() !== value) onDone(text.trim()), setText(value); };

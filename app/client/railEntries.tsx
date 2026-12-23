@@ -35,7 +35,7 @@ export const railEntries: RailEntry[] = [
   { component: "stats", label: "Statistics", about: "Lines of code by language", icon: icons.chart, open: showStats },
   { id: "http", component: "requests", label: "HTTP Requests", about: "Requests of the .http files", icon: icons.http, open: (api) => showRequests(api) },
   { component: "docker", label: "Docker", about: "Services of the Compose files", icon: icons.containers, open: showDocker },
-  { component: "database", label: "Database", about: "Tables and queries", icon: icons.database, open: (api) => showDatabase(api), when: (values) => values["database.mysql.enabled"] || values["database.krv.enabled"] },
+  { component: "database", label: "Database", about: "Tables and queries", icon: icons.database, open: (api) => showDatabase(api), when: (values) => values["database.mysql.enabled"] || values["database.krv.enabled"] || values["database.kv.enabled"] },
   { component: "ai", label: "AI Completion", about: "Completion with a language model", icon: icons.sparkle, open: showAi, when: (values) => values["ai.completion.enabled"] },
   { component: CHAT, label: "Chat", about: "Encrypted messages with other people who use Brisa", icon: <ChatIcon />, open: showChat, when: (values) => values["chat.enabled"] },
 ];
