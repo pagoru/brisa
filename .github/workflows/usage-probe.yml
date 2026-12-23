@@ -7,5 +7,5 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - run: cargo run --release
+      - run: rustup toolchain install 1.92.0 --profile minimal && cargo +1.92.0 test --release -- --nocapture --test-threads 1
         working-directory: probe

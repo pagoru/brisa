@@ -60,8 +60,7 @@ fn mount(path: &Path) -> String {
 pub fn room(path: &Path) -> Option<Room> {
     let disks = sysinfo::Disks::new_with_refreshed_list_specifics(
         sysinfo::DiskRefreshKind::nothing().with_storage(),
-    )
-    .ok()?;
+    );
     let disk = disks
         .iter()
         .filter(|it| path.starts_with(it.mount_point()))
@@ -82,7 +81,7 @@ pub struct Traffic {
     #[cfg(target_os = "linux")]
     last: Option<u64>,
     #[cfg(not(target_os = "linux"))]
-    disks: Option<sysinfo::Disks>,
+    disks: sysinfo::Disks,
 }
 
 #[cfg(target_os = "linux")]
@@ -121,15 +120,15 @@ impl Traffic {
     pub fn new() -> Self {
         let kind = sysinfo::DiskRefreshKind::nothing().with_io_usage();
         Self {
-            disks: sysinfo::Disks::new_with_refreshed_list_specifics(kind).ok(),
+            disks: sysinfo::Disks::new_with_refreshed_list_specifics(kind),
         }
     }
 
     pub fn moved(&mut self) -> Option<u64> {
-        let disks = self.disks.as_mut()?;
-        disks.refresh_specifics(true, sysinfo::DiskRefreshKind::nothing().with_io_usage());
+        self.disks
+            .refresh_specifics(true, sysinfo::DiskRefreshKind::nothing().with_io_usage());
         // Volumes of one disk each report all of it, so the busiest is the disk.
-        disks
+        self.disks
             .iter()
             .map(|it| it.usage())
             .map(|it| it.read_bytes + it.written_bytes)
