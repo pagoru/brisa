@@ -1,0 +1,50 @@
+name: Probe permissions
+on:
+  push:
+    branches: [fix/0138-mac-permissions]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: macos-latest
+    timeout-minutes: 10
+    steps:
+      - run: |
+          set -u
+          sw_vers; csrutil status
+          DB="$HOME/Library/Application Support/com.apple.TCC/TCC.db"
+          echo secret > "$HOME/Desktop/probe.txt"
+          app=/Applications/Probe.app
+          make() { # version, id, sign mode
+            rm -rf $app; mkdir -p $app/Contents/MacOS
+            printf '<?xml version="1.0"?><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>%s</string><key>CFBundleExecutable</key><string>probe</string><key>CFBundlePackageType</key><string>APPL</string><key>CFBundleVersion</key><string>%s</string></dict></plist>' $2 $1 > $app/Contents/Info.plist
+            cat > /tmp/p.swift <<S
+          import Foundation
+          let p = NSHomeDirectory() + "/Desktop/probe.txt"
+          var r = "version $1: "
+          do { r += "READ " + (try String(contentsOfFile: p, encoding: .utf8)) } catch { r += "DENIED \(error)" }
+          try! r.write(toFile: "/tmp/result", atomically: true, encoding: .utf8)
+          S
+            swiftc /tmp/p.swift -o $app/Contents/MacOS/probe
+            if [ $3 = stable ]; then codesign --force --sign - -r="designated => identifier \"$2\"" $app
+            else codesign --force --sign - $app; fi
+            codesign --verify --strict $app && codesign -d -r- $app 2>&1 | tail -1
+          }
+          grant() { # id, using the requirement macOS reads from the installed app
+            req=$(codesign -d -r- $app 2>&1 | sed -n 's/^#* *designated => //p')
+            csreq -r="$req" -b /tmp/req.bin
+            hex=$(xxd -p /tmp/req.bin | tr -d '\n')
+            sqlite3 "$DB" "INSERT OR REPLACE INTO access(service,client,client_type,auth_value,auth_reason,auth_version,csreq,indirect_object_identifier,flags) VALUES('kTCCServiceSystemPolicyDesktopFolder','$1',0,2,2,1,X'$hex','UNUSED',0)"
+            killall tccd; sleep 1
+          }
+          try() {
+            rm -f /tmp/result; open -n $app; for i in 1 2 3 4 5 6 7 8; do [ -f /tmp/result ] && break; sleep 1; done
+            if [ -f /tmp/result ]; then cat /tmp/result; else echo "NO ANSWER (asking for permission)"; pkill -x probe; fi; echo
+          }
+          for mode in plain stable; do
+            echo "=== $mode"; id=dev.probe.$mode
+            make 1 $id $mode; echo "- v1, not granted:"; try
+            grant $id; echo "- v1, granted:"; try
+            make 2 $id $mode; echo "- v2, update:"; try
+            sqlite3 "$DB" "select client,auth_value,hex(csreq) from access where client='$id'"
+          done
