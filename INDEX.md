@@ -148,3 +148,4 @@ Next id: 0074
 | 0139 | bug | done | p1 | other | The start with many tabs, big folders, Find in Files and the git log are slow |
 | 0140 | bug | done | p1 | install | macOS asks for Brisa's permissions again after every update |
 | 0141 | bug | done | p2 | editor | Closing the last file shows an empty Editor tab though its group has other cards |
+| 0142 | feature | in-progress | p1 | other | Deno KRV databases in the Database panel, with their tables drawn, migrations, calls, backups and settings |
