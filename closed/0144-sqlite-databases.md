@@ -1,12 +1,12 @@
 ---
 id: "0144"
 type: feature
-status: in-progress
+status: done
 priority: p1
 area: other
 summary: SQLite databases in the Database panel, with their tables drawn, migrations in SQL, queries, backups and settings
 assignee: "claude"
-resolution: ""
+resolution: "PR #379"
 created: 2026-12-23
 ---
 
@@ -39,10 +39,10 @@ n/a
 
 ## Acceptance criteria
 
-- [ ] Looking at a database never changes it.
-- [ ] SQL of the project cannot reach other files.
-- [ ] Tests with real files.
-- [ ] Docs updated.
+- [x] Looking at a database never changes it.
+- [x] SQL of the project cannot reach other files.
+- [x] Tests with real files.
+- [x] Docs updated.
 
 ## Notes
 
