@@ -6,13 +6,14 @@ import type { DockviewApi } from "dockview-react";
 import type { ReactNode } from "react";
 import { ChatIcon } from "./chat/ChatIcon";
 import { icons } from "./icons";
-import { byComponent, newTerminal, showAi, showChat, showDatabase, showDocker, showFiles, showGit, showRequests, showIssues, showPreview, showEditor, showProblems, showStats, showTasks, showTodos } from "./project";
+import { byComponent, newTerminal, showAi, showChat, showDatabase, showDocker, showFiles, showGit, showRequests, showIssues, showPreview, showEditor, showProblems, showStats, showUsage, showTasks, showTodos } from "./project";
 import { CHAT, hiddenNames, TASKS } from "./railOrder";
 import type { Values } from "./settings/schema";
 import { setting, update } from "./settings/store";
+import { UsageHover, UsageIcon } from "./usage/UsageRail";
 
 /** `id` names the button in `rail.order` (the component when absent); */
-export type RailEntry = { id?: string; component: string; label: string; /** One line for Settings > Right rail. */ about: string; hint?: string; icon: ReactNode; open: (api: DockviewApi) => void; /** Absent means always. */ when?: (values: Values) => boolean };
+export type RailEntry = { id?: string; component: string; label: string; /** One line for Settings > Right rail. */ about: string; hint?: string; icon: ReactNode; /** Shown on hover in place of the label. */ hover?: ReactNode; open: (api: DockviewApi) => void; /** Absent means always. */ when?: (values: Values) => boolean };
 
 /** A terminal button shows a terminal that is open before it starts another. */
 const terminal = (api: DockviewApi) => {
@@ -33,6 +34,7 @@ export const railEntries: RailEntry[] = [
   { component: "problems", label: "Problems", about: "Errors and warnings of the project", icon: icons.warning, open: showProblems },
   { component: "todo", label: "TODO", about: "TODO and FIXME comments", icon: icons.todo, open: showTodos },
   { component: "stats", label: "Statistics", about: "Lines of code by language", icon: icons.chart, open: showStats },
+  { component: "usage", label: "System Usage", about: "CPU, GPU, memory and disk, with live bars", icon: <UsageIcon />, hover: <UsageHover />, open: showUsage, when: (values) => values["usage.enabled"] },
   { id: "http", component: "requests", label: "HTTP Requests", about: "Requests of the .http files", icon: icons.http, open: (api) => showRequests(api) },
   { component: "docker", label: "Docker", about: "Services of the Compose files", icon: icons.containers, open: showDocker },
   { component: "database", label: "Database", about: "Tables and queries", icon: icons.database, open: showDatabase },

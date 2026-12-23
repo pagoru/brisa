@@ -17,6 +17,7 @@ import { projectTint } from "./glow";
 import { ProjectBadge } from "./ProjectBadge";
 import { CLONE_PROJECT } from "./sync/SharedProjects";
 import { useShared } from "./sync/shared";
+import { UsageHeader } from "./usage/UsageRail";
 import { FolderFilter } from "./find/FolderFilter";
 import { runId } from "./runState";
 import { isLive, runOf, runTask, stopRun, useRuns } from "./runs";
@@ -257,6 +258,8 @@ export function TitleBar({ root, shown, recent, dock, file, error, ...props }: P
           Updated, restart to apply
         </span>
       )}
+
+      {values["usage.enabled"] && values["usage.header"] && <UsageHeader dock={dock} />}
 
       {zoom !== 100 && (
         <button className="zoom" title={withShortcut("Reset the editor text size", "EditorResetFontSize")} onClick={resetZoom}>

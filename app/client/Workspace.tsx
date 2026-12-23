@@ -49,6 +49,7 @@ import { IssuesCard } from "./issues/IssuesCard";
 import { ChatCard } from "./chat/ChatCard";
 import { AiCard } from "./ai/AiCard";
 import { StatsCard } from "./stats/StatsCard";
+import { UsageCard } from "./usage/UsageCard";
 import { HttpCard } from "./http/HttpCard";
 import { RequestsCard } from "./http/RequestsCard";
 import { SettingsModal } from "./settings/SettingsModal";
@@ -81,6 +82,7 @@ const components = {
   devtools: DevtoolsCard,
   history: HistoryCard,
   stats: StatsCard,
+  usage: UsageCard,
   docker: DockerCard,
   issues: IssuesCard,
   chat: ChatCard,
@@ -425,6 +427,9 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
   useEffect(() => {
     if (!values["chat.enabled"]) dockApi?.getPanel("chat")?.api.close();
   }, [values["chat.enabled"], dockApi]);
+  useEffect(() => {
+    if (!values["usage.enabled"]) dockApi?.getPanel("usage")?.api.close();
+  }, [values["usage.enabled"], dockApi]);
   // Settings follow the shown project, whose brisa.json may override them.
   useEffect(() => {
     if (isShown) setSettingsProject(root);
