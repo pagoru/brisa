@@ -23,6 +23,29 @@ pub fn env(root: &Path) -> BTreeMap<String, String> {
     all
 }
 
+/// Adds variables to `.env`. What is there with another value is never replaced.
+pub fn put_env(root: &str, values: &[(String, String)]) -> Result<()> {
+    let has = env(Path::new(root));
+    if let Some((name, _)) = values.iter().find(|(name, value)| has.get(name).is_some_and(|v| !v.is_empty() && v != value)) {
+        return Err(format!(".env has another {name} already. Copy the variables and choose what to keep.").into());
+    }
+    if !crate::db::mysql::env_is_private(root).unwrap_or(false) {
+        return Err("Git keeps the .env of this project, so Brisa does not write a secret there. Copy the variables instead.".into());
+    }
+    let file = Path::new(root).join(".env");
+    let old = fs::read_to_string(&file).unwrap_or_default();
+    let mut lines: Vec<String> = old.lines().map(str::to_owned).collect();
+    for (name, value) in values {
+        let line = format!("{name}={value}");
+        let is = |l: &String| l.trim().trim_start_matches("export ").split_once('=').is_some_and(|(key, _)| key.trim() == name);
+        match lines.iter().position(is) {
+            Some(i) => lines[i] = line,
+            None => lines.push(line),
+        }
+    }
+    fs::write(&file, lines.join("\n") + "\n").map_err(|e| format!(".env: {e}").into())
+}
+
 fn parse(text: &str, all: &mut BTreeMap<String, String>) {
     for line in text.lines() {
         let line = line.trim();

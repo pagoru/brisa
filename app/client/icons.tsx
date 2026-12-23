@@ -155,6 +155,7 @@ export const icons = {
   chart: glyph("M3.5 13V8M8 13V3M12.5 13V6"),
   database: glyph("M3 4.2c0-1 2.2-1.8 5-1.8s5 .8 5 1.8v7.6c0 1-2.2 1.8-5 1.8s-5-.8-5-1.8zM3 4.2C3 5.2 5.2 6 8 6s5-.8 5-1.8M3 8c0 1 2.2 1.8 5 1.8s5-.8 5-1.8"),
   /** A bucket, seen a little from above. */
+  server: glyph("M2.5 3h11v4.2h-11zM2.5 8.8h11V13h-11zM5 5.1h.01M5 10.9h.01"),
   bucket: glyph("M2.5 4.4c0-1 2.5-1.8 5.5-1.8s5.5.8 5.5 1.8-2.5 1.8-5.5 1.8-5.5-.8-5.5-1.8ZM2.6 4.7l1.5 7.4c.2.8 1.8 1.4 3.9 1.4s3.7-.6 3.9-1.4l1.5-7.4"),
   list: glyph("M6 4h7.5M6 8h7.5M6 12h7.5M2.7 4h.01M2.7 8h.01M2.7 12h.01"),
   grid: glyph("M2.5 2.5h4.5v4.5H2.5zM9 2.5h4.5v4.5H9zM2.5 9h4.5v4.5H2.5zM9 9h4.5v4.5H9z"),

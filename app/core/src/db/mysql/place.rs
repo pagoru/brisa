@@ -461,6 +461,19 @@ fn git(root: &str, args: &[&str]) -> bool {
     done.is_ok_and(|o| o.status.success())
 }
 
+/// Makes git leave `.env` alone. False when it has it already, so nothing secret may go there.
+pub fn env_is_private(root: &str) -> Result<bool> {
+    if git(root, &["rev-parse", "--is-inside-work-tree"]) {
+        if git(root, &["ls-files", "--error-unmatch", ".env"]) {
+            return Ok(false);
+        }
+        if !git(root, &["check-ignore", "-q", ".env"]) {
+            ignore(&Path::new(root).join(".gitignore"), ".env")?;
+        }
+    }
+    Ok(true)
+}
+
 /// Writes `DATABASE_URL`, with the password, to `.env`. Never to one that git keeps.
 pub fn use_in_app(root: &str, c: &Connection, database: &str, password: Option<&str>) -> Result<()> {
     // It may have more to say, for the program that reads it.
@@ -470,13 +483,8 @@ pub fn use_in_app(root: &str, c: &Connection, database: &str, password: Option<&
     if c.ssh.is_some() {
         return Err("The app cannot use a connection that goes through Brisa's SSH tunnel. Set its DATABASE_URL yourself.".into());
     }
-    if git(root, &["rev-parse", "--is-inside-work-tree"]) {
-        if git(root, &["ls-files", "--error-unmatch", ".env"]) {
-            return Err("Git keeps the .env of this project, so Brisa does not write a password there. Set DATABASE_URL yourself.".into());
-        }
-        if !git(root, &["check-ignore", "-q", ".env"]) {
-            ignore(&Path::new(root).join(".gitignore"), ".env")?;
-        }
+    if !env_is_private(root)? {
+        return Err("Git keeps the .env of this project, so Brisa does not write a password there. Set DATABASE_URL yourself.".into());
     }
     let mut url = Url::parse("mysql://localhost").map_err(err)?;
     let bad = |()| Failure::from("This connection cannot be written as an address.");

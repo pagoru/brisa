@@ -1,10 +1,12 @@
 //! The S3 Buckets panel: storage that speaks S3. See docs/s3.md. Every command that changes a bucket looks at `read_only`
 //! here too, not only in the page.
 
+mod admin;
 mod bucket;
 mod client;
 mod files;
 mod find;
+mod sealed;
 mod store;
 #[cfg(test)]
 mod tests;
@@ -437,4 +439,79 @@ pub async fn s3_sync(run: String, root: String, id: String, bucket: String, job:
     let client = s3.change(&id).await?;
     s3.run(&app, run, |running| async move { transfer::sync(&client, &bucket, &root, &job, changes, at_once, &running).await }).await;
     Ok(())
+}
+
+// Managing a server, for the keys of an admin of MinIO.
+
+macro_rules! admin {
+    ($($(#[$about:meta])* $how:ident $name:ident($($arg:ident: $type:ty),*) -> $out:ty = $does:ident($($pass:expr),*);)*) => {$(
+        $(#[$about])*
+        #[tauri::command]
+        pub async fn $name(id: String, $($arg: $type,)* s3: Taken<'_>) -> Result<$out> {
+            admin::$does(&*s3.$how(&id).await?, $($pass),*).await
+        }
+    )*};
+}
+
+admin! {
+    /// Who the keys of this connection are, and what they may do.
+    get s3_admin_me() -> admin::Me = me();
+    get s3_admin_info() -> admin::Info = info();
+    get s3_admin_buckets() -> Vec<admin::Use> = uses();
+    change s3_admin_quota(bucket: String, quota: Option<u64>) -> () = set_quota(&bucket, quota);
+    get s3_admin_users() -> Vec<admin::User> = users();
+    change s3_admin_user_add(name: String, secret: String, policies: Vec<String>) -> () = add_user(&name, &secret, &policies);
+    change s3_admin_user_set(name: String, part: admin::UserPart) -> () = set_user(&name, part);
+    change s3_admin_user_remove(name: String) -> () = remove_user(&name);
+    get s3_admin_groups() -> Vec<admin::Group> = groups();
+    change s3_admin_group_set(name: String, part: admin::GroupPart) -> () = set_group(&name, part);
+    change s3_admin_group_remove(name: String) -> () = remove_group(&name);
+    get s3_admin_keys() -> Vec<admin::Key> = keys();
+    change s3_admin_key_add(key: admin::NewKey) -> admin::Made = add_key(key);
+    change s3_admin_key_set(key: String, part: admin::KeyPart) -> () = set_key(&key, part);
+    change s3_admin_key_remove(key: String) -> () = remove_key(&key);
+    get s3_admin_policies() -> Vec<admin::Policy> = policies();
+    change s3_admin_policy_set(name: String, text: String) -> () = set_policy(&name, &text);
+    change s3_admin_policy_remove(name: String) -> () = remove_policy(&name);
+    get s3_admin_config() -> Vec<admin::Section> = config();
+    change s3_admin_config_set(section: String, values: std::collections::BTreeMap<String, String>) -> bool = set_config(&section, &values);
+    change s3_admin_restart() -> () = restart();
+    get s3_admin_tiers() -> Vec<admin::Tier> = tiers();
+    change s3_admin_tier_add(tier: admin::Tier, key: String, secret: String) -> () = add_tier(tier, &key, &secret);
+    change s3_admin_tier_remove(name: String) -> () = remove_tier(&name);
+    change s3_admin_heal() -> admin::Healed = heal(&client::Flow::default());
+}
+
+/// Users, groups, keys and permissions in a file, with their secrets.
+#[tauri::command]
+pub async fn s3_admin_export(id: String, path: PathBuf, s3: Taken<'_>) -> Result<()> {
+    let zip = admin::export(&*s3.get(&id).await?).await?;
+    blocking(move || store::write_private(&path, &zip)).await
+}
+
+#[tauri::command]
+pub async fn s3_admin_import(id: String, path: PathBuf, s3: Taken<'_>) -> Result<()> {
+    let client = s3.change(&id).await?;
+    let zip = blocking(move || std::fs::read(&path).map_err(|e| format!("{}: {e}", path.display()).into())).await?;
+    admin::import(&client, zip).await
+}
+
+/// Tells the requests that others make to the server with `s3-call`, until `s3_cancel` with the name of this job.
+#[tauri::command]
+pub async fn s3_admin_watch(id: String, job: String, app: AppHandle, s3: Taken<'_>) -> Result<()> {
+    let client = s3.get(&id).await?;
+    let work = Arc::new(Job::default());
+    s3.jobs.lock().unwrap().insert(job.clone(), work.clone());
+    let done = admin::watch(&client, &work.flow, |calls| {
+        let _ = app.emit("s3-call", serde_json::json!({ "job": job, "calls": calls }));
+    });
+    let done = done.await;
+    s3.jobs.lock().unwrap().remove(&job);
+    if done == Err(Failure::Cancelled) { Ok(()) } else { done }
+}
+
+/// Writes variables to the project's `.env`. Those that are there with another value stay, and nothing is written.
+#[tauri::command]
+pub async fn s3_env_put(root: String, values: Vec<(String, String)>) -> Result<()> {
+    blocking(move || find::put_env(&root, &values)).await
 }

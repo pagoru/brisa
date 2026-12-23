@@ -115,6 +115,7 @@ mod dump;
 mod find;
 mod migrations;
 mod place;
+pub use place::env_is_private;
 mod rows;
 mod server;
 pub mod studio;

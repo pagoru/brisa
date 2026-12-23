@@ -8,7 +8,9 @@ import { chevron, icons } from "../icons";
 import { showSettings, useProject } from "../project";
 import { buckets as readBuckets, connections as readConnections, findAll, remove, removeBucket, signIn, trust, type Connection, type Place } from "./api";
 import { BucketPage, type Tab } from "./BucketPage";
+import { me as readMe, type Me } from "./admin";
 import { NewBucket } from "./NewBucket";
+import { ServerPage, type ServerTab } from "./Server";
 import { empty, hostOf, isLocal, STAGES } from "./kinds";
 import { Setup } from "./Setup";
 import { changed, fail, usePanels, useS3 } from "./use";
@@ -25,7 +27,7 @@ export function S3Card({ api }: IDockviewPanelProps) {
   const [all, setAll] = useState<Connection[]>();
   const [found, setFound] = useState<Connection[]>([]);
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
-  const [at, setAt] = useState<Place & { tab?: Tab; turn: number }>();
+  const [at, setAt] = useState<Place & { /** Without a bucket it is the server itself. */ tab?: Tab | ServerTab; turn: number }>();
   const [setup, setSetup] = useState<Connection>(), [missing, setMissing] = useState(false);
   const [making, setMaking] = useState<Connection>();
   const [filter, setFilter] = useState("");
@@ -58,14 +60,14 @@ export function S3Card({ api }: IDockviewPanelProps) {
     addEventListener("brisa:s3-synced", synced);
     return () => removeEventListener("brisa:s3-synced", synced);
   }, [root]);
-  useEffect(() => { if (at) localStorage.setItem(LAST + root, JSON.stringify({ id: at.id, bucket: at.bucket })); }, [at]);
+  useEffect(() => { if (at?.bucket) localStorage.setItem(LAST + root, JSON.stringify({ id: at.id, bucket: at.bucket })); }, [at]);
   useLayoutEffect(() => {
     const watch = new ResizeObserver(([e]) => e.contentRect.width && setNarrow(e.contentRect.width < NARROW));
     watch.observe(place.current!);
     return () => watch.disconnect();
   }, []);
 
-  const show = (id: string, bucket: string, tab?: Tab, prefix = "") => (setUp(), setAt({ id, bucket, prefix, tab, turn: Date.now() }));
+  const show = (id: string, bucket: string, tab?: Tab | ServerTab, prefix = "") => (setUp(), setAt({ id, bucket, prefix, tab, turn: Date.now() }));
   const setUp = (c?: Connection, keys = false) => (setSetup(c), setMissing(keys));
   const toggle = (id: string) => setOpen((now) => {
     const next = new Set(now);
@@ -130,7 +132,7 @@ export function S3Card({ api }: IDockviewPanelProps) {
               <StageMark c={c} inList />
               <span className="hint">{hostOf(c)}</span>
             </Row>
-            {open.has(c.id) && <Buckets c={c} filter={wanted} at={setup ? undefined : at} onShow={(b) => show(c.id, b)} onMenu={(e, b) => onMenu(e, bucketMenu(c, b))} onSetup={(keys) => setUp(c, keys)} />}
+            {open.has(c.id) && <Buckets c={c} filter={wanted} at={setup ? undefined : at} onShow={(b, tab) => show(c.id, b, tab)} onMenu={(e, b) => onMenu(e, bucketMenu(c, b))} onSetup={(keys) => setUp(c, keys)} />}
           </section>
         ))}
         {found.length > 0 && (
@@ -162,8 +164,11 @@ export function S3Card({ api }: IDockviewPanelProps) {
           onDone={(id, bucket) => { setUp(); setOpen((o) => new Set([...o, id])); changed(id); void read(); if (bucket) show(id, bucket); }}
         />
       )}
-      {!setup && at && now && (
-        <BucketPage key={`${at.id} ${at.bucket} ${at.turn}`} card={api} connection={now} all={all!} start={at} narrow={narrow} panels={panels} onPanels={setPanels} onBack={narrow ? () => setAt(undefined) : undefined} onSetup={() => setUp(now)} onDelete={() => drop(now, at.bucket)} />
+      {!setup && at && now && !at.bucket && (
+        <ServerPage key={`${at.id} ${at.turn}`} c={now} tab={at.tab as ServerTab} narrow={narrow} panels={panels} onPanels={setPanels} onBack={narrow ? () => setAt(undefined) : undefined} onSetup={() => setUp(now)} onBucket={(b) => show(now.id, b)} onNew={() => setMaking(now)} onDelete={(b) => drop(now, b)} />
+      )}
+      {!setup && at?.bucket && now && (
+        <BucketPage key={`${at.id} ${at.bucket} ${at.turn}`} card={api} connection={now} all={all!} start={at as Place & { tab?: Tab }} narrow={narrow} panels={panels} onPanels={setPanels} onBack={narrow ? () => setAt(undefined) : undefined} onSetup={() => setUp(now)} onDelete={() => drop(now, at.bucket)} />
       )}
       {making && <NewBucket c={making} onClose={() => setMaking(undefined)} onDone={(b) => { setMaking(undefined); setOpen((o) => new Set([...o, making.id])); changed(making.id); show(making.id, b); }} />}
       {menu && <ContextMenu at={menu} onClose={() => setMenu(undefined)} />}
@@ -176,12 +181,18 @@ const LAST = "brisa:s3-last ";
 /** The bucket that showed last in a project, on this computer. */
 const lastOf = (root: string): { id: string; bucket: string } | undefined => JSON.parse(localStorage.getItem(LAST + root) ?? "null") ?? undefined;
 
+/** Who the keys are, on a MinIO server. Nothing on others. */
+export function useMe(c: Connection): Me | undefined {
+  return useS3(c.id, () => c.kind === "other" ? readMe(c.id).catch(() => undefined) : Promise.resolve(undefined), ["me"]).value;
+}
+
 /** Local says nothing: it is what one works with. */
 export const StageMark = ({ c, inList }: { c: Connection; inList?: boolean }) => c.stage === "local" || (c.name === STAGES[c.stage] && inList) ? null : <span className={`s3-stage ${c.stage}`}>{STAGES[c.stage]}</span>;
 
-function Buckets({ c, filter, at, onShow, onMenu, onSetup }: { c: Connection; filter: string; at?: Place; onShow: (bucket: string) => void; onMenu: (e: MouseEvent, bucket: string) => void; onSetup: (keys?: boolean) => void }) {
+function Buckets({ c, filter, at, onShow, onMenu, onSetup }: { c: Connection; filter: string; at?: Place; onShow: (bucket: string, tab?: ServerTab) => void; onMenu: (e: MouseEvent, bucket: string) => void; onSetup: (keys?: boolean) => void }) {
   const { root } = useProject();
   const { value, error, kind } = useS3(c.id, () => readBuckets(c.id));
+  const who = useMe(c);
   const [busy, setBusy] = useState(false);
   const again = () => { setBusy(true); void signIn(c.id).then(() => changed(c.id), fail).finally(() => setBusy(false)); };
   if (kind === "untrusted" || kind === "keys") return (
@@ -202,14 +213,17 @@ function Buckets({ c, filter, at, onShow, onMenu, onSetup }: { c: Connection; fi
   if (error) return <div className="db-connect"><div className="db-error">{error}</div><div className="db-buttons"><button className="db-button" onClick={() => changed(c.id)}>Try Again</button><button className="db-button" onClick={() => onSetup()}>Settings…</button></div></div>;
   if (!value) return <div className="db-note">Reading…</div>;
   const shown = value.filter((b) => b.name.toLowerCase().includes(filter));
-  if (!shown.length) return <div className="db-note">{value.length ? "No bucket has that name." : "No buckets yet."}</div>;
-  return shown.map((b) => (
+  return <>
+    {who?.admin && !filter && <Row depth={1} on={at?.id === c.id && !at.bucket} onClick={() => onShow("")} onMenu={(e) => e.preventDefault()}>{icons.server}<span>Server</span><span className="hint">users, keys, permissions</span></Row>}
+    {!shown.length && <div className="db-note">{value.length ? "No bucket has that name." : "No buckets yet."}</div>}
+    {shown.map((b) => (
     <Row key={b.name} depth={1} on={at?.id === c.id && at.bucket === b.name} into={{ id: c.id, bucket: b.name, prefix: "" }} onClick={() => onShow(b.name)} onMenu={(e) => onMenu(e, b.name)}>
       {icons.bucket}
       <span>{b.name}</span>
       {b.region !== c.region && <span className="hint">{b.region}</span>}
     </Row>
-  ));
+    ))}
+  </>;
 }
 
 type RowProps = { depth: number; open?: boolean; on?: boolean; title?: string; /** Files can be dropped on it. */ into?: Place; onClick: () => void; onMenu: (e: MouseEvent) => void; onSettings?: () => void; children: ReactNode };

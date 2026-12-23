@@ -341,7 +341,7 @@ impl Client {
             if status.is_success() {
                 return Ok((headers, body, None));
             }
-            let node = Node::parse(&String::from_utf8_lossy(&body)).ok().filter(|n| n.name == "Error").unwrap_or_default();
+            let node = Node::parse(&String::from_utf8_lossy(&body)).ok().filter(|n| n.name == "Error").or_else(|| Node::from_json(&body)).unwrap_or_default();
             // The bucket is elsewhere: `go` tries again there.
             if matches!(status.as_u16(), 301 | 307 | 400) {
                 let right = [header(&headers, "x-amz-bucket-region"), node.text("Region")].into_iter().find(|r| !r.is_empty());
@@ -507,7 +507,7 @@ fn presign(creds: &Creds, region: &str, at: u64, method: &str, base: &str, host:
 }
 
 /// `20130524T000000Z`
-fn stamp(at: u64) -> String {
+pub fn stamp(at: u64) -> String {
     let (seconds, mut days) = (at / 1000, (at / 86_400_000) as i64);
     // Days to a date, as in http://howardhinnant.github.io/date_algorithms.html
     days += 719_468;

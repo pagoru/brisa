@@ -18,13 +18,13 @@ import { TextFile } from "./TextFile";
 import { transfer } from "./transfers";
 import { changed, fail, lockOf, useS3, useSide } from "./use";
 
-type Props = { card: DockviewPanelApi; c: Connection; all: Connection[]; start: Place; details: boolean; grid: boolean; narrow: boolean; shown: boolean; onGrid: (grid: boolean) => void };
+type Props = { card: DockviewPanelApi; c: Connection; /** Why its keys may change nothing. */ cannot: string; all: Connection[]; start: Place; details: boolean; grid: boolean; narrow: boolean; shown: boolean; onGrid: (grid: boolean) => void };
 type Row = { key: string; folder: boolean; entry?: Entry };
 type Sort = { by: "name" | "size" | "modified"; down: boolean };
 /** How far the pointer goes before a press is a drag. */
 const FAR = 5;
 
-export function Files({ card, c, all, start, details, grid, narrow, shown, onGrid }: Props) {
+export function Files({ card, c, cannot, all, start, details, grid, narrow, shown, onGrid }: Props) {
   const { id, bucket } = start;
   const [prefix, setPrefix] = useState(start.prefix);
   const [gone, setGone] = useState(false);
@@ -43,7 +43,7 @@ export function Files({ card, c, all, start, details, grid, narrow, shown, onGri
   const [drag, setDrag] = useState<{ names: string[]; x: number; y: number; over?: Place; copy: boolean }>();
   const [outside, setOutside] = useState<Place>();
   const table = useRef<HTMLDivElement>(null), dirty = useRef(false);
-  const lock = lockOf(c), here: Place = { id, bucket, prefix };
+  const lock = (lockOf(c) || cannot), here: Place = { id, bucket, prefix };
   const { value, error, kind } = useS3(id, () => list(here, gone), [bucket, prefix, gone]);
 
   // A look every few seconds, where it costs nothing.

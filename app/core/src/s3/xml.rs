@@ -47,6 +47,13 @@ impl Node {
         if open.len() != 1 { Err("It is cut off.".into()) } else { open.pop().unwrap().inside.into_iter().next().ok_or("It is empty.".into()) }
     }
 
+    /// The texts of an object. MinIO's admin API says in JSON what went wrong.
+    pub fn from_json(text: &[u8]) -> Option<Node> {
+        let all: serde_json::Map<String, serde_json::Value> = serde_json::from_slice(text).ok()?;
+        let inside = all.into_iter().filter_map(|(name, value)| Some(Node { text: value.as_str()?.to_owned(), name, inside: Vec::new() }));
+        Some(Node { name: "Error".into(), text: String::new(), inside: inside.collect() })
+    }
+
     pub fn get(&self, name: &str) -> Option<&Node> {
         self.inside.iter().find(|n| n.name == name)
     }

@@ -346,3 +346,158 @@ async fn goes_on_after_trouble() {
     let last = asked[3].to_lowercase();
     assert!(last.contains("range: bytes=5-") && last.contains("if-match: \"x\""), "{last}");
 }
+
+/// Another connection to the same server.
+fn like(client: &Client, key: &str, secret: &str) -> Client {
+    Client::new("", client.connection.clone(), Some(Creds { key: key.into(), secret: secret.into(), token: None, until: None }))
+}
+
+#[test]
+fn manages_who_gets_in() {
+    with(false, async |p| {
+        let (c, b) = (&p.client, &p.bucket);
+        let (ana, team, look) = (format!("ana-{b}"), format!("team-{b}"), format!("look-{b}"));
+        let me = admin::me(c).await.unwrap();
+        assert!(me.admin);
+        let text = json!({ "Version": "2012-10-17", "Statement": [
+            { "Effect": "Allow", "Action": ["s3:GetBucketLocation", "s3:ListBucket"], "Resource": [format!("arn:aws:s3:::{b}")] },
+            { "Effect": "Allow", "Action": ["s3:GetObject"], "Resource": [format!("arn:aws:s3:::{b}/*")] },
+        ] }).to_string();
+        p.put("a.txt", "a").await;
+
+        // A permission, and a user that has it.
+        admin::set_policy(c, &look, &text).await.unwrap();
+        let policies = admin::policies(c).await.unwrap();
+        assert!(policies.iter().any(|p| p.name == look && !p.own) && policies.iter().any(|p| p.name == "readwrite" && p.own));
+        admin::add_user(c, &ana, "secret-of-ana", &[look.clone()]).await.unwrap();
+        assert!(admin::add_user(c, &ana, "another-secret", &[]).await.is_err());
+        let hers = like(c, &ana, "secret-of-ana");
+        let of = admin::me(&hers).await.unwrap();
+        assert!(!of.admin && of.name == ana);
+        assert!(admin::users(&hers).await.is_err());
+        files::list(&hers, b, "", false, None).await.unwrap();
+        assert!(files::write(&hers, b, "b.txt", "b".into(), None).await.is_err());
+
+        // A group gives more.
+        admin::set_group(c, &team, admin::GroupPart { policies: Some(vec!["readwrite".into()]), members: Some(vec![ana.clone()]), on: None }).await.unwrap();
+        let group = admin::groups(c).await.unwrap().into_iter().find(|g| g.name == team).unwrap();
+        assert_eq!((group.on, group.members, group.policies), (true, vec![ana.clone()], vec!["readwrite".to_owned()]));
+        files::write(&hers, b, "b.txt", "b".into(), None).await.unwrap();
+        admin::set_group(c, &team, admin::GroupPart { on: Some(false), ..Default::default() }).await.unwrap();
+        assert!(files::write(&hers, b, "c.txt", "b".into(), None).await.is_err());
+        admin::set_user(c, &ana, admin::UserPart { groups: Some(Vec::new()), policies: Some(vec!["readwrite".into()]), ..Default::default() }).await.unwrap();
+        let user = admin::users(c).await.unwrap().into_iter().find(|u| u.name == ana).unwrap();
+        assert_eq!((user.on, user.groups, user.policies), (true, vec![], vec!["readwrite".to_owned()]));
+
+        // Off, another password, and on again.
+        admin::set_user(c, &ana, admin::UserPart { on: Some(false), ..Default::default() }).await.unwrap();
+        assert!(files::list(&hers, b, "", false, None).await.is_err());
+        admin::set_user(c, &ana, admin::UserPart { secret: Some("a-new-secret".into()), ..Default::default() }).await.unwrap();
+        assert!(!admin::users(c).await.unwrap().iter().any(|u| u.name == ana && u.on));
+        admin::set_user(c, &ana, admin::UserPart { on: Some(true), ..Default::default() }).await.unwrap();
+        assert!(files::list(&hers, b, "", false, None).await.is_err());
+        files::list(&like(c, &ana, "a-new-secret"), b, "", false, None).await.unwrap();
+
+        // A key of the admin that may do little.
+        let until = client::now() / 1000 * 1000 + 3_600_000;
+        let made = admin::add_key(c, admin::NewKey { user: me.name.clone(), name: "shop".into(), about: "Pictures".into(), until: Some(until), policy: Some(text.clone()) }).await.unwrap();
+        let shop = like(c, &made.id, &made.secret);
+        let of = admin::me(&shop).await.unwrap();
+        assert!(!of.admin && of.name == me.name, "{of:?}");
+        let find = async || admin::keys(c).await.unwrap().into_iter().find(|k| k.id == made.id);
+        let key = find().await.unwrap();
+        assert_eq!((key.name.as_str(), key.about.as_str(), key.on, key.until, &key.user), ("shop", "Pictures", true, Some(until), &me.name));
+        let refused = async || {
+            files::list(&shop, b, "", false, None).await.unwrap();
+            assert!(files::write(&shop, b, "d.txt", "d".into(), None).await.is_err());
+        };
+        refused().await;
+        // No other change may take its limits away.
+        admin::set_key(c, &made.id, admin::KeyPart { about: Some(String::new()), until: Some(None), ..Default::default() }).await.unwrap();
+        let key = find().await.unwrap();
+        assert_eq!((key.about.as_str(), key.until, key.policy.is_some()), ("", None, true));
+        refused().await;
+        admin::set_key(c, &made.id, admin::KeyPart { on: Some(false), ..Default::default() }).await.unwrap();
+        assert!(files::list(&shop, b, "", false, None).await.is_err() && !find().await.unwrap().on);
+        admin::set_key(c, &made.id, admin::KeyPart { on: Some(true), ..Default::default() }).await.unwrap();
+        refused().await;
+        admin::set_key(c, &made.id, admin::KeyPart { policy: Some(None), ..Default::default() }).await.unwrap();
+        assert_eq!(find().await.unwrap().policy, None);
+        assert!(admin::me(&shop).await.unwrap().admin);
+        files::write(&shop, b, "d.txt", "d".into(), None).await.unwrap();
+
+        admin::remove_key(c, &made.id).await.unwrap();
+        assert_eq!(find().await, None);
+        admin::remove_user(c, &ana).await.unwrap();
+        admin::remove_group(c, &team).await.unwrap();
+        admin::remove_policy(c, &look).await.unwrap();
+        assert!(!admin::groups(c).await.unwrap().iter().any(|g| g.name == team) && !admin::policies(c).await.unwrap().iter().any(|p| p.name == look));
+    });
+}
+
+#[test]
+fn looks_at_a_server() {
+    with(true, async |p| {
+        let (c, b) = (&p.client, &p.bucket);
+        let info = admin::info(c).await.unwrap();
+        assert!(!info.version.is_empty() && !info.admin.is_empty(), "{info:?}");
+        let quota = async || admin::uses(c).await.unwrap().into_iter().find(|u| &u.name == b).unwrap().quota;
+        assert_eq!(quota().await, None);
+        admin::set_quota(c, b, Some(5_000_000)).await.unwrap();
+        assert_eq!(quota().await, Some(5_000_000));
+        admin::set_quota(c, b, None).await.unwrap();
+        assert_eq!(quota().await, None);
+
+        let all = admin::config(c).await.unwrap();
+        let scanner = async || admin::config(c).await.unwrap().into_iter().find(|s| s.id == "scanner").unwrap().settings.into_iter().find(|s| s.key == "speed").unwrap().value;
+        assert!(all.iter().any(|s| s.id == "api"), "{all:?}");
+        let old = scanner().await;
+        for speed in ["slow", &old] {
+            assert!(!admin::set_config(c, "scanner", &[("speed".to_owned(), speed.to_owned())].into()).await.unwrap());
+            assert_eq!(scanner().await, speed);
+        }
+        assert!(admin::tiers(c).await.unwrap().is_empty());
+        let zip = admin::export(c).await.unwrap();
+        assert!(zip.starts_with(b"PK"));
+        admin::import(c, zip).await.unwrap();
+
+        // It tells what others ask.
+        let (flow, seen) = (Flow::default(), Mutex::new(Vec::new()));
+        let ask = async {
+            tokio::time::sleep(Duration::from_millis(700)).await;
+            // The server may drop the line once.
+            for _ in 0..3 {
+                let _ = files::head(c, b, "nothing.txt").await;
+                tokio::time::sleep(Duration::from_millis(600)).await;
+            }
+            flow.stop.store(true, Relaxed);
+        };
+        let (done, ()) = futures_util::join!(admin::watch(c, &flow, |calls| seen.lock().unwrap().extend(calls)), ask);
+        done.unwrap();
+        let seen = seen.into_inner().unwrap();
+        assert!(seen.iter().any(|call| call.path.contains("nothing.txt") && call.status == 404), "{seen:?}");
+    });
+}
+
+/// On a server of its own, as it restarts: `S3_TEST_SET=http://localhost:9101`, with four drives or more, the first one with a
+/// file missing. The keys are the same.
+#[test]
+fn restarts_and_repairs() {
+    let (Ok(endpoint), Some(mut client)) = (std::env::var("S3_TEST_SET"), client()) else { return };
+    client.connection.endpoint = endpoint;
+    let c = &client;
+    tokio::runtime::Runtime::new().unwrap().block_on(async {
+        let healed = admin::heal(c, &Flow::default()).await.unwrap();
+        assert!(healed.looked > 0 && healed.healed > 0, "{healed:?}");
+        assert_eq!(admin::heal(c, &Flow::default()).await.unwrap().healed, 0);
+        let tier = |name: &str| serde_json::from_value::<admin::Tier>(json!({ "name": name, "kind": "minio", "address": std::env::var("S3_TEST").unwrap(), "bucket": "releases" })).unwrap();
+        let creds = c.creds().await.unwrap();
+        admin::add_tier(c, tier("COLD"), &creds.key, &creds.secret).await.unwrap();
+        let tiers = admin::tiers(c).await.unwrap();
+        assert_eq!((tiers.len(), tiers[0].name.as_str(), tiers[0].bucket.as_str(), tiers[0].kind.as_str()), (1, "COLD", "releases", "minio"));
+        admin::remove_tier(c, "COLD").await.unwrap();
+        assert!(admin::tiers(c).await.unwrap().is_empty());
+        admin::restart(c).await.unwrap();
+        admin::info(c).await.unwrap();
+    });
+}
