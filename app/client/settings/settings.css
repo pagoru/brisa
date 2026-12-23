@@ -19,7 +19,7 @@
   display: flex;
   position: relative;
   width: min(calc(1000px * var(--ui-scale)), 94vw);
-  height: min(calc(700px * var(--ui-scale)), 88vh);
+  height: min(calc(760px * var(--ui-scale)), 88vh);
   background: var(--raised);
   border: 1px solid var(--hover);
   border-radius: calc(var(--radius) + 4px);
@@ -158,7 +158,7 @@
 .settings .categories button {
   display: flex;
   justify-content: space-between;
-  padding: 6px 10px;
+  padding: 5px 10px;
   text-align: left;
 }
 
@@ -215,6 +215,13 @@
   border: 1px solid var(--border);
   border-radius: var(--radius);
   overflow: hidden;
+}
+
+/* Groups with no heading between them, also when a panel of its own draws the next one. */
+.settings .group + .group,
+.settings section > .group + :not(h3, p) > .group:first-child,
+.settings section > :not(h3, p):has(> .group:last-child) + .group {
+  margin-top: 16px;
 }
 
 .settings .option {
@@ -305,6 +312,10 @@
   padding: 0;
 }
 
+.settings .switch:disabled {
+  background: var(--editor-gutter);
+}
+
 .settings .switch::after {
   content: "";
   position: absolute;
@@ -317,7 +328,8 @@
   transition: transform 0.15s;
 }
 
-.settings .switch[aria-checked="true"] {
+.settings .switch[aria-checked="true"],
+.settings .switch[aria-checked="true"]:disabled {
   background: var(--accent);
 }
 
@@ -550,6 +562,8 @@
 
 .settings .problems {
   margin-top: 12px;
+  /* The close button is in this corner. */
+  margin-right: calc(28px * var(--ui-scale));
   padding: 10px 14px;
   border: 1px solid var(--error);
   border-radius: var(--radius);
@@ -571,7 +585,7 @@
 }
 
 .settings .problems button {
-  background: var(--raised);
+  background: color-mix(in srgb, var(--text) 14%, transparent);
 }
 
 .settings .none {

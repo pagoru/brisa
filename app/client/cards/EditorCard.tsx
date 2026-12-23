@@ -7,12 +7,14 @@ import { isZip, markZip } from "../archive/zip";
 import { ZipCard } from "../archive/ZipCard";
 import { archiveIsZip, readBytes, readFile, recoveryClear, recoveryHold, writeFile } from "../backend";
 import { projectBusy } from "../jobs";
+import { later } from "../later";
 import { bufferChanged, buffers } from "../editor/buffers";
 import { cachedText, forgetText, keepText } from "../editor/fileCache";
 import { formatEditor } from "../editor/format";
 import { createEditor } from "../editor/setup";
 import { SymbolPopups } from "../editor/SymbolPopups";
 import { EditorError } from "./EditorError";
+import { Unreadable } from "./Unreadable";
 import { headText } from "../git/base";
 import { ContextMenu, type MenuAt } from "../git/popups";
 import { EnvironmentBar } from "../http/EnvironmentBar";
@@ -35,7 +37,30 @@ import { placesOf } from "../navigation";
 
 type Params = { path: string; cursor?: number; goto?: Position; preview?: boolean; split?: boolean; splitCursor?: number };
 
+/**
+ * An editor costs 50 to 100 ms to build, and a project comes back with all its tabs. Those behind another tab are
+ * built when they are shown, or one by one once the project is on screen. Unsaved text and archives do not wait.
+ */
 export function EditorCard(props: IDockviewPanelProps<Params>) {
+  const { api, params } = props;
+  const [ready, setReady] = useState(() => api.isVisible || !!params.goto || isArchive(params.path) || localStorage.getItem(`brisa.draft:${params.path}`) !== null);
+  useEffect(() => {
+    if (ready) return;
+    const show = () => setReady(true);
+    if (api.isVisible) return show();
+    const cancel = later(show);
+    const shown = api.onDidVisibilityChange((e) => e.isVisible && show());
+    const asked = api.onDidParametersChange((p: Partial<Params>) => p.goto && show());
+    return () => {
+      cancel();
+      shown.dispose();
+      asked.dispose();
+    };
+  }, [ready, api]);
+  return ready ? <FileCard {...props} /> : <div className="fill" />;
+}
+
+function FileCard(props: IDockviewPanelProps<Params>) {
   const { root, persist } = useProject();
   const type = imageType(props.params.path);
   const shown = type && type !== "image/svg+xml";
@@ -368,6 +393,7 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
         saved = disk;
         if (!inZip) keepText(path, disk);
         editor.replace(disk);
+        second?.setEndings(disk);
         if (markdown) setSource(editor.text());
         retitle();
       };
@@ -562,7 +588,7 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
     if (next !== "preview") requestAnimationFrame(() => actions.current?.focus());
   };
 
-  const missing = unreadable && <div className="center error">{unreadable}</div>;
+  const missing = unreadable && <Unreadable reason={unreadable} path={params.path} inZip={inZip} />;
   const failure = missing || (error && <EditorError text={error} onClose={() => setError("")} />);
   const popups = symbol && (
     <SymbolPopups

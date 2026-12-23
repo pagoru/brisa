@@ -1,6 +1,6 @@
 import { ask, message } from "../dialog";
 import type { IDockviewPanelProps } from "dockview-react";
-import { memo, useContext, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
+import { memo, startTransition, useContext, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { clipboardFiles, clipboardSetFiles, createPath, duplicatePath, gitStatus, readDir, renamePath, revealPath, trashPath, type Entry, type GitStatus } from "../backend";
 import { isZip, zipStatus } from "../archive/zip";
@@ -22,7 +22,7 @@ import { redraws, useMoveFiles } from "./dragMove";
 import { treeMove } from "./treeKeys";
 import { StatusBar } from "../StatusBar";
 import { renameFolder, useOnlyFolder, useSearchFolder } from "../find/folder";
-import { menuLabel } from "../keymap";
+import { shortcut } from "../keymap";
 
 /** Folders that hold installed or generated files, shown apart when git ignores them. */
 const GENERATED = ["node_modules", "dist", "build", "out", "target", "coverage", "vendor", ".next", ".cache"];
@@ -367,7 +367,7 @@ export function FilesCard({ api, containerApi, params }: IDockviewPanelProps<{ a
         void remove(picked);
       },
     };
-    const change = [{ label: menuLabel("Rename…", "RenameElement"), run: () => setRenaming(entry.path) }, trash];
+    const change = [{ label: "Rename…", hint: shortcut("RenameElement"), run: () => setRenaming(entry.path) }, trash];
     const latest = latestRun(projectRuns(root), entry.name);
     const run = { label: "Run Workflow", run: () => void runWorkflow(containerApi, root, entry.path) };
     const again = {
@@ -666,6 +666,14 @@ function Folder(props: Props) {
   const wanted = (path: string) => props.target.path === path || props.target.path.startsWith(`${path}/`);
   const shown = all ? entries : entries.filter((entry) => props.status[entry.path] !== "ignored" || wanted(entry.path));
 
+  // A big folder shows its first rows at once, and the rest without holding up the window.
+  const [whole, setWhole] = useState(false);
+  const long = shown.length > FIRST;
+  useEffect(() => {
+    if (long && !whole) startTransition(() => setWhole(true));
+  }, [long, whole]);
+  const listed = long && !whole ? shown.slice(0, FIRST) : shown;
+
   const adding = props.creating?.folder === props.path ? props.creating : undefined;
   return (
     <>
@@ -680,10 +688,13 @@ function Folder(props: Props) {
           />
         </div>
       )}
-      {shown.map((entry) => <Node key={entry.path} entry={entry} {...props} />)}
+      {listed.map((entry) => <Node key={entry.path} entry={entry} {...props} />)}
     </>
   );
 }
+
+/** Rows of a big folder drawn first: more than fit on a screen. */
+const FIRST = 120;
 
 /** Whether `path` is this row or lies inside it, when it is a folder. */
 const within = (row: string, path: string) => path === row || path.startsWith(`${row}/`);
@@ -699,10 +710,14 @@ function sameRow(a: Props & { entry: Entry }, b: Props & { entry: Entry }) {
   if (touches(a.opened, b.opened) || touches(a.selected, b.selected) || touches(a.renaming, b.renaming)) return false;
   if (touches(a.target.path, b.target.path) || (within(path, b.target.path) && a.target !== b.target)) return false;
   if (a.creating !== b.creating && (within(path, a.creating?.folder ?? "\0") || within(path, b.creating?.folder ?? "\0"))) return false;
-  if (a.multi !== b.multi && a.multi.has(path) !== b.multi.has(path)) return false;
+  if (a.multi !== b.multi && !sameSelection(path, a.multi, b.multi)) return false;
   const keys = Object.keys(b);
   return keys.length === Object.keys(a).length && keys.every((key) => IGNORE.has(key) || (a as never)[key] === (b as never)[key]);
 }
+
+/** Whether the same rows are selected at `path` and below it: a folder passes the selection on to its rows. */
+const sameSelection = (path: string, a: Set<string>, b: Set<string>) =>
+  [...a].every((p) => b.has(p) || !within(path, p)) && [...b].every((p) => a.has(p) || !within(path, p));
 
 const IGNORE = new Set(["opened", "selected", "multi", "target", "creating", "renaming"]);
 

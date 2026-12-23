@@ -23,7 +23,8 @@ pub async fn git_fetch(root: String, background: bool) -> Result<(), String> {
         } else {
             &[]
         };
-        run::full(&root, &["fetch", "--all", "--prune"], quiet).map(|_| ())
+        let hooks: &[&str] = if background { &run::NO_HOOKS } else { &[] };
+        run::full(&root, &[hooks, &["fetch", "--all", "--prune"]].concat(), quiet).map(|_| ())
     })
     .await
 }

@@ -244,6 +244,7 @@ export function Changes({ root, repo, onOpen, onHistory, focus, active }: Props)
             <section key={group.title}>
               <label className="row hint">
                 <Check
+                  name={group.title}
                   on={group.files.every(checked)}
                   some={group.files.some((c) => checked(c) || some(c))}
                   disabled={group.title === "Conflicts"}
@@ -268,6 +269,7 @@ export function Changes({ root, repo, onOpen, onHistory, focus, active }: Props)
                       }}
                     >
                       <Check
+                        name={row.path}
                         on={row.files.every(checked)}
                         some={row.files.some((c) => checked(c) || some(c))}
                         disabled={row.files.every((c) => c.kind === "conflict")}
@@ -310,6 +312,7 @@ export function Changes({ root, repo, onOpen, onHistory, focus, active }: Props)
                       : asTree ? <span /> : undefined}
                   >
                     <Check
+                      name={change.path}
                       on={checked(change)}
                       some={some(change)}
                       disabled={change.kind === "conflict"}
@@ -366,9 +369,9 @@ export function Changes({ root, repo, onOpen, onHistory, focus, active }: Props)
   );
 }
 
-type CheckProps = { on: boolean; some?: boolean; disabled?: boolean; onChange: (on: boolean) => void };
+type CheckProps = { name: string; on: boolean; some?: boolean; disabled?: boolean; onChange: (on: boolean) => void };
 
-function Check({ on, some, disabled, onChange }: CheckProps) {
+function Check({ name, on, some, disabled, onChange }: CheckProps) {
   const input = useRef<HTMLInputElement>(null);
   useEffect(() => {
     input.current!.indeterminate = !on && !!some;
@@ -377,6 +380,7 @@ function Check({ on, some, disabled, onChange }: CheckProps) {
     <input
       ref={input}
       type="checkbox"
+      aria-label={name}
       checked={on}
       disabled={disabled}
       onClick={(e) => e.stopPropagation()}

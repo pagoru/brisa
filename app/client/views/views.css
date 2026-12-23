@@ -64,8 +64,7 @@
 }
 
 .dialog input[type="radio"] {
-  accent-color: var(--accent);
-  margin: 0 6px 0 0;
+  margin-right: 6px;
 }
 
 /* Settings > Views */

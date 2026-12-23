@@ -1,0 +1,20 @@
+.trust-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: calc(240px * var(--ui-scale));
+  padding: 10px 12px;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--island);
+}
+
+.trust-list code {
+  color: var(--text-strong);
+  font: calc(12px * var(--ui-scale))/1.5 var(--font-code);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+  -webkit-user-select: text;
+}

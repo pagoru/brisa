@@ -33,6 +33,16 @@
   color: var(--text-dim);
 }
 
+.git-head > :not(.name) {
+  flex: none;
+}
+
+.git-head .name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .git-gap {
   flex: 1;
 }
@@ -48,7 +58,7 @@
 
 .git input:not([type="checkbox"]),
 .git textarea,
-.dialog input:not([type="checkbox"]) {
+.dialog input:not([type="checkbox"], [type="radio"]) {
   background: var(--island);
   border: 1px solid var(--hover);
   border-radius: var(--radius);
@@ -66,14 +76,7 @@
 
 .git input[type="checkbox"],
 .dialog input[type="checkbox"] {
-  accent-color: var(--accent);
-  margin: 0 4px 0 0;
-  cursor: pointer;
-}
-
-.git input[type="checkbox"]:disabled,
-.dialog input[type="checkbox"]:disabled {
-  cursor: default;
+  margin-right: 4px;
 }
 
 .git button:disabled,
@@ -297,7 +300,34 @@ button.secondary:disabled {
 }
 
 .git-commit .subject {
+  display: flex;
   flex: 1;
+  align-items: center;
+  min-width: 0;
+}
+
+/* The message always has room: the names of branches give way first. */
+.git-commit .refs {
+  display: flex;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 55%;
+  overflow: hidden;
+}
+
+.git-commit .refs .ref {
+  min-width: calc(34px * var(--ui-scale));
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: calc(16px * var(--ui-scale));
+}
+
+.git-commit .refs .ref.head {
+  flex: none;
+}
+
+.git-commit .text {
+  flex: 1 1 0;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -472,13 +502,23 @@ button.secondary:disabled {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  max-height: 45%;
+  max-height: 60%;
   flex: none;
-  overflow: auto;
   padding: 6px 10px;
   white-space: pre-wrap;
   user-select: text;
   -webkit-user-select: text;
+}
+
+/* A long message scrolls. Who and when below it are always whole. */
+.git-about strong {
+  min-height: calc(18px * var(--ui-scale));
+  overflow: auto;
+}
+
+.git-about .hint {
+  flex: none;
+  overflow-wrap: anywhere;
 }
 
 .git-files .tree {
@@ -606,8 +646,24 @@ button.secondary:disabled {
 @container (max-width: 420px) {
   .git-branches,
   .git-splitter,
-  .git-commit .date {
+  .git-commit .date,
+  .git-commit .refs .ref:nth-child(n + 3) {
     display: none;
+  }
+}
+
+/* The title bar already names the branch. */
+@container (max-width: 330px) {
+  .git-head {
+    display: none;
+  }
+
+  .git-top {
+    gap: 0;
+  }
+
+  .git-top > .hint {
+    margin-left: 6px;
   }
 }
 
@@ -619,6 +675,7 @@ button.secondary:disabled {
 }
 
 .menu.context button.item {
+  width: 100%;
   text-align: left;
 }
 
@@ -681,9 +738,8 @@ button.secondary:disabled {
   display: block;
 }
 
-.dialog input[type="radio"] {
-  accent-color: var(--accent);
-  margin: 2px 0 0;
+.dialog .choice > input {
+  margin-top: 1px;
 }
 
 .rebase-rows {

@@ -21,8 +21,8 @@
   grid-template-rows: auto minmax(0, 1fr);
 }
 .merge-head { display: flex; align-items: center; gap: 6px; height: calc(28px * var(--ui-scale)); padding: 0 10px; overflow: hidden; white-space: nowrap; border-bottom: 1px solid var(--border); }
-.merge-head strong { color: var(--text-strong); font-weight: 600; }
-.merge-head .hint { overflow: hidden; text-overflow: ellipsis; }
+.merge-head strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--text-strong); font-weight: 600; }
+.merge-head .hint { flex: 0 100 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .merge-pane { min-width: 0; min-height: 0; overflow: clip; user-select: text; -webkit-user-select: text; }
 .merge-pane .cm-content { padding: 0; }
 /* The three scroll as one: only the last shows the vertical bar. */

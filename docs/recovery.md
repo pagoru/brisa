@@ -11,6 +11,7 @@ After a pause in typing (`files.autoSaveDelay`) the edit goes to the core's memo
 - Before a git operation, a task or a command Brisa types into a terminal, and before a file is moved.
 - After each pause while a terminal of the project is busy (`files.writeForTasks`), so hot reload sees every edit.
 - On quit, by the core, so it does not depend on the window.
+- When Brisa is told to stop (`kill`, Ctrl+C, the end of the session: SIGTERM, SIGINT, SIGHUP), which quits it as closing the window does. The window has 2 seconds to hand over the last words typed; a second signal does not wait. A SIGHUP that `nohup` turned off stays off. Not on Windows. Code: `app/core/src/quit.rs`.
 
 While the disk is behind, the editor shows "In memory · disk in 24 s" beside the line number. Click it to write now. Markdown and HTTP files have no such badge.
 
@@ -32,7 +33,7 @@ When a project opens and has such copies, a dialog lists the files with what eac
 
 ## Auto save off, and zips
 
-With auto save off, unsaved text stays a draft in the window's storage as before, without recovery copies. Files inside a zip keep the zip's own drafts.
+With auto save off, unsaved text stays a draft in the window's storage as before, without recovery copies. Files inside a zip keep the zip's own [copies](archives-editing.md).
 
 ## Files kept in memory
 

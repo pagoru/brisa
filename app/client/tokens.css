@@ -23,7 +23,7 @@
   --border: #393b40;
   --hover: #ffffff0d;
   --text: #bcbec4;
-  --text-dim: #7a7e85;
+  --text-dim: #a1a5ac;
   --accent: #3574f0;
   --selection: #214283;
   --error: #f75464;
@@ -193,9 +193,10 @@
   --hover: #0000000f;
   --text: #27282e;
   --text-strong: #000000;
-  --text-dim: #6c707e;
+  --text-dim: #5f6370;
   --selection: #a6d2ff;
   --error: #db3b4b;
+  --warning: #9a6700;
   --editor-text: #080808;
   --editor-line: #f0f3f9;
   --editor-gutter: #a8adbd;

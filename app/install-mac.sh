@@ -15,9 +15,14 @@ deno install
 # The "local" profile skips LTO and builds in parallel, and the type check runs in CI, not here.
 deno task tauri build --bundles app --config '{"build":{"beforeBuildCommand":"deno task build:fast"}}' -- --profile local
 
+built="$CARGO_TARGET_DIR/local/bundle/macos/Brisa.app"
+# macOS keeps permissions for the apps that fit the "designated" rule. Without one of our own it names this
+# exact build, and every update would ask again. The same as in app/release/install.sh. See docs/mac-permissions.md.
+codesign --force --sign - -r='designated => identifier "dev.pagoru.brisa"' "$built"
+
 # Copy first, then swap, so the app is only missing for an instant.
 rm -rf "$app.new"
-cp -R "$CARGO_TARGET_DIR/local/bundle/macos/Brisa.app" "$app.new"
+cp -R "$built" "$app.new"
 rm -rf "$app"
 mv "$app.new" "$app"
 

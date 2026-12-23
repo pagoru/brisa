@@ -1,6 +1,6 @@
 /** Search Everywhere (double Shift): file names first, then actions and text, as in WebStorm. */
 import type { DockviewApi } from "dockview-react";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { findInFiles, listFiles, type Matches } from "../backend";
 import { fileIcon } from "../icons";
 import { baseName, openEditor } from "../project";
@@ -90,15 +90,19 @@ export function SearchEverywhere({ request, onClose, ...context }: Props) {
     setIndex(0);
   };
 
+  const inside = useMemo(() => (files ?? []).filter((path) => inFolder(path, folder)), [files, folder]);
+  const fileLimit = tab === "files" ? 100 : query ? 8 : 15;
+  // With nothing typed, the open files come first.
+  const open = query ? [] : dock.panels
+    .filter((p) => p.view.contentComponent === "editor" && p.id.startsWith(`${root}/`))
+    .map((p) => p.id.slice(root.length + 1))
+    .filter((path) => inFolder(path, folder));
+  const ranking = !open.length && (tab === "all" || tab === "files");
+  // Looks at every file of the project, so only when what it depends on changed.
+  const foundFiles = useMemo(() => (ranking ? searchFiles(inside, query, fileLimit + 1) : []), [ranking, inside, query, fileLimit]);
   const fileRows = (limit: number): Row[] => {
-    // With nothing typed, the open files come first.
-    const open = query ? [] : dock.panels
-      .filter((p) => p.view.contentComponent === "editor" && p.id.startsWith(`${root}/`))
-      .map((p) => p.id.slice(root.length + 1))
-      .filter((path) => inFolder(path, folder));
-    const all = (files ?? []).filter((path) => inFolder(path, folder));
     const candidates = open.length ? open.map((path) => ({ path, marks: [], line: undefined, column: 0 }))
-      : searchFiles(all, query, limit + 1);
+      : foundFiles;
     const rows: Row[] = candidates.slice(0, limit).map(({ path, marks, line, column }) => ({
       key: `file:${path}`,
       icon: fileIcon(baseName(path)),
@@ -141,11 +145,11 @@ export function SearchEverywhere({ request, onClose, ...context }: Props) {
   const more = (to: Tab): Row => ({ key: `more:${to}`, label: <span className="more">More…</span>, stay: true, run: () => show(to) });
 
   const sections: [string, Row[]][] =
-    tab === "files" ? [["", fileRows(100)]]
+    tab === "files" ? [["", fileRows(fileLimit)]]
     : tab === "actions" ? [["", actionRows(500)]]
     : tab === "text" ? [["", textRows(200)]]
     : [
-      ["Files", fileRows(query ? 8 : 15)],
+      ["Files", fileRows(fileLimit)],
       ["Actions", query ? actionRows(5) : []],
       ["Text", textRows(8)],
     ];

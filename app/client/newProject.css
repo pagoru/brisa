@@ -10,8 +10,8 @@
 .new-project .repos .owner { padding: 6px 6px 2px; font-weight: 600; }
 
 .new-project .tabs button { display: inline-flex; gap: 6px; align-items: center; }
-.new-project .languages { display: flex; flex-direction: column; max-height: calc(196px * var(--ui-scale)); overflow: auto; border: 1px solid var(--border, rgba(255, 255, 255, 0.12)); border-radius: 8px; }
-.new-project .language { display: flex; gap: 10px; align-items: center; padding: 6px 10px; cursor: pointer; }
+.new-project .languages { display: grid; grid-template-columns: 1fr 1fr; flex: none; border: 1px solid var(--border, rgba(255, 255, 255, 0.12)); border-radius: 8px; }
+.new-project .language { min-width: 0; display: flex; gap: 10px; align-items: center; padding: 6px 10px; cursor: pointer; }
 .new-project .language:hover { background: rgba(255, 255, 255, 0.06); }
 .new-project .language.on { background: color-mix(in srgb, var(--accent) 22%, transparent); }
 .new-project .language .icon { width: calc(24px * var(--ui-scale)); height: calc(24px * var(--ui-scale)); flex: none; }

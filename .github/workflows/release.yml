@@ -97,6 +97,14 @@ jobs:
               cp "$out"/release/bundle/nsis/*-setup.exe dist-release/
               ;;
           esac
+      # The permissions people give Brisa depend on this rule: see docs/mac-permissions.md.
+      - name: Check the installed macOS app
+        if: matrix.os == 'macos'
+        run: |
+          export BRISA_APP="$RUNNER_TEMP/Brisa.app"
+          sh package/install.sh
+          codesign --verify --strict "$BRISA_APP"
+          codesign -d -r- "$BRISA_APP" 2>/dev/null | grep -Fx 'designated => identifier "dev.pagoru.brisa"'
       - uses: actions/upload-artifact@v7
         with:
           name: brisa-${{ matrix.os }}

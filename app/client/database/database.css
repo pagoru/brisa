@@ -257,6 +257,25 @@
   align-items: center;
 }
 
+.db-form input:not([type="checkbox"], [type="radio"]),
+.db-form select {
+  box-sizing: border-box;
+  height: calc(28px * var(--ui-scale));
+}
+
+/* The system's own look has another height, so the arrow is drawn here. */
+.database .db-form select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding: 0 24px 0 8px;
+  background: var(--island) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23999' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 8px center;
+}
+
+.db-form .db-good,
+.db-form .db-error {
+  padding-inline: 0;
+}
+
 .db-check,
 .db-ask label {
   display: flex;

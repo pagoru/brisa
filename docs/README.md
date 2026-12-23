@@ -7,16 +7,20 @@ Start here. Every doc in the project lives under `/docs` and is linked from an i
 | [info.md](info.md) | Project overview |
 | [install.md](install.md) | Install the app, the `brisa` command and updates |
 | [app-links.md](app-links.md) | `brisa://update?commit=` links that install a commit |
+| [mac-permissions.md](mac-permissions.md) | How macOS permissions survive updates |
 | [releases.md](releases.md) | GitHub releases, installers for macOS, Linux, Windows |
 | [development.md](development.md) | Run the app, code layout, behavior, known gaps |
+| [interface-style.md](interface-style.md) | What cards, dialogs and menus share: text colors, checkboxes, menus, forms |
 | [window.md](window.md) | Title bar, project glow, corners |
 | [project-colors.md](project-colors.md) | A project's own background colors, and how they sync |
 | [window-state.md](window-state.md) | Window screen, size and position remembered |
 | [window-corners.md](window-corners.md) | Rounded window corners per OS |
 | [window-border.md](window-border.md) | The 1 px line around the window, in the color of the glow |
 | [window-glass.md](window-glass.md) | Translucent window background per OS |
+| [narrow-cards.md](narrow-cards.md) | What gives way when a card or the window is narrow |
 | [rail.md](rail.md) | Right rail of card buttons, and its Settings page: hide, order, spaces |
 | [project-cards.md](project-cards.md) | Hash color on project menu cards |
+| [card-tabs.md](card-tabs.md) | How the open tab of a card stays in sight |
 | [editor.md](editor.md) | Color highlighting, completion and hover popups |
 | [ai-completion.md](ai-completion.md) | Inline completion with a local Ollama model |
 | [registry-completion.md](registry-completion.md) | Ctrl+Space finds @std, JSR and npm packages, previews them, adds the import and the config entry |
@@ -51,8 +55,10 @@ Start here. Every doc in the project lives under `/docs` and is linked from an i
 | [language-install.md](language-install.md) | One-click install of language tools into Brisa's cache, and how a new language joins |
 | [symbols.md](symbols.md) | Go to definition, find usages, rename |
 | [usages-cache.md](usages-cache.md) | Background index and remembered answers for Find Usages |
+| [trust.md](trust.md) | "Trust this project?": when Git waits for an answer, and what it covers |
 | [recovery.md](recovery.md) | Edits kept in memory, when files are written, and what a crash leaves |
 | [file-speed.md](file-speed.md) | Why opening and saving a file does not wait for git, with measurements |
+| [interface-speed.md](interface-speed.md) | What keeps the start and long lists fast, with measurements |
 | [files.md](files.md) | Project card: ignored files, the opened file, moving files |
 | [files-filter.md](files-filter.md) | Project card: showing only the filtered folder |
 | [file-clipboard.md](file-clipboard.md) | Copy, cut, paste and drop files with the OS |

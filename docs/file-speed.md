@@ -4,6 +4,10 @@ Why a file opens and saves without waiting. Issue 0083.
 
 Writing a file takes about 3 ms. What was slow came after it: about half a second after a save, the file watcher makes the views look again, and every open editor asked git for the whole status and a diff, several processes each. Those commands held the threads that also read files, so a file opened at that moment waited for all of them.
 
+## A save never leaves half a file
+
+The new text goes to `.brisa-<id>.tmp` beside the file, which then takes its place, so a full disk or a power cut leaves the old text. Links and permissions stay. A file with several names (hard links), another owner, or in a folder that takes no new files is written in place, and put back if that fails. Line endings stay as they are, also when another program changes them while the file is open (`app/client/editor/lineEndings.ts`).
+
 ## Rules
 
 - One file change asks git for the overview once, whatever the number of open editors (`app/client/git/base.ts`). Only files that changed ask for a diff.

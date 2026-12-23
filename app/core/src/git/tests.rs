@@ -731,3 +731,31 @@ fn updates_only_branches_that_are_behind() {
     assert_eq!(repo.git(&["rev-parse", "behind"]), repo.git(&["rev-parse", "main"]));
     assert!(branches::update(repo.root(), None).unwrap().is_empty());
 }
+
+#[cfg(unix)]
+#[test]
+fn what_runs_by_itself_starts_no_programs_of_the_project() {
+    use std::os::unix::fs::PermissionsExt;
+    let (repo, remote) = (Repo::new(), Repo::new());
+    remote.write("a.txt", "a");
+    remote.commit_all("first");
+    repo.git(&["remote", "add", "origin", remote.root()]);
+    let marks = |name: &str, script: &str| {
+        repo.write(name, &format!("#!/bin/sh\ntouch \"{}/ran-{script}\"\n", repo.root()));
+        fs::set_permissions(repo.0.join(name), fs::Permissions::from_mode(0o755)).unwrap();
+    };
+    marks(".git/hooks/reference-transaction", "hook");
+    marks(".git/watch", "watch");
+    repo.git(&["config", "core.fsmonitor", ".git/watch"]);
+    let ran = || ["hook", "watch"].map(|name| repo.0.join(format!("ran-{name}")).exists());
+
+    let fetch = |background| tauri::async_runtime::block_on(sync::git_fetch(repo.root().into(), background)).unwrap();
+    fetch(true);
+    repo.status();
+    assert_eq!(ran(), [false, false]);
+    // Asked for, hooks run as in a terminal.
+    remote.write("a.txt", "a2");
+    remote.commit_all("second");
+    fetch(false);
+    assert_eq!(ran(), [true, false]);
+}

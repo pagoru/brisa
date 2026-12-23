@@ -274,8 +274,8 @@ fn latest(repo: &str, channel: &str, installed: &str) -> Result<Latest, String> 
     })
 }
 
-/// Fetches the history of the repository the app was installed from, without its files.
-fn check(state: &Path, channel: &str) -> Result<Latest, String> {
+/// Fetches `refs` of the repository the app was installed from into a copy of its history, without its files.
+fn history(state: &Path, refs: &str) -> Result<String, String> {
     let origin = origin(state).ok_or("This build does not know where updates come from.")?;
     let unreadable = |e: String| {
         format!("Cannot read {origin}. For a private repository, run: gh auth login\n{e}")
@@ -286,20 +286,56 @@ fn check(state: &Path, channel: &str) -> Result<Latest, String> {
         let args = ["clone", "-q", "--bare", "--filter=tree:0", "--", &origin];
         change(&state, &[&args[..], &[&*repo]].concat(), None).map_err(unreadable)?;
     }
-    change(
-        &repo,
-        &[
-            "fetch",
-            "-q",
-            "--prune",
-            "origin",
-            "+refs/heads/master:refs/heads/master",
-            "+refs/tags/*:refs/tags/*",
-        ],
-        None,
-    )
-    .map_err(unreadable)?;
+    let fetch = ["fetch", "-q", "--prune", "origin", refs, "+refs/tags/*:refs/tags/*"];
+    change(&repo, &fetch, None).map_err(unreadable)?;
+    Ok(repo.into_owned())
+}
+
+fn check(state: &Path, channel: &str) -> Result<Latest, String> {
+    let repo = history(state, "+refs/heads/master:refs/heads/master")?;
     latest(&repo, channel, env!("BRISA_COMMIT"))
+}
+
+/// What a commit is, to show before it is installed.
+#[derive(serde::Serialize, Debug)]
+pub struct Offer {
+    commit: String,
+    subject: String,
+    author: String,
+    /// The branch or release it is on.
+    place: String,
+}
+
+/// Only what is on a branch or a release of the repository: anyone can offer commits from a fork.
+fn offer(repo: &str, commit: &str) -> Result<Offer, String> {
+    let nowhere = || format!("Commit {commit} is on no branch or release of Brisa's repository, so it is not installed.");
+    let full = git(repo, &["rev-parse", "--verify", "-q", &format!("{commit}^{{commit}}")]).ok_or_else(nowhere)?;
+    let full = full.trim();
+    let places = read(repo, &["for-each-ref", "--contains", full, "--format=%(refname)", "refs/heads", "refs/tags"])?;
+    let place = places.lines().find(|place| *place == "refs/heads/master").or(places.lines().next()).ok_or_else(nowhere)?;
+    let about = read(repo, &["log", "-1", "--format=%an%x1f%s", full, "--"])?;
+    let (author, subject) = about.trim_end().split_once('\u{1f}').unwrap_or_default();
+    Ok(Offer {
+        commit: full.into(),
+        subject: subject.into(),
+        author: author.into(),
+        place: place.trim_start_matches("refs/heads/").trim_start_matches("refs/tags/").into(),
+    })
+}
+
+#[tauri::command]
+pub async fn update_offer(commit: String) -> Result<Offer, String> {
+    if !is_hash(&commit) {
+        return Err(NOT_A_HASH.into());
+    }
+    let state = state_folder().ok_or("No home folder")?;
+    blocking(move || offer(&history(&state, "+refs/heads/*:refs/heads/*")?, &commit)).await
+}
+
+const NOT_A_HASH: &str = "A commit hash has 7 to 40 letters a-f and digits.";
+
+fn is_hash(text: &str) -> bool {
+    (7..=40).contains(&text.len()) && text.chars().all(|c| c.is_ascii_hexdigit())
 }
 
 #[tauri::command]
@@ -357,11 +393,8 @@ pub fn update_start(
     let commit = commit
         .map(|c| c.trim().to_owned())
         .filter(|c| !c.is_empty());
-    if commit
-        .as_ref()
-        .is_some_and(|c| c.len() < 7 || !c.chars().all(|c| c.is_ascii_hexdigit()))
-    {
-        return Err("A commit hash has 7 to 40 letters a-f and digits.".into());
+    if commit.as_ref().is_some_and(|c| !is_hash(c)) {
+        return Err(NOT_A_HASH.into());
     }
     let mut command = updating(&app).ok_or("This build cannot update itself")?;
     if updater.running.swap(true, Ordering::Relaxed) {
@@ -489,6 +522,36 @@ mod tests {
         assert!(!held(&file));
         drop(lock_at(file.clone()).unwrap());
         fs::remove_dir(file.parent().unwrap()).unwrap();
+    }
+
+    #[test]
+    fn offers_only_commits_of_the_repository() {
+        let dir = std::env::temp_dir().join(format!("brisa-offer-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        let repo = dir.to_string_lossy();
+        let run = |args: &[&str]| change(&repo, args, None).unwrap().trim().to_owned();
+        run(&["init", "-q", "-b", "master"]);
+        run(&["config", "user.name", "Ana"]);
+        run(&["config", "user.email", "ana@example.com"]);
+        let commit = |subject: &str| {
+            run(&["commit", "-q", "--allow-empty", "-m", subject]);
+            run(&["rev-parse", "HEAD"])
+        };
+        let first = commit("First");
+        run(&["checkout", "-q", "-b", "fix/one"]);
+        let fix = commit("Fix it");
+        run(&["checkout", "-q", "--detach"]);
+        // As GitHub keeps the pull request of a fork.
+        let fork = commit("From a fork");
+        run(&["update-ref", "refs/pull/1/head", "HEAD"]);
+
+        let found = offer(&repo, &fix[..8]).unwrap();
+        assert_eq!((found.commit, &*found.subject, &*found.author, &*found.place), (fix, "Fix it", "Ana", "fix/one"));
+        assert_eq!(offer(&repo, &first).unwrap().place, "master");
+        assert!(offer(&repo, &fork).unwrap_err().contains("no branch or release"));
+        assert!(offer(&repo, "0123456789").is_err());
+        fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]

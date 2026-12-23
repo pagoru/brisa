@@ -8,6 +8,8 @@ import { OriginDialog } from "./OriginDialog";
 import { Log } from "./Log";
 import { useGitData } from "./repo";
 import { Toolbar } from "./Toolbar";
+import { GitOff } from "../trust/GitOff";
+import { useTrust } from "../trust/trust";
 import "./git.css";
 
 type Params = { focus?: number };
@@ -24,7 +26,9 @@ function GitCard({ api, containerApi, params, view }: IDockviewPanelProps<Params
 
   const [adding, setAdding] = useState(false);
   const { data: repo, error } = useGitData(root, visible, () => git.overview(root));
+  const { question } = useTrust(root);
 
+  if (question) return <GitOff root={root} />;
   if (repo === null) {
     return (
       <div className="center">
@@ -45,7 +49,7 @@ function GitCard({ api, containerApi, params, view }: IDockviewPanelProps<Params
         <Toolbar root={root} />
         <span className="git-head" title={repo.upstream ? `tracks ${repo.upstream}` : "No upstream branch"}>
           {icons.branch}
-          {repo.branch || `detached at ${repo.head.slice(0, 8)}`}
+          <span className="name">{repo.branch || `detached at ${repo.head.slice(0, 8)}`}</span>
           {repo.ahead > 0 && <span className="hint">↑{repo.ahead}</span>}
           {repo.behind > 0 && <span className="hint">↓{repo.behind}</span>}
         </span>
