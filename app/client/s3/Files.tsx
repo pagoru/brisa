@@ -16,7 +16,7 @@ import { KINDS, isLocal, urlOf } from "./kinds";
 import { Share } from "./Share";
 import { TextFile } from "./TextFile";
 import { transfer } from "./transfers";
-import { changed, fail, lockOf, useS3 } from "./use";
+import { changed, fail, lockOf, useS3, useSide } from "./use";
 
 type Props = { card: DockviewPanelApi; c: Connection; all: Connection[]; start: Place; details: boolean; grid: boolean; narrow: boolean; shown: boolean; onGrid: (grid: boolean) => void };
 type Row = { key: string; folder: boolean; entry?: Entry };
@@ -249,7 +249,7 @@ export function Files({ card, c, all, start, details, grid, narrow, shown, onGri
   const into = (to: string) => ({ "data-into": JSON.stringify({ id, bucket, prefix: to }) });
   const steps = prefix.split("/").filter(Boolean);
   const total = (found?.files ?? []).reduce((n, f) => n + f.size, 0);
-  const side = details && !narrow && !editing;
+  const side = details && !narrow && !editing, { style, splitter } = useSide();
   const th = (by: Sort["by"], label: string, className?: string) => (
     <th className={className} aria-sort={sort.by === by ? (sort.down ? "descending" : "ascending") : undefined}><button onClick={() => setSort({ by, down: sort.by === by ? !sort.down : by !== "name" })}>{label}</button></th>
   );
@@ -277,7 +277,7 @@ export function Files({ card, c, all, start, details, grid, narrow, shown, onGri
             {KINDS[c.kind].versions && <label className="db-live"><input type="checkbox" checked={gone} onChange={(e) => setGone(e.target.checked)} />Show deleted</label>}
           </div>
           {everywhere && <div className="krv-pending kp-copy"><span>{many(everywhere.files.length, "file")} with “{everywhere.text}” in the name, of {everywhere.looked.toLocaleString("en-US")} in {prefix || bucket}</span><button className="db-button" onClick={() => (setEverywhere(undefined), setFilter(""))}>Close Search</button></div>}
-          <div className="s3-split">
+          <div className="s3-split" style={style}>
             <div className={`s3-view${isOver(prefix) && !everywhere ? " over" : ""}`} ref={table} tabIndex={0} {...into(prefix)} aria-label="Files" onKeyDown={onKey}
               onClick={(e) => e.target === e.currentTarget && setChosen(new Set())}
               onContextMenu={(e) => { if (e.defaultPrevented) return; e.preventDefault(); setMenu({ x: e.clientX, y: e.clientY, items: [{ label: "Upload Files…", disabled: !!lock, run: () => void ask(false) }, { label: "Upload Folder…", disabled: !!lock, run: () => void ask(true) }, { label: "New Folder…", disabled: !!lock, run: folder }, "separator", { label: "Refresh", run: () => changed(id) }] }); }}
@@ -316,6 +316,7 @@ export function Files({ card, c, all, start, details, grid, narrow, shown, onGri
               )}
               {found?.next && !everywhere && !filter && <div className="db-note">{more ? "Reading more…" : <button className="krv-link kd-inline" onClick={() => void loadMore()}>Read more</button>}</div>}
             </div>
+            {side && splitter}
             {side && <Details c={c} bucket={bucket} prefix={prefix} picked={picked} onEdit={setEditing} onShare={(key) => setSharing({ key, upload: false })} onDownload={(k) => void get(k)} onDelete={(k) => void drop(k)} onRestore={(key, v) => act(restore(id, bucket, key, v))} />}
           </div>
           <div className="db-bar s3-foot">

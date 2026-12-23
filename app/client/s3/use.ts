@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { message } from "../dialog";
 import { failure, said } from "../database/format";
+import { useSplit } from "../git/Splitter";
 import type { Connection } from "./api";
 
 export const fail = (e: unknown) => void message(said(failure(e)), { title: "S3 Buckets", kind: "error" });
@@ -38,4 +39,10 @@ export function usePanels() {
     return next;
   });
   return [panels, set] as const;
+}
+
+/** The part at the right with the details, as wide as it was dragged. The style is for what holds both. */
+export function useSide() {
+  const { width, splitter } = useSplit("brisa:s3-side-width", 300, 180, 900, "right");
+  return { style: { "--s3-side": `${width}px` } as CSSProperties, splitter };
 }

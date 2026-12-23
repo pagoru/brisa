@@ -3,6 +3,7 @@ import type { IDockviewPanelProps } from "dockview-react";
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { ask as confirm } from "../dialog";
 import { ContextMenu, NameDialog, type MenuAt, type MenuItem, type Question } from "../git/popups";
+import { useSplit } from "../git/Splitter";
 import { chevron, icons } from "../icons";
 import { showSettings, useProject } from "../project";
 import { buckets as readBuckets, connections as readConnections, findAll, remove, removeBucket, signIn, trust, type Connection, type Place } from "./api";
@@ -32,6 +33,7 @@ export function S3Card({ api }: IDockviewPanelProps) {
   const [menu, setMenu] = useState<MenuAt>();
   const [question, setQuestion] = useState<Question>();
   const [panels, setPanels] = usePanels();
+  const { width, splitter } = useSplit("brisa:s3-list-width", 250, 140, 700);
   const place = useRef<HTMLDivElement>(null);
 
   const read = async () => {
@@ -147,7 +149,8 @@ export function S3Card({ api }: IDockviewPanelProps) {
   );
   return (
     <div className="database dbs s3" ref={place}>
-      {!(beside && (narrow || !panels.left)) && <div className={beside ? "dbs-list" : "dbs-list alone"}>{list}</div>}
+      {!(beside && (narrow || !panels.left)) && <div className={beside ? "dbs-list" : "dbs-list alone"} style={beside ? { flexBasis: width } : undefined}>{list}</div>}
+      {beside && !narrow && panels.left && splitter}
       {setup && (
         <Setup
           key={setup.id || "new"}
