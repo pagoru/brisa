@@ -8,8 +8,8 @@ import type { Files } from "./source.ts";
 
 export type Paths = { tables: string; migrations: string; app: string };
 export const DEFAULT: Paths = { tables: "krv/tables.ts", migrations: "krv/migrations", app: "krv/mod.ts" };
-export type Options = { /** Its setup was done, here. */ ready: boolean; name: string; /** Which list of migrations it has, when the app has more. Empty is the one it ran. */ environment: string; readOnly: boolean; confirm: string; before: string; daily: string; keep: number | null; secrets: "file" | "env" | "typed"; keyName: string; pepperName: string };
-export const OPTIONS: Options = { ready: false, name: "", environment: "", readOnly: false, confirm: "", before: "", daily: "", keep: null, secrets: "file", keyName: "KRV_KEY", pepperName: "KRV_PEPPER" };
+export type Options = { /** Its setup was done, here. */ ready: boolean; name: string; /** Which list of migrations it has, when the app has more. Empty is the one it ran. */ environment: string; readOnly: boolean; confirm: string; before: string; daily: string; keep: number | null; /** Seconds between looks at what changed. 0 is never. */ refresh: number | null; secrets: "file" | "env" | "typed"; keyName: string; pepperName: string };
+export const OPTIONS: Options = { ready: false, name: "", environment: "", readOnly: false, confirm: "", before: "", daily: "", keep: null, refresh: null, secrets: "file", keyName: "KRV_KEY", pepperName: "KRV_PEPPER" };
 export type Copy = { of: string; name: string; ofName: string; ahead: boolean; /** The text of each file when it was copied. */ files: Record<string, string> };
 export type State = {
   /** Files opened or made here, from the root or absolute. */

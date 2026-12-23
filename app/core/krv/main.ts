@@ -14,6 +14,7 @@ const methods: Record<string, (key: string, a: Any) => unknown> = {
   databases: () => service.databases(),
   stamp: (key) => service.stamp(key),
   refresh: (key) => service.refresh(key),
+  version: (key) => service.version(key),
   project: (key, a) => service.project(key, a.general),
   place: (key, a) => service.place(key, a.places),
   apply: (key, a) => service.apply(key, a, a.general),

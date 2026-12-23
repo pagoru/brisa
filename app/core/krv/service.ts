@@ -3,7 +3,7 @@ import { Buffer } from "node:buffer";
 import { dirname, isAbsolute, join, relative } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import * as backups from "./backups.ts";
-import { envOf, exists, ignore, isKv, makeFolder, moveDatabase, readText, remove, removeDatabase, replace, secretsOf, snapshot, writeText } from "./disk.ts";
+import { envOf, exists, ignore, isKv, makeFolder, moveDatabase, readText, remove, removeDatabase, replace, secretsOf, snapshot, versionOf, writeText } from "./disk.ts";
 import type { Secrets, Start } from "./engine.ts";
 import { Failure, failureOf, wrong } from "./failure.ts";
 import { Closed, Host, job } from "./host.ts";
@@ -377,13 +377,18 @@ export class Service {
   }
   /** Forgets what was worked out before, as the app may have changed the database since. Calls that run go on. */
   refresh = (key: string) => this.#alone(key, () => {
-    this.#hosts.get(key)?.host.close();
+    this.#hosts.get(key)?.host.leave();
     this.#hosts.delete(key);
     this.#paths = undefined;
     this.#seen.clear();
     this.#lists.clear();
     return Promise.resolve();
   });
+  /** Tells whether anything changed a database, without opening it. `null` when that takes reading it, as with a remote one. */
+  version(key: string): string | null {
+    const b = this.#base(key);
+    return b.remote || key === "none" || !exists(b.path) ? null : versionOf(b.path);
+  }
   async stamp(key: string) { const paths = await this.#pathsOf(), b = this.#base(key), { place } = b; await this.#prepare(place, paths, b); return `${JSON.stringify(paths)} ${place.signature(paths)}`; }
 
   async project(key: string, general: General) {

@@ -172,11 +172,17 @@ Deno.test("a refresh sees what the app did to the database", async () => {
   s.write("src/db/migrations/2026-12-23--001--late.ts", `export default { url: import.meta.url, up: async () => {} };\n`);
   const at = async () => (await s.ask("project", DB)).migrations[0].at;
   assertEquals(await at(), null);
+  const version = await s.ask("version", DB);
+  // Looking does not count.
+  await s.rows(DB, "users");
+  assertEquals(await s.ask("version", DB), version);
   const kv = await Deno.openKv(s.at(DB));
   await kv.set(["__krv", "migrations", "2026-12-23--001"], { id: "2026-12-23--001", fileName: "2026-12-23--001--late.ts", appliedAt: 5, durationMs: 1 });
   kv.close();
-  await s.ask("refresh", DB);
-  assertEquals(await at(), 5);
+  assert(await s.ask("version", DB) !== version);
+  // What was asked just before is still answered.
+  const [rows] = await Promise.all([s.rows(DB, "users"), s.ask("refresh", DB)]);
+  assertEquals([rows.length, await at()], [1, 5]);
 });
 
 Deno.test("backs up, restores and keeps only so many", async () => {

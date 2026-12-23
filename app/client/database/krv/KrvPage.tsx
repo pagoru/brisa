@@ -1,6 +1,7 @@
 /** A Deno KRV database inside the Database card: its tables with their rows and calls, its backups and its test. */
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { chevron, icons } from "../../icons";
+import { useSettings } from "../../settings/store";
 import { changed, isRemote, krvCopy, krvForget, krvKeep, krvProject, krvTables } from "./api";
 import { Backups } from "./Backups";
 import { SecretsForm } from "./Databases";
@@ -8,7 +9,7 @@ import { Diagram, type Wanted } from "./Diagram";
 import { Migrations } from "./Migrations";
 import { Options } from "./Options";
 import { Test } from "./Test";
-import { fail, refresh, useKrv, type Panels } from "./use";
+import { fail, refresh, useKrv, useRefresh, type Panels } from "./use";
 import "./krv.css";
 import "./diagram.css";
 
@@ -31,6 +32,10 @@ type Props = {
 export function KrvPage({ id, wanted, panels, onPanels, onChoose, onDraft, onBack, onSetup }: Props) {
   const { value: project, error, locked } = useKrv(id, () => krvProject(id));
   const { value: tables } = useKrv(id, () => krvTables(id));
+  const { values } = useSettings();
+  const page = useRef<HTMLDivElement>(null);
+  // Each look at a remote one reads it over the network, so only when its own settings say so.
+  useRefresh(id, project?.options.refresh ?? (isRemote(id) || !project ? 0 : values["database.krv.refresh"]), isRemote(id), () => !!page.current?.getClientRects().length);
   const [tab, setTab] = useState<Tab>(panels.view);
   const [own, setOwn] = useState<Wanted>();
   const [reading, setReading] = useState(false);
@@ -63,7 +68,7 @@ export function KrvPage({ id, wanted, panels, onPanels, onChoose, onDraft, onBac
     }
   };
   return (
-    <div className="kp">
+    <div className="kp" ref={page}>
       <div className="db-bar kp-tabs" role="tablist">
         {back}
         {Object.entries(TABS).filter(([name]) => name !== "options" || !project.copy).map(([name, label]) => <button key={name} role="tab" aria-selected={tab === name} title={name === "data" ? "The rows and the code, without the diagram" : undefined} onClick={() => { setTab(name as Tab); if (name === "tables" || name === "data") onPanels({ view: name }); }}>{label}{name === "migrations" && behind > 0 && <span className="kp-count" title={`${behind} to run`}>{behind}</span>}</button>)}

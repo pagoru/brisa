@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { ask as confirm, message } from "../../dialog";
 import { failure, said } from "../format";
 import { ask, refreshQueries } from "../store";
-import { changed, krvEmpty, krvMigrate, krvRefresh, krvSet, callsIn, rootOf, type KrvProject } from "./api";
+import { changed, krvEmpty, krvMigrate, krvRefresh, krvSet, krvVersion, callsIn, rootOf, type KrvProject } from "./api";
 
 export const fail = (e: unknown) => void message(said(failure(e)), { title: "Database", kind: "error" });
 
@@ -17,6 +17,25 @@ export async function refresh(id: string) {
   await krvRefresh(id).catch(fail);
   await refreshQueries(callsIn(rootOf(id))).catch(fail);
   changed(id);
+}
+
+/** Every so many seconds, reads a database again if another program changed it. A remote one cannot tell, so it is always read. */
+export function useRefresh(id: string, seconds: number, remote: boolean, shows: () => boolean) {
+  useEffect(() => {
+    if (!seconds) return;
+    let timer: ReturnType<typeof setTimeout> | undefined, gone = false, last: string | null | undefined;
+    const look = async (first = false) => {
+      // Without a word when it fails: the next look may not, and the button tells why.
+      if (first || (!document.hidden && shows())) try {
+        const now = remote ? null : await krvVersion(id);
+        if (!first && !gone && (remote || (now !== null && now !== last))) await krvRefresh(id), changed(id);
+        last = now;
+      } catch { /* See above. */ }
+      if (!gone) timer = setTimeout(() => void look(), seconds * 1000);
+    };
+    void look(true);
+    return () => { gone = true; clearTimeout(timer); };
+  }, [id, seconds, remote]);
 }
 
 /** Runs what is pending, or only up to a migration. A remote database has no copy to go back to, so it is asked first. */

@@ -40,6 +40,9 @@ function read<T>(path: string, get: (db: Database) => T): T {
   try { return get(db); } finally { db.close(); }
 }
 
+/** Goes up with each change of a database, whoever makes it. */
+export const versionOf = (path: string) => `${exists(path)?.ino} ${read(path, (db) => (db.prepare("select version from data_version").get() as { version: number }).version)}`;
+
 /** Copies a database that may be open and changing. */
 export async function snapshot(from: string, to: string) {
   makeFolder(to);

@@ -140,6 +140,8 @@ export const krvProject = async (id: string) => {
 /** Changes when the files that its tables come from do. */
 /** Before everything is read again: what other programs did to the database, such as migrations that the app ran, counts from now on. */
 export const krvRefresh = (id: string) => ask<void>(id, "refresh");
+/** Another one after each change of the database, whoever makes it. Nothing for a remote one. */
+export const krvVersion = (id: string) => ask<string | null>(id, "version");
 export const krvStamp = (id: string) => ask<string>(id, "stamp");
 /** Where the tables are drawn: `diagram.json`, next to them. */
 export const krvPlace = (id: string, places: Record<string, [number, number]>) => ask<void>(id, "place", { places });
@@ -233,6 +235,8 @@ export type KrvOptions = {
   before: "" | "on" | "off";
   daily: "" | "on" | "off";
   keep: number | null;
+  /** Seconds between looks at what other programs changed. 0 is never, and `null` as Settings says. */
+  refresh: number | null;
   /** Where the key and the pepper come from: the file next to the database, variables, or typed. */
   secrets: "file" | "env" | "typed";
   keyName: string;

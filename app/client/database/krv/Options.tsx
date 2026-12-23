@@ -89,6 +89,9 @@ export function Options({ id, project, onChoose }: Props) {
             {(o.secrets === "typed" || project.remote) && <Line label={project.remote ? "Typed" : "Key and pepper"}><SecretsForm id={id} onDone={() => changed(id)} /></Line>}
           </Part>
           <Part title="Changes" scope="Only on this computer">
+            <Line label="Refresh every" hint={`Seconds. Shows what your app changed. 0 is never.${project.remote ? " Each time reads the database over the network." : ""}`}>
+              <Text label="Refresh every" value={o.refresh === null ? "" : String(o.refresh)} placeholder={project.remote ? "Never" : `${values["database.krv.refresh"]}, as in Settings`} onDone={(n) => set({ refresh: n !== "" && Number(n) >= 0 ? Math.min(3600, Math.round(Number(n))) : null })} />
+            </Line>
             <Line label="Read only" hint="Nothing in Brisa changes it: no rows, tables, calls or migrations. Good for production.">
               <input type="checkbox" aria-label="Read only" checked={o.readOnly} onChange={(e) => set({ readOnly: e.target.checked })} />
             </Line>

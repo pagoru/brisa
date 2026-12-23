@@ -21,7 +21,7 @@ Looking at a database never changes it. When the project's tables are newer, a b
 - A project with migrations for development and others for production has a menu to choose which ones this database gets.
 - Tables that code builds, as in a loop, are drawn but change only in the code.
 
-Edited files show at once. **Refresh** reads what the app did to the database.
+Edited files show at once, and what the app did every 5 seconds, or with **Refresh**.
 
 ## Migrations
 
@@ -42,7 +42,7 @@ The tab **Migrations** shows when each ran here and which are missing. **Run Mis
 
 ## Settings of a database
 
-The gear in the list: name, file, secrets, read only, asking before changes, backups. They stay on this computer.
+The gear in the list: name, file, secrets, refresh, read only, asking, backups. They stay on this computer.
 
 The paths of the code go in `brisa.json`, for everyone. Until one is changed there, Brisa finds them by what imports deno-krv:
 

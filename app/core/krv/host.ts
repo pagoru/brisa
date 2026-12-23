@@ -13,12 +13,14 @@ export class Host {
   #waiting = new Map<number, { resolve: (v: Any) => void; reject: (e: unknown) => void }>();
   #id = 0;
   closed = false;
+  #leaving = false;
   constructor() {
     this.#worker.onmessage = ({ data }) => {
       const it = this.#waiting.get(data.id);
       this.#waiting.delete(data.id);
       if (data.error) it?.reject(new Failure(data.error));
       else it?.resolve(data.value);
+      if (this.#leaving) this.leave();
     };
     this.#worker.onerror = (e) => {
       e.preventDefault();
@@ -32,6 +34,11 @@ export class Host {
       this.#waiting.set(id, { resolve, reject });
       this.#worker.postMessage({ id, method, args });
     });
+  }
+  /** Closes once it has answered what it was asked, also by whoever just got hold of it. */
+  leave() {
+    this.#leaving = true;
+    setTimeout(() => this.#waiting.size || this.close());
   }
   close(why: unknown = new Closed()) {
     if (this.closed) return;

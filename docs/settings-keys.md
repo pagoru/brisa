@@ -54,7 +54,7 @@ The keys of [`settings.json`](settings.md). Settings may show one on [another pa
 | `preview.ownWindow` | `false` |
 | `preview.hardwareAcceleration` | `auto`, `on`, `off` |
 | `database.mysql.enabled` | `true` |
-| `database.krv.*` | `enabled` `false`, `file` `krv/local.db`, `confirmWrites` `true`, `backupBeforeMigration` `true`, `dailyBackup` `true`, `keepBackups` `10`: [Deno KRV](database-krv.md) |
+| `database.krv.*` | `enabled` `false`, `file` `krv/local.db`, `confirmWrites` `true`, `refresh` `5` (seconds, 0 is never), `backupBeforeMigration` `true`, `dailyBackup` `true`, `keepBackups` `10`: [Deno KRV](database-krv.md) |
 | `chat.enabled` | `true`: [encrypted chat](chat.md#off) |
 | `update.auto` | `true` |
 | `update.channel` | `"canary"` |
