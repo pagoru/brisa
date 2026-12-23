@@ -45,7 +45,7 @@ function GitCard({ api, containerApi, params, view }: IDockviewPanelProps<Params
         <Toolbar root={root} />
         <span className="git-head" title={repo.upstream ? `tracks ${repo.upstream}` : "No upstream branch"}>
           {icons.branch}
-          {repo.branch || `detached at ${repo.head.slice(0, 8)}`}
+          <span className="name">{repo.branch || `detached at ${repo.head.slice(0, 8)}`}</span>
           {repo.ahead > 0 && <span className="hint">↑{repo.ahead}</span>}
           {repo.behind > 0 && <span className="hint">↓{repo.behind}</span>}
         </span>

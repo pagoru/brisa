@@ -15,6 +15,7 @@ Start here. Every doc in the project lives under `/docs` and is linked from an i
 | [window-corners.md](window-corners.md) | Rounded window corners per OS |
 | [window-border.md](window-border.md) | The 1 px line around the window, in the color of the glow |
 | [window-glass.md](window-glass.md) | Translucent window background per OS |
+| [narrow-cards.md](narrow-cards.md) | What gives way when a card or the window is narrow |
 | [rail.md](rail.md) | Right rail of card buttons, and its Settings page: hide, order, spaces |
 | [project-cards.md](project-cards.md) | Hash color on project menu cards |
 | [editor.md](editor.md) | Color highlighting, completion and hover popups |

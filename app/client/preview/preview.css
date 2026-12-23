@@ -10,8 +10,9 @@
   flex-wrap: wrap;
 }
 
-.preview-bar input {
-  flex-basis: calc(120px * var(--ui-scale));
+.preview .preview-bar input {
+  flex-basis: calc(260px * var(--ui-scale));
+  min-width: calc(180px * var(--ui-scale));
 }
 
 .preview-bar,
