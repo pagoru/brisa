@@ -1,12 +1,12 @@
 ---
 id: "0148"
 type: bug
-status: in-progress
+status: done
 priority: p1
 area: terminal
 summary: High GPU use for as long as a program such as Claude Code is open in the Terminal
 assignee: "Claude"
-resolution: ""
+resolution: "PR #381"
 created: 2026-12-23
 ---
 
@@ -36,10 +36,10 @@ The whole window is composed 60 times a second or more, also with another app in
 
 ## Acceptance criteria
 
-- [ ] A running program in a terminal causes at most about 12 redraws a second, plus the usage numbers.
-- [ ] The glow and the spinners change at the same moments.
-- [ ] A test refuses endless smooth animations.
-- [ ] Docs updated.
+- [x] A running program in a terminal causes at most about 12 redraws a second, plus the usage numbers.
+- [x] The glow and the spinners change at the same moments.
+- [x] A test refuses endless smooth animations.
+- [x] Docs updated.
 
 ## Notes
 
