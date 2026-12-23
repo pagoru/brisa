@@ -1,6 +1,7 @@
 /** The color glow behind the window, tones of one color per project. The drawing is in app.css. */
 import { useEffect, type CSSProperties } from "react";
 import { toneOf, type Tone } from "./projectColors";
+import { alignAll } from "./pace";
 import type { Values } from "./settings/schema";
 
 /** The same name always gives the same number (FNV-1a). */
@@ -58,10 +59,41 @@ export function projectTint(name: string, values: Glowing) {
   return tint as CSSProperties;
 }
 
-/** Window area, in CSS pixels, above which the glow holds still (about 1920 x 1200). */
+/**
+ * Window area, in CSS pixels, above which the glow holds still (about 1920 x 1200): a big window (full screen)
+ * has too many pixels to move on every step.
+ */
 const LARGE = 2_300_000;
 
-/** Sets the project's colors, and rests the animation while another app is in front. */
+/** Where each blob was when it was held. */
+const held = new WeakMap<HTMLElement, CSSNumberish | null>();
+let unfocused = false;
+
+/**
+ * Holds the blobs where they are while another app is in front or the window is big, and lets them go on from
+ * there. Pausing the animation is not enough: the web view then still mixes the four of them into every redraw,
+ * which costs more than all the rest of the window. Held, they are part of one picture with it.
+ */
+function settle() {
+  const hold = unfocused || window.innerWidth * window.innerHeight > LARGE;
+  for (const blob of document.querySelectorAll<HTMLElement>(".glow i")) {
+    if (hold === held.has(blob)) continue;
+    if (hold) {
+      const [drift] = blob.getAnimations();
+      if (!drift) continue;
+      held.set(blob, drift.currentTime);
+      const { transform } = getComputedStyle(blob);
+      Object.assign(blob.style, { transform, animation: "none", willChange: "auto" });
+    } else {
+      Object.assign(blob.style, { transform: "", animation: "", willChange: "" });
+      const [drift] = blob.getAnimations();
+      if (drift) drift.currentTime = held.get(blob) ?? 0;
+      held.delete(blob);
+    }
+  }
+}
+
+/** Sets the project's colors, and holds the glow still when moving it is not worth its cost. */
 export function useProjectGlow(name: string, values: Glowing) {
   const colors = values["appearance.glowColors"];
   const spread = values["appearance.glowSpread"];
@@ -79,29 +111,26 @@ export function useProjectGlow(name: string, values: Glowing) {
     for (const [key, value] of Object.entries(projectTint(name, values))) page.style.setProperty(key, value);
   }, [name, colors, spread, own]);
 
-  // A big window (full screen) has too many pixels to move on every step: the colors stay where they are.
-  useEffect(() => {
-    const page = document.documentElement;
-    const size = () => page.classList.toggle("glow-large", window.innerWidth * window.innerHeight > LARGE);
-    size();
-    window.addEventListener("resize", size);
-    return () => {
-      window.removeEventListener("resize", size);
-      page.classList.remove("glow-large");
-    };
-  }, []);
-
   useEffect(() => {
     if (!name) return;
-    const page = document.documentElement;
-    const rest = () => page.classList.add("resting");
-    const wake = () => page.classList.remove("resting");
+    const rest = () => {
+      unfocused = true;
+      settle();
+    };
+    const wake = () => {
+      unfocused = false;
+      settle();
+    };
+    settle();
+    // What this project shows was paused while another one was in front.
+    alignAll();
+    window.addEventListener("resize", settle);
     window.addEventListener("blur", rest);
     window.addEventListener("focus", wake);
     return () => {
+      window.removeEventListener("resize", settle);
       window.removeEventListener("blur", rest);
       window.removeEventListener("focus", wake);
-      wake();
     };
   }, [name]);
 }

@@ -16,6 +16,7 @@ export function applyAppearance(values: Values) {
   data("glow", String(values["appearance.projectGlow"]));
   data("glowMotion", values["appearance.glowMotion"]);
   css("--glow-intensity", String(values["appearance.glowIntensity"] / 100));
+  data("smoothSpinner", String(values["terminal.smoothSpinner"]));
   data("lineNumbers", String(values["editor.lineNumbers"]));
   data("activeLine", String(values["editor.highlightActiveLine"]));
   data("gitColors", String(values["git.fileColors"]));
