@@ -6,7 +6,7 @@ priority: p2
 area: other
 summary: Plain Deno KV databases in the Database panel, with their entries, calls, backups, test and settings
 assignee: "agent"
-resolution: PR #378
+resolution: "PR #378"
 created: 2026-12-23
 ---
 
