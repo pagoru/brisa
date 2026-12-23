@@ -1,7 +1,9 @@
 /** The live bars of the rail's button, what hovering it shows, and the numbers in the header. */
 import type { DockviewApi } from "dockview-react";
-import { showUsage } from "../project";
-import { useSettings } from "../settings/store";
+import { useState } from "react";
+import { ContextMenu, type MenuAt } from "../git/popups";
+import { showSettings, showUsage } from "../project";
+import { update, useSettings } from "../settings/store";
 import type { Values } from "../settings/schema";
 import { gigabytes, isFull, type Kind, kinds, level, percent, speed } from "./data";
 import { useUsage, type Usage } from "./store";
@@ -89,19 +91,41 @@ export function UsageHover() {
   );
 }
 
-/** The header's numbers, when `usage.header` is on. */
+/** Always in the header, while `usage.header` is on. A narrow window keeps only the bars. */
 export function UsageHeader({ dock }: { dock: React.RefObject<DockviewApi | null> }) {
   const { levels } = useLevels();
+  const [menu, setMenu] = useState<MenuAt>();
   const told = levels.filter((it) => it.share);
   if (!told.length) return null;
+  const text = told.map((it) => `${it.label} ${percent(it.share!.all)}`).join(", ");
   return (
-    <button className="usage-header" title="System Usage" onClick={() => dock.current && showUsage(dock.current)}>
-      {told.map(({ id, label, share, full }) => (
-        <span key={id} data-full={full || undefined}>
-          <em>{id === "memory" ? "RAM" : label}</em>
-          {percent(share!.all)}
-        </span>
-      ))}
-    </button>
+    <>
+      <button
+        className="usage-header"
+        title={`System Usage: ${text}`}
+        aria-label={`System Usage: ${text}`}
+        onClick={() => dock.current && showUsage(dock.current)}
+        onContextMenu={(e) => {
+          e.preventDefault();
+          setMenu({
+            x: e.clientX,
+            y: e.clientY,
+            items: [
+              { label: "Hide from the Header", run: () => update("usage.header", false) },
+              { label: "System Usage Settings…", run: () => showSettings("usage") },
+            ],
+          });
+        }}
+      >
+        {told.map(({ id, label, share, full }) => (
+          <span key={id} data-full={full || undefined}>
+            <em>{id === "memory" ? "RAM" : label}</em>
+            <Meter {...share!} full={full} />
+            <b>{percent(share!.all)}</b>
+          </span>
+        ))}
+      </button>
+      {menu && <ContextMenu at={menu} onClose={() => setMenu(undefined)} />}
+    </>
   );
 }

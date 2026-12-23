@@ -113,7 +113,7 @@
   text-align: right;
 }
 
-[data-full]:is(strong, .usage-header span) {
+[data-full]:is(strong, .usage-header > span) {
   color: var(--error);
 }
 
@@ -125,13 +125,29 @@
   font-variant-numeric: tabular-nums;
 }
 
-.usage-header span {
+.usage-header > span {
   display: flex;
-  gap: 4px;
+  gap: 5px;
+  align-items: center;
 }
 
-@media (max-width: 1000px) {
+.usage-header .usage-meter {
+  width: calc(22px * var(--ui-scale));
+}
+
+/* As wide as "100%", so that the header does not move with the numbers. */
+.usage-header b {
+  min-width: 2.7em;
+  font-weight: 500;
+  text-align: left;
+}
+
+@media (max-width: 1150px) {
   .usage-header {
+    gap: 5px;
+  }
+
+  .usage-header :is(em, b) {
     display: none;
   }
 }

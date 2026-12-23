@@ -14,7 +14,7 @@ export async function scene(name: string) {
   document.querySelector("[data-peek]")?.removeAttribute("data-peek");
   for (const p of [...api.panels]) api.removePanel(p);
   Object.assign(state, { mode: name === "full" || name === "nogpu" ? name : "normal" });
-  setShared("usage.header", name === "header" ? true : undefined);
+  setShared("usage.header", name === "nohdr" ? false : undefined);
   setShared("usage.enabled", undefined);
   reread();
   await wait(50);
@@ -51,5 +51,5 @@ export async function scene(name: string) {
   }
 }
 w.scene = scene;
-const start = setInterval(() => { if (!w.dock) return; clearInterval(start); setTimeout(() => void scene(location.hash.slice(1) || "rail"), 400); }, 50);
+const start = setInterval(() => { if (!w.dock) return; clearInterval(start); setTimeout(() => void scene(location.hash.slice(1) || "header"), 400); }, 50);
 addEventListener("message", ({ data }) => data?.scene && void scene(data.scene));

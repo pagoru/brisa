@@ -279,8 +279,8 @@ export const settings = {
 
   "usage.enabled": toggle("System usage", true,
     "Shows how much of this computer's processor, GPU, memory and disk is in use, and how much of it by Brisa and its tasks. Off removes the rail button and the card, and nothing is measured."),
-  "usage.header": inGroup("Show", toggle("Numbers in the header", false,
-    "Also shows the percentages at the top of the window. Click them for the card.")),
+  "usage.header": toggle("Always show in the header", true,
+    "Keeps the bars and percentages at the top of the window. Click them for the card. Off leaves only the bars of the rail."),
   "usage.cpu": inGroup("Show", toggle("CPU", true, "How busy the processor is.")),
   "usage.gpu": inGroup("Show", toggle("GPU", true, "How busy the GPU is, when it tells.")),
   "usage.memory": inGroup("Show", toggle("Memory", true, "How much memory is in use.")),

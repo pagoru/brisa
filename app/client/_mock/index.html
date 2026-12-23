@@ -11,8 +11,8 @@ button:focus-visible{outline:2px solid #548af7;outline-offset:-2px}span{color:#a
 #stage{flex:1;min-height:0;overflow:auto hidden;padding:0 10px 10px}
 #fit{position:relative;height:100%}iframe{position:absolute;left:0;top:0;border:1px solid #393b40;border-radius:12px;transform-origin:0 0;background:#1e1f22}
 </style></head><body>
-<div id="bar"><div role="group" aria-label="Scene"><button data-scene="rail" aria-pressed="true">On the rail</button><button data-scene="card" aria-pressed="false">The card</button><button data-scene="wide" aria-pressed="false">Large</button><button data-scene="beside" aria-pressed="false">Beside the code</button><button data-scene="full" aria-pressed="false">Memory almost full</button><button data-scene="nogpu" aria-pressed="false">GPU without numbers</button><button data-scene="header" aria-pressed="false">In the header</button><button data-scene="settings" aria-pressed="false">Settings</button></div>
-<span>A made-up computer with moving numbers. Point at the bars at the right edge, and run or stop tasks.</span></div>
+<div id="bar"><div role="group" aria-label="Scene"><button data-scene="header" aria-pressed="true">Always in the header</button><button data-scene="nohdr" aria-pressed="false">Header off</button><button data-scene="rail" aria-pressed="false">On the rail</button><button data-scene="card" aria-pressed="false">The card</button><button data-scene="wide" aria-pressed="false">Large</button><button data-scene="beside" aria-pressed="false">Beside the code</button><button data-scene="full" aria-pressed="false">Memory almost full</button><button data-scene="nogpu" aria-pressed="false">GPU without numbers</button><button data-scene="settings" aria-pressed="false">Settings</button></div>
+<span>A made-up computer with moving numbers. Usage stays in the header: click it for the card, right-click to hide it.</span></div>
 <div id="stage"><div id="fit"><iframe id="app" src="app.html" title="Brisa window"></iframe></div></div>
 <script>
 {
