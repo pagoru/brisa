@@ -1,0 +1,153 @@
+import { round, type Money } from "./money";
+import { stockOf } from "./stock";
+import type { Address, Coupon, Item, Order, Shipping } from "./types";
+
+/** Orders above this ship for free. */
+const FREE_SHIPPING: Money = 60;
+const TAX_RATE = 0.21;
+const MAX_PER_ITEM = 20;
+
+export type Totals = {
+  subtotal: Money;
+  discount: Money;
+  shipping: Money;
+  tax: Money;
+  total: Money;
+};
+
+export class CartError extends Error {
+  constructor(message: string, readonly sku?: string) {
+    super(message);
+    this.name = "CartError";
+  }
+}
+
+/** The items a customer wants to buy, and what they cost. */
+export class Cart {
+  private items = new Map<string, Item>();
+  private coupon?: Coupon;
+
+  constructor(readonly customer: string) {}
+
+  get size() {
+    let count = 0;
+    for (const item of this.items.values()) count += item.quantity;
+    return count;
+  }
+
+  add(item: Item) {
+    if (item.quantity < 1) throw new CartError("Quantity must be 1 or more", item.sku);
+    const current = this.items.get(item.sku);
+    const quantity = (current?.quantity ?? 0) + item.quantity;
+    if (quantity > MAX_PER_ITEM) {
+      throw new CartError(`Only ${MAX_PER_ITEM} per order`, item.sku);
+    }
+    this.items.set(item.sku, { ...item, quantity });
+  }
+
+  remove(sku: string) {
+    return this.items.delete(sku);
+  }
+
+  setQuantity(sku: string, quantity: number) {
+    const item = this.items.get(sku);
+    if (!item) throw new CartError("Not in the cart", sku);
+    if (quantity === 0) this.remove(sku);
+    else this.items.set(sku, { ...item, quantity });
+  }
+
+  list() {
+    return [...this.items.values()].sort((a, b) => a.name.localeCompare(b.name));
+  }
+
+  clear() {
+    this.items.clear();
+    this.coupon = undefined;
+  }
+
+  useCoupon(coupon: Coupon, now = new Date()) {
+    if (coupon.expires < now) throw new CartError(`${coupon.code} has expired`);
+    if (coupon.minimum > this.subtotal()) {
+      throw new CartError(`${coupon.code} needs ${coupon.minimum} or more`);
+    }
+    this.coupon = coupon;
+  }
+
+  subtotal(): Money {
+    return this.list().reduce((sum, { price, quantity }) => sum + price * quantity, 0);
+  }
+
+  discount(): Money {
+    if (!this.coupon) return 0;
+    const { kind, value } = this.coupon;
+    const amount = kind === "percent" ? this.subtotal() * (value / 100) : value;
+    return round(Math.min(amount, this.subtotal()));
+  }
+
+  totals(shipping: Shipping): Totals {
+    const subtotal = round(this.subtotal());
+    const discount = this.discount();
+    const due = subtotal - discount;
+    const delivery = shippingCost(shipping, due);
+    const tax = round((due + delivery) * TAX_RATE);
+    return { subtotal, discount, shipping: delivery, tax, total: round(due + delivery + tax) };
+  }
+}
+
+export function shippingCost(shipping: Shipping, due: Money): Money {
+  if (due >= FREE_SHIPPING && shipping.speed === "standard") return 0;
+  switch (shipping.speed) {
+    case "standard":
+      return 4.95;
+    case "express":
+      return 9.95;
+    case "pickup":
+      return 0;
+  }
+}
+
+/** Fails with every item that has too little stock, not only the first. */
+export async function checkStock(cart: Cart) {
+  const checks = cart.list().map(async (item) => {
+    const left = await stockOf(item.sku);
+    return { item, left };
+  });
+  const missing = (await Promise.all(checks)).filter(({ item, left }) => left < item.quantity);
+  if (missing.length > 0) {
+    const names = missing.map(({ item, left }) => `${item.name} (${left} left)`);
+    throw new CartError(`Not enough stock: ${names.join(", ")}`);
+  }
+}
+
+export function validateAddress(address: Address) {
+  const required = ["name", "street", "city", "postalCode", "country"] as const;
+  const empty = required.filter((field) => !address[field]?.trim());
+  if (empty.length > 0) throw new CartError(`Fill in: ${empty.join(", ")}`);
+}
+
+export async function checkout(cart: Cart, address: Address, shipping: Shipping): Promise<Order> {
+  if (cart.size === 0) throw new CartError("The cart is empty");
+  validateAddress(address);
+  await checkStock(cart);
+
+  const totals = cart.totals(shipping);
+  const response = await fetch("/api/orders", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      customer: cart.customer,
+      items: cart.list(),
+      address,
+      shipping,
+      totals,
+    }),
+  });
+
+  if (!response.ok) {
+    throw new CartError(`The order failed with ${response.status}`);
+  }
+
+  const order: Order = await response.json();
+  cart.clear();
+  return order;
+}

@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Brisa S3 buckets mock</title>
+<meta name="claude:search" content="Interactive mock of an S3 buckets panel for a code editor: connections to Amazon S3, Cloudflare R2 and local servers, a file browser with previews, drag and drop, old versions, share links, syncing a project folder and bucket settings. Works on a made-up shop. Dark theme.">
+<style>
+*{box-sizing:border-box}body{margin:0;height:100vh;display:flex;flex-direction:column;background:#17181a;color:#d5d7db;font:14px/1.4 Inter,system-ui,sans-serif;overflow:hidden}
+#bar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:10px 14px}
+#bar div{display:flex;flex-wrap:wrap;border:1px solid #43454a;border-radius:8px;overflow:hidden}
+button{height:34px;padding:0 14px;border:0;background:none;color:inherit;font:inherit;cursor:pointer}
+button:hover{background:#2b2d30}button[aria-pressed=true]{background:#2e436e;color:#fff}
+button:focus-visible{outline:2px solid #548af7;outline-offset:-2px}span{color:#a3a6ad}
+#stage{flex:1;min-height:0;overflow:auto hidden;padding:0 10px 10px}
+#fit{position:relative;height:100%}iframe{position:absolute;left:0;top:0;border:1px solid #393b40;border-radius:12px;transform-origin:0 0;background:#1e1f22}
+</style></head><body>
+<div id="bar"><div role="group" aria-label="Scene"><button data-scene="list" aria-pressed="true">Files</button><button data-scene="pictures" aria-pressed="false">Pictures</button><button data-scene="text" aria-pressed="false">Edit a file</button><button data-scene="share" aria-pressed="false">Share link</button><button data-scene="sync" aria-pressed="false">Sync a folder</button><button data-scene="bucket" aria-pressed="false">Bucket</button><button data-scene="production" aria-pressed="false">Production</button><button data-scene="signin" aria-pressed="false">Sign in</button><button data-scene="project" aria-pressed="false">New project</button><button data-scene="setup" aria-pressed="false">Setup</button><button data-scene="settings" aria-pressed="false">Settings</button><button data-scene="files" aria-pressed="false">With the project</button></div>
+<span>A made-up shop. Nothing is connected: files stay in memory until you reload. You can drop your own files on it.</span></div>
+<div id="stage"><div id="fit"><iframe id="app" src="app.html" title="Brisa window"></iframe></div></div>
+<script>
+{
+  const app = document.getElementById("app"), stage = document.getElementById("stage"), fit = document.getElementById("fit");
+  const buttons = [...document.querySelectorAll("[data-scene]")];
+  for (const b of buttons) b.onclick = () => {
+    app.contentWindow.postMessage({ scene: b.dataset.scene }, "*");
+    for (const o of buttons) o.ariaPressed = String(o === b);
+  };
+  // The window keeps a desktop width and shrinks to fit, down to 60%.
+  const size = () => {
+    const room = stage.clientWidth - 20, scale = Math.max(0.6, Math.min(1, room / 1240)), width = Math.max(1240, room / scale);
+    app.style.width = width + "px";
+    app.style.height = fit.clientHeight / scale + "px";
+    app.style.transform = `scale(${scale})`;
+    fit.style.width = width * scale + "px";
+  };
+  const watch = new ResizeObserver(size);
+  watch.observe(stage);
+  size();
+}
+</script></body></html>
