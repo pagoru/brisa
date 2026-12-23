@@ -58,6 +58,11 @@ impl Running {
     }
 }
 
+/// The browser this Brisa started. Not waited for while it starts, which takes seconds.
+pub fn process(chrome: &Chrome) -> Option<u32> {
+    Some(chrome.0.try_lock().ok()?.as_ref()?.child.as_ref()?.id())
+}
+
 /// Takes the lock on the browser of `profile`, if no other Brisa has it.
 fn own(profile: &Path) -> Option<File> {
     let lock = File::create(profile.join("brisa-owner.lock")).ok()?;

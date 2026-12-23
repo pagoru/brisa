@@ -47,6 +47,7 @@ mod todos;
 mod toolchain;
 mod types;
 mod update;
+mod usage;
 mod vault;
 mod window_state;
 mod workflows;
@@ -141,6 +142,7 @@ fn main() {
         .manage(pages::Pages::default())
         .manage(window_state::State::default())
         .manage(presence::Sender::default())
+        .manage(usage::Usage::default())
         .on_window_event(window_state::track)
         .setup(|app| {
             zips::setup(app.handle());
@@ -255,6 +257,8 @@ fn main() {
             sync_github::github_create_repo,
             stats::stats_files,
             stats::stats_history,
+            usage::usage_read,
+            usage::usage_stop,
             git::git_status,
             git::git_ignored_in,
             git::git_branches,
