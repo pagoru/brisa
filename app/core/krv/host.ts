@@ -1,6 +1,5 @@
-/** The worker of a database, as the rest of the service sees it. */
+/** The worker of a database, or of a call, as the rest of the service sees it. */
 import type { Any } from "./shape.ts";
-import type { Start } from "./engine.ts";
 import { Failure } from "./failure.ts";
 
 /** It was closed while it worked. */
@@ -9,12 +8,13 @@ export class Closed extends Failure {
 }
 
 export class Host {
-  #worker = new Worker(new URL("./engine.ts", import.meta.url), { type: "module" });
+  #worker: Worker;
   #waiting = new Map<number, { resolve: (v: Any) => void; reject: (e: unknown) => void }>();
   #id = 0;
   closed = false;
   #leaving = false;
-  constructor() {
+  constructor(code = new URL("./engine.ts", import.meta.url)) {
+    this.#worker = new Worker(code, { type: "module" });
     this.#worker.onmessage = ({ data }) => {
       const it = this.#waiting.get(data.id);
       this.#waiting.delete(data.id);
@@ -50,8 +50,8 @@ export class Host {
 }
 
 /** Does one thing in a worker of its own, which ends with it. */
-export async function job(start: Start, method: string, args: Any = {}, onHost?: (host: Host) => void): Promise<Any> {
-  const host = new Host();
+export async function job(start: Any, method: string, args: Any = {}, onHost?: (host: Host) => void, code?: URL): Promise<Any> {
+  const host = new Host(code);
   onHost?.(host);
   try {
     await host.call("start", start);

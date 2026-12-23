@@ -1,6 +1,7 @@
-//! The Deno KRV databases of a project (docs/database-krv.md). The work is done by app/core/krv, in a Deno process for
-//! each project that starts when the Database card first asks for something. This starts it with only the permissions
-//! that it needs, passes questions and answers along, and keeps the secrets that the user typed.
+//! The Deno KRV and Deno KV databases of a project (docs/database-krv.md, docs/database-kv.md). The work is done by
+//! app/core/krv and app/core/kv, each in a Deno process for each project that starts when the Database card first asks
+//! for something. This starts it with only the permissions that it needs, passes questions and answers along, and keeps
+//! the secrets that the user typed.
 
 use crate::db::{self, Failure, export, store};
 use serde::{Deserialize, Serialize};
@@ -30,7 +31,28 @@ fn err(e: impl std::fmt::Display) -> Failure {
     e.to_string().into()
 }
 
-/// What the user allowed for a project, in `krv.json` next to the settings. Only a choice in the card adds to it: the
+/// Which of the two services. Each has its own process and permissions.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Service {
+    Krv,
+    Kv,
+}
+
+impl Service {
+    /// Of its folder, its file of permissions and its secrets.
+    fn name(self) -> &'static str {
+        match self {
+            Self::Krv => "krv",
+            Self::Kv => "kv",
+        }
+    }
+    fn file(self) -> String {
+        format!("{}.json", self.name())
+    }
+}
+
+/// What the user allowed for a project, in `krv.json` or `kv.json` next to the settings. Only a choice in the card adds to it: the
 /// project's code runs in the process that has these permissions.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
@@ -43,15 +65,15 @@ struct Grants {
     keeps: BTreeMap<String, Keep>,
 }
 
-const FILE: &str = "krv.json";
 const LIBRARY: &str = "@da/deno-krv";
 const SPECIFIER: &str = "jsr:@da/deno-krv@^1.5.3";
 
 type All = BTreeMap<String, Grants>;
 
-fn all() -> db::Result<All> {
-    match crate::settings::read(FILE)?.text {
-        Some(text) => serde_json::from_str(&text).map_err(|e| format!("{FILE}: {e}").into()),
+fn all(of: Service) -> db::Result<All> {
+    let file = of.file();
+    match crate::settings::read(&file)?.text {
+        Some(text) => serde_json::from_str(&text).map_err(|e| format!("{file}: {e}").into()),
         None => Ok(All::new()),
     }
 }
@@ -59,9 +81,9 @@ fn all() -> db::Result<All> {
 /// One at a time, as each change reads and writes the whole file.
 static ALONE: Mutex<()> = Mutex::new(());
 
-fn allow(root: &str, change: impl FnOnce(&mut Grants)) -> db::Result<()> {
+fn allow(of: Service, root: &str, change: impl FnOnce(&mut Grants)) -> db::Result<()> {
     let _alone = ALONE.lock().unwrap();
-    let mut all = all()?;
+    let mut all = all(of)?;
     let before = all.get(root).cloned().unwrap_or_default();
     let grants = all.entry(root.to_owned()).or_default();
     change(grants);
@@ -69,7 +91,7 @@ fn allow(root: &str, change: impl FnOnce(&mut Grants)) -> db::Result<()> {
         return Ok(());
     }
     let text = serde_json::to_string_pretty(&all).map_err(err)?;
-    Ok(crate::settings::replace(FILE, &text)?)
+    Ok(crate::settings::replace(&of.file(), &text)?)
 }
 
 fn read_json(path: &Path) -> Option<Value> {
@@ -185,9 +207,14 @@ fn imports(root: &Path) -> (Imports, BTreeMap<String, Imports>) {
     (all, scopes)
 }
 
-/// The project's own imports, with ours in place of deno-krv, which passes on to the project's version of it.
-fn import_map(root: &Path, service: &Path) -> String {
+/// The project's own imports. For Deno KRV, with ours in place of deno-krv, which passes on to the project's version of it.
+fn import_map(of: Service, root: &Path, service: &Path) -> String {
     let (mut imports, mut scopes) = imports(root);
+    imports.insert("typescript".into(), "npm:typescript@5.9.3".into());
+    imports.insert("jsonc-parser".into(), "npm:jsonc-parser@3.3.1".into());
+    if of == Service::Kv {
+        return json!({ "imports": imports, "scopes": scopes }).to_string();
+    }
     let library = imports.get(LIBRARY).cloned().unwrap_or_else(|| SPECIFIER.into());
     let shim = target(service, "./shim.ts");
     // Code may also name the package in full.
@@ -196,8 +223,6 @@ fn import_map(root: &Path, service: &Path) -> String {
     }
     imports.remove(&format!("{LIBRARY}/"));
     imports.insert("brisa:deno-krv".into(), library);
-    imports.insert("typescript".into(), "npm:typescript@5.9.3".into());
-    imports.insert("jsonc-parser".into(), "npm:jsonc-parser@3.3.1".into());
     for own in scopes.values_mut() {
         own.retain(|name, _| name.trim_end_matches('/') != LIBRARY);
     }
@@ -233,35 +258,36 @@ impl Running {
         answer.await.unwrap_or_else(|_| {
             let log = self.log.lock().unwrap().iter().cloned().collect::<Vec<_>>().join("\n");
             let why = if log.is_empty() { "It was closed.".into() } else { log };
-            Err(told(format!("The Deno process of the Deno KRV databases ended. {why}")))
+            Err(told(format!("The Deno process of these databases ended. {why}")))
         })
     }
 }
 
 #[derive(Default)]
-pub struct Krv(Waiting<HashMap<String, Arc<Running>>>);
+pub struct Krv(Waiting<HashMap<(Service, String), Arc<Running>>>);
 
 impl Krv {
-    async fn get(&self, root: &str, app: &AppHandle) -> db::Result<Arc<Running>> {
+    async fn get(&self, of: Service, root: &str, app: &AppHandle) -> db::Result<Arc<Running>> {
         let mut all = self.0.lock().await;
-        let service = script(app)?;
+        let service = script(of, app)?;
         let folder = service.parent().unwrap_or(Path::new("")).to_owned();
         let path = PathBuf::from(root);
         let owner = root.to_owned();
         let made = db::blocking(move || {
-            let grants = self::all()?.remove(&owner).unwrap_or_default();
+            let grants = self::all(of)?.remove(&owner).unwrap_or_default();
             // Not a permission.
-            Ok((import_map(&path, &folder), Grants { keeps: BTreeMap::new(), ..grants }))
+            Ok((import_map(of, &path, &folder), Grants { keeps: BTreeMap::new(), ..grants }))
         })
         .await?;
-        if let Some(old) = all.get(root)
+        let at = (of, root.to_owned());
+        if let Some(old) = all.get(&at)
             && old.made == made
             && !old.input.is_closed()
         {
             return Ok(old.clone());
         }
-        let running = Arc::new(start(root, &service, made)?);
-        all.insert(root.to_owned(), running.clone());
+        let running = Arc::new(start(of, root, &service, made)?);
+        all.insert(at, running.clone());
         Ok(running)
     }
 
@@ -272,28 +298,54 @@ impl Krv {
     }
 }
 
-fn script(app: &AppHandle) -> db::Result<PathBuf> {
+fn script(of: Service, app: &AppHandle) -> db::Result<PathBuf> {
+    let main = format!("{}/main.ts", of.name());
     if cfg!(debug_assertions) {
-        return Ok(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("krv/main.ts"));
+        return Ok(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(main));
     }
-    app.path().resolve("krv/main.ts", BaseDirectory::Resource).map_err(err)
+    app.path().resolve(main, BaseDirectory::Resource).map_err(err)
 }
 
 /// Where the service keeps what is about a project on this computer.
-fn state_of(root: &str) -> db::Result<PathBuf> {
+fn state_of(of: Service, root: &str) -> db::Result<PathBuf> {
     let name: String = Sha256::digest(root).iter().take(12).map(|b| format!("{b:02x}")).collect();
-    Ok(crate::settings::folder()?.join("krv").join(name))
+    Ok(crate::settings::folder()?.join(of.name()).join(name))
+}
+
+/// The files where Deno keeps what `Deno.openKv()` opens, by the `deno.json` that it does that for. Whatever the project
+/// runs may use them.
+fn own(root: &Path) -> BTreeMap<String, PathBuf> {
+    let Ok(deno) = crate::types::deno_of(root) else { return BTreeMap::new() };
+    let mut command = crate::spawn::command(deno);
+    crate::toolchain::apply(&mut command, root);
+    let told = command.args(["info", "--json"]).current_dir(root).output().ok();
+    let told = told.and_then(|o| serde_json::from_slice::<Value>(&o.stdout).ok()).unwrap_or_default();
+    let Some(kept) = told["originStorage"].as_str().map(PathBuf::from) else { return BTreeMap::new() };
+    let file = |config: &Path| {
+        let digest: String = Sha256::digest(Url::from_file_path(config).ok()?.as_str()).iter().map(|b| format!("{b:02x}")).collect();
+        Some(kept.join(digest).join("kv.sqlite3"))
+    };
+    let of = |folder: &Path| ["deno.json", "deno.jsonc"].map(|name| folder.join(name)).into_iter().find(|f| f.is_file());
+    let folders = std::iter::once(root.to_owned()).chain(inside(root));
+    let mut all: BTreeMap<_, _> = folders.filter_map(|f| of(&f)).filter_map(|c| Some((c.to_string_lossy().into_owned(), file(&c)?))).collect();
+    // Of a folder without its own.
+    if let Some(path) = of(root).or_else(|| of(&above(root)?)).and_then(|c| file(&c)) {
+        all.insert(String::new(), path);
+    }
+    all
 }
 
 /// The permissions of the process. The project's own code runs in it.
-fn permissions(root: &Path, service: &Path, state: &Path, grants: &Grants) -> db::Result<Vec<String>> {
-    let own = [root, state].into_iter().chain(grants.folders.iter().map(PathBuf::as_path));
-    let write = own.map(|p| p.to_string_lossy().into_owned()).collect::<Vec<_>>();
+fn permissions(root: &Path, service: &Path, state: &Path, grants: &Grants, own: &BTreeMap<String, PathBuf>) -> db::Result<Vec<String>> {
+    let kept = own.values().filter_map(|p| p.parent()).collect::<BTreeSet<_>>();
+    let folders = [root, state].into_iter().chain(grants.folders.iter().map(PathBuf::as_path)).chain(kept);
+    let write = folders.map(|p| p.to_string_lossy().into_owned()).collect::<Vec<_>>();
     let mut read = write.clone();
-    read.push(service.to_string_lossy().into_owned());
+    // Both, as they share files.
+    read.extend(["krv", "kv"].map(|name| service.with_file_name(name).to_string_lossy().into_owned()));
     // Deno separates paths with commas, and knows no way to write one.
     if let Some(path) = read.iter().find(|p| p.contains(',')) {
-        return Err(format!("{path}: Deno KRV databases cannot be opened in a folder with a comma in its name.").into());
+        return Err(format!("{path}: Deno databases cannot be opened in a folder with a comma in its name.").into());
     }
     let mut all = vec![
         "--no-prompt".to_owned(),
@@ -309,9 +361,10 @@ fn permissions(root: &Path, service: &Path, state: &Path, grants: &Grants) -> db
     Ok(all)
 }
 
-fn start(root: &str, script: &Path, made: (String, Grants)) -> db::Result<Running> {
+fn start(of: Service, root: &str, script: &Path, made: (String, Grants)) -> db::Result<Running> {
     let project = Path::new(root);
-    let state = state_of(root)?;
+    let state = state_of(of, root)?;
+    let own = if of == Service::Kv { own(project) } else { BTreeMap::new() };
     std::fs::create_dir_all(&state).map_err(err)?;
     let map = state.join("imports.json");
     std::fs::write(&map, &made.0).map_err(err)?;
@@ -320,10 +373,11 @@ fn start(root: &str, script: &Path, made: (String, Grants)) -> db::Result<Runnin
     command
         .args(["run", "--quiet", "--no-config", "--no-lock", "--unstable-kv", "--import-map"])
         .arg(&map)
-        .args(permissions(project, script.parent().unwrap_or(project), &state, &made.1)?)
+        .args(permissions(project, script.parent().unwrap_or(project), &state, &made.1, &own)?)
         .arg(script)
         .arg(root)
         .arg(&state)
+        .arg(serde_json::to_string(&own).map_err(err)?)
         .current_dir(root)
         .env("NO_COLOR", "1")
         .stdin(Stdio::piped())
@@ -390,40 +444,40 @@ pub struct Secrets {
 }
 
 /// How they are named where secrets are kept.
-fn name(root: &str, key: &str) -> String {
+fn name(of: Service, root: &str, key: &str) -> String {
     let hash: String = Sha256::digest(root).iter().take(12).map(|b| format!("{b:02x}")).collect();
-    format!("krv {hash} {key}")
+    format!("{} {hash} {key}", of.name())
 }
 
-fn saved(root: &str, key: &str) -> db::Result<Option<Secrets>> {
-    let Some(keep) = all()?.get(root).and_then(|g| g.keeps.get(key).copied()) else { return Ok(None) };
-    let text = store::secret(&name(root, key), Secret::Database, keep)?;
+fn saved(of: Service, root: &str, key: &str) -> db::Result<Option<Secrets>> {
+    let Some(keep) = all(of)?.get(root).and_then(|g| g.keeps.get(key).copied()) else { return Ok(None) };
+    let text = store::secret(&name(of, root, key), Secret::Database, keep)?;
     Ok(text.and_then(|t| serde_json::from_str(&t).ok()))
 }
 
 /// Saves them, where they are not already, and forgets them where they were. Empty ones stay as they are.
-fn save(root: &str, key: &str, typed: Secrets, keep: Keep) -> db::Result<Secrets> {
-    let old = saved(root, key)?.unwrap_or_default();
+fn save(of: Service, root: &str, key: &str, typed: Secrets, keep: Keep) -> db::Result<Secrets> {
+    let old = saved(of, root, key)?.unwrap_or_default();
     let or = |new: String, old: String| if new.is_empty() { old } else { new };
     let secrets = Secrets { key: or(typed.key, old.key), pepper: or(typed.pepper, old.pepper), token: or(typed.token, old.token) };
-    let name = name(root, key);
+    let name = name(of, root, key);
     let text = serde_json::to_string(&secrets).map_err(err)?;
     store::keep(&name, Secret::Database, keep, &text)?;
-    let from = all()?.get(root).and_then(|g| g.keeps.get(key).copied());
+    let from = all(of)?.get(root).and_then(|g| g.keeps.get(key).copied());
     if let Some(from) = from.filter(|from| *from != keep) {
         store::forget(&name, Secret::Database, from)?;
     }
-    allow(root, |g| {
+    allow(of, root, |g| {
         g.keeps.insert(key.into(), keep);
     })?;
     Ok(secrets)
 }
 
-fn forget(root: &str, key: &str) -> db::Result<()> {
-    let from = all()?.get(root).and_then(|g| g.keeps.get(key).copied());
+fn forget(of: Service, root: &str, key: &str) -> db::Result<()> {
+    let from = all(of)?.get(root).and_then(|g| g.keeps.get(key).copied());
     if let Some(keep) = from {
-        store::forget(&name(root, key), Secret::Database, keep)?;
-        allow(root, |g| {
+        store::forget(&name(of, root, key), Secret::Database, keep)?;
+        allow(of, root, |g| {
             g.keeps.remove(key);
         })?;
     }
@@ -435,44 +489,44 @@ async fn work<T: Send + 'static>(work: impl FnOnce() -> db::Result<T> + Send + '
 }
 
 /// Asks the service. When it needs secrets that the user typed once, they are looked up and it is asked again.
-async fn ask(krv: &Krv, app: &AppHandle, root: &str, key: &str, method: &str, args: Value) -> Answer {
-    let running = krv.get(root, app).await.map_err(told)?;
+async fn ask(krv: &Krv, app: &AppHandle, of: Service, root: &str, key: &str, method: &str, args: Value) -> Answer {
+    let running = krv.get(of, root, app).await.map_err(told)?;
     let error = match running.ask(method, key, &args).await {
         Err(e) if e["kind"] == "secrets" => e,
         answer => return answer,
     };
-    let of = error["key"].as_str().unwrap_or(key).to_owned();
-    let (project, name) = (root.to_owned(), of.clone());
-    let Some(secrets) = work(move || saved(&project, &name)).await? else { return Err(error) };
-    running.ask("secrets", &of, &json!({ "secrets": secrets })).await?;
+    let owner = error["key"].as_str().unwrap_or(key).to_owned();
+    let (project, name) = (root.to_owned(), owner.clone());
+    let Some(secrets) = work(move || saved(of, &project, &name)).await? else { return Err(error) };
+    running.ask("secrets", &owner, &json!({ "secrets": secrets })).await?;
     running.ask(method, key, &args).await
 }
 
-/// Everything that a database can be asked for, by the name of a method of app/core/krv/main.ts.
+/// Everything that a database can be asked for, by the name of a method of app/core/krv/main.ts or app/core/kv/main.ts.
 #[tauri::command]
-pub async fn krv(root: String, key: String, method: String, args: Value, app: AppHandle, krv: State<'_, Krv>) -> Answer {
+pub async fn krv(service: Service, root: String, key: String, method: String, args: Value, app: AppHandle, krv: State<'_, Krv>) -> Answer {
     // They have commands of their own, which ask the user or check what is allowed.
     if matches!(method.as_str(), "choose" | "secrets" | "export" | "import") {
         return Err(told("This is not asked for here."));
     }
-    let answer = ask(&krv, &app, &root, &key, &method, args).await?;
+    let answer = ask(&krv, &app, service, &root, &key, &method, args).await?;
     if method == "forget" {
         let project = root.clone();
-        work(move || forget(&project, &key)).await?;
-        withdraw(&krv, &app, &root).await?;
+        work(move || forget(service, &project, &key)).await?;
+        withdraw(&krv, &app, service, &root).await?;
     }
     Ok(answer)
 }
 
 /// Takes back what no database of the project needs any more.
-async fn withdraw(krv: &Krv, app: &AppHandle, root: &str) -> std::result::Result<(), Value> {
-    let found = ask(krv, app, root, "", "databases", json!({})).await?;
+async fn withdraw(krv: &Krv, app: &AppHandle, of: Service, root: &str) -> std::result::Result<(), Value> {
+    let found = ask(krv, app, of, root, "", "databases", json!({})).await?;
     let all = found["all"].as_array().cloned().unwrap_or_default();
     let project = root.to_owned();
     work(move || {
         let remote = all.iter().any(|d| d["remote"] == true);
         let used = |folder: &PathBuf| all.iter().filter_map(|d| d["id"].as_str()).any(|id| Path::new(id).parent() == Some(folder));
-        allow(&project, |g| {
+        allow(of, &project, |g| {
             g.network &= remote;
             g.folders.retain(used);
         })
@@ -486,46 +540,49 @@ pub enum Choice {
     Remote { url: String, secrets: Secrets, keep: Keep },
     Path { path: PathBuf },
     Create { create: String },
+    /// The one that Deno keeps for the project.
+    Own { own: bool },
 }
 
 /// Opens or makes a database. The user chose it, so the process may read its folder, or use the network.
 #[tauri::command]
-pub async fn krv_choose(root: String, choice: Choice, general: Value, app: AppHandle, krv: State<'_, Krv>) -> Answer {
+pub async fn krv_choose(service: Service, root: String, choice: Choice, general: Value, app: AppHandle, krv: State<'_, Krv>) -> Answer {
     let (project, allowed) = (root.clone(), match &choice {
         Choice::Path { path } => path.parent().filter(|p| !p.starts_with(&root)).map(Path::to_owned),
         _ => None,
     });
     let remote = matches!(choice, Choice::Remote { .. });
     work(move || {
-        allow(&project, |g| {
+        allow(service, &project, |g| {
             g.network |= remote;
             g.folders.extend(allowed);
         })
     })
     .await?;
-    let choose = |choice: Value| ask(&krv, &app, &root, "", "choose", json!({ "choice": choice, "general": general }));
+    let choose = |choice: Value| ask(&krv, &app, service, &root, "", "choose", json!({ "choice": choice, "general": general }));
     match choice {
         Choice::Path { path } => match choose(json!({ "path": path })).await {
             Err(e) => {
-                withdraw(&krv, &app, &root).await?;
+                withdraw(&krv, &app, service, &root).await?;
                 Err(e)
             }
             made => made,
         },
         Choice::Create { create } => choose(json!({ "create": create })).await,
+        Choice::Own { own } => choose(json!({ "own": own })).await,
         Choice::Remote { url, secrets, keep } => {
             if keep == Keep::File {
                 work(|| Ok(crate::vault::VAULT.ready()?)).await?;
             }
-            let made = match choose(json!({ "url": url, "secrets": secrets })).await {
+            let made = match choose(json!({ "url": url, "secrets": secrets, "token": secrets.token })).await {
                 Err(e) => {
-                    withdraw(&krv, &app, &root).await?;
+                    withdraw(&krv, &app, service, &root).await?;
                     return Err(e);
                 }
                 Ok(made) => made,
             };
             let (project, id) = (root.clone(), made["id"].as_str().unwrap_or_default().to_owned());
-            work(move || save(&project, &id, secrets, keep)).await?;
+            work(move || save(service, &project, &id, secrets, keep)).await?;
             Ok(made)
         }
     }
@@ -533,10 +590,10 @@ pub async fn krv_choose(root: String, choice: Choice, general: Value, app: AppHa
 
 /// The key, the pepper and the token that the user typed. Empty ones stay as they were.
 #[tauri::command]
-pub async fn krv_secrets(root: String, key: String, secrets: Secrets, keep: Keep, app: AppHandle, krv: State<'_, Krv>) -> Answer {
+pub async fn krv_secrets(service: Service, root: String, key: String, secrets: Secrets, keep: Keep, app: AppHandle, krv: State<'_, Krv>) -> Answer {
     let (project, id) = (root.clone(), key.clone());
-    let all = work(move || save(&project, &id, secrets, keep)).await?;
-    ask(&krv, &app, &root, &key, "secrets", json!({ "secrets": all })).await
+    let all = work(move || save(service, &project, &id, secrets, keep)).await?;
+    ask(&krv, &app, service, &root, &key, "secrets", json!({ "secrets": all })).await
 }
 
 /// A backup file with a password, in a place that the user chose.
@@ -545,9 +602,9 @@ pub async fn krv_file(root: String, key: String, path: PathBuf, password: String
     use base64::prelude::{BASE64_STANDARD, Engine};
     if restore {
         let data = work(move || std::fs::read(path).map(|b| BASE64_STANDARD.encode(b)).map_err(err)).await?;
-        return ask(&krv, &app, &root, &key, "import", json!({ "data": data, "password": password, "general": general })).await;
+        return ask(&krv, &app, Service::Krv, &root, &key, "import", json!({ "data": data, "password": password, "general": general })).await;
     }
-    let data = ask(&krv, &app, &root, &key, "export", json!({ "password": password })).await?;
+    let data = ask(&krv, &app, Service::Krv, &root, &key, "export", json!({ "password": password })).await?;
     work(move || {
         let bytes = BASE64_STANDARD.decode(data.as_str().unwrap_or_default()).map_err(err)?;
         std::fs::write(path, bytes).map_err(err)?;
@@ -562,10 +619,24 @@ pub async fn krv_find(root: String) -> db::Result<Option<String>> {
     db::blocking(move || Ok(imports(Path::new(&root)).0.remove(LIBRARY))).await
 }
 
-/// Ends the process of a project that closes.
+/// Whether the project has code that opens Deno KV itself.
+#[tauri::command]
+pub async fn kv_find(root: String) -> db::Result<bool> {
+    db::blocking(move || Ok(opens_kv(Path::new(&root)))).await
+}
+
+fn opens_kv(root: &Path) -> bool {
+    let code = |p: &Path| p.extension().is_some_and(|e| ["ts", "tsx", "mts", "js", "jsx", "mjs"].iter().any(|x| e == *x));
+    let small = |p: &Path| p.metadata().is_ok_and(|m| m.len() < 500_000);
+    let skip = |name: &std::ffi::OsStr| ["node_modules", "vendor", "dist", "build", "target", "coverage"].iter().any(|x| name == *x);
+    let files = ignore::WalkBuilder::new(root).filter_entry(move |e| e.depth() == 0 || !skip(e.file_name())).build();
+    files.flatten().any(|e| code(e.path()) && small(e.path()) && std::fs::read_to_string(e.path()).is_ok_and(|t| t.contains("Deno.openKv")))
+}
+
+/// Ends the processes of a project that closes.
 #[tauri::command]
 pub async fn krv_stop(root: String, krv: State<'_, Krv>) -> db::Result<()> {
-    krv.0.lock().await.remove(&root);
+    krv.0.lock().await.retain(|(_, of), _| *of != root);
     Ok(())
 }
 
@@ -635,18 +706,31 @@ mod tests {
         let part = imports(&project.0.join("apps/web")).0;
         assert_eq!((part["zod"].as_str(), part["@/"].clone()), ("npm:zod@4", at("src") + "/"));
 
-        let map: Value = serde_json::from_str(&import_map(&project.0, Path::new("/app/krv"))).unwrap();
+        let map: Value = serde_json::from_str(&import_map(Service::Krv, &project.0, Path::new("/app/krv"))).unwrap();
         assert!(map["imports"][LIBRARY].as_str().unwrap().ends_with("/app/krv/shim.ts"));
         assert_eq!(map["imports"]["brisa:deno-krv"], "jsr:@da/deno-krv@1.5.0");
+        let map: Value = serde_json::from_str(&import_map(Service::Kv, &project.0, Path::new("/app/kv"))).unwrap();
+        assert_eq!(map["imports"][LIBRARY], "jsr:@da/deno-krv@1.5.0");
     }
 
     #[test]
     fn only_what_was_chosen_is_allowed() {
-        let of = |grants: &Grants| permissions(Path::new("/p"), Path::new("/app"), Path::new("/state"), grants).unwrap().join(" ");
+        let of = |grants: &Grants| permissions(Path::new("/p"), Path::new("/app/krv"), Path::new("/state"), grants, &BTreeMap::new()).unwrap().join(" ");
         let none = of(&Grants::default());
-        assert!(none.contains("--allow-read=/p,/state,/app ") && none.contains("--allow-write=/p,/state ") && !none.contains("net"));
+        assert!(none.contains("--allow-read=/p,/state,/app/krv,/app/kv ") && none.contains("--allow-write=/p,/state ") && !none.contains("net"));
         let more = of(&Grants { network: true, folders: [PathBuf::from("/other")].into(), ..Default::default() });
         assert!(more.contains("--allow-write=/p,/state,/other ") && more.contains("--allow-net"));
-        assert!(permissions(Path::new("/a,/"), Path::new("/app"), Path::new("/s"), &Grants::default()).is_err());
+        assert!(permissions(Path::new("/a,/"), Path::new("/app/krv"), Path::new("/s"), &Grants::default(), &BTreeMap::new()).is_err());
+        let own = BTreeMap::from([("/p/deno.json".to_owned(), PathBuf::from("/deno/x/kv.sqlite3"))]);
+        let kept = permissions(Path::new("/p"), Path::new("/app/kv"), Path::new("/state"), &Grants::default(), &own).unwrap().join(" ");
+        assert!(kept.contains("--allow-write=/p,/state,/deno/x "));
+    }
+
+    #[test]
+    fn finds_code_that_opens_deno_kv() {
+        let project = Folder::new("opens", &[("node_modules/x/a.js", "Deno.openKv()"), ("notes.md", "Deno.openKv()"), ("src/a.ts", "Deno.serve()")]);
+        assert!(!opens_kv(&project.0));
+        std::fs::write(project.0.join("src/b.ts"), "const kv = await Deno.openKv();").unwrap();
+        assert!(opens_kv(&project.0));
     }
 }

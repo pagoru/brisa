@@ -20,15 +20,15 @@ export async function refresh(id: string) {
 }
 
 /** Every so many seconds, reads a database again if another program changed it. A remote one cannot tell, so it is always read. */
-export function useRefresh(id: string, seconds: number, remote: boolean, shows: () => boolean) {
+export function useRefresh(id: string, seconds: number, remote: boolean, shows: () => boolean, version = krvVersion, refresh = krvRefresh) {
   useEffect(() => {
     if (!seconds) return;
     let timer: ReturnType<typeof setTimeout> | undefined, gone = false, last: string | null | undefined;
     const look = async (first = false) => {
       // Without a word when it fails: the next look may not, and the button tells why.
       if (first || (!document.hidden && shows())) try {
-        const now = remote ? null : await krvVersion(id);
-        if (!first && !gone && (remote || (now !== null && now !== last))) await krvRefresh(id), changed(id);
+        const now = remote ? null : await version(id);
+        if (!first && !gone && (remote || (now !== null && now !== last))) await refresh(id), changed(id);
         last = now;
       } catch { /* See above. */ }
       if (!gone) timer = setTimeout(() => void look(), seconds * 1000);

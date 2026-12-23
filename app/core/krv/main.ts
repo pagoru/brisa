@@ -1,8 +1,8 @@
 /**
  * The Deno KRV databases of one project. Brisa starts it when the panel first needs it, with the project's folder and
- * one for its own state. Each line of input asks something, `{ id, method, key, args }`, and gets one of output.
+ * one for its own state.
  */
-import { failureOf } from "./failure.ts";
+import { serve } from "./serve.ts";
 import { Service } from "./service.ts";
 import type { Any } from "./shape.ts";
 
@@ -48,23 +48,4 @@ const methods: Record<string, (key: string, a: Any) => unknown> = {
 };
 const OPEN = new Set(["tables", "rows", "save", "insert", "refs", "delete", "restore", "compare", "purge", "names", "test", "fill"]);
 
-const encoder = new TextEncoder();
-let last = Promise.resolve();
-/** One line at a time, whole. */
-const answer = (line: Any) => void (last = last.then(async () => {
-  const bytes = encoder.encode(`${JSON.stringify(line)}\n`);
-  for (let at = 0; at < bytes.length;) at += await Deno.stdout.write(bytes.subarray(at));
-}));
-
-let rest = "";
-for await (const chunk of Deno.stdin.readable.pipeThrough(new TextDecoderStream())) {
-  const lines = (rest + chunk).split("\n");
-  rest = lines.pop()!;
-  for (const line of lines) {
-    if (!line.trim()) continue;
-    const { id, method, key = "", args = {} } = JSON.parse(line);
-    void (async () => (OPEN.has(method) ? service.ask(key, method, args) : methods[method]?.(key, args)))()
-      .then((value) => answer({ id, value: value ?? null }), (e) => answer({ id, error: failureOf(e) }));
-  }
-}
-Deno.exit();
+await serve((method, key, args) => (OPEN.has(method) ? service.ask(key, method, args) : methods[method]?.(key, args)));

@@ -350,6 +350,7 @@ fn main() {
             krv::krv_secrets,
             krv::krv_file,
             krv::krv_find,
+            krv::kv_find,
             krv::krv_stop,
             krv::krv_text,
             docker::compose_files,

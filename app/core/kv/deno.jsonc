@@ -1,0 +1,9 @@
+{
+  // Marks this folder as Deno code. The app passes its own import map, with the project's imports.
+  "compilerOptions": { "lib": ["deno.window", "deno.unstable"] },
+  "unstable": ["kv"],
+  "imports": {
+    "typescript": "npm:typescript@5.9.3",
+    "jsonc-parser": "npm:jsonc-parser@3.3.1"
+  }
+}
