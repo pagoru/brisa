@@ -44,10 +44,11 @@ fn is_local(endpoint: &str) -> bool {
     host == "localhost" || host.starts_with("127.") || host.ends_with(".localhost") || endpoint.contains("[::1]")
 }
 
-const KEYS: [&str; 6] = ["S3_ACCESS_KEY_ID", "S3_ACCESS_KEY", "AWS_ACCESS_KEY_ID", "R2_ACCESS_KEY_ID", "MINIO_ACCESS_KEY", "SPACES_KEY"];
-const ENDPOINTS: [&str; 7] = ["S3_ENDPOINT", "S3_ENDPOINT_URL", "AWS_ENDPOINT_URL_S3", "AWS_ENDPOINT_URL", "R2_ENDPOINT", "MINIO_ENDPOINT", "SPACES_ENDPOINT"];
-const REGIONS: [&str; 4] = ["S3_REGION", "AWS_REGION", "AWS_DEFAULT_REGION", "R2_REGION"];
-const BUCKETS: [&str; 5] = ["S3_BUCKET", "S3_BUCKET_NAME", "AWS_BUCKET", "R2_BUCKET", "MINIO_BUCKET"];
+/// Words that say that a variable is about storage.
+const STORAGE: [&str; 5] = ["S3", "AWS", "R2", "MINIO", "SPACES"];
+const ENDPOINTS: [&str; 5] = ["ENDPOINT", "END_POINT", "ENDPOINT_URL", "ENDPOINT_URL_S3", "HOST"];
+const REGIONS: [&str; 2] = ["REGION", "DEFAULT_REGION"];
+const BUCKETS: [&str; 2] = ["BUCKET", "BUCKET_NAME"];
 
 /// What an address is of.
 fn kind_of(endpoint: &str) -> Kind {
@@ -64,44 +65,60 @@ fn kind_of(endpoint: &str) -> Kind {
     }
 }
 
-fn from_env(root: &Path) -> Option<Connection> {
-    let vars = env(root);
-    let first = |names: &[&str]| names.iter().find_map(|n| vars.get(*n).filter(|v| !v.is_empty()).cloned());
-    let key_name = KEYS.iter().find(|n| vars.contains_key(**n))?;
-    let secret_name = match *key_name {
-        "SPACES_KEY" => "SPACES_SECRET".into(),
-        name => ["_ACCESS_KEY_ID", "_ACCESS_KEY"].iter().find_map(|end| {
-            let start = name.strip_suffix(end)?;
-            ["SECRET_ACCESS_KEY", "SECRET_KEY", "SECRET"].iter().map(|s| format!("{start}_{s}")).find(|s| vars.contains_key(s))
-        })?,
-    };
-    if !vars.contains_key(&secret_name) {
+/// `S3_BACKUPS` for its key and secret, whatever they end with.
+fn pair(vars: &BTreeMap<String, String>, key: &str) -> Option<(String, String)> {
+    let ends = ["_ACCESS_KEY_ID", "_ACCESS_KEY", "_KEY_ID", "_KEY"];
+    let start = ends.iter().find_map(|end| key.strip_suffix(end))?;
+    if !start.split('_').any(|word| STORAGE.contains(&word)) || start.ends_with("_SECRET") {
         return None;
     }
-    let mut endpoint = first(&ENDPOINTS).unwrap_or_default().trim_end_matches('/').to_owned();
-    if !endpoint.is_empty() && !endpoint.contains("://") {
-        endpoint = format!("{}://{endpoint}", if is_local(&endpoint) { "http" } else { "https" });
+    let secret = ["SECRET_ACCESS_KEY", "SECRET_KEY", "ACCESS_KEY_SECRET", "SECRET"].iter().map(|end| format!("{start}_{end}")).find(|s| s != key && vars.contains_key(s))?;
+    Some((start.to_owned(), secret))
+}
+
+/// One for each pair of keys. An app can have several, such as `S3_ACCESS_KEY` and `S3_BACKUPS_ACCESS_KEY`.
+fn from_env(root: &Path) -> Vec<Connection> {
+    let vars = env(root);
+    let mut found: Vec<(String, Connection)> = Vec::new();
+    for key_name in vars.keys() {
+        let Some((start, secret_name)) = pair(&vars, key_name) else { continue };
+        if found.iter().any(|(s, _)| *s == start) {
+            continue;
+        }
+        let value = |start: &str, ends: &[&str]| ends.iter().find_map(|end| vars.get(&format!("{start}_{end}")).filter(|v| !v.is_empty()).cloned());
+        // What it does not say itself is what the shorter names say, and then the ones of the others.
+        let shorter = || std::iter::successors(Some(start.as_str()), |s| s.rsplit_once('_').map(|(s, _)| s));
+        let any = |ends: &[&str]| shorter().chain(STORAGE).find_map(|s| value(s, ends));
+        let mut endpoint = any(&ENDPOINTS).unwrap_or_default().trim_end_matches('/').to_owned();
+        if !endpoint.is_empty() && !endpoint.contains("://") {
+            endpoint = format!("{}://{endpoint}", if is_local(&endpoint) { "http" } else { "https" });
+        }
+        let kind = kind_of(&endpoint);
+        if kind == Kind::Aws {
+            endpoint.clear();
+        }
+        let local = is_local(&endpoint);
+        let own: Vec<_> = start.split('_').filter(|word| !STORAGE.contains(word)).map(|word| format!("{}{}", &word[..1.min(word.len())], word.get(1..).unwrap_or_default().to_lowercase())).collect();
+        let bucket = if own.is_empty() { any(&BUCKETS) } else { value(&start, &BUCKETS) };
+        let service = match kind { _ if local => "Local", Kind::Aws => "Amazon S3", Kind::R2 => "Cloudflare R2", Kind::Spaces => "Spaces", Kind::B2 => "Backblaze B2", Kind::Other => "Storage" };
+        found.push((start.clone(), Connection {
+            id: format!("env {start}"),
+            name: if own.is_empty() { service.into() } else { own.join(" ") },
+            path_style: kind == Kind::Other,
+            region: any(&REGIONS).unwrap_or_else(|| if kind == Kind::R2 { "auto" } else { "us-east-1" }.into()),
+            kind, endpoint,
+            sign_in: SignIn::Env,
+            key_name: key_name.clone(),
+            secret_name,
+            // Keys with a name of their own are often for that bucket alone.
+            buckets: bucket.filter(|_| !local || !own.is_empty()).into_iter().collect(),
+            stage: if local { Stage::Local } else { Stage::Staging },
+            place: Where::Project,
+            found: ".env".into(),
+            ..Connection::default()
+        }));
     }
-    let kind = kind_of(&endpoint);
-    if kind == Kind::Aws {
-        endpoint.clear();
-    }
-    let local = is_local(&endpoint);
-    let region = first(&REGIONS).unwrap_or_else(|| if kind == Kind::R2 { "auto" } else { "us-east-1" }.into());
-    Some(Connection {
-        id: "env".into(),
-        name: if local { "Local" } else { match kind { Kind::Aws => "Amazon S3", Kind::R2 => "Cloudflare R2", Kind::Spaces => "Spaces", Kind::B2 => "Backblaze B2", Kind::Other => "Storage" } }.into(),
-        path_style: kind == Kind::Other,
-        kind, endpoint, region,
-        sign_in: SignIn::Env,
-        key_name: (*key_name).into(),
-        secret_name,
-        buckets: first(&BUCKETS).filter(|_| !local).into_iter().collect(),
-        stage: if local { Stage::Local } else { Stage::Staging },
-        place: Where::Project,
-        found: ".env".into(),
-        ..Connection::default()
-    })
+    found.into_iter().map(|(_, c)| c).collect()
 }
 
 /// Programs in a Compose file that speak S3, with the port they do it on.
@@ -219,11 +236,12 @@ fn from_aws() -> Vec<Connection> {
 /// Without those that `have` already.
 pub fn all(root: &Path, have: &[Connection]) -> Vec<Connection> {
     let own = from_env(root);
-    let mut found: Vec<_> = own.iter().cloned().collect();
+    let mut found = own.clone();
     // The keys of a service are often in `.env` too.
-    found.extend(from_compose(root).into_iter().filter(|c| own.as_ref().is_none_or(|o| o.endpoint != c.endpoint)));
+    found.extend(from_compose(root).into_iter().filter(|c| own.iter().all(|o| o.endpoint != c.endpoint)));
     found.extend(from_aws());
-    let same = |a: &Connection, b: &Connection| a.kind == b.kind && a.endpoint.trim_end_matches('/') == b.endpoint.trim_end_matches('/') && (a.kind != Kind::Aws || (a.sign_in == b.sign_in && a.profile == b.profile));
+    let same = |a: &Connection, b: &Connection| a.kind == b.kind && a.endpoint.trim_end_matches('/') == b.endpoint.trim_end_matches('/') && (a.kind != Kind::Aws || (a.sign_in == b.sign_in && a.profile == b.profile))
+        && (a.sign_in != SignIn::Env || b.sign_in != SignIn::Env || a.key_name == b.key_name);
     found.retain(|f| !have.iter().any(|h| same(f, h)));
     found
 }
@@ -318,13 +336,34 @@ mod tests {
         fs::create_dir_all(&root).unwrap();
         fs::write(root.join(".env"), "S3_ENDPOINT=localhost:9000\nS3_ACCESS_KEY=a\nS3_SECRET_KEY=b\n").unwrap();
         fs::write(root.join("compose.yml"), "services:\n  a:\n    image: quay.io/minio/minio:latest\n    ports: ['9000:9000', '9001:9001']\n  b:\n    image: chrislusf/seaweedfs\n    ports:\n      - target: 8333\n        published: 18333\n").unwrap();
-        let c = from_env(&root).unwrap();
+        let c = from_env(&root).remove(0);
         assert_eq!((c.endpoint.as_str(), c.secret_name.as_str(), c.stage, c.path_style), ("http://localhost:9000", "S3_SECRET_KEY", Stage::Local, true));
         let found: Vec<_> = from_compose(&root).into_iter().map(|c| c.endpoint).collect();
         assert_eq!(found, ["http://localhost:9000", "http://localhost:18333"]);
         // The first one is the same place.
         assert_eq!(all(&root, &[]).iter().filter(|c| c.kind == Kind::Other).count(), 2);
         assert_eq!(all(&root, &[c]).iter().filter(|c| c.endpoint.contains(":9000")).count(), 0);
+        fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
+    fn finds_every_pair_of_keys() {
+        let root = std::env::temp_dir().join(format!("brisa-s3-pairs-{}", std::process::id()));
+        fs::create_dir_all(&root).unwrap();
+        let of = |text: &str| {
+            fs::write(root.join(".env"), text).unwrap();
+            from_env(&root).into_iter().map(|c| (c.name, c.endpoint, c.region, c.key_name, c.secret_name, c.buckets.join(" "))).collect::<Vec<_>>()
+        };
+        let line = |all: [&str; 6]| { let [a, b, c, d, e, f] = all.map(str::to_owned); (a, b, c, d, e, f) };
+        // The variables do not have to be filled in yet.
+        let own = "S3_END_POINT=s3.shop.example\nS3_REGION=ca-east-1\nS3_BACKUPS_BUCKET=dev-backups\nS3_BACKUPS_ACCESS_KEY=\nS3_BACKUPS_SECRET_KEY=\n";
+        let backups = line(["Backups", "https://s3.shop.example", "ca-east-1", "S3_BACKUPS_ACCESS_KEY", "S3_BACKUPS_SECRET_KEY", "dev-backups"]);
+        assert_eq!(of(own), [backups.clone()]);
+        let two = of(&format!("{own}S3_ACCESS_KEY_ID=a\nS3_SECRET_ACCESS_KEY=b\n"));
+        assert_eq!(two, [line(["Storage", "https://s3.shop.example", "ca-east-1", "S3_ACCESS_KEY_ID", "S3_SECRET_ACCESS_KEY", ""]), backups]);
+        assert_eq!(of("AWS_ACCESS_KEY_ID=a\nAWS_SECRET_ACCESS_KEY=b\nS3_BUCKET=shop\n"), [line(["Amazon S3", "", "us-east-1", "AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "shop"])]);
+        assert_eq!(of("SPACES_KEY=a\nSPACES_SECRET=b\nSPACES_ENDPOINT=https://ams3.digitaloceanspaces.com\n")[0].0, "Spaces");
+        assert!(of("STRIPE_KEY=a\nSTRIPE_SECRET=b\nS3_SECRET_KEY=c\n").is_empty());
         fs::remove_dir_all(&root).unwrap();
     }
 

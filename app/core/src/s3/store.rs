@@ -379,7 +379,7 @@ pub fn creds(root: &str, c: &Connection) -> Result<Creds> {
     match c.sign_in {
         SignIn::Env => {
             let vars = find::env(Path::new(root));
-            let of = |name: &str| vars.get(name).filter(|v| !v.is_empty()).cloned().ok_or_else(|| Failure::from(format!(".env has no {name}.")));
+            let of = |name: &str| vars.get(name).filter(|v| !v.is_empty()).cloned().ok_or_else(|| Failure::from(format!(".env has no value for {name}.")));
             Ok(Creds { key: of(&c.key_name)?, secret: of(&c.secret_name)?, token: None, until: None })
         }
         SignIn::Profile => find::profile(&c.profile),
