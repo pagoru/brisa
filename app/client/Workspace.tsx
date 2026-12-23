@@ -1,4 +1,5 @@
 import { RecoveryDialog } from "./recovery/RecoveryDialog";
+import { TrustDialog } from "./trust/TrustDialog";
 import { listen } from "@tauri-apps/api/event";
 import { whenQuiet } from "./typing";
 import { getCurrentWindow } from "@tauri-apps/api/window";
@@ -613,6 +614,7 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
               />
             )}
             <RecoveryDialog root={root} />
+            <TrustDialog root={root} shown={isShown} />
             <FindInFiles root={root} asked={finding} onClose={() => setFinding(0)} onOpen={project.openFile} />
             {recentOpen && (
               <RecentFiles root={root} file={file} onOpen={project.openFile} onClose={() => setRecentOpen(false)} />

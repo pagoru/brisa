@@ -12,7 +12,14 @@ pub const NO_HOOKS: [&str; 2] = ["-c", "core.hooksPath=/dev/null"];
 /// For every read. Checking signatures would run another program, and its output would be in the way.
 const READ: [&str; 3] = ["--no-optional-locks", "-c", "log.showSignature=false"];
 
-fn command(root: &str) -> Command {
+/// A git command in the project, once the project may run git. See [`super::trust`].
+fn command(root: &str) -> Result<Command, String> {
+    super::trust::check(root)?;
+    Ok(unchecked(root))
+}
+
+/// Without that check. Only for what makes it.
+pub fn unchecked(root: &str) -> Command {
     let mut command = crate::spawn::command("git");
     command
         .args(["-C", root])
@@ -33,7 +40,7 @@ pub fn git(root: &str, args: &[&str]) -> Option<String> {
 pub fn read(root: &str, args: &[&str]) -> Result<String, String> {
     // No optional locks: refreshing the index would wake the file watcher, which asks again.
     finish(
-        command(root)
+        command(root)?
             .args(READ)
             .args(args)
             .output()
@@ -43,7 +50,7 @@ pub fn read(root: &str, args: &[&str]) -> Result<String, String> {
 
 /// The raw output of a read-only command that may also exit with `accept`.
 pub fn bytes(root: &str, args: &[&str], accept: i32) -> Result<Vec<u8>, String> {
-    let output = command(root)
+    let output = command(root)?
         .args(READ)
         .args(args)
         .output()
@@ -56,7 +63,7 @@ pub fn bytes(root: &str, args: &[&str], accept: i32) -> Result<Vec<u8>, String> 
 
 /// The raw output of a read-only command that is told what to read on its standard input.
 pub fn bytes_with(root: &str, args: &[&str], input: Vec<u8>) -> Result<Vec<u8>, String> {
-    let mut child = command(root)
+    let mut child = command(root)?
         .args(args)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -76,7 +83,7 @@ pub fn bytes_with(root: &str, args: &[&str], input: Vec<u8>) -> Result<Vec<u8>, 
 
 /// A command that changes the repository, with everything it said.
 pub fn full(root: &str, args: &[&str], envs: &[(&str, &str)]) -> Result<String, String> {
-    let mut command = command(root);
+    let mut command = command(root)?;
     // Hooks run with the project's pinned versions.
     crate::toolchain::apply(&mut command, Path::new(root));
     let output = command
@@ -109,7 +116,7 @@ pub fn change_in(
     input: Option<&[u8]>,
     index: Option<&Path>,
 ) -> Result<String, String> {
-    let mut command = command(root);
+    let mut command = command(root)?;
     command.args(args);
     crate::toolchain::apply(&mut command, Path::new(root));
     if let Some(index) = index {

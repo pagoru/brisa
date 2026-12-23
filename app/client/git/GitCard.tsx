@@ -8,6 +8,8 @@ import { OriginDialog } from "./OriginDialog";
 import { Log } from "./Log";
 import { useGitData } from "./repo";
 import { Toolbar } from "./Toolbar";
+import { GitOff } from "../trust/GitOff";
+import { useTrust } from "../trust/trust";
 import "./git.css";
 
 type Params = { focus?: number };
@@ -24,7 +26,9 @@ function GitCard({ api, containerApi, params, view }: IDockviewPanelProps<Params
 
   const [adding, setAdding] = useState(false);
   const { data: repo, error } = useGitData(root, visible, () => git.overview(root));
+  const { question } = useTrust(root);
 
+  if (question) return <GitOff root={root} />;
   if (repo === null) {
     return (
       <div className="center">

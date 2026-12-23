@@ -11,6 +11,7 @@ pub mod runs;
 pub mod sync;
 #[cfg(test)]
 mod tests;
+pub mod trust;
 
 use run::git;
 use std::collections::HashMap;
