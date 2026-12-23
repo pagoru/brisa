@@ -39,7 +39,10 @@ impl Drop for Gpu {
     }
 }
 
-/// The real ones: Windows also lists one that is a program.
+/// Windows' own "Basic Render Driver", which is a program and not a GPU.
+const BASIC: (u32, u32) = (0x1414, 0x8c);
+
+/// The real ones.
 fn cards() -> Vec<Card> {
     let mut found = Vec::new();
     // SAFETY: calls without conditions. The list ends with an error.
@@ -52,7 +55,9 @@ fn cards() -> Vec<Card> {
                 break;
             };
             let Ok(about) = card.GetDesc1() else { continue };
-            if about.Flags & DXGI_ADAPTER_FLAG_SOFTWARE.0 as u32 != 0 {
+            println!("CARD {:x} {:x} {:x} flags {} {}", about.AdapterLuid.LowPart, about.VendorId, about.DeviceId, about.Flags, String::from_utf16_lossy(&about.Description));
+            let software = about.Flags & DXGI_ADAPTER_FLAG_SOFTWARE.0 as u32 != 0;
+            if software || (about.VendorId, about.DeviceId) == BASIC {
                 continue;
             }
             let name = about
@@ -110,8 +115,9 @@ fn engine<'a>(name: &'a str, card: &str) -> Option<(u32, &'a str)> {
     Some((pid.parse().ok()?, rest.strip_prefix(card)?))
 }
 
-/// The busiest engine, as the Task Manager counts, in all and for each process.
-fn busiest(engines: &[(String, f64)], card: &str) -> (f32, HashMap<u32, f32>) {
+/// The busiest engine, as the Task Manager counts, in all and for each process. Nothing when the card is not
+/// counted.
+fn busiest(engines: &[(String, f64)], card: &str) -> Option<(f32, HashMap<u32, f32>)> {
     let mut all: HashMap<&str, f64> = HashMap::new();
     let mut processes: HashMap<u32, f32> = HashMap::new();
     for (name, busy) in engines {
@@ -122,10 +128,8 @@ fn busiest(engines: &[(String, f64)], card: &str) -> (f32, HashMap<u32, f32>) {
         let own = processes.entry(pid).or_default();
         *own = own.max(*busy as f32);
     }
-    (
-        all.into_values().fold(0.0, f64::max).min(100.0) as f32,
-        processes,
-    )
+    let most = all.into_values().reduce(f64::max)?;
+    Some((most.min(100.0) as f32, processes))
 }
 
 impl Gpu {
@@ -162,10 +166,10 @@ impl Gpu {
         }
         // SAFETY: a query that was not opened only gives an error.
         unsafe { PdhCollectQueryData(self.query) };
-        let engines = self.engines.map(numbers).filter(|it| !it.is_empty());
+        let engines = self.engines.map(numbers).unwrap_or_default();
         let memory = self.memory.map(numbers).unwrap_or_default();
         let read = |card: &Card| {
-            let (busy, processes) = engines.as_deref().map(|it| busiest(it, &card.id)).unzip();
+            let (busy, processes) = busiest(&engines, &card.id).unzip();
             let used: f64 = memory
                 .iter()
                 .filter(|(name, _)| name.starts_with(&card.id))
@@ -201,9 +205,10 @@ mod tests {
             (name(2, "0000aaaa", "eng_1_engtype_copy"), 25.0),
             (name(3, "0000bbbb", "eng_0_engtype_3d"), 90.0),
         ];
-        let (all, processes) = busiest(&engines, "luid_0x00000000_0x0000aaaa");
+        let (all, processes) = busiest(&engines, "luid_0x00000000_0x0000aaaa").unwrap();
         assert_eq!(all, 50.0);
         assert_eq!(processes, HashMap::from([(1, 30.0), (2, 25.0)]));
+        assert_eq!(busiest(&engines, "luid_0x00000000_0x0000cccc"), None);
     }
 
     #[test]
