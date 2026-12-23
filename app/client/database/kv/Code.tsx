@@ -19,7 +19,7 @@ import { Grid } from "../Grid";
 import { createQuery, flush, saveLater } from "../queries";
 import { ask, refreshQueries, useDatabases } from "../store";
 import { callsIn, kvEnd, kvRun, textOfRows, type KvAnswer, type KvInfo, type KvNode } from "./api";
-import { cellOf, changed, folderOf } from "../krv/api";
+import { cellOf, time, changed, folderOf } from "../krv/api";
 import { fail } from "../krv/use";
 
 const METHODS = ["get", "getMany", "list", "set", "delete", "atomic", "watch", "enqueue"];
@@ -138,8 +138,9 @@ function Call({ id, name, project, nodes, call, calls, added, onCall, onNew }: P
   const rows = useMemo<Rows | undefined>(() => {
     if (!found) return;
     const names = [...new Set(found.rows.flatMap((r) => Object.keys(r)))];
-    const plain = (n: string) => (/^(created|updated|expire|deleted)At$/.test(n) ? "time" as const : undefined);
-    return { columns: names.map((n) => ({ name: n, number: found.rows.every((r) => typeof r[n] !== "string") && !plain(n), editable: false })), rows: found.rows.map((r) => names.map((n) => cellOf(r[n], r[n] === undefined ? undefined : plain(n)))), keys: [], more: false, affected: null, took: found.took, fixed: null };
+    // A date comes as code.
+    const plain = (v: unknown) => { const date = typeof v === "string" && /^new Date\("(.*)"\)$/.exec(v); return cellOf(date ? time(Date.parse(date[1])) : v); };
+    return { columns: names.map((n) => ({ name: n, number: found.rows.every((r) => typeof r[n] !== "string"), editable: false })), rows: found.rows.map((r) => names.map((n) => plain(r[n]))), keys: [], more: false, affected: null, took: found.took, fixed: null };
   }, [found]);
   const pick = (e: { currentTarget: HTMLElement }) => {
     const r = e.currentTarget.getBoundingClientRect();

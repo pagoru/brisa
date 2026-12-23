@@ -240,6 +240,15 @@ Deno.test("runs calls on the database that shows, and asks before one writes", a
 
 // It needs `denokv`, the server that Deno has for this: DENOKV=/path/to/denokv.
 const server = Deno.env.get("DENOKV");
+Deno.test({ name: "keeps its lock on a database while it looks for others", ignore: Deno.build.os !== "linux", fn: async () => {
+  await using s = await shop();
+  const { ino } = Deno.statSync(s.at(DB)), locks = () => Deno.readTextFileSync("/proc/locks").split("\n").filter((l) => l.includes(`:${ino} `)).length;
+  await s.list();
+  assertEquals(locks() > 0, true);
+  await s.ask("databases");
+  assertEquals(locks() > 0, true);
+} });
+
 Deno.test({ name: "a remote database", ignore: !server, fn: async () => {
   const token = "a-token-of-the-test", port = "4519", file = await Deno.makeTempFile();
   const child = new Deno.Command(server!, { args: ["--sqlite-path", file, "serve", "--addr", `127.0.0.1:${port}`, "--access-token", token], stdout: "null", stderr: "null" }).spawn();

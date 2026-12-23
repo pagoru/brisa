@@ -71,6 +71,8 @@ Start here. Every doc in the project lives under `/docs` and is linked from an i
 | [database.md](database.md) | Database card: connections, SSH tunnels, tables and changing rows |
 | [database-krv.md](database-krv.md) | Deno KRV: tables drawn as a diagram, migrations, rows, calls, copies, backups |
 | [database-krv-service.md](database-krv-service.md) | Its Deno process: permissions, files, how a change is applied |
+| [database-kv.md](database-kv.md) | Deno KV: entries by their keys, calls, copies, backups, remote databases |
+| [database-kv-service.md](database-kv-service.md) | Its Deno process: files, how entries that lead to others are found, locks |
 | [database-queries.md](database-queries.md) | Saved queries, what runs, selecting cells and copying them as CSV, TSV, JSON or SQL |
 | [secrets.md](secrets.md) | Where passwords are saved: keychain or encrypted file |
 | [docker.md](docker.md) | Docker card: Compose services, start, stop and logs |

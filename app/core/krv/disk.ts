@@ -24,13 +24,12 @@ export function writeText(path: string, text: string) {
 }
 export const remove = (path: string) => { try { Deno.removeSync(path, { recursive: true }); } catch (e) { if (!(e instanceof Deno.errors.NotFound)) throw e; } };
 
-/** Whether a file is a Deno KV database. */
+/**
+ * Whether a file is a Deno KV database. Only SQLite opens it: closing a file that Deno opened drops the locks that this
+ * process has on it, and then another program that closes the database deletes its log under the connection here.
+ */
 export function isKv(path: string) {
   try {
-    using file = Deno.openSync(path);
-    const head = new Uint8Array(16);
-    file.readSync(head);
-    if (!new TextDecoder().decode(head).startsWith("SQLite format 3")) return false;
     return read(path, (db) => !!db.prepare("select 1 from sqlite_master where name = 'kv'").get() && !!db.prepare("select 1 from sqlite_master where name = 'data_version'").get());
   } catch { return false; }
 }
