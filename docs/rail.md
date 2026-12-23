@@ -2,7 +2,7 @@
 
 A column of buttons at the right of the cards. Each opens a card, or brings it forward if it is open. The open one has a blue mark. Hover shows its name and key.
 
-Default order: Project, Tasks, Changes, Log, [Issues](issues-card.md), Terminal, Web Preview, Problems, Statistics, [HTTP Requests](http-requests.md), Docker, Database, [TODO](todo.md) and, while it is [turned on](ai-completion.md), AI Completion. At the bottom is [Chat](chat.md), while it is on, and below a line the **Background Tasks** button ([background-tasks.md](background-tasks.md)). Terminal shows an open terminal before it starts another (⌥F12 starts one). The Editor, History, Devtools and HTTP response cards open from files and links.
+Default order: Project, Tasks, Changes, Log, [Issues](issues-card.md), Terminal, Web Preview, Problems, Statistics, [System Usage](system-usage.md), [HTTP Requests](http-requests.md), Docker, Database, [TODO](todo.md) and, while it is [turned on](ai-completion.md), AI Completion. At the bottom is [Chat](chat.md), while it is on, and below a line the **Background Tasks** button ([background-tasks.md](background-tasks.md)). Terminal shows an open terminal before it starts another (⌥F12 starts one). The Editor, History, Devtools and HTTP response cards open from files and links.
 
 Settings is not on the rail: it is the gear at the top right of the header ([settings.md](settings.md)).
 
@@ -33,6 +33,6 @@ The card that has focus has a soft gray border all around it (`.dv-active-group`
 
 ## Add a card to the rail
 
-Add one entry to `railEntries` in `app/client/railEntries.tsx`: component name, label, a line about it, optional key hint, icon and an `open` function. The button, its open mark, tooltip, place in the order and row in Settings follow from it. If `when` can turn it off, name its page of Settings like the card, for the row's **Turn it on** button. Add it to Search actions too (`find/actions.ts`), or it cannot be opened while hidden.
+Add one entry to `railEntries` in `app/client/railEntries.tsx`: component name, label, a line about it, optional key hint, icon and an `open` function. `hover` shows more than the name. The button, its open mark, tooltip, place in the order and row in Settings follow from it. If `when` can turn it off, name its page of Settings like the card, for the row's **Turn it on** button. Add it to Search actions too (`find/actions.ts`), or it cannot be opened while hidden.
 
 Code: `app/client/Rail.tsx`, `settings/RailPage.tsx`, `railEntries.tsx` (the registry), `railOrder.ts` (with tests).

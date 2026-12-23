@@ -54,13 +54,14 @@ export function Rail({ dock }: { dock?: DockviewApi }) {
             className={shown ? "open" : ""}
             data-rail={name}
             data-tauri-drag-region="false"
-            data-tip={entry.hint ? K(`${entry.label} (${entry.hint})`) : entry.label}
+            data-tip={entry.hover ? undefined : entry.hint ? K(`${entry.label} (${entry.hint})`) : entry.label}
             aria-label={entry.label}
             aria-pressed={shown}
             aria-disabled={!dock}
             onClick={() => dock && entry.open(dock)}
           >
             {entry.icon}
+            {entry.hover}
           </button>
         );
       })}

@@ -67,6 +67,8 @@ export function useRuns(root: string) {
   const all = useSyncExternalStore(subscribe, () => snapshot);
   return useMemo(() => all.filter((run) => run.root === root), [all, root]);
 }
+/** The run whose process is in this terminal. */
+export const runOfTerminal = (pty: string): TaskRun | undefined => [...runs.values()].find((run) => run.pty === pty);
 export const isLive = (run?: Pick<TaskRun, "state">) => run?.state === "running" || run?.state === "stopping";
 export const runOf = (list: readonly TaskRun[], root: string, task: RunTask) => list.find((run) => run.id === runId(root, task));
 

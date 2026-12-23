@@ -17,6 +17,7 @@ import { projectTint } from "./glow";
 import { ProjectBadge } from "./ProjectBadge";
 import { CLONE_PROJECT } from "./sync/SharedProjects";
 import { useShared } from "./sync/shared";
+import { UsageHeader, useUsageOf } from "./usage/UsageRail";
 import { FolderFilter } from "./find/FolderFilter";
 import { runId } from "./runState";
 import { isLive, runOf, runTask, stopRun, useRuns } from "./runs";
@@ -84,6 +85,7 @@ export function TitleBar({ root, shown, recent, dock, file, error, ...props }: P
   const elsewhere = props.openProjects.some((p) => p !== root && jobs.has(p));
   const branches = useBranches(root, open === "branch");
   const tasks = useTaskChoice(root);
+  useUsageOf(root);
   const inFolder = useFolderTasks(root, tasks.groups);
 
   const { values, problems, localProblems, projectProblems, error: settingsError } = useSettings();
@@ -257,6 +259,8 @@ export function TitleBar({ root, shown, recent, dock, file, error, ...props }: P
           Updated, restart to apply
         </span>
       )}
+
+      {values["usage.enabled"] && values["usage.header"] && <UsageHeader dock={dock} />}
 
       {zoom !== 100 && (
         <button className="zoom" title={withShortcut("Reset the editor text size", "EditorResetFontSize")} onClick={resetZoom}>

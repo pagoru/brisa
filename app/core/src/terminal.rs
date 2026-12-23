@@ -222,6 +222,15 @@ pub async fn pty_ports(state: State<'_, Terminals>) -> Result<HashMap<String, Ve
     }
 }
 
+/// The process of each terminal, by its id, and the command of one that runs a task.
+pub fn processes(terminals: &Terminals) -> Vec<(u32, String, Option<String>)> {
+    let terminals = terminals.0.lock().unwrap();
+    terminals
+        .iter()
+        .filter_map(|(id, pty)| Some((pty.child.lock().unwrap().process_id()?, id.clone(), pty.task.clone())))
+        .collect()
+}
+
 /// The process group of what was typed into the shell, while it has the terminal.
 #[cfg(unix)]
 fn foreground(pty: &Pty) -> Option<i32> {
