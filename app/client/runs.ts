@@ -13,7 +13,7 @@ import type { Task } from "./findTasks";
 import { watchJobs } from "./jobs";
 import { placed } from "./php/container";
 import { watchOutput } from "./preview/servers";
-import { bring, byComponent, rootOf } from "./project";
+import { besideFiles, bring, byComponent, rootOf } from "./project";
 import { endState, type RunState, runId, runTitle } from "./runState";
 import { settleEditors } from "./temp";
 import { lastTarget } from "./typing";
@@ -193,13 +193,12 @@ export function showRun(api: DockviewApi, id: string) {
   const open = api.getPanel(id);
   if (open) return bring(api, open), open.api.setActive();
   const terminal = byComponent(api, "terminal")[0];
-  const editor = api.panels.find((p) => ["editor", "empty"].includes(p.view.contentComponent));
   api.addPanel({
     id,
     component: "terminal",
     title: runTitle(run.root, run.task),
     params: { cwd: run.task.cwd, run: id },
-    position: terminal ? { referencePanel: terminal, direction: "within" } : editor && { referencePanel: editor, direction: "below" },
+    position: terminal ? { referencePanel: terminal, direction: "within" } : besideFiles(api, "below"),
     initialHeight: 260,
   });
 }
