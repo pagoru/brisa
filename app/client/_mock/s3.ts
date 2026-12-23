@@ -63,12 +63,12 @@ const site = (o: Partial<Details>): Store => {
 };
 const logs = (): Store => ({ info: details({ region: "eu-south-2", expiry: [{ prefix: "", days: 30, old: false }] }), objects: new Map(Array.from({ length: 2600 }, (_, i) => { const key = `requests-${String(i).padStart(5, "0")}.log.gz`; return [key, obj(key, { size: 9000 + ((i * 7717) % 90_000), modified: now - i * 0.01 * DAY })] as const; })) });
 
-const LOCAL: Connection = { ...empty(), id: "local", name: "Local", kind: "other", endpoint: "http://localhost:9000", pathStyle: true, signIn: "env", stage: "local", shared: true, server: "MinIO" };
+const LOCAL: Connection = { ...empty(), id: "local", name: "Local", kind: "other", endpoint: "http://localhost:9000", pathStyle: true, signIn: "env", stage: "local", where: "team", server: "MinIO" };
 const make = (): Connection[] => [
   { ...LOCAL },
   { ...empty(), id: "files", name: "Files server", kind: "other", endpoint: "https://files.my-shop.example", pathStyle: true, signIn: "typed", stage: "production", readOnly: true, server: "MinIO" },
   { ...empty(), id: "staging", name: "Staging", kind: "r2", endpoint: "https://4b1f0c9d7e2a4b1f0c9d7e2a4b1f0c9d.r2.cloudflarestorage.com", region: "auto", signIn: "typed", stage: "staging" },
-  { ...empty(), id: "production", name: "Shop", kind: "aws", region: "eu-south-2", signIn: "profile", profile: "shop", stage: "production", readOnly: true, shared: true, sites: { "my-shop-uploads": "https://cdn.my-shop.example" } },
+  { ...empty(), id: "production", name: "Shop", kind: "aws", region: "eu-south-2", signIn: "profile", profile: "shop", stage: "production", readOnly: true, where: "team", sites: { "my-shop-uploads": "https://cdn.my-shop.example" } },
   { ...empty(), id: "blog", name: "Old blog", kind: "aws", region: "eu-west-1", signIn: "profile", profile: "blog", stage: "staging" },
 ];
 const world = (): Record<string, Record<string, Store>> => ({
@@ -90,7 +90,7 @@ export function reset(scene: string) {
   data = world();
   signed = false;
   found = scene === "project" ? FOUND.map((c) => ({ ...c })) : [];
-  list = scene === "project" ? [] : make();
+  list = make().filter((c) => scene !== "project" || c.where === "all");
   if (scene === "writable") for (const c of list) c.readOnly = false;
   jobs = { local: [{ folder: "dist", bucket: "shop-site", prefix: "", remove: true, cache: "hashed" }], staging: [{ folder: "dist", bucket: "shop-site-staging", prefix: "", remove: false, cache: "hashed" }], production: [{ folder: "dist", bucket: "my-shop-site", prefix: "", remove: true, cache: "hashed" }] };
 }

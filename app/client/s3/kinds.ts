@@ -24,7 +24,7 @@ export const isLocal = (endpoint: string) => /^https?:\/\/(localhost|127\.|\[::1
 
 export const empty = (): Connection => ({
   id: "", name: "", kind: "aws", endpoint: "", region: "us-east-1", pathStyle: false, signIn: "typed", keyName: "S3_ACCESS_KEY_ID", secretName: "S3_SECRET_ACCESS_KEY",
-  profile: "", keep: "keychain", buckets: [], stage: "staging", readOnly: false, shared: false, refresh: null, sites: {},
+  profile: "", keep: "keychain", buckets: [], stage: "staging", readOnly: false, where: "all", refresh: null, sites: {},
 });
 
 /** Without the scheme, for the list. */

@@ -44,7 +44,7 @@ export function S3Card({ api }: IDockviewPanelProps) {
   useEffect(() => {
     void read().then(async (saved) => {
       // The first look needs no click: the project's own storage shows.
-      const first = saved.find((c) => c.stage === "local") ?? saved[0];
+      const own = saved.filter((c) => c.where !== "all"), first = own.find((c) => c.stage === "local") ?? own[0];
       if (!first) return;
       setOpen(new Set([first.id]));
       const [bucket] = await readBuckets(first.id).catch(() => []);
@@ -76,7 +76,7 @@ export function S3Card({ api }: IDockviewPanelProps) {
     ] });
   };
   const forget = async (c: Connection) => {
-    if (!await confirm(`Remove ${c.name} from the list${c.signIn === "typed" ? ", with its saved keys" : ""}? Its buckets and files are not touched.`, { title: "S3 Buckets", kind: "warning", okLabel: "Remove" })) return;
+    if (!await confirm(`Remove ${c.name} from ${c.where === "all" ? "every project" : "this project"}${c.signIn === "typed" ? ", with its saved keys" : ""}? Its buckets and files are not touched.`, { title: "S3 Buckets", kind: "warning", okLabel: "Remove" })) return;
     await remove(root, c.id).catch(fail);
     if (at?.id === c.id) setAt(undefined);
     await read();
@@ -104,6 +104,7 @@ export function S3Card({ api }: IDockviewPanelProps) {
 
   const now = all?.find((c) => c.id === at?.id);
   const beside = !!setup || (!!at && !!now);
+  const sorted = [...all ?? []].sort((a, b) => Number(a.where === "all") - Number(b.where === "all")), groups = sorted.at(-1)?.where === "all";
   const wanted = filter.trim().toLowerCase();
   const list = (
     <>
@@ -112,8 +113,9 @@ export function S3Card({ api }: IDockviewPanelProps) {
         {!!all?.length && <input className="db-find" value={filter} placeholder="Filter" aria-label="Filter buckets" onChange={(e) => setFilter(e.target.value)} />}
       </div>
       <div className="tree">
-        {all?.map((c) => (
+        {sorted.map((c, i) => (
           <section key={c.id}>
+            {groups && (!i || c.where === "all" && sorted[i - 1].where !== "all") && <div className="s3-group hint">{c.where === "all" ? "Every project" : "This project"}</div>}
             <Row depth={0} open={open.has(c.id)} title={c.kind === "aws" ? undefined : c.endpoint} onClick={() => toggle(c.id)} onMenu={(e) => onMenu(e, connectionMenu(c))} onSettings={() => setSetup(c)}>
               {icons.shared}
               <b>{c.name}</b>

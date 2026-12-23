@@ -62,7 +62,7 @@ export function Setup({ root, old, fresh, onCancel, onDone }: Props) {
         </Part>
         <Part title="Keys" scope="Never in the project’s files">
           <Line label="From" hint={{ env: "The ones that the app uses. Read each time, so a new key needs nothing here.", profile: "As the AWS command line does. It can sign in through your browser.", typed: "" }[c.signIn]}>
-            <select aria-label="From" value={c.signIn} onChange={(e) => set({ signIn: e.target.value as Connection["signIn"] })}>
+            <select aria-label="From" value={c.signIn} onChange={(e) => set({ signIn: e.target.value as Connection["signIn"], ...(e.target.value === "env" && c.where === "all" && { where: "project" as const }) })}>
               <option value="env">Variables of .env</option>
               {c.kind === "aws" && <option value="profile">A profile of AWS</option>}
               <option value="typed">Typed here</option>
@@ -88,7 +88,13 @@ export function Setup({ root, old, fresh, onCancel, onDone }: Props) {
             <select aria-label="It is" value={c.stage} onChange={(e) => setC({ ...c, stage: e.target.value as Stage, readOnly: e.target.value === "production" || (c.readOnly && c.stage !== "production") })}>{Object.entries(STAGES).map(([k, label]) => <option key={k} value={k}>{label}</option>)}</select>
           </Line>
           <Line label="Read only" hint="Nothing in Brisa changes it: no uploads, names, deletes or settings."><input type="checkbox" aria-label="Read only" checked={c.readOnly} onChange={(e) => setC({ ...c, readOnly: e.target.checked })} /></Line>
-          <Line label="Share with the project" hint={c.signIn === "typed" ? "Puts its address in brisa.json, without the keys. Others type their own." : "Puts its address and the names of the variables or the profile in brisa.json, without the keys."}><input type="checkbox" aria-label="Share with the project" checked={c.shared} onChange={(e) => setC({ ...c, shared: e.target.checked })} /></Line>
+          <Line label="Shows in" hint={{ all: "All the projects on this computer. Set it up once, and it is there.", project: c.signIn === "env" ? "Its keys are in the .env of this project. To use it in every project, choose other keys above." : "Other projects do not see it.", team: `Puts its address in brisa.json, never the keys. ${c.signIn === "typed" ? "Others type their own." : "Others need the same variables or profile."}` }[c.where]}>
+            <select aria-label="Shows in" value={c.where} onChange={(e) => setC({ ...c, where: e.target.value as Connection["where"] })}>
+              <option value="all" disabled={c.signIn === "env"}>Every project</option>
+              <option value="project">Only this project</option>
+              <option value="team">This project, for the whole team</option>
+            </select>
+          </Line>
           <Line label="Refresh every" hint={`Seconds. 0 is never.${local ? "" : " Each time is a request that may be billed."}`}><input aria-label="Refresh every" inputMode="numeric" value={c.refresh ?? ""} placeholder={local ? `${setting("s3.refresh")}, as in Settings` : "Never"} onChange={(e) => { const n = e.target.value.replace(/\D/g, ""); setC({ ...c, refresh: n ? Math.min(3600, Number(n)) : null }); }} /></Line>
         </Part>
         <p className="hint">What is the same for all of them is in <button type="button" className="krv-link kd-inline" onClick={() => showSettings("s3")}>Settings &gt; S3 buckets</button>.</p>

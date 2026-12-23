@@ -4,6 +4,7 @@ import type { Keep } from "../database/api";
 
 export type Kind = "aws" | "r2" | "spaces" | "b2" | "other";
 export type Stage = "local" | "staging" | "production";
+export type Where = "all" | "project" | "team";
 export type SignIn = "env" | "profile" | "typed";
 
 export type Connection = {
@@ -26,8 +27,8 @@ export type Connection = {
   buckets: string[];
   stage: Stage;
   readOnly: boolean;
-  /** In brisa.json, without its keys. */
-  shared: boolean;
+  /** In every project of this computer, only in this one, or in its brisa.json for the team, without its keys. */
+  where: Where;
   /** Seconds. Null is what Settings says. */
   refresh: number | null;
   /** The address that people see, by bucket. */
