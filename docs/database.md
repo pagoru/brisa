@@ -1,10 +1,10 @@
 # Database
 
-The Database card connects to databases and looks inside them. MySQL 8 for now. Open it from the [rail](rail.md) or Search actions.
+The Database card connects to databases and looks inside them. Open it from the [rail](rail.md) or Search actions. **Settings > Databases** has the kinds and turns each on: MySQL 8, which is below, and [Deno KRV](database-krv.md).
 
 ## Connections
 
-- **Add Connection…** asks for host, port, user, password, an optional database and the encryption. **Test** connects and closes again. Right-click a connection to edit, disconnect or remove it.
+- **Add… > Connection…** asks for host, port, user, password, an optional database and the encryption. **Test** connects and closes again. Right-click a connection to edit, disconnect or remove it.
 - Connections belong to a project and are kept on this computer, in `databases.json` next to `settings.json`. A repository cannot bring one along, and nothing connects until you ask for it.
 - **Save it** chooses where the password goes: nowhere, the system's keychain or Brisa's encrypted file. See [secrets.md](secrets.md). One that is not saved is asked for when connecting.
 - Encryption: **any certificate** hides the traffic but does not prove who answers; **check the certificate** does, with an optional authority file.

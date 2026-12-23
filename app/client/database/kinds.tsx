@@ -30,7 +30,7 @@ export const kinds: Kind[] = [
     id: "krv",
     name: "Deno KRV",
     short: "Tables over Deno KV, in the project",
-    about: "Tables and relations over Deno KV. They are drawn as a diagram and kept as code in the project's krv folder. The database is a file, so there is nothing to install or start.",
+    about: "Tables and relations over Deno KV. They are drawn as a diagram and kept as code in the project. The database is a file, so there is nothing to install or start.",
     icon: badge("var(--ansi-bright-green, #7cc08a)", "KRV", 4.6),
     enabled: "database.krv.enabled",
     gives: ["Tables by drag and drop", "Migrations", "Rows", "Calls in TypeScript", "Backups", "Tests and test rows"],

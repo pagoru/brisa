@@ -237,7 +237,7 @@ export const settings = {
   "database.mysql.enabled": toggle("Use MySQL", true,
     "Off removes it from the Database panel. Its connections and queries are kept."),
   "database.krv.enabled": toggle("Use Deno KRV", false,
-    "Off removes it from the Database panel. The krv folder of a project and its databases are not touched."),
+    "Off removes it from the Database panel. The code of a project and its databases are not touched."),
   "database.krv.file": field("New databases go in", "krv/local.db", "The file that a project gets with its first table. Git ignores it."),
   "database.krv.confirmWrites": toggle("Ask before a call changes rows", true,
     "Off runs calls that change rows at once. Remote databases always ask, and copies never do."),

@@ -294,7 +294,7 @@ export function Diagram({ id, bottom, onBottom, project, tables, wanted, onChoos
           {!model.length && (
             <div className="kd-empty">
               <b>No tables yet</b>
-              <span className="hint">They are kept in the project, in the folder krv.</span>
+              <span className="hint">They are kept in the project, as code.</span>
               <button className="main" onClick={() => create(0, 0)}>New Table</button>
               <span className="hint">Or start from</span>
               <div className="db-buttons"><button onClick={() => void openFileOf(root, onChoose)}>A Database File…</button>{Object.entries(STARTERS).map(([label, make]) => <button key={label} onClick={() => { change(make()); requestAnimationFrame(() => canvas.current?.fit()); }}>{label}</button>)}</div>

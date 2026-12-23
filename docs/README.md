@@ -69,6 +69,8 @@ Start here. Every doc in the project lives under `/docs` and is linked from an i
 | [archives-editing.md](archives-editing.md) | Edit a zip like a project: undo, save, save as copy |
 | [search.md](search.md) | Search everywhere, find in file and project |
 | [database.md](database.md) | Database card: connections, SSH tunnels, tables and changing rows |
+| [database-krv.md](database-krv.md) | Deno KRV: tables drawn as a diagram, migrations, rows, calls, copies, backups |
+| [database-krv-service.md](database-krv-service.md) | Its Deno process: permissions, files, how a change is applied |
 | [database-queries.md](database-queries.md) | Saved queries, what runs, selecting cells and copying them as CSV, TSV, JSON or SQL |
 | [secrets.md](secrets.md) | Where passwords are saved: keychain or encrypted file |
 | [docker.md](docker.md) | Docker card: Compose services, start, stop and logs |

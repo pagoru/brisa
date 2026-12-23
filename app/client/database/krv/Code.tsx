@@ -1,4 +1,4 @@
-/** The calls of the project, beside its tables: files of `krv/calls` where `db` is the database that shows. */
+/** The calls of the project, beside its tables: files of the folder `calls` where `db` is the database that shows. */
 import { type CompletionContext } from "@codemirror/autocomplete";
 import { javascript } from "@codemirror/lang-javascript";
 import { EditorState, Prec } from "@codemirror/state";
