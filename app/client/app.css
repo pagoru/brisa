@@ -1723,7 +1723,6 @@ button.status-item:hover {
   overflow: hidden;
   text-overflow: ellipsis;
   line-height: calc(20px * var(--ui-scale));
-  opacity: 0.7;
 }
 
 .status-mark {
