@@ -1,4 +1,4 @@
-/** The project's databases: the Deno KRV ones, which show beside the list, and the connections to servers. */
+/** The project's databases: of Deno KRV and of MySQL servers, which show beside the list. */
 import type { IDockviewPanelProps } from "dockview-react";
 import { ask as confirm, message } from "../dialog";
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
@@ -6,7 +6,7 @@ import { ContextMenu, NameDialog, type MenuAt, type MenuItem, type Question } fr
 import { chevron, icons } from "../icons";
 import { showSettings, useProject } from "../project";
 import { update, useSettings } from "../settings/store";
-import { dbClose, dbObjects, dbRemove, dbSchemas, dbShowSchema, type Connection, type DbObject, type SavedQuery, type Schema } from "./api";
+import { dbClose, dbConnections, dbObjects, dbRemove, dbSchemas, dbShowSchema, type Connection, type DbObject, type SavedQuery, type Schema } from "./api";
 import { changeQuery, deleteQuery, newQuery, openQuery, openTable } from "./cards";
 import { forgetNames } from "./completion";
 import { Connect } from "./Connect";
@@ -20,8 +20,15 @@ import type { Wanted } from "./krv/Diagram";
 import { KrvPage } from "./krv/KrvPage";
 import { Setup } from "./krv/Setup";
 import { clear, fail, refresh as refreshKrv, useKrv, usePanels } from "./krv/use";
+import * as my from "./mysql/api";
+import { MysqlPage } from "./mysql/MysqlPage";
+import { Setup as MysqlSetup } from "./mysql/Setup";
+import { ENVS, refresh as refreshMysql, useMysql } from "./mysql/use";
 import { createQuery } from "./queries";
 import "./database.css";
+
+/** A database of the list. */
+type Base = ({ kind: "krv" } & KrvDatabase) | ({ kind: "mysql"; remote?: false; none?: false } & my.MyDatabase);
 
 /** Less room than this shows the list or a database, not both. */
 const NARROW = 720;
@@ -30,11 +37,15 @@ export function DatabaseCard({ containerApi, params }: IDockviewPanelProps<{ sho
   const { root } = useProject();
   const { values } = useSettings();
   const krv = values["database.krv.enabled"], mysql = values["database.mysql.enabled"];
-  const [files, setFiles] = useState<KrvDatabase[]>([]);
+  const [files, setFiles] = useState<Base[]>([]);
+  /** Servers that the project names, and that are not in the list. */
+  const [found, setFound] = useState<my.MyFound[]>([]);
+  /** The project works with MySQL, though it is off. */
+  const [usesMysql, setUsesMysql] = useState(false);
   const [uses, setUses] = useState(false);
-  /** The Deno KRV database that shows. Nothing is the list alone. */
+  /** The database that shows. Nothing is the list alone. */
   const [shown, setShown] = useState<string>();
-  const [wanted, setWanted] = useState<Wanted>();
+  const [wanted, setWanted] = useState<Wanted & { query?: string; clear?: boolean }>();
   const [remote, setRemote] = useState(false);
   /** The database whose setup was asked for, or a new one. */
   const [setup, setSetup] = useState<string>();
@@ -44,7 +55,12 @@ export function DatabaseCard({ containerApi, params }: IDockviewPanelProps<{ sho
   const [panels, setPanels] = usePanels();
   const draft = useRef(0);
   const place = useRef<HTMLDivElement>(null);
-  const readFiles = () => krvDatabases(root).then((all) => (setFiles(all), all), () => []);
+  const readFiles = async () => {
+    const [files, servers] = await Promise.all([krv ? krvDatabases(root).catch(() => []) : [], mysql ? my.myDatabases(root).catch(() => []) : []]);
+    const all: Base[] = [...files.map((f) => ({ kind: "krv" as const, ...f })), ...servers.map((d) => ({ kind: "mysql" as const, ...d }))];
+    setFiles(all);
+    return all;
+  };
   const choose = (id: string) => {
     if (id === shown) return setSetup(undefined);
     if (draft.current) return fail({ kind: "message", message: "Apply or discard the changes of the tables first." });
@@ -54,17 +70,21 @@ export function DatabaseCard({ containerApi, params }: IDockviewPanelProps<{ sho
   };
   useEffect(() => {
     void krvFind(root).then((found) => setUses(!!found), () => {});
-    if (!krv) return setShown(undefined), setFiles([]);
-    void readFiles().then((all) => setShown((now) => now ?? (params.show && all.some((f) => f.id === params.show) ? params.show : (all.find((f) => f.main) ?? all[0])?.id)));
-    const hear = () => void readFiles();
+    void Promise.all([my.myFind(root), my.myDatabases(root)]).then(([found, all]) => { setFound(found); setUsesMysql(found.length + all.length > 0); }, () => {});
+    if (!krv && !mysql) return setShown(undefined), setFiles([]);
+    void readFiles().then((all) => setShown((now) => (now && all.some((f) => f.id === now) ? now : undefined) ?? (params.show && all.some((f) => f.id === params.show) ? params.show : (all.find((f) => f.main) ?? all[0])?.id)));
+    const hear = () => { void readFiles(); void my.myFind(root).then(setFound, () => {}); };
     addEventListener("brisa:krv", hear);
-    return () => removeEventListener("brisa:krv", hear);
-  }, [root, krv]);
+    addEventListener("brisa:mysql", hear);
+    return () => (removeEventListener("brisa:krv", hear), removeEventListener("brisa:mysql", hear));
+  }, [root, krv, mysql]);
+  const kind = files.find((f) => f.id === shown)?.kind;
   // Tables that change in the editor, or with git, are drawn again.
   useEffect(() => {
-    if (!krv || !shown) return;
+    if (!kind || !shown) return;
+    const [stamp, tell] = kind === "krv" ? [krvStamp, changed] : [my.myStamp, my.changed];
     let timer: ReturnType<typeof setTimeout> | undefined, last: string | undefined;
-    const look = () => void krvStamp(shown).then((now) => { if (last !== undefined && now !== last) changed(shown); last = now; }, () => {});
+    const look = () => void stamp(shown).then((now) => { if (last !== undefined && now !== last) tell(shown); last = now; }, () => {});
     const hear = (e: Event) => {
       if ((e as CustomEvent).detail !== root || (e as { gitOnly?: boolean }).gitOnly) return;
       clearTimeout(timer);
@@ -73,7 +93,7 @@ export function DatabaseCard({ containerApi, params }: IDockviewPanelProps<{ sho
     look();
     addEventListener("brisa:fs", hear);
     return () => (clearTimeout(timer), removeEventListener("brisa:fs", hear));
-  }, [krv, shown, root]);
+  }, [kind, shown, root]);
   useEffect(() => {
     const { show } = params;
     if (show && files.some((f) => f.id === show)) choose(show);
@@ -130,6 +150,25 @@ export function DatabaseCard({ containerApi, params }: IDockviewPanelProps<{ sho
     ] });
   };
   const settingsOf = (id: string) => (choose(id), draft.current && id !== shown ? undefined : setWanted({ turn: Date.now(), options: true }));
+  const serverMenu = (d: my.MyDatabase): MenuItem[] => {
+    const folder = my.queriesIn(root), ask = (part: { query?: string; clear?: boolean }) => (choose(d.id), draft.current && d.id !== shown ? undefined : setWanted({ turn: Date.now(), ...part }));
+    return [
+      { label: "New Query", disabled: d.closed, run: () => void createQuery(folder, "", "Query", "").then((q) => ask({ query: q.name }), fail) },
+      { label: "Refresh", disabled: d.closed, run: () => void refreshMysql(d.id, folder) },
+      { label: "Back Up Now", disabled: d.closed, run: () => void my.mySnapshot(d.id).then(() => (my.changed(d.id), message(`${d.name} is backed up.`, { title: "Database" })), fail) },
+      { label: "Try on a Copy", disabled: d.copy || d.closed, run: () => void my.myCopy(d.id).then(choose, fail) },
+      "separator",
+      { label: "Use in the App", disabled: d.main || d.copy || d.closed || !d.ready, run: () => void my.myDefault(d.id).then(() => my.changed(d.id), fail) },
+      ...(d.copy ? [] : [
+        { label: "Settings", disabled: d.closed, run: () => settingsOf(d.id) },
+        { label: "Edit Connection…", run: () => void editServer(d.id) },
+        { label: "Set Up…", disabled: d.closed, run: () => (choose(d.id), draft.current ? undefined : setSetup(d.id)) },
+      ]),
+      { label: "Clear Database…", disabled: d.closed, run: () => ask({ clear: true }) },
+      { label: d.copy ? "Delete Copy" : "Remove from the List", run: () => void my.myForget(d.id).then(() => (d.id === shown ? choose("") : void readFiles()), fail) },
+    ];
+  };
+  const editServer = (id: string) => dbConnections(root).then((all) => setForm({ old: all.find((c) => id === `my-${c.id}` || id.startsWith(`my-${c.id}:`)) }), fail);
   const fileMenu = (f: KrvDatabase): MenuItem[] => [
     { label: "New Call", disabled: f.none, run: () => void createQuery(callsIn(root), "", "Call", importIn(root)).then((q) => (choose(f.id), setWanted({ turn: Date.now(), call: q.name })), fail) },
     { label: "Refresh", run: () => void refreshKrv(f.id) },
@@ -150,8 +189,10 @@ export function DatabaseCard({ containerApi, params }: IDockviewPanelProps<{ sho
   };
   const file = files.find((f) => f.id === shown);
   /** What to set up: what was asked for, or a database that never was. */
-  const toSet = !krv || form ? undefined : setup ?? (file && !file.ready && !later.has(file.id) ? file.id : undefined);
-  const beside = krv && (shown || toSet) && !form;
+  const toSet = form ? undefined : setup ?? (file && !file.ready && !(file.kind === "mysql" && file.closed) && !later.has(file.id) ? file.id : undefined);
+  const beside = (krv || mysql) && (shown || toSet) && !form;
+  const onServer = files.some((f) => f.kind === "mysql" && f.id === (toSet ?? shown));
+  const cancel = (id: string) => { setSetup(undefined); setLater((now) => new Set([...now, id])); };
   const wants = filter.trim().toLowerCase(), named = (name: string) => name.toLowerCase().includes(wants);
   const list = form
     ? (
@@ -161,8 +202,8 @@ export function DatabaseCard({ containerApi, params }: IDockviewPanelProps<{ sho
         onDone={(saved) => {
           setForm(undefined);
           if (!saved) return;
-          setExpanded((now) => new Set([...now, saved.id]));
           void refresh(root);
+          void readFiles().then((all) => { const id = `my-${saved.id}`; if (all.some((f) => f.id === id)) my.changed(id), setShown(id); });
         }}
       />
     )
@@ -180,18 +221,32 @@ export function DatabaseCard({ containerApi, params }: IDockviewPanelProps<{ sho
             <button className="db-button" onClick={() => update("database.krv.enabled", true)}>Turn On</button>
           </div>
         )}
-        {krv && files.filter((f) => named(f.name) || f.id === shown).map((f) => (
+        {!mysql && usesMysql && (
+          <div className="krv-pending">
+            <span>This project uses MySQL.</span>
+            <button className="db-button" onClick={() => update("database.mysql.enabled", true)}>Turn On</button>
+          </div>
+        )}
+        {files.filter((f) => named(f.name) || f.id === shown).map((f) => (
           <section key={f.id} className={named(f.name) ? undefined : "other"}>
-            <Row depth={0} open={f.id === shown} on={f.id === shown} onClick={() => choose(f.id)} onMenu={(e) => onMenu(e, fileMenu(f))} onSettings={f.copy ? undefined : () => settingsOf(f.id)}>
-              <span className={f.none ? "db-dot" : "db-dot open"} />
+            <Row depth={0} open={f.id === shown} on={f.id === shown} onClick={() => choose(f.id)} onMenu={(e) => onMenu(e, f.kind === "krv" ? fileMenu(f) : serverMenu(f))} onSettings={f.copy ? undefined : () => settingsOf(f.id)}>
+              <span className={f.none || (f.kind === "mysql" && f.closed) ? "db-dot" : "db-dot open"} />
               <b>{f.name}</b>
-              <span className="hint">{f.main ? "used by the app" : f.detail}</span>
+              <span className="hint">{f.main && f.kind === "krv" ? "used by the app" : f.detail}</span>
+              {f.kind === "mysql" && f.env !== "local" && !f.copy && <span className={`my-env ${f.env}`}>{ENVS[f.env].name}</span>}
             </Row>
-            {f.id === shown && <KrvList root={root} id={f.id} filter={named(f.name) ? "" : filter} onMenu={onMenu} {...queryMenu} onTable={(table) => setWanted({ turn: Date.now(), table })} onOpen={(q) => setWanted({ turn: Date.now(), call: q.name })} />}
+            {f.id === shown && f.kind === "krv" && <KrvList root={root} id={f.id} filter={named(f.name) ? "" : filter} onMenu={onMenu} {...queryMenu} onTable={(table) => setWanted({ turn: Date.now(), table })} onOpen={(q) => setWanted({ turn: Date.now(), call: q.name })} />}
+            {f.id === shown && f.kind === "mysql" && !f.closed && <MysqlList root={root} id={f.id} filter={named(f.name) ? "" : filter} onMenu={onMenu} {...queryMenu} onTable={(table) => setWanted({ turn: Date.now(), table })} onOpen={(q) => setWanted({ turn: Date.now(), query: q.name })} />}
           </section>
         ))}
-        {connections && (!mysql || !connections.length) && (!krv || !files.length) && <div className="db-note">No databases in this project yet.</div>}
-        {mysql && connections?.filter((c) => named(c.name) || open.has(c.id)).map((c) => {
+        {mysql && found.map((f) => (
+          <div key={f.id} className="krv-pending my-offer">
+            <span><b>{f.name}</b> <span className="hint">{f.detail}</span></span>
+            <button className="db-button" onClick={() => void my.myChoose(f.id).then((c) => (setFound([]), choose(c.id)), fail)}>{f.act}</button>
+          </div>
+        ))}
+        {connections && (!mysql || !connections.length) && !files.length && !found.length && <div className="db-note">No databases in this project yet.</div>}
+        {mysql && connections?.filter((c) => !files.some((f) => f.id === `my-${c.id}` || f.id.startsWith(`my-${c.id}:`))).filter((c) => named(c.name) || open.has(c.id)).map((c) => {
           const isOpen = open.has(c.id);
           return (
             <section key={c.id}>
@@ -238,17 +293,19 @@ export function DatabaseCard({ containerApi, params }: IDockviewPanelProps<{ sho
   return (
     <div className="database dbs" ref={place}>
       {!(beside && (narrow || !panels.left)) && <div className={beside ? "dbs-list" : "dbs-list alone"}>{list}</div>}
-      {beside && toSet && (
+      {beside && toSet && onServer && <MysqlSetup key={toSet} id={toSet} root={root} onDone={(id) => { my.changed(id); setSetup(undefined); void readFiles().then(() => setShown(id)); }} onCancel={() => cancel(toSet)} />}
+      {beside && toSet && !onServer && (
         <Setup
           key={toSet}
           id={toSet}
           root={root}
           onChoose={choose}
           onDone={(id) => { changed(id); setSetup(undefined); void readFiles().then(() => setShown(id)); }}
-          onCancel={() => { setSetup(undefined); setLater((now) => new Set([...now, toSet])); }}
+          onCancel={() => cancel(toSet)}
         />
       )}
-      {beside && !toSet && shown && <KrvPage onSetup={() => setSetup(shown)} key={shown} id={shown} panels={panels} onPanels={setPanels} wanted={wanted} onChoose={choose} onDraft={(n) => (draft.current = n)} onBack={narrow ? () => setShown(undefined) : undefined} />}
+      {beside && !toSet && shown && onServer && <MysqlPage onSetup={() => setSetup(shown)} key={shown} id={shown} panels={panels} onPanels={setPanels} wanted={wanted} onChoose={choose} onEdit={() => void editServer(shown)} onDraft={(n) => (draft.current = n)} onBack={narrow ? () => setShown(undefined) : undefined} />}
+      {beside && !toSet && shown && !onServer && <KrvPage onSetup={() => setSetup(shown)} key={shown} id={shown} panels={panels} onPanels={setPanels} wanted={wanted} onChoose={choose} onDraft={(n) => (draft.current = n)} onBack={narrow ? () => setShown(undefined) : undefined} />}
       {remote && <Remote root={root} onClose={() => setRemote(false)} onChoose={(id) => (setRemote(false), choose(id))} />}
       {menu && <ContextMenu at={menu} onClose={() => setMenu(undefined)} />}
       {question && <NameDialog question={question} onClose={() => setQuestion(undefined)} />}
@@ -368,6 +425,27 @@ function KrvList({ root, id, filter, onMenu, onTable, ...actions }: KrvListProps
           {icons.table}
           <span>{t.name}</span>
           <span className="hint">{t.count}</span>
+        </Row>
+      ))}
+    </>
+  );
+}
+
+/** The queries, the tables and the views of the database that shows. */
+function MysqlList({ root, id, filter, onMenu, onTable, ...actions }: KrvListProps) {
+  const { queries } = useDatabases(root);
+  const { value: tables } = useMysql(id, () => my.myTables(id));
+  const folder = my.queriesIn(root);
+  useEffect(() => void refreshQueries(folder).catch(fail), [folder]);
+  const wanted = filter.trim().toLowerCase(), fits = (o: { name: string }) => o.name.toLowerCase().includes(wanted);
+  return (
+    <>
+      {(queries[folder] ?? []).filter(fits).map((q) => <QueryRow key={q.name} q={{ connection: folder, ...q }} depth={1} onMenu={onMenu} {...actions} />)}
+      {tables?.filter(fits).map((t) => (
+        <Row key={t.name} depth={1} onClick={() => onTable(t.name)} onMenu={(e) => onMenu(e, [{ label: "Show Rows", run: () => onTable(t.name) }, { label: "Copy Name", run: () => void navigator.clipboard.writeText(t.name) }])}>
+          {icons.table}
+          <span>{t.name}</span>
+          <span className="hint">{t.view ? "view" : t.count}</span>
         </Row>
       ))}
     </>
