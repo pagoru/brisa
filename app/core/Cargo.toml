@@ -43,7 +43,7 @@ sysinfo = { version = "0.38", default-features = false, features = ["system", "d
 discord-rich-presence = "1.1"
 
 # For `.http` files.
-reqwest = { version = "0.13", default-features = false, features = ["rustls", "charset", "http2", "system-proxy", "gzip", "brotli", "deflate"] }
+reqwest = { version = "0.13", default-features = false, features = ["rustls", "charset", "http2", "system-proxy", "gzip", "brotli", "deflate", "stream"] }
 tokio = { version = "1", features = ["macros", "sync", "rt-multi-thread", "net", "process", "time", "io-util", "signal"] }
 
 # The Database card: its MySQL driver (with the same TLS library as reqwest), and the system's keychain for passwords.
@@ -56,6 +56,11 @@ rusqlite = { version = "0.44", features = ["bundled", "hooks", "backup"] }
 # The encrypted file for secrets (vault.rs): the same library that TLS uses, and a slow hash for its password.
 aws-lc-rs = { version = "1", default-features = false, features = ["aws-lc-sys", "alloc"] }
 argon2 = "0.5"
+
+# The S3 panel (s3/): what S3 answers is XML, and it takes MD5 as proof that a request arrived whole.
+quick-xml = "0.42"
+md-5 = "0.10"
+futures-util = { version = "0.3", default-features = false, features = ["std", "async-await"] }
 
 [target.'cfg(any(target_os = "linux", target_os = "macos", windows))'.dependencies]
 tauri-plugin-single-instance = { version = "2", features = ["deep-link"] }

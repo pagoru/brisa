@@ -2,7 +2,7 @@
 
 ## What syncs
 
-`settings.json`, from an allow list, and `projects.json`, the [shared project list](projects.md). The [color schemes](../color-schemes.md) you write travel as one file, `schemes.json`, with the text of each by name: the newer change of a scheme wins, and on the first connection two that share a name are both kept. Global [views](../views.md) you mark “Sync Between Computers” travel as `views-synced.json`; views of one project and the other global ones never do.
+`settings.json`, from an allow list, and `projects.json`, the [shared project list](projects.md). The [color schemes](../color-schemes.md) you write travel as one file, `schemes.json`, with the text of each by name: the newer change of a scheme wins, and on the first connection two that share a name are both kept. Global [views](../views.md) you mark “Sync Between Computers” travel as `views-synced.json`; views of one project and the other global ones never do. [S3 connections](../s3-connections.md) of every project travel as `s3.json`, with their keys only if you chose that, encrypted.
 
 Never synced:
 

@@ -466,15 +466,18 @@ dependencies = [
  "clipboard-rs",
  "discord-rich-presence",
  "flate2",
+ "futures-util",
  "globset",
  "ignore",
  "keyring",
  "libc",
+ "md-5",
  "mysql_async",
  "notify",
  "objc2-core-foundation",
  "objc2-io-kit",
  "portable-pty",
+ "quick-xml 0.42.0",
  "regex",
  "reqwest",
  "rusqlite",
@@ -3027,6 +3030,16 @@ dependencies = [
  "log",
  "tendril",
  "web_atoms 0.3.0",
+]
+
+[[package]]
+name = "md-5"
+version = "0.10.6"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d89e7ee0cfbedfc4da3340218492196241d89eefb6dab27de5df917a6d2e78cf"
+dependencies = [
+ "cfg-if",
+ "digest 0.10.7",
 ]
 
 [[package]]

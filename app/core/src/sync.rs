@@ -21,6 +21,8 @@ const PROJECTS: &str = "projects.json";
 const SCHEMES: &str = "schemes.json";
 /// The global views the user chose to sync.
 const VIEWS: &str = "views-synced.json";
+/// The S3 connections of every project, with their keys only when the user chose to sync those, encrypted.
+const S3: &str = crate::s3::FILE;
 const OURS: &str = "refs/heads/sync";
 const TIMEOUT: Duration = Duration::from_secs(60);
 
@@ -423,6 +425,7 @@ async fn step<T: Send + 'static>(
         Some(PROJECTS) => PROJECTS,
         Some(SCHEMES) => SCHEMES,
         Some(VIEWS) => VIEWS,
+        Some(S3) => S3,
         Some(other) => return Err(format!("{other} is not synced")),
     };
     let repo = Repo::with_file(crate::settings::folder()?, file);

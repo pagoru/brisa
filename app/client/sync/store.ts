@@ -11,6 +11,7 @@ import { whenQuiet } from "../typing";
 import { merge, type Conflict } from "./merge";
 import { mergeProjects } from "./projects";
 import { mergeSchemes } from "../schemes/merge";
+import { mergeS3 } from "./s3";
 import { mergeViews, type ViewConflict } from "./views";
 
 export type Status =
@@ -176,6 +177,24 @@ async function viewsCycle(): Promise<Status> {
   return { kind: "attention", message: "The views kept changing. Try again." };
 }
 
+const S3 = "s3.json";
+
+/** The S3 connections of every project (docs/s3-connections.md). */
+async function s3Cycle(): Promise<Status> {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const found = await syncFetch(state.repository, S3);
+    const result = mergeS3(found);
+    if (result.kind === "broken") {
+      return { kind: "attention", message: "s3.json is not a valid JSON object. Sync of the S3 connections waits." };
+    }
+    if (result.text === null || (await syncApply(found.local, result.text, found.head, S3))) {
+      if (result.text !== found.local) window.dispatchEvent(new Event("brisa:s3-synced"));
+      return { kind: "ok", at: Date.now() };
+    }
+  }
+  return { kind: "attention", message: "The S3 connections kept changing. Try again." };
+}
+
 /** Pulls, merges and pushes. Calls made while one runs are answered by one more run. */
 export function syncNow(keepMine = false): Promise<void> {
   if (!state.enabled) return Promise.resolve();
@@ -191,6 +210,7 @@ export function syncNow(keepMine = false): Promise<void> {
     .then((status) => (status.kind === "ok" ? projectsCycle() : status))
     .then((status) => (status.kind === "ok" ? schemesCycle() : status))
     .then((status) => (status.kind === "ok" ? viewsCycle() : status))
+    .then((status) => (status.kind === "ok" ? s3Cycle() : status))
     .catch((e): Status => {
       const message = String(e);
       return { kind: OFFLINE.test(message) ? "offline" : "attention", message };
@@ -241,6 +261,7 @@ export async function loadSync() {
   await listen("settings-changed", () => void changed().catch(console.error));
   // Also after a sync wrote some; the run that follows then finds nothing to do.
   await listen("schemes-changed", schedule);
+  window.addEventListener("brisa:s3-saved", schedule);
   window.addEventListener("focus", () => {
     if (Date.now() - lastRun > PULL_EVERY) void syncNow();
   });

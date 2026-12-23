@@ -371,7 +371,7 @@ pub fn ignore(path: &Path) -> Result<()> {
 
 /// Sets a key of an object in JSON with comments, and leaves the rest as it is written.
 pub fn set(text: &str, key: &str, value: &str) -> Result<String> {
-    let bad = || Failure::from("brisa.json cannot be read, so its paths were not changed.");
+    let bad = || Failure::from("brisa.json cannot be read, so nothing was changed.");
     let object: Value = serde_json::from_str(&jsonc::strip(text)).map_err(|_| bad())?;
     let object = object.as_object().ok_or_else(bad)?;
     let bytes = text.as_bytes();

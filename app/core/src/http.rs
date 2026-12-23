@@ -77,7 +77,7 @@ fn err(e: impl std::fmt::Display) -> String {
 }
 
 /// reqwest's own message hides the cause: "error sending request".
-fn explain(e: reqwest::Error) -> String {
+pub fn explain(e: reqwest::Error) -> String {
     let mut text = e.to_string();
     let mut cause = std::error::Error::source(&e);
     while let Some(next) = cause {

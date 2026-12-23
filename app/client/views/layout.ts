@@ -29,7 +29,7 @@ const LOCAL = new Set(["terminal", "preview", "devtools", "editor", "history", "
 const isLocal = (panel?: Panel) => !!panel && LOCAL.has(panel.contentComponent ?? "");
 
 /** Cards a view that has no place for them still keeps open, in the stash, so they return as they were. */
-const KEPT = new Set(["files", "tasks", "changes", "log", "stats", "usage", "problems", "todo", "http", "requests", "docker", "ai", "database", "chat"]);
+const KEPT = new Set(["files", "tasks", "changes", "log", "stats", "usage", "s3", "problems", "todo", "http", "requests", "docker", "ai", "database", "chat"]);
 const isKept = (panel?: Panel) => !!panel && KEPT.has(panel.contentComponent ?? "");
 
 /**
@@ -65,7 +65,7 @@ function without(layout: Layout, drop: Set<string>): Layout {
   return { ...layout, grid: tidy({ ...layout.grid, root }), panels };
 }
 
-const TITLES: Record<string, string> = { files: "Project", tasks: "Tasks", changes: "Changes", log: "Log", preview: "Preview", stats: "Statistics", usage: "System Usage" };
+const TITLES: Record<string, string> = { files: "Project", tasks: "Tasks", changes: "Changes", log: "Log", preview: "Preview", stats: "Statistics", usage: "System Usage", s3: "S3 Buckets" };
 
 // A file's history is opened and closed like a file, so a view treats it as one.
 const kindOf = (panel: Panel) =>

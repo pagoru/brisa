@@ -28,6 +28,7 @@ mod print_width;
 mod problems_cache;
 mod quit;
 mod recovery;
+mod s3;
 mod projects;
 mod registry;
 mod registry_scan;
@@ -140,6 +141,7 @@ fn main() {
         .manage(registry::Cache::default())
         .manage(db::Databases::default())
         .manage(krv::Krv::default())
+        .manage(s3::S3::default())
         .manage(chrome::Chrome::default())
         .manage(chrome::Store::default())
         .manage(pages::Pages::default())
@@ -354,6 +356,42 @@ fn main() {
             krv::kv_find,
             krv::krv_stop,
             krv::krv_text,
+            s3::s3_connections,
+            s3::s3_find,
+            s3::s3_save,
+            s3::s3_remove,
+            s3::s3_trust,
+            s3::s3_unlock,
+            s3::s3_test,
+            s3::s3_sign_in,
+            s3::s3_buckets,
+            s3::s3_bucket_create,
+            s3::s3_bucket_remove,
+            s3::s3_bucket,
+            s3::s3_bucket_set,
+            s3::s3_count,
+            s3::s3_abort,
+            s3::s3_list,
+            s3::s3_search,
+            s3::s3_head,
+            s3::s3_head_set,
+            s3::s3_preview,
+            s3::s3_write,
+            s3::s3_restore,
+            s3::s3_folder,
+            s3::s3_copy,
+            s3::s3_rename,
+            s3::s3_measure,
+            s3::s3_delete,
+            s3::s3_share,
+            s3::s3_plan,
+            s3::s3_upload,
+            s3::s3_download,
+            s3::s3_cancel,
+            s3::s3_sync_jobs,
+            s3::s3_sync_save,
+            s3::s3_sync_compare,
+            s3::s3_sync,
             sqlite::sqlite,
             docker::compose_files,
             docker::compose_services,

@@ -2,7 +2,7 @@
 import { ask, message } from "../dialog";
 import type { DockviewApi } from "dockview-react";
 import { resetZoom, zoomIn, zoomOut } from "../editor/zoom";
-import { baseName, defaultLayout, newTerminal, openEditor, shortPath, showAi, showChat, showDatabase, showDocker, showFiles, showGit, showHistory, showHttp, showIssues, showPage, showPreview, showSettings, showStats, showUsage, showRequests, showProblems, showEditor, showTasks, showTodos } from "../project";
+import { baseName, defaultLayout, newTerminal, openEditor, shortPath, showAi, showBuckets, showChat, showDatabase, showDocker, showFiles, showGit, showHistory, showHttp, showIssues, showPage, showPreview, showSettings, showStats, showUsage, showRequests, showProblems, showEditor, showTasks, showTodos } from "../project";
 import { previewEnabled } from "../preview/enabled";
 import { isPage } from "../preview/pages";
 import type { Recent } from "../recent";
@@ -69,6 +69,7 @@ export function actionList(c: Context): Action[] {
     { label: "Show TODO", run: () => showTodos(dock) },
     { label: "Show Statistics", run: () => showStats(dock) },
     ...(setting("usage.enabled") ? [{ label: "Show System Usage", run: () => showUsage(dock) }] : []),
+    ...(setting("s3.enabled") ? [{ label: "Show S3 Buckets", run: () => showBuckets(dock) }] : []),
     { label: "Show Editor", run: () => showEditor(dock) },
     { label: "Show Problems", run: () => showProblems(dock) },
     { label: "Show HTTP Requests", run: () => showRequests(dock) },
