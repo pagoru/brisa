@@ -37,7 +37,7 @@ function GitCard({ api, containerApi, params, view }: IDockviewPanelProps<Params
   if (!repo) return <div className="center error">{error}</div>;
 
   return (
-    <div className="git">
+    <div className={view === "log" ? "git in-log" : "git"}>
       <div className="git-bar git-top">
         <span className="git-title">{view === "changes" ? "Changes" : "Log"}</span>
         {view === "changes" && repo.changes.length > 0 && <span className="hint">{repo.changes.length}</span>}
