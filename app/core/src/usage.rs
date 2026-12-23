@@ -38,7 +38,7 @@ pub async fn usage_read(root: String, since: u64, app: AppHandle, usage: State<'
         let mut meter = usage.lock().map_err(|e| e.to_string())?;
         let meter = match &mut *meter {
             Some(meter) => meter,
-            empty => empty.insert(Meter::new()?),
+            empty => empty.insert(Meter::new()),
         };
         meter.measure(&labels);
         Ok(Answer {

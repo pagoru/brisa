@@ -36,7 +36,8 @@ clipboard-rs = { version = "0.3", default-features = false, features = ["wayland
 tauri-plugin-deep-link = "2"
 
 # The System Usage card (usage.rs).
-sysinfo = { version = "0.40", default-features = false, features = ["system", "disk", "gpu"] }
+# Newer ones need Rust 1.95.
+sysinfo = { version = "0.38", default-features = false, features = ["system", "disk"] }
 
 # Discord Rich Presence, over Discord's local socket.
 discord-rich-presence = "1.1"
@@ -58,6 +59,14 @@ tauri-plugin-single-instance = { version = "2", features = ["deep-link"] }
 
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
+
+# How busy the GPU is (usage/gpu).
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2-core-foundation = "0.3"
+objc2-io-kit = { version = "0.3", default-features = false, features = ["std", "libc"] }
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62", features = ["Win32_Graphics_Dxgi_Common", "Win32_System_Performance"] }
 
 # Without it, opening the secrets takes seconds in a debug build.
 [profile.dev.package.argon2]

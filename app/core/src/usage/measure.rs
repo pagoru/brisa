@@ -131,9 +131,9 @@ fn works_for(_pid: u32) -> Option<u32> {
 }
 
 impl Meter {
-    pub fn new() -> Result<Self, String> {
+    pub fn new() -> Self {
         let mut meter = Self {
-            system: System::new().map_err(|e| format!("{e:?}"))?,
+            system: System::new(),
             gpu: Gpu::new(),
             reading: None,
             traffic: Traffic::new(),
@@ -149,9 +149,10 @@ impl Meter {
             thread::sleep(FIRST);
             meter.look();
         }
+        meter.gpu.read();
         meter.traffic.moved();
         thread::sleep(FIRST);
-        Ok(meter)
+        meter
     }
 
     fn look(&mut self) {
@@ -161,11 +162,6 @@ impl Meter {
             .with_disk_usage()
             .with_exe(UpdateKind::OnlyIfNotSet)
             .without_tasks();
-        let kind = if self.gpu.by_process() {
-            kind.with_gpu_usage()
-        } else {
-            kind
-        };
         self.system.refresh_cpu_usage();
         self.system
             .refresh_memory_specifics(MemoryRefreshKind::nothing().with_ram());
@@ -184,7 +180,8 @@ impl Meter {
         let moved = self.traffic.moved().unwrap_or(0) as f64 / seconds;
 
         let cores = self.system.cpus().len().max(1) as f32;
-        let by_process = self.gpu.by_process();
+        self.reading = self.gpu.read();
+        let on_gpu = self.reading.as_mut().and_then(|it| it.processes.take());
         let processes: Vec<Process> = self
             .system
             .processes()
@@ -204,8 +201,9 @@ impl Meter {
                         .filter(|it| !it.as_os_str().is_empty())
                         .map(file_of),
                     cpu: it.cpu_usage() / cores,
-                    // No number means none of it was used.
-                    gpu: by_process.then(|| it.gpu_usage().unwrap_or(0.0)),
+                    gpu: on_gpu
+                        .as_ref()
+                        .map(|it| it.get(&pid).copied().unwrap_or(0.0)),
                     memory: memory_of(pid, it.memory()),
                     disk: (disk.read_bytes + disk.written_bytes) as f64 / seconds,
                 }
@@ -221,11 +219,8 @@ impl Meter {
                 .sum::<f64>()
         };
         let gpu_of = |it: &Program| it.gpu.unwrap_or(0.0) as f64;
-        self.reading = self
-            .gpu
-            .read(self.programs.iter().map(gpu_of).sum::<f64>() as f32);
         let gpu = self.reading.as_ref().and_then(|it| it.busy).map(|busy| {
-            if by_process {
+            if on_gpu.is_some() {
                 Share::new(sum(gpu_of), busy as f64, 100.0)
             } else {
                 Share {
@@ -324,7 +319,7 @@ mod tests {
             }
         };
         busy(Duration::from_millis(100));
-        let mut meter = Meter::new().unwrap();
+        let mut meter = Meter::new();
         busy(Duration::from_millis(700));
         meter.measure(&labels);
         let started = Instant::now();

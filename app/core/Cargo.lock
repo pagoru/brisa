@@ -472,6 +472,8 @@ dependencies = [
  "libc",
  "mysql_async",
  "notify",
+ "objc2-core-foundation",
+ "objc2-io-kit",
  "portable-pty",
  "regex",
  "reqwest",
@@ -490,6 +492,7 @@ dependencies = [
  "tokio",
  "toml 1.2.3+spec-1.1.0",
  "trash",
+ "windows",
  "zip",
 ]
 
@@ -3430,7 +3433,9 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2a180dd8642fa45cdb7dd721cd4c11b1cadd4929ce112ebd8b9f5803cc79d536"
 dependencies = [
  "bitflags 2.13.2",
+ "block2",
  "dispatch2",
+ "libc",
  "objc2",
 ]
 
@@ -5128,9 +5133,9 @@ dependencies = [
 
 [[package]]
 name = "sysinfo"
-version = "0.40.5"
+version = "0.38.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0ebe31c61260d7bc4bfc204a2d096c428a4c9ef59ca48bfa693d17fec4f129ad"
+checksum = "92ab6a2f8bfe508deb3c6406578252e491d299cbbf3bc0529ecc3313aee4a52f"
 dependencies = [
  "libc",
  "memchr",
