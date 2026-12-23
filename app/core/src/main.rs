@@ -12,6 +12,7 @@ mod format;
 mod git;
 mod http;
 mod issues;
+mod krv;
 mod language_install;
 mod languages;
 mod lsp;
@@ -136,6 +137,7 @@ fn main() {
         .manage(chat::Chats::default())
         .manage(registry::Cache::default())
         .manage(db::Databases::default())
+        .manage(krv::Krv::default())
         .manage(chrome::Chrome::default())
         .manage(chrome::Store::default())
         .manage(pages::Pages::default())
@@ -339,6 +341,13 @@ fn main() {
             db::db_cell,
             db::db_forget,
             db::db_cancel,
+            krv::krv,
+            krv::krv_choose,
+            krv::krv_secrets,
+            krv::krv_file,
+            krv::krv_find,
+            krv::krv_stop,
+            krv::krv_text,
             docker::compose_files,
             docker::compose_services,
             docker::compose_containers,
@@ -414,6 +423,7 @@ fn main() {
                 // Terminals before temporary projects: what runs in them may be writing there.
                 terminal::close_all(&app.state());
                 app.state::<db::Databases>().close_all();
+                app.state::<krv::Krv>().close_all();
                 chat::exit(app);
                 window_state::forget();
                 preview_window::forget();

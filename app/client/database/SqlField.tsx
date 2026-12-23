@@ -7,9 +7,9 @@ import { useEffect, useRef } from "react";
 import { darcula } from "../editor/theme";
 import { setting } from "../settings/store";
 
-type Props = { label: string; hint: string; value: string; language: Extension; onChange: (text: string) => void; onEnter: () => void };
+type Props = { label: string; hint: string; value: string; language: Extension; onChange: (text: string) => void; onEnter: () => void; file?: string };
 
-export function SqlField({ label, hint, value, language, onChange, onEnter }: Props) {
+export function SqlField({ label, hint, value, language, onChange, onEnter, file = "part.sql" }: Props) {
   const place = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView>(undefined);
   const slot = useRef(new Compartment()).current;
@@ -42,7 +42,7 @@ export function SqlField({ label, hint, value, language, onChange, onEnter }: Pr
           EditorState.transactionFilter.of((tr) => (tr.newDoc.lines > 1 ? [] : tr)),
           EditorView.contentAttributes.of({ "aria-label": label }),
           placeholder(hint),
-          darcula("part.sql"),
+          darcula(file),
           slot.of(language),
           EditorView.darkTheme.of(setting("appearance.theme") !== "light"),
           EditorView.updateListener.of((update) => update.docChanged && now.current.onChange(update.state.doc.toString())),

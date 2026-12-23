@@ -1,5 +1,6 @@
 //! The queries of a connection, each a file in `queries/<connection>/<database>/<name>.sql` next to the user's settings,
 //! so they outlive their cards and no repository brings one along. Without a database they are in the folder `%`.
+//! The calls of the Deno KRV databases are the project's: `<folder>/<name>.ts`, for a connection named `krv:<folder>`.
 
 use super::Result;
 use serde::Serialize;
@@ -9,7 +10,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
-const END: &str = ".sql";
+const CALLS: &str = "krv:";
 
 #[derive(Debug, PartialEq, Serialize)]
 pub struct Query {
@@ -17,7 +18,11 @@ pub struct Query {
     name: String,
 }
 
-pub struct Queries(PathBuf);
+pub struct Queries {
+    folder: PathBuf,
+    /// One folder without databases, in the project.
+    flat: bool,
+}
 
 /// Any name as one that every system takes for a file. `%` starts what was replaced.
 fn encode(name: &str) -> Result<String> {
@@ -65,14 +70,25 @@ fn names(folder: &Path) -> Result<Vec<String>> {
 
 impl Queries {
     pub fn of(connection: &str) -> Result<Self> {
-        Ok(Self(crate::settings::folder()?.join("queries").join(encode(connection)?)))
+        if let Some(folder) = connection.strip_prefix(CALLS) {
+            return Ok(Self { folder: folder.into(), flat: true });
+        }
+        Ok(Self { folder: crate::settings::folder()?.join("queries").join(encode(connection)?), flat: false })
+    }
+
+    fn end(&self) -> &'static str {
+        if self.flat { ".ts" } else { ".sql" }
+    }
+
+    fn inside(&self, schema: &str) -> Result<PathBuf> {
+        Ok(if self.flat { self.folder.clone() } else { self.folder.join(encode(schema)?) })
     }
 
     fn file(&self, schema: &str, name: &str) -> Result<PathBuf> {
         if name.trim().is_empty() {
             return Err("A query needs a name.".into());
         }
-        Ok(self.0.join(encode(schema)?).join(encode(name)? + END))
+        Ok(self.inside(schema)?.join(encode(name)? + self.end()))
     }
 
     fn found(&self, schema: &str, name: &str) -> Result<PathBuf> {
@@ -82,10 +98,10 @@ impl Queries {
 
     pub fn list(&self) -> Result<Vec<Query>> {
         let mut all = Vec::new();
-        for folder in names(&self.0)? {
-            let Some(schema) = decode(&folder) else { continue };
-            for file in names(&self.0.join(&folder)).unwrap_or_default() {
-                if let Some(name) = file.strip_suffix(END).and_then(decode) {
+        let folders = if self.flat { vec!["%".into()] } else { names(&self.folder)? };
+        for schema in folders.iter().filter_map(|f| decode(f)) {
+            for file in names(&self.inside(&schema)?).unwrap_or_default() {
+                if let Some(name) = file.strip_suffix(self.end()).and_then(decode) {
                     all.push(Query { schema: schema.clone(), name });
                 }
             }
@@ -155,7 +171,7 @@ impl Queries {
 
     /// The folder of all of them, if there is one.
     pub fn folder(self) -> Option<PathBuf> {
-        self.0.is_dir().then_some(self.0)
+        self.folder.is_dir().then_some(self.folder)
     }
 }
 
@@ -177,7 +193,7 @@ mod tests {
     #[test]
     fn queries_stay_with_their_database() {
         let folder = std::env::temp_dir().join(format!("brisa-queries-{}", std::process::id()));
-        let all = Queries(folder.clone());
+        let all = Queries { folder: folder.clone(), flat: false };
         assert_eq!(all.list().unwrap(), []);
         assert_eq!(all.create("shop", "Query", "select 1").unwrap(), "Query");
         assert_eq!(all.create("shop", "Query", "").unwrap(), "Query 2");
@@ -204,5 +220,16 @@ mod tests {
             fs::remove_dir(folder.join(inner)).unwrap();
         }
         fs::remove_dir(folder).unwrap();
+    }
+
+    #[test]
+    fn calls_are_files_of_the_project() {
+        let folder = std::env::temp_dir().join(format!("brisa-calls-{}", std::process::id()));
+        let all = Queries::of(&format!("krv:{}", folder.display())).unwrap();
+        assert_eq!(all.list().unwrap(), []);
+        assert_eq!(all.create("", "Paid orders", "1;").unwrap(), "Paid orders");
+        assert_eq!(fs::read_to_string(folder.join("Paid orders.ts")).unwrap(), "1;");
+        assert_eq!(all.list().unwrap(), [Query { schema: String::new(), name: "Paid orders".into() }]);
+        fs::remove_dir_all(folder).unwrap();
     }
 }

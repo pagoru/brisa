@@ -1,0 +1,11 @@
+{
+  // Marks this folder as Deno code. The app passes its own import map, with the project's deno-krv.
+  "compilerOptions": { "lib": ["deno.window", "deno.unstable"] },
+  "unstable": ["kv"],
+  "imports": {
+    "typescript": "npm:typescript@5.9.3",
+    "jsonc-parser": "npm:jsonc-parser@3.3.1",
+    "@da/deno-krv": "./shim.ts",
+    "brisa:deno-krv": "jsr:@da/deno-krv@^1.5.3"
+  }
+}

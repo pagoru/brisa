@@ -200,7 +200,7 @@ pub fn secret(id: &str, secret: Secret, keep: Keep) -> Result<Option<String>> {
     }
 }
 
-fn keep(id: &str, secret: Secret, keep: Keep, text: &str) -> Result<()> {
+pub fn keep(id: &str, secret: Secret, keep: Keep, text: &str) -> Result<()> {
     match keep {
         Keep::None => Ok(()),
         Keep::File => Ok(VAULT.set(&name(id, secret), text)?),

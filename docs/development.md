@@ -41,6 +41,7 @@ To try a checkout without live reload: `app/run-local.sh [folder | --temp]` (Lin
 | `app/client/jobs.ts` | [Running jobs](window.md#running-jobs) per project |
 | `app/core/src/storage.rs`, `app/client/settings/storage.ts` | [Settings > Storage](storage.md) |
 | `app/core/src/temp.rs`, `app/client/temp.ts` | Temporary projects, see [temp-projects.md](temp-projects.md) |
+| `app/core/krv/`, `app/core/src/krv.rs` | [Deno KRV databases](database-krv-service.md), with [their tests](database-krv-service.md#tests) |
 | `app/core/types/` | TypeScript service, see [plan/types.md](plan/types.md) |
 | `app/client/Workspace.tsx` | Cards and card shortcuts |
 | `app/client/TitleBar.tsx`, `Dropdown.tsx` | Window header and its menus |

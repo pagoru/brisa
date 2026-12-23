@@ -17,6 +17,7 @@ export const categories = [
   { id: "rail", label: "Right rail" },
   { id: "ai", label: "AI" },
   { id: "languages", label: "Languages" },
+  { id: "database", label: "Databases" },
   { id: "files", label: "Files" },
   { id: "terminal", label: "Terminal" },
   { id: "git", label: "Git" },
@@ -232,6 +233,19 @@ export const settings = {
 
   "chat.enabled": toggle("Chat", true,
     "Encrypted chat with other people who use Brisa, through a private GitHub repository. Off removes it completely: its rail button and card go, nothing is checked on GitHub and nobody sees you online."),
+
+  "database.mysql.enabled": toggle("Use MySQL", true,
+    "Off removes it from the Database panel. Its connections and queries are kept."),
+  "database.krv.enabled": toggle("Use Deno KRV", false,
+    "Off removes it from the Database panel. The code of a project and its databases are not touched."),
+  "database.krv.file": field("New databases go in", "krv/local.db", "The file that a project gets with its first table. Git ignores it."),
+  "database.krv.confirmWrites": toggle("Ask before a call changes rows", true,
+    "Off runs calls that change rows at once. Remote databases always ask, and copies never do."),
+  "database.krv.refresh": number("Refresh every", 5, [0, 3600, 1],
+    "Seconds between looks at what your app changed in the database that shows. 0 is never. Each database can have its own. Remote ones only refresh when theirs says so."),
+  "database.krv.backupBeforeMigration": toggle("Back up before a migration", true, "Keeps the database as it was before its tables change. Files only."),
+  "database.krv.dailyBackup": toggle("Back up once a day", true, "The first time that a database opens in the day, if it changed since the last backup. Files only."),
+  "database.krv.keepBackups": number("Backups to keep", 10, [1, 100, 1], "Older ones that Brisa made by itself go first. The ones made by hand stay."),
 
   "discord.enabled": toggle("Discord Rich Presence", true,
     "Shows \"Playing Brisa\" in Discord with the time open, the project and the card in front. Needs the Discord app running on this computer."),

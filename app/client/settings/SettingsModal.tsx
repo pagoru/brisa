@@ -10,6 +10,8 @@ import { languages } from "../languages/languages";
 import { AcceptKeys } from "../ai/AcceptKeys";
 import { Control } from "./controls";
 import { LanguagesPage } from "./LanguagesPage";
+import { kinds } from "../database/kinds";
+import { DatabasesPage } from "./DatabasesPage";
 import { RailPage, railMatches } from "./RailPage";
 import { EditorPreview, TerminalPreview } from "./Preview";
 import { ProjectPanel } from "./ProjectPanel";
@@ -111,7 +113,8 @@ export function SettingsModal({ page, asked, open, onClose, views, onViews }: Pr
   const found = (id: string) => keys.filter((key) => pageOf(key) === id && definition(key).type !== "projectColors" && definition(key).type !== "text" && (!searching || matches(key, words)));
   /** The languages to show whole: on their page, and those a search names. */
   const named = sorted(languages, (it) => it.name).filter((it) => !searching || words.every((word) => it.words.includes(word)));
-  const hits = (id: string) => id === "rail" ? found(id).length + railMatches(words).length : found(id).length || (id === "languages" ? named.length : 0);
+  const bases = kinds.filter((it) => !searching || words.every((word) => it.words.includes(word)));
+  const hits = (id: string) => id === "rail" ? found(id).length + railMatches(words).length : found(id).length || (id === "languages" ? named.length : id === "database" ? bases.length : 0);
   /** Whether a search finds the page. */
   const hit = (id: string) => {
     const own = { github: GITHUB, storage: STORAGE, sync: SYNC }[id];
@@ -230,7 +233,25 @@ export function SettingsModal({ page, asked, open, onClose, views, onViews }: Pr
                   }}
                 />
               )}
-              {!off && subgroups(found(id).filter((key) => key !== main && (id !== "languages" || !named.some((it) => key.startsWith(`languages.${it.id}.`))))).map(([title, names]) => (
+              {id === "database" && bases.length > 0 && (
+                <DatabasesPage
+                  shown={bases}
+                  open={open}
+                  toggle={(it) => <Row name={it.enabled} state={state} />}
+                  rows={(it) => {
+                    const own = sorted(keys.filter((key) => key.startsWith(`database.${it.id}.`) && key !== it.enabled), (key) => definition(key).label);
+                    return own.length > 0 && (
+                      <>
+                        <h3>Settings</h3>
+                        <div className="group">
+                          {own.map((key) => <Row key={key} name={key} state={state} />)}
+                        </div>
+                      </>
+                    );
+                  }}
+                />
+              )}
+              {!off && subgroups(found(id).filter((key) => key !== main && (id !== "database" || !bases.some((it) => key.startsWith(`database.${it.id}.`))) && (id !== "languages" || !named.some((it) => key.startsWith(`languages.${it.id}.`))))).map(([title, names]) => (
                 <Fragment key={title}>
                   {title && <h3>{title}</h3>}
                   <div className="group">
