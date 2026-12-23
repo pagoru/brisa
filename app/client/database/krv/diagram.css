@@ -102,6 +102,8 @@
 .kp { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; }
 .kp > .db-part > .kd { flex: 1; min-height: 0; }
 .kp-tabs { border-bottom: 1px solid var(--border); }
+.kp-panel { color: var(--text-dim); }
+.kp-panel[aria-pressed="true"] { color: var(--accent); }
 .kp-back { display: inline-flex; transform: rotate(180deg); }
 .krv-pending.kp-copy { margin: 6px 8px 0; background: color-mix(in srgb, var(--accent) 22%, transparent); }
 .kp .krv-pending .main { background: var(--accent); }

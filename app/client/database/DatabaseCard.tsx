@@ -18,7 +18,7 @@ import { CALLS, IMPORT, krvChoose, krvCopy, krvDatabases, krvDefault, krvFind, k
 import { openFileOf, Remote } from "./krv/Databases";
 import type { Wanted } from "./krv/Diagram";
 import { KrvPage } from "./krv/KrvPage";
-import { fail, useKrv } from "./krv/use";
+import { fail, useKrv, usePanels } from "./krv/use";
 import { createQuery } from "./queries";
 import "./database.css";
 
@@ -36,6 +36,7 @@ export function DatabaseCard({ containerApi, params }: IDockviewPanelProps<{ sho
   const [wanted, setWanted] = useState<Wanted>();
   const [remote, setRemote] = useState(false);
   const [narrow, setNarrow] = useState(false);
+  const [panels, setPanels] = usePanels();
   const draft = useRef(0);
   const place = useRef<HTMLDivElement>(null);
   const readFiles = () => krvDatabases(root).then((all) => (setFiles(all), all), () => []);
@@ -210,8 +211,8 @@ export function DatabaseCard({ containerApi, params }: IDockviewPanelProps<{ sho
     );
   return (
     <div className="database dbs" ref={place}>
-      {!(narrow && beside) && <div className={beside ? "dbs-list" : "dbs-list alone"}>{list}</div>}
-      {beside && <KrvPage key={shown} id={shown} wanted={wanted} onChoose={choose} onDraft={(n) => (draft.current = n)} onBack={narrow ? () => setShown(undefined) : undefined} />}
+      {!(beside && (narrow || !panels.left)) && <div className={beside ? "dbs-list" : "dbs-list alone"}>{list}</div>}
+      {beside && <KrvPage key={shown} id={shown} panels={panels} onPanels={setPanels} wanted={wanted} onChoose={choose} onDraft={(n) => (draft.current = n)} onBack={narrow ? () => setShown(undefined) : undefined} />}
       {remote && <Remote id={shown ?? ""} onClose={() => setRemote(false)} onChoose={(id) => (setRemote(false), choose(id))} />}
       {menu && <ContextMenu at={menu} onClose={() => setMenu(undefined)} />}
       {question && <NameDialog question={question} onClose={() => setQuestion(undefined)} />}

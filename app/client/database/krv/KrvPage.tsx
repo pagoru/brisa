@@ -1,12 +1,12 @@
 /** A Deno KRV database inside the Database card: its tables with their rows and calls, its backups and its test. */
 import { useState } from "react";
-import { chevron } from "../../icons";
+import { chevron, icons } from "../../icons";
 import { changed, krvCopy, krvForget, krvKeep, krvProject, krvTables } from "./api";
 import { Backups } from "./Backups";
 import { Diagram, type Wanted } from "./Diagram";
 import { Options } from "./Options";
 import { Test } from "./Test";
-import { fail, useKrv } from "./use";
+import { fail, useKrv, type Panels } from "./use";
 import "./krv.css";
 import "./diagram.css";
 
@@ -15,6 +15,8 @@ type Tab = keyof typeof TABS;
 type Props = {
   id: string;
   wanted?: Wanted;
+  panels: Panels;
+  onPanels: (part: Partial<Panels>) => void;
   onChoose: (id: string) => void;
   /** How many changes of the tables are not applied. */
   onDraft: (count: number) => void;
@@ -22,7 +24,7 @@ type Props = {
   onBack?: () => void;
 };
 
-export function KrvPage({ id, wanted, onChoose, onDraft, onBack }: Props) {
+export function KrvPage({ id, wanted, panels, onPanels, onChoose, onDraft, onBack }: Props) {
   const { value: project, error } = useKrv(id, () => krvProject(id));
   const { value: tables } = useKrv(id, () => krvTables(id));
   const [tab, setTab] = useState<Tab>("tables");
@@ -31,8 +33,12 @@ export function KrvPage({ id, wanted, onChoose, onDraft, onBack }: Props) {
   // Asked for in the list: it is on the first tab.
   if (wanted && wanted.turn !== seen) setSeen(wanted.turn), setTab(wanted.options ? "options" : "tables");
   const back = onBack && <button className="kd-history" onClick={onBack}><span className="kp-back">{chevron(false)}</span>Databases</button>;
-  if (error) return <div className="kp"><div className="db-bar">{back}</div><div className="db-error">{error}</div></div>;
-  if (!project) return <div className="kp"><div className="db-bar">{back}</div><div className="db-note">Opening the database…</div></div>;
+  const toggle = (panel: keyof Panels, label: string, disabled = false) => (
+    <button className="kd-small kp-panel" aria-pressed={panels[panel]} disabled={disabled} title={`${panels[panel] ? "Hide" : "Show"} ${label}`} aria-label={label} onClick={() => onPanels({ [panel]: !panels[panel] })}>{panel === "left" ? icons.panelLeft : icons.panelBottom}</button>
+  );
+  const left = !onBack && toggle("left", "the list of databases");
+  if (error) return <div className="kp"><div className="db-bar">{back}<span className="db-gap" />{left}</div><div className="db-error">{error}</div></div>;
+  if (!project) return <div className="kp"><div className="db-bar">{back}<span className="db-gap" />{left}</div><div className="db-note">Opening the database…</div></div>;
   const copy = async (then?: (id: string) => Promise<unknown>, backup?: string) => {
     try {
       const made = await krvCopy(id, backup);
@@ -51,6 +57,8 @@ export function KrvPage({ id, wanted, onChoose, onDraft, onBack }: Props) {
         <span className="db-gap" />
         <span className="hint db-cut">{project.copy ? `Copy of ${project.copy}` : project.options.name || project.database}{project.options.readOnly && ", read only"}{project.host && ` on ${project.host}`}</span>
         {!project.copy && <button disabled={!project.database || project.loose} title="A copy where nothing can go wrong" onClick={() => void copy()}>Try on a Copy</button>}
+        {left}
+        {toggle("bottom", "the rows and the code", tab !== "tables")}
       </div>
       {project.copy && (
         <div className="krv-pending kp-copy">
@@ -62,7 +70,7 @@ export function KrvPage({ id, wanted, onChoose, onDraft, onBack }: Props) {
         </div>
       )}
       <div className="db-part" hidden={tab !== "tables"}>
-        <Diagram id={id} project={project} tables={tables} wanted={own && own.turn > (wanted?.turn ?? 0) ? own : wanted} onChoose={onChoose} onDraft={onDraft} />
+        <Diagram bottom={panels.bottom} onBottom={(bottom) => onPanels({ bottom })} id={id} project={project} tables={tables} wanted={own && own.turn > (wanted?.turn ?? 0) ? own : wanted} onChoose={onChoose} onDraft={onDraft} />
       </div>
       {tab === "backups" && <Backups id={id} project={project} onCopy={(b) => void copy(undefined, b)} onOptions={() => setTab("options")} />}
       {tab === "options" && <Options id={id} project={project} onChoose={onChoose} />}

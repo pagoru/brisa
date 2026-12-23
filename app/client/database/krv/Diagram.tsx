@@ -20,6 +20,9 @@ import { fail } from "./use";
 export type Wanted = { turn: number; table?: string; where?: string; call?: string; /** Its settings. */ options?: boolean };
 type Props = {
   id: string;
+  /** Whether the rows or the code show below the tables. */
+  bottom: boolean;
+  onBottom: (open: boolean) => void;
   project: KrvProject;
   tables?: KrvTableInfo[];
   wanted?: Wanted;
@@ -31,7 +34,7 @@ type Props = {
 const free = (m: Model, name: string) => { let n = name, i = 2; while (m.some((t) => t.name === n)) n = `${name}_${i++}`; return n; };
 const freeField = (t: Table, name: string) => { let n = name, i = 2; while (t.fields.some((f) => f.name === n)) n = `${name}${i++}`; return n; };
 
-export function Diagram({ id, project, tables, wanted, onChoose, onDraft }: Props) {
+export function Diagram({ id, bottom, onBottom, project, tables, wanted, onChoose, onDraft }: Props) {
   const name = `krv:${id}`;
   const { openFile, root } = useProject();
   const base = project.model;
@@ -40,9 +43,14 @@ export function Diagram({ id, project, tables, wanted, onChoose, onDraft }: Prop
   const [model, setModel] = useState(base);
   const [selected, setSelected] = useState<Selected>();
   const [naming, setNaming] = useState<string>();
-  const [rows, setRows] = useState<{ table: string; where: string }>();
+  /** The rows asked for. Until then, those of the first table. */
+  const [asked, setRows] = useState<{ table: string; where: string }>();
+  /** Selected to see its rows, not to change it. */
+  const [quiet, setQuiet] = useState(false);
   /** What is below the tables. */
-  const [below, setBelow] = useState<"rows" | "code">();
+  const [kind, setKind] = useState<"rows" | "code">("rows");
+  const below = bottom ? kind : undefined;
+  const setBelow = (to: "rows" | "code") => { setKind(to); if (!bottom) onBottom(true); };
   const [call, setCall] = useState<string>();
   const [added, setAdded] = useState<Added>();
   const [used, setUsed] = useState<KrvAnswer["used"]>({});
@@ -51,10 +59,11 @@ export function Diagram({ id, project, tables, wanted, onChoose, onDraft }: Prop
   const [menu, setMenu] = useState<MenuAt>();
   const [done, setDone] = useState<{ text: string; file: string; undo: boolean }>();
   const [running, setRunning] = useState(false);
-  const [height, setHeight] = useState(46);
+  const [height, setHeight] = useState(40);
   const canvas = useRef<CanvasApi>(null);
   const card = useRef<HTMLDivElement>(null);
   for (const t of tables ?? []) keys[t.name] = t.fields.find((f) => f.key)?.name ?? "id";
+  const rows = asked && tableById(model, asked.table) ? asked : model[0] && { table: model[0].id, where: "" };
   const pending = project.migrations.filter((m) => !m.at);
   /** The project is here, but no database of it yet. */
   const none = !project.database;
@@ -131,13 +140,22 @@ export function Diagram({ id, project, tables, wanted, onChoose, onDraft }: Prop
   };
   const show = (table: string, where = "") => {
     setSelected({ table });
+    setQuiet(true);
     setRows({ table, where });
     setBelow("rows");
     setLinked({});
     requestAnimationFrame(() => canvas.current?.fit(table));
   };
   // The panel beside it may have come over the table.
-  useEffect(() => { if (selected && !below) requestAnimationFrame(() => canvas.current?.show(selected.table)); }, [selected?.table]);
+  useEffect(() => { if (selected && !quiet) requestAnimationFrame(() => canvas.current?.show(selected.table)); }, [selected?.table, quiet]);
+  // Opened or closed: the tables have other room.
+  const opened = useRef(bottom);
+  useEffect(() => {
+    if (opened.current === bottom) return;
+    opened.current = bottom;
+    if (!bottom) setLinked({}), setUsed({});
+    requestAnimationFrame(() => canvas.current?.fit());
+  }, [bottom]);
   const showNamed = (name: string, where: string) => { const t = base.find((t) => t.name === name); if (t) show(t.id, where); };
   /** Counts what belongs to a row, on the lines of its table. */
   const onRow = (row?: KrvRowData) => {
@@ -219,7 +237,7 @@ export function Diagram({ id, project, tables, wanted, onChoose, onDraft }: Prop
             </>
           )
           : null}
-        <button data-code aria-pressed={below === "code"} title="Calls on these tables. Drop a table here to call it" onClick={() => setBelow(below === "code" ? undefined : "code")}>Code</button>
+        {!below && <button data-code title="Calls on these tables. Drop a table here to call it" onClick={() => setBelow("code")}>Code</button>}
       </div>
       {none && (
         <div className="krv-pending">
@@ -255,7 +273,7 @@ export function Diagram({ id, project, tables, wanted, onChoose, onDraft }: Prop
             validators={project.validators}
             selected={selected}
             naming={naming}
-            onSelect={(s) => { setSelected(s); if (s && below === "rows" && rows && tableById(base, s.table) && s.table !== rows.table) setRows({ table: s.table, where: "" }), setLinked({}); }}
+            onSelect={(s, held) => { setSelected(s); setQuiet(!!held && (!selected || quiet)); if (s && below === "rows" && rows && tableById(base, s.table) && s.table !== rows.table) setRows({ table: s.table, where: "" }), setLinked({}); }}
             onNaming={(t) => (t && locked ? undefined : setNaming(t))}
             onMove={(table, x, y, end) => { const next = model.map((t) => (t.id === table ? { ...t, x, y } : t)); setModel(next); if (end) place(next); }}
             onRename={(table, to) => edit(table, (t) => ({ ...t, name: free(model.filter((x) => x.id !== table), to) }))}
@@ -273,7 +291,7 @@ export function Diagram({ id, project, tables, wanted, onChoose, onDraft }: Prop
               <div className="db-buttons"><button onClick={() => void openFileOf(id, onChoose)}>A Database File…</button>{Object.entries(STARTERS).map(([label, make]) => <button key={label} onClick={() => { change(make()); requestAnimationFrame(() => canvas.current?.fit()); }}>{label}</button>)}</div>
             </div>
           )}
-          {model.length > 1 && !locked && !below && <span className="hint kd-tip">Drag the dot of a table onto another to relate them, or a table onto Code to call it. Double click an empty place for a new one.</span>}
+          {model.length > 1 && !locked && !selected && <span className="hint kd-tip">Drag the dot of a table onto another to relate them, or a table onto Code to call it. Double click an empty place for a new one.</span>}
           <div className="kd-zoom">
             <button title="Smaller" aria-label="Smaller" onClick={() => canvas.current?.zoom(1 / 1.2)}>−</button>
             <button title="Bigger" aria-label="Bigger" onClick={() => canvas.current?.zoom(1.2)}>+</button>
@@ -288,7 +306,7 @@ export function Diagram({ id, project, tables, wanted, onChoose, onDraft }: Prop
             </div>
           )}
         </div>
-        {selected && !locked && (selected.field || !below) && (
+        {selected && !locked && !quiet && (
           <Inspector
             model={model}
             base={base}
@@ -315,12 +333,12 @@ export function Diagram({ id, project, tables, wanted, onChoose, onDraft }: Prop
             {below === "rows" && rows?.where && <button onClick={() => show(rows.table)}>Show all rows</button>}
             <span className="db-gap" />
             {below === "rows" && steps.some((s) => s.rowsOf === info?.name) && <span className="hint">As they are, without the changes above</span>}
-            <button onClick={() => (setBelow(undefined), setRows(undefined), setLinked({}), setUsed({}), requestAnimationFrame(() => canvas.current?.fit()))}>Close</button>
+            <button onClick={() => onBottom(false)}>Close</button>
           </div>
           <div className="db-part" hidden={below !== "rows"}>
-            {info
+            {info && !none
               ? <RowsTab key={`${rows!.table} ${rows!.where}`} id={id} name={name} table={info} where={rows!.where} onTable={showNamed} onRow={onRow} onCode={(text) => (setBelow("code"), setAdded({ text, turn: Date.now() }))} />
-              : <div className="db-note">{!rows ? "Choose a table above." : steps.length ? "This table is new. Apply the changes to add rows." : "Reading…"}</div>}
+              : <div className="db-note">{none ? "There is no database yet." : !rows ? "The rows of the tables show here." : steps.length ? "This table is new. Apply the changes to add rows." : "Reading…"}</div>}
           </div>
           {below === "code" && <Code id={id} name={`${name}:code`} project={project} tables={tables ?? []} call={call} added={added} onCall={setCall} onUsed={setUsed} />}
         </div>

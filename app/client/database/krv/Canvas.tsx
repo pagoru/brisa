@@ -19,7 +19,8 @@ type Props = {
   selected?: Selected;
   /** The table whose name is being typed. */
   naming?: string;
-  onSelect: (s?: Selected) => void;
+  /** `held` while the pointer is down: it may still be dragged, so nothing should move. */
+  onSelect: (s?: Selected, held?: boolean) => void;
   onMove: (table: string, x: number, y: number, done: boolean) => void;
   onRename: (table: string, name: string) => void;
   onNaming: (table?: string) => void;
@@ -196,7 +197,7 @@ export function Canvas(p: Props) {
     const { zoom } = now.current.look;
     let to = { x: t.x, y: t.y };
     let code = false;
-    p.onSelect({ table: t.id });
+    p.onSelect({ table: t.id }, true);
     follow(e, (now_, dx, dy) => {
       code = !!document.elementFromPoint(now_.clientX, now_.clientY)?.closest("[data-code]");
       for (const el of document.querySelectorAll("[data-code]")) el.classList.toggle("over", code);
@@ -212,6 +213,7 @@ export function Canvas(p: Props) {
       for (const el of document.querySelectorAll("[data-code]")) el.classList.remove("over");
       if (code) now.current.p.onCode(t.id, end.clientX, end.clientY);
       else if (moved) now.current.p.onMove(t.id, to.x, to.y, true);
+      else now.current.p.onSelect({ table: t.id });
     });
   };
   const overAt = (e: globalThis.PointerEvent) => document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>(".kd-table")?.dataset.id;
