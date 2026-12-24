@@ -13,7 +13,7 @@ What the window shows comes from a list that plugins fill, in place of fixed lis
 ## B. Plugins in TypeScript
 
 4. The host: the plugins folder, `plugin.json`, start, stop, permissions, and running as you type. Panels, commands, settings, storage and dialogs.
-5. Plugin Tools with log and console, New Plugin, and the folder as a project.
+5. Plugin Tools with log and console, the [API panel](develop.md#the-api-panel), New Plugin, and the folder as a project.
 6. Files, the editor, Git, slots, menus, themes, hooks, and changing other panels.
 7. The types in `@brisa/api`, `brisa plugin` in the terminal, and tests of plugins.
 
@@ -33,7 +33,7 @@ Their code moves to `plugins/`, which is the real test of the API. Edit works on
 ## D. Plugins in Rust
 
 16. WebAssembly in Brisa, the crate `brisa-api`, building with `cargo` at each save.
-17. Panels drawn from Rust, and the two halves of one plugin talking.
+17. Panels drawn from Rust, and the two halves of one plugin talking, with their calls in Plugin Tools.
 18. The rest of the API in Rust.
 
 ## E. Sharing

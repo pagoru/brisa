@@ -1,6 +1,6 @@
 # The API
 
-Everything a plugin can do, in TypeScript and Rust. Start with the basics. The panels of Brisa add to it: [panels](../panels/README.md).
+Everything a plugin can do, in TypeScript and Rust. Start with the basics. Inside Brisa, the [API panel](../develop.md#the-api-panel) searches and runs all of it. The panels of Brisa add to it: [panels](../panels/README.md).
 
 ## Window
 

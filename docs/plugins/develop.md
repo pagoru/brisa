@@ -8,10 +8,21 @@ A plugin runs in every open project, so switch to one of yours to try it there. 
 - The Rust half is built by `cargo` at each save, which takes a few seconds.
 - While the code has an error, the last version that worked keeps running, and the error shows with its line.
 - **Log** shows what `brisa.log` wrote, errors with the line of your source, and calls that were not allowed.
+- **Calls** shows what goes between the TypeScript and Rust [halves](both.md), and what Rust asks of Brisa, with the answer and the time.
 - **Console**, below the log, runs a line with the `brisa` of your plugin, such as `await brisa.files.list("src/*.ts")`. Its permissions apply.
 - **Start Again** does what it says, and **Run Tests** runs its tests. **Devtools** opens those of the window itself.
 
 It is not in the official repository, so a line in Settings > Plugins says that it runs from your folder.
+
+## The API panel
+
+**API**, in Plugin Tools, has every function, component, hook and event, in both languages, with a search. For each one it shows the signature, the types it names, its parameters and the permission it needs.
+
+- **Run** tries it right there, in the project in front. The code can be changed first, and a component is drawn below it. It asks before it changes files or runs a program.
+- **Take Back What It Added** removes the panels, commands and marks that you tried.
+- **Insert in the Code** puts it in the plugin.
+
+It is made from the same source as `@brisa/api` and the crate, so it is always of the version you have. These pages say the same, for reading.
 
 ## In a terminal
 

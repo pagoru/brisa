@@ -63,4 +63,5 @@ export default plugin((brisa) => {
 - The other way works the same: `brisa.answer` in TypeScript and `brisa.call` in Rust.
 - For parts that come little by little, Rust calls TypeScript with each one.
 - Both halves share `storage`, `settings` and `log`.
+- **Calls**, in [Plugin Tools](develop.md), shows each one with its time.
 - A call waits until both halves have started, so the order does not matter.
