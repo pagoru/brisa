@@ -1,6 +1,6 @@
 # Index
 
-Next id: 0074
+Next id: 0158
 
 | Id | Type | Status | Priority | Area | Summary |
 | --- | --- | --- | --- | --- | --- |
@@ -163,3 +163,4 @@ Next id: 0074
 | 0154 | feature | in-progress | p1 | other | A plugin API for the whole of Brisa in TypeScript and Rust, with every panel a plugin that can be left out |
 | 0155 | bug | done | p1 | other | System Usage misses integrated GPUs, or names and measures them wrong |
 | 0156 | feature | done | p2 | other | System Usage tells more about Brisa itself and what each of its programs is made of |
+| 0157 | feature | in-progress | p1 | settings | Settings > Plugins turns every part of Brisa on or off |
