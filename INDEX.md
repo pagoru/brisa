@@ -159,4 +159,4 @@ Next id: 0074
 | 0150 | bug | done | p1 | other | With every card of a view closed, no card or file opens in it |
 | 0151 | feature | done | p1 | other | S3 connections from a project's .env work in every project and on every computer, with their keys encrypted by a password |
 | 0152 | bug | done | p1 | other | S3 connections from a project's .env do not show in other projects until a button is pressed |
-| 0153 | bug | in-progress | p2 | other | On Linux the scrollbar of a list shows through the project list, menus and Settings |
+| 0153 | bug | done | p2 | other | On Linux the scrollbar of a list shows through the project list, menus and Settings |

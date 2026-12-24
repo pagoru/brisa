@@ -1,12 +1,12 @@
 ---
 id: "0153"
 type: bug
-status: in-progress
+status: done
 priority: p2
 area: other
 summary: On Linux the scrollbar of a list shows through the project list, menus and Settings
 assignee: "claude"
-resolution: ""
+resolution: "PR #386"
 created: 2026-12-24
 ---
 
@@ -35,9 +35,9 @@ The scrollbar is painted over the list.
 
 ## Acceptance criteria
 
-- [ ] No scrollbar shows over the project list, right-click menus or dialogs, with and without GPU layers.
-- [ ] macOS and Windows keep their scrollbars.
-- [ ] Docs updated.
+- [x] No scrollbar shows over the project list, right-click menus or dialogs, with and without GPU layers.
+- [x] macOS and Windows keep their scrollbars.
+- [x] Docs updated.
 
 ## Notes
 
