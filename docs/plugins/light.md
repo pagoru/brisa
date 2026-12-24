@@ -10,7 +10,7 @@ The first start asks what to begin with. Later, plugins are added and taken out 
 | Web | Those, and Views, Search Everywhere, Background Tasks, Tasks, Web Preview, Problems, TypeScript, Prettier, CSS Classes, Packages, Markdown |
 | Everything | All the official ones: Brisa as it is today |
 
-People who update from a Brisa without plugins keep everything, so nothing goes missing.
+People who update from a Brisa without plugins see the same screen once, with Everything picked: pressing Continue leaves Brisa as it was. Closing the window without an answer keeps everything too, and asks again the next time.
 
 ## What a plugin that is out costs
 
