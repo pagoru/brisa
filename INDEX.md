@@ -157,4 +157,4 @@ Next id: 0074
 | 0148 | bug | done | p1 | terminal | High GPU use for as long as a program such as Claude Code is open in the Terminal |
 | 0149 | feature | done | p1 | other | Manage a whole MinIO server in the S3 Buckets panel, with users, groups, access keys and permissions told in plain words |
 | 0150 | bug | done | p1 | other | With every card of a view closed, no card or file opens in it |
-| 0151 | feature | in-progress | p1 | other | S3 connections from a project's .env work in every project and on every computer, with their keys encrypted by a password |
+| 0151 | feature | done | p1 | other | S3 connections from a project's .env work in every project and on every computer, with their keys encrypted by a password |

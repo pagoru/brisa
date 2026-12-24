@@ -1,12 +1,12 @@
 ---
 id: "0151"
 type: feature
-status: in-progress
+status: done
 priority: p1
 area: other
 summary: S3 connections from a project's .env work in every project and on every computer, with their keys encrypted by a password
 assignee: claude
-resolution: ""
+resolution: "PR #385"
 created: 2026-12-24
 ---
 
@@ -38,10 +38,10 @@ n/a
 
 ## Acceptance criteria
 
-- [ ] Works between two computers on a real MinIO server.
-- [ ] Keys are never readable in the synced file.
-- [ ] A project with the same keys in `.env` is not offered them again; other keys of the same server are.
-- [ ] Docs updated.
+- [x] Works between two computers on a real MinIO server.
+- [x] Keys are never readable in the synced file.
+- [x] A project with the same keys in `.env` is not offered them again; other keys of the same server are.
+- [x] Docs updated.
 
 ## Notes
 
