@@ -1,6 +1,6 @@
 # Index
 
-Next id: 0159
+Next id: 0160
 
 | Id | Type | Status | Priority | Area | Summary |
 | --- | --- | --- | --- | --- | --- |
@@ -165,3 +165,4 @@ Next id: 0159
 | 0156 | feature | done | p2 | other | System Usage tells more about Brisa itself and what each of its programs is made of |
 | 0157 | feature | in-progress | p1 | settings | Settings > Plugins turns every part of Brisa on or off |
 | 0158 | feature | in-progress | p1 | rail | The rail at the right, the left or the bottom, and Appearance, Keymap and Storage as plugins |
+| 0159 | feature | in-progress | p1 | settings | TypeScript, Prettier, Markdown, GitHub and more can be turned off |
