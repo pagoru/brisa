@@ -129,18 +129,50 @@ fn matches(pattern: &str, file: &Path, by_name: bool) -> bool {
 
 /// The Prettier config of a folder. One that cannot be parsed still counts, and sets nothing.
 fn config_in(dir: &Path) -> Option<Value> {
+    Some(match written_in(dir)?.1 {
+        Value::String(package) => shared(dir, &package).unwrap_or_default(),
+        config => config,
+    })
+}
+
+/// The file that has the Prettier config of a folder, and what it says.
+fn written_in(dir: &Path) -> Option<(PathBuf, Value)> {
     FILES.iter().find_map(|name| {
-        let config = load(&dir.join(name))?;
+        let file = dir.join(name);
+        let config = load(&file)?;
         let config = if name.starts_with("package.") {
             config.get("prettier").filter(|it| !it.is_null())?.clone()
         } else {
             config
         };
-        Some(match config {
-            Value::String(package) => shared(dir, &package).unwrap_or_default(),
-            config => config,
-        })
+        Some((file, config))
     })
+}
+
+/// Whether the project has options for Prettier that run no code: not a script, a shared package or plugins.
+pub fn plain_config(root: &Path, path: &Path) -> bool {
+    let Some((file, config)) = path.ancestors().skip(1).find_map(written_in) else {
+        let own = fs::read_to_string(root.join(toolchain::FILE)).unwrap_or_default();
+        let own: Value = serde_json::from_str(&jsonc::strip(&own)).unwrap_or_default();
+        return own["prettier"].is_object();
+    };
+    let code = ["js", "ts", "mjs", "mts", "cjs", "cts"];
+    let script = file
+        .extension()
+        .is_some_and(|it| code.iter().any(|code| it == *code));
+    // Whatever could not be read here may still say `plugins` to Prettier.
+    !script && config.is_object() && !names_plugins(&config)
+}
+
+/// Whether `plugins` is anywhere in a config, also in its overrides.
+fn names_plugins(config: &Value) -> bool {
+    match config {
+        Value::Object(all) => all
+            .iter()
+            .any(|(key, value)| key == "plugins" || names_plugins(value)),
+        Value::Array(all) => all.iter().any(names_plugins),
+        _ => false,
+    }
 }
 
 /// A config that another file or an installed package holds.

@@ -89,6 +89,7 @@ Start here. Every doc in the project lives under `/docs` and is linked from an i
 | [workflows.md](workflows.md) | Run a GitHub workflow on this computer |
 | [workflow-controls.md](workflow-controls.md) | Rerun, stop and clear workflow runs |
 | [toolchain.md](toolchain.md) | Pinned Deno, Node, TypeScript and Prettier versions |
+| [formatting.md](formatting.md) | Which formatter each file type gets, on save and when asked |
 | [project-settings.md](project-settings.md) | Settings > Project card, Prettier options and ignore files |
 | [preview.md](preview.md) | Web Preview card: design, devtools, dev server detection |
 | [preview-chrome.md](preview-chrome.md) | Web Preview: how Chrome draws it, and its limits |

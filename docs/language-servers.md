@@ -6,7 +6,7 @@ Languages other than TypeScript get their problems, hover, completion, go to def
 
 Brisa colors PHP and the surrounding HTML in `.php`, `.phtml`, `.inc`, `.module`, `.install`, `.theme`, `.profile` and `.engine` files. It also [completes array keys and follows them to their definitions](php-arrays.md). Both features work without Composer or a language server.
 
-With a `composer.json`, Brisa starts Intelephense or, if unavailable, phpactor. The server adds diagnostics and other language features. Renaming needs a paid Intelephense license. The Tasks card lists Composer scripts except the `pre-` and `post-` scripts that Composer runs itself.
+With a `composer.json`, Brisa starts Intelephense or, if unavailable, phpactor. The server adds diagnostics and other language features. Renaming needs a paid Intelephense license. The server also [formats](formatting.md) PHP and Lua files. The Tasks card lists Composer scripts except the `pre-` and `post-` scripts that Composer runs itself.
 
 ```sh
 npm install -g intelephense
@@ -30,7 +30,7 @@ Without rust-analyzer, or if it stops, a failed background task says why and how
 
 The servers stop when the project closes: they are asked to end, and killed after two seconds.
 
-Gaps: no automatic imports in completion, inlay hints, code actions or formatting.
+Gaps: no automatic imports in completion, inlay hints or code actions. rustfmt [formats](formatting.md) the code.
 
 The server also says what each name is, for [color schemes](color-schemes.md) that tell them apart, in the languages whose server offers semantic tokens: rust-analyzer and lua-language-server do, the free Intelephense does not.
 
@@ -42,11 +42,11 @@ The server also says what each name is, for [color schemes](color-schemes.md) th
 brew install lua-language-server
 ```
 
-Settings > Languages [installs it](language-install.md) with one click. Gaps: no Tasks entries, formatting or run support.
+Settings > Languages [installs it](language-install.md) with one click. Gaps: no Tasks entries or run support.
 
 ## Adding a language
 
-1. An entry in `app/client/lsp/servers.ts`: files, manifest, install hint, whether it is `optional`, options and valid names.
+1. An entry in `app/client/lsp/servers.ts`: files, manifest, install hint, whether it is `optional`, options, valid names and, if it formats, which problems are syntax errors (`isSyntax`).
 2. Its programs in `app/core/src/languages.rs`. Only those, or the path the user sets, can be started.
 3. Its page in `app/client/languages/languages.ts`, and `languages.<id>.enabled` and `.path` in the [settings](languages.md).
 4. Its one-click install, as in [language-install.md](language-install.md).
@@ -60,6 +60,7 @@ Settings > Languages [installs it](language-install.md) with one click. Gaps: no
 | `app/client/lsp/convert.ts` | Between the protocol and Brisa: places, problems, hovers, renames |
 | `app/client/lsp/tokens.ts` | Semantic tokens as the kinds of a color scheme |
 | `app/client/lsp/session.ts` | One server of one project: open files, problems, progress |
+| `app/client/lsp/format.ts` | [Formatting](formatting.md) with a server |
 | `app/client/lsp/editor.ts` | The CodeMirror side |
 | `app/client/editor/symbolActions.ts` | Definition, usages and rename, shared with TypeScript |
 

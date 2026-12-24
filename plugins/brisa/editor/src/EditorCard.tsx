@@ -10,7 +10,7 @@ import { projectBusy } from "@brisa/parts/jobs";
 import { later } from "@brisa/parts/later";
 import { bufferChanged, buffers } from "@brisa/parts/editor/buffers";
 import { cachedText, forgetText, keepText } from "@brisa/parts/editor/fileCache";
-import { formatEditor } from "@brisa/parts/editor/format";
+import { formatEditor } from "@brisa/parts/editor/formatters";
 import { createEditor } from "@brisa/parts/editor/setup";
 import { SymbolPopups } from "@brisa/parts/editor/SymbolPopups";
 import { EditorError } from "@brisa/parts/cards/EditorError";
@@ -34,7 +34,7 @@ import { useOffer } from "@brisa/parts/plugins/Offer";
 import { shortOf, tellEditors, tellSaved } from "@brisa/parts/plugins/host/editor";
 import { through } from "@brisa/parts/plugins/host/hooks";
 import { SlotOf } from "@brisa/parts/plugins/host/kit";
-import { formatAny, formatsOnSave, whenFormats } from "@brisa/parts/plugins/format";
+import { formatsOnSave, whenFormats } from "@brisa/parts/plugins/format";
 import { useSlotted } from "@brisa/parts/plugins/host/window";
 import { isOn, onPlugin, turnOn, useOn } from "@brisa/parts/plugins/store";
 import { onSettings, setting } from "@brisa/parts/settings/store";
@@ -231,9 +231,9 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
         }
       };
 
-      // Replaces the text with Prettier's. A failure is shown, never skipped.
+      // Replaces the text with the formatted one. A failure is shown, never skipped.
       const format = async (asked: boolean, target = editor) => {
-        const error = await formatEditor(target, root, path, asked, formatAny);
+        const error = await formatEditor(target, root, path, asked);
         if (error !== undefined) setError(error);
       };
 

@@ -45,6 +45,7 @@ fn programs(language: &str) -> &'static [Program] {
         server("rust-analyzer", &[], true),
         tool("cargo"),
         tool("rustc"),
+        tool("rustfmt"),
     ];
     const PHP: &[Program] = &[
         // Asking its version starts nothing useful: it only serves.
@@ -148,7 +149,7 @@ fn chosen(path: &str) -> Result<Option<PathBuf>> {
 }
 
 /// `file` with the project's toolchain. An npm program gets the `node` it was installed with, or else one that is found.
-fn command(file: &Path, root: &Path) -> Command {
+pub fn command(file: &Path, root: &Path) -> Command {
     let mut command = crate::spawn::command(file);
     toolchain::apply(&mut command, root);
     let set = command.get_envs().find(|(name, _)| *name == "PATH");

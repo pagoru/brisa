@@ -21,6 +21,7 @@ Deno.test({ name: "a language server's life: open, edit, save, crash and close",
   let stops = 0;
   let started: any;
   let config = "{}";
+  let formatting = (_: number) => {};
   let emit = (_: unknown) => {};
   const say = (message: object) => emit({ message: JSON.stringify(message) });
   scope.__TAURI_INTERNALS__ = {
@@ -39,7 +40,8 @@ Deno.test({ name: "a language server's life: open, edit, save, crash and close",
       if (command === "lsp_send") {
         const message = JSON.parse(args.message);
         heard.push(message);
-        if (message.method === "initialize") queueMicrotask(() => say({ id: message.id, result: { capabilities: { semanticTokensProvider: { legend: { tokenTypes: ["enum"], tokenModifiers: [] }, full: true } } } }));
+        if (message.method === "initialize") queueMicrotask(() => say({ id: message.id, result: { capabilities: { documentFormattingProvider: true, semanticTokensProvider: { legend: { tokenTypes: ["enum"], tokenModifiers: [] }, full: true } } } }));
+        if (message.method === "textDocument/formatting") queueMicrotask(() => formatting(message.id));
         if (message.method === "textDocument/hover") queueMicrotask(() => say({ id: message.id, result: "hi" }));
       }
     },
@@ -107,6 +109,28 @@ Deno.test({ name: "a language server's life: open, edit, save, crash and close",
     equal([heard[0].params.textDocument.version, heard[0].params.contentChanges], [2, [{ text: "fn b() {}" }]]);
     savedFile("/p", "/p/a.rs");
     equal(methods().at(-1), "textDocument/didSave");
+
+    // It formats the text on screen, and says why when the text is broken.
+    const { formatWithServer } = await import("./format.ts");
+    Object.assign(rust, { isSyntax: (d: { code?: unknown }) => d.code === "P1001" });
+    const request = { root: "/p", path: "/p/a.rs", text: "fn b() {}", indent: { tabSize: 4, insertSpaces: true }, asked: true };
+    const place = { start: { line: 0, character: 2 }, end: { line: 0, character: 3 } };
+    formatting = (id) => say({ id, result: [{ range: place, newText: "  " }] });
+    equal(await formatWithServer(rust, request), { text: "fn  b() {}" });
+    equal(heard.at(-1).params.options.tabSize, 4);
+    equal("missing" in (await formatWithServer(rust, { ...request, range: { from: 0, to: 2 } })), true);
+    formatting = (id) => say({ id, result: null });
+    equal(await formatWithServer(rust, request), { text: "fn b() {}" });
+    doc = Text.of(["fn b( {}"]);
+    formatting = (id) => {
+      say({ id, result: null });
+      setTimeout(() => say({ method: "textDocument/publishDiagnostics", params: { uri: "file:///p/a.rs", diagnostics: [{ range: place, code: "P1001", message: "Unexpected {" }] } }));
+    };
+    const failed = await formatWithServer(rust, { ...request, text: "fn b( {}" }).catch((e: Error) => e.message);
+    equal(failed, "Not formatted: line 1 has a syntax error. Unexpected {");
+    formatting = () => {};
+    equal(await formatWithServer(rust, { ...request, text: "fn b( {}" }, 5).catch((e: Error) => e.message), "rust-analyzer took too long to format this file.");
+    Object.assign(rust, { isSyntax: undefined });
 
     // Problems of the project's files only.
     const range = { start: { line: 0, character: 3 }, end: { line: 0, character: 4 } };

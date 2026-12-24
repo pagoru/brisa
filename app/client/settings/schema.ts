@@ -158,7 +158,7 @@ export const settings = {
     K("⌘F opens the find bar with the replace row too. The cursor stays in the find field.")),
 
   "editor.formatOnSave": toggle("Format on save", true,
-    K("⌘S formats the file with the Prettier pinned in brisa.json, when it is pinned. ⌥⌘L formats at any time.")),
+    K("⌘S formats the file where the project chose a formatter: a Prettier pinned in brisa.json, or a config file such as .prettierrc or rustfmt.toml. ⌥⌘L formats at any time.")),
 
   "registry.enabled": onPage("editor", inGroup("Package search", toggle("Find packages from completion", true,
     "Completion also looks for the typed name in the Deno standard library, on JSR and on npm, and shows a preview before it adds the import and the deno.json or package.json entry. Only the word you typed goes to the registry, and only when you press Ctrl+Space, never while typing."))),

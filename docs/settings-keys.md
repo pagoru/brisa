@@ -39,7 +39,7 @@ The keys of [`settings.json`](settings.md).
 | `languages.*` | [Own page](languages.md) |
 | `files.showIgnored` | [`true`](files.md#ignored-files) |
 | `files.selectOpened` | [`true`](files.md) |
-| `editor.formatOnSave` | `true`: ⌘S formats with the pinned Prettier. ⌥⌘L formats the selection, or else the file |
+| `editor.formatOnSave` | `true`: ⌘S [formats](formatting.md) where the project chose a formatter |
 | `files.autoSave` | `afterDelay` (and on focus loss), `onFocusChange`, `off` |
 | `files.autoSaveDelay` | `1500` ms (200 to 10000) |
 | `terminal.fontFamily` | `""` (Monaco) |

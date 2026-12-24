@@ -19,6 +19,12 @@ type Open = { version: number; sent?: string; docs: (() => Doc)[] };
 /** What Settings shows. `unused` is a project without the language. */
 export type Status = { state: "off" | "unused" | "starting" | "running" | "stopped"; reason?: string };
 
+type Capabilities = {
+  semanticTokensProvider?: { legend: Legend; full?: unknown };
+  documentFormattingProvider?: unknown;
+  documentRangeFormattingProvider?: unknown;
+};
+
 const statusWatchers = new Set<() => void>();
 /** Calls `watcher` when a server starts, stops or is turned off. */
 export const onStatus = (watcher: () => void) => {
@@ -36,6 +42,8 @@ class Session {
   readonly found = new Map<string, LspDiagnostic[]>();
   /** How to read what it says of names, if it does. */
   legend?: Legend;
+  /** Whether it formats a whole file, and a part of one. */
+  formats = { file: false, range: false };
   private started = false;
   private phpVersion = "";
   private over = false;
@@ -62,7 +70,7 @@ class Session {
         if (this.over) throw new Error("");
       }
       await startLsp(root, server.id, setting(`languages.${server.id}.path`), (message) => this.over || client.receive(message), (error) => this.ended(error));
-      const about = await client.request<{ capabilities?: { semanticTokensProvider?: { legend: Legend; full?: unknown } } } | null>("initialize", {
+      const about = await client.request<{ capabilities?: Capabilities } | null>("initialize", {
         processId: null,
         rootUri: toUri(root),
         workspaceFolders: [{ uri: toUri(root), name: root.slice(root.lastIndexOf("/") + 1) }],
@@ -79,12 +87,16 @@ class Session {
             references: {},
             rename: { prepareSupport: true },
             publishDiagnostics: {},
+            formatting: {},
+            rangeFormatting: {},
             semanticTokens: TOKENS,
           },
         },
       });
       const names = about?.capabilities?.semanticTokensProvider;
       if (names?.full) this.legend = names.legend;
+      const { documentFormattingProvider: file, documentRangeFormattingProvider: range } = about?.capabilities ?? {};
+      this.formats = { file: !!file, range: !!range };
       client.notify("initialized", {});
       this.started = true;
       this.told({ state: "running" });

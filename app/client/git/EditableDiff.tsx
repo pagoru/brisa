@@ -5,12 +5,12 @@
 import { ask } from "../dialog";
 import { useEffect, useRef, useState } from "react";
 import { readFile, writeFile } from "../backend";
-import { formatEditor } from "../editor/format";
+import { formatEditor } from "../editor/formatters";
 import { EditorError } from "../cards/EditorError";
 import { createEditor } from "../editor/setup";
 import { SymbolPopups } from "../editor/SymbolPopups";
 import type { SymbolPopup } from "../editor/typescript";
-import { formatAny, formatsOnSave, whenFormats } from "../plugins/format";
+import { formatsOnSave, whenFormats } from "../plugins/format";
 import { baseName, useProject } from "../project";
 import { onSettings, setting } from "../settings/store";
 import * as git from "./api";
@@ -63,7 +63,7 @@ export function EditableDiff({ root, path, file, onUnsupported }: Props) {
         }
       };
       const format = async (asked: boolean) => {
-        const error = await formatEditor(editor, root, file, asked, formatAny);
+        const error = await formatEditor(editor, root, file, asked);
         if (error !== undefined) setError(error);
       };
       const write = async (explicit: boolean) => {

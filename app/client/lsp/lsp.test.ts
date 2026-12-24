@@ -2,7 +2,7 @@ import { Text } from "@codemirror/state";
 import type { Manifest } from "../backend.ts";
 import { applyEdits } from "../editor/rename.ts";
 import { LspClient } from "./client.ts";
-import { editsByFile, PLACEHOLDER, toCompletions, toHover, toOffset, toPath, toPlan, toProblems, toUri } from "./convert.ts";
+import { applyTextEdits, editsByFile, placeOf, PLACEHOLDER, toCompletions, toHover, toOffset, toPath, toPlan, toProblems, toUri } from "./convert.ts";
 import { cargoProjects, serverFor, servers } from "./servers.ts";
 import { toNames } from "./tokens.ts";
 
@@ -142,4 +142,20 @@ Deno.test("what the server says of names becomes the kinds of a scheme", () => {
   ]);
   equal(names(false)[2], "T:className+interface");
   equal(toNames([0, 0, 2, 0, 4], legend, doc), []);
+});
+
+Deno.test("formatting edits are applied together, with the file's line endings", () => {
+  const edit = (from: [number, number], to: [number, number], newText: string) =>
+    ({ range: { start: { line: from[0], character: from[1] }, end: { line: to[0], character: to[1] } }, newText });
+  // Out of order, two at one place, and one past the end.
+  equal(applyTextEdits("a  b\nc\n", [edit([1, 0], [1, 1], "d"), edit([0, 1], [0, 3], " "), edit([0, 0], [0, 0], "x"), edit([0, 0], [0, 0], "y")]), "xya b\nd\n");
+  equal(applyTextEdits("a\r\nb\r\n", [edit([0, 0], [9, 0], "a {\n}\nb")]), "a {\r\n}\r\nb\r\n");
+  equal(placeOf("a\r\nbc", 4), { line: 1, character: 1 });
+  let refused = false;
+  try {
+    applyTextEdits("abc", [edit([0, 0], [0, 2], ""), edit([0, 1], [0, 3], "")]);
+  } catch {
+    refused = true;
+  }
+  equal(refused, true);
 });
