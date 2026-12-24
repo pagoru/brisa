@@ -1,0 +1,29 @@
+/* Linux: WebKitGTK paints its own scrollbars after the whole page, so the one of a list shows through every menu and
+   dialog over it, whatever their z-index. Scrollbars with a style of their own are painted with the element they
+   belong to. See docs/scrollbars.md. */
+.linux ::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+  background: transparent;
+}
+
+.linux ::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+.linux ::-webkit-scrollbar-thumb {
+  /* The transparent border leaves a 4 px bar with room around it. */
+  border: 2px solid transparent;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--text) 25%, transparent) content-box;
+}
+
+.linux ::-webkit-scrollbar-thumb:is(:hover, :active) {
+  background: color-mix(in srgb, var(--text) 50%, transparent) content-box;
+}
+
+/* The standard properties bring back the web view's own scrollbar. */
+.linux :is(.cp-list, .cp-prev, .cm-tooltip.cm-tooltip-hover) {
+  scrollbar-width: auto !important;
+  scrollbar-color: auto !important;
+}
