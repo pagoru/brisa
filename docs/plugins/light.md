@@ -35,15 +35,13 @@ Most of the program is Tauri, Rust's libraries and the parts that every panel sh
   "plugins": {
     "mysql": "1",
     "http": "1",
-    "docker": { "version": "1", "compose": "infra/compose.yaml" },
+    "commit-types": "1",
     "our-tools": { "from": "https://github.com/acme/brisa-tools", "version": "2" }
   }
 }
 ```
 
-When the project opens and some are missing, Brisa asks once whether to install them, for all projects or for this one only. An object holds the version, and what `brisa.project.config()` gives the plugin.
-
-A plugin can also be off in one project only: Settings > Plugins > the plugin > Off in this project.
+When the project opens and some are off or missing, Brisa asks once, for all projects. Each one that has to be installed then says what it asks for. The versions are for people: Brisa does not compare them yet.
 
 ## Offers
 
@@ -51,4 +49,4 @@ Opening a file that an official plugin is for shows one line over it: "TypeScrip
 
 ## The same on every computer
 
-Settings sync also carries which plugins are installed, not their files.
+Settings sync carries which plugins are off, and their settings. It does not install those of others: do that on each computer.

@@ -4,15 +4,15 @@ What Brisa expects of a plugin, and what it does when that is not met.
 
 ## Speed
 
-- **Start in under 50 ms.** Add panels and commands, and leave the rest for when it is used. Settings > Plugins shows how long each one took.
+- **Start in under 50 ms.** Add panels and commands, and leave the rest for when it is used.
 - **Stop what nobody sees.** `shown` of a panel turns false behind a tab; `time.every` stops by itself in a project that is not on screen.
-- **Never keep the window waiting.** In TypeScript, anything over 16 ms belongs in Rust or in a worker. Brisa measures it: a plugin that holds up the window for over 200 ms three times gets a note in Plugins, with the button Turn Off.
+- **Never keep the window waiting.** In TypeScript, anything over 16 ms belongs in Rust or in a worker.
 - **`row` and `text` run for every row while scrolling.** Look things up in a `Map`, and read no files there.
 - **No endless animations.** Follow the [rules for redraws](../redraws.md).
 
 ## Long work in Rust
 
-A call to the disk or the network makes the plugin wait, not the window. But one plugin does one thing at a time, so its panel does not answer meanwhile. Work of more than about 100 ms goes in a job, which runs beside the plugin and shows in Background Tasks:
+A call to the disk or the network makes the plugin wait, not the window. One plugin does one thing at a time. While it waits for an answer of Brisa, such as a dialog, its panel still draws and its closures can run: a value may have changed after such a call. While it works, or reads files, its panel does not answer. Work of more than about 100 ms goes in a job, which runs beside the plugin and shows in Background Tasks:
 
 ```rust
 use brisa_api::prelude::*;
@@ -50,7 +50,7 @@ A job has its own memory. It gets its input and gives its result, and shares not
 
 ## Limits of a Rust plugin
 
-512 MB of memory for each project, 64 MB for the built file, 2 seconds for `on_stop`. A closure that runs for 10 seconds outside a job is stopped, with an error in the log.
+512 MB of memory for each project, 2 seconds for `on_stop`. A closure that runs for 10 seconds outside a job is stopped, with an error in the log.
 
 ## Code
 

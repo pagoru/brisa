@@ -354,6 +354,7 @@ export const settings = {
   "plugins.off": text("Plugins that are off", "", "Names of plugins, with spaces between them. Settings > Plugins has a switch for each. Some have a setting of their own in place of this, such as chat.enabled."),
 
   "plugins.offers": toggle("Offer plugins over files", true, "A line over a file that a plugin which is off would do more with. It comes until you turn the plugin on or say no, once for each plugin."),
+  "plugins.autoUpdate": toggle("Update plugins by themselves", false, "New versions of the plugins you installed come without asking, once a day. One that asks for more, or came from an address, always waits for you."),
   "plugins.chosen": text("What the first screen was answered with", "", "The set that was picked, such as web. Empty shows the first screen, which asks what you want in Brisa."),
 
   "rail.hidden": text("Hidden rail icons", "", "Names of the rail buttons that are not shown. Settings > Rail has a switch for each."),

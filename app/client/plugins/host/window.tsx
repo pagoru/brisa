@@ -12,6 +12,7 @@ import { Toasts } from "./asking";
 import { panelOf } from "./cards";
 import { Diff } from "./diffs";
 import { matchesGlob } from "./glob";
+import { startMarket } from "../market";
 import { startPlugins } from "./host";
 import { Draw, Drawn, iconFor } from "./kit";
 import { start } from "./menus";
@@ -181,7 +182,7 @@ export function PluginLayer() {
   useLayoutEffect(() => {
     const offs = [onRegistry(dress), onSettings(() => queueMicrotask(dress))];
     dress();
-    startPlugins().catch(console.error);
+    startPlugins().then(startMarket).catch(console.error);
     return () => offs.forEach((off) => off());
   }, []);
   return <Toasts />;

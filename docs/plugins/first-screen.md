@@ -30,7 +30,7 @@ There is one for `.http`, Compose, workflow and Markdown files, TypeScript and J
 { "plugins": { "mysql": "1", "docker": "1" } }
 ```
 
-When the project opens and some are off, Brisa asks once whether to turn them on, for all projects. It asks again only when the file names others. For now only the names count, a list of them works too, and unknown ones are left out: versions and plugins by others come with [the store](publish.md).
+When the project opens and some are off, Brisa asks once whether to turn them on, for all projects. It asks again only when the file names others. A list of names works too. Those by others are [installed](light.md#what-a-project-asks-for), and unknown ones are left out.
 
 ## In the code
 

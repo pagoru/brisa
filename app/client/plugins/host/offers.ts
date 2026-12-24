@@ -163,7 +163,7 @@ offerOwn("http", ({ run }) => {
     requests: async () => {
       const files = (await allFiles(root, false)).filter(({ path }) => isHttpFile(path));
       const found = await Promise.all(files.map(async ({ path }) =>
-        parseHttp(await readFile(path).catch(() => "")).requests.map(({ name, method, url, start }): HttpRequest => ({ name: name || undefined, method, url, path: shortOf(root, path), line: start }))
+        parseHttp(await readFile(path).catch(() => "")).requests.map(({ name, title, method, url, start }): HttpRequest => ({ name: name || title || undefined, method, url, path: shortOf(root, path), line: start }))
       ));
       return found.flat();
     },
@@ -289,7 +289,7 @@ offerOwn("issues", ({ run: { root } }) => {
       const template = parseTemplate((await all()).template);
       const values = Object.fromEntries(template.fields.map(({ name, value, choices }) => [name, choices.length ? choices[0] : value]));
       const { path, key } = await plainly(issuesCreate(root, write(template, { ...values, status: "open", ...fields, summary: title }, body)));
-      return path ? parseIssue({ path, text: "" }).id || path : key;
+      return /(?:^|\/)(\d+)[^/]*$/.exec(path ?? "")?.[1] ?? key;
     },
     setField: async (id, name, value) => {
       const it = (await all()).files.find((file) => parseIssue(file).id === id);

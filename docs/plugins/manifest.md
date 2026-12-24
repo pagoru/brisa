@@ -18,11 +18,10 @@ Brisa reads it without running the plugin, and shows from it what people see bef
 | `start` | `"needed"` (default) or `"always"` |
 | `on` | More reasons to start: `["language:php", "file:compose.yaml"]` |
 | `panels`, `commands` | Known before it runs, as below |
-| `themes`, `schemes`, `icons`, `templates` | Without code: see [theme.md](api/theme.md) |
-| `offer` | Files for which Brisa may offer the plugin: `["**/*.prisma"]` |
+| `themes` | Without code: see [theme.md](api/theme.md) |
 | `systems` | `["mac", "linux", "windows"]`, when it does not work on all |
 
-One of `main`, `core`, `themes`, `schemes`, `icons` or `templates` is needed.
+One of `main`, `core` or `themes` is needed.
 
 ## Panels and commands before the start
 
@@ -49,15 +48,15 @@ Without them, the plugin starts right after the window is drawn, to find out wha
 ```
 bookmarks/
   plugin.json
-  README.md         shown in Plugins, with pictures
-  CHANGELOG.md      its first entry shows with an update
-  LICENSE
-  deno.json         packages of the TypeScript half
+  README.md         what it does, with pictures
+  CHANGELOG.md      what is new: its first entry shows with an update
+  OWNERS            in the repository: who looks after it
   src/main.tsx
   core/Cargo.toml   the Rust half
   core/src/lib.rs
+  core.wasm         the Rust half, built: only in plugins from an address
 ```
 
 ## Mistakes
 
-`brisa plugin check` reads it all and says what is wrong. The schema is at `schemas/plugin.json` of the repository, and new plugins point to it, so the editor completes the keys.
+Settings > Plugins and Plugin Tools say what is wrong with it, and `node app/plugins.mjs check <id>` does in the repository.

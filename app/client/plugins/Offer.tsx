@@ -5,7 +5,9 @@ import { readFile } from "../backend";
 import { icons } from "../icons";
 import { baseName } from "../project";
 import { useSettings } from "../settings/store";
-import { asksOf, pluginFor } from "./asks";
+import { askedBy, pluginFor, type Asked } from "./asks";
+import { itemOf, useItems } from "./host/host";
+import { entryOf, failed, install, installFrom, look, useMarket } from "./market";
 import { iconOf } from "./icons";
 import { byId, pluginOn } from "./list";
 import { isOn, noOffer, offered, turnOn } from "./store";
@@ -32,23 +34,31 @@ const answered = (root: string) => `brisa.pluginAsks:${root}`;
 /** Asks once whether to turn on the plugins that a project works with. Asks again when it names others. */
 export function ProjectAsks({ root }: { root: string }) {
   const { values } = useSettings();
-  const [asks, setAsks] = useState<string[]>([]);
+  const [asks, setAsks] = useState<Asked[]>([]);
+  useItems();
+  useMarket();
   // The first screen comes before.
   const ready = !!values["plugins.chosen"];
   useEffect(() => {
     if (!ready) return;
     let current = true;
     // What is off now: turning one off later is an answer, not a reason to ask.
-    readFile(`${root}/brisa.json`).then((source) => current && setAsks(asksOf(source).filter((id) => !isOn(id))), () => {});
+    readFile(`${root}/brisa.json`).then(async (source) => {
+      const all = askedBy(source).filter(({ id }) => !byId(id) || !isOn(id));
+      // Others are known once the list is here.
+      if (all.some(({ id, address }) => !byId(id) && !itemOf(id) && !address)) await look();
+      if (current) setAsks(all);
+    }, () => {});
     return () => {
       current = false;
     };
   }, [root, ready]);
   const [done, setDone] = useState(() => (localStorage.getItem(answered(root)) ?? "").split(" "));
-  const off = asks.filter((id) => !pluginOn(id, values) && !done.includes(id));
+  const missing = ({ id, address }: Asked) => (byId(id) ? !pluginOn(id, values) : !itemOf(id) && !!(address || entryOf(id)));
+  const off = asks.filter((it) => missing(it) && !done.includes(it.id));
   if (!off.length) return null;
   const close = () => {
-    const all = [...new Set([...done, ...asks])].filter(Boolean);
+    const all = [...new Set([...done, ...asks.map(({ id }) => id)])].filter(Boolean);
     localStorage.setItem(answered(root), all.join(" "));
     setDone(all);
   };
@@ -62,17 +72,24 @@ export function ProjectAsks({ root }: { root: string }) {
         onSubmit={(e) => {
           e.preventDefault();
           close();
-          off.forEach(turnOn);
+          off.forEach(({ id }) => byId(id) && turnOn(id));
+          // Each of these asks for itself, one after another.
+          void (async () => {
+            for (const { id, address } of off) if (!byId(id)) await (address ? installFrom(address) : install(id));
+          })().catch(failed("Install"));
         }}
       >
-        <strong>{baseName(root)} works with {off.length === 1 ? "a plugin that is" : "plugins that are"} off</strong>
-        <span className="hint">Named in its brisa.json. On is for all your projects.</span>
-        {off.map((id) => byId(id)!).map((it) => (
-          <div key={it.id} className="plugin-asked">
-            <span className="plugin-offer-icon">{iconOf(it)}</span>
-            <span><b>{it.name}</b><span className="hint">{it.about}</span></span>
-          </div>
-        ))}
+        <strong>{baseName(root)} works with {off.length === 1 ? "a plugin that you do not have on" : "plugins that you do not have on"}</strong>
+        <span className="hint">Named in its brisa.json. They will be on in all your projects.</span>
+        {off.map(({ id, address }) => {
+          const it = byId(id), entry = entryOf(id);
+          return (
+            <div key={id} className="plugin-asked">
+              <span className="plugin-offer-icon">{it ? iconOf(it) : icons.puzzle}</span>
+              <span><b>{it?.name ?? entry?.manifest.name ?? id}</b><span className="hint">{it?.about ?? address ?? entry?.manifest.about}</span></span>
+            </div>
+          );
+        })}
         <div className="buttons">
           <button type="button" onClick={close}>Not Now</button>
           <button className="primary" autoFocus>Turn On</button>

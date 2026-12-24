@@ -11,12 +11,12 @@ A plugin is a folder with a `plugin.json` and code in TypeScript, Rust or both.
 | When it hangs or fails | Can slow the window down. An error while drawing shows inside its card | Only the plugin stops |
 | Built | Once for every system | Once for every system |
 
-Both have the same API with the same names. The official plugins use it too, so what they can do, yours can.
+Both have the same API with the same names. The panels of Brisa do not use it yet: see [moving.md](moving.md).
 
 ## Why like this
 
 - **TypeScript in the window.** Changing everything means being where everything is: React, the cards and CodeMirror are the same ones that Brisa uses.
-- **Rust as WebAssembly.** Rust has no stable binary interface, so a native library would work only with the exact compiler that built Brisa. A WebAssembly component works on every system and every version, and cannot crash the app. Zed does it the same way.
+- **Rust as WebAssembly.** Rust has no stable binary interface, so a native library would work only with the exact compiler that built Brisa. A WebAssembly module works on every system and every version, and cannot crash the app. Zed does it the same way.
 
 ## The life of a plugin
 
@@ -26,7 +26,7 @@ Both have the same API with the same names. The official plugins use it too, so 
 4. Everything it adds is remembered. When the plugin is turned off, updated or removed, or the project closes, Brisa takes it all back. No restart.
 5. An error in `start` turns off that plugin, and Settings > Plugins says why. The rest goes on.
 
-`brisa --no-plugins` opens Brisa with the official ones only, for when one breaks the window.
+`brisa --no-plugins` opens Brisa without the ones that you wrote or installed, for when one breaks the window.
 
 ## Parts of the window
 

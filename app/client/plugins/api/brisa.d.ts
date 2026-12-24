@@ -60,7 +60,7 @@ export type Command = {
 export type Menus = {
   add(menu: MenuPlace, items: (target: string) => MenuItem[]): Off;
 };
-export type MenuPlace = "app" | "header.project" | "header.branch" | "rail" | "tab" | "project" | "editor" | "editor.gutter" | "terminal" | "changes" | "log" | "tasks";
+export type MenuPlace = "header.project" | "header.branch" | "rail" | "tab" | "project" | "terminal" | "changes" | "log" | "tasks";
 export type MenuItem = "separator" | {
   label: string;
   run?: () => void | Promise<void>;
@@ -338,7 +338,7 @@ export type Language = {
   /** "*.lua", "Makefile". */
   files: string[];
   icon?: Icon;
-  /** A CodeMirror language, such as one of `@codemirror/legacy-modes`. */
+  /** A CodeMirror language, such as `StreamLanguage.define({ … })` of `@codemirror/language`. */
   colors?: unknown;
   comments?: { line?: string; block?: [string, string] };
   /** Files of this language that open as something else: a panel instead of code. */

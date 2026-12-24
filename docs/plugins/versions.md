@@ -2,23 +2,18 @@
 
 ## Of the API
 
-`"brisa": "1"` in `plugin.json` is the version of the API, not of the app. Within one version:
-
-- Things are added, never removed or changed. A plugin that needs a newer addition says `"1.4"`, and older Brisas do not offer it.
-- What will go is marked as deprecated, with what to use instead. Completion strikes it through, and `brisa plugin check` warns.
-
-With version 2, version 1 keeps working for a year. Plugins says which of yours still use the old one.
+`"brisa": "1"` in `plugin.json` is the version of the API, not of the app. Within one version things are added, never removed or changed. What will go is marked as deprecated, with what to use instead, and completion strikes it through. With version 2, version 1 keeps working for a year. A Brisa does not offer plugins for a version that it does not have.
 
 Not part of the API, so free to change: names of CSS classes, the DOM of the panels, the components that `wrap` gets, and the exact CodeMirror and React versions. React and CodeMirror only go up to a new main version with a new version of the API.
 
 ## Of a plugin
 
-Three numbers: the first when something that others use changes, the second for more, the third for fixes. `"requires": { "database": "1" }` takes any version from 1.0 to below 2.
+Three numbers: the first when something that others use changes, the second for more, the third for fixes. `"requires": { "bookmarks": "1" }` says which one was meant. Brisa does not compare it yet.
 
 ## Updates
 
-- They come with a line of the changelog, and are installed when you press Update, or by themselves with the switch Update by themselves in Settings > Plugins.
-- One that asks for a new permission or changes another panel always waits for you.
+- Brisa looks once a day, and Browse > Look Again does at once. Update shows beside the plugin, with what is new, and `plugins.autoUpdate` installs them without asking.
+- One that asks for a new permission, changes another panel or comes from an address always waits for you.
 - Running projects change to the new one at once, without a restart. If it fails to start, the one before comes back.
 - Official plugins that Brisa ships are updated with Brisa.
 

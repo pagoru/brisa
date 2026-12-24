@@ -7,6 +7,7 @@ import { showPluginApi, showSettings, useProject } from "../project";
 import { nameOf, runningOf, startAgain, switched, useItems, whyNot, type Item } from "./host/host";
 import { iconFor } from "./host/kit";
 import { clearLog, show, useLog, write, type Line } from "./host/log";
+import { failed, publish } from "./market";
 import { NewPlugin } from "./NewPlugin";
 import { editPlugin, openPlugins } from "./work";
 import "./tools.css";
@@ -81,6 +82,7 @@ function Work({ it }: { it: Item }) {
   const lines = useLog(id);
   const [text, setText] = useState("");
   const [back, setBack] = useState(0);
+  const [sending, setSending] = useState(false);
   const why = whyNot(it);
   const step = (by: number) => {
     const next = Math.min(past.length, Math.max(0, back + by));
@@ -103,6 +105,10 @@ function Work({ it }: { it: Item }) {
       write(id, show(error), "error", root);
     }
   };
+  const send = () => {
+    setSending(true);
+    publish(id).catch(failed("Publish")).finally(() => setSending(false));
+  };
   const open = () => void editPlugin(id).catch((error) => message(String(error), { kind: "error" }));
   return (
     <div className="tools-work">
@@ -110,6 +116,7 @@ function Work({ it }: { it: Item }) {
         <button className="kit-button" title={it.own ? undefined : "Copies its code to your plugins folder and runs it from there"} onClick={open}>{it.own ? "Open" : "Edit"}</button>
         <button className="kit-button" disabled={!!why} onClick={() => startAgain(id)}>{icons.reload}Start Again</button>
         <button className="kit-button" onClick={() => clearLog(id)}>Clear</button>
+        {it.own && <button className="kit-button" disabled={sending} title="Sends it to everyone’s list, as a pull request" onClick={send}>{sending ? "Publishing…" : "Publish…"}</button>}
         <button className="kit-button" title="What it may do, and its settings" onClick={() => showSettings(`plugin:${id}`)}>Settings</button>
       </div>
       {(it.error || it.problems.length > 0) && <div className="plugin-failed"><span>{[it.error, ...it.problems].filter(Boolean).join("\n")}</span></div>}

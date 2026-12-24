@@ -4,6 +4,7 @@
 
 pub mod build;
 pub mod files;
+pub mod market;
 pub mod net;
 pub mod run;
 pub mod wasm;
@@ -65,6 +66,8 @@ pub struct Folder {
     id: String,
     /// By path in the folder, with `/`.
     files: BTreeMap<String, String>,
+    /// Where an installed one came from.
+    from: Option<serde_json::Value>,
 }
 
 fn read_into(files: &mut BTreeMap<String, String>, folder: &Path, at: &str) {
@@ -100,7 +103,8 @@ fn read(folder: &Path) -> Vec<Folder> {
             }
             let mut files = BTreeMap::new();
             read_into(&mut files, &entry.path(), "");
-            Some(Folder { id, files })
+            let from = fs::read_to_string(entry.path().join(market::FROM)).ok().and_then(|text| serde_json::from_str(&text).ok());
+            Some(Folder { id, files, from })
         })
         .collect();
     all.sort_by(|a, b| a.id.cmp(&b.id));
@@ -119,6 +123,9 @@ pub struct Plugins {
 #[tauri::command]
 pub async fn plugins_read(app: AppHandle) -> Result<Plugins> {
     let (mine, installed) = (mine()?, installed(&app)?);
+    // `brisa --no-plugins`, for when one of them breaks the window.
+    let none = std::env::args().any(|arg| arg == "--no-plugins");
+    let read = |folder: &Path| if none { Vec::new() } else { read(folder) };
     Ok(Plugins {
         path: mine.to_string_lossy().into_owned(),
         installed_path: installed.to_string_lossy().into_owned(),

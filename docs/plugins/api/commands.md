@@ -26,7 +26,7 @@ export type Command = {
 export type Menus = {
   add(menu: MenuPlace, items: (target: string) => MenuItem[]): Off;
 };
-export type MenuPlace = "app" | "header.project" | "header.branch" | "rail" | "tab" | "project" | "editor" | "editor.gutter" | "terminal" | "changes" | "log" | "tasks";
+export type MenuPlace = "header.project" | "header.branch" | "rail" | "tab" | "project" | "terminal" | "changes" | "log" | "tasks";
 export type MenuItem = "separator" | {
   label: string;
   run?: () => void | Promise<void>;
@@ -77,4 +77,4 @@ impl Action { pub fn new(icon: &str, title: &str, run: impl Fn() -> Result<()> +
 ```
 
 - Keys that another command has go to the one that had them first, and Settings > Keymap says so.
-- `target` of a menu is the path in `project`, `tab` and `editor`, the commit in `log`, the name in `tasks` and `header.branch`.
+- `target` of a menu is the path in `project` and `tab`, the commit in `log`, the name in `tasks` and `header.branch`.

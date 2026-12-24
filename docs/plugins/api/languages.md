@@ -18,7 +18,7 @@ export type Language = {
   /** "*.lua", "Makefile". */
   files: string[];
   icon?: Icon;
-  /** A CodeMirror language, such as one of `@codemirror/legacy-modes`. */
+  /** A CodeMirror language, such as `StreamLanguage.define({ … })` of `@codemirror/language`. */
   colors?: unknown;
   comments?: { line?: string; block?: [string, string] };
   /** Files of this language that open as something else: a panel instead of code. */

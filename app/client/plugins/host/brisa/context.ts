@@ -3,6 +3,7 @@ import { choose } from "../../../dialog";
 import { projectOf } from "../projects";
 import { problem } from "../errors";
 import { allows, type PermissionMap } from "../manifest";
+import { trusted } from "../../../trust/trust";
 import { reportError, type Running } from "../registry";
 import { readData, writeData } from "../core";
 
@@ -22,6 +23,7 @@ export function createContext(run: Running): Context {
   const once = new Set<string>();
   const has = (name: string, value?: string) => allows(run.permissions, name, value) || (value !== undefined && once.has(`${name} ${value}`));
   const need = (name: keyof PermissionMap, value?: string) => {
+    if (name === "run" && !trusted(run.root)) throw problem("not-allowed", "This project is not trusted, so no program runs in it");
     if (has(name, value)) return;
     const wanted = value === undefined ? `"${name}": true` : name === "run" || name === "net" ? `"${name}": ["${value}"]` : `"${name}": "${value}"`;
     const error = problem("not-allowed", `This needs ${wanted} in the permissions of plugin.json`);

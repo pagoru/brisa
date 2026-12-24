@@ -1,0 +1,13 @@
+{
+  "id": "checksums",
+  "name": "Checksums",
+  "version": "1.0.0",
+  "about": "Copies the SHA-256 of a file from its menu in Project",
+  "icon": "check",
+  "brisa": "1",
+  "main": "src/main.tsx",
+  "core": "core",
+  "requires": { "project": "1" },
+  "permissions": { "files": "read" },
+  "changes": { "project": "Copy SHA-256 in the menu of a file" }
+}

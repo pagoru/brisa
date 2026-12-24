@@ -14,7 +14,7 @@ import { knownFrom } from "./brisa/app";
 import { alone, createBrisa, dataFolderOf } from "./brisa";
 import { flushStorage } from "./brisa/own";
 import type { Bundle, Linked } from "./compile";
-import { readPlugins, removePlugin, serveCode, watchPlugins, type Folders } from "./core";
+import { readPlugins, removePlugin, serveCode, watchPlugins, type Folders, type From } from "./core";
 import { languageName, onEditors, shortOf } from "./editor";
 import { problem } from "./errors";
 import { give, isGiven } from "./given";
@@ -35,6 +35,8 @@ export type Item = {
   covers: boolean;
   folder: string;
   files: Record<string, string>;
+  /** For an installed one: where it came from. */
+  from?: From | null;
   manifest?: Manifest;
   problems: string[];
   /** What is wrong with the code of now. The last version that worked keeps running. */
@@ -108,10 +110,22 @@ export async function preferInstalled(id: string, on: boolean) {
 
 const SYSTEM = MAC ? "mac" : navigator.userAgent.includes("Windows") ? "windows" : "linux";
 
+let harmful: Record<string, string> = {};
+/** The plugins of the list that turned out to be harmful, with why. They stop at once. */
+export function harmfulFrom(list: typeof harmful) {
+  if (JSON.stringify(list) === JSON.stringify(harmful)) return;
+  harmful = list;
+  changed();
+  sync();
+}
+
+export const isHarmful = (it: Item) => !it.own && !it.from?.address && Object.hasOwn(harmful, it.id);
+
 /** Why a plugin does not run, or undefined when it does. */
 export function whyNot(it: Item, seen: string[] = []): string | undefined {
   const { manifest } = it;
   if (!manifest) return it.problems[0];
+  if (isHarmful(it)) return `It is harmful, so Brisa stopped it: ${harmful[it.id]}`;
   if (offNames(setting("plugins.off")).has(it.id)) return "It is turned off";
   if (toAgree(it)) return "It waits for you to turn it on";
   if (manifest.systems.length && !manifest.systems.includes(SYSTEM)) return `It works on ${manifest.systems.join(" and ")} only`;
@@ -123,7 +137,7 @@ export function whyNot(it: Item, seen: string[] = []): string | undefined {
 }
 
 /** Whether its switch is on. It may still wait for another plugin. */
-export const switched = (it: Item) => !!it.manifest && !toAgree(it) && !offNames(setting("plugins.off")).has(it.id);
+export const switched = (it: Item) => !!it.manifest && !isHarmful(it) && !toAgree(it) && !offNames(setting("plugins.off")).has(it.id);
 /** The plugins that are on and stop with this one, also with one of Brisa. */
 export const usersOf = (id: string) => snapshot.filter((it) => !whyNot(it) && it.manifest && Object.hasOwn(it.manifest.requires, id));
 
@@ -393,7 +407,7 @@ function withOpen(folder: string, files: Item["files"]) {
 function take() {
   const base = folders.path.replaceAll("\\", "/"), installedBase = folders.installed_path.replaceAll("\\", "/");
   const next = new Map<string, Item>();
-  for (const { id, files } of folders.installed) next.set(id, itemFrom(id, false, `${installedBase}/${id}`, files));
+  for (const { id, files, from } of folders.installed) next.set(id, { ...itemFrom(id, false, `${installedBase}/${id}`, files), from });
   for (const { id, files } of folders.mine) {
     const covers = next.has(id);
     if (covers && preferred().has(id)) continue;
@@ -404,7 +418,7 @@ function take() {
   for (const [id, it] of next) {
     const before = items.get(id);
     if (!before) continue;
-    if (before.folder === it.folder && sameFiles(before.files, it.files)) next.set(id, { ...before, covers: it.covers });
+    if (before.folder === it.folder && sameFiles(before.files, it.files)) next.set(id, { ...before, covers: it.covers, from: it.from });
     else {
       next.set(id, { ...it, error: before.error });
       stale.push(id);

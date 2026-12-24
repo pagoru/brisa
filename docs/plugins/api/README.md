@@ -37,5 +37,4 @@ Everything a plugin can do, in TypeScript and Rust. Start with the basics. Insid
 
 - [events.md](events.md): events and time
 - [plugins.md](plugins.md): using other plugins, and offering to them
-- [testing.md](testing.md): tests
 - [permissions](../permissions.md): asking for what `plugin.json` does not name

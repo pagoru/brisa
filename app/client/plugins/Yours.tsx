@@ -1,24 +1,24 @@
 /** The plugins that people write and install, in Settings > Plugins: their rows, and a page about each. */
 import { useState, type ReactNode } from "react";
-import { ask, message } from "../dialog";
+import { ask } from "../dialog";
 import { icons } from "../icons";
 import { useProject } from "../project";
+import { openOutside } from "../backend";
 import { update, useSettings } from "../settings/store";
 import type { Setting, State } from "./api/brisa";
-import { agree, getItems, hasCopy, itemOf, nameOf, preferInstalled, remove, setOn, startAgain, switched, toAgree, useItems, usersOf, whyNot, type Item } from "./host/host";
+import { agree, getItems, hasCopy, isHarmful, itemOf, nameOf, preferInstalled, remove, setOn, startAgain, switched, toAgree, useItems, usersOf, whyNot, type Item } from "./host/host";
 import { api as kit, Draw, Drawn, iconFor } from "./host/kit";
-import { agreesTo } from "./host/manifest";
+import { agreesTo, type Manifest } from "./host/manifest";
 import { settingsPages, settingsPanels, useRegistry } from "./host/registry";
 import { pluginThemes } from "./host/window";
 import { iconOf } from "./icons";
+import { agreement, entryOf, failed, updateIt, useMarket, type Entry, install } from "./market";
 import { byId } from "./list";
 import { isOn, turnOn } from "./store";
 import { editPlugin } from "./work";
 
-const failed = (title: string) => (error: unknown) => void message(String(error), { title, kind: "error" });
-
 /** What it may do and change, in words. */
-const saysOf = ({ manifest }: Item) => {
+const saysOf = ({ manifest }: { manifest?: Manifest }) => {
   const may = manifest ? agreesTo(manifest) : [];
   const changes = Object.entries(manifest?.changes ?? {}).map(([id, what]) => `${byId(id)?.name ?? id}: ${what}`);
   return { may, changes };
@@ -27,14 +27,7 @@ const saysOf = ({ manifest }: Item) => {
 /** Turns one on, with what it needs. The first time, and when it asks for more than before, the user agrees first. */
 async function start(it: Item) {
   if (toAgree(it)) {
-    const { may, changes } = saysOf(it);
-    const list = (title: string, lines: string[]) => (lines.length ? [`${title}\n${lines.map((line) => `• ${line}`).join("\n")}`] : []);
-    const about = [
-      ...(may.length ? list("It may:", may) : ["It asks for nothing outside its panels."]),
-      ...list("It changes:", changes),
-      ...(it.manifest?.main ? ["Its TypeScript runs inside the window, so only turn on what you trust."] : []),
-    ];
-    if (!(await ask(about.join("\n\n"), { title: `Turn on ${nameOf(it)}?`, okLabel: "Turn On" }))) return;
+    if (!it.manifest || !(await ask(agreement(it.manifest).join("\n\n"), { title: `Turn on ${nameOf(it)}?`, okLabel: "Turn On" }))) return;
     agree(it.id);
   } else setOn(it.id, true);
   for (const id of Object.keys(it.manifest?.requires ?? {})) {
@@ -56,7 +49,7 @@ const Switch = ({ it }: { it: Item }) => (
     role="switch"
     aria-label={nameOf(it)}
     aria-checked={switched(it)}
-    disabled={!it.manifest}
+    disabled={!it.manifest || isHarmful(it)}
     onClick={(e) => {
       e.stopPropagation();
       void (switched(it) ? stop(it) : start(it));
@@ -64,12 +57,70 @@ const Switch = ({ it }: { it: Item }) => (
   />
 );
 
-const pictureOf = (it: Item) => iconFor(it.manifest?.icon ?? "star", { folder: it.folder } as never);
+// The pictures of a plugin that is not here are not here either.
+const pictureOf = (it: { manifest?: Manifest; folder?: string }) => iconFor((!it.folder && /[./]/.test(it.manifest?.icon ?? "") ? undefined : it.manifest?.icon) ?? "star", { folder: it.folder ?? "" } as never);
+
+function Update({ it }: { it: Item }) {
+  const { updates, busy } = useMarket();
+  if (updates[it.id] === undefined || it.own) return null;
+  const title = [updates[it.id] && `Version ${updates[it.id]}`, entryOf(it.id)?.changes].filter(Boolean).join("\n");
+  return <button className="action" disabled={busy.has(it.id)} title={title} onClick={(e) => (e.stopPropagation(), void updateIt(it.id).catch(failed(`Update ${nameOf(it)}`)))}>{busy.has(it.id) ? "Updating…" : "Update"}</button>;
+}
+
+const Get = ({ it }: { it: Entry }) => {
+  const busy = useMarket().busy.has(it.id);
+  return <button className="action" disabled={busy} onClick={(e) => (e.stopPropagation(), void install(it.id).catch(failed(`Install ${it.manifest.name}`)))}>{busy ? "Installing…" : "Install"}</button>;
+};
+
+/** What there is in the repository and not here. */
+export function Browse({ words, onPick }: { words: string[]; onPick: (id: string) => void }) {
+  useItems();
+  const { entries, looking, error } = useMarket();
+  const found = entries.filter((it) => !itemOf(it.id) && words.every((word) => `${it.manifest.name} ${it.id} ${it.manifest.about} ${it.by}`.toLowerCase().includes(word)));
+  if (error) return <div className="none">{error}</div>;
+  if (!found.length) return <div className="none">{looking ? "Looking for plugins…" : words.length ? "No plugin matches" : entries.length ? "You have all that there are" : "There are no plugins to install yet"}</div>;
+  return (
+    <section aria-label="Browse">
+      {found.map((it) => (
+        <div key={it.id} className="plugin-row" data-plugin={it.id} onClick={() => onPick(it.id)}>
+          <span className="plugin-icon">{pictureOf(it)}</span>
+          <button className="plugin-name"><b>{it.manifest.name}</b><span>{it.manifest.about}</span></button>
+          <Get it={it} />
+        </div>
+      ))}
+    </section>
+  );
+}
+
+/** The page about one that is not installed. */
+export function AboutEntry({ it, onPick }: { it: Entry; onPick: (id?: string) => void }) {
+  const { may, changes } = saysOf(it);
+  const { manifest } = it;
+  const source = `https://github.com/pagoru/brisa/tree/master/plugins/${it.id}`;
+  return (
+    <div className="plugins-page plugin-about">
+      <button className="plugins-back" onClick={() => onPick(undefined)}>‹ Browse</button>
+      <header>
+        <span className="plugin-big">{pictureOf(it)}</span>
+        <div className="plugin-title"><b>{manifest.name}</b><span>By {it.by} · {manifest.version}</span></div>
+        <button className="action" title={source} onClick={() => void openOutside(source)}>Source</button>
+        <Get it={it} />
+      </header>
+      <p>{manifest.about}</p>
+      <div className="plugin-facts">
+        <Facts title="May" list={may.length ? may : ["Nothing outside its panels"]} />
+        <Facts title="Changes" list={changes} />
+        <Facts title="Needs" list={Object.keys(manifest.requires).map((id) => byId(id)?.name ?? entryOf(id)?.manifest.name ?? id)} />
+        <Facts title="New in this version" list={it.changes?.split("\n").filter(Boolean) ?? []} />
+      </div>
+    </div>
+  );
+}
 
 /** What a row says below the name: what is wrong, or what it is. */
 function Line({ it }: { it: Item }) {
   if (it.error || !it.manifest) return <span className="plugin-wrong">{it.error ?? it.problems[0]}</span>;
-  const why = switched(it) ? whyNot(it) : undefined;
+  const why = switched(it) || isHarmful(it) ? whyNot(it) : undefined;
   return <span>{why ?? it.manifest.about}</span>;
 }
 
@@ -88,6 +139,7 @@ export function Yours({ words, onPick }: { words: string[]; onPick: (id: string)
         <div key={it.id} className="plugin-row" data-plugin={it.id} onClick={() => onPick(it.id)}>
           <span className="plugin-icon">{pictureOf(it)}</span>
           <button className="plugin-name"><b>{nameOf(it)}</b><Line it={it} /></button>
+          <Update it={it} />
           <Switch it={it} />
         </div>
       ))}
@@ -163,9 +215,10 @@ export function AboutYours({ it, onPick }: { it: Item; onPick: (id?: string) => 
       <button className="plugins-back" onClick={() => onPick(undefined)}>‹ Plugins</button>
       <header>
         <span className="plugin-big">{pictureOf(it)}</span>
-        <div className="plugin-title"><b>{nameOf(it)}</b><span>{it.own ? "Yours" : "Installed"}{manifest && ` · ${manifest.version}`}</span></div>
+        <div className="plugin-title"><b>{nameOf(it)}</b><span>{it.own ? "Yours" : it.from?.address ?? "Installed"}{manifest && ` · ${manifest.version}`}</span></div>
         {it.covers && <button className="action" disabled={busy} title="Your copy stays in the plugins folder" onClick={doing("Use the Installed One", () => preferInstalled(it.id, true))}>Use the Installed One</button>}
         <button className="action" disabled={busy} title={it.own ? "Opens its code, with Plugin Tools beside it" : hasCopy(it.id) ? "Goes back to your copy, and opens it" : "Copies its code to your plugins folder and runs it from there"} onClick={doing("Edit", () => editPlugin(it.id))}>Edit</button>
+        <Update it={it} />
         <button className="action" disabled={busy} onClick={doing("Remove", takeAway)}>Remove</button>
         <Switch it={it} />
       </header>
@@ -176,7 +229,7 @@ export function AboutYours({ it, onPick }: { it: Item; onPick: (id?: string) => 
         </div>
       )}
       {manifest && <p>{manifest.about}</p>}
-      {why && switched(it) && <p>{why}</p>}
+      {why && (switched(it) || isHarmful(it)) && <p>{why}</p>}
       {manifest && (
         <div className="plugin-facts">
           <Facts title="May" list={may.length ? may : ["Nothing outside its panels"]} />

@@ -7,7 +7,8 @@ import { itemOf, nameOf, pluginsFolder, switched, useItems, usersOf as yoursUsin
 import { NewPlugin } from "./NewPlugin";
 import { chooseAgain, turnOff, turnOn } from "./store";
 import { showSettings } from "../project";
-import { AboutYours, Yours, yoursMatching } from "./Yours";
+import { entryOf, failed, installFrom, look, updateIt, useMarket } from "./market";
+import { AboutEntry, AboutYours, Browse, Yours, yoursMatching } from "./Yours";
 import { openPlugins } from "./work";
 import "./plugins.css";
 import "./tools.css";
@@ -43,6 +44,10 @@ function Switch({ it }: { it: Plugin }) {
   );
 }
 
+async function updateAll(ids: string[]) {
+  for (const id of ids) await updateIt(id).catch(failed(`Update ${nameOf(itemOf(id)!)}`));
+}
+
 /** No id of a plugin: it asks for a new one. */
 const NEW = "+";
 export const newPlugin = () => showSettings(`plugin:${NEW}`);
@@ -63,6 +68,10 @@ export function PluginsPage({ words, asked, id, onPage, children }: Props) {
   const yours = useItems();
   const [creating, setCreating] = useState(id === NEW);
   const [at, setAt] = useState(id);
+  const [browsing, setBrowsing] = useState(false);
+  /** Of a Git repository, while one is typed. */
+  const [address, setAddress] = useState<string>();
+  const { updates, looking } = useMarket();
   const [text, setText] = useState("");
   useEffect(() => {
     setAt(id);
@@ -70,22 +79,50 @@ export function PluginsPage({ words, asked, id, onPage, children }: Props) {
   }, [asked]);
   const mine = words.length ? undefined : itemOf(at ?? "");
   if (mine) return <AboutYours key={mine.id} it={mine} onPick={setAt} />;
+  const entry = words.length || !browsing ? undefined : entryOf(at ?? "");
+  if (entry) return <AboutEntry it={entry} onPick={setAt} />;
   const picked = words.length ? undefined : byId(at ?? "");
   if (picked) return <About it={picked} onPick={setAt} onPage={onPage} />;
 
   const wanted = [...words, ...text.toLowerCase().split(/\s+/).filter(Boolean)];
   const found = ownMatches(wanted);
+  const waiting = Object.keys(updates);
+  const add = async () => {
+    const id = await installFrom(address!.trim());
+    if (id) setAddress(undefined), setBrowsing(false), setAt(id);
+  };
   return (
     <div className="plugins-page">
       {!words.length && (
         <div className="plugins-top">
+          <div className="kit-segmented" role="radiogroup" aria-label="Which plugins">
+            <button role="radio" aria-checked={!browsing} onClick={() => setBrowsing(false)}>Installed</button>
+            <button role="radio" aria-checked={browsing} onClick={() => (setBrowsing(true), void look())}>Browse</button>
+          </div>
           <input className="plugins-find" type="search" placeholder="Search plugins" aria-label="Search plugins" value={text} spellCheck={false} onChange={(e) => setText(e.target.value)} />
+          {browsing ? (
+            <>
+              <button className="action" title="A Git repository with one plugin" aria-pressed={address !== undefined} onClick={() => setAddress(address === undefined ? "" : undefined)}>From Address…</button>
+              <button className="action" disabled={looking} onClick={() => void look(true)}>Look Again</button>
+            </>
+          ) : (
+            <>
+          {waiting.length > 1 && <button className="action" onClick={() => void updateAll(waiting)}>Update All</button>}
           <button className="action" title="Starts from a set, or pick one by one" onClick={chooseAgain}>Choose…</button>
           <button className="action" title={pluginsFolder()} onClick={() => void openPlugins(undefined, "")}>Open the Plugins Folder</button>
           <button className="action" onClick={() => setCreating(true)}>New Plugin…</button>
+            </>
+          )}
         </div>
       )}
+      {browsing && !words.length && address !== undefined && (
+        <form className="plugins-address" onSubmit={(e) => (e.preventDefault(), void add().catch(failed("Add a Plugin")))}>
+          <input autoFocus aria-label="Address of a Git repository" placeholder="https://github.com/someone/plugin" spellCheck={false} value={address} onChange={(e) => setAddress(e.target.value)} />
+          <button className="action" disabled={!address.trim()}>Add</button>
+        </form>
+      )}
       {creating && <NewPlugin onClose={() => setCreating(false)} />}
+      {browsing && !words.length ? <Browse words={wanted} onPick={setAt} /> : <>
       {yours.length > 0 && <Yours words={wanted} onPick={setAt} />}
       {GROUPS.map((group) => {
         const list = found.filter((it) => it.group === group);
@@ -109,6 +146,7 @@ export function PluginsPage({ words, asked, id, onPage, children }: Props) {
       })}
       {children}
       {!found.length && !yoursMatching(wanted).length && <div className="none">No plugin matches “{text}”</div>}
+      </>}
     </div>
   );
 }

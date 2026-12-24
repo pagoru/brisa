@@ -19,10 +19,13 @@ export function pluginFor(path: string) {
   return found && { id: found[1], does: found[2] };
 }
 
-/** The plugins that `"plugins"` of a brisa.json names and this Brisa has. */
-export function asksOf(source: string): string[] {
+export type Asked = { id: string; /** Of a Git repository, for one that is not in the list. */ address?: string };
+/** The plugins that `"plugins"` of a brisa.json names. */
+export function askedBy(source: string): Asked[] {
   const asked = parse(source, [], { allowTrailingComma: true })?.plugins;
   if (!asked || typeof asked !== "object") return [];
-  const names = Array.isArray(asked) ? asked : Object.keys(asked);
-  return names.filter((name): name is string => typeof name === "string" && !!byId(name));
+  const pairs: [unknown, any][] = Array.isArray(asked) ? asked.map((name) => [name, undefined]) : Object.entries(asked);
+  return pairs.flatMap(([id, about]) => (typeof id === "string" ? [{ id, address: typeof about?.from === "string" ? about.from : undefined }] : []));
 }
+/** Those of them that come with Brisa. */
+export const asksOf = (source: string) => askedBy(source).map(({ id }) => id).filter((id) => !!byId(id));

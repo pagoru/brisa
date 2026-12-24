@@ -193,3 +193,17 @@
   color: var(--text-dim);
   overflow-wrap: anywhere;
 }
+
+.settings .plugins-top .kit-segmented {
+  margin: 0;
+}
+
+.settings .plugins-address {
+  display: flex;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.settings .plugins-address input {
+  flex: 1;
+}

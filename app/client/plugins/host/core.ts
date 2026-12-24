@@ -2,7 +2,9 @@
 import { Channel } from "@tauri-apps/api/core";
 import { invoke } from "../../invoke";
 
-export type Folder = { id: string; files: Record<string, string> };
+/** An installed plugin has the checksum of the list, or the address that it came from. */
+export type From = { sha256?: string; address?: string; commit?: string };
+export type Folder = { id: string; files: Record<string, string>; from?: From | null };
 export type Folders = { path: string; installed_path: string; mine: Folder[]; installed: Folder[] };
 export type Info = { path: string; folder: boolean; size: number; changed: number; ignored: boolean };
 export type Program = { root: string; program: string; args: string[]; cwd: string; env: Record<string, string> };
