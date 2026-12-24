@@ -1,12 +1,12 @@
 ---
 id: "0147"
 type: feature
-status: in-progress
+status: done
 priority: p1
 area: other
 summary: S3 buckets in a panel of their own, with files, versions, share links, folder sync and connections that follow you between projects and computers
 assignee: claude
-resolution: ""
+resolution: "PR #382"
 created: 2026-12-23
 ---
 
@@ -40,10 +40,10 @@ n/a
 
 ## Acceptance criteria
 
-- [ ] Everything above works against a real S3 server in tests.
-- [ ] A connection made in one project shows in another, and on another computer after a settings sync.
-- [ ] Production starts read only, and nothing is changed there.
-- [ ] Docs updated.
+- [x] Everything above works against a real S3 server in tests.
+- [x] A connection made in one project shows in another, and on another computer after a settings sync.
+- [x] Production starts read only, and nothing is changed there.
+- [x] Docs updated.
 
 ## Notes
 

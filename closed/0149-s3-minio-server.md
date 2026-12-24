@@ -1,12 +1,12 @@
 ---
 id: "0149"
 type: feature
-status: in-progress
+status: done
 priority: p1
 area: other
 summary: Manage a whole MinIO server in the S3 Buckets panel, with users, groups, access keys and permissions told in plain words
 assignee: claude
-resolution: ""
+resolution: "PR #383"
 created: 2026-12-23
 ---
 
@@ -37,9 +37,9 @@ n/a
 
 ## Acceptance criteria
 
-- [ ] Everything above works on a real MinIO server in tests.
-- [ ] A read only connection changes nothing on the server.
-- [ ] Docs updated.
+- [x] Everything above works on a real MinIO server in tests.
+- [x] A read only connection changes nothing on the server.
+- [x] Docs updated.
 
 ## Notes
 
