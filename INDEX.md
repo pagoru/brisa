@@ -158,3 +158,4 @@ Next id: 0074
 | 0149 | feature | done | p1 | other | Manage a whole MinIO server in the S3 Buckets panel, with users, groups, access keys and permissions told in plain words |
 | 0150 | bug | done | p1 | other | With every card of a view closed, no card or file opens in it |
 | 0151 | feature | done | p1 | other | S3 connections from a project's .env work in every project and on every computer, with their keys encrypted by a password |
+| 0152 | bug | in-progress | p1 | other | S3 connections from a project's .env do not show in other projects until a button is pressed |
