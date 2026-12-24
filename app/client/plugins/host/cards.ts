@@ -1,4 +1,5 @@
 /** The panels there are, by the ids that plugins use: those of Brisa and those that plugins add. */
+import { openRoots, projectOf } from "./projects";
 import type { DockviewApi, IDockviewPanel } from "dockview-react";
 import type { Panel, PanelInfo, OpenOptions } from "../api/brisa";
 import { activeCard, addCard, besideFiles, bring, byComponent, editorPosition, opensWith, rootOf, stashed } from "../../project";
@@ -71,6 +72,14 @@ export function showPlugin(dock: DockviewApi, it: Panel, { place = it.place, par
     initialWidth: 320, initialHeight: 260, inactive: !focus,
   });
   if (!side) byComponent(dock, "empty").forEach((card) => card.api.close());
+}
+
+/** Closes the panels of a plugin that is turned off. While it starts again, they stay. */
+export function closePanelsOf(plugin: string) {
+  for (const root of openRoots()) {
+    const dock = projectOf(root)!.dock;
+    for (const { owner, it } of panels.in(root)) if (owner.id === plugin) cardsOf(dock, it.id).forEach((card) => card.api.close());
+  }
 }
 
 const openerOf = (root: string, path: string) => {

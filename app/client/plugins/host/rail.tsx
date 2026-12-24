@@ -19,7 +19,7 @@ export function pluginEntries(root = frontRoot() ?? ""): RailEntry[] {
   return [
     ...added.map(({ owner, it }): RailEntry => ({
       id: railName(it.id), component: "plugin", panel: it.id, label: it.title, about: it.about ?? `From the plugin ${owner.id}`, hint: it.keys && keyLabel(it.keys, MAC),
-      icon: iconFor(it.icon, owner), open: (dock) => showPlugin(dock, it), active: (dock) => !!activeCard(dock) && panelOfCard(activeCard(dock)!) === it.id,
+      icon: iconFor(it.icon ?? "star", owner), open: (dock) => showPlugin(dock, it), active: (dock) => !!activeCard(dock) && panelOfCard(activeCard(dock)!) === it.id,
     })),
     ...buttons.map(({ owner, it }): RailEntry => ({
       id: railName(`${owner.id}.${it.id}`), component: "plugin", panel: it.id, label: it.title, about: `From the plugin ${owner.id}`,

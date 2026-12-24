@@ -22,6 +22,7 @@ import { matchesGlob } from "./glob";
 import { Starting } from "./Starting";
 import { show, write } from "./log";
 import { agreesTo, readManifest, type Manifest } from "./manifest";
+import { closePanelsOf } from "./cards";
 import { onProjects, openRoots } from "./projects";
 import { commands, keysFrom, panels, reportTo, styles, tell, themes, type Running } from "./registry";
 import { MAC } from "../../keys";
@@ -93,7 +94,7 @@ export function agree(id: string) {
 export function setOn(id: string, on: boolean) {
   const off = offNames(setting("plugins.off"));
   if (on) off.delete(id);
-  else off.add(id);
+  else off.add(id), closePanelsOf(id);
   update("plugins.off", [...off].join(" ") || undefined);
 }
 

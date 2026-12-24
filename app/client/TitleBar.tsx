@@ -395,13 +395,17 @@ function useUpdateReady() {
 /** Reloads on file changes, when the window comes back and when the list opens. */
 function useBranches(root: string, listing: boolean, on: boolean) {
   const [found, setFound] = useState<Branches | null>(null);
-  const reload = () => void gitBranches(root).then(setFound, () => setFound(null));
   useEffect(() => {
     if (!on) return setFound(null);
+    let current = true;
+    // An answer can come after Git was turned off.
+    const take = (it: Branches | null) => current && setFound(it);
+    const reload = () => void gitBranches(root).then(take, () => take(null));
     reload();
     window.addEventListener("brisa:fs", reload);
     window.addEventListener("focus", reload);
     return () => {
+      current = false;
       window.removeEventListener("brisa:fs", reload);
       window.removeEventListener("focus", reload);
     };
