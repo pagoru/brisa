@@ -1,5 +1,5 @@
-import type { DockviewApi, DockviewGroupPanel } from "dockview-react";
-import { closeTaskTerminals, closeNow, editorPosition, keepEditor, shownPath } from "./project";
+import type { DockviewApi, DockviewGroupPanel, IDockviewPanel } from "dockview-react";
+import { addCard, bring, closeTaskTerminals, closeNow, editorPosition, keepEditor, shownPath } from "./project";
 
 Deno.test("only the terminals of tasks are closed on reopening", () => {
   const closed: string[] = [];
@@ -91,4 +91,24 @@ Deno.test("an emptied group of files closes, and only the last one keeps the emp
   if (close(["files"], ["editor"], ["editor"])) throw new Error("a second group of files left an empty editor");
   if (close(["files"], ["editor"], ["empty"])) throw new Error("two empty editors");
   if (close(["files"], ["editor"], ["problems"]) !== "empty") throw new Error("the last group of files closed");
+});
+
+Deno.test("in an empty view a card opens in sight, not in the stash with the cards of the other views", () => {
+  const parked = { id: "stash:files", api: { location: { type: "floating" } }, panels: [] };
+  const shown = { id: "1", api: { location: { type: "grid" } }, panels: [] };
+  const moved: unknown[] = [];
+  const card = { group: parked, api: { moveTo: (to: { group: unknown }) => moved.push(to.group) } } as unknown as IDockviewPanel;
+  // The active group is in the stash, as dockview leaves it after the last card in sight closes.
+  const view = (groups: unknown[]) => {
+    const added: { position?: object }[] = [];
+    const api = { groups, activeGroup: parked, addPanel: (p: object) => added.push(p), addGroup: () => "new" } as unknown as DockviewApi;
+    addCard(api, { id: "log", component: "log" });
+    addCard(api, { id: "chat", component: "chat", position: { direction: "left" } });
+    bring(api, card);
+    return added.map((p) => p.position as { direction?: string; referenceGroup?: unknown });
+  };
+  const [placed, asked] = view([parked]);
+  if (placed.direction !== "right" || asked.direction !== "left") throw new Error("not in a group of its own");
+  if (view([parked, shown])[0].referenceGroup !== shown) throw new Error("not with the cards in sight");
+  if (moved[0] !== "new" || moved[1] !== shown) throw new Error("a parked card did not come");
 });

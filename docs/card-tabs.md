@@ -14,3 +14,7 @@ The open tab of every card is always whole in its bar, with its close button (`a
 - The next file opens in the group where the last one closed, and a new terminal or Chat goes next to it. That group is remembered through view switches and restarts (`filesHome` in `.brisa/workspace.json`), until those cards leave it.
 
 Code: `keepEditor`, `closeNow` and `editorPosition` in `app/client/project.ts`.
+
+## An empty view
+
+With every card closed, the next one opens alone and fills the view. The cards of the other views are still mounted in the hidden stash ([views.md](views.md)), and dockview would put a card with no position there. So cards are added with `addCard`, never `api.addPanel`, and a parked card is shown with `bring` (`app/client/project.ts`).
