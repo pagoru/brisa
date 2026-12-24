@@ -160,3 +160,4 @@ Next id: 0074
 | 0151 | feature | done | p1 | other | S3 connections from a project's .env work in every project and on every computer, with their keys encrypted by a password |
 | 0152 | bug | done | p1 | other | S3 connections from a project's .env do not show in other projects until a button is pressed |
 | 0153 | bug | done | p2 | other | On Linux the scrollbar of a list shows through the project list, menus and Settings |
+| 0154 | feature | in-progress | p1 | other | A plugin API for the whole of Brisa in TypeScript and Rust, with every panel a plugin that can be left out |
