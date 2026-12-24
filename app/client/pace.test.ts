@@ -1,4 +1,4 @@
-/** What moves all the time must change a few times a second, or the web view redraws the whole window at the screen's rate. */
+/** What moves all the time must change a few times a second, or the web view redraws the whole window at the screen's rate. Spinners are the exception, by choice. */
 import { assertEquals } from "jsr:@std/assert";
 import { onClock, TICK } from "./pace.ts";
 
@@ -9,11 +9,11 @@ function* stylesheets(folder: URL): Generator<URL> {
   }
 }
 
-Deno.test("endless animations move in steps", () => {
+Deno.test("endless animations move in steps, or at the pace of the spinners", () => {
   const smooth = [...stylesheets(new URL("./", import.meta.url))].flatMap((file) =>
     [...Deno.readTextFileSync(file).matchAll(/animation:[^;]*\binfinite\b[^;]*/g)]
       .map(([rule]) => rule)
-      .filter((rule) => !rule.includes("steps("))
+      .filter((rule) => !rule.includes("steps(") && !rule.includes("var(--spinner-pace)"))
       .map((rule) => `${file.pathname.split("/").pop()}: ${rule}`)
   );
   assertEquals(smooth, []);
