@@ -2,7 +2,7 @@
 import { UI_FONT_SIZE } from "./settings/schema";
 import { setting } from "./settings/store";
 import { createContext, useContext } from "react";
-import type { DockviewApi, DockviewGroupPanel, IDockviewPanel } from "dockview-react";
+import type { AddPanelOptions, DockviewApi, DockviewGroupPanel, IDockviewPanel } from "dockview-react";
 import type { Task } from "./tasks";
 import { openOutside, openPreviewWindow } from "./backend";
 import { message } from "./dialog";
@@ -64,11 +64,23 @@ export function leaveStash(api: DockviewApi) {
   next?.api.setActive();
 }
 
+/** The group in sight that a card with no place of its own goes to. None while the view is empty. */
+const shownGroup = (api: DockviewApi) => (api.activeGroup && !inStash(api.activeGroup) ? api.activeGroup : api.groups.find((g) => !inStash(g)));
+
+/**
+ * Adds a card to the shown view. Use it in place of `api.addPanel`, which puts a card with no `position` in
+ * the active group: in an empty view that is one of the stash, so the card would open out of sight.
+ */
+export function addCard(api: DockviewApi, card: AddPanelOptions) {
+  const group = card.position ? undefined : shownGroup(api);
+  const position = card.position ?? (group ? { referenceGroup: group } : { direction: "right" as const });
+  return api.addPanel({ ...card, position } as AddPanelOptions);
+}
+
 /** A card that waits in the stash comes to the shown view: there is one Preview, and the last to ask has it. */
 export function bring(api: DockviewApi, panel: IDockviewPanel) {
   if (!stashed(panel)) return;
-  const home = api.activeGroup && !inStash(api.activeGroup) ? api.activeGroup : api.groups.find((g) => !inStash(g));
-  if (home) panel.api.moveTo({ group: home });
+  panel.api.moveTo({ group: shownGroup(api) ?? api.addGroup({ direction: "right" }) });
 }
 
 /** The open cards of a kind in the shown view. */
@@ -204,7 +216,7 @@ export function openEditor(api: DockviewApi, path: string, goto?: Position, prev
   const position = replaced
     ? { referencePanel: replaced, direction: "within" as const, index: replaced.group.panels.indexOf(replaced) }
     : editorPosition(api);
-  api.addPanel({ id: path, component: "editor", title: baseName(path), params: { path, goto, preview }, position });
+  addCard(api, { id: path, component: "editor", title: baseName(path), params: { path, goto, preview }, position });
   replaced?.api.close();
   byComponent(api, "empty").forEach((p) => p.api.close());
 }
@@ -222,7 +234,7 @@ export function newTerminal(api: DockviewApi, task?: Pick<Task, "name" | "comman
   const terminal = byComponent(api, "terminal")[0];
   const id = `terminal-${crypto.randomUUID()}`;
   if (task) pending.set(id, task.command);
-  api.addPanel({
+  addCard(api, {
     id,
     component: "terminal",
     title: task?.name ?? "Terminal",
@@ -254,14 +266,14 @@ export function showFiles(api: DockviewApi) {
 }
 
 function addFiles(api: DockviewApi, params = {}) {
-  api.addPanel({ id: "files", component: "files", title: "Project", params, position: { direction: "left" }, initialWidth: scaled(260) });
+  addCard(api, { id: "files", component: "files", title: "Project", params, position: { direction: "left" }, initialWidth: scaled(260) });
 }
 
 /** The empty editor: where files open from. It is what a view shows when its last file is closed. */
 export function showEditor(api: DockviewApi) {
   const empty = byComponent(api, "empty")[0];
   if (empty) return empty.api.setActive();
-  api.addPanel({ id: "empty", component: "empty", title: "Editor", position: editorPosition(api) });
+  addCard(api, { id: "empty", component: "empty", title: "Editor", position: editorPosition(api) });
 }
 
 /**
@@ -331,7 +343,7 @@ export function closeNow(api: DockviewApi, panels: IDockviewPanel[]) {
     && group.panels.every((p) => panels.includes(p)) && group.panels.some((p) => files.includes(p.view.contentComponent ?? "")));
   const others = api.panels.some((p) => isFile(p) && !stashed(p) && !panels.includes(p));
   if (emptied && !others && !api.getPanel("empty")) {
-    api.addPanel({ id: "empty", component: "empty", title: "Editor", position: { referenceGroup: emptied }, inactive: true });
+    addCard(api, { id: "empty", component: "empty", title: "Editor", position: { referenceGroup: emptied }, inactive: true });
   }
   const restore = emptied && others ? keepSizes(api, emptied) : undefined;
   panels.forEach((p) => p.api.close());
@@ -341,8 +353,8 @@ export function closeNow(api: DockviewApi, panels: IDockviewPanel[]) {
 export function showTasks(api: DockviewApi) {
   const tasks = api.getPanel("tasks");
   if (tasks) return bring(api, tasks), tasks.api.setActive();
-  const files = api.getPanel("files");
-  api.addPanel({
+  const files = byComponent(api, "files")[0];
+  addCard(api, {
     id: "tasks",
     component: "tasks",
     title: "Tasks",
@@ -368,28 +380,28 @@ export function showGit(api: DockviewApi, view: "changes" | "log" = "changes", f
     open.api.updateParameters(params);
     return open.api.setActive();
   }
-  api.addPanel({ id: view, component: view, title: view === "log" ? "Log" : "Changes", params, position: atSelection(api, editorPosition(api)) });
+  addCard(api, { id: view, component: view, title: view === "log" ? "Log" : "Changes", params, position: atSelection(api, editorPosition(api)) });
   byComponent(api, "empty").forEach((p) => p.api.close());
 }
 
 export function showProblems(api: DockviewApi) {
   const open = api.getPanel("problems");
   if (open) return bring(api, open), open.api.setActive();
-  api.addPanel({ id: "problems", component: "problems", title: "Problems", position: atSelection(api, editorPosition(api)) });
+  addCard(api, { id: "problems", component: "problems", title: "Problems", position: atSelection(api, editorPosition(api)) });
   byComponent(api, "empty").forEach((p) => p.api.close());
 }
 
 export function showTodos(api: DockviewApi) {
   const open = api.getPanel("todo");
   if (open) return bring(api, open), open.api.setActive();
-  api.addPanel({ id: "todo", component: "todo", title: "TODO", position: atSelection(api, editorPosition(api)) });
+  addCard(api, { id: "todo", component: "todo", title: "TODO", position: atSelection(api, editorPosition(api)) });
   byComponent(api, "empty").forEach((p) => p.api.close());
 }
 
 export function showStats(api: DockviewApi) {
   const open = api.getPanel("stats");
   if (open) return bring(api, open), open.api.setActive();
-  api.addPanel({ id: "stats", component: "stats", title: "Statistics", position: atSelection(api, editorPosition(api)) });
+  addCard(api, { id: "stats", component: "stats", title: "Statistics", position: atSelection(api, editorPosition(api)) });
   byComponent(api, "empty").forEach((p) => p.api.close());
 }
 
@@ -397,7 +409,7 @@ export function showUsage(api: DockviewApi) {
   if (!setting("usage.enabled")) return;
   const open = api.getPanel("usage");
   if (open) return bring(api, open), open.api.setActive();
-  api.addPanel({ id: "usage", component: "usage", title: "System Usage", position: atSelection(api, editorPosition(api)) });
+  addCard(api, { id: "usage", component: "usage", title: "System Usage", position: atSelection(api, editorPosition(api)) });
   byComponent(api, "empty").forEach((p) => p.api.close());
 }
 
@@ -405,14 +417,14 @@ export function showBuckets(api: DockviewApi) {
   if (!setting("s3.enabled")) return;
   const open = api.getPanel("s3");
   if (open) return bring(api, open), open.api.setActive();
-  api.addPanel({ id: "s3", component: "s3", title: "S3 Buckets", position: atSelection(api, editorPosition(api)) });
+  addCard(api, { id: "s3", component: "s3", title: "S3 Buckets", position: atSelection(api, editorPosition(api)) });
   byComponent(api, "empty").forEach((p) => p.api.close());
 }
 
 export function showDocker(api: DockviewApi) {
   const open = api.getPanel("docker");
   if (open) return bring(api, open), open.api.setActive();
-  api.addPanel({ id: "docker", component: "docker", title: "Docker", position: atSelection(api, editorPosition(api)) });
+  addCard(api, { id: "docker", component: "docker", title: "Docker", position: atSelection(api, editorPosition(api)) });
   byComponent(api, "empty").forEach((p) => p.api.close());
 }
 
@@ -420,14 +432,14 @@ export function showDocker(api: DockviewApi) {
 export function showDatabase(api: DockviewApi, show?: string) {
   const open = api.getPanel("database");
   if (open) return show && open.api.updateParameters({ show, turn: Date.now() }), bring(api, open), open.api.setActive();
-  api.addPanel({ id: "database", component: "database", title: "Database", params: { show, turn: Date.now() }, position: atSelection(api, editorPosition(api)) });
+  addCard(api, { id: "database", component: "database", title: "Database", params: { show, turn: Date.now() }, position: atSelection(api, editorPosition(api)) });
   byComponent(api, "empty").forEach((p) => p.api.close());
 }
 
 export function showIssues(api: DockviewApi) {
   const open = api.getPanel("issues");
   if (open) return bring(api, open), open.api.setActive();
-  api.addPanel({ id: "issues", component: "issues", title: "Issues", position: atSelection(api, editorPosition(api)) });
+  addCard(api, { id: "issues", component: "issues", title: "Issues", position: atSelection(api, editorPosition(api)) });
   byComponent(api, "empty").forEach((p) => p.api.close());
 }
 
@@ -436,7 +448,7 @@ export function showChat(api: DockviewApi) {
   const open = api.getPanel("chat");
   if (open) return bring(api, open), open.api.setActive();
   // Beside the code, so both are in sight.
-  api.addPanel({ id: "chat", component: "chat", title: "Chat", initialWidth: 400, position: besideFiles(api, "right") ?? atSelection(api, { direction: "right" as const }) });
+  addCard(api, { id: "chat", component: "chat", title: "Chat", initialWidth: 400, position: besideFiles(api, "right") ?? atSelection(api, { direction: "right" as const }) });
 }
 
 /** The kinds of cards that a setting turned off. */
@@ -445,7 +457,7 @@ export const cardsOff = () => [...(setting("preview.enabled") ? [] : ["preview",
 export function showAi(api: DockviewApi) {
   const open = api.getPanel("ai");
   if (open) return bring(api, open), open.api.setActive();
-  api.addPanel({ id: "ai", component: "ai", title: "AI Completion", position: atSelection(api, editorPosition(api)) });
+  addCard(api, { id: "ai", component: "ai", title: "AI Completion", position: atSelection(api, editorPosition(api)) });
   byComponent(api, "empty").forEach((p) => p.api.close());
 }
 
@@ -481,8 +493,8 @@ function openInPreview(api: DockviewApi, to?: { url?: string; page?: string; ask
     return open.api.setActive();
   }
   // Beside the code, so both are in sight.
-  const editor = api.panels.find((p) => ["editor", "empty"].includes(p.view.contentComponent));
-  api.addPanel({
+  const editor = api.panels.find((p) => !stashed(p) && ["editor", "empty"].includes(p.view.contentComponent));
+  addCard(api, {
     id: "preview",
     component: "preview",
     title: "Preview",
@@ -508,7 +520,7 @@ export function toggleDevtools(api: DockviewApi, url: string) {
 export function showDevtools(api: DockviewApi, url: string): boolean {
   if (api.getPanel("devtools")) return false;
   const preview = api.getPanel("preview");
-  const panel = api.addPanel({
+  const panel = addCard(api, {
     id: "devtools",
     component: "devtools",
     title: "Devtools",
@@ -532,7 +544,7 @@ export function showRequests(api: DockviewApi, newIn?: string) {
   // It needs room, so it goes beside a selected Project or Tasks card and not into it.
   const narrow = ["files", "tasks"].includes(activeCard(api)?.view.contentComponent ?? "");
   const position = narrow ? editorPosition(api) : atSelection(api, editorPosition(api));
-  api.addPanel({ id: "requests", component: "requests", title: "HTTP Requests", params: { asked }, position });
+  addCard(api, { id: "requests", component: "requests", title: "HTTP Requests", params: { asked }, position });
   byComponent(api, "empty").forEach((p) => p.api.close());
 }
 
@@ -547,7 +559,7 @@ export function showHttp(api: DockviewApi, inactive = false) {
   }
   // Beside the code, so both are in sight.
   const editor = activeCard(api) ?? api.panels.find((p) => !stashed(p) && ["editor", "empty"].includes(p.view.contentComponent));
-  api.addPanel({
+  addCard(api, {
     id: "http",
     component: "http",
     title: "HTTP",
@@ -559,8 +571,8 @@ export function showHttp(api: DockviewApi, inactive = false) {
 export function showHistory(api: DockviewApi, file: string) {
   const id = `history:${file}`;
   const open = api.getPanel(id);
-  if (open) return open.api.setActive();
-  api.addPanel({
+  if (open) return bring(api, open), open.api.setActive();
+  addCard(api, {
     id,
     component: "history",
     title: `History: ${baseName(file)}`,
@@ -571,7 +583,7 @@ export function showHistory(api: DockviewApi, file: string) {
 }
 
 export function defaultLayout(api: DockviewApi) {
-  api.addPanel({ id: "empty", component: "empty", title: "Editor" });
+  addCard(api, { id: "empty", component: "empty", title: "Editor" });
   newTerminal(api);
   addFiles(api);
   showTasks(api);

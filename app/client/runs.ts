@@ -13,7 +13,7 @@ import type { Task } from "./findTasks";
 import { watchJobs } from "./jobs";
 import { placed } from "./php/container";
 import { watchOutput } from "./preview/servers";
-import { besideFiles, bring, byComponent, rootOf } from "./project";
+import { addCard, besideFiles, bring, byComponent, rootOf } from "./project";
 import { endState, type RunState, runId, runTitle } from "./runState";
 import { settleEditors } from "./temp";
 import { lastTarget } from "./typing";
@@ -195,7 +195,7 @@ export function showRun(api: DockviewApi, id: string) {
   const open = api.getPanel(id);
   if (open) return bring(api, open), open.api.setActive();
   const terminal = byComponent(api, "terminal")[0];
-  api.addPanel({
+  addCard(api, {
     id,
     component: "terminal",
     title: runTitle(run.root, run.task),
