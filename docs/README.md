@@ -81,6 +81,7 @@ Start here. Every doc in the project lives under `/docs` and is linked from an i
 | [database-queries.md](database-queries.md) | Saved queries, what runs, selecting cells and copying them as CSV, TSV, JSON or SQL |
 | [s3.md](s3.md) | S3 Buckets: files, folder sync and settings of buckets in S3, R2, MinIO and others |
 | [s3-connections.md](s3-connections.md) | S3 connections in every project, synced between computers, and their keys |
+| [s3-server.md](s3-server.md) | Managing a MinIO server: users, access keys and permissions in plain words |
 | [s3-code.md](s3-code.md) | How the S3 panel works: requests, copies, transfers, tests |
 | [secrets.md](secrets.md) | Where passwords are saved: keychain or encrypted file |
 | [docker.md](docker.md) | Docker card: Compose services, start, stop and logs |

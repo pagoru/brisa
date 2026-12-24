@@ -57,7 +57,7 @@ export type SyncJob = { folder: string; bucket: string; prefix: string; remove: 
 export type SyncChange = { path: string; what: "new" | "changed" | "gone"; size: number };
 
 /** Any of them may need keys that are encrypted. */
-const invoke = <T>(command: string, args: Record<string, unknown>) => withVault(() => call<T>(command, args));
+export const invoke = <T>(command: string, args: Record<string, unknown>) => withVault(() => call<T>(command, args));
 /** Those of every project are synced. */
 const saved = <T>(value: T) => (dispatchEvent(new Event("brisa:s3-saved")), value);
 

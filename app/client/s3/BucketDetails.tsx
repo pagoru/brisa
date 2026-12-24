@@ -5,7 +5,11 @@ import { Line, Part, Text } from "../database/krv/Options";
 import { useProject } from "../project";
 import { abort, count, details, save, setDetails, type Connection, type Details } from "./api";
 import { many, size, when } from "./format";
+import { GiveAccess } from "./GiveAccess";
 import { KINDS } from "./kinds";
+import { rightsIn, verbs } from "./rights";
+import { useMe } from "./S3Card";
+import { WhoGetsIn } from "./Server";
 import { changed, fail, lockOf, useS3 } from "./use";
 
 const METHODS = ["GET", "PUT", "POST", "DELETE", "HEAD"];
@@ -14,6 +18,8 @@ export function BucketDetails({ c, bucket, onDelete }: { c: Connection; bucket: 
   const { root } = useProject();
   const { value: d, error } = useS3(c.id, () => details(c.id, bucket), [bucket]);
   const [total, setTotal] = useState<{ files: number; size: number }>(), [busy, setBusy] = useState(false);
+  const who = useMe(c), [giving, setGiving] = useState(false);
+  const rights = who ? rightsIn([who.policies[0]], bucket, who.policies[1] ? [who.policies[1]] : undefined) : [];
   const lock = lockOf(c), off = !!lock;
   if (error) return <div className="db-error">{error}</div>;
   if (!d) return <div className="db-note">Reading…</div>;
@@ -58,6 +64,11 @@ export function BucketDetails({ c, bucket, onDelete }: { c: Connection; bucket: 
           </div>}
         </Line>
       </Part>
+      {who && <Part title={who.admin ? "Who gets in" : "What these keys may do"} scope={who.admin ? undefined : `They are of ${who.name}`}>
+        {who.admin
+          ? <Line label="Users and keys" hint="Each one with what it can do here. Server has all of them."><div className="s3-rules"><WhoGetsIn c={c} bucket={bucket} open={d.public === "public"} /><div className="db-buttons"><button className="db-button main" disabled={off} onClick={() => setGiving(true)}>Give Access…</button></div></div></Line>
+          : <Line label="In this bucket" hint="An admin of the server can change it."><div className="s3-rules">{rights.length ? rights.map((g) => <span key={g.folder}>Can {verbs(g)}{g.folder && `${verbs(g).includes(", but") ? "," : ""} in ${g.folder}`}.</span>) : <span>Nothing with its files.</span>}</div></Line>}
+      </Part>}
       <Part title="What it keeps">
         <Line label="Old versions" hint={d.versions === "none" ? "This storage has none: what is replaced or deleted is gone." : "What is replaced or deleted can be brought back. They take room too."}>
           <input type="checkbox" aria-label="Old versions" disabled={off || d.versions === "none"} checked={d.versions === "on"} onChange={(e) => void versions(e.target.checked)} />
@@ -82,6 +93,7 @@ export function BucketDetails({ c, bucket, onDelete }: { c: Connection; bucket: 
           {d.unfinished.length ? <><span>{many(d.unfinished.length, "upload")}, {size(stale)}, since {when(Math.min(...d.unfinished.map((u) => u.started))).slice(0, 10)}</span><button className="db-button" disabled={off} onClick={() => void abort(c.id, bucket, d.unfinished.map((u) => u.id)).then(() => changed(c.id), fail)}>Delete Them</button></> : <span>None</span>}
         </Line>
       </Part>
+      {giving && <GiveAccess c={c} who="app" bucket={bucket} onClose={() => setGiving(false)} />}
       <Part title="Remove"><Line label="The bucket" hint="With every file in it. It asks for its name first."><button className="db-button" disabled={off} onClick={onDelete}>Delete Bucket…</button></Line></Part>
     </div>
   );

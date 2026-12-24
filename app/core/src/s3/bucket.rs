@@ -197,7 +197,7 @@ fn rules(policy: &Value) -> Vec<Value> {
     }
 }
 
-async fn public(client: &Client, bucket: &str) -> &'static str {
+pub async fn public(client: &Client, bucket: &str) -> &'static str {
     if client.kind() == Kind::R2 {
         return "elsewhere";
     }

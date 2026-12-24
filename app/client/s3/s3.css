@@ -121,7 +121,6 @@
 .s3-drag { position: fixed; z-index: 100000; display: flex; gap: 8px; padding: 4px 10px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--raised); box-shadow: 0 4px 14px #0006; pointer-events: none; white-space: nowrap; }
 .database.s3 .s3-line select { appearance: none; -webkit-appearance: none; padding: 0 24px 0 8px; background: var(--island) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23999' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 8px center; }
 .s3 .ko-line .s3-rules { min-width: 0; }
-/* The address gives way first. */
 /* The splitter draws the line. */
 .s3 .dbs-list { max-width: 50%; border-right: 0; }
 .s3 .dbs-list.alone { max-width: none; }
@@ -138,3 +137,112 @@
 .database.s3 .db-button.main { background: var(--accent); border-color: var(--accent); color: #fff; }
 .database.s3 .db-button.main:disabled { opacity: 0.5; }
 .s3-group { padding: 8px 12px 3px; }
+/* The server. */
+.s3-lock { margin: 0; padding: 6px 18px 0; }
+.s3-admin { flex: 1; min-width: 0; min-height: 0; padding: 14px 18px 24px; overflow: auto; }
+.s3-head { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 6px 10px; margin: 0 0 8px; }
+.s3-head > div { flex: 1 1 260px; min-width: 0; }
+.s3-head h4, .s3-head p { margin: 0; max-width: 620px; line-height: 1.45; }
+.s3-admin > :is(table, section, p, .s3-tier) + .s3-head { margin-top: 30px; }
+.s3-table { width: 100%; border-collapse: collapse; }
+.s3-table :is(th, td) { padding: 7px 14px 7px 0; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; line-height: 1.45; }
+.s3-table :is(th, td):first-child { padding-left: 8px; }
+.s3-table th { color: var(--text-dim); font-weight: 400; white-space: nowrap; }
+.s3-table th:first-child { width: 24%; }
+.s3-calls th:first-child { width: auto; }
+.s3-table td:first-child { min-width: 130px; overflow-wrap: anywhere; }
+.s3-table td b { font-weight: 600; }
+.s3-table th:nth-child(2) { width: 58%; }
+.s3-calls th:nth-child(2) { width: auto; }
+.s3-table td:last-child { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.s3-table tr[tabindex] { cursor: pointer; outline-offset: -2px; }
+.s3-table tr[tabindex]:hover { background: var(--hover); }
+.s3-table tr[aria-selected="true"] { background: var(--selection) !important; }
+.s3-table tr[aria-selected="true"] :is(td, .hint) { color: var(--text-strong); }
+.s3-about { display: block; }
+.s3-nodes td:first-child { width: 36%; }
+.s3-stack .s3-table, .s3-stack .s3-table tbody { display: block; }
+.s3-stack .s3-table thead { display: none; }
+.s3-stack .s3-table tr { display: block; padding: 8px; border-bottom: 1px solid var(--border); }
+.s3-stack .s3-table td { display: block; padding: 0; border: 0; }
+.s3-table .s3-soon { color: var(--ansi-bright-yellow); }
+.s3-class + .s3-class { margin-left: 4px; }
+.s3-class.s3-open { background: color-mix(in srgb, var(--ansi-yellow) 28%, transparent); color: var(--ansi-bright-yellow); }
+.s3-side.s3-only { flex: 1; }
+.s3-side.s3-only > .kd-history { margin: 0 0 8px -6px; }
+.s3-split:has(> .s3-admin) { border-top: 0; }
+.s3-words { margin: 0; padding: 8px 12px; border-radius: var(--radius); background: color-mix(in srgb, var(--accent) 14%, transparent); line-height: 1.45; }
+.s3-side .s3-words { margin: 6px 0 12px; }
+.s3-pick { display: flex; align-items: baseline; gap: 8px; padding: 4px 0; }
+.s3-pick .hint { display: block; line-height: 1.4; }
+.s3-who { margin: 0 !important; padding: 6px 0; border-bottom: 1px solid var(--border); overflow-wrap: anywhere; }
+.s3-who > span:not(.hint) { display: block; }
+.s3-pre { margin: 0; padding: 8px 10px; overflow: auto; border-radius: var(--radius); background: var(--window); color: var(--editor-text); font: calc(11px * var(--ui-scale))/1.5 var(--font-code); user-select: text; -webkit-user-select: text; }
+
+.s3-rights { width: 100%; border-collapse: collapse; }
+.s3-rights :is(th, td) { padding: 4px 6px; border-bottom: 1px solid var(--border); text-align: center; overflow-wrap: anywhere; }
+.s3-rights th { color: var(--text-dim); font-weight: 400; }
+.s3-rights :is(th, td):first-child { padding-left: 0; text-align: left; }
+.s3-rights td .icon { width: 14px; height: 14px; color: var(--ansi-green); }
+.s3-rights td input:not([type="checkbox"]) { box-sizing: border-box; width: 100%; }
+.s3-x { display: inline-grid; place-items: center; padding: 3px !important; border: 0 !important; background: none !important; color: var(--text-dim); cursor: pointer; }
+.s3-x .icon { color: inherit !important; }
+.dialog.s3-wide { box-sizing: border-box; width: min(calc(640px * var(--ui-scale)), calc(100vw - 32px)); max-width: none; max-height: calc(100vh - 32px); overflow: auto; }
+.scrim:has(> .s3-wide) { place-items: center; align-items: center; padding: 16px; }
+.s3-wide > .buttons { position: sticky; bottom: -16px; margin-bottom: -16px; padding: 10px 0 16px; background: inherit; }
+.s3-wide fieldset { display: grid; gap: 8px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.s3-wide legend { margin-bottom: 6px; padding: 0; font-weight: 600; }
+.s3-wide fieldset > label { display: grid; grid-template-columns: 90px 1fr; align-items: center; }
+.s3-pair { display: flex; gap: 6px; }
+.s3-pair input { flex: 1; min-width: 0; }
+.s3-policy { display: grid; gap: 10px; min-width: 0; }
+.s3-recipes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(calc(220px * var(--ui-scale)), 100%), 1fr)); gap: 6px; }
+.database .s3-recipes button, .dialog.krv-dialog .s3-recipes button { display: block; height: auto; padding: 8px 12px; border: 1px solid color-mix(in srgb, var(--text) 22%, transparent); border-radius: var(--radius); background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.s3-recipes button { align-content: start; }
+.s3-recipes button > * { display: block; line-height: 1.45; }
+.s3-recipes button:hover:enabled { background: var(--hover) !important; }
+.s3-recipes button:disabled { opacity: 0.5; cursor: default; }
+.s3-recipes button[aria-checked="true"] { border-color: var(--accent) !important; background: color-mix(in srgb, var(--accent) 18%, transparent) !important; }
+.s3-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.dialog.krv-dialog .s3-chips button { height: auto; padding: 4px 11px; border: 1px solid color-mix(in srgb, var(--text) 22%, transparent); border-radius: 14px; background: none; color: var(--text); font: inherit; cursor: pointer; }
+.dialog.krv-dialog .s3-chips button[aria-pressed="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 26%, transparent); }
+.s3-json { height: calc(260px * var(--ui-scale)); overflow: hidden; border: 1px solid var(--border); border-radius: var(--radius); }
+.s3-json .cm-editor { height: 100%; }
+
+.s3-health { display: flex; align-items: center; gap: 12px; max-width: 760px; box-sizing: border-box; margin-bottom: 22px; padding: 11px 14px; border: 1px solid var(--border); border-radius: var(--radius); }
+.s3-health > div { flex: 1; }
+.s3-health .hint { display: block; line-height: 1.45; }
+.s3-health > i, .s3-drives i { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--ansi-green); }
+.s3-health.soon > i, .s3-drives .healing i { background: var(--ansi-yellow); }
+.s3-health.bad > i, .s3-drives .offline i { background: var(--error); }
+.kp-page.ko .s3-recipes { margin-top: 10px; }
+.s3-room { display: block; width: 100%; height: 6px; margin: 10px 0 8px; border: 0; border-radius: 3px; overflow: hidden; background: var(--raised); accent-color: var(--accent); appearance: none; -webkit-appearance: none; }
+.s3-room::-webkit-progress-bar { background: var(--raised); }
+.s3-room::-webkit-progress-value { background: var(--accent); }
+.s3-room.full::-webkit-progress-value { background: var(--ansi-yellow); }
+.s3-table .s3-room { height: 4px; max-width: 200px; margin: 5px 0 2px; }
+.s3-drives { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.s3-drives > span { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.s3-drives i { width: 7px; height: 7px; }
+.s3-care { display: grid; grid-template-columns: max-content minmax(0, 1fr); align-items: center; gap: 8px 14px; margin-top: 10px; }
+.s3-care button { width: 100%; }
+.s3-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-bottom: 8px; }
+.database.s3 .s3-filter .db-find { flex: 0 1 280px; margin: 0; }
+.s3-calls td { padding-block: 4px; }
+.s3-calls td:first-child { min-width: 0; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.s3-calls td:nth-child(2) { width: auto; white-space: nowrap; }
+.s3-calls td:nth-child(3) { width: 60%; overflow-wrap: anywhere; }
+.s3-calls td:nth-child(4) { white-space: nowrap; }
+.s3-calls .bad td:nth-child(4) { color: var(--error); }
+.s3-section { border-bottom: 1px solid var(--border); }
+.s3-fold { display: flex; align-items: baseline; gap: 8px; width: 100%; padding: 9px 4px; border: 0; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.s3-fold:hover { background: var(--hover); }
+.s3-fold > .icon, .s3-fold > svg { flex: none; align-self: center; }
+.s3-fold > b { flex: none; font-weight: 600; }
+.s3-fields { display: grid; gap: 10px; max-width: 700px; padding: 6px 0 16px 24px; }
+.s3-fields > label { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 10px; align-items: baseline; }
+.s3-fields label > span > .hint { display: block; margin-top: 3px; line-height: 1.4; }
+.database.s3 .s3-fields :is(input, select) { box-sizing: border-box; width: 100%; height: calc(28px * var(--ui-scale)); }
+.s3-tier { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+.s3-tier > div { flex: 1; min-width: 0; }
+.s3-tier .hint { display: block; }

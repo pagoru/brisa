@@ -8,6 +8,7 @@
 | `files.rs` | Lists, versions, copies, deletes, text |
 | `transfer.rs` | Uploads, downloads, folder sync |
 | `bucket.rs` | What a bucket is set to |
+| `admin.rs`, `sealed.rs` | Managing a MinIO server: [s3-server.md](s3-server.md) |
 | `store.rs`, `find.rs` | Connections and keys, and what is found on the computer |
 
 ## Requests

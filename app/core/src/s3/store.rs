@@ -128,6 +128,16 @@ fn read<T: Default + for<'a> Deserialize<'a>>(file: &str) -> Result<T> {
     }
 }
 
+/// A file with secrets, that only its owner may read.
+pub fn write_private(path: &Path, bytes: &[u8]) -> Result<()> {
+    let mut options = std::fs::OpenOptions::new();
+    options.write(true).create(true).truncate(true);
+    #[cfg(unix)]
+    std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
+    let done = options.open(path).and_then(|mut file| std::io::Write::write_all(&mut file, bytes));
+    done.map_err(|e| format!("{}: {e}", path.display()).into())
+}
+
 fn write(file: &str, value: &impl Serialize) -> Result<()> {
     let text = serde_json::to_string_pretty(value).map_err(|e| e.to_string())?;
     Ok(crate::settings::replace(file, &(text + "\n"))?)
