@@ -56,3 +56,12 @@ export type Marker = "added" | "modified" | "deleted";
 export const kindOf = (hunk: Hunk): Marker => (hunk.to === hunk.from ? "deleted" : hunk.oldTo === hunk.oldFrom ? "added" : "modified");
 
 export const splitLines = (text: string) => (text === "" ? [] : text.replace(/\r\n/g, "\n").replace(/\n$/, "").split("\n"));
+
+export const sameHunk = (a: Hunk, b: Hunk) => a.from === b.from && a.to === b.to && a.oldFrom === b.oldFrom && a.oldTo === b.oldTo;
+
+/**
+ * The change whose marker is at a line (0-based) of a text with `lines` lines. The mark of removed lines sits between
+ * two lines, so it also counts from the end of the line above it: `low` says that the place is there.
+ */
+export const hunkAt = (hunks: Hunk[], line: number, lines: number, low = false) =>
+  hunks.find((h) => (h.to > h.from ? line >= h.from && line < h.to : line === h.from || (line === h.from - 1 && (low || h.from >= lines))));
