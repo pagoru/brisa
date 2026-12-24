@@ -1,7 +1,7 @@
 /** Settings > Plugins: everything Brisa has, with a switch for each, and a page about the one that was picked. */
 import { useEffect, useState, type ReactNode } from "react";
 import { kinds } from "../database/kinds";
-import { fileIcon, icons, viewIcons } from "../icons";
+import { fileIcon, githubMark, icons, viewIcons } from "../icons";
 import { railEntries, railId } from "../railEntries";
 import { setLocal, useSettings } from "../settings/store";
 import { byId, GROUPS, pageOn, plugins, pluginOn, switchedOn, usersOf, type Plugin } from "./list";
@@ -21,6 +21,14 @@ const icon: Record<string, ReactNode> = {
   background: icons.inbox,
   discord: icons.chat,
   packages: icons.shared,
+  markdown: fileIcon("a.md"),
+  archives: fileIcon("a.zip"),
+  workflows: icons.run,
+  typescript: fileIcon("a.ts"),
+  "css-classes": fileIcon("a.css"),
+  prettier: icons.list,
+  github: githubMark,
+  sync: icons.reload,
   rust: fileIcon("a.rs"),
   php: fileIcon("a.php"),
   lua: fileIcon("a.lua"),
@@ -107,7 +115,7 @@ function About({ it, onPick, onPage }: { it: Plugin; onPick: (id?: string) => vo
   const on = pluginOn(it.id, values);
   const users = usersOf(it.id, values);
   const page = it.pages?.find((id) => pageOn(id, values));
-  const parts = plugins.filter((other) => other.needs?.includes(it.id) && ["Databases", "Languages"].includes(other.group));
+  const parts = plugins.filter((other) => other.needs?.includes(it.id) && ["Databases", "Files", "Languages"].includes(other.group));
   const link = (other: Plugin) => (
     <button key={other.id} className="plugin-link" onClick={() => onPick(other.id)}>
       <span className="plugin-icon">{iconOf(other)}</span>{other.name}{!pluginOn(other.id, values) && <span>off</span>}

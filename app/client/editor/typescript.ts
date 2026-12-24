@@ -71,6 +71,8 @@ const waiting = new Map<number, (reply: Reply) => void>();
 let nextId = 0;
 /** One service per open project, by root. */
 const services = new Map<string, Promise<void>>();
+/** The open projects, also while the TypeScript plugin is off. */
+const projects = new Set<string>();
 
 /** Config or source files changed on disk: rescan that project's scopes once, then editors check again. */
 const timers = new Map<string, number>();
@@ -253,7 +255,9 @@ function diagnosticCard(d: { error: boolean; message: string; code?: number }) {
   return dom;
 }
 
-export function startTypeScript(root: string) {
+export function startTypeScript(root: string): Promise<void> {
+  projects.add(root);
+  if (!isOn("typescript")) return Promise.resolve();
   const onLine = (line: string) => {
     const reply: Reply = JSON.parse(line);
     waiting.get(reply.id)?.(reply);
@@ -276,7 +280,16 @@ export function startTypeScript(root: string) {
   return started;
 }
 
+onPlugin("typescript", (on) => {
+  for (const root of projects) (on ? startTypeScript(root) : stop(root)).catch(console.error);
+});
+
 export function stopTypeScript(root: string) {
+  projects.delete(root);
+  return stop(root);
+}
+
+function stop(root: string) {
   clearTimeout(timers.get(root));
   scans.get(root)?.stop();
   scans.delete(root);
@@ -455,8 +468,8 @@ export function typeScript({ root, path, onNavigate, onEnvironment, onSymbol }: 
   const complete = async (context: CompletionContext) => {
     const tree = ensureSyntaxTree(context.state, context.pos, 50);
     // The whole text is read only where it is needed: a keystroke in plain code reads a line.
-    if (tree && nearString(tree, context.pos) && inClassString(tree, context.state.doc.toString(), context.pos)) return classNames(context);
-    if (inHtmlClass(context.state, context.pos)) return classNames(context);
+    if (isOn("css-classes") && tree && nearString(tree, context.pos) && inClassString(tree, context.state.doc.toString(), context.pos)) return classNames(context);
+    if (isOn("css-classes") && inHtmlClass(context.state, context.pos)) return classNames(context);
     // The quotes of an import have their own source (specifiers.ts).
     const row = context.state.doc.lineAt(context.pos);
     if (specifierAt(row.text, context.pos - row.from)) return null;

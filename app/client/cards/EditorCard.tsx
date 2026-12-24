@@ -30,7 +30,7 @@ import { isWorkflow } from "../workflows";
 import { WorkflowHistory } from "./WorkflowHistory";
 import { within } from "../rename";
 import type { Flush } from "../temp";
-import { isOn, onPlugin, useOn } from "../plugins/store";
+import { allowed, isOn, onPlugin, turnOn, useOn } from "../plugins/store";
 import { onSettings, setting } from "../settings/store";
 import { K, isMod } from "../keys";
 import { savedFile } from "../lsp/session";
@@ -71,9 +71,14 @@ function FileCard(props: IDockviewPanelProps<Params>) {
   useEffect(() => {
     if (sniff) archiveIsZip(props.params.path).then((yes) => (yes && markZip(props.params.path), setZip(yes)), () => setZip(false));
   }, [props.params.path]);
+  const archives = useOn("archives");
+  // What reads the file is part of its editor, so a new one is made when that goes on or off.
+  const readers = [useOn("typescript"), useOn("css-classes"), useOn("http"), useOn("markdown")].join();
   // SVG is edited as text; other image types are shown.
   const view = sniff && zip === undefined
     ? null
+    : !archives && (zip || isArchive(props.params.path))
+    ? <div className="center no-panels">Zip and Tar is turned off<button className="primary" onClick={() => turnOn("archives")}>Turn It On</button></div>
     : isZip(root) && isArchive(props.params.path)
     ? <div className="center">An archive inside a zip is not opened</div>
     : isZip(props.params.path) || zip
@@ -82,7 +87,7 @@ function FileCard(props: IDockviewPanelProps<Params>) {
     ? <ArchiveView path={props.params.path} />
     : type && type !== "image/svg+xml"
     ? <ImageView path={props.params.path} type={type} />
-    : <TextEditor {...props} />;
+    : <TextEditor key={readers} {...props} />;
   // Clicking into a preview keeps it.
   return <div className="fill" onPointerDownCapture={() => pin(props.containerApi.getPanel(props.api.id)) && persist()}>{view}</div>;
 }
@@ -116,7 +121,7 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
   const [unreadable, setUnreadable] = useState("");
   const [symbol, setSymbol] = useState<SymbolPopup>();
   const [menu, setMenu] = useState<MenuAt>();
-  const markdown = isMarkdown(params.path);
+  const markdown = useOn("markdown") && isMarkdown(params.path);
   const { mode, choose, setMode } = useMode(params.path);
   const shownMode = useRef(mode);
   shownMode.current = markdown ? mode : "edit";
@@ -222,7 +227,7 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
 
       const write = async (explicit: boolean) => {
         clearTimeout(timer);
-        if (explicit && !inZip && setting("editor.formatOnSave")) await format(false);
+        if (explicit && !inZip && isOn("prettier") && setting("editor.formatOnSave")) await format(false);
         const text = editor.text();
         if (text === saved) return onDisk();
         const disk = await readFile(path).catch(() => null);
@@ -307,7 +312,10 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
         path,
         content,
         onSave: () => save(true),
-        onFormat: () => void queue.then(() => format(true, current())),
+        onFormat: () => {
+          const run = () => void queue.then(() => format(true, current()));
+          if (allowed("prettier", run)) run();
+        },
         // Each of these turns the whole document into a string, so they wait for a short pause in the typing.
         onChange: () => {
           clearTimeout(changed);

@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { gitBranches, projectClone, projectCreate, projectGitInit, tempCreate, templateList, type GithubRepo, type TemplateChoice } from "./backend";
 import { GithubAccount } from "./GithubAccount";
+import { isOn } from "./plugins/store";
 import { fileIcon, githubMark, languageIcon } from "./icons";
 import { folderPath } from "./folderPath";
 import { shortPath } from "./project";
@@ -110,7 +111,7 @@ export function NewProject({ onClose, onCreate, initial }: Props) {
         <div className="tabs">
           <button className={tab === "new" ? "on" : ""} onClick={() => setTab("new")}>New</button>
           <button className={tab === "folder" ? "on" : ""} onClick={() => setTab("folder")}>From folder</button>
-          <button className={tab === "github" ? "on" : ""} onClick={() => setTab("github")}>{githubMark}From GitHub</button>
+          {(isOn("github") || initial) && <button className={tab === "github" ? "on" : ""} onClick={() => setTab("github")}>{githubMark}From GitHub</button>}
         </div>
         {tab === "new" ? (
           <>

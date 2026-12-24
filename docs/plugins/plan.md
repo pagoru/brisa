@@ -7,7 +7,7 @@
 What the window shows comes from a list that plugins fill, in place of fixed lists in `Workspace.tsx`, `railEntries.tsx` and Settings. The panels stay where they are in the code, so a lighter Brisa comes first.
 
 1. That list, and Settings > Plugins with a switch for each official plugin. Done: [turning-off.md](turning-off.md).
-2. The rail as a plugin, at the right, the left or the bottom. The parts of the header, Appearance, Keymap and Storage. Done: [rail.md](../rail.md).
+2. The rail as a plugin, at the right, the left or the bottom. The parts of the header, Appearance, Keymap and Storage. Done: [rail.md](../rail.md), and TypeScript, Prettier, CSS Classes, Markdown, Zip and Tar, GitHub Workflows, GitHub and Settings Sync too.
 3. The first screen with its sets, the offers over files, and what `brisa.json` asks for.
 
 ## B. Plugins in TypeScript

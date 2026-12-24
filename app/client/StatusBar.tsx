@@ -157,11 +157,11 @@ function ZipStatus({ root }: { root: string }) {
 }
 
 export function StatusBar({ root, dock, onProblems }: { root: string; dock: DockviewApi; onProblems: () => void }) {
-  const problems = useOn("problems");
+  const problems = useOn("problems"), workflows = useOn("workflows");
   if (isZip(root)) return <div className="status-bar"><ZipStatus root={root} /></div>;
   return (
     <div className="status-bar">
-      <WorkflowStatus root={root} dock={dock} />
+      {workflows && <WorkflowStatus root={root} dock={dock} />}
       {problems && <ProblemsBadge root={root} onOpen={onProblems} />}
     </div>
   );

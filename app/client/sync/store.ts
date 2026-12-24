@@ -7,6 +7,7 @@ import { useSyncExternalStore } from "react";
 import { readSettings, syncApply, syncConfigRead, syncConfigWrite, syncFetch } from "../backend";
 import type { Problem } from "../settings/parse";
 import { startTask } from "../background";
+import { isOn, onPlugin } from "../plugins/store";
 import { whenQuiet } from "../typing";
 import { merge, type Conflict } from "./merge";
 import { mergeProjects } from "./projects";
@@ -32,6 +33,9 @@ export type Sync = {
   /** When the views last synced, for Settings > Views. */
   viewsAt?: number;
 };
+
+/** The choice in Settings > Sync. It rests while the plugin is off. */
+let chosen = false;
 
 const CONFLICTS = "brisa.sync.conflicts";
 const VIEW_CONFLICTS = "brisa.sync.viewConflicts";
@@ -236,6 +240,7 @@ export async function configure(enabled: boolean, repository: string) {
     setViewConflicts([]);
   }
   synced = undefined;
+  chosen = enabled;
   set({ enabled, repository, status: { kind: "idle" } });
   await syncNow();
 }
@@ -257,7 +262,12 @@ function schedule() {
 export async function loadSync() {
   const source = await syncConfigRead();
   const config = source ? JSON.parse(source) : {};
-  set({ enabled: config.enabled === true, repository: String(config.repository ?? "") });
+  chosen = config.enabled === true;
+  onPlugin("sync", (on) => {
+    set({ enabled: chosen && on, status: { kind: "idle" } });
+    void syncNow();
+  });
+  set({ enabled: chosen && isOn("sync"), repository: String(config.repository ?? "") });
   await listen("settings-changed", () => void changed().catch(console.error));
   // Also after a sync wrote some; the run that follows then finds nothing to do.
   await listen("schemes-changed", schedule);

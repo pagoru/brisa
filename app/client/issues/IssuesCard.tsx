@@ -7,6 +7,7 @@ import { githubMark, logo } from "../icons";
 import { useProject } from "../project";
 import { BranchIssues } from "./BranchIssues";
 import { githubRepo } from "./github";
+import { useOn } from "../plugins/store";
 import { GithubIssues } from "./GithubIssues";
 import "../git/git.css";
 import "./issues.css";
@@ -21,7 +22,7 @@ export function IssuesCard({ api, params }: IDockviewPanelProps<{ tab?: Tab }>) 
     return () => listener.dispose();
   }, [api]);
   const { data: git } = useGitData(root, visible, () => overview(root));
-  const repo = githubRepo(git?.origin);
+  const repo = useOn("github") ? githubRepo(git?.origin) : undefined;
   // The tab stays with the project's layout.
   const tab: Tab = repo && params.tab !== "brisa" ? "github" : "brisa";
   if (git === undefined) return null;

@@ -20,7 +20,7 @@ What every set starts with. They are plugins like the rest and can be turned off
 | Id | Name | Panels | Needs |
 | --- | --- | --- | --- |
 | `tasks` | Tasks | `tasks` | `terminal` |
-| `issues` | Issues | `issues` | `git`, `github` |
+| `issues` | Issues | `issues` | `git` |
 | `preview` | Web Preview | `preview`, `devtools` |  |
 | `problems` | Problems | `problems` |  |
 | `todo` | TODO | `todo` |  |
@@ -63,7 +63,7 @@ What is left when one of these is off:
 | `deno-kv` | Deno KV |  | `database` |
 | `workflows` | GitHub Workflows |  | `terminal` |
 | `markdown` | Markdown |  | `editor` |
-| `archives` | Zip and Tar |  | `project` |
+| `archives` | Zip and Tar |  | `editor` |
 
 ## Languages
 
@@ -74,7 +74,7 @@ What is left when one of these is off:
 | `php` | PHP |  | `editor` |
 | `lua` | Lua |  | `editor` |
 | `prettier` | Prettier |  | `editor` |
-| `css-classes` | CSS Classes |  | `editor` |
+| `css-classes` | CSS Classes |  | `typescript` |
 | `packages` | Packages |  | `editor` |
 
 ## Services
@@ -82,7 +82,7 @@ What is left when one of these is off:
 | Id | Name | Panels | Needs |
 | --- | --- | --- | --- |
 | `github` | GitHub |  |  |
-| `sync` | Settings Sync |  | `git` |
+| `sync` | Settings Sync |  |  |
 | `discord` | Discord |  |  |
 
 ## The header

@@ -106,7 +106,7 @@ const renderJsdoc = (path: string) => {
 
 export function createEditor(parent: HTMLElement, options: Options) {
   // No type service runs inside a zip.
-  const typed = isTypeScript(options.path) && !isZip(options.root);
+  const typed = isTypeScript(options.path) && !isZip(options.root) && isOn("typescript");
   const language = new Compartment();
   // The file's own line endings, swapped when another program changes them.
   const endings = new Compartment();
@@ -176,7 +176,7 @@ export function createEditor(parent: HTMLElement, options: Options) {
         EditorView.scrollMargins.of(() => ({ right: 110, bottom: 36 })),
         localLinks(options.onLink),
         followLinks(options),
-        classLinks(options),
+        isOn("css-classes") ? classLinks(options) : [],
         /\.(html?|[jt]sx|vue|svelte|xml|svg)$/i.test(options.path) ? [tagMarks, tagInfo(typed ? componentInfo(options) : undefined)] : [],
         // Files with no tags but those in strings.
         /\.[jt]sx$/i.test(options.path) || !hostOf(options.path) ? [] : [tagsInStrings.of(true), tagMarks, tagInfo()],

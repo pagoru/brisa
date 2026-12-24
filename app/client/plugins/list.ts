@@ -4,7 +4,7 @@
  */
 import type { Key, Values } from "../settings/schema";
 
-export const GROUPS = ["Essentials", "Panels", "Window", "Databases", "Languages", "Services"] as const;
+export const GROUPS = ["Essentials", "Panels", "Window", "Databases", "Files", "Languages", "Services"] as const;
 /** The settings that were a switch of their own before there were plugins, and still are. */
 type Switch = { [K in Key]: Values[K] extends boolean ? K : never }[Key];
 
@@ -69,7 +69,7 @@ export const plugins: Plugin[] = [
   { id: "ai", name: "AI Completion", group: "Panels", about: "Completion with a language model",
     adds: ["AI Completion panel", "Suggestions in the editor"], needs: ["editor"], cards: ["ai"], rail: "ai", pages: ["ai"], setting: "ai.completion.enabled" },
   { id: "chat", name: "Chat", group: "Panels", about: "Encrypted messages with other people who use Brisa",
-    adds: ["Chat panel"], cards: ["chat"], rail: "chat", pages: ["chat"], setting: "chat.enabled" },
+    adds: ["Chat panel"], needs: ["github"], cards: ["chat"], rail: "chat", pages: ["chat"], setting: "chat.enabled" },
 
   { id: "rail", name: "Rail", group: "Window", about: "A button for each panel, at the right, the left or the bottom",
     adds: ["The rail"], pages: ["rail"], setting: "rail.enabled" },
@@ -92,11 +92,25 @@ export const plugins: Plugin[] = [
   { id: "deno-krv", name: "Deno KRV", group: "Databases", about: "Deno KRV in the Database panel", adds: [], needs: ["database"], setting: "database.krv.enabled" },
   { id: "deno-kv", name: "Deno KV", group: "Databases", about: "Deno KV in the Database panel", adds: [], needs: ["database"], setting: "database.kv.enabled" },
 
+  { id: "markdown", name: "Markdown", group: "Files", about: "Markdown files as a page, alone or beside their text", adds: ["Preview and split view of Markdown files"], needs: ["editor"] },
+  { id: "archives", name: "Zip and Tar", group: "Files", about: "What is in an archive, without unpacking it", adds: ["Zip and tar files open as a list, and zip files as a project"], needs: ["editor"] },
+  { id: "workflows", name: "GitHub Workflows", group: "Files", about: "Runs the workflows of the project on this computer",
+    adds: ["Run in the menus of workflow files, and their history", "The last runs below the Project panel"], needs: ["terminal"] },
+
+  { id: "typescript", name: "TypeScript", group: "Languages", about: "Errors, completion and types for TypeScript and JavaScript, with Deno or Node",
+    adds: ["Errors, completion, hover, usages and renames", "Warnings for forgotten promises"], needs: ["editor"] },
+  { id: "css-classes", name: "CSS Classes", group: "Languages", about: "Class names from the stylesheets of the project, and Tailwind",
+    adds: ["Completion inside className", "From a class to its rules, and back"], needs: ["typescript"] },
+  { id: "prettier", name: "Prettier", group: "Languages", about: "Formats files when you save", adds: ["Reformat Code, with ⌥⌘L"], needs: ["editor"] },
   { id: "rust", name: "Rust", group: "Languages", about: "Errors, completion and types with rust-analyzer", adds: [], needs: ["editor"], setting: "languages.rust.enabled" },
   { id: "php", name: "PHP", group: "Languages", about: "Errors, completion and types with Intelephense or phpactor", adds: [], needs: ["editor"], setting: "languages.php.enabled" },
   { id: "lua", name: "Lua", group: "Languages", about: "Errors, completion and types with lua-language-server", adds: [], needs: ["editor"], setting: "languages.lua.enabled" },
   { id: "packages", name: "Packages", group: "Languages", about: "Finds JSR and npm packages while you write an import", adds: [], needs: ["editor"], setting: "registry.enabled" },
 
+  { id: "github", name: "GitHub", group: "Services", about: "Your GitHub account, for what needs it",
+    adds: ["Signing in", "New Project from a repository", "Issues on GitHub"], pages: ["github"] },
+  { id: "sync", name: "Settings Sync", group: "Services", about: "The same settings, views and plugins on all your computers. Off is only on this one",
+    adds: ["Sync of settings, views and projects"], pages: ["sync"] },
   { id: "discord", name: "Discord", group: "Services", about: "Shows on Discord what you work on",
     adds: ["Your status on Discord"], pages: ["discord"], setting: "discord.enabled" },
 ];
