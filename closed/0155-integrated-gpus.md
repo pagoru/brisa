@@ -1,12 +1,12 @@
 ---
 id: "0155"
 type: bug
-status: in-progress
+status: done
 priority: p1
 area: other
 summary: System Usage misses integrated GPUs, or names and measures them wrong
 assignee: "claude"
-resolution: ""
+resolution: "PR #389"
 created: 2026-12-24
 ---
 
