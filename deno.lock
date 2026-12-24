@@ -1001,6 +1001,7 @@
         "npm:markdown-it@^15.0.3",
         "npm:react-dom@19",
         "npm:react@19",
+        "npm:sucrase@^3.35.1",
         "npm:typescript@5.9",
         "npm:vite@8"
       ]

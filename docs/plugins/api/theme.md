@@ -10,8 +10,6 @@ export type Theme = {
   addScheme(id: string, scheme: Record<string, unknown>): Off;
   /** Icons of files and folders, by pattern. */
   addIcons(icons: Record<string, Icon>): Off;
-  /** Changes one of Brisa's icons, by name. */
-  replaceIcon(name: string, icon: Icon): Off;
   /** CSS for the whole window. */
   css(css: string): Off;
   color(name: string): string;
@@ -26,7 +24,6 @@ impl Theme {
     pub fn add(&self, id: &str, name: &str, base: &str, colors: &[(&str, &str)]) -> Result<Off>;
     pub fn add_scheme(&self, id: &str, scheme: Value) -> Result<Off>;
     pub fn add_icons(&self, icons: &[(&str, &str)]) -> Off;
-    pub fn replace_icon(&self, name: &str, icon: &str) -> Off;
     pub fn css(&self, css: &str) -> Off;
     pub fn color(&self, name: &str) -> String;
 }

@@ -41,7 +41,7 @@ const SYNTAX: Record<string, string> = {
 
 const lineAt = (text: string, offset: number) => text.slice(0, offset).split("\n").length;
 
-const isKey = (name: string): name is Key => (keys as string[]).includes(name);
+export const isKey = (name: string): name is Key => (keys as string[]).includes(name);
 
 /** Why `value` cannot be used for `key`, or nothing if it can. */
 function reject(key: Key, value: unknown): string | undefined {
@@ -97,7 +97,7 @@ function keyOverrides(node: Node, report: (from: number, length: number, message
   for (const entry of node.children ?? []) {
     const [name, value] = entry.children ?? [];
     if (!value) continue;
-    if (!isActionId(name.value)) {
+    if (!isActionId(name.value) && !ofPlugin(name.value)) {
       report(name.offset, name.length, `Unknown action "${name.value}". Names are IntelliJ action ids, listed in the Shortcuts doc.`);
       continue;
     }
@@ -132,6 +132,10 @@ function projectColors(node: Node, report: (from: number, length: number, messag
   // Not by assignment: a folder can be called __proto__.
   return Object.fromEntries(out);
 }
+
+let ofPlugin: (name: string) => boolean = () => false;
+/** Settings that plugins add are no mistakes. */
+export const knowPlugins = (known: typeof ofPlugin) => void (ofPlugin = known);
 
 /** `section` names the object that holds the settings: `settings` in brisa.json, none in settings.json. */
 export function parse(text: string, section?: string): Parsed {
@@ -181,6 +185,7 @@ export function parse(text: string, section?: string): Parsed {
     }
     const name = old?.to ?? written;
     if (!isKey(name)) {
+      if (ofPlugin(name)) continue;
       const close = suggestion(name);
       if (close && !newer) report(key.offset, key.length, `Unknown setting "${name}". Did you mean "${close}"?`, { unknown: true });
       else {

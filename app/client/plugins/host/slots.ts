@@ -1,0 +1,21 @@
+/** The places of the window that plugins can draw in, and where each one is. docs/plugins/api/slots.md lists them too. */
+export const SLOTS: Record<string, string> = {
+  "header.left": "Title bar, after the branch",
+  "header.right": "Title bar, before the search",
+  "header.path": "After the name of the open file",
+  "rail.end": "Before Background Tasks",
+  "welcome": "Below the recent projects, with none open",
+  "project.status": "The line below the Project panel",
+  "editor.top": "Over the code",
+  "editor.bottom": "Under the code",
+  "editor.empty": "With no file open",
+  "tasks.item.end": "End of a task",
+  "terminal.top": "Over a terminal",
+  "changes.top": "Over the changed files",
+  "changes.message.before": "Over the commit message",
+  "changes.message.after": "Under the commit message",
+  "changes.buttons": "After Commit and Push",
+  "log.top": "Over the commits",
+  "log.details": "Under the details of a commit",
+  "problems.top": "Over the list of problems",
+};

@@ -460,6 +460,13 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
           await queue;
         },
         edit: (text) => editor.edit(text),
+        view: () => current().view,
+        dirty,
+        save: async () => {
+          save(true);
+          await queue;
+        },
+        format: () => format(true, current()),
       });
       const unfollow = onSettings(() => {
         if (dirty()) schedule();

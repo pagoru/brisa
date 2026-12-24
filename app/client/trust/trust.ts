@@ -46,6 +46,10 @@ export function useTrustWatch(root: string) {
   }, [root]);
 }
 
+/** No question is open, or it was answered with trust. */
+export const trusted = (root: string) => !get(root).question;
+export const onTrust = subscribe;
+
 export const askLater = (root: string) => set(root, { ...get(root), later: get(root).question?.id ?? "" });
 export const askNow = (root: string) => set(root, { ...get(root), later: "" });
 

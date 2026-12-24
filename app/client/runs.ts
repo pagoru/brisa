@@ -63,6 +63,10 @@ const subscribe = (listener: () => void) => {
   return () => void listeners.delete(listener);
 };
 
+/** For plugins, which follow them without a component. */
+export const onRuns = subscribe;
+export const currentRuns = () => snapshot;
+
 /** The project's runs, oldest task first. */
 export function useRuns(root: string) {
   const all = useSyncExternalStore(subscribe, () => snapshot);

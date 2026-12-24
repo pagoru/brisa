@@ -83,16 +83,6 @@ export type Provider = {
   /** Markdown. */
   hover?: (file: OpenFile, at: Position) => Answer<string>;
   definition?: (file: OpenFile, at: Position) => Answer<Place[]>;
-  usages?: (file: OpenFile, at: Position) => Answer<Place[]>;
-  rename?: (file: OpenFile, at: Position, to: string) => Answer<Record<string, TextEdit[]>>;
-  /** What fits the parameter that is being written. */
-  signature?: (file: OpenFile, at: Position) => Answer<{ label: string; active: number; docs?: string }>;
-  /** Quick fixes and refactors for a place or a selection. */
-  fixes?: (file: OpenFile, range: Range) => Answer<Fix[]>;
-  /** For Search Everywhere and the path of the code. */
-  symbols?: (file: OpenFile) => Answer<Symbol[]>;
-  /** Gray text after the cursor. Tab takes it. */
-  inline?: (file: OpenFile, at: Position, signal: AbortSignal) => Answer<string>;
 };
 export type Completion = {
   label: string;
@@ -109,7 +99,6 @@ export type Completion = {
 };
 export type Place = { path: string; range: Range };
 export type Fix = { title: string; edits?: Record<string, TextEdit[]>; run?: () => void | Promise<void> };
-export type Symbol = { name: string; kind: string; range: Range; under?: Symbol[] };
 
 // docs/plugins/api/dialogs.md
 export interface Brisa { readonly dialogs: Dialogs; readonly jobs: Jobs }
@@ -157,8 +146,6 @@ export type Mark = {
   above?: (width: number) => ReactNode;
   /** On hover, as Markdown. */
   hover?: string;
-  /** On the scrollbar too. */
-  overview?: boolean;
   onClick?: () => void;
 };
 
@@ -227,8 +214,6 @@ export interface EventTypes {
   "settings.changed": { key: string };
   "theme.changed": { id: string };
   "online": boolean;
-  "sleep": undefined;
-  "wake": undefined;
   "quit": undefined;
 }
 export type Time = {
@@ -261,20 +246,11 @@ export type Files = {
   onChange(run: (paths: string[]) => void, pattern?: string): Off;
   /** Text in files, as in Find in Files. */
   find(text: string, options?: { regex?: boolean; case?: boolean; word?: boolean; in?: string; limit?: number }): Promise<Found[]>;
-  /** Files that are somewhere else, under a name of their own: "mybox:/notes.md". */
-  mount(name: string, source: FileSource): Off;
   /** Opens files by pattern in a panel of yours instead of the editor. */
   openWith(pattern: string, panel: string): Off;
 };
 export type FileInfo = { path: string; folder: boolean; size: number; changed: number; ignored: boolean };
 export type Found = { path: string; line: number; column: number; text: string };
-export type FileSource = {
-  list(path: string): Promise<FileInfo[]>;
-  read(path: string): Promise<Uint8Array>;
-  write?(path: string, data: Uint8Array): Promise<void>;
-  rename?(from: string, to: string): Promise<void>;
-  remove?(path: string): Promise<void>;
-};
 
 // docs/plugins/api/git.md
 export interface Brisa { readonly git: Git }
@@ -352,12 +328,8 @@ export type Languages = {
   add(language: Language): Off;
   /** The language of a file. */
   of(path: string): string | undefined;
-  /** Starts a language server (LSP) when a project has one of `when`. */
-  server(server: LanguageServer): Off;
   /** For Reformat Code and format on save. Gives the new text. */
   formatter(languages: string[], format: (text: string, path: string) => Promise<string>): Off;
-  /** For New Project. */
-  template(template: Template): Off;
   provide(languages: string[], provider: Provider): Off;
 };
 export type Language = {
@@ -366,51 +338,21 @@ export type Language = {
   /** "*.lua", "Makefile". */
   files: string[];
   icon?: Icon;
-  /** A CodeMirror language, or the path of a TextMate grammar in the plugin. */
-  colors?: unknown | string;
+  /** A CodeMirror language, such as one of `@codemirror/legacy-modes`. */
+  colors?: unknown;
   comments?: { line?: string; block?: [string, string] };
-  brackets?: [string, string][];
   /** Files of this language that open as something else: a panel instead of code. */
   panel?: string;
-};
-export type LanguageServer = {
-  id: string;
-  languages: string[];
-  /** Files at the root of a project that uses it, such as "Cargo.toml". */
-  when: string[];
-  command: string[];
-  /** What it gets when it starts. */
-  options?: Record<string, unknown>;
-  /** How to get it, for the Install button in Settings > Languages. */
-  install?: { from: "npm" | "cargo" | "github" | "pip"; name: string; version: string };
-};
-export type Template = {
-  id: string;
-  name: string;
-  language: string;
-  /** Path to text. {{name}} is the project's name. */
-  files: Record<string, string>;
-  /** Opened first. */
-  open?: string;
 };
 
 // docs/plugins/api/net.md
 export interface Brisa { readonly net: Net }
 export type Net = {
   fetch(url: string, init?: RequestInit): Promise<Response>;
-  socket(url: string): Promise<Socket>;
   /** Saves it, with progress in Background Tasks. `sha256` is checked. */
   download(url: string, path: string, options?: { sha256?: string }): Promise<void>;
   /** Servers that listen on this computer. */
   ports(): Promise<{ port: number; program: string }[]>;
-  /** Answers on 127.0.0.1, at a free port when none is given. */
-  serve(answer: (request: Request) => Response | Promise<Response>, port?: number): Promise<{ port: number; stop: Off }>;
-};
-export type Socket = {
-  send(data: string | Uint8Array): void;
-  onMessage(run: (data: string | Uint8Array) => void): Off;
-  onClose(run: () => void): Off;
-  close(): void;
 };
 
 // docs/plugins/api/panels-change.md
@@ -552,14 +494,12 @@ export type Project = {
   /** Your part of brisa.json: `plugins.<id>` when it is an object. */
   config<T>(): Promise<T | undefined>;
   setConfig(config: unknown): Promise<void>;
-  /** The Deno and Node versions, and the environment that tasks and terminals get. */
+  /** The versions that brisa.json pins, and Brisa downloads. */
   toolchain(): Promise<Toolchain>;
-  /** Adds variables to that environment. */
-  env(variables: Record<string, string>): Off;
   /** False until someone trusts it: then do not run its programs. */
   readonly trusted: State<boolean>;
 };
-export type Toolchain = { deno?: string; node?: string; typescript?: string; prettier?: string; env: Record<string, string> };
+export type Toolchain = { deno?: string; node?: string; typescript?: string; prettier?: string };
 export type Projects = {
   open(): { name: string; folder: string }[];
   recent(): { name: string; folder: string }[];
@@ -689,8 +629,6 @@ export type Theme = {
   addScheme(id: string, scheme: Record<string, unknown>): Off;
   /** Icons of files and folders, by pattern. */
   addIcons(icons: Record<string, Icon>): Off;
-  /** Changes one of Brisa's icons, by name. */
-  replaceIcon(name: string, icon: Icon): Off;
   /** CSS for the whole window. */
   css(css: string): Off;
   color(name: string): string;
@@ -749,8 +687,6 @@ export type Window = {
   readonly focused: State<boolean>;
   /** In the system's browser, or the program for that file. */
   openOutside(address: string): Promise<void>;
-  /** A window of its own that shows one panel. */
-  openPanel(id: string, size?: { width: number; height: number }): Promise<void>;
 };
 export type RailApi = {
   /** Where it is, or `off` while its plugin is. Setting it needs nothing. */
@@ -773,11 +709,8 @@ export type Views = {
   setLayout(layout: Layout): Promise<void>;
 };
 export type View = { id: string; name: string; icon: string; everywhere: boolean };
-/** Panels side by side, below each other, or as tabs. */
-export type Layout =
-  | { row: Layout[]; size?: number }
-  | { column: Layout[]; size?: number }
-  | { tabs: { id: string; params?: Record<string, unknown> }[]; front?: number; size?: number };
+/** What `layout()` gave, to keep as JSON and put back. */
+export type Layout = Record<string, unknown>;
 export type Clipboard = { read(): Promise<string>; write(text: string): Promise<void> };
 
 // docs/plugins/panels/ai.md

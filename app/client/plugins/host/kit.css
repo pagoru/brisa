@@ -1,0 +1,397 @@
+/* The components of `@brisa/api`: what plugins draw with. */
+.plugin-panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  overflow: auto;
+  background: var(--island);
+}
+
+.kit-list {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+}
+
+.kit-row {
+  position: relative;
+  gap: 10px;
+  min-width: 0;
+  height: calc(26px * var(--ui-scale));
+  padding: 0 12px;
+}
+
+.kit-row[aria-current] {
+  background: var(--selection);
+}
+
+.kit-row > * {
+  position: relative;
+}
+
+.kit-row[data-bar]::before {
+  content: "";
+  position: absolute;
+  inset: 3px auto 3px 6px;
+  width: calc((100% - 12px) * var(--part));
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--accent) 24%, transparent);
+}
+
+.kit-icon {
+  display: inline-flex;
+  flex: none;
+}
+
+.kit-icon svg {
+  width: calc(16px * var(--ui-scale));
+  height: calc(16px * var(--ui-scale));
+}
+
+.kit-label {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kit-head {
+  margin: 10px 12px 2px;
+  color: var(--text-dim);
+  font-size: calc(11px * var(--ui-scale));
+  font-weight: 600;
+}
+
+.kit-head[aria-expanded] {
+  cursor: default;
+}
+
+.kit-notice {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 8px;
+  padding: 6px 10px;
+  border-radius: var(--radius);
+}
+
+.kit-notice > span {
+  flex: 1;
+}
+
+.kit-code {
+  font-family: var(--font-code);
+}
+
+.kit-strong {
+  color: var(--text-strong);
+  font-weight: 600;
+}
+
+.kit-pre {
+  margin: 8px 12px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.kit-pre textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 160px;
+  resize: vertical;
+}
+
+.kit-markdown {
+  padding: 4px 14px;
+  line-height: 1.5;
+}
+
+.kit-field {
+  display: grid;
+  gap: 4px;
+  margin: 8px 12px;
+  color: var(--text-dim);
+}
+
+.kit-field :is(input, textarea, select),
+.kit-pre textarea {
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--window);
+  color: var(--text);
+  font: inherit;
+}
+
+.kit-segmented {
+  display: flex;
+  gap: 2px;
+  align-self: flex-start;
+  margin: 8px 12px;
+  padding: 2px;
+  border-radius: var(--radius);
+  background: var(--window);
+}
+
+.kit-segmented button {
+  padding: 3px 10px;
+  border-radius: 5px;
+}
+
+.kit-segmented [aria-checked="true"] {
+  background: var(--selection);
+  color: var(--text-strong);
+}
+
+.kit-switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 8px 12px;
+}
+
+.kit-switch button {
+  position: relative;
+  flex: none;
+  width: 32px;
+  height: 18px;
+  padding: 0;
+  border-radius: 9px;
+  background: var(--editor-gutter);
+}
+
+.kit-switch button::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.15s;
+}
+
+.kit-switch [aria-checked="true"] {
+  background: var(--accent);
+}
+
+.kit-switch [aria-checked="true"]::after {
+  transform: translateX(14px);
+}
+
+.kit-bar {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+.kit-bar .kit-field,
+.kit-bar .kit-segmented {
+  margin: 0;
+}
+
+.kit-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.kit-button:hover:enabled,
+.kit-tabs [aria-selected="true"] {
+  background: var(--hover);
+}
+
+.kit-button.main {
+  border-color: transparent;
+  background: var(--accent);
+  color: #fff;
+}
+
+.kit-button:disabled {
+  opacity: 0.5;
+}
+
+.kit-button svg {
+  width: calc(14px * var(--ui-scale));
+  height: calc(14px * var(--ui-scale));
+}
+
+.kit-tabs button {
+  padding: 3px 10px;
+  border-radius: 5px;
+}
+
+.kit-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.kit-table :is(td, th) {
+  padding: 4px 12px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+}
+
+.kit-split {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.kit-split > .part {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+}
+
+.kit-split > .line {
+  flex: none;
+  width: 5px;
+  border-left: 1px solid var(--border);
+  cursor: col-resize;
+}
+
+.kit-split.down {
+  flex-direction: column;
+}
+
+.kit-split.down > .line {
+  width: auto;
+  height: 5px;
+  border-top: 1px solid var(--border);
+  border-left: 0;
+  cursor: row-resize;
+}
+
+.kit-image {
+  max-width: 100%;
+}
+
+.kit-chart {
+  padding: 10px 12px;
+}
+
+.kit-chart svg {
+  width: 100%;
+  height: 120px;
+}
+
+.kit-chart .hint {
+  display: flex;
+  justify-content: space-between;
+}
+
+.kit-failed {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  color: var(--error);
+}
+
+.kit-failed pre {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-family: var(--font-code);
+  white-space: pre-wrap;
+}
+
+.kit-failed button {
+  align-self: flex-start;
+}
+
+/* A panel of Brisa that a plugin changes: it only takes part in the layout when there is something beside it. */
+.panel-changes {
+  display: contents;
+}
+
+.panel-changes.beside {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.panel-changes.beside > .panel-changed {
+  flex: 1;
+  min-height: 0;
+}
+
+.panel-changes:not(.beside) > .panel-changed {
+  display: contents;
+}
+
+.plugin-toasts {
+  position: fixed;
+  z-index: 90;
+  right: 60px;
+  bottom: 24px;
+  display: grid;
+  gap: 8px;
+}
+
+.plugin-toasts > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 420px;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--raised);
+  box-shadow: 0 6px 24px #0006;
+}
+
+.plugin-toasts i {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+
+.dialog.plugin-ask {
+  max-height: 80vh;
+}
+
+.dialog.plugin-ask .picks {
+  max-height: 50vh;
+  margin: 0 -8px;
+  overflow: auto;
+}
+
+.dialog.plugin-ask .wrong {
+  color: var(--error);
+}
+
+.plugin-slot {
+  display: contents;
+}
+
+/* What plugins draw on the code. */
+.plugin-gutter {
+  min-width: 16px;
+}
+
+.plugin-gutter svg {
+  width: 12px;
+  height: 12px;
+  vertical-align: middle;
+}
+
+.plugin-after {
+  padding-left: 2ch;
+  color: var(--text-dim);
+  font-style: italic;
+}

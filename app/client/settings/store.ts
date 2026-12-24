@@ -75,10 +75,16 @@ const texts: Record<Layer, string | null> = { user: null, local: null };
 let projectRoot = "";
 const listeners = new Set<() => void>();
 
+let last: Key[] = [];
+/** The settings that changed when `onSettings` is told. */
+export const settingsChanged = () => last;
+
 function set(next: Partial<State>) {
   state = { ...state, ...next };
   const values = inUse({ ...defaults, ...state.user, ...state.local, ...state.project }, defaults);
-  const changed = (Object.keys(values) as Key[]).some((key) => values[key] !== state.values[key]);
+  const touched = (Object.keys(values) as Key[]).filter((key) => values[key] !== state.values[key]);
+  const changed = touched.length > 0;
+  if (changed) last = touched;
   if (changed) state = { ...state, values };
   listeners.forEach((listener) => listener());
   if (changed) {
@@ -94,6 +100,12 @@ export const setting = <K extends Key>(key: K): Values[K] => state.values[key];
 export function onSettings(listener: () => void) {
   window.addEventListener("brisa:settings", listener);
   return () => window.removeEventListener("brisa:settings", listener);
+}
+
+/** The same after any change of the files, also of settings that only plugins know. */
+export function onSettingsFiles(listener: () => void) {
+  listeners.add(listener);
+  return () => void listeners.delete(listener);
 }
 
 export const useSettings = () =>
@@ -173,6 +185,16 @@ export const setProjectColors = (name: string, colors: string[] | undefined) =>
 /** Sets a value in settings.json, the file that syncs. */
 export const setShared = (key: Key | [Key, string] | `views.${string}`, value: unknown) => write("user", key, value);
 
+const objectOf = (text: string | null): Record<string, unknown> => {
+  const found = parseJson(text ?? "", [], { allowTrailingComma: true });
+  return found && typeof found === "object" ? found : {};
+};
+/** The brisa.json of the project whose settings are in use. */
+let projectText = "";
+/** A setting that a plugin adds: from brisa.json, this computer or settings.json, as those of Brisa. */
+export const pluginValue = (key: string): unknown => [(objectOf(projectText).settings ?? {}) as Record<string, unknown>, objectOf(texts.local), objectOf(texts.user)].find((it) => Object.hasOwn(it, key))?.[key];
+export const setPluginValue = (key: string, value: unknown) => write(Object.hasOwn(objectOf(texts.local), key) ? "local" : "user", key as Key, value);
+
 /** Keeps a separate value for this computer, or drops it to follow settings.json again. */
 export function setLocal(key: Key, on: boolean) {
   write("local", key, on ? (state.user[key] ?? defaults[key]) : undefined);
@@ -204,6 +226,7 @@ async function reloadProject() {
   const root = projectRoot;
   const source = root ? await readFile(`${root}/brisa.json`).catch(() => "") : "";
   if (root !== projectRoot) return;
+  projectText = source;
   const parsed = source ? parse(source, "settings") : undefined;
   if (parsed?.broken) return set({ projectProblems: parsed.problems });
   set({ project: parsed?.values ?? {}, projectProblems: parsed?.problems ?? [] });
