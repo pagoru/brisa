@@ -1,12 +1,12 @@
 ---
 id: "0152"
 type: bug
-status: in-progress
+status: done
 priority: p1
 area: other
 summary: S3 connections from a project's .env do not show in other projects until a button is pressed
 assignee: claude
-resolution: ""
+resolution: "PR #387"
 created: 2026-12-24
 ---
 
@@ -35,10 +35,10 @@ The connection is there and opens, without a click or a password. The password i
 
 ## Acceptance criteria
 
-- [ ] Every project on the computer has the connection, with the keys read from the `.env` that it is from.
-- [ ] It can be changed and removed from any project, and two projects with the same keys do not show it twice.
-- [ ] One click and a password still take it to other computers.
-- [ ] Docs updated.
+- [x] Every project on the computer has the connection, with the keys read from the `.env` that it is from.
+- [x] It can be changed and removed from any project, and two projects with the same keys do not show it twice.
+- [x] One click and a password still take it to other computers.
+- [x] Docs updated.
 
 ## Notes
 
