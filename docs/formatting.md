@@ -11,7 +11,13 @@ Reformat Code (⌥⌘L) formats the selection, or else the file. With `editor.fo
 | PHP | The [language server](language-servers.md) | Never | Intelephense |
 | Lua | lua-language-server | An `.editorconfig` has a section about Lua | Yes |
 
+A [plugin](plugins/api/languages.md) that formats a language comes before all of these, for whole files.
+
 Other files, such as TOML and shell scripts, have none yet. When nothing can format a file, Reformat Code says what is missing for that type. Saving stays quiet about it. A failure, such as a syntax error, shows above the editor and leaves the text as it was.
+
+## Turned off
+
+Each formatter goes with its plugin in [Settings > Plugins](plugins/turning-off.md): `prettier`, `rust`, `php` and `lua`. With Prettier off, Rust, PHP and Lua keep theirs, and the other way around. Reformat Code asks to turn on the plugin when none that is on formats the file.
 
 ## Good to know
 
@@ -30,6 +36,7 @@ Other files, such as TOML and shell scripts, have none yet. When nothing can for
 | `app/core/src/format/mod.rs` | Which formatter a file gets |
 | `app/core/src/format/prettier.rs`, `rust.rs` | Running Prettier and rustfmt |
 | `app/client/editor/formatters.ts`, `format.ts` | Asks the core and puts the result in the editor |
+| `app/client/plugins/format.ts` | Which plugins may format a file, and theirs before Brisa's |
 | `app/client/lsp/format.ts` | Formatting with a language server |
 
 `cargo test real_formatters -- --ignored` runs the real rustfmt and Prettier. The first run downloads Prettier.

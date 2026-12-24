@@ -5,6 +5,7 @@ import { lintGutter, linter, setDiagnostics, type Diagnostic } from "@codemirror
 import { EditorState, Facet, type Extension } from "@codemirror/state";
 import { EditorView, hoverTooltip, keymap } from "@codemirror/view";
 import { isMod } from "../../keys";
+import type { Formatted } from "../../lsp/format";
 import { renderMarkdown } from "../../markdown/render";
 import { setPluginProblems } from "../../problems/store";
 import type { Completion, Fix, OpenFile, Place, Problem, TextEdit } from "../api/brisa";
@@ -242,10 +243,19 @@ export function hasFormatter(root: string, path: string) {
 }
 
 /** The text of a file, formatted by a plugin and what hooks it. `brisa` is what Brisa does without them. */
-export function formatWith(root: string, path: string, text: string, brisa: () => Promise<string | null>): Promise<string | null> {
+export async function formatWith(root: string, path: string, text: string, brisa: (text: string) => Promise<Formatted>): Promise<Formatted> {
   const name = languageName(path);
   const found = formatters.any() ? formatters.in(root).filter(({ it }) => fits(it.languages, name)).at(-1) : undefined;
-  if (!found && !hooked(root, "editor.format")) return brisa();
+  if (!found && !hooked(root, "editor.format")) return brisa(text);
   const short = path.startsWith(`${root}/`) ? path.slice(root.length + 1) : path;
-  return through(root, "editor.format", async (_, text) => (found ? found.it.format(text, short) : (await brisa()) ?? text), short, text);
+  let missing: string | undefined;
+  const after = await through(root, "editor.format", async (_, given) => {
+    if (found) return found.it.format(given, short);
+    const result = await brisa(given);
+    if ("text" in result) return result.text;
+    missing = result.missing;
+    return given;
+  }, short, text);
+  // A hook may have formatted what Brisa could not.
+  return missing !== undefined && after === text ? { missing } : { text: after };
 }

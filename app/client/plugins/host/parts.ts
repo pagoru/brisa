@@ -36,7 +36,7 @@ import * as m33 from "../../editor/actions";
 import * as m34 from "../../editor/buffers";
 import * as m35 from "../../editor/fileCache";
 import * as m36 from "../../editor/find";
-import * as m37 from "../../editor/format";
+import * as m37 from "../../editor/formatters";
 import * as m38 from "../../editor/keymap";
 import * as m39 from "../../editor/language";
 import * as m40 from "../../editor/lineDiff";
@@ -173,7 +173,7 @@ export const parts: Record<string, unknown> = {
   "@brisa/parts/editor/buffers": m34,
   "@brisa/parts/editor/fileCache": m35,
   "@brisa/parts/editor/find": m36,
-  "@brisa/parts/editor/format": m37,
+  "@brisa/parts/editor/formatters": m37,
   "@brisa/parts/editor/keymap": m38,
   "@brisa/parts/editor/language": m39,
   "@brisa/parts/editor/lineDiff": m40,

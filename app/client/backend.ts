@@ -198,12 +198,13 @@ export const pagesOpen = (root: string) => invoke<{ id: number; origin: string }
 export const pagesClose = (id: number) => invoke<void>("pages_close", { id });
 /** Whether a file the preview loaded has changed since. */
 export const pagesChanged = (id: number) => invoke<boolean>("pages_changed", { id });
-/** `null` when Prettier is not pinned in brisa.json or has no parser for the file. */
 /** What the core says of formatting a file (app/core/src/format/mod.rs). */
 export type FormatAnswer = { kind: "text"; text: string } | { kind: "server" } | { kind: "download" } | { kind: "missing"; why: string };
+/** Which plugins are on: Prettier, and the one of the language of the file. */
+export type FormatOn = { prettier: boolean; language: boolean };
 /** `asked` is false on save, which only formats where the project chose how. */
-export const formatText = (root: string, path: string, text: string, range: { from: number; to: number } | undefined, asked: boolean) =>
-  invoke<FormatAnswer>("format_text", { root, path, text, range: range ? [range.from, range.to] : null, asked });
+export const formatText = (root: string, path: string, text: string, range: { from: number; to: number } | undefined, asked: boolean, on: FormatOn) =>
+  invoke<FormatAnswer>("format_text", { root, path, text, range: range ? [range.from, range.to] : null, asked, on });
 /** Downloads the Prettier for projects that pin none. */
 export function downloadFormatter(onProgress: (message: string) => void) {
   const progress = new Channel<string>();

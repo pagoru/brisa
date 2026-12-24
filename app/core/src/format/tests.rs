@@ -11,9 +11,14 @@ fn project(test: &str, files: &[(&str, &str)]) -> PathBuf {
     dir
 }
 
+const ALL: On = On {
+    prettier: true,
+    language: true,
+};
+
 fn ask(root: &Path, name: &str, range: Option<(usize, usize)>, asked: bool) -> Answer {
     let path = root.join(name);
-    format(root, path.to_str().unwrap(), "a", range, asked).unwrap()
+    format(root, path.to_str().unwrap(), "a", range, asked, ALL).unwrap()
 }
 
 fn why(answer: Answer) -> String {
@@ -49,6 +54,21 @@ fn saving_formats_only_where_the_project_chose_how() {
 }
 
 #[test]
+fn a_plugin_that_is_off_formats_nothing_and_leaves_the_others() {
+    let root = project("off", &[]);
+    let ask = |name: &str, prettier, language| {
+        let path = root.join(name);
+        let on = On { prettier, language };
+        format(&root, path.to_str().unwrap(), "a", None, true, on).unwrap()
+    };
+    assert_eq!(ask("a.lua", false, true), Answer::Server);
+    assert!(why(ask("a.lua", true, false)).contains("Lua, which is turned off"));
+    assert!(why(ask("a.rs", true, false)).contains("Rust, which is turned off"));
+    assert!(why(ask("a.md", false, false)).contains("Prettier, which is turned off"));
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
 fn php_with_its_own_formatter_is_not_given_another_style() {
     let root = project("pint", &[("pint.json", "{}")]);
     assert!(why(ask(&root, "a.php", None, true)).contains("Laravel Pint"));
@@ -74,7 +94,7 @@ fn a_formatter_that_fails_or_says_nothing_leaves_the_text() {
 fn real_formatters() {
     let text = |root: &Path, name: &str, before: &str| {
         let path = root.join(name);
-        format(root, path.to_str().unwrap(), before, None, true)
+        format(root, path.to_str().unwrap(), before, None, true, ALL)
     };
     let to = |after: &str| Ok(Answer::Text { text: after.into() });
     let root = project("real", &[("Cargo.toml", "[package]\nedition = \"2024\"")]);

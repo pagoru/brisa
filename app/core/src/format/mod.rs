@@ -24,6 +24,13 @@ pub enum Answer {
     Missing { why: String },
 }
 
+/// Which plugins are on (Settings > Plugins): Prettier, and the one of the language of the file.
+#[derive(serde::Deserialize, Clone, Copy)]
+pub struct On {
+    prettier: bool,
+    language: bool,
+}
+
 fn missing(why: impl Into<String>) -> Answer {
     Answer::Missing { why: why.into() }
 }
@@ -37,9 +44,10 @@ pub async fn format_text(
     text: String,
     range: Option<(usize, usize)>,
     asked: bool,
+    on: On,
 ) -> Result<Answer, String> {
     tauri::async_runtime::spawn_blocking(move || {
-        format(Path::new(&root), &path, &text, range, asked)
+        format(Path::new(&root), &path, &text, range, asked, on)
     })
     .await
     .map_err(|e| e.to_string())?
@@ -88,6 +96,7 @@ fn format(
     text: &str,
     range: Option<(usize, usize)>,
     asked: bool,
+    on: On,
 ) -> Result<Answer, String> {
     let file = Path::new(path);
     let extension = file
@@ -96,12 +105,16 @@ fn format(
         .unwrap_or_default();
     let kind = kind(&extension);
     let native = matches!(kind, Kind::Pinned | Kind::Prettier);
+    if native && !on.prettier {
+        return Ok(missing(off("Prettier")));
+    }
     let ranged = range.is_none() || prettier::knows_ranges(&extension);
     if native && !ranged {
         return Ok(missing(cannot_select("Prettier")));
     }
     // A pinned Prettier comes first for any file: its plugins may know more languages.
     let pinned = match prettier::pinned(root) {
+        _ if !on.prettier => None,
         Err(why) if native => return Err(why),
         found => found.ok().flatten(),
     };
@@ -113,6 +126,9 @@ fn format(
         return Ok(Answer::Text { text });
     }
     match kind {
+        Kind::Rust if !on.language => Ok(missing(off("Rust"))),
+        Kind::Php if !on.language => Ok(missing(off("PHP"))),
+        Kind::Lua if !on.language => Ok(missing(off("Lua"))),
         Kind::Rust if range.is_some() => Ok(missing(cannot_select("rustfmt"))),
         Kind::Rust if asked || has(root, file, &["rustfmt.toml", ".rustfmt.toml"]) => {
             Ok(rust::run(root, file, text)?
@@ -148,6 +164,10 @@ fn unknown(extension: &str) -> Answer {
     } else {
         format!("Brisa has no formatter for .{extension} files.")
     })
+}
+
+fn off(plugin: &str) -> String {
+    format!("This file is formatted by {plugin}, which is turned off in Settings > Plugins.")
 }
 
 fn cannot_select(tool: &str) -> String {
