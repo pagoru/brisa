@@ -3,7 +3,7 @@
 
 mod backups;
 mod file;
-mod project;
+pub(crate) mod project;
 mod rows;
 mod schema;
 mod service;

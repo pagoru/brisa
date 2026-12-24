@@ -79,6 +79,9 @@ Start here. Every doc in the project lives under `/docs` and is linked from an i
 | [database-mysql.md](database-mysql.md) | MySQL and MariaDB: tables drawn as a diagram, migrations in SQL, rows, queries, copies, backups, the server |
 | [database-mysql-code.md](database-mysql-code.md) | How it works: reading the tables, applying a change, backups, tests |
 | [database-queries.md](database-queries.md) | Saved queries, what runs, selecting cells and copying them as CSV, TSV, JSON or SQL |
+| [s3.md](s3.md) | S3 Buckets: files, folder sync and settings of buckets in S3, R2, MinIO and others |
+| [s3-connections.md](s3-connections.md) | S3 connections in every project, synced between computers, and their keys |
+| [s3-code.md](s3-code.md) | How the S3 panel works: requests, copies, transfers, tests |
 | [secrets.md](secrets.md) | Where passwords are saved: keychain or encrypted file |
 | [docker.md](docker.md) | Docker card: Compose services, start, stop and logs |
 | [workflows.md](workflows.md) | Run a GitHub workflow on this computer |

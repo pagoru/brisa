@@ -263,6 +263,65 @@ impl Vault {
     }
 }
 
+/// Secrets that travel in a file of their own, each sealed alone so that two computers can change different ones. Their
+/// password is another one, as those files leave this computer: see docs/s3-connections.md.
+pub struct Ring(Mutex<Vec<Open>>);
+
+pub static RING: Ring = Ring(Mutex::new(Vec::new()));
+
+impl Ring {
+    fn sealed(value: &serde_json::Value) -> Result<Sealed> {
+        let sealed: Sealed = serde_json::from_value(value.clone()).map_err(|_| Error::Message("The encrypted keys are damaged.".into()))?;
+        if sealed.version != 1 || sealed.cipher != CIPHER { Err(Error::Message("The keys were encrypted by another version of Brisa.".into())) } else { Ok(sealed) }
+    }
+
+    /// `others` are those that the file has: a new one takes the same password.
+    pub fn seal(&self, secret: &str, others: &[serde_json::Value]) -> Result<serde_json::Value> {
+        let open = self.0.lock().unwrap();
+        let costs: Vec<_> = others.iter().filter_map(|v| Self::sealed(v).ok()).map(|s| s.cost).collect();
+        let one = open.iter().find(|o| costs.is_empty() || costs.contains(&o.cost)).ok_or(Error::Locked { exists: !costs.is_empty() })?;
+        serde_json::to_value(seal(&Entries::from([(String::new(), secret.to_owned())]), one)?).map_err(|e| Error::Message(e.to_string()))
+    }
+
+    pub fn open(&self, value: &serde_json::Value) -> Result<String> {
+        let sealed = Self::sealed(value)?;
+        let open = self.0.lock().unwrap();
+        let one = open.iter().find(|o| o.cost == sealed.cost).ok_or(Error::Locked { exists: true })?;
+        let entries = unseal(&sealed, &one.key)?;
+        entries.and_then(|mut e| e.remove("")).ok_or_else(|| Error::Message("The encrypted keys are damaged.".into()))
+    }
+
+    /// Whether the password opens any of them. Without any, it becomes the password of the first.
+    pub fn unlock(&self, password: &str, all: &[serde_json::Value]) -> Result<bool> {
+        self.unlock_with(password, all, VAULT.memory, VAULT.passes)
+    }
+
+    fn unlock_with(&self, password: &str, all: &[serde_json::Value], memory: u32, passes: u32) -> Result<bool> {
+        if password.is_empty() {
+            return Err(Error::Message("The password cannot be empty.".into()));
+        }
+        if all.is_empty() {
+            let cost = Cost { kdf: KDF.into(), memory, passes, lanes: 1, salt: STANDARD.encode(random::<16>()?) };
+            let key = derive(password, &cost)?;
+            self.0.lock().unwrap().push(Open { cost, key });
+            return Ok(true);
+        }
+        let (mut right, mut tried) = (false, Vec::new());
+        for sealed in all.iter().filter_map(|v| Self::sealed(v).ok()) {
+            if tried.contains(&sealed.cost) || self.0.lock().unwrap().iter().any(|o| o.cost == sealed.cost) {
+                continue;
+            }
+            let open = Open { key: derive(password, &sealed.cost)?, cost: sealed.cost.clone() };
+            if unseal(&sealed, &open.key)?.is_some() {
+                right = true;
+                self.0.lock().unwrap().push(open);
+            }
+            tried.push(sealed.cost);
+        }
+        Ok(right)
+    }
+}
+
 /// Whether the password was right.
 #[tauri::command]
 pub async fn vault_unlock(password: String) -> std::result::Result<bool, String> {
@@ -383,6 +442,27 @@ mod tests {
         assert!(!folder.text().contains("forget"));
         vault.set("a", "again").unwrap();
         assert_eq!(vault.get("a"), Ok(Some("again".into())));
+    }
+
+    #[test]
+    fn keys_that_travel_open_with_their_password_on_another_computer() {
+        let (here, there) = (Ring(Mutex::default()), Ring(Mutex::default()));
+        assert_eq!(here.seal("x", &[]), Err(Error::Locked { exists: false }));
+        assert_eq!(here.unlock_with("one", &[], 64, 1), Ok(true));
+        let first = here.seal("x", &[]).unwrap();
+        assert!(!first.to_string().contains("\"x\""));
+        let second = here.seal("y", std::slice::from_ref(&first)).unwrap();
+        assert_ne!(first["nonce"], second["nonce"]);
+
+        let all = [first, second];
+        assert_eq!(there.open(&all[0]), Err(Error::Locked { exists: true }));
+        assert_eq!(there.seal("z", &all), Err(Error::Locked { exists: true }));
+        assert_eq!(there.unlock_with("two", &all, 64, 1), Ok(false));
+        assert_eq!(there.unlock_with("one", &all, 64, 1), Ok(true));
+        assert_eq!((there.open(&all[0]), there.open(&all[1])), (Ok("x".into()), Ok("y".into())));
+        let mut changed = all[0].clone();
+        changed["cipher"] = "none".into();
+        assert!(matches!(there.open(&changed), Err(Error::Message(_))));
     }
 
     #[test]

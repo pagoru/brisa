@@ -1,6 +1,6 @@
 # Saved secrets
 
-Where Brisa keeps passwords. The [Database card](database.md) and the [chat](chat.md) use it, with the same file and the same master password. The chat has no choice to make: it takes the keychain, or the file where there is none.
+Where Brisa keeps passwords. The [Database card](database.md) and the [chat](chat.md) use it, with the same file and the same master password. The chat has no choice to make: it takes the keychain, or the file where there is none. The [S3 panel](s3-connections.md) uses it too, and can encrypt keys in the same way for other computers, with a password of their own.
 
 ## Places
 
@@ -26,4 +26,4 @@ Where Brisa keeps passwords. The [Database card](database.md) and the [chat](cha
 
 ## Code
 
-`app/core/src/vault.rs` (`VAULT.get`, `set`, `forget`), `app/client/vault.ts` (the popup). A command that needs the file fails with `{ kind: "vault", exists }`; call it through `withVault`, which asks and runs it again. Name a secret after its owner, as `database <id>`.
+`app/core/src/vault.rs` (`VAULT.get`, `set`, `forget`), `app/client/vault.ts` (the popup). A command that needs the file fails with `{ kind: "vault", exists }`; call it through `withVault`, which asks and runs it again. `RING` in the same file is for secrets that travel with settings sync. Name a secret after its owner, as `database <id>`.

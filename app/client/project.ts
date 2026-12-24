@@ -152,7 +152,7 @@ export function besideFiles(api: DockviewApi, direction: "below" | "right") {
 export function editorPosition(api: DockviewApi) {
   const active = activeCard(api);
   const last = lastEditor && api.panels.includes(lastEditor) && !stashed(lastEditor) ? lastEditor : undefined;
-  const isEditor = (p?: IDockviewPanel) => !!p && !stashed(p) && ["editor", "empty", "changes", "log", "history", "stats", "usage", "docker", "issues", "ai", "dbtable", "dbquery"].includes(p?.view.contentComponent ?? "");
+  const isEditor = (p?: IDockviewPanel) => !!p && !stashed(p) && ["editor", "empty", "changes", "log", "history", "stats", "usage", "s3", "docker", "issues", "ai", "dbtable", "dbquery"].includes(p?.view.contentComponent ?? "");
   const open = isEditor(active) ? active : last ?? api.panels.find((p) => isFile(p) && !stashed(p));
   if (open) return { referencePanel: open, direction: "within" as const };
   const home = homeGroup(api);
@@ -401,6 +401,14 @@ export function showUsage(api: DockviewApi) {
   byComponent(api, "empty").forEach((p) => p.api.close());
 }
 
+export function showBuckets(api: DockviewApi) {
+  if (!setting("s3.enabled")) return;
+  const open = api.getPanel("s3");
+  if (open) return bring(api, open), open.api.setActive();
+  api.addPanel({ id: "s3", component: "s3", title: "S3 Buckets", position: atSelection(api, editorPosition(api)) });
+  byComponent(api, "empty").forEach((p) => p.api.close());
+}
+
 export function showDocker(api: DockviewApi) {
   const open = api.getPanel("docker");
   if (open) return bring(api, open), open.api.setActive();
@@ -432,7 +440,7 @@ export function showChat(api: DockviewApi) {
 }
 
 /** The kinds of cards that a setting turned off. */
-export const cardsOff = () => [...(setting("preview.enabled") ? [] : ["preview", "devtools"]), ...(setting("chat.enabled") ? [] : ["chat"]), ...(setting("usage.enabled") ? [] : ["usage"])];
+export const cardsOff = () => [...(setting("preview.enabled") ? [] : ["preview", "devtools"]), ...(setting("chat.enabled") ? [] : ["chat"]), ...(setting("usage.enabled") ? [] : ["usage"]), ...(setting("s3.enabled") ? [] : ["s3"])];
 
 export function showAi(api: DockviewApi) {
   const open = api.getPanel("ai");
