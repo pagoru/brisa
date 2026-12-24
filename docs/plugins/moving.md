@@ -1,6 +1,6 @@
 # The panels of Brisa are plugins
 
-Their code is in `plugins/brisa/<id>/`: a `plugin.json`, and `src/main.tsx` with `export default plugin((brisa) => …)`, as in any plugin. They are built with Brisa, so they start at once and nobody downloads them.
+Their code in the repository is in `plugins/brisa/<id>/`: a `plugin.json`, and `src/main.tsx` with `export default plugin((brisa) => …)`, as in any plugin. They are built with Brisa, so they start at once and nobody downloads them.
 
 | Plugin | Has |
 | --- | --- |

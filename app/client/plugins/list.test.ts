@@ -1,5 +1,5 @@
 import { asksOf, pluginFor } from "./asks.ts";
-import { byId, choose, idsOn, picked, SETS, cardsWithout, inUse, namesOf, offNames, pageOn, plugins, pluginOn, toTurnOn, usersOf } from "./list.ts";
+import { byId, choose, goesWith, idsOn, picked, SETS, cardsWithout, inUse, namesOf, offNames, pageOn, plugins, pluginOn, removedFrom, toTurnOn, usersOf } from "./list.ts";
 import { defaults } from "../settings/schema.ts";
 import { railText } from "../railOrder.ts";
 
@@ -82,4 +82,11 @@ Deno.test("the plugin for a file, and those of a project", () => {
 Deno.test("names", () => {
   same([...offNames(" git  todo ")], ["git", "todo"]);
   same(namesOf(["git", "log", "todo"].map((id) => byId(id)!)), "Git, Log and TODO");
+});
+
+Deno.test("uninstalling takes what needs it, and a plugin that is on is not uninstalled", () => {
+  same(ids(goesWith("git")), ["changes", "log", "issues"]);
+  same(ids(goesWith("terminal")).includes("workflows"), true);
+  const values = { ...off("docker"), "plugins.removed": "docker todo" };
+  same([removedFrom(byId("docker")!, values), removedFrom(byId("todo")!, values)], [true, false]);
 });

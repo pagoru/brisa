@@ -15,9 +15,13 @@ With Appearance or Keymap off, Brisa has the look or the keys that it comes with
 
 An open file is opened again when a plugin that reads it goes on or off, such as TypeScript or Markdown. Its text stays, its undo history does not. Without TypeScript its service does not run at all. Without Zip and Tar, an archive only shows a button to turn it on.
 
-Settings Sync is off only on the computer where it was turned off, because what is off does not sync.
+Settings Sync is off only on the computer where it was turned off. Settings with its pages Plugins, Updates, Debug and Project, the cards themselves, the project list and the Brisa menu are always there. With every panel off, the window says so and has a button to Plugins.
 
-Settings with its pages Plugins, Updates, Debug and Project, the cards themselves, the project list and the Brisa menu are always there. With every panel off, the window says so and has a button to Plugins.
+## Uninstalling
+
+**Uninstall**, on the page of any plugin, takes it off the list and turns it off. What needs it is uninstalled too, after asking. **Browse** then has it under From Brisa, with **Install**, which brings what it needs. Its settings stay.
+
+The code is still part of the program, so this frees no space on disk, and installing works without a network. `plugins.removed` in `settings.json` has the ids, beside the switches: one that is on is never shown as uninstalled.
 
 ## What needs what
 

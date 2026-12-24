@@ -23,6 +23,7 @@ import { Starting } from "./Starting";
 import { show, write } from "./log";
 import { agreesTo, readManifest, type Manifest } from "./manifest";
 import { closePanelsOf } from "./cards";
+import { asWritten, remember, wasShown } from "./shown";
 import { onProjects, openRoots } from "./projects";
 import { commands, keysFrom, panels, reportTo, styles, tell, themes, type Running } from "./registry";
 import { MAC } from "../../keys";
@@ -68,10 +69,12 @@ let items = new Map<string, Item>();
 const lives = new Map<string, Life>();
 const listeners = new Set<() => void>();
 let snapshot: readonly Item[] = [];
+let everyone: readonly Item[] = [];
 let turns = 0;
 
 const changed = () => {
-  snapshot = [...items.values()].filter((it) => !it.official).sort((a, b) => nameOf(a).localeCompare(nameOf(b)));
+  everyone = [...items.values()].sort((a, b) => nameOf(a).localeCompare(nameOf(b)));
+  snapshot = everyone.filter((it) => !it.official);
   listeners.forEach((listener) => listener());
   tell();
 };
@@ -82,11 +85,21 @@ const subscribe = (listener: () => void) => {
 };
 export const getItems = () => snapshot;
 export const useItems = () => useSyncExternalStore(subscribe, getItems);
+/** With those of Brisa that run as they come. */
+export const useEveryone = () => useSyncExternalStore(subscribe, () => everyone);
+export const anyItem = (id: string) => items.get(id);
 export const itemOf = (id: string) => (items.get(id)?.official ? undefined : items.get(id));
 /** The user's plugins folder, with `/`. */
 export const pluginsFolder = () => folders.path.replaceAll("\\", "/");
-/** Whether the user's folder has it, also while the installed one runs. */
-export const hasCopy = (id: string) => folders.mine.some((it) => it.id === id);
+/** What the user's folder has of a plugin, changed or not. */
+export const folderFiles = (id: string) => folders.mine.find((it) => it.id === id)?.files;
+/** Whether the user's folder has it changed, also while the installed one runs. */
+export const hasCopy = (id: string) => {
+  const files = folderFiles(id);
+  return !!files && !asWritten(id, files);
+};
+export const officialIds = () => officials.map((it) => it.id);
+export const installedFiles = () => folders.installed.map(({ id, files }) => [id, files] as const);
 export const isPluginsFolder = (root: string) => !!folders.path && root === pluginsFolder();
 
 // What people agreed to, on this computer: a folder that came from somewhere else asks here again.
@@ -118,6 +131,12 @@ export function setOn(id: string, on: boolean) {
 
 const INSTALLED = "brisa.plugins.installed";
 const preferred = () => offNames(localStorage.getItem(INSTALLED) ?? "");
+export const isPreferred = (id: string) => preferred().has(id);
+/** For a folder that is new: its first change makes it run. */
+export function forgetPreferred(id: string) {
+  const names = preferred();
+  if (names.delete(id)) localStorage.setItem(INSTALLED, [...names].join(" "));
+}
 /** Which of the two runs, when there is a copy of an installed plugin. */
 export async function preferInstalled(id: string, on: boolean) {
   const names = preferred();
@@ -433,6 +452,7 @@ const sameFiles = (a: Item["files"], b: Item["files"]) => {
 };
 /** What is in an editor and not on the disk yet counts: a plugin runs as it is written. */
 function withOpen(folder: string, files: Item["files"]) {
+  if (![...buffers.keys()].some((path) => path.startsWith(`${folder}/`))) return files;
   const next = { ...files };
   for (const [path, buffer] of buffers) {
     const name = path.startsWith(`${folder}/`) ? path.slice(folder.length + 1) : "";
@@ -446,17 +466,19 @@ function withOpen(folder: string, files: Item["files"]) {
 function take() {
   const base = folders.path.replaceAll("\\", "/"), installedBase = folders.installed_path.replaceAll("\\", "/");
   const next = new Map<string, Item>();
-  const copied = folders.mine.filter(({ id }) => ofBrisa(id) && agreed()[id] && !preferred().has(id)).map(({ id }) => id);
+  // A folder that is as Brisa wrote it only shows the code of the one that runs.
+  const mine = folders.mine.map((it) => ({ ...it, files: withOpen(`${base}/${it.id}`, it.files) })).filter(({ id, files }) => !asWritten(id, files));
+  const copied = mine.filter(({ id }) => ofBrisa(id) && (wasShown(id) || agreed()[id]) && !preferred().has(id)).map(({ id }) => id);
   if (folders.path) localStorage.setItem(COPIED, copied.join(" "));
   const wait = folders.path ? copied : [...offNames(localStorage.getItem(COPIED) ?? "")];
   for (const it of officials) if (!wait.includes(it.id)) next.set(it.id, it);
   for (const { id, files, from } of folders.installed) next.set(id, { ...itemFrom(id, false, `${installedBase}/${id}`, files), from });
-  for (const { id, files } of folders.mine) {
+  for (const { id, files } of mine) {
     if (ofBrisa(id) && !copied.includes(id)) continue;
     const covers = next.has(id) || ofBrisa(id);
     if (covers && preferred().has(id)) continue;
     const folder = `${base}/${id}`;
-    next.set(id, { ...itemFrom(id, true, folder, withOpen(folder, files)), covers });
+    next.set(id, { ...itemFrom(id, true, folder, files), covers });
   }
   const stale: string[] = [];
   for (const [id, it] of next) {
@@ -491,16 +513,38 @@ function itemFrom(id: string, own: boolean, folder: string, files: Item["files"]
   return { id, own, covers: false, folder, files, manifest: taken ? undefined : manifest, problems: taken ? [`“${id}” is a plugin of Brisa: give it another id`] : problems };
 }
 
+let holding = 0;
 export async function reload() {
-  folders = await readPlugins();
+  if (holding) return;
+  const now = await readPlugins();
+  // Half of what is being written is no change of the user's.
+  if (holding) return;
+  folders = now;
   take();
+}
+/** Does work in the folders, and looks at them once it is done. */
+export async function meanwhile(work: () => Promise<void>) {
+  holding++;
+  try {
+    await work();
+  } finally {
+    holding--;
+    await reload();
+  }
 }
 
 export async function remove(id: string) {
   const it = items.get(id);
   if (!it) return;
-  await removePlugin(id, it.own);
-  await reload();
+  await meanwhile(async () => {
+    if (!it.own) await removeShown(id);
+    await removePlugin(id, it.own);
+  });
+}
+/** Takes away the code that the folder shows of a plugin, unless the user changed it. */
+export async function removeShown(id: string) {
+  if (folderFiles(id) && !hasCopy(id)) await removePlugin(id, true);
+  if (!hasCopy(id)) remember(id);
 }
 
 let started: Promise<void> | undefined;
@@ -517,7 +561,10 @@ async function begin() {
   onProjects(() => {
     sync();
     for (const root of tries.keys()) if (!openRoots().includes(root)) void stopTrying(root);
-    if (openRoots().some(isPluginsFolder)) void import("../types").then(({ writeTypes }) => writeTypes()).catch(console.error);
+    if (openRoots().some(isPluginsFolder)) {
+      void import("../types").then(({ writeTypes }) => writeTypes()).catch(console.error);
+      void import("../folder").then(({ fillFolder }) => started!.then(fillFolder)).catch(console.error);
+    }
   });
   onSettings(sync);
   // Those of Brisa do not wait for the folders of the others.

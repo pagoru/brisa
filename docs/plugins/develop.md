@@ -30,13 +30,13 @@ New plugins come set up for completion:
 
 ## Editing an installed one
 
-**Edit**, on the page of any plugin, works for both languages:
+The plugins folder shows the code of every installed plugin, those of Brisa too, to read and to change. **Edit**, on the page of any plugin, opens it there.
 
-1. It gets the source of the version you have into `<id>/` of your plugins folder, and opens that folder.
-2. Your copy takes the place of the installed one, with its data, and opens beside Plugin Tools.
-3. **Use the Installed One** goes back. Your copy stays, for the next time.
-4. **Publish…**, in Plugin Tools, proposes your changes to the official repository.
+1. While nothing in its folder changed, the installed one runs, and updates of it reach the folder.
+2. The first change makes it yours: it runs from the folder, with its data, and gets no more updates. Undoing the change goes back.
+3. **Use the Installed One**, or **Use Brisa’s**, goes back too. Your version stays in the folder, and Edit returns to it.
+4. **Publish…**, in Plugin Tools, proposes your changes to the official repository. Not for those of Brisa.
 
-A copy gets no updates.
+Changes, Log and the kinds of databases open the plugin that has their code: Git, or Database. What the panels of Brisa [import from it](parts.md) can change with any version, so for something small a plugin of yours that [changes the panel](changing.md) lasts longer.
 
-The panels of Brisa have **Edit** too. Changes, Log and the kinds of databases open the plugin that has their code: Git, or Database. The page says when a copy runs, and **Use Brisa’s** goes back. What they import from Brisa can change with any version, so for something small a plugin of yours that [changes the panel](changing.md) lasts longer. See [parts.md](parts.md).
+`folder.ts` writes the folder, and `host/shown.ts` knows by a hash which folders are as they came.

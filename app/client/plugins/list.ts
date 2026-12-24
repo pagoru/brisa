@@ -123,10 +123,19 @@ export const byId = (id: string) => plugins.find((it) => it.id === id);
 /** The names in `plugins.off`. Unknown ones are of another version of Brisa, and stay. */
 export const offNames = (text: string) => new Set(text.split(/\s+/).filter(Boolean));
 
-type Read = Pick<Values, "plugins.off" | Switch>;
+type Read = Pick<Values, "plugins.off" | "plugins.removed" | Switch>;
 
 /** Its own switch, whatever it needs. */
 export const switchedOn = (it: Plugin, values: Read) => it.setting ? values[it.setting] : !offNames(values["plugins.off"]).has(it.id);
+
+/** Whether it was uninstalled: Settings shows it in Browse. One that is on, as a project may ask for, is not. */
+export const removedFrom = (it: Plugin, values: Read) => !switchedOn(it, values) && offNames(values["plugins.removed"]).has(it.id);
+
+/** What is uninstalled with a plugin: all that needs it, on or off. */
+export const goesWith = (id: string) => {
+  const needs = (it: Plugin): boolean => (it.needs ?? []).some((need) => need === id || needs(byId(need)!));
+  return plugins.filter(needs);
+};
 
 /** Whether a plugin is on, with all that it needs. */
 export function pluginOn(id: string, values: Read): boolean {

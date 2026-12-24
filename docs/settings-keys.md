@@ -60,6 +60,7 @@ The keys of [`settings.json`](settings.md).
 | `database.kv.*` | `enabled` `false`, `file` `kv/local.db`, `confirmWrites` `true`, `refresh` `5`, `keepIndexes` `true`, `dailyBackup` `true`, `keepBackups` `10`: [Deno KV](database-kv.md) |
 | `chat.enabled` | `true`: [encrypted chat](chat.md#off) |
 | `plugins.off` | `""`: ids of [what is turned off](plugins/turning-off.md) |
+| `plugins.removed` | `""`: ids of [what is uninstalled](plugins/turning-off.md) |
 | `plugins.offers` | `true`: [offers over files](plugins/first-screen.md) |
 | `update.auto` | `true` |
 | `update.channel` | `"canary"` |

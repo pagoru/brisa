@@ -2,14 +2,15 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { iconOf } from "./icons";
 import { setLocal, useSettings } from "../settings/store";
-import { byId, GROUPS, pageOn, plugins, pluginOn, switchedOn, usersOf, type Plugin } from "./list";
+import { byId, GROUPS, pageOn, plugins, pluginOn, removedFrom, switchedOn, usersOf, type Plugin } from "./list";
 import { hasCopy, itemOf, nameOf, pluginsFolder, preferInstalled, sourceIn, startAgain, switched, useItems, usersOf as yoursUsing, type Item } from "./host/host";
 import { NewPlugin } from "./NewPlugin";
-import { chooseAgain, turnOff, turnOn } from "./store";
+import { chooseAgain, turnOff, turnOn, uninstall } from "./store";
 import { showSettings } from "../project";
 import { entryOf, failed, installFrom, look, updateIt, useMarket } from "./market";
 import { AboutEntry, AboutYours, Browse, Yours, yoursMatching } from "./Yours";
-import { editOfficial, openPlugins } from "./work";
+import { tidyFolder } from "./folder";
+import { editPlugin, openPlugins } from "./work";
 import "./plugins.css";
 import "./tools.css";
 
@@ -41,6 +42,30 @@ function Switch({ it }: { it: Plugin }) {
         on ? void turnOff(it.id) : turnOn(it.id);
       }}
     />
+  );
+}
+
+const Install = ({ it }: { it: Plugin }) => (
+  <button className="action" title="Its code comes with Brisa, so nothing is downloaded" onClick={(e) => (e.stopPropagation(), turnOn(it.id))}>Install</button>
+);
+const Uninstall = ({ it }: { it: Plugin }) => {
+  const { project } = useSettings();
+  const fixed = (it.setting ?? "plugins.off") in project;
+  return <button className="action" disabled={fixed} title={fixed ? "Set by this project’s brisa.json" : "Browse has it if you want it back"} onClick={() => void uninstall(it.id).then((gone) => (gone ? tidyFolder() : undefined)).catch(failed("Uninstall"))}>Uninstall</button>;
+};
+
+function Row({ it, onPick }: { it: Plugin; onPick: (id: string) => void }) {
+  const { values } = useSettings();
+  const waits = switchedOn(it, values) && !pluginOn(it.id, values);
+  return (
+    <div className="plugin-row" data-plugin={it.id} onClick={() => onPick(it.id)}>
+      <span className="plugin-icon">{iconOf(it)}</span>
+      <button className="plugin-name">
+        <b>{it.name}</b>
+        <span>{waits ? `Waits for ${byId(it.needs!.find((need) => !pluginOn(need, values))!)!.name}` : it.about}</span>
+      </button>
+      {removedFrom(it, values) ? <Install it={it} /> : <Switch it={it} />}
+    </div>
   );
 }
 
@@ -85,7 +110,10 @@ export function PluginsPage({ words, asked, id, onPage, children }: Props) {
   if (picked) return <About it={picked} onPick={setAt} onPage={onPage} />;
 
   const wanted = [...words, ...text.toLowerCase().split(/\s+/).filter(Boolean)];
-  const found = ownMatches(wanted);
+  const matching = ownMatches(wanted);
+  // A search in all of Settings finds those that are not installed too.
+  const found = words.length ? matching : matching.filter((it) => !removedFrom(it, values));
+  const removed = matching.filter((it) => removedFrom(it, values)).sort((a, b) => a.name.localeCompare(b.name));
   const waiting = Object.keys(updates);
   const add = async () => {
     const id = await installFrom(address!.trim());
@@ -122,7 +150,15 @@ export function PluginsPage({ words, asked, id, onPage, children }: Props) {
         </form>
       )}
       {creating && <NewPlugin onClose={() => setCreating(false)} />}
-      {browsing && !words.length ? <Browse words={wanted} onPick={setAt} /> : <>
+      {browsing && !words.length ? <>
+        {removed.length > 0 && (
+          <section aria-label="From Brisa">
+            <h3>From Brisa<span>You uninstalled them. They come back at once, without a download.</span></h3>
+            {removed.map((it) => <Row key={it.id} it={it} onPick={setAt} />)}
+          </section>
+        )}
+        <Browse words={wanted} onPick={setAt} quiet={removed.length > 0} />
+      </> : <>
       {yours.length > 0 && <Yours words={wanted} onPick={setAt} />}
       {GROUPS.map((group) => {
         const list = found.filter((it) => it.group === group);
@@ -131,21 +167,12 @@ export function PluginsPage({ words, asked, id, onPage, children }: Props) {
         return list.length > 0 && (
           <section key={group} aria-label={group}>
             <h3>{group}<span>{group === "Essentials" ? "Where Brisa starts. You can turn them off too." : `${list.filter((it) => pluginOn(it.id, values)).length} of ${list.length} on`}</span></h3>
-            {list.map((it) => (
-              <div key={it.id} className="plugin-row" data-plugin={it.id} onClick={() => setAt(it.id)}>
-                <span className="plugin-icon">{iconOf(it)}</span>
-                <button className="plugin-name">
-                  <b>{it.name}</b>
-                  <span>{switchedOn(it, values) && !pluginOn(it.id, values) ? `Waits for ${byId(it.needs!.find((need) => !pluginOn(need, values))!)!.name}` : it.about}</span>
-                </button>
-                <Switch it={it} />
-              </div>
-            ))}
+            {list.map((it) => <Row key={it.id} it={it} onPick={setAt} />)}
           </section>
         );
       })}
       {children}
-      {!found.length && !yoursMatching(wanted).length && <div className="none">No plugin matches “{text}”</div>}
+      {!found.length && !yoursMatching(wanted).length && <div className="none">{text ? `No plugin matches “${text}”` : "Nothing is installed. Browse has all there is."}</div>}
       </>}
     </div>
   );
@@ -159,7 +186,7 @@ function About({ it, onPick, onPage }: { it: Plugin; onPick: (id?: string) => vo
   const parts = plugins.filter((other) => other.needs?.includes(it.id) && ["Databases", "Files", "Languages"].includes(other.group));
   const link = (other: Plugin) => (
     <button key={other.id} className="plugin-link" onClick={() => onPick(other.id)}>
-      <span className="plugin-icon">{iconOf(other)}</span>{other.name}{!pluginOn(other.id, values) && <span>off</span>}
+      <span className="plugin-icon">{iconOf(other)}</span>{other.name}{!pluginOn(other.id, values) && <span>{removedFrom(other, values) ? "not installed" : "off"}</span>}
     </button>
   );
   const others = (title: string, list: Plugin[]) => list.length > 0 && <div><h3>{title}</h3><div className="plugin-links">{list.map(link)}</div></div>;
@@ -169,15 +196,20 @@ function About({ it, onPick, onPage }: { it: Plugin; onPick: (id?: string) => vo
       <button className="plugins-back" onClick={() => onPick(undefined)}>‹ Plugins</button>
       <header>
         <span className="plugin-big">{iconOf(it)}</span>
-        <div className="plugin-title"><b>{it.name}</b><span>Comes with Brisa</span></div>
+        <div className="plugin-title"><b>{it.name}</b><span>{removedFrom(it, values) ? "From Brisa, not installed" : "From Brisa"}</span></div>
         {setting && (
           <button className="here" aria-pressed={setting in local} disabled={localBroken} title={setting in local ? "Saved in settings.local.json. Click to follow settings.json again." : "Keep a separate choice on this computer, in settings.local.json"} onClick={() => setLocal(setting, !(setting in local))}>
             {setting in local ? "✓ " : ""}Only this computer
           </button>
         )}
         {on && page && <button className="action" onClick={() => onPage(page)}>Settings</button>}
-        <EditOfficial key={it.id} id={it.id} />
-        <Switch it={it} />
+        {removedFrom(it, values) ? <Install it={it} /> : (
+          <>
+            <EditOfficial key={it.id} id={it.id} />
+            <Uninstall it={it} />
+            <Switch it={it} />
+          </>
+        )}
       </header>
       <CopyState id={it.id} />
       <p>{it.about}.</p>
@@ -210,8 +242,8 @@ function EditOfficial({ id }: { id: string }) {
   const what = from === id ? "its code" : `the code of ${name}, which it is part of,`;
   return (
     <>
-      {copy && <button className="action" disabled={busy} title="Your copy stays in the plugins folder" onClick={doing("Use Brisa’s", () => preferInstalled(from, true))}>Use Brisa’s</button>}
-      <button className="action" disabled={busy} title={copy ? "Opens your copy, with Plugin Tools beside it" : hasCopy(from) ? "Goes back to your copy, and opens it" : `Copies ${what} to your plugins folder and runs it from there`} onClick={doing("Edit", () => editOfficial(id))}>Edit</button>
+      {copy && <button className="action" disabled={busy} title="Your version stays in the plugins folder" onClick={doing("Use Brisa’s", () => preferInstalled(from, true))}>Use Brisa’s</button>}
+      <button className="action" disabled={busy} title={hasCopy(from) && !copy ? "Goes back to your version, and opens it" : `Opens ${what} in the plugins folder. It runs from there once you change it`} onClick={doing("Edit", () => editPlugin(id))}>Edit</button>
     </>
   );
 }
@@ -222,7 +254,7 @@ function CopyState({ id }: { id: string }) {
   if (!copy) return null;
   const wrong = copy.error ?? copy.problems[0];
   if (wrong) return <div className="plugin-failed"><span>{wrong}</span><button className="action" onClick={() => startAgain(copy.id)}>Start Again</button></div>;
-  return <p className="hint">It runs from your copy, in the plugins folder. Updates of Brisa do not change it.</p>;
+  return <p className="hint">You changed it, so it runs from the plugins folder. Updates of Brisa do not change it.</p>;
 }
 
 /** The plugins of others that change or need this one, and are on. */

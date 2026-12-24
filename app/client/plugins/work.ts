@@ -4,13 +4,15 @@ import { bring, openEditor, showFiles, showPluginTools } from "../project";
 import { OPEN_PROJECT } from "../sync/SharedProjects";
 import { freshPlugin, idFor, type Start, type Written } from "./fresh";
 import { writePlugins } from "./host/core";
-import { sourceOf } from "./host/official";
-import { agree, hasCopy, itemOf, pluginsFolder, preferInstalled, reload, sourceIn } from "./host/host";
+import { fillFolder, underId } from "./folder";
+import { message } from "../dialog";
+import { agree, anyItem, folderFiles, hasCopy, isPreferred, itemOf, pluginsFolder, preferInstalled, reload, sourceIn } from "./host/host";
 import { onProjects, projectOf } from "./host/projects";
 import { byId } from "./list";
 import { isOn, turnOn } from "./store";
 import { writeTypes } from "./types";
 
+const failed = (title: string) => (error: unknown) => void message(String(error), { title, kind: "error" });
 const settingsShut = () => document.querySelector<HTMLElement>(".settings-backdrop:not([hidden]) .close")?.click();
 
 /** The dock of a project, once its window is up. */
@@ -28,10 +30,10 @@ function opened(root: string): Promise<DockviewApi> {
   });
 }
 
-/** Opens the plugins folder, with a file of it, and with Plugin Tools at one of the plugins. */
+/** Opens the plugins folder, which shows all the plugins that are installed, with a file of it, and with Plugin Tools at one of the plugins. */
 export async function openPlugins(path?: string, tool?: string) {
   settingsShut();
-  await writeTypes().catch(console.error);
+  await Promise.all([writeTypes(), fillFolder()].map((work) => work.catch(failed("Open the Plugins Folder"))));
   const root = pluginsFolder();
   window.dispatchEvent(new CustomEvent(OPEN_PROJECT, { detail: root }));
   const dock = await opened(root);
@@ -46,16 +48,14 @@ export async function openPlugins(path?: string, tool?: string) {
 
 /** The file to start reading a plugin at. */
 export function mainOf(id: string) {
-  const it = itemOf(id);
+  const it = anyItem(id);
   const main = it?.manifest?.main ?? (it?.manifest?.core && Object.keys(it.files).find((path) => path.endsWith("lib.rs"))) ?? "plugin.json";
   return `${id}/${main}`;
 }
 
-const underId = (id: string, files: Record<string, string>) => Object.fromEntries(Object.entries(files).map(([path, text]) => [`${id}/${path}`, text]));
-
 /** Writes a new plugin, turns it on and opens it. */
 export async function createPlugin(name: string, written: Written, start: Start) {
-  const id = idFor(name, (id) => !!byId(id) || !!itemOf(id) || hasCopy(id));
+  const id = idFor(name, (id) => !!byId(id) || !!itemOf(id) || !!folderFiles(id));
   const { main, files } = freshPlugin(id, name, written, start);
   await writePlugins(underId(id, files), true);
   await reload();
@@ -63,26 +63,10 @@ export async function createPlugin(name: string, written: Written, start: Start)
   await openPlugins(`${id}/${main}`, id);
 }
 
-/** Opens the code of a panel of Brisa, which from then on runs from the copy in the plugins folder. */
-export async function editOfficial(id: string) {
-  const from = sourceIn(id);
-  if (!from) return;
-  if (!hasCopy(from)) await writePlugins(underId(from, await sourceOf(from)), true);
-  await preferInstalled(from, false);
-  agree(from);
-  await reload();
-  await openPlugins(mainOf(from), from);
-}
-
-/** Opens the code of a plugin. An installed one is copied to the user's folder first, and runs from there. */
+/** Opens the code of a plugin. One that was changed before runs from the folder again; others do at their first change. */
 export async function editPlugin(id: string) {
-  const it = itemOf(id);
-  if (byId(id)) return editOfficial(id);
-  if (!it) return;
-  if (!it.own) {
-    if (!hasCopy(id)) await writePlugins(underId(id, it.files), true);
-    await preferInstalled(id, false);
-    agree(id);
-  }
-  await openPlugins(mainOf(id), id);
+  const from = byId(id) ? sourceIn(id) : id;
+  if (!from) return;
+  if (isPreferred(from) && hasCopy(from)) await preferInstalled(from, false);
+  await openPlugins(mainOf(from), from);
 }

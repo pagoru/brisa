@@ -3,7 +3,7 @@ import { useSyncExternalStore } from "react";
 import { ask, message } from "../dialog";
 import { getSettings, onSettings, setting, update } from "../settings/store";
 import { defaults } from "../settings/schema";
-import { byId, cardsWithout, choose, listed, offNames, plugins, pluginOn, toTurnOn, usersOf } from "./list";
+import { byId, cardsWithout, choose, goesWith, listed, offNames, plugins, pluginOn, removedFrom, toTurnOn, usersOf } from "./list";
 
 export const isOn = (id: string) => pluginOn(id, getSettings().values);
 /** `isOn`, for a component: it draws again when that changes. */
@@ -24,6 +24,13 @@ export function onPlugin(id: string, listener: (on: boolean) => void) {
   });
 }
 
+function names(key: "plugins.off" | "plugins.removed", ids: string[], there: boolean) {
+  const all = offNames(setting(key));
+  ids.forEach((id) => (there ? all.add(id) : all.delete(id)));
+  const text = [...all].join(" ");
+  if (text !== setting(key)) update(key, text || undefined);
+}
+
 function flip(ids: string[], on: boolean) {
   const off = offNames(setting("plugins.off"));
   for (const it of ids.map((id) => byId(id)!)) {
@@ -33,6 +40,7 @@ function flip(ids: string[], on: boolean) {
   }
   const text = [...off].join(" ");
   if (text !== setting("plugins.off")) update("plugins.off", text || undefined);
+  if (on) names("plugins.removed", ids, false);
 }
 
 /** Turns on a plugin and what it needs. */
@@ -54,6 +62,27 @@ export async function turnOff(id: string) {
   noOffer(id);
 }
 
+export const isRemoved = (id: string) => removedFrom(byId(id)!, getSettings().values);
+
+/** Takes a plugin of Brisa out of what is installed, with those that need it. `turnOn` brings it back. */
+export async function uninstall(id: string): Promise<boolean> {
+  const it = byId(id)!;
+  const gone = goesWith(id).filter((it) => !isRemoved(it.id));
+  const waiting = [...new Set([id, ...gone.map((it) => it.id)].flatMap(others))];
+  const said = [
+    gone.length ? `${listed(gone.map((it) => it.name))} ${gone.length > 1 ? "need" : "needs"} it, and will be uninstalled too.` : "",
+    waiting.length ? `${listed(waiting)} ${waiting.length > 1 ? "need" : "needs"} it, and will be off.` : "",
+    it.stops ?? "",
+    "Its settings stay. Browse has it if you want it back.",
+  ].filter(Boolean).join("\n\n");
+  if (!(await ask(said, { title: `Uninstall ${it.name}?`, okLabel: "Uninstall" }))) return false;
+  const ids = [id, ...gone.map((it) => it.id)];
+  names("plugins.removed", ids, true);
+  flip(ids, false);
+  ids.forEach(noOffer);
+  return true;
+}
+
 const NO_OFFERS = "brisa.noOffers";
 const refused = () => offNames(localStorage.getItem(NO_OFFERS) ?? "");
 /** Whether a plugin may still be offered over files. */
@@ -69,6 +98,7 @@ export function apply(ids: string[], set: string) {
   const { off, switches } = choose(ids, getSettings().values);
   for (const [key, on] of switches) update(key, on === defaults[key] ? undefined : on);
   if (off !== setting("plugins.off")) update("plugins.off", off || undefined);
+  names("plugins.removed", ids, false);
   answer(set);
 }
 

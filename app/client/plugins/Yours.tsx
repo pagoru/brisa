@@ -73,14 +73,17 @@ const Get = ({ it }: { it: Entry }) => {
 };
 
 /** What there is in the repository and not here. */
-export function Browse({ words, onPick }: { words: string[]; onPick: (id: string) => void }) {
+export function Browse({ words, onPick, quiet }: { words: string[]; onPick: (id: string) => void; quiet: boolean }) {
   useItems();
   const { entries, looking, error } = useMarket();
   const found = entries.filter((it) => !itemOf(it.id) && words.every((word) => `${it.manifest.name} ${it.id} ${it.manifest.about} ${it.by}`.toLowerCase().includes(word)));
   if (error) return <div className="none">{error}</div>;
+  // Those of Brisa above say enough.
+  if (!found.length && quiet) return null;
   if (!found.length) return <div className="none">{looking ? "Looking for plugins…" : words.length ? "No plugin matches" : entries.length ? "You have all that there are" : "There are no plugins to install yet"}</div>;
   return (
     <section aria-label="Browse">
+      {quiet && <h3>From everyone</h3>}
       {found.map((it) => (
         <div key={it.id} className="plugin-row" data-plugin={it.id} onClick={() => onPick(it.id)}>
           <span className="plugin-icon">{pictureOf(it)}</span>
@@ -206,9 +209,10 @@ export function AboutYours({ it, onPick }: { it: Item; onPick: (id?: string) => 
     setBusy(true);
     work().catch(failed(title)).finally(() => setBusy(false));
   };
+  const away = it.own ? "Remove" : "Uninstall";
   const takeAway = async () => {
     const said = it.own ? "Its folder goes to the trash. What it kept stays on this computer." : "What it kept stays on this computer, in case it comes back.";
-    if (!(await ask(said, { title: `Remove ${nameOf(it)}?`, okLabel: "Remove" }))) return;
+    if (!(await ask(said, { title: `${away} ${nameOf(it)}?`, okLabel: away }))) return;
     await remove(it.id);
     onPick(undefined);
   };
@@ -218,10 +222,10 @@ export function AboutYours({ it, onPick }: { it: Item; onPick: (id?: string) => 
       <header>
         <span className="plugin-big">{pictureOf(it)}</span>
         <div className="plugin-title"><b>{nameOf(it)}</b><span>{it.own ? "Yours" : it.from?.address ?? "Installed"}{manifest && ` · ${manifest.version}`}</span></div>
-        {it.covers && <button className="action" disabled={busy} title="Your copy stays in the plugins folder" onClick={doing("Use the Installed One", () => preferInstalled(it.id, true))}>Use the Installed One</button>}
-        <button className="action" disabled={busy} title={it.own ? "Opens its code, with Plugin Tools beside it" : hasCopy(it.id) ? "Goes back to your copy, and opens it" : "Copies its code to your plugins folder and runs it from there"} onClick={doing("Edit", () => editPlugin(it.id))}>Edit</button>
+        {it.covers && <button className="action" disabled={busy} title="Your version stays in the plugins folder" onClick={doing("Use the Installed One", () => preferInstalled(it.id, true))}>Use the Installed One</button>}
+        <button className="action" disabled={busy} title={it.own ? "Opens its code, with Plugin Tools beside it" : hasCopy(it.id) ? "Goes back to your version, and opens it" : "Opens its code in the plugins folder. It runs from there once you change it"} onClick={doing("Edit", () => editPlugin(it.id))}>Edit</button>
         <Update it={it} />
-        <button className="action" disabled={busy} onClick={doing("Remove", takeAway)}>Remove</button>
+        <button className="action" disabled={busy} onClick={doing(away, takeAway)}>{away}</button>
         <Switch it={it} />
       </header>
       {(it.error || it.problems.length > 0) && (

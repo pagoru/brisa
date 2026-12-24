@@ -4,10 +4,12 @@ import { useEffect, useRef, useState } from "react";
 import { message } from "@brisa/parts/dialog";
 import { icons } from "@brisa/parts/icons";
 import { showPluginApi, showSettings, useProject } from "@brisa/parts/project";
-import { nameOf, runningOf, startAgain, switched, useItems, whyNot, type Item } from "@brisa/parts/plugins/host/host";
+import { nameOf, runningOf, startAgain, switched, useEveryone, whyNot, type Item } from "@brisa/parts/plugins/host/host";
 import { iconFor } from "@brisa/parts/plugins/host/kit";
 import { clearLog, show, useLog, write, type Line } from "@brisa/parts/plugins/host/log";
 import { byId } from "@brisa/parts/plugins/list";
+import { isRemoved } from "@brisa/parts/plugins/store";
+import { useSettings } from "@brisa/parts/settings/store";
 import { failed, publish } from "@brisa/parts/plugins/market";
 import { NewPlugin } from "@brisa/parts/plugins/NewPlugin";
 import { editPlugin, openPlugins } from "@brisa/parts/plugins/work";
@@ -17,7 +19,8 @@ import "@brisa/parts/plugins/tools.css";
 const past: string[] = [];
 
 export function ToolsCard({ params, containerApi }: IDockviewPanelProps<{ id?: string; asked?: number }>) {
-  const all = useItems();
+  useSettings();
+  const all = useEveryone().filter((it) => it.own || !byId(it.id) || !isRemoved(it.id));
   const [open, setOpen] = useState(params.id);
   const [creating, setCreating] = useState(false);
   useEffect(() => {
@@ -114,7 +117,7 @@ function Work({ it }: { it: Item }) {
   return (
     <div className="tools-work">
       <div className="tools-buttons">
-        <button className="kit-button" title={it.own ? undefined : "Copies its code to your plugins folder and runs it from there"} onClick={open}>{it.own ? "Open" : "Edit"}</button>
+        <button className="kit-button" title={it.own ? undefined : "Opens its code. It runs from the plugins folder once you change it"} onClick={open}>Open</button>
         <button className="kit-button" disabled={!!why} onClick={() => startAgain(id)}>{icons.reload}Start Again</button>
         <button className="kit-button" onClick={() => clearLog(id)}>Clear</button>
         {it.own && !byId(id) && <button className="kit-button" disabled={sending} title="Sends it to everyone’s list, as a pull request" onClick={send}>{sending ? "Publishing…" : "Publish…"}</button>}

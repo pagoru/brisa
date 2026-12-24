@@ -193,6 +193,11 @@
   padding: 0 16px 24px;
 }
 
+/* WebKitGTK leaves no room for a scrollbar with a style of its own. Its track is clear, so an empty one does not show. */
+.linux .settings .page {
+  overflow-y: scroll;
+}
+
 .settings .column {
   max-width: calc(760px * var(--ui-scale));
   margin: 0 auto;
