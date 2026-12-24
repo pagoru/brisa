@@ -21,7 +21,7 @@ export type Panel = {
   title: string;
   icon: Icon;
   render: (props: PanelProps) => ReactNode;
-  /** One line for Settings > Right rail. */
+  /** One line for Settings > Rail. */
   about?: string;
   keys?: string;
   /** Where it opens the first time. "editor" is as a tab beside the files. */

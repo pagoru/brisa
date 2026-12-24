@@ -30,4 +30,4 @@ Both have the same API with the same names. The official plugins use it too, so 
 
 ## Parts of the window
 
-What is not a plugin is the core: the window with its cards and rail, the project switcher, commands and keys, and Settings, where Plugins is a page. Everything else can be turned off, the Project panel, the Editor, the Terminal and Git included: see [catalog.md](catalog.md).
+What is not a plugin is the core: the window with its cards, the project switcher, commands and keys, and Settings, where Plugins is a page. Everything else can be turned off, the Project panel, the Editor, the Terminal, Git and the rail included: see [catalog.md](catalog.md).

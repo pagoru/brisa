@@ -10,7 +10,7 @@ Settings > Plugins > Yours > New Plugin, or in a terminal:
 brisa plugin new bookmarks --typescript
 ```
 
-That makes a folder with two files, and turns the plugin on. `plugin.json`:
+That makes a folder with two files in your [plugins folder](develop.md), opens it, and turns the plugin on. `plugin.json`:
 
 ```json
 {

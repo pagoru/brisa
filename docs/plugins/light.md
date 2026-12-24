@@ -6,15 +6,15 @@ The first start asks what to begin with. Later, plugins are added and taken out 
 
 | Set | Plugins |
 | --- | --- |
-| Essentials | Project, Editor, Terminal and Git, with its Changes and Log panels |
-| Web | Those, and Views, Search Everywhere, Background Tasks, Tasks, Web Preview, Problems, TypeScript, Prettier, CSS Classes, Packages, Markdown |
+| Essentials | Project, Editor, Terminal and Git, with its Changes and Log panels, and Rail, Appearance and Keymap |
+| Web | Those, and Storage, Views, Search Everywhere, Background Tasks, Tasks, Web Preview, Problems, TypeScript, Prettier, CSS Classes, Packages, Markdown |
 | Everything | All the official ones: Brisa as it is today |
 
 People who update from a Brisa without plugins see the same screen once, with Everything picked: pressing Continue leaves Brisa as it was. Closing the window without an answer keeps everything too, and asks again the next time.
 
 ## What a plugin that is out costs
 
-Nothing runs: no code, no watcher, no language server, no button, no page in Settings. Its settings and data stay on the disk, for when it comes back, until Settings > Storage clears them.
+Nothing runs: no code, no watcher, no language server, no button, no page in Settings. Its settings and data stay on the disk, for when it comes back, until Settings > Plugins or Settings > Storage clears them.
 
 How much less there is to download is a different matter, and was measured on 2026-12-24:
 

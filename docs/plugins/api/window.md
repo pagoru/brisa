@@ -24,8 +24,10 @@ export type Window = {
   openPanel(id: string, size?: { width: number; height: number }): Promise<void>;
 };
 export type RailApi = {
+  /** Where it is, or `off` while its plugin is. Setting it needs nothing. */
+  readonly side: State<"right" | "left" | "bottom" | "off">;
   /** A button that is no panel. */
-  add(button: { id: string; title: string; icon: Icon; run: () => void; bottom?: boolean }): Off;
+  add(button: { id: string; title: string; icon: Icon; run: () => void; end?: boolean }): Off;
   badge(id: string, badge?: number | "dot"): void;
   hide(id: string): Off;
   /** Draws the whole rail. */
@@ -68,6 +70,8 @@ impl Window {
     pub fn open_panel(&self, id: &str, width: u32, height: u32) -> Result<()>;
 }
 impl RailApi {
+    pub fn side(&self) -> String;
+    pub fn set_side(&self, side: &str) -> Result<()>;
     pub fn add(&self, id: &str, title: &str, icon: &str, run: impl Fn() -> Result<()> + 'static) -> Off;
     pub fn badge(&self, id: &str, badge: Option<u32>);
     pub fn hide(&self, id: &str) -> Off;
@@ -89,5 +93,7 @@ impl Clipboard {
     pub fn write(&self, text: &str) -> Result<()>;
 }
 ```
+
+The rail is a plugin too (`rail`). While it is off, `brisa.rail` takes everything and shows it when it is back. Something that you draw in it fits a row as well as a column.
 
 The clipboard needs the permission `clipboard` to be read. Writing to it does not.

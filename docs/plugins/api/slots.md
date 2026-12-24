@@ -32,7 +32,7 @@ pub struct SlotInfo { pub name: String, pub about: String, pub plugin: String }
 | --- | --- | --- |
 | `header.left`, `header.right` | Title bar, after the branch and before the search | |
 | `header.path` | After the name of the open file | `path` |
-| `rail.bottom` | Above Background Tasks | |
+| `rail.end` | Before Background Tasks | |
 | `welcome` | Below the recent projects, with none open | |
 | `settings.<page>.after` | Below a page of Settings | |
 | `new-project` | A tab of New Project | |

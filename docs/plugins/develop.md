@@ -1,8 +1,10 @@
 # Developing
 
-Settings > Plugins > Yours lists the plugins that run from a folder of yours. New Plugin makes one, Add a Folder takes one that exists. Both open **Plugin Tools**, a panel to have beside the code, which is a plugin too (`plugin-tools`).
+The plugins you write live in Brisa, not in a project: in `plugins/` beside `settings.json`, such as `~/.config/brisa/plugins`, with a folder for each. **New Plugin** and **Edit**, in Settings > Plugins, open that folder as a project called `plugins`, with **Plugin Tools** beside the code. That panel is a plugin too (`plugin-tools`).
 
-- TypeScript runs as you type, without saving: the plugin stops and starts again with the new code, in every project where it is on. `storage` stays.
+A plugin runs in every open project, so switch to one of yours to try it there. `docs/` in the folder has these pages, for the version of Brisa you have. Add a Folder takes a plugin that is somewhere else, such as a clone.
+
+- TypeScript runs as you type, without saving: the plugin stops and starts again with the new code, in every open project. `storage` stays.
 - The Rust half is built by `cargo` at each save, which takes a few seconds.
 - While the code has an error, the last version that worked keeps running, and the error shows with its line.
 - **Log** shows what `brisa.log` wrote, errors with the line of your source, and calls that were not allowed.
@@ -36,9 +38,9 @@ New plugins come set up for completion:
 
 **Edit**, on the page of any plugin, works for both languages:
 
-1. It gets the source of the version you have into a folder you pick, by default `plugins/<id>` of the project.
+1. It gets the source of the version you have into `<id>/` of your plugins folder, and opens that folder.
 2. Your copy takes the place of the installed one, with its data, and opens beside Plugin Tools.
-3. **Use the Installed One** goes back. Your folder stays.
+3. **Use the Installed One** goes back. Your copy stays, for the next time.
 4. **Publish** proposes your changes to the official repository, or gives the plugin an id of its own.
 
 A copy gets no updates, so Settings > Plugins says when the original has a new version.
