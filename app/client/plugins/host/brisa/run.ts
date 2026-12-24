@@ -9,7 +9,7 @@ import { message } from "../../../dialog";
 import { asked, asProblem, problem } from "../errors";
 import { matchesGlob } from "../glob";
 import { through } from "../hooks";
-import { guarded, owned, taskSources, terminalLinks } from "../registry";
+import { guarded, owned, reportError, taskSources, terminalLinks } from "../registry";
 import { onTerminals, terminalsOf, type Shell } from "../terminals";
 import { plainPath } from "./files";
 import { windowOf, type Context } from "./context";
@@ -120,7 +120,7 @@ export async function providedTasks(root: string): Promise<{ from: string; path:
   const found = await Promise.all(sources.flatMap(({ owner, it }) =>
     files.filter((path) => it.files.some((pattern) => matchesGlob(shortOf(root, path), pattern))).slice(0, 50).map(async (path) => {
       const text = await readFile(path).catch(() => "");
-      return { from: it.name, path, tasks: guarded(owner, () => it.tasks(shortOf(root, path), text)) ?? [] };
+      return { from: it.name, path, tasks: (await guarded(owner, () => Promise.resolve(it.tasks(shortOf(root, path), text)).catch((error) => (reportError(owner, error), [])))) ?? [] };
     })
   ));
   return found.filter(({ tasks }) => tasks.length);

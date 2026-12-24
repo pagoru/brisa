@@ -1,64 +1,62 @@
-# Docker and S3 Buckets
-
-## Docker
+# Docker, S3 Buckets and databases
 
 ```ts api
-export interface PluginApis { docker: Docker; s3: S3 }
+export interface PluginApis { docker: Docker; s3: S3; database: Database }
 export type Docker = {
-  /** Services of the Compose files of the project. */
-  readonly services: State<DockerService[]>;
-  up(...services: string[]): Promise<void>;
-  stop(...services: string[]): Promise<void>;
-  restart(...services: string[]): Promise<void>;
+  /** The services of the Compose files of the project. */
+  services(): Promise<DockerService[]>;
+  up(service: string): Promise<void>;
+  stop(service: string): Promise<void>;
+  restart(service: string): Promise<void>;
   /** Opens its logs in a terminal. */
   logs(service: string): Promise<void>;
-  exec(service: string, command: string[]): Promise<Output>;
 };
-export type DockerService = { name: string; file: string; state: "running" | "stopped" | "starting" | "failed"; health?: string; ports: number[] };
-/** Asks as the panel does before it changes something in production. */
+export type DockerService = { name: string; file: string; state: string; health?: string };
+/** `connection` is an id or a name. */
 export type S3 = {
   connections(): Promise<{ id: string; name: string; stage: "local" | "staging" | "production"; readOnly: boolean }[]>;
   buckets(connection: string): Promise<string[]>;
   list(at: S3Place, next?: string): Promise<{ folders: string[]; files: { key: string; size: number; modified: number }[]; next?: string }>;
-  read(file: S3Place): Promise<Uint8Array>;
-  write(file: S3Place, data: Uint8Array | string, options?: { type?: string }): Promise<void>;
-  remove(files: S3Place[]): Promise<void>;
+  readText(file: S3Place): Promise<string>;
+  write(file: S3Place, text: string): Promise<void>;
+  remove(file: S3Place): Promise<void>;
   /** An address that works for a while without a key. */
   share(file: S3Place, seconds: number): Promise<string>;
-  open(place: S3Place): Promise<void>;
 };
 /** `key` ends with "/" for a folder. */
 export type S3Place = { connection: string; bucket: string; key: string };
+/** The connections of the Database panel. `connection` is an id or a name. */
+export type Database = {
+  connections(): Promise<{ id: string; name: string; kind: string; database: string }[]>;
+  /** People are asked when it changes something. */
+  query(connection: string, text: string): Promise<DatabaseRows>;
+  openTable(connection: string, table: string, database?: string): Promise<void>;
+  openQuery(connection: string, text?: string): Promise<void>;
+};
+export type DatabaseRows = { columns: string[]; rows: (string | null)[][]; changed?: number; more: boolean };
 ```
 
-```rust api
-impl Brisa {
-    pub fn docker(&self) -> Result<Docker>;
-    pub fn s3(&self) -> Result<S3>;
-}
-impl Docker {
-    pub fn services(&self) -> State<Vec<DockerService>>;
-    pub fn up(&self, services: &[&str]) -> Result<()>;
-    pub fn stop(&self, services: &[&str]) -> Result<()>;
-    pub fn restart(&self, services: &[&str]) -> Result<()>;
-    pub fn logs(&self, service: &str) -> Result<()>;
-    pub fn exec(&self, service: &str, command: &[&str]) -> Result<Output>;
-}
-pub struct DockerService { pub name: String, pub file: String, pub state: String, pub health: Option<String>, pub ports: Vec<u16> }
-impl S3 {
-    pub fn connections(&self) -> Result<Vec<S3Connection>>;
-    pub fn buckets(&self, connection: &str) -> Result<Vec<String>>;
-    pub fn list(&self, at: &S3Place, next: Option<&str>) -> Result<S3Listing>;
-    pub fn read(&self, file: &S3Place) -> Result<Vec<u8>>;
-    pub fn write(&self, file: &S3Place, data: &[u8]) -> Result<()>;
-    pub fn remove(&self, files: &[S3Place]) -> Result<()>;
-    pub fn share(&self, file: &S3Place, seconds: u32) -> Result<String>;
-    pub fn open(&self, place: &S3Place) -> Result<()>;
-}
-pub struct S3Place { pub connection: String, pub bucket: String, pub key: String }
-pub struct S3Connection { pub id: String, pub name: String, pub stage: String, pub read_only: bool }
-pub struct S3File { pub key: String, pub size: u64, pub modified: u64 }
-pub struct S3Listing { pub folders: Vec<String>, pub files: Vec<S3File>, pub next: Option<String> }
-```
+- What a panel does not allow, a plugin cannot do either: a read-only bucket stays read only, and people are asked before something in production changes.
+- A plugin never gets passwords or keys, only what they open. A connection whose password Brisa does not keep has to be opened in the panel first.
+- New kinds of databases cannot be added yet.
 
-A plugin never gets the keys of a connection, only what they open. The first use of a connection by a plugin asks people for it, by name.
+## Example: rows of a table in a panel
+
+```tsx
+import { Notice, plugin, Table } from "@brisa/api";
+import type { DatabaseRows } from "@brisa/api";
+import { useEffect, useState } from "react";
+
+export default plugin((brisa) => {
+  const Users = () => {
+    const [found, setFound] = useState<DatabaseRows>();
+    const [error, setError] = useState("");
+    useEffect(() => {
+      brisa.plugins.use("database").query("shop", "SELECT id, email FROM users LIMIT 20").then(setFound, (e) => setError(e.message));
+    }, []);
+    if (error) return <Notice tone="bad">{error}</Notice>;
+    return found ? <Table {...found} /> : null;
+  };
+  brisa.panels.add({ id: "users", title: "Users", icon: "star", render: () => <Users /> });
+});
+```

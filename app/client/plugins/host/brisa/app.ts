@@ -205,20 +205,18 @@ let others: (root: string) => Known[] = () => [];
 /** The host tells the plugins that people installed or wrote. */
 export const knownFrom = (list: typeof others) => void (others = list);
 
-/** What Brisa's own plugins offer, made for a project when one asks for it. */
-const official = new Map<string, (root: string) => object>();
-const made = new Map<string, object>();
-export const offerOwn = <N extends keyof PluginApis>(id: N, create: (root: string) => PluginApis[N]) => void official.set(id, create as never);
+/** What Brisa's own plugins offer, made for the plugin that asks for it (offers.ts). */
+const official = new Map<string, (context: Context) => object>();
+export const offerOwn = <N extends keyof PluginApis>(id: N, create: (context: Context) => PluginApis[N]) => void official.set(id, create as never);
 
-function offered(root: string, id: string): object | undefined {
+function offered(context: Context, made: Map<string, object>, id: string): object | undefined {
   const own = official.get(id);
   if (own) {
     if (!isOn(id)) return;
-    const key = `${root}\n${id}`;
-    if (!made.has(key)) made.set(key, own(root));
-    return made.get(key);
+    if (!made.has(id)) made.set(id, own(context));
+    return made.get(id);
   }
-  const all = offers.in(root).filter(({ owner }) => owner.id === id);
+  const all = offers.in(context.run.root).filter(({ owner }) => owner.id === id);
   return all.length ? Object.assign({}, ...all.map(({ it }) => it)) : undefined;
 }
 
@@ -226,10 +224,11 @@ let installer: (id: string) => Promise<boolean> = async () => false;
 /** Who asks, and then installs a plugin of the repository. */
 export const installWith = (install: typeof installer) => void (installer = install);
 
-export function createPlugins({ run }: Context, named: string[], version: string): Plugins {
+export function createPlugins(context: Context, named: string[], version: string): Plugins {
+  const { run } = context, made = new Map<string, object>();
   const find = (id: string) => {
     if (!named.includes(id)) throw problem("not-allowed", `“${id}” must be in “requires” or “optional” of plugin.json`);
-    return offered(run.root, id);
+    return offered(context, made, id);
   };
   return {
     use: (id) => {

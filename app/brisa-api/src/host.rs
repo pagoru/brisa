@@ -196,7 +196,7 @@ struct Closures {
     given: HashMap<u64, VecDeque<Vec<u64>>>,
 }
 /// How many draws a click may be late.
-const KEPT: usize = 8;
+const KEPT: usize = 16;
 thread_local! {
     static CLOSURES: RefCell<Closures> = RefCell::default();
 }

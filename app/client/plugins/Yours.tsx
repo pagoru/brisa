@@ -7,7 +7,7 @@ import { update, useSettings } from "../settings/store";
 import type { Setting, State } from "./api/brisa";
 import { agree, getItems, hasCopy, itemOf, nameOf, preferInstalled, remove, setOn, startAgain, switched, toAgree, useItems, usersOf, whyNot, type Item } from "./host/host";
 import { api as kit, Draw, Drawn, iconFor } from "./host/kit";
-import { permissionWords } from "./host/manifest";
+import { agreesTo } from "./host/manifest";
 import { settingsPages, settingsPanels, useRegistry } from "./host/registry";
 import { pluginThemes } from "./host/window";
 import { iconOf } from "./icons";
@@ -19,7 +19,7 @@ const failed = (title: string) => (error: unknown) => void message(String(error)
 
 /** What it may do and change, in words. */
 const saysOf = ({ manifest }: Item) => {
-  const may = permissionWords(manifest?.permissions ?? {});
+  const may = manifest ? agreesTo(manifest) : [];
   const changes = Object.entries(manifest?.changes ?? {}).map(([id, what]) => `${byId(id)?.name ?? id}: ${what}`);
   return { may, changes };
 };

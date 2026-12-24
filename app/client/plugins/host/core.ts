@@ -53,3 +53,20 @@ export function toBase64(bytes: Uint8Array) {
   return btoa(text);
 }
 export const fromBase64 = (text: string) => Uint8Array.from(atob(text), (letter) => letter.charCodeAt(0));
+
+// The Rust half
+
+/** What a plugin asks, says, and what a call of it gave. */
+export type CoreEvent = { ask: [number, string] } | { say: string } | { ran: [number, { Ok: string } | { Err: string }] };
+export type CoreStart = { key: string; plugin: string; own: boolean; root: string; reads: boolean; job?: { name: string; input: string } };
+export const buildCore = (plugin: string) => invoke<{ ready: string } | { wrong: string } | "target" | "cargo">("plugin_core_build", { plugin });
+export const prepareRust = () => invoke<void>("plugin_core_prepare");
+export const runCore = (key: string, call: number, closure: number, input: string) => invoke<void>("plugin_core_run", { key, call, closure, input });
+export const answerCore = (key: string, id: number, text: string) => invoke<void>("plugin_core_answer", { key, id, text });
+/** `now` is for jobs: without it they are asked to end by themselves. */
+export const stopCore = (key: string, now = true) => invoke<void>("plugin_core_stop", { key, now });
+export function startCore(it: CoreStart, heard: (event: CoreEvent) => void) {
+  const output = new Channel<CoreEvent>();
+  output.onmessage = heard;
+  return invoke<string>("plugin_core_start", { it, output });
+}

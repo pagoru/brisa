@@ -1100,7 +1100,7 @@ impl Tasks {
         self.does("run", vec![trim(task)])
     }
     pub fn provide(&self, name: &str, files: &[&str], tasks: impl Fn(&str, &str) -> Vec<Task> + 'static) -> Off {
-        let tasks = quick(move |mut input| Ok(trim(tasks(&next::<String>(&mut input)?, &next::<String>(&mut input)?))));
+        let tasks = func(move |mut input| Ok(trim(tasks(&next::<String>(&mut input)?, &next::<String>(&mut input)?))));
         or_log(self.off("provide", vec![json!({ "name": name, "files": files, "tasks": tasks })]))
     }
 }

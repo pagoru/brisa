@@ -33,6 +33,12 @@ export function Changes({ root, repo, onOpen, onHistory, focus, active }: Props)
   // The message survives closing the card or the app, and after a commit it stays as the last one.
   const key = `brisa.commit:${root}`;
   const [message, setMessage] = useState(() => localStorage.getItem(key) ?? "");
+  // A plugin wrote it.
+  useEffect(() => {
+    const read = () => setMessage(localStorage.getItem(key) ?? "");
+    window.addEventListener("brisa:commit-message", read);
+    return () => window.removeEventListener("brisa:commit-message", read);
+  }, [key]);
   /** Files whose checkbox differs from the default: tracked files in, new files out. */
   const [flipped, setFlipped] = useState(() => new Set<string>());
   /** Modified files of which only some hunks are checked. */

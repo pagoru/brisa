@@ -11,7 +11,7 @@ import type { Plugin } from "../api/brisa";
 import { byId, offNames } from "../list";
 import { isOn, othersFrom } from "../store";
 import { knownFrom } from "./brisa/app";
-import { alone, createBrisa, dataFolderOf, type Halves } from "./brisa";
+import { alone, createBrisa, dataFolderOf } from "./brisa";
 import { flushStorage } from "./brisa/own";
 import type { Bundle, Linked } from "./compile";
 import { readPlugins, removePlugin, serveCode, watchPlugins, type Folders } from "./core";
@@ -21,10 +21,11 @@ import { give, isGiven } from "./given";
 import { matchesGlob } from "./glob";
 import { Starting } from "./Starting";
 import { show, write } from "./log";
-import { permissionWords, readManifest, type Manifest } from "./manifest";
+import { agreesTo, readManifest, type Manifest } from "./manifest";
 import { onProjects, openRoots } from "./projects";
 import { commands, keysFrom, panels, reportTo, styles, tell, themes, type Running } from "./registry";
 import { MAC } from "../../keys";
+import "./offers";
 
 export type Item = {
   id: string;
@@ -75,13 +76,13 @@ const agreed = (): Record<string, string[]> => JSON.parse(localStorage.getItem(A
 export function toAgree(it: Item): string[] | undefined {
   const said = agreed()[it.id];
   if (it.own && said) return;
-  const words = permissionWords(it.manifest?.permissions ?? {});
+  const words = (it.manifest ? agreesTo(it.manifest) : []);
   if (said && words.every((word) => said.includes(word))) return;
   return words;
 }
 export function agree(id: string) {
   const it = items.get(id);
-  localStorage.setItem(AGREED, JSON.stringify({ ...agreed(), [id]: permissionWords(it?.manifest?.permissions ?? {}) }));
+  localStorage.setItem(AGREED, JSON.stringify({ ...agreed(), [id]: it?.manifest ? agreesTo(it.manifest) : [] }));
   setOn(id, true);
   sync();
 }
@@ -177,17 +178,18 @@ const fell = localStorage.getItem(STARTING);
 if (fell) localStorage.removeItem(STARTING);
 let spared = fell;
 
-let halvesOf: (it: Item, running: Running) => Promise<Halves | undefined> = async () => undefined;
-/** Who runs the Rust half of a plugin. */
-export const halvesFrom = (create: typeof halvesOf) => void (halvesOf = create);
-
 async function launch(it: Item, life: Life) {
   const { manifest } = it;
   const running = createRunning(it, life.root);
+  let ready = () => {};
   try {
     const named = [...Object.keys(manifest!.requires), ...Object.keys(manifest!.optional)];
-    const halves = (await halvesOf(it, running)) ?? alone();
-    running.brisa = await createBrisa(running, { dataFolder: dataFolderOf(folders.installed_path, it.id), version: "1", named, halves });
+    const { rustOf } = manifest!.core ? await import("./build") : {};
+    const rust = await rustOf?.(it, running, new Promise<void>((done) => (ready = done)));
+    running.brisa = await createBrisa(running, { dataFolder: dataFolderOf(folders.installed_path, it.id), version: "1", named, halves: rust ?? alone() });
+    // Beside the TypeScript half, as each may ask the other.
+    const other = rust?.start();
+    other?.catch(() => {});
     if (manifest!.main) {
       const { url, bundle } = await codeOf(it);
       Object.assign(running, { url, sources: bundle.sources });
@@ -203,6 +205,8 @@ async function launch(it: Item, life: Life) {
       const slow = await within(starting.then(() => "ready"));
       if (!slow) starting.catch((error) => say(running, error));
     }
+    ready();
+    if (other && !(await within(other.then(() => "ready")))) other.catch((error) => say(running, error));
   } catch (error) {
     const { url, sources } = running;
     const { whereFailed } = await import("./compile");
@@ -379,7 +383,8 @@ function withOpen(folder: string, files: Item["files"]) {
   const next = { ...files };
   for (const [path, buffer] of buffers) {
     const name = path.startsWith(`${folder}/`) ? path.slice(folder.length + 1) : "";
-    if (Object.hasOwn(files, name)) next[name] = buffer.text().replaceAll("\r\n", "\n");
+    // Rust is built when it is saved.
+    if (Object.hasOwn(files, name) && !name.startsWith("core/")) next[name] = buffer.text().replaceAll("\r\n", "\n");
   }
   return next;
 }

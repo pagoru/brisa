@@ -14,7 +14,7 @@ import { forget, togglePin, type Recent } from "./recent";
 import { anyPanel, isOn } from "./plugins/store";
 import { ContextMenu, type MenuAt } from "./git/popups";
 import { SlotOf } from "./plugins/host/kit";
-import { pluginItems } from "./plugins/host/menus";
+import { readyItems } from "./plugins/host/menus";
 import { useHidden, useReplaced } from "./plugins/host/window";
 import { usePluginEntries } from "./plugins/host/rail";
 import { inRail, railEntries, railId, railNames } from "./railEntries";
@@ -63,7 +63,7 @@ type Props = {
 };
 
 /** What plugins add to a list of the title bar. */
-const asItems = (items: ReturnType<typeof pluginItems>): Item[] => items.map((it) => (it === "separator" ? it : { label: it.label, hint: it.hint, run: it.run }));
+const asItems = (items: ReturnType<typeof readyItems>): Item[] => items.map((it) => (it === "separator" ? it : { label: it.label, hint: it.hint, run: it.run }));
 
 type Name = "project" | "branch" | "task";
 
@@ -181,7 +181,7 @@ export function TitleBar({ root, shown, recent, dock, file, error, ...props }: P
     { label: "Open Folder…", hint: shortcut("OpenFile"), icon: folderIcon(false), run: props.onOpenProject },
     { label: "New Project…", hint: shortcut("Brisa.NewTempProject"), icon: icons.plus, run: props.onNewProject },
     ...(props.onSaveAs ? [{ label: "Save as Project…", icon: folderIcon(true), run: props.onSaveAs }] : []),
-    ...asItems(pluginItems(root, "header.project", root)),
+    ...asItems(readyItems(root, "header.project", root)),
     ...section("Open", props.openProjects.filter((p) => !isTemp(p)).map(openItem)),
     ...section("Temporary", props.openProjects.filter(isTemp).map(openItem)),
     ...section(
@@ -254,7 +254,7 @@ export function TitleBar({ root, shown, recent, dock, file, error, ...props }: P
             ...(isOn("changes") || isOn("log") ? ["separator" as const] : []),
             ...branchItems("Local", branches.found.local),
             ...branchItems("Remote", branches.found.remote),
-            ...asItems(pluginItems(root, "header.branch", branches.found.current)),
+            ...asItems(readyItems(root, "header.branch", branches.found.current)),
           ]}
         >
           {icons.branch}

@@ -9,6 +9,7 @@ import { loading, useProject } from "../project";
 import { openPage, type Page } from "../preview/cdp";
 import { BUTTONS, keyEvent, modifiers } from "../preview/input";
 import { frameBlob } from "../preview/frame";
+import { keepPage } from "../preview/pageOf";
 import { sameShape } from "../preview/shots";
 import script from "../preview/page.js?raw";
 import { onSettings, setting } from "../settings/store";
@@ -147,6 +148,7 @@ export function ChromeScreen(props: Props) {
   useEffect(() => {
     let opened: Page | undefined;
     let gone = false;
+    let forget: (() => void) | undefined;
     let last = "";
     let still: number | undefined;
     let drawn = 0;
@@ -240,6 +242,7 @@ export function ChromeScreen(props: Props) {
       if (gone) return;
       const it = opened;
       setPage(it);
+      forget = keepPage(root, it);
       latest.current.handle({
         page: it.id,
         step: (by) =>
@@ -269,6 +272,7 @@ export function ChromeScreen(props: Props) {
       gone = true;
       clearTimeout(still);
       latest.current.handle(null);
+      forget?.();
       opened?.close();
     };
   }, [browser]);

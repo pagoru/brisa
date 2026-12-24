@@ -1,71 +1,58 @@
-# Project, TODO, Statistics and System Usage
+# Project, Changes, Log, TODO, Statistics and System Usage
+
+Files, commits and branches: [files](../api/files.md) and [git](../api/git.md).
 
 ```ts api
-export interface PluginApis { project: ProjectPanel; todo: Todo; stats: Stats; usage: Usage }
+export interface PluginApis { project: ProjectPanel; changes: Changes; log: Log; todo: Todo; stats: Stats; usage: Usage }
 export type ProjectPanel = {
-  readonly selected: State<string[]>;
-  reveal(path: string): Promise<void>;
-  /** Shows only this folder. Nothing shows all again. */
-  filter(folder?: string): void;
-  /** Hides files. The panel says how many. */
-  hide(test: (path: string) => boolean): Off;
-  /** Folders or groups that are not on the disk, over the files. */
-  addRoot(root: { id: string; title: string; icon?: Icon; items: () => Promise<{ id: string; label: string; open?: () => void }[]> }): Off;
+  /** The folder that the panel and the searches are limited to. Undefined for the whole project. */
+  readonly folder: State<string | undefined>;
+};
+export type Changes = {
+  /** The commit message being written. */
+  readonly message: State<string>;
+  open(): Promise<void>;
+};
+export type Log = {
+  open(): Promise<void>;
+  /** The commits that changed a file. */
+  history(path: string): Promise<void>;
 };
 export type Todo = {
-  /** Beside TODO and FIXME. */
-  addWord(word: string, tone?: Tone): Off;
-  list(): Promise<{ path: string; line: number; word: string; text: string }[]>;
+  /** TODO and FIXME comments of the whole project. */
+  list(): Promise<{ path: string; line: number; word: string; who: string; text: string }[]>;
 };
 export type Stats = {
-  /** Lines by language. */
-  count(): Promise<{ language: string; files: number; lines: number }[]>;
+  count(): Promise<{ language: string; files: number; lines: number; size: number }[]>;
 };
 export type Usage = {
-  /** Follows it only while someone listens. */
-  readonly now: State<UsageNow>;
-  /** One more bar beside CPU and memory. `read` gives 0 to 1. */
-  addBar(bar: { id: string; title: string; read: () => Promise<{ part: number; text: string }> }): Off;
+  /** The computer is measured only while someone listens. */
+  readonly now: State<UsageNow | undefined>;
 };
-export type UsageNow = { cpu: number; gpu?: number; memory: number; memoryTotal: number; diskRead: number; diskWrite: number };
+/** `cpu` and `gpu` in percent, `memory` in bytes, `disk` in bytes a second. */
+export type UsageNow = { cpu: number; gpu?: number; memory: number; memoryTotal: number; disk: number };
 ```
 
-```rust api
-impl Brisa {
-    pub fn project_panel(&self) -> Result<ProjectPanel>;
-    pub fn todo(&self) -> Result<Todo>;
-    pub fn stats(&self) -> Result<Stats>;
-    pub fn usage(&self) -> Result<Usage>;
-}
-impl ProjectPanel {
-    pub fn selected(&self) -> State<Vec<String>>;
-    pub fn reveal(&self, path: &str) -> Result<()>;
-    pub fn filter(&self, folder: Option<&str>);
-    pub fn hide(&self, test: impl Fn(&str) -> bool + 'static) -> Off;
-    pub fn add_root(&self, id: &str, title: &str, items: impl Fn() -> Result<Vec<RootItem>> + 'static) -> Off;
-}
-impl RootItem { pub fn new(id: &str, label: &str, open: impl Fn() -> Result<()> + 'static) -> Self; }
-impl Todo {
-    pub fn add_word(&self, word: &str, tone: Tone) -> Off;
-    pub fn list(&self) -> Result<Vec<TodoItem>>;
-}
-pub struct TodoItem { pub path: String, pub line: u32, pub word: String, pub text: String }
-impl Stats { pub fn count(&self) -> Result<Vec<LanguageLines>>; }
-pub struct LanguageLines { pub language: String, pub files: u32, pub lines: u64 }
-impl Usage {
-    pub fn now(&self) -> State<UsageNow>;
-    pub fn add_bar(&self, id: &str, title: &str, read: impl Fn() -> Result<(f64, String)> + 'static) -> Off;
-}
-pub struct UsageNow { pub cpu: f64, pub gpu: Option<f64>, pub memory: u64, pub memory_total: u64, pub disk_read: u64, pub disk_write: u64 }
-```
+## Example: Commit Types
 
-## Example
+Buttons above the commit message.
 
 ```tsx
-import { plugin } from "@brisa/api";
+import { plugin, Segmented, useValue } from "@brisa/api";
+
+const types = ["feat", "fix", "docs", "refactor", "test", "chore"];
 
 export default plugin((brisa) => {
-  brisa.plugins.use("todo").addWord("REVIEW", "accent");
-  brisa.plugins.maybe("project")?.hide((path) => path.endsWith(".snap"));
+  const { message } = brisa.plugins.use("changes");
+
+  const Types = () => {
+    const text = useValue(message);
+    const type = types.find((it) => text.startsWith(`${it}: `));
+    const rest = type ? text.slice(type.length + 2) : text;
+    return <Segmented value={type} options={types} onChange={(next) => message.set(next === type ? rest : `${next}: ${rest}`)} />;
+  };
+
+  // The place above the commit message of the Changes panel.
+  brisa.slots.add("changes.message.before", () => <Types />);
 });
 ```

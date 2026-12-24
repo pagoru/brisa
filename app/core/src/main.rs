@@ -141,6 +141,7 @@ fn main() {
         .manage(chat::Chats::default())
         .manage(plugins::Watcher::default())
         .manage(plugins::run::Children::default())
+        .manage(plugins::wasm::Cores::default())
         .register_uri_scheme_protocol(plugins::SCHEME, |_, request| plugins::serve(&request))
         .manage(registry::Cache::default())
         .manage(db::Databases::default())
@@ -278,6 +279,13 @@ fn main() {
             plugins::run::plugin_find,
             plugins::run::plugin_git,
             plugins::net::plugin_fetch,
+            plugins::net::plugin_github,
+            plugins::build::plugin_core_build,
+            plugins::build::plugin_core_prepare,
+            plugins::wasm::plugin_core_start,
+            plugins::wasm::plugin_core_run,
+            plugins::wasm::plugin_core_answer,
+            plugins::wasm::plugin_core_stop,
             plugins::net::plugin_download,
             projects::project_origins,
             sync_github::sync_visibility,

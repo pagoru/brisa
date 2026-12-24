@@ -2,11 +2,24 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
-export type MenuItem = { label: string; run: () => void; disabled?: boolean; hint?: string } | "separator";
+export type MenuItem = { label: string; run: () => void; disabled?: boolean; hint?: string } | "separator" | Later;
+/** Items that a plugin still has to say. They show once it did. */
+export type Later = { later: Promise<MenuItem[]> };
+export const isLater = (it: MenuItem): it is Later => typeof it === "object" && "later" in it;
 export type MenuAt = { x: number; y: number; items: MenuItem[] };
 
 export function ContextMenu({ at, onClose }: { at: MenuAt; onClose: () => void }) {
   const menu = useRef<HTMLDivElement>(null);
+  const [said, setSaid] = useState<ReadonlyMap<unknown, MenuItem[]>>(new Map());
+  const items = at.items.flatMap((it) => (isLater(it) ? said.get(it.later) ?? [] : [it]));
+
+  useEffect(() => {
+    let shut = false;
+    for (const it of at.items) {
+      if (isLater(it)) void it.later.then((items) => shut || setSaid((all) => new Map(all).set(it.later, items)), () => {});
+    }
+    return () => void (shut = true);
+  }, [at]);
 
   useEffect(() => {
     const element = menu.current!;
@@ -21,12 +34,12 @@ export function ContextMenu({ at, onClose }: { at: MenuAt; onClose: () => void }
       window.removeEventListener("mousedown", outside, true);
       window.removeEventListener("blur", onClose);
     };
-  }, [at]);
+  }, [at, items.length]);
 
   return createPortal(
     <div ref={menu} className="menu context" tabIndex={-1} onKeyDown={(e) => e.key === "Escape" && onClose()}>
-      {at.items.map((item, i) =>
-        item === "separator"
+      {items.map((item, i) =>
+        item === "separator" || isLater(item)
           ? <div key={i} className="separator" />
           : (
             <button

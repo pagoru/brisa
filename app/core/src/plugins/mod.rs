@@ -2,9 +2,11 @@
 //! their files, their data, and the address their code is served from. The UI runs them
 //! (app/client/plugins/host). See docs/plugins/host.md.
 
+pub mod build;
 pub mod files;
 pub mod net;
 pub mod run;
+pub mod wasm;
 
 use notify::{RecommendedWatcher, RecursiveMode, Watcher as _};
 use serde::Serialize;
@@ -26,8 +28,8 @@ fn err(e: impl std::fmt::Display) -> String {
 pub const FOLDER: &str = "plugins";
 /// Longer files are no source.
 const LONGEST: u64 = 2_000_000;
-/// What a plugin's code is made of. Rust is built by cargo, which reads its own files.
-const CODE: [&str; 9] = ["ts", "tsx", "js", "jsx", "mjs", "css", "json", "md", "svg"];
+/// What a plugin's code is made of.
+const CODE: [&str; 11] = ["ts", "tsx", "js", "jsx", "mjs", "css", "json", "md", "svg", "rs", "toml"];
 /// Folders with what others wrote, or what was built.
 const SKIPPED: [&str; 4] = ["node_modules", "target", "dist", "vendor"];
 
@@ -172,10 +174,10 @@ pub fn plugins_watch(app: AppHandle, state: State<Watcher>) -> Result<()> {
     let roots = folders.clone();
     let mut watcher = notify::recommended_watcher(move |event: notify::Result<notify::Event>| {
         let Ok(event) = event else { return };
-        // What cargo and packages write is no change of the plugin.
+        // What cargo, packages and Brisa itself write is no change of the plugin.
         let ours = |path: &PathBuf| {
             let rest = roots.iter().find_map(|root| path.strip_prefix(root).ok()).unwrap_or(path);
-            !rest.components().any(|part| part.as_os_str().to_str().is_some_and(|name| SKIPPED.contains(&name) || name == ".git"))
+            !rest.components().any(|part| part.as_os_str().to_str().is_some_and(|name| SKIPPED.contains(&name) || name.starts_with('.')))
         };
         if !event.kind.is_access() && event.paths.iter().any(ours) {
             let _ = app.emit("plugins-changed", ());

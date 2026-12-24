@@ -713,219 +713,135 @@ export type View = { id: string; name: string; icon: string; everywhere: boolean
 export type Layout = Record<string, unknown>;
 export type Clipboard = { read(): Promise<string>; write(text: string): Promise<void> };
 
-// docs/plugins/panels/ai.md
-export interface PluginApis { ai: Ai }
-export type Ai = {
-  /** People pick it in Settings > AI Completion. */
-  addModel(model: AiModel): Off;
-  /** Adds text that the model sees, such as the types of a library. */
-  addContext(context: (file: OpenFile) => string | Promise<string>): Off;
-  readonly on: State<boolean>;
-};
-export type AiModel = {
-  id: string;
-  name: string;
-  /** Said in Settings. Code that leaves the computer must be said here. */
-  about: string;
-  complete(ask: { before: string; after: string; language: string; path: string }, signal: AbortSignal): Promise<string | undefined>;
-};
-
-// docs/plugins/panels/database.md
-export interface PluginApis { database: Database }
-export type Database = {
-  connections(): Promise<Connection[]>;
-  addConnection(connection: Omit<Connection, "id">, password?: string): Promise<string>;
-  /** Asks first when it changes something in production. */
-  query(connection: string, text: string, values?: unknown[]): Promise<Rows>;
-  openTable(connection: string, table: string, options?: { filter?: string }): Promise<void>;
-  openQuery(connection: string, text?: string): Promise<void>;
-  addKind(kind: DatabaseKind): Off;
-};
-export type Connection = { id: string; name: string; kind: string; stage: "local" | "staging" | "production"; readOnly: boolean; options: Record<string, string> };
-export type Rows = { columns: { name: string; type?: string }[]; rows: unknown[][]; changed?: number; more?: boolean };
-export type DatabaseKind = {
-  id: string;
-  name: string;
-  icon: Icon;
-  /** What the form asks for. */
-  fields: Record<string, Setting>;
-  /** Connections found in the project, such as those of a .env file. */
-  find?: () => Promise<Omit<Connection, "id">[]>;
-  open(options: Record<string, string>, password?: string): Promise<DatabaseSession>;
-};
-export type DatabaseSession = {
-  tables(): Promise<{ name: string; group?: string; rows?: number; view?: boolean }[]>;
-  columns(table: string): Promise<{ name: string; type: string; key?: boolean; null?: boolean; points?: string }[]>;
-  rows(table: string, page: { from: number; count: number; filter?: string; sort?: string; down?: boolean }): Promise<Rows>;
-  /** Without them the table is read only. */
-  insert?(table: string, row: Record<string, unknown>): Promise<void>;
-  update?(table: string, key: Record<string, unknown>, row: Record<string, unknown>): Promise<void>;
-  remove?(table: string, keys: Record<string, unknown>[]): Promise<void>;
-  /** Without it there is no query editor. */
-  query?(text: string, values: unknown[], signal: AbortSignal): Promise<Rows>;
-  close(): Promise<void>;
-};
-
-// docs/plugins/panels/git.md
-export interface PluginApis { changes: Changes; log: Log }
-export type Changes = {
-  /** The commit message being written, inside a component. */
-  useMessage(): [message: string, set: (message: string) => void];
-  readonly message: State<string>;
-  /** The files whose box is ticked. */
-  readonly ticked: State<string[]>;
-  /** Shows the changes of a file beside each other. */
-  openDiff(path: string, options?: { from?: string; to?: string }): Promise<void>;
-  /** Opens the three-way merge of a file with conflicts. */
-  openMerge(path: string): Promise<void>;
-};
-export type Log = {
-  show(filter?: { branch?: string; path?: string; author?: string; text?: string }): Promise<void>;
-  select(commit: string): Promise<void>;
-  readonly selected: State<string | undefined>;
-  /** One more column. Called for rows in sight only. */
-  addColumn(column: { id: string; title: string; width?: number; text: (commit: Commit) => string | undefined }): Off;
-};
-
 // docs/plugins/panels/http.md
 export interface PluginApis { http: Http }
 export type Http = {
   /** The requests of every .http file. */
   requests(): Promise<HttpRequest[]>;
+  /** Sends one of those, with its variables filled in, or any other. */
   send(request: HttpRequest | { method: string; url: string; headers?: Record<string, string>; body?: string }): Promise<HttpAnswer>;
+  /** The environment that is picked. */
   readonly environment: State<string | undefined>;
-  /** Fills in `{{$name}}` in any request. */
-  addVariable(name: string, value: () => string | Promise<string>): Off;
-  /** Changes what is sent, such as adding a signature. */
+  /** Changes what is sent, such as adding a signature. `text` is the body, to read only. */
   before(run: (request: OutgoingRequest) => OutgoingRequest | Promise<OutgoingRequest>): Off;
-  /** Another way to show an answer, as a tab. */
-  addView(view: { id: string; title: string; when: (answer: HttpAnswer) => boolean; render: ComponentType<{ answer: HttpAnswer }> }): Off;
-  onAnswer(run: (answer: HttpAnswer) => void): Off;
 };
-export type HttpRequest = { id: string; name?: string; method: string; url: string; path: string; line: number };
-export type OutgoingRequest = { method: string; url: string; headers: [string, string][]; body: Uint8Array };
-export type HttpAnswer = { request: OutgoingRequest; status: number; headers: [string, string][]; body: Uint8Array; time: number };
+export type HttpRequest = { name?: string; method: string; url: string; path: string; line: number };
+export type OutgoingRequest = { method: string; url: string; headers: [string, string][]; text: string };
+export type HttpAnswer = { url: string; status: number; headers: [string, string][]; body: Uint8Array; time: number };
 
 // docs/plugins/panels/info.md
-export interface PluginApis { project: ProjectPanel; todo: Todo; stats: Stats; usage: Usage }
+export interface PluginApis { project: ProjectPanel; changes: Changes; log: Log; todo: Todo; stats: Stats; usage: Usage }
 export type ProjectPanel = {
-  readonly selected: State<string[]>;
-  reveal(path: string): Promise<void>;
-  /** Shows only this folder. Nothing shows all again. */
-  filter(folder?: string): void;
-  /** Hides files. The panel says how many. */
-  hide(test: (path: string) => boolean): Off;
-  /** Folders or groups that are not on the disk, over the files. */
-  addRoot(root: { id: string; title: string; icon?: Icon; items: () => Promise<{ id: string; label: string; open?: () => void }[]> }): Off;
+  /** The folder that the panel and the searches are limited to. Undefined for the whole project. */
+  readonly folder: State<string | undefined>;
+};
+export type Changes = {
+  /** The commit message being written. */
+  readonly message: State<string>;
+  open(): Promise<void>;
+};
+export type Log = {
+  open(): Promise<void>;
+  /** The commits that changed a file. */
+  history(path: string): Promise<void>;
 };
 export type Todo = {
-  /** Beside TODO and FIXME. */
-  addWord(word: string, tone?: Tone): Off;
-  list(): Promise<{ path: string; line: number; word: string; text: string }[]>;
+  /** TODO and FIXME comments of the whole project. */
+  list(): Promise<{ path: string; line: number; word: string; who: string; text: string }[]>;
 };
 export type Stats = {
-  /** Lines by language. */
-  count(): Promise<{ language: string; files: number; lines: number }[]>;
+  count(): Promise<{ language: string; files: number; lines: number; size: number }[]>;
 };
 export type Usage = {
-  /** Follows it only while someone listens. */
-  readonly now: State<UsageNow>;
-  /** One more bar beside CPU and memory. `read` gives 0 to 1. */
-  addBar(bar: { id: string; title: string; read: () => Promise<{ part: number; text: string }> }): Off;
+  /** The computer is measured only while someone listens. */
+  readonly now: State<UsageNow | undefined>;
 };
-export type UsageNow = { cpu: number; gpu?: number; memory: number; memoryTotal: number; diskRead: number; diskWrite: number };
+/** `cpu` and `gpu` in percent, `memory` in bytes, `disk` in bytes a second. */
+export type UsageNow = { cpu: number; gpu?: number; memory: number; memoryTotal: number; disk: number };
 
 // docs/plugins/panels/people.md
-export interface PluginApis { issues: Issues; github: GitHub; chat: Chat; workflows: Workflows }
+export interface PluginApis { issues: Issues; github: GitHub; workflows: Workflows }
+/** Those on the `issues` branch of the repository. For those on GitHub, use `github.request`. */
 export type Issues = {
-  list(filter?: { open?: boolean; text?: string }): Promise<Issue[]>;
-  create(issue: { title: string; body: string; labels?: string[] }): Promise<string>;
-  update(id: string, change: Partial<Omit<Issue, "id">>): Promise<void>;
-  open(id: string): Promise<void>;
-  /** Issues from another place, such as Linear or Jira. */
-  addSource(source: IssueSource): Off;
-};
-export type Issue = { id: string; title: string; body: string; open: boolean; labels: string[]; people: string[]; url?: string };
-export type IssueSource = {
-  id: string;
-  name: string;
   list(): Promise<Issue[]>;
-  create?(issue: { title: string; body: string }): Promise<string>;
-  update?(id: string, change: Partial<Issue>): Promise<void>;
+  /** Gives its id. `body` has the text of each section of the template, by its title. */
+  create(issue: { title: string; fields?: Record<string, string>; body?: Record<string, string> }): Promise<string>;
+  setField(id: string, name: string, value: string): Promise<void>;
+  open(): Promise<void>;
 };
+export type Issue = { id: string; title: string; status: string; open: boolean; fields: Record<string, string>; body: string; path: string };
 export type GitHub = {
-  readonly user: State<{ login: string; name?: string } | undefined>;
-  signIn(): Promise<void>;
-  /** The repository of the project's remote. */
-  repository(): Promise<{ owner: string; name: string } | undefined>;
+  /** The name of the account, or undefined without one. */
+  user(): Promise<string | undefined>;
+  /** Such as "pagoru/brisa", when the project is on GitHub. */
+  repository(): Promise<string | undefined>;
   /** GitHub's REST API, with the account of the person. */
   request<T>(method: string, path: string, body?: unknown): Promise<T>;
 };
-export type Chat = {
-  /** Puts text in the message being written. It never sends by itself. */
-  draft(person: string, text: string): Promise<void>;
-  /** Another way to show some messages, such as a link to a design. */
-  addCard(pattern: RegExp, render: ComponentType<{ match: string }>): Off;
-};
 export type Workflows = {
-  list(): Promise<{ path: string; name: string; state?: "running" | "done" | "failed" }[]>;
-  run(path: string, job?: string): Promise<void>;
+  /** The workflow files, with how the last run here went. */
+  list(): Promise<{ path: string; state?: "running" | "pass" | "fail" | "skipped" }[]>;
+  run(path: string): Promise<void>;
 };
 
 // docs/plugins/panels/preview.md
 export interface PluginApis { preview: Preview }
 export type Preview = {
-  /** An address, or a path of the dev server. */
+  /** An address, or a path of the dev server such as "/about". */
   open(address: string): Promise<void>;
+  /** The dev servers found in the project. */
+  readonly servers: State<string[]>;
+  /** Whether it shows a page now, which everything below needs. */
+  readonly ready: State<boolean>;
+  page(): Promise<PreviewPage>;
   reload(): Promise<void>;
-  readonly page: State<{ url: string; title: string; loading: boolean }>;
-  /** Dev servers found in the project. */
-  readonly servers: State<{ url: string; source?: string }[]>;
-  resize(size: { width: number; height: number } | "fit"): void;
   /** Runs in the page, and gives what JSON can hold. */
   evaluate<T>(code: string): Promise<T>;
-  /** Added to every page before its own scripts. */
-  inject(what: { script?: string; css?: string }): Off;
-  screenshot(options?: { full?: boolean }): Promise<Uint8Array>;
-  onConsole(run: (line: { kind: "log" | "warn" | "error"; text: string; source?: string }) => void): Off;
-  onRequest(run: (request: { method: string; url: string; status?: number; size?: number; time?: number }) => void): Off;
-  /** Click, type and wait, as in a test. */
+  /** A PNG of what shows. */
+  screenshot(): Promise<Uint8Array>;
+  /** Click, type and wait, as in a test. All of them wait for the element first. */
   click(selector: string): Promise<void>;
   type(selector: string, text: string): Promise<void>;
   waitFor(selector: string, seconds?: number): Promise<void>;
   /** Straight to Chrome's own protocol, for anything else. */
   chrome<T>(method: string, input?: object): Promise<T>;
-  /** One more tab in Devtools. */
-  addTab(tab: { id: string; title: string; render: ComponentType }): Off;
 };
+export type PreviewPage = { url: string; title: string };
 
 // docs/plugins/panels/services.md
-export interface PluginApis { docker: Docker; s3: S3 }
+export interface PluginApis { docker: Docker; s3: S3; database: Database }
 export type Docker = {
-  /** Services of the Compose files of the project. */
-  readonly services: State<DockerService[]>;
-  up(...services: string[]): Promise<void>;
-  stop(...services: string[]): Promise<void>;
-  restart(...services: string[]): Promise<void>;
+  /** The services of the Compose files of the project. */
+  services(): Promise<DockerService[]>;
+  up(service: string): Promise<void>;
+  stop(service: string): Promise<void>;
+  restart(service: string): Promise<void>;
   /** Opens its logs in a terminal. */
   logs(service: string): Promise<void>;
-  exec(service: string, command: string[]): Promise<Output>;
 };
-export type DockerService = { name: string; file: string; state: "running" | "stopped" | "starting" | "failed"; health?: string; ports: number[] };
-/** Asks as the panel does before it changes something in production. */
+export type DockerService = { name: string; file: string; state: string; health?: string };
+/** `connection` is an id or a name. */
 export type S3 = {
   connections(): Promise<{ id: string; name: string; stage: "local" | "staging" | "production"; readOnly: boolean }[]>;
   buckets(connection: string): Promise<string[]>;
   list(at: S3Place, next?: string): Promise<{ folders: string[]; files: { key: string; size: number; modified: number }[]; next?: string }>;
-  read(file: S3Place): Promise<Uint8Array>;
-  write(file: S3Place, data: Uint8Array | string, options?: { type?: string }): Promise<void>;
-  remove(files: S3Place[]): Promise<void>;
+  readText(file: S3Place): Promise<string>;
+  write(file: S3Place, text: string): Promise<void>;
+  remove(file: S3Place): Promise<void>;
   /** An address that works for a while without a key. */
   share(file: S3Place, seconds: number): Promise<string>;
-  open(place: S3Place): Promise<void>;
 };
 /** `key` ends with "/" for a folder. */
 export type S3Place = { connection: string; bucket: string; key: string };
+/** The connections of the Database panel. `connection` is an id or a name. */
+export type Database = {
+  connections(): Promise<{ id: string; name: string; kind: string; database: string }[]>;
+  /** People are asked when it changes something. */
+  query(connection: string, text: string): Promise<DatabaseRows>;
+  openTable(connection: string, table: string, database?: string): Promise<void>;
+  openQuery(connection: string, text?: string): Promise<void>;
+};
+export type DatabaseRows = { columns: string[]; rows: (string | null)[][]; changed?: number; more: boolean };
 
 // docs/plugins/permissions.md
 export interface Brisa { readonly permissions: Permissions }

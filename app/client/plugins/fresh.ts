@@ -154,7 +154,7 @@ export function freshPlugin(id: string, name: string, written: Written, start: S
       ...(ts && { "src/main.tsx": fill(rust ? BOTH : code[start]) }),
       ...(rust && {
         "core/src/lib.rs": fill(ts ? HALF : RUST),
-        "core/Cargo.toml": `[package]\nname = "${id}"\nversion = "1.0.0"\nedition = "2024"\n\n[lib]\ncrate-type = ["cdylib"]\n\n[dependencies]\nbrisa-api = "1"\n`,
+        "core/Cargo.toml": `[package]\nname = "${id}"\nversion = "1.0.0"\nedition = "2024"\n\n[lib]\ncrate-type = ["cdylib"]\n\n[dependencies]\nbrisa-api = "1"\nserde = { version = "1", features = ["derive"] }\nserde_json = "1"\n`,
       }),
       "README.md": `# ${name}\n`,
     },

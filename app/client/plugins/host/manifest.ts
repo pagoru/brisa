@@ -123,6 +123,18 @@ export function permissionWords({ files, run, net, git, github, preview, clipboa
   return words.filter((it) => typeof it === "string");
 }
 
+/** What the panels of Brisa that it names let it do. */
+const THROUGH: Record<string, string> = {
+  database: "Read your databases, and change them when you say yes",
+  s3: "Read and change the files in your buckets",
+  docker: "Start and stop the services of Docker Compose",
+  http: "Send requests with your environments",
+  workflows: "Run workflows",
+};
+/** Everything that people agree to. */
+export const agreesTo = ({ permissions, requires, optional }: Manifest) =>
+  [...permissionWords(permissions), ...Object.entries(THROUGH).flatMap(([id, words]) => (id in requires || id in optional ? [words] : []))];
+
 /** Whether a host is in a list such as `["api.github.com", "*.example.com"]`. */
 export const hostAllowed = (host: string, allowed: string[] | "any" | undefined) =>
   allowed === "any" || !!allowed?.some((it) => (it.startsWith("*.") ? host.endsWith(it.slice(1)) : host === it));

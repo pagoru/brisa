@@ -94,3 +94,26 @@ pub async fn plugin_download(url: String, path: String, sha256: Option<String>, 
     }
     result.map(|()| None)
 }
+
+/// GitHub's REST API with the account of `gh`, whose token the plugin never gets. The UI checks the permission.
+#[tauri::command]
+pub async fn plugin_github(method: String, path: String, body: Option<String>) -> Result<String> {
+    let plain = path.starts_with('/') && !path.contains("..") && !path.contains("://");
+    if !plain || !method.chars().all(|c| c.is_ascii_alphabetic()) {
+        return Err(format!("“{path}” is no path of GitHub's API: write one such as /user/repos"));
+    }
+    let mut child = crate::spawn::command("gh")
+        .args(["api", "--hostname", "github.com", "--method", &method.to_uppercase(), &path])
+        .args(if body.is_some() { &["--input", "-"][..] } else { &[] })
+        .env("GH_PROMPT_DISABLED", "1")
+        .stdin(std::process::Stdio::piped())
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::piped())
+        .spawn()
+        .map_err(|_| "The GitHub CLI (gh) is not installed")?;
+    if let (Some(mut input), Some(body)) = (child.stdin.take(), body) {
+        std::io::Write::write_all(&mut input, body.as_bytes()).map_err(super::err)?;
+    }
+    let output = child.wait_with_output().map_err(super::err)?;
+    if output.status.success() { Ok(String::from_utf8_lossy(&output.stdout).trim().to_owned()) } else { Err(String::from_utf8_lossy(&output.stderr).trim().to_owned()) }
+}
