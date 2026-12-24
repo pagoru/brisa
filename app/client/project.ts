@@ -432,6 +432,25 @@ export function showUsage(api: DockviewApi) {
   byComponent(api, "empty").forEach((p) => p.api.close());
 }
 
+/** The panel for writing plugins, at one of them. */
+export function showPluginTools(api: DockviewApi, id?: string) {
+  if (!allowed("plugin-tools", () => showPluginTools(api, id))) return;
+  const params = id ? { id, asked: Date.now() } : {};
+  const open = api.getPanel("plugin-tools");
+  if (open) return bring(api, open), open.api.updateParameters(params), open.api.setActive();
+  addCard(api, { id: "plugin-tools", component: "plugin-tools", title: "Plugin Tools", params, position: besideFiles(api, "right"), initialWidth: 420 });
+}
+
+/** Everything that plugins can do, to look up and to run. */
+export function showPluginApi(api: DockviewApi, id?: string) {
+  if (!allowed("plugin-tools", () => showPluginApi(api, id))) return;
+  const params = id ? { id, asked: Date.now() } : {};
+  const open = api.getPanel("plugin-api");
+  if (open) return bring(api, open), open.api.updateParameters(params), open.api.setActive();
+  addCard(api, { id: "plugin-api", component: "plugin-api", title: "Plugin API", params, position: atSelection(api, editorPosition(api)) });
+  byComponent(api, "empty").forEach((p) => p.api.close());
+}
+
 export function showBuckets(api: DockviewApi) {
   if (!allowed("s3", () => showBuckets(api))) return;
   const open = api.getPanel("s3");

@@ -1,8 +1,9 @@
 /** What Search Everywhere's Actions can do: what the title bar menus and card shortcuts do. */
+import { newPlugin } from "../plugins/PluginsPage";
 import { ask, message } from "../dialog";
 import type { DockviewApi } from "dockview-react";
 import { resetZoom, zoomIn, zoomOut } from "../editor/zoom";
-import { baseName, defaultLayout, newTerminal, openEditor, shortPath, showAi, showBuckets, showChat, showDatabase, showDocker, showFiles, showGit, showHistory, showHttp, showIssues, showPage, showPreview, showSettings, showStats, showUsage, showRequests, showProblems, showEditor, showTasks, showTodos } from "../project";
+import { baseName, defaultLayout, newTerminal, openEditor, shortPath, showAi, showBuckets, showChat, showDatabase, showDocker, showFiles, showGit, showHistory, showHttp, showIssues, showPage, showPreview, showSettings, showStats, showUsage, showRequests, showPluginApi, showPluginTools, showProblems, showEditor, showTasks, showTodos } from "../project";
 import { previewEnabled } from "../preview/enabled";
 import { isPage } from "../preview/pages";
 import type { Recent } from "../recent";
@@ -79,6 +80,8 @@ export function actionList(c: Context): Action[] {
     ...of("issues", { label: "Show Issues", run: () => showIssues(dock) }),
     ...of("database", { label: "Show Database", run: () => showDatabase(dock) }),
     ...of("ai", { label: "Show AI Completion", run: () => showAi(dock) }),
+    ...of("plugin-tools", { label: "Show Plugin Tools", run: () => showPluginTools(dock) }, { label: "Show Plugin API", run: () => showPluginApi(dock) }),
+    { label: "New Plugin…", run: newPlugin },
     { label: "Plugins", run: () => showSettings("plugins") },
     ...plugins.filter((it) => !isOn(it.id)).map((it) => ({ label: `Turn On ${it.name}`, run: () => turnOn(it.id) })),
     { label: "Settings", keys: shortcut("ShowSettings"), run: () => showSettings() },

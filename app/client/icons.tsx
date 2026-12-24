@@ -148,6 +148,7 @@ export const icons = {
   /** A window with an arrow out of it: open somewhere new. */
   newWindow: glyph("M8.4 2.6h4v4M12.4 2.6 6.9 8.1M10.4 9.1V12.6H2.4V4.6h3.5"),
   plus: glyph("M8 3v10M3 8h10"),
+  puzzle: glyph("M2.6 5.2h3a1.7 1.7 0 1 1 3.2 0h2.4v2.6a1.7 1.7 0 1 1 0 3.2v2.4H2.6v-2.9a1.6 1.6 0 1 0 0-2.6z"),
   folder: glyph("M1.8 3.5h4l1.5 1.8h6.9v7.5H1.8z"),
   issues: glyph("M8 5.5a3 3 0 0 0-3 3v2a3 3 0 0 0 6 0v-2a3 3 0 0 0-3-3ZM6.2 5.8a1.8 1.8 0 0 1 3.6 0M8 8v5M5 9.5H2.5M11 9.5h2.5M5.3 7.2 3.2 5.6M10.7 7.2l2.1-1.6M5.3 11.8l-2.1 1.6M10.7 11.8l2.1 1.6"),
   chat: glyph("M2.5 3.5h11v7.5H7.5L4.8 13.4V11H2.5z"),

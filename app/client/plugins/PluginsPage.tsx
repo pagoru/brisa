@@ -3,13 +3,20 @@ import { useEffect, useState, type ReactNode } from "react";
 import { iconOf } from "./icons";
 import { setLocal, useSettings } from "../settings/store";
 import { byId, GROUPS, pageOn, plugins, pluginOn, switchedOn, usersOf, type Plugin } from "./list";
+import { itemOf, nameOf, pluginsFolder, switched, useItems, usersOf as yoursUsing, type Item } from "./host/host";
+import { NewPlugin } from "./NewPlugin";
 import { chooseAgain, turnOff, turnOn } from "./store";
+import { showSettings } from "../project";
+import { AboutYours, Yours, yoursMatching } from "./Yours";
+import { openPlugins } from "./work";
 import "./plugins.css";
+import "./tools.css";
 
 const WORDS = "plugins turn on off panels extensions";
 
 /** The plugins that a search names; all of them without one. */
-export const pluginMatches = (words: string[]) =>
+export const pluginMatches = (words: string[]) => [...yoursMatching(words), ...ownMatches(words)];
+const ownMatches = (words: string[]) =>
   plugins.filter((it) => {
     const text = `${WORDS} ${it.name} ${it.group} ${it.about} ${it.adds.join(" ")}`.toLowerCase();
     return words.every((word) => text.includes(word));
@@ -36,32 +43,50 @@ function Switch({ it }: { it: Plugin }) {
   );
 }
 
+/** No id of a plugin: it asks for a new one. */
+const NEW = "+";
+export const newPlugin = () => showSettings(`plugin:${NEW}`);
+
 type Props = {
   words: string[];
   /** When Settings was last asked for: a new one starts at the list. */
   asked: number;
+  /** The plugin to show at first. */
+  id?: string;
   onPage: (page: string) => void;
   /** The settings of the page, below the list. */
   children?: ReactNode;
 };
 
-export function PluginsPage({ words, asked, onPage, children }: Props) {
+export function PluginsPage({ words, asked, id, onPage, children }: Props) {
   const { values } = useSettings();
-  const [at, setAt] = useState<string>();
+  const yours = useItems();
+  const [creating, setCreating] = useState(id === NEW);
+  const [at, setAt] = useState(id);
   const [text, setText] = useState("");
-  useEffect(() => setAt(undefined), [asked]);
+  useEffect(() => {
+    setAt(id);
+    setCreating(id === NEW);
+  }, [asked]);
+  const mine = words.length ? undefined : itemOf(at ?? "");
+  if (mine) return <AboutYours key={mine.id} it={mine} onPick={setAt} />;
   const picked = words.length ? undefined : byId(at ?? "");
   if (picked) return <About it={picked} onPick={setAt} onPage={onPage} />;
 
-  const found = pluginMatches([...words, ...text.toLowerCase().split(/\s+/).filter(Boolean)]);
+  const wanted = [...words, ...text.toLowerCase().split(/\s+/).filter(Boolean)];
+  const found = ownMatches(wanted);
   return (
     <div className="plugins-page">
       {!words.length && (
         <div className="plugins-top">
           <input className="plugins-find" type="search" placeholder="Search plugins" aria-label="Search plugins" value={text} spellCheck={false} onChange={(e) => setText(e.target.value)} />
           <button className="action" title="Starts from a set, or pick one by one" onClick={chooseAgain}>Choose…</button>
+          <button className="action" title={pluginsFolder()} onClick={() => void openPlugins(undefined, "")}>Open the Plugins Folder</button>
+          <button className="action" onClick={() => setCreating(true)}>New Plugin…</button>
         </div>
       )}
+      {creating && <NewPlugin onClose={() => setCreating(false)} />}
+      {yours.length > 0 && <Yours words={wanted} onPick={setAt} />}
       {GROUPS.map((group) => {
         const list = found.filter((it) => it.group === group);
         // The essentials keep the order of their icons.
@@ -83,7 +108,7 @@ export function PluginsPage({ words, asked, onPage, children }: Props) {
         );
       })}
       {children}
-      {!found.length && <div className="none">No plugin matches “{text}”</div>}
+      {!found.length && !yoursMatching(wanted).length && <div className="none">No plugin matches “{text}”</div>}
     </div>
   );
 }
@@ -121,7 +146,23 @@ function About({ it, onPick, onPage }: { it: Plugin; onPick: (id?: string) => vo
         {others("Needs", (it.needs ?? []).map((id) => byId(id)!))}
         {others("Parts for it", parts)}
         {others("Needed by", users.filter((other) => !parts.includes(other)))}
+        <ChangedBy id={it.id} onPick={onPick} />
       </div>
     </div>
+  );
+}
+
+/** The plugins of others that change or need this one, and are on. */
+function ChangedBy({ id, onPick }: { id: string; onPick: (id: string) => void }) {
+  const all = useItems();
+  const changers = all.filter((it) => switched(it) && it.manifest?.changes[id]);
+  const users = yoursUsing(id);
+  if (!changers.length && !users.length) return null;
+  const link = (it: Item) => <button className="plugin-link" onClick={() => onPick(it.id)}>{nameOf(it)}</button>;
+  return (
+    <>
+      {changers.length > 0 && <div><h3>Changed by</h3><ul>{changers.map((it) => <li key={it.id}>{link(it)} {it.manifest!.changes[id]}</li>)}</ul></div>}
+      {users.length > 0 && <div><h3>Also needed by</h3><div className="plugin-links">{users.map((it) => <span key={it.id}>{link(it)}</span>)}</div></div>}
+    </>
   );
 }

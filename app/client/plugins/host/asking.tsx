@@ -65,7 +65,7 @@ export function Pick<T>({ question, close }: { question: { items: T[]; label: (i
   const words = text.toLowerCase().split(/\s+/).filter(Boolean);
   const found = question.items.filter((it) => words.every((word) => question.label(it).toLowerCase().includes(word))).slice(0, MOST);
   const active = Math.min(at, found.length - 1);
-  useEffect(() => list.current?.children[active]?.scrollIntoView({ block: "nearest" }), [active]);
+  useEffect(() => void list.current?.children[active]?.scrollIntoView({ block: "nearest" }), [active]);
   const onKeyDown = (e: React.KeyboardEvent) => {
     const step = e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0;
     if (step && found.length) setAt((active + step + found.length) % found.length);

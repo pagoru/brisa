@@ -127,7 +127,7 @@ export const createSlots = ({ run }: Context): Slots => ({
 export function createHooks({ run }: Context): Hooks {
   const add = (at: "before" | "after" | "around") => (name: string, hook: unknown) => {
     // People see what a plugin changes before they turn it on, so it cannot hook in silence.
-    if (!run.changes.includes(name)) throw problem("not-allowed", `“${name}” must be in “changes” of plugin.json, with what the hook does`);
+    if (run.changes !== "any" && !run.changes.includes(name)) throw problem("not-allowed", `“${name}” must be in “changes” of plugin.json, with what the hook does`);
     return registry.hooks.add(run, { name, at, run: hook } as registry.Hook);
   };
   return { before: add("before"), after: add("after"), around: add("around") } as Hooks;

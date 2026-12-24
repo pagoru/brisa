@@ -14,6 +14,7 @@ import { kinds } from "../database/kinds";
 import { DatabasesPage } from "./DatabasesPage";
 import { pageOn, pageSwitches } from "../plugins/list";
 import { pluginMatches, PluginsPage } from "../plugins/PluginsPage";
+import { AddedSettings, PluginTheme } from "../plugins/Yours";
 import { RailPage, railMatches } from "./RailPage";
 import { EditorPreview, TerminalPreview } from "./Preview";
 import { ProjectPanel } from "./ProjectPanel";
@@ -60,6 +61,10 @@ const allPages = sorted<{ id: string; label: string }>(
   (it) => it.label,
 );
 
+/** `plugin:notes` is the page about that plugin. */
+const PLUGIN = "plugin:";
+const pageAt = (page?: string) => (page?.startsWith(PLUGIN) ? "plugins" : page);
+
 type Props = {
   page?: string;
   asked: number;
@@ -74,7 +79,7 @@ export function SettingsModal({ page, asked, open, onClose, views, onViews }: Pr
   const state = useSettings();
   const pages = allPages.filter((it) => pageOn(it.id, state.values));
   const { openFile, root } = useProject();
-  const [chosen, setCategory] = useState<string>(page ?? "appearance");
+  const [chosen, setCategory] = useState<string>(pageAt(page) ?? "appearance");
   /** The first page, while the plugin of the chosen one is off. */
   const category = chosen === "project" || pages.some(({ id }) => id === chosen) ? chosen : pages[0].id;
   const [query, setQuery] = useState("");
@@ -85,7 +90,7 @@ export function SettingsModal({ page, asked, open, onClose, views, onViews }: Pr
   useEffect(() => {
     if (!page) return;
     setQuery("");
-    setCategory(page);
+    setCategory(pageAt(page)!);
   }, [page, asked]);
 
   const pageBox = useRef<HTMLDivElement>(null);
@@ -206,7 +211,7 @@ export function SettingsModal({ page, asked, open, onClose, views, onViews }: Pr
             return (
             <section key={id}>
               <h2>{label}</h2>
-              {id === "plugins" && <PluginsPage words={words} asked={asked} onPage={(page) => (setQuery(""), go(page))}>
+              {id === "plugins" && <PluginsPage words={words} asked={asked} id={page?.startsWith(PLUGIN) ? page.slice(PLUGIN.length) : undefined} onPage={(page) => (setQuery(""), go(page))}>
                   {found(id).length > 0 && <div className="group plugins-group">{found(id).map((key) => <Row key={key} name={key} state={state} />)}</div>}
                 </PluginsPage>}
               {!searching && id === "editor" && <EditorPreview values={state.values} />}
@@ -256,6 +261,8 @@ export function SettingsModal({ page, asked, open, onClose, views, onViews }: Pr
                   </div>
                 </Fragment>
               ))}
+              {!searching && id === "appearance" && <PluginTheme />}
+              {!searching && <AddedSettings page={id} />}
               {id === "rail" && <RailPage words={words} />}
               {id === "github" && <GithubAccount />}
               {id === "storage" && <StoragePanel open={open} />}

@@ -9,7 +9,7 @@ import { onSettings, readAgain, setting, update } from "../../settings/store";
 import { knowPlugins } from "../../settings/parse";
 import type { Plugin } from "../api/brisa";
 import { byId, offNames } from "../list";
-import { isOn } from "../store";
+import { isOn, othersFrom } from "../store";
 import { knownFrom } from "./brisa/app";
 import { alone, createBrisa, dataFolderOf, type Halves } from "./brisa";
 import { flushStorage } from "./brisa/own";
@@ -64,6 +64,8 @@ export const useItems = () => useSyncExternalStore(subscribe, getItems);
 export const itemOf = (id: string) => items.get(id);
 /** The user's plugins folder, with `/`. */
 export const pluginsFolder = () => folders.path.replaceAll("\\", "/");
+/** Whether the user's folder has it, also while the installed one runs. */
+export const hasCopy = (id: string) => folders.mine.some((it) => it.id === id);
 export const isPluginsFolder = (root: string) => !!folders.path && root === pluginsFolder();
 
 // What people agreed to, on this computer: a folder that came from somewhere else asks here again.
@@ -119,7 +121,9 @@ export function whyNot(it: Item, seen: string[] = []): string | undefined {
   }
 }
 
-/** The plugins that were on and stop with this one. */
+/** Whether its switch is on. It may still wait for another plugin. */
+export const switched = (it: Item) => !!it.manifest && !toAgree(it) && !offNames(setting("plugins.off")).has(it.id);
+/** The plugins that are on and stop with this one, also with one of Brisa. */
 export const usersOf = (id: string) => snapshot.filter((it) => !whyNot(it) && it.manifest && Object.hasOwn(it.manifest.requires, id));
 
 // Compiling
@@ -338,6 +342,32 @@ export async function runningOf(id: string, root: string) {
   return life.running;
 }
 
+const TRY = "brisa-try";
+const EVERYTHING: Manifest["permissions"] = { files: "write", run: "any", net: "any", git: "write", github: "write", preview: "control", clipboard: true, secrets: true, settings: "write", projects: true };
+const tries = new Map<string, Promise<Running>>();
+/** Who runs what is tried in the API panel of a project: a plugin with nothing in it, which may do everything. */
+export function toTry(root: string): Promise<Running> {
+  const known = tries.get(root);
+  if (known) return known;
+  const make = async () => {
+    const running: Running = {
+      id: TRY, root, folder: "", version: "1.0.0", permissions: EVERYTHING, changes: "any",
+      turn: ++turns, live: true, offs: new Set(), stops: [], url: "", sources: [], brisa: undefined as never,
+    };
+    running.brisa = await createBrisa(running, { dataFolder: dataFolderOf(folders.installed_path, TRY), version: "1", named: [], halves: alone() });
+    return running;
+  };
+  const made = make();
+  tries.set(root, made);
+  return made;
+}
+/** Takes back all that was tried in a project. */
+export async function stopTrying(root: string) {
+  const running = tries.get(root);
+  tries.delete(root);
+  if (running) await stop(await running);
+}
+
 // Files
 
 const sameFiles = (a: Item["files"], b: Item["files"]) => {
@@ -418,9 +448,14 @@ async function begin() {
   keysFrom((id) => (setting("editor.keymapOverrides") as Record<string, string[]>)[id]);
   // Settings and keys of plugins are in settings.json under their names.
   knowPlugins((name) => items.has(name.split(".")[0]));
+  othersFrom((id) => usersOf(id).map(nameOf));
   knownFrom(() => snapshot.map((it) => ({ id: it.id, name: nameOf(it), version: it.manifest?.version ?? "", on: !whyNot(it) })));
   // Before the first look, as a project can open while the folders are read.
-  onProjects(sync);
+  onProjects(() => {
+    sync();
+    for (const root of tries.keys()) if (!openRoots().includes(root)) void stopTrying(root);
+    if (openRoots().some(isPluginsFolder)) void import("../types").then(({ writeTypes }) => writeTypes()).catch(console.error);
+  });
   onSettings(sync);
   await reload();
   // Their settings were read as unknown ones before.

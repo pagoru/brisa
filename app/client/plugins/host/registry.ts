@@ -15,7 +15,7 @@ export type Running = {
   readonly folder: string;
   readonly permissions: PermissionMap;
   /** What plugin.json says that it hooks. */
-  readonly changes: string[];
+  readonly changes: string[] | "any";
   /** Another one for each start, for components that must begin again. */
   readonly turn: number;
   /** False while it starts, and once another version took its place: nothing it added shows. */

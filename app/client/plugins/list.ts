@@ -87,6 +87,9 @@ export const plugins: Plugin[] = [
   { id: "background", name: "Background Tasks", group: "Window", about: "What Brisa is doing, and what failed",
     adds: ["The list at the end of the rail, or messages without the rail"], rail: "background", pages: ["background"], setting: "appearance.backgroundTasks" },
 
+  { id: "plugin-tools", name: "Plugin Tools", group: "Window", about: "For writing plugins: their log, a line to try things in, and the whole API",
+    adds: ["Plugin Tools panel", "Plugin API panel, where every function can be run"], cards: ["plugin-tools", "plugin-api"] },
+
   { id: "mysql", name: "MySQL", group: "Databases", about: "MySQL and MariaDB in the Database panel", adds: [], needs: ["database"], setting: "database.mysql.enabled" },
   { id: "sqlite", name: "SQLite", group: "Databases", about: "SQLite files in the Database panel", adds: [], needs: ["database"], setting: "database.sqlite.enabled" },
   { id: "deno-krv", name: "Deno KRV", group: "Databases", about: "Deno KRV in the Database panel", adds: [], needs: ["database"], setting: "database.krv.enabled" },
@@ -195,7 +198,5 @@ export function pageOn(page: string, values: Read) {
 /** The switches that Settings > Plugins shows in place of the page that they are for. */
 export const pageSwitches = new Set<Key>(plugins.flatMap((it) => (it.setting && it.pages ? [it.setting] : [])));
 
-export const namesOf = (list: Plugin[]) => {
-  const names = list.map((it) => it.name);
-  return names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
-};
+export const namesOf = (list: Plugin[]) => listed(list.map((it) => it.name));
+export const listed = (names: string[]) => (names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`);

@@ -3,7 +3,7 @@ import { useSyncExternalStore } from "react";
 import { ask, message } from "../dialog";
 import { getSettings, onSettings, setting, update } from "../settings/store";
 import { defaults } from "../settings/schema";
-import { byId, cardsWithout, choose, namesOf, offNames, plugins, pluginOn, toTurnOn, usersOf } from "./list";
+import { byId, cardsWithout, choose, listed, offNames, plugins, pluginOn, toTurnOn, usersOf } from "./list";
 
 export const isOn = (id: string) => pluginOn(id, getSettings().values);
 /** `isOn`, for a component: it draws again when that changes. */
@@ -38,11 +38,16 @@ function flip(ids: string[], on: boolean) {
 /** Turns on a plugin and what it needs. */
 export const turnOn = (id: string) => flip(toTurnOn(id, getSettings().values), true);
 
+/** The names of those that others wrote and need a plugin. host.ts knows them. */
+let others: (id: string) => string[] = () => [];
+export const othersFrom = (read: typeof others) => void (others = read);
+
 /** Turns off a plugin. Those that need it go with it, which is asked first, and come back with it. */
 export async function turnOff(id: string) {
   const it = byId(id)!;
-  const users = usersOf(id, getSettings().values);
-  const said = [users.length ? `${namesOf(users)} ${users.length > 1 ? "need" : "needs"} it, and will be off too.` : "", it.stops ?? ""].filter(Boolean).join("\n\n");
+  const gone = usersOf(id, getSettings().values);
+  const users = [...gone.map((it) => it.name), ...[id, ...gone.map((it) => it.id)].flatMap(others)];
+  const said = [users.length ? `${listed([...new Set(users)])} ${users.length > 1 ? "need" : "needs"} it, and will be off too.` : "", it.stops ?? ""].filter(Boolean).join("\n\n");
   if (said && !(await ask(said, { title: `Turn off ${it.name}?`, okLabel: "Turn Off" }))) return;
   flip([id], false);
   // Who turned it off knows it.

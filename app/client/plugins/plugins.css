@@ -163,3 +163,33 @@
 .settings .plugins-group {
   margin-top: 24px;
 }
+
+.settings .plugin-wrong {
+  color: var(--error);
+}
+
+.settings .plugin-settings {
+  margin-top: 18px;
+}
+
+.settings .plugin-setting {
+  max-width: 420px;
+  margin-bottom: 10px;
+}
+
+.settings .plugin-setting :is(.kit-field, .kit-switch) {
+  margin-inline: 0;
+}
+
+.settings .plugin-setting .hint {
+  line-height: 1.4;
+}
+
+.settings .plugin-folder {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 22px;
+  color: var(--text-dim);
+  overflow-wrap: anywhere;
+}

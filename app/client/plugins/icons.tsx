@@ -11,6 +11,7 @@ const icon: Record<string, ReactNode> = {
   appearance: viewIcons.palette,
   keymap: icons.keyboard,
   storage: viewIcons.server,
+  "plugin-tools": icons.puzzle,
   views: icons.panelLeft,
   search: icons.search,
   background: icons.inbox,

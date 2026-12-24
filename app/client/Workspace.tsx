@@ -80,6 +80,8 @@ import { commandFor } from "./plugins/host/keys";
 import { SlotOf } from "./plugins/host/kit";
 import { addProject, showProject } from "./plugins/host/projects";
 import { changeable, PanelActions, PluginCard, titleOf } from "./plugins/host/window";
+import { ApiCard } from "./plugins/ApiCard";
+import { ToolsCard } from "./plugins/ToolsCard";
 import { useRegistry } from "./plugins/host/registry";
 import { showLayersAtOnce } from "./showNow";
 import { reportPresence } from "./presence";
@@ -109,6 +111,8 @@ const cards = {
   todo: TodoCard,
   http: () => <HttpCard />,
   requests: RequestsCard,
+  "plugin-tools": ToolsCard,
+  "plugin-api": ApiCard,
   empty: () => {
     const { root } = useProject();
     return <div className="center">Pick a file in the Project card<SlotOf root={root} name="editor.empty" /></div>;

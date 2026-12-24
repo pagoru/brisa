@@ -182,7 +182,7 @@ export function createProjects({ run, need }: Context): Projects {
     recent: () => (need("projects"), recentPaths().map(nameOf)),
     show: async (folder, { newWindow = false } = {}) => {
       need("projects");
-      await through(run.root, "project.open", async (folder) => (newWindow ? asked(openWindow(folder)) : say("brisa:open-project", folder)), folder);
+      await through(run.root, "project.open", async (folder) => (newWindow ? asked(openWindow(folder)) : say("brisa:bring-project", folder)), folder);
     },
     close: async (folder) => {
       need("projects");

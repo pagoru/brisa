@@ -169,12 +169,12 @@ export function App({ folder, chooseTemp = false }: { folder: string | null; cho
     const closing = (e: Event) => shut((e as CustomEvent<string>).detail);
     const opening = (e: Event) => bringUp(folderPath((e as CustomEvent<string>).detail));
     window.addEventListener("brisa:close-project", closing);
-    window.addEventListener("brisa:open-project", opening);
+    window.addEventListener("brisa:bring-project", opening);
     window.addEventListener(OPEN_PROJECT, open);
     window.addEventListener(CLONE_PROJECT, clone);
     return () => {
       window.removeEventListener("brisa:close-project", closing);
-      window.removeEventListener("brisa:open-project", opening);
+      window.removeEventListener("brisa:bring-project", opening);
       window.removeEventListener(OPEN_PROJECT, open);
       window.removeEventListener(CLONE_PROJECT, clone);
     };
