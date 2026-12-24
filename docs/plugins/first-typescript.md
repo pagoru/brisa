@@ -87,7 +87,7 @@ export default plugin((brisa) => {
 });
 ```
 
-Save, and it is there. It starts again at each save.
+It is there without saving, and changes [as you type](develop.md).
 
 - `@brisa/api`, `react` and `@codemirror/*` come from Brisa and are not part of the plugin. Other packages are named in `deno.json` as usual and end up inside it.
 - To share it: [publish.md](publish.md).

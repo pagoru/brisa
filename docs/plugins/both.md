@@ -58,6 +58,7 @@ export default plugin((brisa) => {
 });
 ```
 
+- Nothing turns TypeScript into Rust by itself. To move something, write it as an answer in Rust and leave the panel in TypeScript.
 - What goes across is what JSON can hold. `Vec<u8>` and `Uint8Array` go across as they are, without becoming text.
 - The other way works the same: `brisa.answer` in TypeScript and `brisa.call` in Rust.
 - For parts that come little by little, Rust calls TypeScript with each one.
