@@ -19,14 +19,13 @@ import { findInFile } from "./find";
 import { gotoLineCard } from "./gotoLine";
 import { isOn } from "../plugins/store";
 import { onRegistry } from "../plugins/host/registry";
-import { todoMarks } from "../todo/marks";
 import { envValues, isEnvFile } from "./envValues";
 import { httpEditor, type RequestActions } from "../http/editor";
 import { isHttpFile } from "../http/parse";
 import { classLinks } from "./classLinks";
 import { followLinks } from "./follow";
 import { languageFor } from "./language";
-import { pluginParts } from "../plugins/host/editor";
+import { oldParts, pluginParts } from "../plugins/host/editor";
 import { languageParts } from "../plugins/host/providers";
 import { nameColors } from "./roles";
 import { baseActions } from "./keymap";
@@ -166,7 +165,6 @@ export function createEditor(parent: HTMLElement, options: Options) {
         merging ? [] : changes.extension,
         findInFile,
         gotoLineCard,
-        todoMarks(options.path),
         reindentPaste(() => setting("editor.reindentPaste")),
         darcula(options.path),
         nameColors(options.path),
@@ -237,7 +235,7 @@ export function createEditor(parent: HTMLElement, options: Options) {
           /\.ya?ml$/i.test(options.path) ? yamlColors : [],
           language.of([]),
           side.of(sideSettings()),
-          todoMarks(options.path, false),
+          isZip(options.root) ? [] : oldParts(options.root, options.path),
           lineEndings(options.content),
         ],
       },

@@ -8,10 +8,6 @@ import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useAutoFetch } from "./git/autoFetch";
 import { changed } from "./git/repo";
 import { loadWorkspace, saveWorkspace, templateEntry, unwatch, watch } from "./backend";
-import { EditorCard } from "./cards/EditorCard";
-import { FilesCard } from "./cards/FilesCard";
-import { DevtoolsCard } from "./cards/DevtoolsCard";
-import { PreviewCard } from "./cards/PreviewCard";
 import { MAC, isMod } from "./keys";
 import { onDoubleShift } from "./find/doubleShift";
 import { actionOf, type ActionId } from "./keymap";
@@ -20,13 +16,10 @@ import type { Tab } from "./find/everywhere";
 import { FindInFiles } from "./find/FindInFiles";
 import { RecentFiles } from "./find/RecentFiles";
 import { SearchEverywhere } from "./find/SearchEverywhere";
-import { krvClose } from "./database/krv/api";
 import { stopTypeScript } from "./editor/typescript";
 import { stopServers } from "./lsp/session";
 import { flushHistory, loadHistory } from "./workflows";
 import { resetZoom, zoomIn, zoomOut } from "./editor/zoom";
-import { ChangesCard, LogCard } from "./git/GitCard";
-import { HistoryCard } from "./git/HistoryCard";
 import { Glow, useProjectGlow } from "./glow";
 import { icons } from "./icons";
 import { applyMinimized, fitMinimized, isMinimized, toggleMaximize, toggleMinimize } from "./minimize";
@@ -38,23 +31,6 @@ import { useOnlyFolder, useSearchFolder } from "./find/folder";
 import { PanelTab } from "./PanelTab";
 import { moveRecent, rememberFile, renameRecent } from "./recentFiles";
 import { renamedLayout, type Renamed } from "./rename";
-import { TasksCard } from "./cards/TasksCard";
-import { TerminalCard } from "./cards/TerminalCard";
-import { ProblemsCard } from "./problems/ProblemsCard";
-import { TodoCard } from "./todo/TodoCard";
-import { SHOW_DATABASE } from "./settings/DatabasesPage";
-import { DatabaseCard } from "./database/DatabaseCard";
-import { QueryCard } from "./database/QueryCard";
-import { TableCard } from "./database/TableCard";
-import { DockerCard } from "./docker/DockerCard";
-import { IssuesCard } from "./issues/IssuesCard";
-import { ChatCard } from "./chat/ChatCard";
-import { AiCard } from "./ai/AiCard";
-import { StatsCard } from "./stats/StatsCard";
-import { UsageCard } from "./usage/UsageCard";
-import { S3Card } from "./s3/S3Card";
-import { HttpCard } from "./http/HttpCard";
-import { RequestsCard } from "./http/RequestsCard";
 import { SettingsModal } from "./settings/SettingsModal";
 import { setSettingsProject, setting, useSettings, onSettings } from "./settings/store";
 import { watchTyping as logTyping } from "./typingTiming";
@@ -70,56 +46,27 @@ import { ViewBar } from "./views/ViewBar";
 import { GAP, spaced, splitGit, withoutCards, withoutSettings } from "./views/layout";
 import type { Recent } from "./recent";
 import { keepTabInSight } from "./tabInSight";
-import { closeOff, filesHome, keepEditor, setFilesHome, noteEditor, activeCard, leaveStash, stashed, loading, SETTINGS, baseName, hideStash, closeTaskTerminals, defaultLayout, IgnoredFiles, openTerminal, OpenFile, openEditor, ProjectContext, showDatabase, showFiles, showGit, showHttp, showPreview, rootOf, showSettings, showTasks, type Project, useProject } from "./project";
+import { closeOff, filesHome, keepEditor, setFilesHome, noteEditor, activeCard, leaveStash, stashed, loading, SETTINGS, SHOW_DATABASE, baseName, hideStash, closeTaskTerminals, defaultLayout, IgnoredFiles, openTerminal, OpenFile, openEditor, ProjectContext, showDatabase, showFiles, showGit, showHttp, showPreview, rootOf, showSettings, showTasks, type Project, useProject } from "./project";
+import { plugins } from "./plugins/list";
 import { allowed, anyPanel, cardsOff, isOn } from "./plugins/store";
 import { COMPONENT } from "./plugins/host/cards";
+import { officialFrom } from "./plugins/host/host";
+import { officials } from "./plugins/host/official";
 import { runHooked } from "./plugins/host/brisa/run";
 import { fullOf, shortOf, tellEditors } from "./plugins/host/editor";
 import { hooked, refusal, through } from "./plugins/host/hooks";
 import { commandFor } from "./plugins/host/keys";
-import { SlotOf } from "./plugins/host/kit";
 import { addProject, showProject } from "./plugins/host/projects";
-import { changeable, PanelActions, PluginCard, titleOf } from "./plugins/host/window";
-import { ApiCard } from "./plugins/ApiCard";
-import { ToolsCard } from "./plugins/ToolsCard";
+import { changeable, ownCard, PanelActions, PluginCard, titleOf } from "./plugins/host/window";
 import { useRegistry } from "./plugins/host/registry";
 import { showLayersAtOnce } from "./showNow";
 import { reportPresence } from "./presence";
 import { withShortcut } from "./keymap";
 
-const cards = {
-  files: FilesCard,
-  tasks: TasksCard,
-  editor: EditorCard,
-  terminal: TerminalCard,
-  changes: ChangesCard,
-  log: LogCard,
-  preview: PreviewCard,
-  devtools: DevtoolsCard,
-  history: HistoryCard,
-  stats: StatsCard,
-  usage: UsageCard,
-  s3: S3Card,
-  docker: DockerCard,
-  issues: IssuesCard,
-  chat: ChatCard,
-  database: DatabaseCard,
-  dbtable: TableCard,
-  dbquery: QueryCard,
-  ai: AiCard,
-  problems: ProblemsCard,
-  todo: TodoCard,
-  http: () => <HttpCard />,
-  requests: RequestsCard,
-  "plugin-tools": ToolsCard,
-  "plugin-api": ApiCard,
-  empty: () => {
-    const { root } = useProject();
-    return <div className="center">Pick a file in the Project card<SlotOf root={root} name="editor.empty" /></div>;
-  },
-};
+officialFrom(officials);
+
 const components = {
-  ...Object.fromEntries(Object.entries(cards).map(([name, Card]) => [name, changeable(name, Card as never)])),
+  ...Object.fromEntries(plugins.flatMap((it) => it.cards ?? []).map((name) => [name, changeable(name, ownCard(name))])),
   [COMPONENT]: PluginCard,
 };
 
@@ -640,7 +587,6 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
       setTimeout(() => {
         stopServers(root);
         stopTypeScript(root);
-        void krvClose(root);
         flushHistory(root);
       });
     };

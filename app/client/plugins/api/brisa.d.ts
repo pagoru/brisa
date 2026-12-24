@@ -167,7 +167,8 @@ export type Editors = {
   onChange(run: (file: OpenFile, changes: TextEdit[]) => void): Off;
   onSelect(run: (file: OpenFile) => void): Off;
   marks(marks: (file: OpenFile) => Mark[]): Off;
-  extend(extension: (file: OpenFile) => unknown): Off;
+  /** `old` puts it in the old side of comparisons too. */
+  extend(extension: (file: OpenFile, where: { old: boolean }) => unknown, options?: { old?: boolean }): Off;
 };
 export type Position = { line: number; column: number };
 export type Range = { from: Position; to: Position };
@@ -423,6 +424,8 @@ export type PanelProps = {
   shown: boolean;
   /** In pixels, for narrow cards. */
   width: number;
+  /** The card itself, of dockview-react. */
+  card: import("dockview-react").IDockviewPanelProps<any>;
 };
 export type OpenOptions = { place?: Panel["place"]; params?: Record<string, unknown>; focus?: boolean };
 export type PanelInfo = { id: string; title: string; plugin: string; open: boolean; shown: boolean };
@@ -444,12 +447,20 @@ export type Plugins = {
   use<N extends keyof PluginApis>(id: N): PluginApis[N];
   /** The same for those in `optional`: undefined while it is not there. */
   maybe<N extends keyof PluginApis>(id: N): PluginApis[N] | undefined;
-  /** What this one offers to others. */
-  offer(api: object): Off;
+  /** What this one offers to others, or what makes it for each one that asks. */
+  offer(api: object | ((to: Asker) => object)): Off;
   list(): { id: string; name: string; version: string; on: boolean }[];
   /** Asks, then installs. */
   install(id: string): Promise<boolean>;
   onChange(run: () => void): Off;
+};
+/** The plugin that asks for what another one offers. */
+export type Asker = {
+  id: string;
+  /** Fails when its plugin.json does not ask for this permission. */
+  need(permission: string, value?: string): void;
+  /** Takes something back when it stops. */
+  own(off: () => void): Off;
 };
 /** Each plugin with an API adds itself here. */
 export interface PluginApis {}

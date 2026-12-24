@@ -11,6 +11,6 @@ Deno.test("the app's CSP does not allow fetching data: URLs", async () => {
   const conf = await Deno.readTextFile(new URL("../../core/tauri.conf.json", import.meta.url));
   const connect = /connect-src ([^"]*)/.exec(conf)?.[1] ?? "";
   if (connect.includes("data:")) return;
-  const source = await Deno.readTextFile(new URL("../cards/ChromeScreen.tsx", import.meta.url));
+  const source = await Deno.readTextFile(new URL("../../../plugins/brisa/preview/src/ChromeScreen.tsx", import.meta.url));
   if (/fetch\(`?["']?data:/.test(source)) throw new Error("ChromeScreen fetches a data: URL, which the CSP blocks");
 });

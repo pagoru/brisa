@@ -6,9 +6,10 @@ import { isMinimized, toggleMaximize, toggleMinimize } from "../../../minimize";
 import { onSettings, setting, update } from "../../../settings/store";
 import { changeGlobal, globalViews, removeView } from "../../../views/store";
 import { spaced, toGrid, visible, withoutCards, type Layout as Saved } from "../../../views/layout";
+import { byId } from "../../list";
 import { cardsOff, isOn } from "../../store";
 import { builtIn, runBuiltIn } from "../actions";
-import { cardId, isPanel, listPanels, openCard, showPanel } from "../cards";
+import { cardId, isCard, isPanel, listPanels, openCard, showPanel } from "../cards";
 import { asked, problem } from "../errors";
 import { through } from "../hooks";
 import * as registry from "../registry";
@@ -55,6 +56,7 @@ export function createPanels({ run }: Context): Panels {
   };
   return {
     add: (panel) => {
+      if (byId(run.id) && isCard(panel.id)) return registry.cards.add(run, panel);
       if (isPanel(root, panel.id) && registry.panels.in(root).every(({ it, owner }) => it.id !== panel.id || owner.id !== run.id)) throw problem("busy", `There is already a panel “${panel.id}”`);
       return registry.panels.add(run, panel);
     },

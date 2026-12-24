@@ -103,7 +103,7 @@ export function createEditors(context: Context, dataFolder: string): Editors {
     },
     onSelect: (heard) => listen("select", (path) => buffers.has(path) && heard(fileAt(path))),
     marks: (marks) => registry.marks.add(run, marks),
-    extend: (extension) => registry.extensions.add(run, extension),
+    extend: (make, { old = false } = {}) => registry.extensions.add(run, { make, old }),
   };
 }
 

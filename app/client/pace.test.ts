@@ -1,16 +1,10 @@
 /** What moves all the time must change a few times a second, or the web view redraws the whole window at the screen's rate. */
 import { assertEquals } from "jsr:@std/assert";
+import { sources } from "./sources.test-util.ts";
 import { onClock, TICK } from "./pace.ts";
 
-function* stylesheets(folder: URL): Generator<URL> {
-  for (const entry of Deno.readDirSync(folder)) {
-    if (entry.isDirectory) yield* stylesheets(new URL(`${entry.name}/`, folder));
-    else if (entry.name.endsWith(".css")) yield new URL(entry.name, folder);
-  }
-}
-
 Deno.test("endless animations move in steps", () => {
-  const smooth = [...stylesheets(new URL("./", import.meta.url))].flatMap((file) =>
+  const smooth = [...sources()].flatMap((file) =>
     [...Deno.readTextFileSync(file).matchAll(/animation:[^;]*\binfinite\b[^;]*/g)]
       .map(([rule]) => rule)
       .filter((rule) => !rule.includes("steps("))

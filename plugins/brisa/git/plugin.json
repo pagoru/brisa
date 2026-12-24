@@ -1,0 +1,10 @@
+{
+  "id": "git",
+  "name": "Git",
+  "version": "1.0.0",
+  "brisa": "1",
+  "about": "Branches, colors of changed files and fetching. Other plugins use it",
+  "icon": "branch",
+  "main": "src/main.tsx",
+  "start": "always"
+}

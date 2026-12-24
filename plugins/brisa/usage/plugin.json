@@ -1,0 +1,10 @@
+{
+  "id": "usage",
+  "name": "System Usage",
+  "version": "1.0.0",
+  "brisa": "1",
+  "about": "CPU, GPU, memory and disk, with live bars",
+  "icon": "chart",
+  "main": "src/main.tsx",
+  "start": "always"
+}

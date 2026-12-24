@@ -7,6 +7,7 @@ import { fileIcon, icons } from "../../icons";
 import { imageType } from "../../images";
 import { MarkdownPreview } from "../../markdown/MarkdownPreview";
 import type * as Api from "../api/brisa";
+import { byId } from "../list";
 import { isBrisaError } from "./errors";
 import { menuItems } from "./menus";
 import { reportError, slots, useRegistry, type Running } from "./registry";
@@ -364,7 +365,7 @@ export class Guard extends Component<{ owner: Running; small?: boolean; children
     if (this.props.small) return null;
     return (
       <div className="kit-failed">
-        <span>{this.props.owner.id} could not draw this</span>
+        <span>{byId(this.props.owner.id)?.name ?? this.props.owner.id} could not draw this</span>
         <pre>{error instanceof Error ? error.message : String(error)}</pre>
         <button type="button" className="kit-button" onClick={() => this.setState({ error: undefined })}>Try Again</button>
       </div>

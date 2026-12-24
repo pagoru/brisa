@@ -41,4 +41,4 @@ A file opened before shows from memory at once, and is then compared with the di
 
 ## Code
 
-`app/core/src/recovery.rs` (tested), `app/client/recovery/`, `editor/fileCache.ts`, `cards/EditorCard.tsx`, and `settleEditors` in `temp.ts`.
+`app/core/src/recovery.rs` (tested), `app/client/recovery/`, `editor/fileCache.ts`, `plugins/brisa/editor/src/EditorCard.tsx`, and `settleEditors` in `temp.ts`.

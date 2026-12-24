@@ -9,7 +9,7 @@ import { onSettings, readAgain, setting, update } from "../../settings/store";
 import { knowPlugins } from "../../settings/parse";
 import type { Plugin } from "../api/brisa";
 import { byId, offNames } from "../list";
-import { isOn, othersFrom } from "../store";
+import { isOn, othersFrom, turnOff, turnOn } from "../store";
 import { knownFrom } from "./brisa/app";
 import { alone, createBrisa, dataFolderOf } from "./brisa";
 import { flushStorage } from "./brisa/own";
@@ -17,7 +17,7 @@ import type { Bundle, Linked } from "./compile";
 import { readPlugins, removePlugin, serveCode, watchPlugins, type Folders, type From } from "./core";
 import { languageName, onEditors, shortOf } from "./editor";
 import { problem } from "./errors";
-import { give, isGiven } from "./given";
+import { give, isGiven, needParts } from "./given";
 import { matchesGlob } from "./glob";
 import { Starting } from "./Starting";
 import { show, write } from "./log";
@@ -30,6 +30,8 @@ import "./offers";
 
 export type Item = {
   id: string;
+  /** Comes with Brisa, built with it. */
+  official?: Plugin;
   /** From the user's own folder. One of these takes the place of an installed one. */
   own: boolean;
   /** With `own`: there is an installed one too. */
@@ -46,6 +48,21 @@ export type Item = {
 
 type Life = { item: string; root: string; running?: Running; shell?: Running; wanted: boolean; turn: number; busy: Promise<void> };
 
+/** The panels of Brisa that run from a copy. Known before the folders are read, or both would start. */
+const COPIED = "brisa.plugins.copied";
+let officials: Item[] = [];
+/** Workspace.tsx gives them, as their code imports this file. */
+export function officialFrom(list: { id: string; plugin: Plugin; about: string }[]) {
+  officials = list.map(({ id, plugin, about }) => ({ id, own: false, covers: false, folder: "", files: {}, ...readManifest(about, id), official: plugin }));
+}
+const ofBrisa = (id: string) => officials.some((it) => it.id === id);
+/** The plugin of Brisa that has the code of this one: Git has Changes and Log, and Database its kinds. */
+export function sourceIn(id: string): string | undefined {
+  if (ofBrisa(id)) return id;
+  if (id === "changes" || id === "log") return "git";
+  return byId(id)?.group === "Databases" ? "database" : undefined;
+}
+
 let folders: Folders = { path: "", installed_path: "", mine: [], installed: [] };
 let items = new Map<string, Item>();
 const lives = new Map<string, Life>();
@@ -54,7 +71,7 @@ let snapshot: readonly Item[] = [];
 let turns = 0;
 
 const changed = () => {
-  snapshot = [...items.values()].sort((a, b) => nameOf(a).localeCompare(nameOf(b)));
+  snapshot = [...items.values()].filter((it) => !it.official).sort((a, b) => nameOf(a).localeCompare(nameOf(b)));
   listeners.forEach((listener) => listener());
   tell();
 };
@@ -65,7 +82,7 @@ const subscribe = (listener: () => void) => {
 };
 export const getItems = () => snapshot;
 export const useItems = () => useSyncExternalStore(subscribe, getItems);
-export const itemOf = (id: string) => items.get(id);
+export const itemOf = (id: string) => (items.get(id)?.official ? undefined : items.get(id));
 /** The user's plugins folder, with `/`. */
 export const pluginsFolder = () => folders.path.replaceAll("\\", "/");
 /** Whether the user's folder has it, also while the installed one runs. */
@@ -92,6 +109,7 @@ export function agree(id: string) {
 
 /** Turns one of these on or off. Those of Brisa are in store.ts. */
 export function setOn(id: string, on: boolean) {
+  if (byId(id)) return void (on ? turnOn(id) : turnOff(id));
   const off = offNames(setting("plugins.off"));
   if (on) off.delete(id);
   else off.add(id), closePanelsOf(id);
@@ -125,6 +143,7 @@ export const isHarmful = (it: Item) => !it.own && !it.from?.address && Object.ha
 /** Why a plugin does not run, or undefined when it does. */
 export function whyNot(it: Item, seen: string[] = []): string | undefined {
   const { manifest } = it;
+  if (manifest && byId(it.id)) return isOn(it.id) ? undefined : "It is turned off";
   if (!manifest) return it.problems[0];
   if (isHarmful(it)) return `It is harmful, so Brisa stopped it: ${harmful[it.id]}`;
   if (offNames(setting("plugins.off")).has(it.id)) return "It is turned off";
@@ -138,19 +157,19 @@ export function whyNot(it: Item, seen: string[] = []): string | undefined {
 }
 
 /** Whether its switch is on. It may still wait for another plugin. */
-export const switched = (it: Item) => !!it.manifest && !isHarmful(it) && !toAgree(it) && !offNames(setting("plugins.off")).has(it.id);
+export const switched = (it: Item) => byId(it.id) ? isOn(it.id) : !!it.manifest && !isHarmful(it) && !toAgree(it) && !offNames(setting("plugins.off")).has(it.id);
 /** The plugins that are on and stop with this one, also with one of Brisa. */
 export const usersOf = (id: string) => snapshot.filter((it) => !whyNot(it) && it.manifest && Object.hasOwn(it.manifest.requires, id));
 
 // Compiling
 
-type Code = { files: Item["files"]; made: Promise<{ url: string; bundle: Bundle }> };
+type Code = { files: Item["files"]; made: Promise<{ url: string; code: string; bundle: Bundle }> };
 const codes = new Map<string, Code>();
 
 async function compile({ id, files, manifest }: Item) {
   const { bundle } = await import("./compile");
   const made = bundle(files, manifest!.main!, isGiven);
-  return { url: await serveCode(id, made.code), bundle: made };
+  return { url: await serveCode(id, made.code), code: made.code, bundle: made };
 }
 function codeOf(it: Item) {
   const known = codes.get(it.id);
@@ -164,8 +183,10 @@ function codeOf(it: Item) {
 
 function createRunning(it: Item, root: string): Running {
   const { id, manifest, folder } = it;
+  // A copy of a panel of Brisa may do what the panel may.
+  const mayAll = !!byId(id);
   return {
-    id, root, folder, version: manifest!.version, permissions: manifest!.permissions, changes: Object.keys(manifest!.changes),
+    id, root, folder, version: manifest!.version, permissions: mayAll ? EVERYTHING : manifest!.permissions, changes: mayAll ? "any" : Object.keys(manifest!.changes),
     turn: ++turns, live: false, offs: new Set(), stops: [], url: "", sources: [], brisa: undefined as never,
   };
 }
@@ -187,6 +208,15 @@ const say = (running: Running, error: unknown) => {
 };
 reportTo(say);
 
+/** The panels of Brisa keep one state for all the projects of the window, so a copy of one does too. */
+const once = new Map<string, ReturnType<typeof import("./compile").link>>();
+function linked(url: string, make: () => ReturnType<typeof import("./compile").link>, shared: boolean) {
+  if (!shared) return make();
+  const known = once.get(url) ?? make();
+  once.set(url, known);
+  return known;
+}
+
 /** A start that takes the window down is not tried again by itself. */
 const STARTING = "brisa.plugins.starting";
 const fell = localStorage.getItem(STARTING);
@@ -198,6 +228,13 @@ async function launch(it: Item, life: Life) {
   const running = createRunning(it, life.root);
   let ready = () => {};
   try {
+    if (it.official) {
+      running.brisa = await createBrisa(running, { dataFolder: "", version: "1", named: [], halves: alone(), stored: false });
+      await it.official.start(running.brisa);
+      return running;
+    }
+    // Those of Brisa may be asked for something right away.
+    if (!byId(it.id)) await Promise.all([...lives.values()].filter((other) => other.root === life.root && ofBrisa(other.item)).map((other) => other.busy));
     const named = [...Object.keys(manifest!.requires), ...Object.keys(manifest!.optional)];
     const { rustOf } = manifest!.core ? await import("./build") : {};
     const rust = await rustOf?.(it, running, new Promise<void>((done) => (ready = done)));
@@ -206,12 +243,13 @@ async function launch(it: Item, life: Life) {
     const other = rust?.start();
     other?.catch(() => {});
     if (manifest!.main) {
-      const { url, bundle } = await codeOf(it);
+      const { url, code, bundle } = await codeOf(it);
       Object.assign(running, { url, sources: bundle.sources });
       const { link } = await import("./compile");
+      await needParts(code);
       localStorage.setItem(STARTING, it.id);
       const module = await import(/* @vite-ignore */ url) as { default: Linked };
-      const { exports, css } = link(module.default, give);
+      const { exports, css } = linked(url, () => link(module.default, give), !!byId(it.id));
       const { start } = (exports.default ?? {}) as Partial<Plugin>;
       if (typeof start !== "function") throw problem("failed", `${manifest!.main} needs “export default plugin((brisa) => { … })”`);
       css.forEach((text) => styles.add(running, text));
@@ -259,7 +297,7 @@ function createShell(it: Item, life: Life) {
   return shell;
 }
 
-const needsCode = ({ manifest }: Item) => !!(manifest?.main || manifest?.core);
+const needsCode = ({ manifest, official }: Item) => !!official || !!(manifest?.main || manifest?.core);
 /** Nothing of plugin.json would start it, so it starts with the project. */
 const atOnce = ({ manifest }: Item) => manifest!.start === "always" || !(manifest!.on.length || manifest!.panels.length || manifest!.commands.length);
 
@@ -408,9 +446,14 @@ function withOpen(folder: string, files: Item["files"]) {
 function take() {
   const base = folders.path.replaceAll("\\", "/"), installedBase = folders.installed_path.replaceAll("\\", "/");
   const next = new Map<string, Item>();
+  const copied = folders.mine.filter(({ id }) => ofBrisa(id) && agreed()[id] && !preferred().has(id)).map(({ id }) => id);
+  if (folders.path) localStorage.setItem(COPIED, copied.join(" "));
+  const wait = folders.path ? copied : [...offNames(localStorage.getItem(COPIED) ?? "")];
+  for (const it of officials) if (!wait.includes(it.id)) next.set(it.id, it);
   for (const { id, files, from } of folders.installed) next.set(id, { ...itemFrom(id, false, `${installedBase}/${id}`, files), from });
   for (const { id, files } of folders.mine) {
-    const covers = next.has(id);
+    if (ofBrisa(id) && !copied.includes(id)) continue;
+    const covers = next.has(id) || ofBrisa(id);
     if (covers && preferred().has(id)) continue;
     const folder = `${base}/${id}`;
     next.set(id, { ...itemFrom(id, true, folder, withOpen(folder, files)), covers });
@@ -444,7 +487,7 @@ function take() {
 function itemFrom(id: string, own: boolean, folder: string, files: Item["files"]): Item {
   const { manifest, problems } = readManifest(files["plugin.json"], id);
   // An official id is of Brisa's own: a plugin with it would take its place in silence.
-  const taken = !!byId(id);
+  const taken = !!byId(id) && !ofBrisa(id);
   return { id, own, covers: false, folder, files, manifest: taken ? undefined : manifest, problems: taken ? [`“${id}” is a plugin of Brisa: give it another id`] : problems };
 }
 
@@ -477,7 +520,13 @@ async function begin() {
     if (openRoots().some(isPluginsFolder)) void import("../types").then(({ writeTypes }) => writeTypes()).catch(console.error);
   });
   onSettings(sync);
-  await reload();
+  // Those of Brisa do not wait for the folders of the others.
+  take();
+  await reload().catch((error) => {
+    localStorage.removeItem(COPIED);
+    take();
+    throw error;
+  });
   // Their settings were read as unknown ones before.
   readAgain();
   await listen("plugins-changed", () => void reload().catch(console.error));

@@ -13,6 +13,6 @@ In the Project card (pointer over the tree), the selected files and folders work
 
 Files copied or cut in the tree get a tinted background (cut ones also dimmed) until pasted. On Linux, file managers see a cut as a cut (Nautilus, Dolphin); on macOS and Windows other apps see a copy. On Linux it works on both X11 and Wayland.
 
-Code: `app/client/cards/FilesCard.tsx`, `dragMove.tsx` and `app/core/src/files.rs` (`plan_copy`, `copy_paths`, `clipboard_*`).
+Code: `plugins/brisa/project/src/FilesCard.tsx`, `dragMove.tsx` and `app/core/src/files.rs` (`plan_copy`, `copy_paths`, `clipboard_*`).
 
 With the focus in an editor, Cmd/Ctrl+C, X, V, Z and Delete act on its text, even with the pointer over the tree.

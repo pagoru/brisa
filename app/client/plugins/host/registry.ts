@@ -86,13 +86,15 @@ export type RailButton = { id: string; title: string; icon: string; run: () => v
 export type SettingsPanel = { page?: string; render: React.ComponentType };
 
 export const panels = createList<Panel>();
+/** The panels of Brisa, by the kind of card that each one draws. */
+export const cards = createList<Panel>();
 export const changes = createList<{ panel: string; change: PanelChange }>();
 export const commands = createList<Command>();
 export const menus = createList<Menu>();
 export const slots = createList<Slot>();
 export const definedSlots = createList<{ slot: string; about: string }>();
 export const marks = createList<(file: OpenFile) => Mark[]>();
-export const extensions = createList<(file: OpenFile) => unknown>();
+export const extensions = createList<{ make: (file: OpenFile, where: { old: boolean }) => unknown; old: boolean }>();
 export const hooks = createList<Hook>();
 export const railButtons = createList<RailButton>();
 export const hiddenRail = createList<string>();

@@ -3,13 +3,13 @@ import { useEffect, useState, type ReactNode } from "react";
 import { iconOf } from "./icons";
 import { setLocal, useSettings } from "../settings/store";
 import { byId, GROUPS, pageOn, plugins, pluginOn, switchedOn, usersOf, type Plugin } from "./list";
-import { itemOf, nameOf, pluginsFolder, switched, useItems, usersOf as yoursUsing, type Item } from "./host/host";
+import { hasCopy, itemOf, nameOf, pluginsFolder, preferInstalled, sourceIn, startAgain, switched, useItems, usersOf as yoursUsing, type Item } from "./host/host";
 import { NewPlugin } from "./NewPlugin";
 import { chooseAgain, turnOff, turnOn } from "./store";
 import { showSettings } from "../project";
 import { entryOf, failed, installFrom, look, updateIt, useMarket } from "./market";
 import { AboutEntry, AboutYours, Browse, Yours, yoursMatching } from "./Yours";
-import { openPlugins } from "./work";
+import { editOfficial, openPlugins } from "./work";
 import "./plugins.css";
 import "./tools.css";
 
@@ -77,7 +77,7 @@ export function PluginsPage({ words, asked, id, onPage, children }: Props) {
     setAt(id);
     setCreating(id === NEW);
   }, [asked]);
-  const mine = words.length ? undefined : itemOf(at ?? "");
+  const mine = words.length || byId(at ?? "") ? undefined : itemOf(at ?? "");
   if (mine) return <AboutYours key={mine.id} it={mine} onPick={setAt} />;
   const entry = words.length || !browsing ? undefined : entryOf(at ?? "");
   if (entry) return <AboutEntry it={entry} onPick={setAt} />;
@@ -176,8 +176,10 @@ function About({ it, onPick, onPage }: { it: Plugin; onPick: (id?: string) => vo
           </button>
         )}
         {on && page && <button className="action" onClick={() => onPage(page)}>Settings</button>}
+        <EditOfficial key={it.id} id={it.id} />
         <Switch it={it} />
       </header>
+      <CopyState id={it.id} />
       <p>{it.about}.</p>
       <div className="plugin-facts">
         {it.adds.length > 0 && <div><h3>Adds</h3><ul>{it.adds.map((text) => <li key={text}>{text}</li>)}</ul></div>}
@@ -188,6 +190,39 @@ function About({ it, onPick, onPage }: { it: Plugin; onPick: (id?: string) => vo
       </div>
     </div>
   );
+}
+
+const copyOf = (id: string) => {
+  const from = sourceIn(id);
+  return from ? itemOf(from) : undefined;
+};
+/** Its code, for those that have a panel. */
+function EditOfficial({ id }: { id: string }) {
+  useItems();
+  const [busy, setBusy] = useState(false);
+  const from = sourceIn(id);
+  if (!from) return null;
+  const copy = copyOf(id), name = byId(from)!.name;
+  const doing = (title: string, work: () => Promise<void>) => () => {
+    setBusy(true);
+    work().catch(failed(title)).finally(() => setBusy(false));
+  };
+  const what = from === id ? "its code" : `the code of ${name}, which it is part of,`;
+  return (
+    <>
+      {copy && <button className="action" disabled={busy} title="Your copy stays in the plugins folder" onClick={doing("Use Brisa’s", () => preferInstalled(from, true))}>Use Brisa’s</button>}
+      <button className="action" disabled={busy} title={copy ? "Opens your copy, with Plugin Tools beside it" : hasCopy(from) ? "Goes back to your copy, and opens it" : `Copies ${what} to your plugins folder and runs it from there`} onClick={doing("Edit", () => editOfficial(id))}>Edit</button>
+    </>
+  );
+}
+/** Whether it runs from a copy, and what is wrong with that. */
+function CopyState({ id }: { id: string }) {
+  useItems();
+  const copy = copyOf(id);
+  if (!copy) return null;
+  const wrong = copy.error ?? copy.problems[0];
+  if (wrong) return <div className="plugin-failed"><span>{wrong}</span><button className="action" onClick={() => startAgain(copy.id)}>Start Again</button></div>;
+  return <p className="hint">It runs from your copy, in the plugins folder. Updates of Brisa do not change it.</p>;
 }
 
 /** The plugins of others that change or need this one, and are on. */

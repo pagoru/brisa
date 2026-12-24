@@ -4,7 +4,8 @@ import { bring, openEditor, showFiles, showPluginTools } from "../project";
 import { OPEN_PROJECT } from "../sync/SharedProjects";
 import { freshPlugin, idFor, type Start, type Written } from "./fresh";
 import { writePlugins } from "./host/core";
-import { agree, hasCopy, itemOf, pluginsFolder, preferInstalled, reload } from "./host/host";
+import { sourceOf } from "./host/official";
+import { agree, hasCopy, itemOf, pluginsFolder, preferInstalled, reload, sourceIn } from "./host/host";
 import { onProjects, projectOf } from "./host/projects";
 import { byId } from "./list";
 import { isOn, turnOn } from "./store";
@@ -62,9 +63,21 @@ export async function createPlugin(name: string, written: Written, start: Start)
   await openPlugins(`${id}/${main}`, id);
 }
 
+/** Opens the code of a panel of Brisa, which from then on runs from the copy in the plugins folder. */
+export async function editOfficial(id: string) {
+  const from = sourceIn(id);
+  if (!from) return;
+  if (!hasCopy(from)) await writePlugins(underId(from, await sourceOf(from)), true);
+  await preferInstalled(from, false);
+  agree(from);
+  await reload();
+  await openPlugins(mainOf(from), from);
+}
+
 /** Opens the code of a plugin. An installed one is copied to the user's folder first, and runs from there. */
 export async function editPlugin(id: string) {
   const it = itemOf(id);
+  if (byId(id)) return editOfficial(id);
   if (!it) return;
   if (!it.own) {
     if (!hasCopy(id)) await writePlugins(underId(id, it.files), true);

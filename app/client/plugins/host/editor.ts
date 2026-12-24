@@ -226,6 +226,23 @@ export function onSaved(heard: (root: string, path: string) => void) {
 }
 export const tellSaved = (root: string, path: string) => saves.forEach((heard) => heard(root, shortOf(root, path)));
 
+/** The extensions of plugins for the old side of a comparison, which nobody edits. */
+export const oldParts = (root: string, path: string): Extension => {
+  const added = new Compartment();
+  return [added.of([]), ViewPlugin.define((view) => {
+    let gone = false, last = "";
+    const file = fileOf(root, path, () => {}, () => view);
+    const draw = () => {
+      if (gone) return;
+      const mine = extensions.in(root).filter(({ it }) => it.old), key = mine.map((it) => it.key).join();
+      if (key === last) return;
+      last = key;
+      view.dispatch({ effects: added.reconfigure(mine.map(({ owner, it }) => (guarded(owner, () => it.make(file, { old: true })) ?? []) as Extension)) });
+    };
+    const first = setTimeout(draw), off = onRegistry(draw);
+    return { destroy: () => ((gone = true), clearTimeout(first), off()) };
+  })];
+};
 /** What plugins draw on an editor, and the CodeMirror extensions that they add. */
 export function pluginParts(root: string, path: string): Extension {
   const drawing = new Compartment(), added = new Compartment(), knowing = new Compartment();
@@ -244,7 +261,7 @@ export function pluginParts(root: string, path: string): Extension {
         const extraKey = extra.map(({ key }) => key).join();
         if (extraKey !== lastAdded) {
           lastAdded = extraKey;
-          effects.push(added.reconfigure(extra.map(({ owner, it }) => (guarded(owner, () => it(file)) ?? []) as Extension)));
+          effects.push(added.reconfigure(extra.map(({ owner, it }) => (guarded(owner, () => it.make(file, { old: false })) ?? []) as Extension)));
         }
         const known = providerParts(root, path);
         if (known.key !== lastKnown) {

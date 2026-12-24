@@ -7,12 +7,20 @@ export type Plugins = {
   use<N extends keyof PluginApis>(id: N): PluginApis[N];
   /** The same for those in `optional`: undefined while it is not there. */
   maybe<N extends keyof PluginApis>(id: N): PluginApis[N] | undefined;
-  /** What this one offers to others. */
-  offer(api: object): Off;
+  /** What this one offers to others, or what makes it for each one that asks. */
+  offer(api: object | ((to: Asker) => object)): Off;
   list(): { id: string; name: string; version: string; on: boolean }[];
   /** Asks, then installs. */
   install(id: string): Promise<boolean>;
   onChange(run: () => void): Off;
+};
+/** The plugin that asks for what another one offers. */
+export type Asker = {
+  id: string;
+  /** Fails when its plugin.json does not ask for this permission. */
+  need(permission: string, value?: string): void;
+  /** Takes something back when it stops. */
+  own(off: () => void): Off;
 };
 /** Each plugin with an API adds itself here. */
 export interface PluginApis {}

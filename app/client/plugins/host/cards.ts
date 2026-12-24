@@ -34,6 +34,9 @@ const own = () =>
 export const isPanel = (root: string, id: string) =>
   panels.in(root).some(({ it }) => it.id === id) || plugins.some((it) => it.id === id && it.cards) || plugins.some((it) => it.cards?.includes(id));
 
+/** Whether this is a kind of card that a plugin of Brisa draws. */
+export const isCard = (component: string) => plugins.some((it) => it.cards?.includes(component));
+
 const cardsOf = (dock: DockviewApi, id: string) => dock.panels.filter((card) => panelOfCard(card) === id);
 export const openCard = (dock: DockviewApi, id: string) => {
   const cards = cardsOf(dock, id);

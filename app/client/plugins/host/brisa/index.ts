@@ -31,9 +31,9 @@ export const alone = (): Halves => ({
 /** Makes sure that the folder of what a plugin keeps is known before it runs. */
 export const dataFolderOf = (installed: string, id: string) => `${installed.replaceAll("\\", "/").replace(/\/[^/]+$/, "")}/plugin-data/${id}`;
 
-export async function createBrisa(run: Running, { dataFolder, version, named, halves }: { dataFolder: string; version: string; named: string[]; halves: Halves }): Promise<Brisa> {
+export async function createBrisa(run: Running, { dataFolder, version, named, halves, stored = true }: { dataFolder: string; version: string; named: string[]; halves: Halves; stored?: boolean }): Promise<Brisa> {
   const context = createContext(run);
-  const storage = await createStorage(context);
+  const storage = await createStorage(context, stored);
   const say = (kind: "in" | "out", name: string, value: unknown) => write(run.id, `${name} ${show(value)}`, kind, run.root);
   return {
     id: run.id,

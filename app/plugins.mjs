@@ -23,7 +23,8 @@ const option = (name) => {
   return at < 0 ? undefined : rest.splice(at, 2)[1];
 };
 const run = (program, args, more = {}) => execFileSync(program, args, { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "inherit"], ...more });
-const ids = () => readdirSync(all, { withFileTypes: true }).filter((it) => it.isDirectory() && !it.name.startsWith(".") && !SKIPPED.includes(it.name)).map((it) => it.name);
+/** `brisa` has the panels of Brisa, which are built with it. */
+const ids = () => readdirSync(all, { withFileTypes: true }).filter((it) => it.isDirectory() && it.name !== "brisa" && !it.name.startsWith(".") && !SKIPPED.includes(it.name)).map((it) => it.name);
 const read = (path) => (existsSync(path) ? readFileSync(path, "utf8") : undefined);
 
 /** The files of a plugin by path, without what is built. */
@@ -110,7 +111,7 @@ function types() {
       paths: { "@brisa/api": ["../../app/client/plugins/api/brisa.d.ts"] },
     },
     include: ["../*/**/*.ts", "../*/**/*.tsx", "files.d.ts"],
-    exclude: ["../*/node_modules"],
+    exclude: ["../*/node_modules", "../brisa"],
   }));
   writeFileSync(join(work, "files.d.ts"), ["css", "svg", "md"].map((end) => `declare module "*.${end}" { const text: string; export default text; }`).join("\n"));
   run(process.execPath, [join(root, "node_modules/typescript/bin/tsc"), "-p", config], { stdio: "inherit" });

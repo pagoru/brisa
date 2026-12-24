@@ -1,0 +1,10 @@
+{
+  "id": "project",
+  "name": "Project",
+  "version": "1.0.0",
+  "brisa": "1",
+  "about": "The files and folders of the project",
+  "icon": "folder",
+  "main": "src/main.tsx",
+  "start": "always"
+}

@@ -24,4 +24,4 @@ Docker with Compose v2, running. If Docker or Compose is missing, stopped or not
 
 ## Code
 
-`app/core/src/docker.rs` (runs `docker`), `app/client/docker/compose.ts` (reads its answers), `DockerCard.tsx`. Tests: `docker/compose.test.ts`, and in `docker.rs`.
+`app/core/src/docker.rs` (runs `docker`), `plugins/brisa/docker/src/compose.ts` (reads its answers), `DockerCard.tsx`. Tests: `plugins/brisa/docker/src/compose.test.ts`, and in `docker.rs`.

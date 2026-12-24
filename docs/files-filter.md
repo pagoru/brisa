@@ -14,4 +14,4 @@ Right click a folder in the Project card and pick **Filter from Here** to limit 
 
 With a filter on, wherever it was set and also with the whole project shown, the [window header](window.md) shows the path of a file inside the folder from that folder: `checkout/steps/Address.tsx` instead of `apps/web/src/checkout/steps/Address.tsx`. A file outside keeps its path from the project. Hovering gives the full path.
 
-Code: `shownPath` in `app/client/project.ts`, `useOnlyFolder` in `app/client/find/folder.ts`, `app/client/cards/FilesCard.tsx`, and the button in `app/client/Workspace.tsx`.
+Code: `shownPath` in `app/client/project.ts`, `useOnlyFolder` in `app/client/find/folder.ts`, `plugins/brisa/project/src/FilesCard.tsx`, and the button in `app/client/Workspace.tsx`.

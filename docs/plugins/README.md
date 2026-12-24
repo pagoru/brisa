@@ -32,4 +32,5 @@ Every panel is a plugin that can be turned off, anyone can write more of them in
 - [catalog.md](catalog.md): which plugin each panel becomes
 - [host.md](host.md) and [host-rust.md](host-rust.md): how plugins run
 - [plan.md](plan.md): what is done, and what is not
-- [moving.md](moving.md): what is still in the program
+- [moving.md](moving.md): where the code of the panels is, and what stays in the program
+- [parts.md](parts.md): what copies of the panels of Brisa import

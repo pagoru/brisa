@@ -26,7 +26,7 @@ The console says `[finished]`, `[stopped]` or `[exited with 1]`, and is read-onl
 
 ## How it works
 
-- `app/client/runs.ts` holds each run: its process, state and xterm. The card (`cards/TaskConsole.tsx`) only borrows the xterm's element while it is open. `runState.ts` has the naming and how an exit code reads (with tests).
+- `app/client/runs.ts` holds each run: its process, state and xterm. The card (`plugins/brisa/terminal/src/TaskConsole.tsx`) only borrows the xterm's element while it is open. `runState.ts` has the naming and how an exit code reads (with tests).
 - `pty_spawn` with a `task` runs it through the login shell (`shell -l -i -c <task>`), so startup files and [pinned versions](toolchain.md) count as in a terminal. The shell ends with the task, and `pty_exit_code` tells how.
 - A process left behind can hold on to the terminal, so a thread also watches the shell itself.
 - To end a task, `terminal.rs` finds every process group on its terminal with `ps`.

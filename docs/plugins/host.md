@@ -10,6 +10,8 @@ For working on Brisa itself. The code is in `app/client/plugins/host/` and `app/
 4. The window's rules refuse `eval` and foreign scripts, so `plugin_code` serves the module from `brisa-plugin://`, and the window imports it.
 5. `start` runs once for each open project, with a `brisa` of its own (`brisa/`).
 
+The panels of Brisa come first and already built: `officials` in `official.ts`. A copy that the user edits takes the place of one ([moving.md](moving.md)).
+
 ## Taking it back
 
 Everything a plugin adds goes through `registry.ts`, with who added it. Stopping one calls all its `Off`s. When the code changes, the new one starts first in a shell: if it fails, the old one keeps running.
@@ -31,4 +33,4 @@ Everything a plugin adds goes through `registry.ts`, with who added it. Stopping
 
 ## The types
 
-`@brisa/api` is written from the blocks `ts api` of these pages, and the API panel from those and `rust api`: after changing one, run `node app/plugin-api.mjs`.
+`@brisa/api` is written from the blocks `ts api` of these pages, and the API panel from those and `rust api`: after changing one, run `node app/plugin-api.mjs`. It also writes `host/parts.ts` and `api/parts.json`, for [copies of the panels](parts.md).

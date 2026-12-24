@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite --config app/client/vite.config.ts",
     "build": "tsc && vite build --config app/client/vite.config.ts",
-    "test": "deno test --sloppy-imports --allow-env --allow-read app/client",
+    "test": "deno test --sloppy-imports --import-map=app/imports.json --allow-env --allow-read app/client plugins/brisa",
     "build:fast": "vite build --config app/client/vite.config.ts",
     "tauri": "tauri",
     "install-app": "sh app/install-mac.sh"

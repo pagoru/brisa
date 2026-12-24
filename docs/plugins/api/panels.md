@@ -39,6 +39,8 @@ export type PanelProps = {
   shown: boolean;
   /** In pixels, for narrow cards. */
   width: number;
+  /** The card itself, of dockview-react. */
+  card: import("dockview-react").IDockviewPanelProps<any>;
 };
 export type OpenOptions = { place?: Panel["place"]; params?: Record<string, unknown>; focus?: boolean };
 export type PanelInfo = { id: string; title: string; plugin: string; open: boolean; shown: boolean };

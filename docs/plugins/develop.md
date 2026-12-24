@@ -37,4 +37,6 @@ New plugins come set up for completion:
 3. **Use the Installed One** goes back. Your copy stays, for the next time.
 4. **Publish…**, in Plugin Tools, proposes your changes to the official repository.
 
-A copy gets no updates. The plugins that come with Brisa have no Edit yet: their code is [in the program](moving.md). Change them with a plugin of yours, see [changing.md](changing.md).
+A copy gets no updates.
+
+The panels of Brisa have **Edit** too. Changes, Log and the kinds of databases open the plugin that has their code: Git, or Database. The page says when a copy runs, and **Use Brisa’s** goes back. What they import from Brisa can change with any version, so for something small a plugin of yours that [changes the panel](changing.md) lasts longer. See [parts.md](parts.md).

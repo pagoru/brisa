@@ -17,7 +17,7 @@ import { SlotOf } from "./plugins/host/kit";
 import { readyItems } from "./plugins/host/menus";
 import { useHidden, useReplaced } from "./plugins/host/window";
 import { usePluginEntries } from "./plugins/host/rail";
-import { inRail, railEntries, railId, railNames } from "./railEntries";
+import { inRail, railEntries, railId } from "./railEntries";
 import { railItems, railOrder, TASKS } from "./railOrder";
 import { useSettings } from "./settings/store";
 import { useSync } from "./sync/store";

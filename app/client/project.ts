@@ -379,6 +379,8 @@ export function showTasks(api: DockviewApi) {
   });
 }
 
+/** Tells the Database card which database to show. */
+export const SHOW_DATABASE = "brisa:show-database";
 export const SETTINGS = "brisa:open-settings";
 
 /** Opens the settings dialog, on `page` when given (such as "project"). */

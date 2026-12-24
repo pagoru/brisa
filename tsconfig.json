@@ -8,8 +8,13 @@
     "strict": true,
     "noEmit": true,
     "skipLibCheck": true,
-    "types": ["vite/client"]
+    "types": ["vite/client"],
+    "paths": {
+      "@brisa/api": ["./app/client/plugins/api/brisa.d.ts"],
+      "@brisa/parts/*": ["./app/client/*"],
+      "@brisa/core/*": ["./app/core/*"]
+    }
   },
-  "include": ["app/client"],
-  "exclude": ["app/client/vite.config.ts", "app/client/**/*.test.ts"]
+  "include": ["app/client", "plugins/brisa"],
+  "exclude": ["app/client/vite.config.ts", "app/client/sources.test-util.ts", "app/client/**/*.test.ts", "plugins/brisa/**/*.test.ts"]
 }

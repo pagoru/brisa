@@ -1,0 +1,10 @@
+{
+  "id": "todo",
+  "name": "TODO",
+  "version": "1.0.0",
+  "brisa": "1",
+  "about": "TODO and FIXME comments",
+  "icon": "todo",
+  "main": "src/main.tsx",
+  "start": "always"
+}

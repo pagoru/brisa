@@ -12,7 +12,7 @@ import { onSettings, setting, settingsChanged } from "../../../settings/store";
 import { isTemp, type Flush } from "../../../temp";
 import { onTrust, trusted } from "../../../trust/trust";
 import { onTyping, sinceTyped } from "../../../typing";
-import type { Dialogs, Events, EventTypes, Jobs, Plugins, PluginApis, Project, Projects, Time, Toolchain } from "../../api/brisa";
+import type { Asker, Dialogs, Events, EventTypes, Jobs, Plugins, PluginApis, Project, Projects, Time, Toolchain } from "../../api/brisa";
 import { byId, plugins } from "../../list";
 import { isOn } from "../../store";
 import { Pick, Prompt, showDialog, toast } from "../asking";
@@ -209,6 +209,8 @@ export const knownFrom = (list: typeof others) => void (others = list);
 const official = new Map<string, (context: Context) => object>();
 export const offerOwn = <N extends keyof PluginApis>(id: N, create: (context: Context) => PluginApis[N]) => void official.set(id, create as never);
 
+const askerOf = ({ run, need }: Context): Asker => ({ id: run.id, need: need as Asker["need"], own: (off) => owned(run, off) });
+
 function offered(context: Context, made: Map<string, object>, id: string): object | undefined {
   const own = official.get(id);
   if (own) {
@@ -217,7 +219,11 @@ function offered(context: Context, made: Map<string, object>, id: string): objec
     return made.get(id);
   }
   const all = offers.in(context.run.root).filter(({ owner }) => owner.id === id);
-  return all.length ? Object.assign({}, ...all.map(({ it }) => it)) : undefined;
+  if (!all.length) return;
+  // The same object for as long as the same is offered.
+  const key = `${id} ${all.map((it) => it.key).join()}`;
+  if (!made.has(key)) made.set(key, Object.assign({}, ...all.map(({ it }) => (typeof it === "function" ? it(askerOf(context)) : it))));
+  return made.get(key);
 }
 
 let installer: (id: string) => Promise<boolean> = async () => false;

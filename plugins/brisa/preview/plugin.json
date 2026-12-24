@@ -1,0 +1,10 @@
+{
+  "id": "preview",
+  "name": "Web Preview",
+  "version": "1.0.0",
+  "brisa": "1",
+  "about": "The web page you are building",
+  "icon": "monitor",
+  "main": "src/main.tsx",
+  "start": "always"
+}

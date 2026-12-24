@@ -16,5 +16,6 @@ export const SLOTS: Record<string, string> = {
   "changes.buttons": "After Commit and Push",
   "log.top": "Over the commits",
   "log.details": "Under the details of a commit",
+  "settings.databases": "Settings > Databases: the kinds, and the page of each",
   "problems.top": "Over the list of problems",
 };

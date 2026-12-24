@@ -1,6 +1,6 @@
 /** What plugins change in the window of Brisa, drawn by its own parts. All of it is nothing while no plugin does. */
 import type { IDockviewPanelProps } from "dockview-react";
-import { createElement, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType } from "react";
+import { createElement, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentType } from "react";
 import { addIcons } from "../../icons";
 import { useProject } from "../../project";
 import "./kit.css";
@@ -13,14 +13,16 @@ import { panelOf } from "./cards";
 import { Diff } from "./diffs";
 import { matchesGlob } from "./glob";
 import { startMarket } from "../market";
-import { startPlugins } from "./host";
+import { nameOf, preferInstalled, sourceIn, startPlugins, useItems } from "./host";
+import { plugins } from "../list";
 import { Draw, Drawn, iconFor } from "./kit";
 import { start } from "./menus";
 import { frontRoot } from "./projects";
-import { badgeOf, changes, fileIcons, headerParts, headers, onRegistry, panels, rails, schemes, slots, styles, themes, titles, useRegistry, type Running } from "./registry";
+import { badgeOf, cards, changes, fileIcons, headerParts, headers, onRegistry, panels, rails, schemes, slots, styles, themes, titles, useRegistry, type Running } from "./registry";
 
 /** What a panel gets: whether it is in sight, and how wide it is. */
-function usePanelProps({ api, params }: IDockviewPanelProps): PanelProps {
+function usePanelProps(card: IDockviewPanelProps): PanelProps {
+  const { api, params } = card;
   const [shown, setShown] = useState(api.isVisible);
   const [width, setWidth] = useState(api.width);
   useEffect(() => {
@@ -28,7 +30,7 @@ function usePanelProps({ api, params }: IDockviewPanelProps): PanelProps {
     return () => events.forEach((it) => it.dispose());
   }, [api]);
   const inner = (params.panel ? params.params : params) as Record<string, unknown> | undefined;
-  return useMemo(() => ({ params: inner ?? {}, shown, width }), [inner, shown, width]);
+  return useMemo(() => ({ params: inner ?? {}, shown, width, card }), [inner, shown, width, card]);
 }
 
 /** The parts that plugins put around a panel, over it and in its place. `Inner` keeps running while they come and go. */
@@ -71,6 +73,39 @@ export function changeable<P extends IDockviewPanelProps<any>>(component: string
   const id = panelOf(component);
   const Panel = (given: P) => <Changed id={id} inner={Inner} given={given} props={usePanelProps(given)} />;
   return Object.assign(Panel, { displayName: component });
+}
+
+/** In place of a panel of Brisa whose copy does not start, as after an update of Brisa. */
+function BadCopy({ component }: { component: string }) {
+  const id = sourceIn(plugins.find((it) => it.cards?.includes(component))?.id ?? "") ?? "";
+  const copy = useItems().find((it) => it.id === id);
+  const wrong = copy?.error ?? copy?.problems[0];
+  if (!wrong) return null;
+  return (
+    <div className="kit-failed">
+      <span>Your copy of {nameOf(copy!)} does not start: {wrong}</span>
+      <button className="kit-button" onClick={() => void preferInstalled(id, true)}>Use Brisa’s</button>
+    </div>
+  );
+}
+
+/** The card of a panel of Brisa: what its plugin draws, and nothing until it has started. */
+export function ownCard(component: string) {
+  function Own(given: IDockviewPanelProps<any>) {
+    const { root } = useProject();
+    // In a zip the project is the zip, which has no plugins of its own.
+    const found = useSyncExternalStore(onRegistry, () => {
+      const all = cards.all().filter(({ it }) => it.id === component);
+      return all.filter(({ owner }) => owner.root === root).at(-1) ?? all.at(-1);
+    });
+    const Panel = useMemo(() => {
+      if (!found) return;
+      const { owner, it } = found;
+      return (props: PanelProps) => <Drawn owner={owner}><Draw render={it.render} props={props} /></Drawn>;
+    }, [found]);
+    return Panel ? <Panel params={given.params} shown width={0} card={given} /> : <BadCopy component={component} />;
+  }
+  return Object.assign(Own, { displayName: component });
 }
 
 /** The card of a panel that a plugin adds. */

@@ -1,0 +1,10 @@
+{
+  "id": "database",
+  "name": "Database",
+  "version": "1.0.0",
+  "brisa": "1",
+  "about": "Tables and queries. Each kind of database is a plugin of its own",
+  "icon": "database",
+  "main": "src/main.tsx",
+  "start": "always"
+}

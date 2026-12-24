@@ -10,8 +10,8 @@ import { languages } from "../languages/languages";
 import { AcceptKeys } from "../ai/AcceptKeys";
 import { Control } from "./controls";
 import { LanguagesPage } from "./LanguagesPage";
-import { kinds } from "../database/kinds";
-import { DatabasesPage } from "./DatabasesPage";
+import { SlotOf } from "../plugins/host/kit";
+import { kinds, type Kind } from "../database/kinds";
 import { pageOn, pageSwitches } from "../plugins/list";
 import { pluginMatches, PluginsPage } from "../plugins/PluginsPage";
 import { AddedSettings, PluginTheme } from "../plugins/Yours";
@@ -236,11 +236,11 @@ export function SettingsModal({ page, asked, open, onClose, views, onViews }: Pr
                 />
               )}
               {id === "database" && bases.length > 0 && (
-                <DatabasesPage
-                  shown={bases}
-                  open={open}
-                  toggle={(it) => <Row name={it.enabled} state={state} />}
-                  rows={(it) => {
+                <SlotOf root={root} name="settings.databases" data={{
+                  shown: bases,
+                  open,
+                  toggle: (it: Kind) => <Row name={it.enabled} state={state} />,
+                  rows: (it: Kind) => {
                     const own = sorted(keys.filter((key) => key.startsWith(`database.${it.id}.`) && key !== it.enabled), (key) => definition(key).label);
                     return own.length > 0 && (
                       <>
@@ -250,8 +250,8 @@ export function SettingsModal({ page, asked, open, onClose, views, onViews }: Pr
                         </div>
                       </>
                     );
-                  }}
-                />
+                  },
+                }} />
               )}
               {id !== "plugins" && subgroups(found(id).filter((key) => (id !== "database" || !bases.some((it) => key.startsWith(`database.${it.id}.`))) && (id !== "languages" || !named.some((it) => key.startsWith(`languages.${it.id}.`))))).map(([title, names]) => (
                 <Fragment key={title}>

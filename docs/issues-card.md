@@ -37,4 +37,4 @@ Uses the `gh` sign-in of [github-account.md](github-account.md), and offers it w
 
 ## Code
 
-`app/core/src/issues/`: `branch.rs` (git), `text.rs` (front matter and index), `github.rs`, `start/` (the files of a new branch), `tests.rs` (clones of one remote, some filing at once). `app/client/issues/`: `BranchIssues.tsx`, `GithubIssues.tsx`, `BranchButton.tsx`, and `parse.ts` for the template.
+`app/core/src/issues/`: `branch.rs` (git), `text.rs` (front matter and index), `github.rs`, `start/` (the files of a new branch), `tests.rs` (clones of one remote, some filing at once). `plugins/brisa/issues/src/`: `BranchIssues.tsx`, `GithubIssues.tsx`, `BranchButton.tsx`, and `parse.ts` for the template.

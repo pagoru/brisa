@@ -29,7 +29,7 @@ export function resolve(files: Record<string, string>, from: string, to: string)
 
 const count = (text: string) => text.split("\n").length;
 
-function toJs(path: string, text: string): string {
+function toJs(path: string, text: string, raw = false): string {
   if (/\.json$/.test(path)) {
     try {
       return `module.exports = ${JSON.stringify(JSON.parse(text))};`;
@@ -38,7 +38,7 @@ function toJs(path: string, text: string): string {
     }
   }
   if (/\.css$/.test(path)) return `module.exports = require.css(${JSON.stringify(text)});`;
-  if (/\.(svg|md)$/.test(path)) return `exports.__esModule = true; exports.default = ${JSON.stringify(text)};`;
+  if (/\.(svg|md)$/.test(path) || raw) return `exports.__esModule = true; exports.default = ${JSON.stringify(text)};`;
   try {
     const { code } = transform(text, {
       transforms: [...(/\.tsx?$/.test(path) ? ["typescript" as const] : []), ...(/x$/.test(path) || /\.m?js$/.test(path) ? ["jsx" as const] : []), "imports"],
@@ -65,14 +65,17 @@ export function bundle(files: Record<string, string>, main: string, given: (name
   const made = new Map<string, { js: string; leads: Record<string, string> }>();
   const add = (path: string) => {
     if (made.has(path)) return;
-    const it = { js: toJs(path, files[path]), leads: {} as Record<string, string> };
+    const [file, raw] = path.split("?");
+    const it = { js: toJs(file, files[file], raw === "raw"), leads: {} as Record<string, string> };
     made.set(path, it);
-    if (/\.(json|css|svg|md)$/.test(path)) return;
+    if (raw || /\.(json|css|svg|md)$/.test(path)) return;
     for (const name of asksFor(it.js)) {
       if (given(name)) continue;
       const lineOf = () => files[path].split("\n").findIndex((line) => line.includes(name)) + 1 || undefined;
       if (!name.startsWith(".")) throw wrong(path, `“${name}” is no package of Brisa. Put its code in the plugin's folder and import it with ./`, lineOf(), 1);
-      const to = resolve(files, path, name);
+      // `./page.js?raw` is the text of the file.
+      const [plain, how] = name.split("?");
+      const found = resolve(files, path, plain), to = found && how === "raw" ? `${found}?raw` : found;
       if (to === undefined) throw wrong(path, `${name} is not there`, lineOf(), 1);
       it.leads[name] = to;
       add(to);

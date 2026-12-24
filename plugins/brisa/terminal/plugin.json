@@ -1,0 +1,10 @@
+{
+  "id": "terminal",
+  "name": "Terminal",
+  "version": "1.0.0",
+  "brisa": "1",
+  "about": "A terminal in the project folder",
+  "icon": "terminal",
+  "main": "src/main.tsx",
+  "start": "always"
+}

@@ -20,7 +20,8 @@ export type Editors = {
   onChange(run: (file: OpenFile, changes: TextEdit[]) => void): Off;
   onSelect(run: (file: OpenFile) => void): Off;
   marks(marks: (file: OpenFile) => Mark[]): Off;
-  extend(extension: (file: OpenFile) => unknown): Off;
+  /** `old` puts it in the old side of comparisons too. */
+  extend(extension: (file: OpenFile, where: { old: boolean }) => unknown, options?: { old?: boolean }): Off;
 };
 export type Position = { line: number; column: number };
 export type Range = { from: Position; to: Position };

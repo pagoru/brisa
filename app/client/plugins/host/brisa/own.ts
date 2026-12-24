@@ -91,9 +91,12 @@ const SYNCED = "synced";
 const MOST = 100_000;
 
 /** Read before the plugin starts, so that it does not have to wait for what it kept. */
-export async function createStorage(context: Context): Promise<Storage> {
+const emptyShelf = (): Shelf => ({ values: {}, write: () => { throw problem("failed", "The panels of Brisa keep nothing here"); }, heard: new Set() });
+
+/** `stored` is false for those that keep nothing here, which then do not wait for the disk. */
+export async function createStorage(context: Context, stored = true): Promise<Storage> {
   const { id, root } = context.run;
-  const [here, everywhere] = await Promise.all([projectName(root).then((name) => shelf(id, name)), shelf(id, "everywhere")]);
+  const [here, everywhere] = !stored ? [emptyShelf(), emptyShelf()] : await Promise.all([projectName(root).then((name) => shelf(id, name)), shelf(id, "everywhere")]);
   const key = `${id}.${SYNCED}`;
   const synced = { values: { ...(pluginValue(key) as object | undefined) }, heard: new Set<(key: string) => void>() } as Shelf;
   synced.write = () => {

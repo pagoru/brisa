@@ -1,24 +1,30 @@
-# What moved, and what did not
+# The panels of Brisa are plugins
 
-Every panel and part of Brisa can be turned off as a plugin, and others can change it, extend it and call it. Its code is still in `app/client`, part of the program, and does not go through `@brisa/api`.
+Their code is in `plugins/brisa/<id>/`: a `plugin.json`, and `src/main.tsx` with `export default plugin((brisa) => …)`, as in any plugin. They are built with Brisa, so they start at once and nobody downloads them.
 
-## Why not all the way
+| Plugin | Has |
+| --- | --- |
+| `project`, `editor`, `terminal` | One panel each |
+| `git` | Changes, Log, comparisons, merges, commits and workflow runs |
+| `database` | Database, its tables, queries and kinds, and Settings > Databases |
+| `preview` | Web Preview and Devtools |
+| `ai`, `chat`, `docker`, `http`, `issues`, `problems`, `s3`, `stats`, `tasks`, `todo`, `usage` | One panel each |
+| `plugin-tools` | Plugin Tools |
 
-Nobody would notice, and it would be over 60,000 lines moved at once: the panels would do the same, and Brisa would hardly be smaller, as [light.md](light.md) measured. What it would give is **Edit** on the panels of Brisa too, and a proof that the API is enough for a big panel.
+- They add their panels with `brisa.panels.add`, and [what they offer](panels/README.md) with `brisa.plugins.offer`, in `src/offer.ts`.
+- What the API does not have, they import from Brisa: [parts.md](parts.md).
+- Views keep the names of the panels, so a saved view opens as before.
+- Names, order in the rail, shortcuts and settings are still in `app/client`: `plugins/list.ts`, `railEntries.tsx` and the settings schema. They show before any plugin runs, and also while one is off.
 
-## How one would move
+## What stays in the program
 
-- `app/client/todo/` becomes `plugins/todo/src/`, with imports of the rest of the app replaced by `@brisa/api`. What is missing there is added to the API first.
-- Its entries in `railEntries`, the cards, Settings and Search go into `plugin.json` and `start`.
-- Settings keep their names, so nothing is lost.
-- It comes with Brisa, so nobody has to download it.
+`app/client` has what several panels share or what works without them: the code editor itself, reading Git, the requests of HTTP, the hidden browser of the preview, and the stores of problems, usage and chat. The offers of Project, Changes, Log, GitHub and Workflows are in `plugins/host/offers.ts`.
 
-The small ones come first: TODO, Statistics and Docker. The Editor would be the last.
+Rust such as the MySQL driver, Git and the watchers stays inside the program too, and works only while its plugin is on. WebAssembly has no threads and is slower, and some of it needs the system directly. wasmtime is at 36, the long-term version for the Rust 1.92 that Brisa is built with; 48 and later need 1.95.
 
-## The Rust of official plugins
+## A new panel
 
-Rust such as the MySQL driver, Git and the watchers stays inside the program and works only while its plugin is on. WebAssembly has no threads and is slower, and some of it needs the system directly.
-
-## wasmtime
-
-Version 36 is the long-term one that works with the Rust 1.92 that Brisa is built with; 48 and later need 1.95 or later.
+1. Make `plugins/brisa/<id>/plugin.json` and `src/main.tsx`.
+2. Give it an entry in `plugins/list.ts`, and one in `railEntries.tsx` if it has an icon.
+3. Run `node app/plugin-api.mjs`, for what it imports from Brisa.
+4. Put its tests beside its code: `deno task test` finds them.

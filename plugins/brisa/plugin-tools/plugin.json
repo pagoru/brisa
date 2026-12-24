@@ -1,0 +1,10 @@
+{
+  "id": "plugin-tools",
+  "name": "Plugin Tools",
+  "version": "1.0.0",
+  "brisa": "1",
+  "about": "For writing plugins: their log, a line to try things in, and the whole API",
+  "icon": "puzzle",
+  "main": "src/main.tsx",
+  "start": "always"
+}

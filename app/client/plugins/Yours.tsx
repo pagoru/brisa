@@ -128,10 +128,12 @@ const matches = (it: Item, words: string[]) => {
   const text = `${nameOf(it)} ${it.id} ${it.manifest?.about ?? ""} plugins`.toLowerCase();
   return words.every((word) => text.includes(word));
 };
-export const yoursMatching = (words: string[]) => getItems().filter((it) => matches(it, words));
+/** The copies of the panels of Brisa show in their own rows. */
+const others = (it: Item) => !byId(it.id);
+export const yoursMatching = (words: string[]) => getItems().filter((it) => others(it) && matches(it, words));
 
 export function Yours({ words, onPick }: { words: string[]; onPick: (id: string) => void }) {
-  const found = useItems().filter((it) => matches(it, words));
+  const found = useItems().filter((it) => others(it) && matches(it, words));
   const section = (title: string, hint: string, list: Item[]) => list.length > 0 && (
     <section aria-label={title}>
       <h3>{title}<span>{hint}</span></h3>

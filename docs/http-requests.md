@@ -41,7 +41,7 @@ Comments and the order of the files are kept. A file that is not valid JSON is n
 
 ## Code
 
-In `app/client/http/`:
+In `plugins/brisa/http/src/`, with the stores and the editor in `app/client/http/`:
 
 | File | What |
 | --- | --- |

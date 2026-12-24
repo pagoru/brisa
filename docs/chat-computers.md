@@ -43,4 +43,4 @@ There is no button to remove a single computer yet.
 - Whoever has the file and the password can read the chats and write as you.
 - Chats with disappearing messages are left out: a file would keep keys that must be deleted.
 
-Code: `app/core/src/chat/link.rs`, `app/client/chat/computers.tsx`.
+Code: `app/core/src/chat/link.rs`, `plugins/brisa/chat/src/computers.tsx`.

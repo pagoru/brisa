@@ -39,4 +39,4 @@ The comment gets its own color from the word on: `--todo` and `--fixme` in `toke
 - Nothing is read while the card is out of sight. It looks again when it is shown and when files change.
 - An open editor reports its own text 100 ms after a key, saved or not. Ignored files and files outside the project are colored but not listed.
 
-Code: `app/client/todo/` (`scan.ts` finds them, with tests; `store.ts`, `marks.ts`, `TodoCard.tsx`), `app/core/src/todos.rs`.
+Code: `plugins/brisa/todo/src/` (`scan.ts` finds them, with tests; `store.ts`, `marks.ts`, `TodoCard.tsx`), `app/core/src/todos.rs`.

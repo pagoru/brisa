@@ -1,0 +1,10 @@
+{
+  "id": "chat",
+  "name": "Chat",
+  "version": "1.0.0",
+  "brisa": "1",
+  "about": "Encrypted messages with other people who use Brisa",
+  "icon": "chat",
+  "main": "src/main.tsx",
+  "start": "always"
+}
