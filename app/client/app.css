@@ -535,9 +535,18 @@ html.round:not([data-glass]) .glow::after {
 }
 
 /* Something is running: beside the project name, and on its terminal's tab.
-   Only the transform moves, so the compositor turns it without repainting. In steps: a smooth turn
-   makes the web view draw the whole window at the screen's full rate (docs/redraws.md).
+   A ring that fades out behind its head. Only the transform moves, so the compositor turns it without
+   repainting. A smooth turn still makes the web view put the whole window together at the screen's full
+   rate; Settings > Terminal > Smooth spinner, off, turns it in steps (docs/redraws.md).
    An even size, so that it turns around a whole pixel. */
+:root {
+  --spinner-pace: linear;
+}
+
+:root[data-smooth-spinner="false"] {
+  --spinner-pace: steps(18);
+}
+
 .spinner,
 .dv-default-tab[data-running]::before {
   content: "";
@@ -545,16 +554,13 @@ html.round:not([data-glass]) .glow::after {
   width: calc(12px * var(--ui-scale));
   height: calc(12px * var(--ui-scale));
   box-sizing: border-box;
-  border: 2px solid currentColor;
-  border-top-color: transparent;
   border-radius: 50%;
-  animation: spin 1s steps(12) infinite;
+  background: conic-gradient(transparent 5%, currentColor 88%, transparent);
+  --ring: radial-gradient(farthest-side, transparent calc(100% - var(--spinner-line, 2px) - 0.5px), black calc(100% - var(--spinner-line, 2px)));
+  -webkit-mask: var(--ring);
+  mask: var(--ring);
+  animation: spin 1.5s var(--spinner-pace) infinite;
   will-change: transform;
-}
-
-:root[data-smooth-spinner="true"] .spinner,
-:root[data-smooth-spinner="true"] .dv-default-tab[data-running]::before {
-  animation-timing-function: linear;
 }
 
 .dv-default-tab[data-running]::before {
@@ -2118,7 +2124,7 @@ button.status-item:hover {
 }
 
 .rail-ring[data-ring="running"] .arc {
-  animation: rail-ring-sweep 1.25s steps(15) infinite;
+  animation: rail-ring-sweep 1.5s var(--spinner-pace) infinite;
 }
 
 .rail-ring[data-ring="done"] {

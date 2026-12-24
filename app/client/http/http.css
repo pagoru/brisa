@@ -102,16 +102,7 @@
 }
 
 .http .spinner {
-  width: calc(12px * var(--ui-scale));
-  height: calc(12px * var(--ui-scale));
-  border: 2px solid var(--text-dim);
-  border-top-color: transparent;
-  border-radius: 50%;
-  animation: http-spin 1s steps(12) infinite;
-}
-
-@keyframes http-spin {
-  to { transform: rotate(360deg); }
+  color: var(--text-dim);
 }
 
 .http-tabs {
