@@ -1,6 +1,6 @@
 # Tests
 
-`brisa plugin test` runs the tests of both halves with a made-up Brisa: files in memory, no window, and time that you move. Plugins > Yours has a button for it.
+`brisa plugin test` runs the tests of both halves with a made-up Brisa: files in memory, no window, and time that you move. Plugin Tools has a button for it.
 
 ```ts api testing
 /** From "@brisa/api/testing". */

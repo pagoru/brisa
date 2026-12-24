@@ -5,10 +5,10 @@ Published plugins live in the official repository, [pagoru/brisa](https://github
 ## The first time
 
 1. Write a README with a picture, and pick a license that allows sharing it.
-2. Plugins > Yours > Publish, or `brisa plugin publish`. It runs the checks, then shows what will be sent.
+2. Plugin Tools > Publish, or `brisa plugin publish`. It runs the checks, then shows what will be sent.
 3. Brisa makes a fork, copies the plugin into it and opens a pull request, with your GitHub account.
 4. The checks run, someone reviews it, and it is merged.
-5. Minutes later it is in Plugins > Browse for everyone, with your GitHub name.
+5. Minutes later it is in Settings > Plugins > Browse for everyone, with your GitHub name.
 
 An update is the same with a higher `version`. The entry in `CHANGELOG.md` is what people read.
 
@@ -43,4 +43,4 @@ A plugin that turns out to be harmful is marked in the index: Brisa turns it off
 
 ## From other places
 
-Plugins > Add from Address takes a Git address, for private plugins of a team. Nobody reviewed those, so Brisa says that first, and the project must be trusted. `brisa.json` can name one: see [light.md](light.md).
+Settings > Plugins > Browse > Add from Address takes a Git address, for private plugins of a team. Nobody reviewed those, so Brisa says that first, and the project must be trusted. `brisa.json` can name one: see [light.md](light.md).

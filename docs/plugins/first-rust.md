@@ -4,7 +4,7 @@ Big Files: a panel with the 50 biggest files of the project. Brisa draws it, so 
 
 ## Make it
 
-It needs [Rust](https://rustup.rs) and `rustup target add wasm32-wasip2`. Then Plugins > Yours > New Plugin, or:
+It needs [Rust](https://rustup.rs) and `rustup target add wasm32-wasip2`. Then Settings > Plugins > Yours > New Plugin, or:
 
 ```sh
 brisa plugin new big-files --rust

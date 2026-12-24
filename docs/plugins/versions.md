@@ -17,7 +17,7 @@ Three numbers: the first when something that others use changes, the second for 
 
 ## Updates
 
-- They come with a line of the changelog, and are installed when you press Update, or by themselves with Settings > Plugins > Update by themselves.
+- They come with a line of the changelog, and are installed when you press Update, or by themselves with the switch Update by themselves in Settings > Plugins.
 - One that asks for a new permission or changes another panel always waits for you.
 - Running projects change to the new one at once, without a restart. If it fails to start, the one before comes back.
 - Official plugins that Brisa ships are updated with Brisa.

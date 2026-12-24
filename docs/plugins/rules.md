@@ -4,7 +4,7 @@ What Brisa expects of a plugin, and what it does when that is not met.
 
 ## Speed
 
-- **Start in under 50 ms.** Add panels and commands, and leave the rest for when it is used. Plugins shows how long each one took.
+- **Start in under 50 ms.** Add panels and commands, and leave the rest for when it is used. Settings > Plugins shows how long each one took.
 - **Stop what nobody sees.** `shown` of a panel turns false behind a tab; `time.every` stops by itself in a project that is not on screen.
 - **Never keep the window waiting.** In TypeScript, anything over 16 ms belongs in Rust or in a worker. Brisa measures it: a plugin that holds up the window for over 200 ms three times gets a note in Plugins, with the button Turn Off.
 - **`row` and `text` run for every row while scrolling.** Look things up in a `Map`, and read no files there.

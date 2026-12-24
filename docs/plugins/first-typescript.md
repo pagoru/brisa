@@ -4,7 +4,7 @@ Bookmarks: F11 marks a line, a panel lists the marks, and files with marks get a
 
 ## Make it
 
-Plugins > Yours > New Plugin, or in a terminal:
+Settings > Plugins > Yours > New Plugin, or in a terminal:
 
 ```sh
 brisa plugin new bookmarks --typescript

@@ -13,7 +13,7 @@ export interface Brisa {
   readonly version: string;
   /** Where the plugin is installed. */
   readonly folder: string;
-  /** To Plugins > Yours, and to the log file. */
+  /** To Plugin Tools, and to the log file. */
   log(...values: unknown[]): void;
   /** A value that panels follow. */
   state<T>(first: T): State<T>;

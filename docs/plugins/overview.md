@@ -24,10 +24,10 @@ Both have the same API with the same names. The official plugins use it too, so 
 2. The code starts when it is needed: its panel opens, its command runs, a file of its language opens. With `"start": "always"` it starts right after the window is drawn.
 3. `start` runs once for each open project and gets its own `brisa`.
 4. Everything it adds is remembered. When the plugin is turned off, updated or removed, or the project closes, Brisa takes it all back. No restart.
-5. An error in `start` turns off that plugin, and Plugins says why. The rest goes on.
+5. An error in `start` turns off that plugin, and Settings > Plugins says why. The rest goes on.
 
 `brisa --no-plugins` opens Brisa with the official ones only, for when one breaks the window.
 
 ## Parts of the window
 
-What is not a plugin is the core: the window, cards and views, the rail, commands and Search Everywhere, Settings, files, Background Tasks and Plugins itself. Everything else can be taken out: see [catalog.md](catalog.md).
+What is not a plugin is the core: the window with its cards and rail, the project switcher, commands and keys, and Settings, where Plugins is a page. Everything else can be turned off, the Project panel, the Editor, the Terminal and Git included: see [catalog.md](catalog.md).

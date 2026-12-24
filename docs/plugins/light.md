@@ -2,12 +2,12 @@
 
 ## Sets
 
-The first start asks what to begin with. Later, plugins are added and taken out one by one.
+The first start asks what to begin with. Later, plugins are added and taken out one by one in Settings > Plugins. The essentials can be turned off too: with nothing on, the window has the project switcher, Settings and a button to Plugins.
 
 | Set | Plugins |
 | --- | --- |
-| Light | Project, Editor, Terminal |
-| Web | Those, and Git, Changes, Log, Tasks, Web Preview, Problems, TypeScript, Prettier, CSS Classes, Packages, Markdown |
+| Essentials | Project, Editor, Terminal and Git, with its Changes and Log panels |
+| Web | Those, and Views, Search Everywhere, Background Tasks, Tasks, Web Preview, Problems, TypeScript, Prettier, CSS Classes, Packages, Markdown |
 | Everything | All the official ones: Brisa as it is today |
 
 People who update from a Brisa without plugins keep everything, so nothing goes missing.
@@ -43,7 +43,7 @@ Most of the program is Tauri, Rust's libraries and the parts that every panel sh
 
 When the project opens and some are missing, Brisa asks once whether to install them, for all projects or for this one only. An object holds the version, and what `brisa.project.config()` gives the plugin.
 
-A plugin can also be off in one project only: Plugins > the plugin > Off in this project.
+A plugin can also be off in one project only: Settings > Plugins > the plugin > Off in this project.
 
 ## Offers
 
