@@ -432,16 +432,28 @@
   text-overflow: ellipsis;
 }
 
-/* One, two or four in a row, so that none is left alone. */
+/* One, two or four in a row. With a second GPU, three, and the last fills what is left. */
 @container usage (min-width: 620px) {
   .usage-panels {
     --columns: 2;
+  }
+
+  .usage-panel:nth-child(odd):last-child:not(:first-child) {
+    grid-column: span 2;
   }
 }
 
 @container usage (min-width: 1180px) {
   .usage-panels {
     --columns: 4;
+  }
+
+  .usage-panels:has(> :nth-child(5)) {
+    --columns: 3;
+  }
+
+  .usage-panel:nth-child(3):last-child {
+    grid-column: auto;
   }
 }
 

@@ -9,19 +9,20 @@ export type Sample = {
   at: number;
   /** Percent of the whole processor. */
   cpu: Share;
-  /** Percent. Absent when the GPU does not tell. */
-  gpu?: Share;
+  /** Percent, in the order of the machine's GPUs. `null` for one that does not tell. */
+  gpus: (Share | null)[];
   /** Bytes. */
   memory: Share;
   /** Bytes read and written each second. */
   disk: Share;
 };
+/** `memory` is in bytes: its own, or what an integrated one uses of the computer's. */
+export type Gpu = { name: string; integrated: boolean; memory?: { used: number; size?: number } };
 export type Machine = {
   cpu: string;
   cores: number;
-  gpu: string;
-  /** Bytes, by the GPU's own count. */
-  gpuMemory?: { used: number; size: number };
+  /** That of the desktop first. */
+  gpus: Gpu[];
   memory: number;
   /** The disk that holds the project. */
   disk: { name: string; size: number; free: number };
@@ -35,7 +36,8 @@ export type Found = {
   /** Its processes, or for `rest` its programs. */
   count: number;
   cpu: number;
-  gpu?: number;
+  /** Percent of each GPU, `null` for one that does not tell. */
+  gpus: (number | null)[];
   memory: number;
   disk: number;
 };
@@ -47,6 +49,7 @@ export type Program = {
   /** The task it belongs to, by the id of its run. */
   run?: string;
   cpu: number;
+  /** Of the GPU it uses the most. */
   gpu?: number;
   memory: number;
   disk: number;
@@ -63,11 +66,24 @@ export const percent = (value: number) => `${value > 0 && value < 1 ? "<1" : Mat
 export const gigabytes = (bytes: number) => `${(bytes / 1e9).toFixed(bytes < 99.5e9 ? 1 : 0)} GB`;
 export const speed = (bytes: number) => (bytes < 1000 ? "0 KB/s" : `${size(bytes)}/s`);
 
-/** How full a meter is, in percent. The disk's meter is its space, which Brisa has no share of. */
-export function level(kind: Kind, sample: Sample, machine: Machine): Share | undefined {
+/** Each GPU by what sets it apart from the others. */
+export function gpuLabels(gpus: Gpu[]): string[] {
+  if (gpus.length < 2) return gpus.map(() => "GPU");
+  const base = (gpu: Gpu) => (gpu.integrated ? "Integrated GPU" : "GPU");
+  return gpus.map((gpu, n) => {
+    const alike = gpus.filter((it) => base(it) === base(gpu)).length;
+    return alike < 2 ? base(gpu) : `${base(gpu)} ${gpus.slice(0, n + 1).filter((it) => base(it) === base(gpu)).length}`;
+  });
+}
+
+const busiest = (gpus: Sample["gpus"]) => gpus.reduce<Share | undefined>((most, it) => (it && (!most || it.all > most.all) ? it : most), undefined);
+
+/** How full a meter is, in percent. Of several GPUs, the busiest, unless `gpu` says which. The disk's meter is its space, which Brisa has no share of. */
+export function level(kind: Kind, sample: Sample, machine: Machine, gpu?: number): Share | undefined {
   if (kind === "disk") return machine.disk.size === 0 ? undefined : { ours: 0, all: (1 - machine.disk.free / machine.disk.size) * 100 };
   if (kind === "memory") return { ours: ((sample.memory.ours ?? 0) / machine.memory) * 100, all: (sample.memory.all / machine.memory) * 100 };
-  return sample[kind];
+  if (kind === "gpu") return gpu === undefined ? busiest(sample.gpus) : sample.gpus[gpu] ?? undefined;
+  return sample.cpu;
 }
 
 /** The processor and the GPU may work at full speed; only running out of room is a problem. */
@@ -84,16 +100,19 @@ export function averaged(samples: Sample[], now: number, range: number, points: 
     if (group) group.push(sample);
     else groups.set(slot, [sample]);
   }
-  const mean = (list: Sample[], kind: Kind) => ({
-    ours: list[0][kind]?.ours === undefined ? undefined : list.reduce((sum, it) => sum + (it[kind]?.ours ?? 0), 0) / list.length,
-    all: list.reduce((sum, it) => sum + (it[kind]?.all ?? 0), 0) / list.length,
+  const mean = (list: Share[]) => ({
+    ours: list[0].ours === undefined ? undefined : list.reduce((sum, it) => sum + (it.ours ?? 0), 0) / list.length,
+    all: list.reduce((sum, it) => sum + it.all, 0) / list.length,
   });
   return [...groups.values()].map((list) => ({
     at: list[list.length - 1].at,
-    cpu: mean(list, "cpu"),
-    gpu: list[0].gpu && mean(list, "gpu"),
-    memory: mean(list, "memory"),
-    disk: mean(list, "disk"),
+    cpu: mean(list.map((it) => it.cpu)),
+    gpus: list[list.length - 1].gpus.map((_, n) => {
+      const told = list.flatMap((it) => it.gpus[n] ?? []);
+      return told.length ? mean(told) : null;
+    }),
+    memory: mean(list.map((it) => it.memory)),
+    disk: mean(list.map((it) => it.disk)),
   }));
 }
 
@@ -137,7 +156,9 @@ export function named(found: Found[], root: string, runOfTerminal: (terminal: st
     const key = `${it.kind} ${it.name} ${it.detail}`;
     const times = seen.get(key) ?? 0;
     seen.set(key, times + 1);
-    return { id: `${key} ${times}`, name, detail, ours: it.ours, run: run?.id, cpu: it.cpu, gpu: it.gpu, memory: it.memory, disk: it.disk };
+    const gpus = it.gpus.filter((it) => it !== null);
+    const gpu = gpus.length ? Math.max(...gpus) : undefined;
+    return { id: `${key} ${times}`, name, detail, ours: it.ours, run: run?.id, cpu: it.cpu, gpu, memory: it.memory, disk: it.disk };
   });
 }
 

@@ -324,7 +324,7 @@ export const settings = {
   "usage.header": toggle("Always show in the header", true,
     "Keeps the bars and percentages at the top of the window. Click them for the card. Off leaves only the bars of the rail."),
   "usage.cpu": inGroup("Show", toggle("CPU", true, "How busy the processor is.")),
-  "usage.gpu": inGroup("Show", toggle("GPU", true, "How busy the GPU is, when it tells.")),
+  "usage.gpu": inGroup("Show", toggle("GPU", true, "How busy each GPU is, when it tells. The header shows the busiest.")),
   "usage.memory": inGroup("Show", toggle("Memory", true, "How much memory is in use.")),
   "usage.disk": inGroup("Show", toggle("Disk", true, "How full the project's disk is, and how much is read and written.")),
   "usage.interval": choice("Measure every", "2", { "1": "1 second", "2": "2 seconds", "5": "5 seconds" },

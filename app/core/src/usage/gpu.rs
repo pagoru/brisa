@@ -1,4 +1,4 @@
-//! How busy the GPU is, and by which processes. Each system has its own way to tell.
+//! How busy each GPU is, and by which processes. Each system has its own way to tell.
 
 use std::collections::HashMap;
 
@@ -18,13 +18,22 @@ pub use macos::Gpu;
 #[cfg(windows)]
 pub use windows::Gpu;
 
+/// Bytes of the GPU's own memory, or of the computer's that an integrated one uses.
+#[derive(Clone, Copy, Debug, PartialEq, serde::Serialize)]
+pub struct Memory {
+    pub used: u64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub size: Option<u64>,
+}
+
 #[derive(Clone, Debug, Default)]
 pub struct Reading {
     pub name: String,
+    /// Part of the processor's chip or board, with no memory but the computer's.
+    pub integrated: bool,
     /// Percent. Nothing when it does not tell.
     pub busy: Option<f32>,
-    /// Bytes of its own memory: used and all.
-    pub memory: Option<(u64, u64)>,
+    pub memory: Option<Memory>,
     /// Percent by process id. Nothing when it does not tell them apart; one that is missing uses none.
     pub processes: Option<HashMap<u32, f32>>,
 }

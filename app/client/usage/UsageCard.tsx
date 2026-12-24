@@ -6,7 +6,7 @@ import { isLive, showRun, stopRun, useRuns } from "../runs";
 import { size } from "../settings/storage";
 import { useSettings } from "../settings/store";
 import type { DockviewApi, IDockviewPanelProps } from "dockview-react";
-import { averaged, gigabytes, isFull, type Kind, level, type Machine, percent, type Program, roundUp, type Sample, speed, unbroken } from "./data";
+import { averaged, gigabytes, gpuLabels, type Gpu, isFull, type Kind, level, type Machine, percent, type Program, roundUp, type Sample, speed, unbroken } from "./data";
 import { Meter, oursOf, shownKinds } from "./UsageRail";
 import { type Usage, useUsage } from "./store";
 import "./usage.css";
@@ -22,17 +22,20 @@ const H = 100;
 const clock = (at: number, range: number) =>
   new Date(at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", second: range < 3_600_000 ? "2-digit" : undefined });
 
-type ChartProps = { points: Sample[]; kind: Kind; machine: Machine; now: number; range: number; pointed?: number; onPoint: (at?: number) => void };
+/** `gpu` says which one, for the kind of that name. */
+type ChartProps = { points: Sample[]; kind: Kind; gpu?: number; machine: Machine; now: number; range: number; pointed?: number; onPoint: (at?: number) => void };
 
-function Chart({ points, kind, machine, now, range, pointed, onPoint }: ChartProps) {
-  const found = points.filter((it) => it[kind]);
+function Chart({ points, kind, gpu, machine, now, range, pointed, onPoint }: ChartProps) {
+  // The disk's meter is its space; its chart is what it reads and writes.
+  const share = (it: Sample) => (kind === "gpu" ? it.gpus[gpu!] : it[kind]);
+  const found = points.filter(share);
   const top = kind === "memory" ? machine.memory
     : kind === "disk" ? roundUp(Math.max(1e6, ...found.map((it) => it.disk.all)))
     : 100;
   const x = (at: number) => W - ((now - at) / range) * W;
   const y = (value: number) => H - (Math.min(value, top) / top) * H;
   const parts = unbroken(found, Math.max(PAUSE_MS, (range / POINTS) * 3));
-  const line = (part: Sample[], pick: "ours" | "all") => part.map((it) => `${x(it.at).toFixed(1)},${y(it[kind]![pick] ?? 0).toFixed(1)}`);
+  const line = (part: Sample[], pick: "ours" | "all") => part.map((it) => `${x(it.at).toFixed(1)},${y(share(it)![pick] ?? 0).toFixed(1)}`);
   const area = (points: string[], below: string[]) => (points.length > 1 ? `M${points.join("L")}L${[...below].reverse().join("L")}Z` : "");
   const lines = parts.map((part) => ({ all: line(part, "all"), ours: line(part, "ours"), floor: part.map((it) => `${x(it.at).toFixed(1)},${H}`) }));
   const scale = (value: number) => (kind === "memory" ? `${Math.round(value / 1e9)} GB` : kind === "disk" ? speed(value).replace(".0", "") : `${value}%`);
@@ -65,14 +68,21 @@ function Chart({ points, kind, machine, now, range, pointed, onPoint }: ChartPro
   );
 }
 
-function Panel({ kind, label, usage, sample, limit, ...chart }: Omit<ChartProps, "machine"> & { label: string; usage: Usage; sample: Sample; limit: number }) {
+/** An integrated GPU has none of its own. */
+function memoryOf({ integrated, memory }: Gpu) {
+  const { used, size } = memory!;
+  return `${gigabytes(used)}${size ? ` of ${gigabytes(size)}` : ""} ${integrated ? "shared" : "VRAM"}`;
+}
+
+function Panel({ kind, gpu, label, usage, sample, limit, ...chart }: Omit<ChartProps, "machine"> & { label: string; usage: Usage; sample: Sample; limit: number }) {
   const { machine } = usage;
-  const share = level(kind, sample, machine);
+  const share = level(kind, sample, machine, gpu);
+  const graphics = gpu === undefined ? undefined : machine.gpus[gpu];
   const full = !!share && isFull(kind, share.all, limit);
-  const about = { cpu: `${machine.cpu}, ${machine.cores} threads`, gpu: machine.gpu, memory: gigabytes(machine.memory), disk: machine.disk.name }[kind];
+  const about = { cpu: `${machine.cpu}, ${machine.cores} threads`, gpu: graphics ? `${graphics.name}${graphics.integrated && label === "GPU" ? ", integrated" : ""}` : "", memory: gigabytes(machine.memory), disk: machine.disk.name }[kind];
   const facts = !share ? []
     : kind === "cpu" ? [oursOf(share, percent)]
-    : kind === "gpu" ? [oursOf(share, percent), ...(machine.gpuMemory ? [`${gigabytes(machine.gpuMemory.used)} of ${gigabytes(machine.gpuMemory.size)} VRAM`] : [])]
+    : kind === "gpu" ? [oursOf(share, percent), ...(graphics?.memory ? [memoryOf(graphics)] : [])]
     : kind === "memory" ? [`${gigabytes(sample.memory.all)} used`, oursOf(sample.memory, gigabytes)]
     : [`${gigabytes(machine.disk.free)} free of ${gigabytes(machine.disk.size)}`];
   return (
@@ -85,7 +95,7 @@ function Panel({ kind, label, usage, sample, limit, ...chart }: Omit<ChartProps,
       </div>
       {kind === "disk" && share && <Meter {...share} full={full} />}
       {kind === "disk" && <div className="usage-activity"><span>Reading and writing</span><span>{[speed(sample.disk.all), oursOf(sample.disk, speed)].filter(Boolean).join(", ")}</span></div>}
-      {share ? <Chart kind={kind} machine={machine} {...chart} /> : <p className="usage-none">{kind === "gpu" ? machine.gpu ? "This GPU does not tell how busy it is." : "No GPU was found." : "The system does not tell."}</p>}
+      {share ? <Chart kind={kind} gpu={gpu} machine={machine} {...chart} /> : <p className="usage-none">{kind === "gpu" ? graphics ? "This GPU does not tell how busy it is." : "No GPU was found." : "The system does not tell."}</p>}
     </section>
   );
 }
@@ -160,6 +170,8 @@ export function UsageCard({ containerApi }: IDockviewPanelProps) {
   const at = points.find((it) => it.at === pointed);
   const sample = at ?? usage.samples[usage.samples.length - 1];
   const shown = shownKinds(values);
+  const labels = gpuLabels(usage.machine.gpus);
+  const panels = shown.flatMap<{ id: Kind; label: string; gpu?: number }>((it) => (it.id === "gpu" && labels.length ? labels.map((label, gpu) => ({ id: it.id, label, gpu })) : [it]));
   return (
     <div className="usage">
       <div className="usage-head">
@@ -172,8 +184,8 @@ export function UsageCard({ containerApi }: IDockviewPanelProps) {
       <div className="usage-body">
         {shown.length === 0 && <div className="center">Settings &gt; System usage has everything turned off.</div>}
         <div className="usage-panels">
-          {shown.map(({ id, label }) => (
-            <Panel key={id} kind={id} label={label} usage={usage} sample={sample} limit={values["usage.warnAt"]} points={points} now={now} range={range} pointed={at?.at} onPoint={setPointed} />
+          {panels.map(({ id, label, gpu }) => (
+            <Panel key={label} kind={id} gpu={gpu} label={label} usage={usage} sample={sample} limit={values["usage.warnAt"]} points={points} now={now} range={range} pointed={at?.at} onPoint={setPointed} />
           ))}
         </div>
         <Programs dock={containerApi} usage={usage} shown={shown.map((it) => it.id)} />
