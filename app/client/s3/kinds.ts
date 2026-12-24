@@ -30,8 +30,7 @@ export const empty = (): Connection => ({
 /** In every project and on the user's other computers. Keys that are in the project's `.env` are copied when it is saved. */
 export const everywhere = (c: Connection): Connection => ({ ...c, where: "all", keep: "synced" });
 
-/** Those that only work here because their keys are in this project's `.env`. Storage on this computer belongs to it. */
-export const hereOnly = (all: Connection[]) => all.filter((c) => c.where === "project" && c.signIn === "env" && !isLocal(c.endpoint));
+export const inEvery = (c: Connection) => c.where === "all" || c.where === "here";
 /** `Backups, Releases and Static`. */
 export const names = (some: Connection[]) => some.map((c) => c.name).join(", ").replace(/, ([^,]*)$/, " and $1");
 

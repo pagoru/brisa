@@ -3,6 +3,8 @@
 .dbs-list .row > .icon { flex: none; }
 .s3-host { flex: 0 1 auto; }
 .tree .s3-spread { margin-top: 8px; padding: 12px; border-top: 1px solid var(--border); }
+.s3-spread .db-buttons { flex-wrap: wrap; }
+.s3-spread .db-button { white-space: nowrap; }
 .s3-found { display: grid; gap: 4px; width: 0; min-width: 100%; box-sizing: border-box; padding: 12px 8px; }
 .s3-found > .hint { padding: 0 4px; }
 .s3-offer { display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 8px; border: 1px solid var(--border); border-radius: var(--radius); background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
