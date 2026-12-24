@@ -1,4 +1,5 @@
-import { byId, cardsWithout, inUse, namesOf, offNames, pageOn, plugins, pluginOn, toTurnOn, usersOf } from "./list.ts";
+import { asksOf, pluginFor } from "./asks.ts";
+import { byId, choose, idsOn, picked, SETS, cardsWithout, inUse, namesOf, offNames, pageOn, plugins, pluginOn, toTurnOn, usersOf } from "./list.ts";
 import { defaults } from "../settings/schema.ts";
 import { railText } from "../railOrder.ts";
 
@@ -54,6 +55,28 @@ Deno.test("the look and the keys are as Brisa comes while their plugins are off"
   same(inUse(mine, defaults), mine);
   const plain = inUse({ ...mine, "plugins.off": "appearance keymap" }, defaults);
   same([plain["appearance.fontSize"], plain["appearance.backgroundTasks"], plain["editor.keymap"]], [defaults["appearance.fontSize"], false, defaults["editor.keymap"]]);
+});
+
+Deno.test("a set is applied, and what is off anyway or unknown stays", () => {
+  const web = SETS.find((it) => it.id === "web")!.ids!;
+  for (const id of web) for (const need of byId(id)?.needs ?? []) if (!web.includes(need)) throw new Error(`${id} needs ${need}`);
+  const { off: names, switches } = choose(web, off("next", "todo"));
+  const values = { ...off(...offNames(names)), ...Object.fromEntries(switches) };
+  same(idsOn(values).sort(), [...web].sort());
+  same(offNames(names).has("next"), true);
+  same(choose(["editor"], defaults).switches.some(([key]) => key === "database.mysql.enabled"), false);
+  same(choose(idsOn(defaults), defaults), { off: "", switches: [] });
+});
+
+Deno.test("picking one brings what it needs, and leaving one out what needs it", () => {
+  same(picked([], "css-classes", true), ["css-classes", "typescript", "editor"]);
+  same(picked(["editor", "typescript", "css-classes", "git"], "editor", false), ["git"]);
+});
+
+Deno.test("the plugin for a file, and those of a project", () => {
+  same([pluginFor("/p/compose.yaml")?.id, pluginFor("/p/a.md")?.id, pluginFor("/p/.github/workflows/a.yml")?.id, pluginFor("/p/a.txt")], ["docker", "markdown", "workflows", undefined]);
+  same(asksOf('{ "plugins": { "mysql": "1", "ours": { "from": "x" }, "docker": {} }, }'), ["mysql", "docker"]);
+  same([asksOf(""), asksOf('{ "plugins": ["http", 3] }')], [[], ["http"]]);
 });
 
 Deno.test("names", () => {

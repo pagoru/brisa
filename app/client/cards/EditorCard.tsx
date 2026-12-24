@@ -30,6 +30,7 @@ import { isWorkflow } from "../workflows";
 import { WorkflowHistory } from "./WorkflowHistory";
 import { within } from "../rename";
 import type { Flush } from "../temp";
+import { useOffer } from "../plugins/Offer";
 import { allowed, isOn, onPlugin, turnOn, useOn } from "../plugins/store";
 import { onSettings, setting } from "../settings/store";
 import { K, isMod } from "../keys";
@@ -71,6 +72,7 @@ function FileCard(props: IDockviewPanelProps<Params>) {
   useEffect(() => {
     if (sniff) archiveIsZip(props.params.path).then((yes) => (yes && markZip(props.params.path), setZip(yes)), () => setZip(false));
   }, [props.params.path]);
+  const offer = useOffer(props.params.path);
   const archives = useOn("archives");
   // What reads the file is part of its editor, so a new one is made when that goes on or off.
   const readers = [useOn("typescript"), useOn("css-classes"), useOn("http"), useOn("markdown")].join();
@@ -89,7 +91,12 @@ function FileCard(props: IDockviewPanelProps<Params>) {
     ? <ImageView path={props.params.path} type={type} />
     : <TextEditor key={readers} {...props} />;
   // Clicking into a preview keeps it.
-  return <div className="fill" onPointerDownCapture={() => pin(props.containerApi.getPanel(props.api.id)) && persist()}>{view}</div>;
+  return (
+    <div className={offer ? "fill offered" : "fill"} onPointerDownCapture={() => pin(props.containerApi.getPanel(props.api.id)) && persist()}>
+      {offer}
+      {view}
+    </div>
+  );
 }
 
 function ImageView({ path, type }: { path: string; type: string }) {

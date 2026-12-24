@@ -12,6 +12,8 @@ import { isTemp, type Flush } from "./temp";
 import { NewProject } from "./NewProject";
 import { CLONE_PROJECT, OPEN_PROJECT } from "./sync/SharedProjects";
 import { track } from "./sync/shared";
+import { ProjectAsks } from "./plugins/Offer";
+import { Start } from "./plugins/Start";
 import { useSync } from "./sync/store";
 import { BackgroundTasks } from "./BackgroundTasks";
 import { startChat } from "./chat/store";
@@ -167,6 +169,7 @@ export function App({ folder, chooseTemp = false }: { folder: string | null; cho
         <Welcome onShow={show} onOpen={openProject} onNewProject={newProject} />
         {dialog}
         {restarting}
+        <Start />
         <BackgroundTasks />
       </>
     );
@@ -194,6 +197,8 @@ export function App({ folder, chooseTemp = false }: { folder: string | null; cho
         ))}
       {dialog}
       {restarting}
+      <Start />
+      {!isTemp(projects.shown) && <ProjectAsks key={projects.shown} root={projects.shown} />}
     </div>
   );
 }

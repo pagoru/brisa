@@ -151,6 +151,9 @@ function write(layer: Layer, key: Parameters<typeof edit>[1], value: unknown) {
     .finally(() => void writing--);
 }
 
+/** False until something is set, on a computer where Brisa is new. */
+export const hasSettings = () => texts.user !== null;
+
 /** The file the Settings card writes a setting to. */
 export const layerOf = (key: Key): Layer => (key in state.local ? "local" : "user");
 

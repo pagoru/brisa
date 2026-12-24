@@ -8,7 +8,7 @@ What the window shows comes from a list that plugins fill, in place of fixed lis
 
 1. That list, and Settings > Plugins with a switch for each official plugin. Done: [turning-off.md](turning-off.md).
 2. The rail as a plugin, at the right, the left or the bottom. The parts of the header, Appearance, Keymap and Storage. Done: [rail.md](../rail.md), and TypeScript, Prettier, CSS Classes, Markdown, Zip and Tar, GitHub Workflows, GitHub and Settings Sync too.
-3. The first screen with its sets, the offers over files, and what `brisa.json` asks for.
+3. The first screen with its sets, the offers over files, and what `brisa.json` asks for. Done: [first-screen.md](first-screen.md).
 
 ## B. Plugins in TypeScript
 

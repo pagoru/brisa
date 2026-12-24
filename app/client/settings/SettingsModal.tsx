@@ -56,7 +56,7 @@ const PROJECT = "project brisa.json toolchain pin version deno node typescript p
 
 /** The pages of the sidebar's Brisa group. */
 const allPages = sorted<{ id: string; label: string }>(
-  [...categories, { id: "plugins", label: "Plugins" }, { id: "github", label: "GitHub" }, { id: "storage", label: "Storage" }, { id: "sync", label: "Sync" }],
+  [...categories, { id: "github", label: "GitHub" }, { id: "storage", label: "Storage" }, { id: "sync", label: "Sync" }],
   (it) => it.label,
 );
 
@@ -116,7 +116,7 @@ export function SettingsModal({ page, asked, open, onClose, views, onViews }: Pr
   /** The languages to show whole: on their page, and those a search names. */
   const named = sorted(languages, (it) => it.name).filter((it) => !searching || words.every((word) => it.words.includes(word)));
   const bases = kinds.filter((it) => !searching || words.every((word) => it.words.includes(word)));
-  const hits = (id: string) => id === "plugins" ? pluginMatches(words).length : id === "rail" ? found(id).length + railMatches(words).length : found(id).length || (id === "languages" ? named.length : id === "database" ? bases.length : 0);
+  const hits = (id: string) => id === "plugins" ? found(id).length + pluginMatches(words).length : id === "rail" ? found(id).length + railMatches(words).length : found(id).length || (id === "languages" ? named.length : id === "database" ? bases.length : 0);
   /** Whether a search finds the page. */
   const hit = (id: string) => {
     const own = { github: GITHUB, storage: STORAGE, sync: SYNC }[id];
@@ -206,7 +206,9 @@ export function SettingsModal({ page, asked, open, onClose, views, onViews }: Pr
             return (
             <section key={id}>
               <h2>{label}</h2>
-              {id === "plugins" && <PluginsPage words={words} asked={asked} onPage={(page) => (setQuery(""), go(page))} />}
+              {id === "plugins" && <PluginsPage words={words} asked={asked} onPage={(page) => (setQuery(""), go(page))}>
+                  {found(id).length > 0 && <div className="group plugins-group">{found(id).map((key) => <Row key={key} name={key} state={state} />)}</div>}
+                </PluginsPage>}
               {!searching && id === "editor" && <EditorPreview values={state.values} />}
               {!searching && id === "terminal" && <TerminalPreview values={state.values} />}
               {!searching && id === "update" && <UpdatePanel channel={state.values["update.channel"]} />}
@@ -246,7 +248,7 @@ export function SettingsModal({ page, asked, open, onClose, views, onViews }: Pr
                   }}
                 />
               )}
-              {subgroups(found(id).filter((key) => (id !== "database" || !bases.some((it) => key.startsWith(`database.${it.id}.`))) && (id !== "languages" || !named.some((it) => key.startsWith(`languages.${it.id}.`))))).map(([title, names]) => (
+              {id !== "plugins" && subgroups(found(id).filter((key) => (id !== "database" || !bases.some((it) => key.startsWith(`database.${it.id}.`))) && (id !== "languages" || !named.some((it) => key.startsWith(`languages.${it.id}.`))))).map(([title, names]) => (
                 <Fragment key={title}>
                   {title && <h3>{title}</h3>}
                   <div className="group">

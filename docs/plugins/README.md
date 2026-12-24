@@ -5,6 +5,7 @@ Built so far: [turning things off](turning-off.md). The rest is a design: [issue
 ## Start here
 
 - [turning-off.md](turning-off.md): Settings > Plugins, what works today
+- [first-screen.md](first-screen.md): what to begin with, offers over files, and what a project asks for. Works today
 - [overview.md](overview.md): how it works
 - [first-typescript.md](first-typescript.md): a plugin in TypeScript, step by step
 - [first-rust.md](first-rust.md): a plugin in Rust, step by step

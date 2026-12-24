@@ -144,6 +144,37 @@ export const usersOf = (id: string, values: Read) => {
   return plugins.filter((it) => needs(it) && pluginOn(it.id, values));
 };
 
+const ESSENTIALS = [...plugins.filter((it) => it.group === "Essentials").map((it) => it.id), "rail", "appearance", "keymap"];
+
+/** What the first screen starts from. Without `ids`, it is all that is on when nothing is set. */
+export const SETS: { id: string; name: string; about: string; ids?: string[] }[] = [
+  { id: "essentials", name: "Essentials", about: "Files, an editor, a terminal and Git", ids: ESSENTIALS },
+  { id: "web", name: "Web", about: "Tasks, a web preview, views, and TypeScript for Deno and Node",
+    ids: [...ESSENTIALS, "storage", "views", "search", "background", "tasks", "preview", "problems", "typescript", "prettier", "css-classes", "packages", "markdown"] },
+  { id: "everything", name: "Everything", about: "All the panels, languages and services" },
+];
+
+export const idsOn = (values: Read) => plugins.filter((it) => pluginOn(it.id, values)).map((it) => it.id);
+
+/** The plugins with one more, and what it needs, or without it and what needs it. */
+export function picked(ids: string[], id: string, on: boolean): string[] {
+  const needs = (of: string): string[] => [of, ...(byId(of)?.needs ?? []).flatMap(needs)];
+  return on ? [...new Set([...ids, ...needs(id)])] : ids.filter((it) => !needs(it).includes(id));
+}
+
+/** What to set for exactly these to be on. Those that wait for one that is off keep their switch, to come back with it. Names in `plugins.off` that are of another version stay. */
+export function choose(ids: string[], values: Read): { off: string; switches: [Switch, boolean][] } {
+  const off = offNames(values["plugins.off"]), switches: [Switch, boolean][] = [];
+  for (const it of plugins) {
+    const on = ids.includes(it.id);
+    if (!on && it.needs?.some((need) => !ids.includes(need))) continue;
+    if (it.setting) values[it.setting] !== on && switches.push([it.setting, on]);
+    else if (on) off.delete(it.id);
+    else off.add(it.id);
+  }
+  return { off: [...off].join(" "), switches };
+}
+
 /** The settings in use: those that belong to a plugin that is off are as Brisa comes. */
 export function inUse(values: Values, defaults: Values): Values {
   const off = plugins.filter((it) => it.resets && !pluginOn(it.id, values));

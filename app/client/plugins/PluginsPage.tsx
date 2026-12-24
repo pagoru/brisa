@@ -1,40 +1,12 @@
 /** Settings > Plugins: everything Brisa has, with a switch for each, and a page about the one that was picked. */
 import { useEffect, useState, type ReactNode } from "react";
-import { kinds } from "../database/kinds";
-import { fileIcon, githubMark, icons, viewIcons } from "../icons";
-import { railEntries, railId } from "../railEntries";
+import { iconOf } from "./icons";
 import { setLocal, useSettings } from "../settings/store";
 import { byId, GROUPS, pageOn, plugins, pluginOn, switchedOn, usersOf, type Plugin } from "./list";
-import { turnOff, turnOn } from "./store";
+import { chooseAgain, turnOff, turnOn } from "./store";
 import "./plugins.css";
 
 const WORDS = "plugins turn on off panels extensions";
-
-const icon: Record<string, ReactNode> = {
-  git: icons.branch,
-  rail: icons.panelRight,
-  appearance: viewIcons.palette,
-  keymap: icons.keyboard,
-  storage: viewIcons.server,
-  views: icons.panelLeft,
-  search: icons.search,
-  background: icons.inbox,
-  discord: icons.chat,
-  packages: icons.shared,
-  markdown: fileIcon("a.md"),
-  archives: fileIcon("a.zip"),
-  workflows: icons.run,
-  typescript: fileIcon("a.ts"),
-  "css-classes": fileIcon("a.css"),
-  prettier: icons.list,
-  github: githubMark,
-  sync: icons.reload,
-  rust: fileIcon("a.rs"),
-  php: fileIcon("a.php"),
-  lua: fileIcon("a.lua"),
-};
-const iconOf = (it: Plugin) =>
-  icon[it.id] ?? railEntries.find((entry) => railId(entry) === it.rail)?.icon ?? kinds.find((kind) => kind.enabled === it.setting)?.icon;
 
 /** The plugins that a search names; all of them without one. */
 export const pluginMatches = (words: string[]) =>
@@ -69,9 +41,11 @@ type Props = {
   /** When Settings was last asked for: a new one starts at the list. */
   asked: number;
   onPage: (page: string) => void;
+  /** The settings of the page, below the list. */
+  children?: ReactNode;
 };
 
-export function PluginsPage({ words, asked, onPage }: Props) {
+export function PluginsPage({ words, asked, onPage, children }: Props) {
   const { values } = useSettings();
   const [at, setAt] = useState<string>();
   const [text, setText] = useState("");
@@ -83,7 +57,10 @@ export function PluginsPage({ words, asked, onPage }: Props) {
   return (
     <div className="plugins-page">
       {!words.length && (
-        <input className="plugins-find" type="search" placeholder="Search plugins" aria-label="Search plugins" value={text} spellCheck={false} onChange={(e) => setText(e.target.value)} />
+        <div className="plugins-top">
+          <input className="plugins-find" type="search" placeholder="Search plugins" aria-label="Search plugins" value={text} spellCheck={false} onChange={(e) => setText(e.target.value)} />
+          <button className="action" title="Starts from a set, or pick one by one" onClick={chooseAgain}>Choose…</button>
+        </div>
       )}
       {GROUPS.map((group) => {
         const list = found.filter((it) => it.group === group);
@@ -105,6 +82,7 @@ export function PluginsPage({ words, asked, onPage }: Props) {
           </section>
         );
       })}
+      {children}
       {!found.length && <div className="none">No plugin matches “{text}”</div>}
     </div>
   );

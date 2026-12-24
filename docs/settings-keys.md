@@ -1,6 +1,6 @@
 # Settings keys
 
-The keys of [`settings.json`](settings.md). Settings may show one on [another page](settings.md#pages) than its first word.
+The keys of [`settings.json`](settings.md).
 
 | Key | Values (default first) |
 | --- | --- |
@@ -39,7 +39,7 @@ The keys of [`settings.json`](settings.md). Settings may show one on [another pa
 | `languages.*` | [Own page](languages.md) |
 | `files.showIgnored` | [`true`](files.md#ignored-files) |
 | `files.selectOpened` | [`true`](files.md) |
-| `editor.formatOnSave` | `true`: ⌘S formats with the pinned Prettier. ⌥⌘L formats the selection (JavaScript, TypeScript, JSON, GraphQL and Vue), or else the file |
+| `editor.formatOnSave` | `true`: ⌘S formats with the pinned Prettier. ⌥⌘L formats the selection, or else the file |
 | `files.autoSave` | `afterDelay` (and on focus loss), `onFocusChange`, `off` |
 | `files.autoSaveDelay` | `1500` ms (200 to 10000) |
 | `terminal.fontFamily` | `""` (Monaco) |
@@ -60,6 +60,7 @@ The keys of [`settings.json`](settings.md). Settings may show one on [another pa
 | `database.kv.*` | `enabled` `false`, `file` `kv/local.db`, `confirmWrites` `true`, `refresh` `5`, `keepIndexes` `true`, `dailyBackup` `true`, `keepBackups` `10`: [Deno KV](database-kv.md) |
 | `chat.enabled` | `true`: [encrypted chat](chat.md#off) |
 | `plugins.off` | `""`: ids of [what is turned off](plugins/turning-off.md) |
+| `plugins.offers` | `true`: [offers over files](plugins/first-screen.md) |
 | `update.auto` | `true` |
 | `update.channel` | `"canary"` |
 | `rail.enabled` | `true`: the [rail](rail.md) |

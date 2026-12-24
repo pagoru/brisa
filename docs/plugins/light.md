@@ -10,7 +10,7 @@ The first start asks what to begin with. Later, plugins are added and taken out 
 | Web | Those, and Storage, Views, Search Everywhere, Background Tasks, Tasks, Web Preview, Problems, TypeScript, Prettier, CSS Classes, Packages, Markdown |
 | Everything | All the official ones: Brisa as it is today |
 
-People who update from a Brisa without plugins see the same screen once, with Everything picked: pressing Continue leaves Brisa as it was. Closing the window without an answer keeps everything too, and asks again the next time.
+People who update from a Brisa without plugins see the same screen once, with all they have picked. More in [first-screen.md](first-screen.md).
 
 ## What a plugin that is out costs
 
@@ -47,7 +47,7 @@ A plugin can also be off in one project only: Settings > Plugins > the plugin > 
 
 ## Offers
 
-Opening a file that an official plugin is for shows one line over it: "TypeScript finds errors and completes code in this file", with Install and Not for These Files. It comes once per plugin, and Settings > Plugins has a switch for all of it.
+Opening a file that an official plugin is for shows one line over it: "TypeScript finds errors and completes code in this file", with Turn On. It comes once per plugin, and Settings > Plugins has a switch for all of it.
 
 ## The same on every computer
 

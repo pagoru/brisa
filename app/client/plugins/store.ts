@@ -2,7 +2,8 @@
 import { useSyncExternalStore } from "react";
 import { ask, message } from "../dialog";
 import { getSettings, onSettings, setting, update } from "../settings/store";
-import { byId, cardsWithout, namesOf, offNames, plugins, pluginOn, toTurnOn, usersOf } from "./list";
+import { defaults } from "../settings/schema";
+import { byId, cardsWithout, choose, namesOf, offNames, plugins, pluginOn, toTurnOn, usersOf } from "./list";
 
 export const isOn = (id: string) => pluginOn(id, getSettings().values);
 /** `isOn`, for a component: it draws again when that changes. */
@@ -44,6 +45,34 @@ export async function turnOff(id: string) {
   const said = [users.length ? `${namesOf(users)} ${users.length > 1 ? "need" : "needs"} it, and will be off too.` : "", it.stops ?? ""].filter(Boolean).join("\n\n");
   if (said && !(await ask(said, { title: `Turn off ${it.name}?`, okLabel: "Turn Off" }))) return;
   flip([id], false);
+  // Who turned it off knows it.
+  noOffer(id);
+}
+
+const NO_OFFERS = "brisa.noOffers";
+const refused = () => offNames(localStorage.getItem(NO_OFFERS) ?? "");
+/** Whether a plugin may still be offered over files. */
+export const offered = (id: string) => !refused().has(id);
+/** Never offers it again. */
+export const noOffer = (id: string) => localStorage.setItem(NO_OFFERS, [...refused().add(id)].join(" "));
+
+/** Remembers that the first screen was answered with `set`. */
+export const answer = (set: string) => void (set !== setting("plugins.chosen") && update("plugins.chosen", set));
+
+/** Turns on exactly these, and remembers that the first screen was answered with `set`. */
+export function apply(ids: string[], set: string) {
+  const { off, switches } = choose(ids, getSettings().values);
+  for (const [key, on] of switches) update(key, on === defaults[key] ? undefined : on);
+  if (off !== setting("plugins.off")) update("plugins.off", off || undefined);
+  answer(set);
+}
+
+const CHOOSE = "brisa:choose-plugins";
+/** Shows the first screen again, to change what was picked. */
+export const chooseAgain = () => void window.dispatchEvent(new Event(CHOOSE));
+export function onChoose(listener: () => void) {
+  window.addEventListener(CHOOSE, listener);
+  return () => window.removeEventListener(CHOOSE, listener);
 }
 
 /**

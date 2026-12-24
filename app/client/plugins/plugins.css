@@ -150,3 +150,16 @@
   gap: 12px;
   justify-items: center;
 }
+
+.settings .plugins-top {
+  display: flex;
+  gap: 8px;
+}
+
+.settings .plugins-top .plugins-find {
+  flex: 1;
+}
+
+.settings .plugins-group {
+  margin-top: 24px;
+}
