@@ -1,0 +1,11 @@
+name: usage probe
+on: { push: { branches: ["claude/project-thread-clom0j"] } }
+jobs:
+  probe:
+    strategy: { fail-fast: false, matrix: { os: [macos-latest, windows-latest] } }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install 1.92.0 --profile minimal && cargo +1.92.0 test --release -- --nocapture --test-threads 1
+        working-directory: probe
