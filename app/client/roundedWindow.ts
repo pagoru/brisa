@@ -17,6 +17,8 @@ export function watchRoundedWindow() {
   if (!LINUX) return;
   const appWindow = getCurrentWindow();
   const root = document.documentElement;
+  // For what WebKitGTK needs in every window, square ones too (scrollbars.css).
+  root.classList.add("linux");
   // Square only when the window says so: until then a transparent window with a square page
   // shows black corners (seen right after a restart).
   root.classList.add("round");
