@@ -37,5 +37,5 @@ Draft phases.
 ## Later (optional)
 
 - Debugger.
-- Extensions.
+- Plugins: see [../plugins/moving.md](../plugins/moving.md).
 - iPhone client (remote workspace).

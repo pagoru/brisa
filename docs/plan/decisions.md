@@ -10,7 +10,7 @@ Answered questions, newest last. Each links to the doc with details.
 | D4 | Toolchain pinning | Each project pins its Deno and Node versions in a project file. Every terminal, task, LSP and debugger started from that project uses the pinned versions, never the global ones. See [project-config.md](project-config.md). |
 | D5 | Debugger | Not needed. Out of scope for now; maybe later as an optional feature (Deno and Node both support the V8 inspector, `--inspect`). |
 | D6 | Git | Required, with an easy JetBrains-style UI. See [git.md](git.md). |
-| D7 | Extensions | Dropped for now. |
+| D7 | Extensions | Dropped at first, replaced by D24. |
 | D8 | Theme | Darcula Islands only for now. No light theme or theme import yet. |
 | D9 | Font | Monaco as the editor font (see note in [../vision/look-and-feel.md](../vision/look-and-feel.md)). |
 | D10 | Name | **Brisa** (Spanish for sea breeze), working name for now. See [names.md](names.md). |
@@ -27,3 +27,4 @@ Answered questions, newest last. Each links to the doc with details.
 | D21 | Platforms | macOS first, Linux close second, Windows later. Distribution: GitHub releases, Homebrew later. No telemetry for now. |
 | D22 | Repo layout | `app/client` holds the React UI, `app/core` the Rust (Tauri) backend. |
 | D23 | Types | The Mixed Deno Types idea is the default: one TypeScript service with per-scope environments, instead of `deno lsp` (replaces that part of D2/D3). See [types.md](types.md). |
+| D24 | Plugins | An API for the whole app in TypeScript and Rust, every panel as a plugin, and plugins published in the official repository. Designed in [../plugins/](../plugins/README.md), not built yet. |
