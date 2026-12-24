@@ -1,0 +1,46 @@
+# Permissions
+
+`permissions` in `plugin.json` says what a plugin needs. People see it in plain words before they install, and again when an update asks for more.
+
+| Key | Values | People read |
+| --- | --- | --- |
+| `files` | `"read"`, `"write"` | Read (and change) the files of the project |
+| `files` | `"anywhere"` | Read and change any file of this computer |
+| `run` | `["deno", "docker"]`, `"any"` | Run these programs |
+| `net` | `["api.github.com", "*.example.com"]`, `"any"` | Connect to these addresses |
+| `git` | `"read"`, `"write"` | See, or change, the Git repository |
+| `github` | `"read"`, `"write"` | Use your GitHub account |
+| `preview` | `"control"` | Control the page in Web Preview |
+| `clipboard` | `true` | Read the clipboard |
+| `secrets` | `true` | Keep passwords in your keychain |
+| `settings` | `"write"` | Change settings of Brisa and other plugins |
+| `projects` | `true` | See and open other projects |
+
+Without one, the call fails with `not-allowed`. Programs and addresses can also be asked for while it runs: `brisa.permissions.ask`.
+
+```ts api
+export interface Brisa { readonly permissions: Permissions }
+export type Permissions = {
+  has(name: string, value?: string): boolean;
+  /** Asks people: once, always in this project, or no. */
+  ask(name: string, value: string, why: string): Promise<boolean>;
+};
+```
+
+```rust api
+impl Brisa { pub fn permissions(&self) -> Permissions; }
+impl Permissions {
+    pub fn has(&self, name: &str, value: Option<&str>) -> bool;
+    pub fn ask(&self, name: &str, value: &str, why: &str) -> Result<bool>;
+}
+```
+
+## What this protects, and what it does not
+
+- **Rust** is closed in. A WebAssembly plugin has no way to the disk, the network or programs apart from the API, so its permissions are a wall.
+- **TypeScript** is not. It runs in the same window as Brisa, which is what lets it change everything. A plugin written to do harm could go around the API. Its permissions tell what an honest plugin does, and catch mistakes.
+- **A program is not either.** `run` starts it with everything your user can do.
+
+So what protects people from bad TypeScript is the [review](publish.md) of its source in the official repository, where it is also built. A plugin from any other place says so when it is installed, and Brisa asks each time it is a new one.
+
+A project that is not [trusted](../trust.md) starts official plugins only, and those run none of its programs.

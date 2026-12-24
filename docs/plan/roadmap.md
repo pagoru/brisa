@@ -37,5 +37,5 @@ Draft phases.
 ## Later (optional)
 
 - Debugger.
-- Extensions.
+- Plugins: see [../plugins/plan.md](../plugins/plan.md).
 - iPhone client (remote workspace).

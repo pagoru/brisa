@@ -132,6 +132,7 @@ Start here. Every doc in the project lives under `/docs` and is linked from an i
 | [issues-card.md](issues-card.md) | Issues card: the `issues` branch and GitHub issues inside Brisa |
 | [docs-guidelines.md](docs-guidelines.md) | Rules for writing and organizing docs |
 | [vision/](vision/README.md) | Goals, features, look and feel, platforms |
+| [plugins/](plugins/README.md) | Design, not built yet: plugins in TypeScript and Rust, the whole API, publishing, and a lighter Brisa |
 | [plan/](plan/README.md) | Decisions, open questions, stack, editor, project config, git, roadmap, names |
 
 ## Adding a folder
