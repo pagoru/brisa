@@ -1,12 +1,12 @@
 ---
 id: "0156"
 type: feature
-status: in-progress
+status: done
 priority: p2
 area: other
 summary: System Usage tells more about Brisa itself and what each of its programs is made of
 assignee: "claude"
-resolution: ""
+resolution: "PR #390"
 created: 2026-12-24
 ---
 
@@ -41,10 +41,10 @@ n/a
 
 ## Acceptance criteria
 
-- [ ] The parts add up to their row.
-- [ ] Nothing more is measured while no row is open, apart from the slow answers, which cost nothing while idle.
-- [ ] What a system does not tell is left out, not shown as 0.
-- [ ] Docs updated.
+- [x] The parts add up to their row.
+- [x] Nothing more is measured while no row is open, apart from the slow answers, which cost nothing while idle.
+- [x] What a system does not tell is left out, not shown as 0.
+- [x] Docs updated.
 
 ## Notes
 

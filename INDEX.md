@@ -162,4 +162,4 @@ Next id: 0074
 | 0153 | bug | done | p2 | other | On Linux the scrollbar of a list shows through the project list, menus and Settings |
 | 0154 | feature | in-progress | p1 | other | A plugin API for the whole of Brisa in TypeScript and Rust, with every panel a plugin that can be left out |
 | 0155 | bug | done | p1 | other | System Usage misses integrated GPUs, or names and measures them wrong |
-| 0156 | feature | in-progress | p2 | other | System Usage tells more about Brisa itself and what each of its programs is made of |
+| 0156 | feature | done | p2 | other | System Usage tells more about Brisa itself and what each of its programs is made of |
