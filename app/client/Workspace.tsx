@@ -105,7 +105,7 @@ const components = {
 /** Out here because a new function on each render would lay every card out again. */
 const Watermark = () => {
   const { values } = useSettings();
-  if (anyPanel()) return <div className="center">{values["rail.enabled"] ? "Open a card from the rail on the right" : "Open a card with its key, or from Search Everywhere"}</div>;
+  if (anyPanel()) return <div className="center">{values["rail.enabled"] ? "Open a card from the rail" : "Open a card from the panels button in the header, or with its key"}</div>;
   return (
     <div className="center no-panels">
       Every panel is turned off
@@ -613,7 +613,7 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
               error={error}
               onDismissError={() => setError("")}
             />
-            <div className="body">
+            <div className="body" data-rail={values["rail.side"]}>
             <main
               className="cards"
               onPointerOverCapture={(e) => api.current && edgeHover(api.current, e.target)}

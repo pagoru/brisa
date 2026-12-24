@@ -14,7 +14,7 @@ export const categories = [
   { id: "editor", label: "Editor" },
   { id: "keymap", label: "Keymap" },
   { id: "viewBar", label: "Views" },
-  { id: "rail", label: "Right rail" },
+  { id: "rail", label: "Rail" },
   { id: "ai", label: "AI" },
   { id: "languages", label: "Languages" },
   { id: "database", label: "Databases" },
@@ -346,13 +346,14 @@ export const settings = {
 
   "update.auto": toggle("Automatic updates", true,
     "The brisa command installs newer versions in the background. They are used the next time Brisa starts."),
-  "rail.enabled": toggle("Show the right rail", true,
-    "The column of icons at the right of the window. Off gives its room to the cards. They still open with their keys and from Search actions, and background tasks show as toasts."),
+  "rail.enabled": toggle("Show the rail", true,
+    "The icons that open the cards. Off gives its room to the cards. They still open with their keys, from Search actions and from a button in the header, and background tasks show as toasts."),
+  "rail.side": choice("Side", "right", { right: "Right", left: "Left", bottom: "Bottom" }, "Where the rail is in the window."),
   "plugins.off": text("Plugins that are off", "", "Names of plugins, with spaces between them. Settings > Plugins has a switch for each. Some have a setting of their own in place of this, such as chat.enabled."),
 
-  "rail.hidden": text("Hidden rail icons", "", "Names of the rail buttons that are not shown. Settings > Right rail has a switch for each."),
+  "rail.hidden": text("Hidden rail icons", "", "Names of the rail buttons that are not shown. Settings > Rail has a switch for each."),
   "rail.order": text("Rail order", "files tasks changes log terminal preview problems stats http",
-    "The rail at the right, in order. Names of cards, with | for a space, - for a line and ~ for a flexible space. Settings > Right rail changes it."),
+    "The rail, in order. Names of cards, with | for a space, - for a line and ~ for a flexible space. Settings > Rail changes it."),
   "update.channel": choice("Channel", "canary", { canary: "Canary (latest master)", stable: "Stable (latest release)" },
     "Which versions to install. Stable follows release tags like v1.0.0."),
 };

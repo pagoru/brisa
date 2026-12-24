@@ -1,4 +1,4 @@
-/** Settings > Right rail: what the rail holds, in its order. Each icon has a switch; rows are dragged, or moved with the arrow keys. */
+/** Settings > Rail: what the rail holds, in its order. Each icon has a switch; rows are dragged, or moved with the arrow keys. */
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { icons } from "../icons";
 import { K } from "../keys";
@@ -10,7 +10,7 @@ import { addEntry, DIVIDER, FILL, isSeparator, moveEntry, railOrder, railText, r
 import { Control } from "./controls";
 import { update, useSettings } from "./store";
 
-const WORDS = "right rail icons buttons bar panel show hide order";
+const WORDS = "rail icons buttons bar panel show hide order right left bottom side";
 
 const glyph = (children: ReactNode) => (
   <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden>{children}</svg>

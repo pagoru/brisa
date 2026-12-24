@@ -1,7 +1,7 @@
 /** Settings > Plugins: everything Brisa has, with a switch for each, and a page about the one that was picked. */
 import { useEffect, useState, type ReactNode } from "react";
 import { kinds } from "../database/kinds";
-import { fileIcon, icons } from "../icons";
+import { fileIcon, icons, viewIcons } from "../icons";
 import { railEntries, railId } from "../railEntries";
 import { setLocal, useSettings } from "../settings/store";
 import { byId, GROUPS, pageOn, plugins, pluginOn, switchedOn, usersOf, type Plugin } from "./list";
@@ -13,6 +13,9 @@ const WORDS = "plugins turn on off panels extensions";
 const icon: Record<string, ReactNode> = {
   git: icons.branch,
   rail: icons.panelRight,
+  appearance: viewIcons.palette,
+  keymap: icons.keyboard,
+  storage: viewIcons.server,
   views: icons.panelLeft,
   search: icons.search,
   background: icons.inbox,

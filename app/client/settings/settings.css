@@ -1099,7 +1099,11 @@
   opacity: 1;
 }
 
-/* Settings > Right rail */
+/* Settings > Rail */
+.settings .group + div > .rail-head:first-child {
+  margin-top: 18px;
+}
+
 .settings .rail-head {
   display: flex;
   flex-wrap: wrap;

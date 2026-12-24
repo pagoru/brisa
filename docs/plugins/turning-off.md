@@ -11,6 +11,8 @@ Settings > **Plugins** lists everything Brisa has, with a switch for each. This 
 
 The switch of the Editor closes the open files, and what was typed is kept. That of Terminal stops terminals and running tasks. Both ask first.
 
+With Appearance or Keymap off, Brisa has the look or the keys that it comes with. The choices stay in the files. With Rail off, a button in the header lists the panels.
+
 Settings with its pages Plugins, Updates, Debug and Project, the cards themselves, the project list and the Brisa menu are always there. With every panel off, the window says so and has a button to Plugins.
 
 ## What needs what
@@ -29,6 +31,7 @@ In `settings.json`, so [settings sync](../sync/design.md) carries it, and `brisa
 `app/client/plugins/`:
 
 - `list.ts`: the list, with what each one adds and needs, its cards, rail icon and pages. No UI, with tests.
+  `resets` names the settings that are as Brisa comes while a plugin is off.
 - `store.ts`: `isOn` and `useOn` ask, `onPlugin` listens, `turnOn` and `turnOff` change, and `allowed(id, then)` guards what opens a panel.
 - `PluginsPage.tsx`: the page.
 

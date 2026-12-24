@@ -8,6 +8,7 @@ import { useSyncExternalStore } from "react";
 import { migrateSettings, readFile, readSettings, watchSettings, writeSettings, writeSettingsSchema } from "../backend";
 import { applyAppearance } from "./apply";
 import { parse as parseJson } from "jsonc-parser";
+import { inUse } from "../plugins/list";
 import { migrate, VERSION } from "./migrations";
 import { edit, isView, parse, type Problem } from "./parse";
 import type { View } from "../views/store";
@@ -76,7 +77,7 @@ const listeners = new Set<() => void>();
 
 function set(next: Partial<State>) {
   state = { ...state, ...next };
-  const values = { ...defaults, ...state.user, ...state.local, ...state.project };
+  const values = inUse({ ...defaults, ...state.user, ...state.local, ...state.project }, defaults);
   const changed = (Object.keys(values) as Key[]).some((key) => values[key] !== state.values[key]);
   if (changed) state = { ...state, values };
   listeners.forEach((listener) => listener());

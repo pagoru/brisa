@@ -1,10 +1,11 @@
-/** The rail at the right: one button for each card that can be opened from it. Settings > Right rail arranges it. */
+/** The rail, at the right, the left or the bottom (`rail.side`): one button for each card that can be opened from it. Settings > Rail arranges it. */
 import type { DockviewApi } from "dockview-react";
 import { useEffect, useState } from "react";
 import { ContextMenu, type MenuAt } from "./git/popups";
 import { DIVIDER, FILL, railItems, railOrder, SPACE, TASKS } from "./railOrder";
 import { turnOff } from "./plugins/store";
-import { useSettings } from "./settings/store";
+import { update as change, useSettings } from "./settings/store";
+import { settings } from "./settings/schema";
 import { K } from "./keys";
 import { byComponent, showSettings } from "./project";
 import { RailTasks } from "./RailTasks";
@@ -37,7 +38,11 @@ export function Rail({ dock }: { dock?: DockviewApi }) {
         ...(name && label ? [{ label: `Hide ${label}`, run: () => setInRail(name, false) }] : []),
         ...(name && railPlugin(name) ? [{ label: `Turn Off ${label ?? name}`, run: () => void turnOff(railPlugin(name)!) }] : []),
         { label: "Plugins…", run: () => showSettings("plugins") },
-        { label: "Right Rail Settings…", run: () => showSettings("rail") },
+        "separator",
+        ...Object.entries(settings["rail.side"].options).filter(([side]) => side !== values["rail.side"])
+          .map(([side, label]) => ({ label: `Move to the ${label}`, run: () => change("rail.side", side as typeof values["rail.side"]) })),
+        "separator",
+        { label: "Rail Settings…", run: () => showSettings("rail") },
       ],
     });
   };

@@ -74,7 +74,9 @@ export function SettingsModal({ page, asked, open, onClose, views, onViews }: Pr
   const state = useSettings();
   const pages = allPages.filter((it) => pageOn(it.id, state.values));
   const { openFile, root } = useProject();
-  const [category, setCategory] = useState<string>(page ?? "appearance");
+  const [chosen, setCategory] = useState<string>(page ?? "appearance");
+  /** The first page, while the plugin of the chosen one is off. */
+  const category = chosen === "project" || pages.some(({ id }) => id === chosen) ? chosen : pages[0].id;
   const [query, setQuery] = useState("");
   const dialog = useRef<HTMLDivElement>(null);
   const field = useRef<HTMLInputElement>(null);

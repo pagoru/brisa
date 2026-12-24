@@ -14,7 +14,7 @@ import { setting, update } from "./settings/store";
 import { UsageHover, UsageIcon } from "./usage/UsageRail";
 
 /** `id` names the button in `rail.order` (the component when absent); */
-export type RailEntry = { id?: string; component: string; label: string; /** One line for Settings > Right rail. */ about: string; hint?: string; icon: ReactNode; /** Shown on hover in place of the label. */ hover?: ReactNode; open: (api: DockviewApi) => void; /** Whether there is anything to open, with its plugin on. Absent means always. */ when?: (values: Values) => boolean };
+export type RailEntry = { id?: string; component: string; label: string; /** One line for Settings > Rail. */ about: string; hint?: string; icon: ReactNode; /** Shown on hover in place of the label. */ hover?: ReactNode; open: (api: DockviewApi) => void; /** Whether there is anything to open, with its plugin on. Absent means always. */ when?: (values: Values) => boolean };
 
 /** A terminal button shows a terminal that is open before it starts another. */
 const terminal = (api: DockviewApi) => {

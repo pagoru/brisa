@@ -3,7 +3,7 @@ import { categories, definition, keys, pageOf } from "./schema.ts";
 const pages = categories.map((it) => it.id as string);
 
 Deno.test("every listed setting shows on a page of Settings", () => {
-  // Free text has no control: the Right rail page edits the rail's.
+  // Free text has no control: the Rail page edits the rail's.
   const lost = keys.filter((key) => definition(key).type !== "text" && !pages.includes(pageOf(key)));
   if (lost.length > 0) throw new Error(`On no page: ${lost.join(", ")}`);
 });

@@ -1,4 +1,4 @@
-import { byId, cardsWithout, namesOf, offNames, pageOn, plugins, pluginOn, toTurnOn, usersOf } from "./list.ts";
+import { byId, cardsWithout, inUse, namesOf, offNames, pageOn, plugins, pluginOn, toTurnOn, usersOf } from "./list.ts";
 import { defaults } from "../settings/schema.ts";
 import { railText } from "../railOrder.ts";
 
@@ -47,6 +47,13 @@ Deno.test("a page of Settings goes with the last plugin it belongs to", () => {
   same(pageOn("files", off("project", "editor")), false);
   same(pageOn("git", off("git")), false);
   same(pageOn("sync", off("git")), true);
+});
+
+Deno.test("the look and the keys are as Brisa comes while their plugins are off", () => {
+  const mine = { ...defaults, "appearance.fontSize": 18, "appearance.backgroundTasks": false, "editor.keymap": "eclipse" as const };
+  same(inUse(mine, defaults), mine);
+  const plain = inUse({ ...mine, "plugins.off": "appearance keymap" }, defaults);
+  same([plain["appearance.fontSize"], plain["appearance.backgroundTasks"], plain["editor.keymap"]], [defaults["appearance.fontSize"], false, defaults["editor.keymap"]]);
 });
 
 Deno.test("names", () => {

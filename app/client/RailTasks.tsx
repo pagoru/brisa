@@ -123,7 +123,7 @@ export function RailTasks({ dock }: { dock?: DockviewApi }) {
         {liveRuns.length > 0 && <span className="rail-count">{liveRuns.length}</span>}
       </button>
       {open && (
-        <div className={`rail-tasks-list${down ? " down" : ""}`} data-tauri-drag-region="false" role="dialog" aria-label="Background tasks">
+        <div className={`rail-tasks-list rail-side${down ? " down" : ""}`} data-tauri-drag-region="false" role="dialog" aria-label="Background tasks">
           <div className="rail-tasks-head">
             <span>Background tasks</span>
             {live.length + liveRuns.length > 0 && <span className="rail-tasks-count">{live.length + liveRuns.length} running</span>}

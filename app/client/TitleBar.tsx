@@ -11,7 +11,10 @@ import { runningTooltip } from "./runningTooltip";
 import { baseName, shortPath, showGit, shownPath, showSettings } from "./project";
 import { checkout, checkoutOptions } from "./git/branchActions";
 import { forget, togglePin, type Recent } from "./recent";
-import { isOn } from "./plugins/store";
+import { anyPanel, isOn } from "./plugins/store";
+import { ContextMenu, type MenuAt } from "./git/popups";
+import { inRail, railEntries, railId, railNames } from "./railEntries";
+import { railItems, railOrder, TASKS } from "./railOrder";
 import { useSettings } from "./settings/store";
 import { useSync } from "./sync/store";
 import { projectTint } from "./glow";
@@ -24,7 +27,7 @@ import { runId } from "./runState";
 import { isLive, runOf, runTask, stopRun, useRuns } from "./runs";
 import { useFolderTasks, useTasks, type Task } from "./tasks";
 import { isTemp } from "./temp";
-import { MAC } from "./keys";
+import { K, MAC } from "./keys";
 import { useFullscreen, WindowControls } from "./WindowControls";
 import { isAction } from "./keymap";
 import { shortcut, withShortcut } from "./keymap";
@@ -313,6 +316,7 @@ export function TitleBar({ root, shown, recent, dock, file, error, ...props }: P
           {icons.search}
         </button>
       )}
+      <PanelsButton dock={dock} />
       <button
         className="settings-button"
         title={withShortcut("Settings", "ShowSettings") + (mistakes ? " (there are problems in the settings files)" : syncFailed ? " (sync needs attention)" : "")}
@@ -324,6 +328,31 @@ export function TitleBar({ root, shown, recent, dock, file, error, ...props }: P
       </button>
       {!mac && <WindowControls />}
     </header>
+  );
+}
+
+/** While the rail is off, it lists the panels, so that each stays in reach. */
+function PanelsButton({ dock }: Pick<Props, "dock">) {
+  const { values } = useSettings();
+  const [menu, setMenu] = useState<MenuAt>();
+  if (values["rail.enabled"] || !anyPanel()) return null;
+  const items = railItems(railOrder(values["rail.order"], railNames), (name) => name !== TASKS && inRail(name, values))
+    .flatMap((name) => railEntries.find((it) => railId(it) === name) ?? [])
+    .map((it) => ({ label: it.label, hint: it.hint && K(it.hint), run: () => dock.current && it.open(dock.current) }));
+  return (
+    <>
+      <button
+        title="Panels"
+        aria-label="Panels"
+        onClick={(e) => {
+          const at = e.currentTarget.getBoundingClientRect();
+          setMenu({ x: at.left, y: at.bottom + 4, items });
+        }}
+      >
+        {icons.panelRight}
+      </button>
+      {menu && <ContextMenu at={menu} onClose={() => setMenu(undefined)} />}
+    </>
   );
 }
 

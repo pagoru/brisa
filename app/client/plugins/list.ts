@@ -25,6 +25,8 @@ export type Plugin = {
   pages?: string[];
   /** Its switch. Without one, it is on unless `plugins.off` names it. */
   setting?: Switch;
+  /** While it is off, these are as Brisa comes. What is in the files stays. */
+  resets?: (key: Key) => boolean;
   /** What turning it off stops, said before. */
   stops?: string;
 };
@@ -69,8 +71,15 @@ export const plugins: Plugin[] = [
   { id: "chat", name: "Chat", group: "Panels", about: "Encrypted messages with other people who use Brisa",
     adds: ["Chat panel"], cards: ["chat"], rail: "chat", pages: ["chat"], setting: "chat.enabled" },
 
-  { id: "rail", name: "Rail", group: "Window", about: "The column with a button for each panel",
-    adds: ["The rail at the right"], pages: ["rail"], setting: "rail.enabled" },
+  { id: "rail", name: "Rail", group: "Window", about: "A button for each panel, at the right, the left or the bottom",
+    adds: ["The rail"], pages: ["rail"], setting: "rail.enabled" },
+  { id: "appearance", name: "Appearance", group: "Window", about: "Theme, text size, glow and glass. Off is the look that Brisa comes with",
+    adds: ["Theme, fonts, size and glow", "Colors of each project"], pages: ["appearance"],
+    resets: (key) => key.startsWith("appearance.") && key !== "appearance.backgroundTasks" },
+  { id: "keymap", name: "Keymap", group: "Window", about: "Other shortcuts, and your own. Off is the keys that Brisa comes with",
+    adds: ["The Eclipse keymap", "Your own keys"], pages: ["keymap"], resets: (key) => key.startsWith("editor.keymap") },
+  { id: "storage", name: "Storage", group: "Window", about: "What Brisa keeps on this computer, and clearing it. What is old is cleared without it too",
+    adds: ["Sizes of caches and data, and clearing them"], pages: ["storage"] },
   { id: "views", name: "Views", group: "Window", about: "Saves which panels are open and where, to switch between them",
     adds: ["Views in the header"], pages: ["viewBar"] },
   { id: "search", name: "Search Everywhere", group: "Window", about: "Files, symbols, commands and text",
@@ -120,6 +129,14 @@ export const usersOf = (id: string, values: Read) => {
   const needs = (it: Plugin): boolean => (it.needs ?? []).some((need) => need === id || needs(byId(need)!));
   return plugins.filter((it) => needs(it) && pluginOn(it.id, values));
 };
+
+/** The settings in use: those that belong to a plugin that is off are as Brisa comes. */
+export function inUse(values: Values, defaults: Values): Values {
+  const off = plugins.filter((it) => it.resets && !pluginOn(it.id, values));
+  if (!off.length) return values;
+  const reset = (Object.keys(values) as Key[]).filter((key) => off.some((it) => it.resets!(key)));
+  return { ...values, ...Object.fromEntries(reset.map((key) => [key, defaults[key]])) };
+}
 
 /** The kinds of cards that no plugin that is on has. */
 export const cardsWithout = (values: Read) => plugins.filter((it) => !pluginOn(it.id, values)).flatMap((it) => it.cards ?? []);

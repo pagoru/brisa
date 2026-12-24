@@ -29,8 +29,8 @@ The keys of [`settings.json`](settings.md). Settings may show one on [another pa
 | `editor.widthLine` | `true`: [page width line](editor-width-line.md) |
 | `editor.autoBackticks` | `true` |
 | `editor.strikeDeprecated` | `true` |
-| `editor.sqlInStrings` | `true`: colors and completes [SQL inside strings](editor.md#sql-inside-strings) |
-| `editor.htmlInStrings` | `true`: colors, completes and closes [HTML inside strings](html-strings.md) |
+| `editor.sqlInStrings` | `true`: help for [SQL inside strings](editor.md#sql-inside-strings) |
+| `editor.htmlInStrings` | `true`: also for [HTML inside strings](html-strings.md) |
 | `editor.suggestIgnored` | `false`: completion also offers [ignored files](completion-ignored.md) |
 | `editor.colorHighlight` | `true` |
 | `editor.colorPicker` | `true` |
@@ -54,15 +54,16 @@ The keys of [`settings.json`](settings.md). Settings may show one on [another pa
 | `preview.enabled` | `true` |
 | `preview.ownWindow` | `false` |
 | `preview.hardwareAcceleration` | `auto`, `on`, `off` |
-| `database.mysql.*` | `enabled` `true`, `confirmWrites` `true`, `refresh` `5`, `backupBeforeMigration` `true`, `dailyBackup` `true`, `keepBackups` `10`: [MySQL](database-mysql.md) |
+| `database.mysql.*` | `enabled` `true`, `confirmWrites` `true`, `refresh` `5` (seconds), `backupBeforeMigration` `true`, `dailyBackup` `true`, `keepBackups` `10`: [MySQL](database-mysql.md) |
 | `s3.*` | [S3 Buckets](s3.md) |
-| `database.krv.*` | `enabled` `false`, `file` `krv/local.db`, `confirmWrites` `true`, `refresh` `5` (seconds, 0 is never), `backupBeforeMigration` `true`, `dailyBackup` `true`, `keepBackups` `10`: [Deno KRV](database-krv.md) |
+| `database.krv.*` | `enabled` `false`, `file` `krv/local.db`, `confirmWrites` `true`, `refresh` `5`, `backupBeforeMigration` `true`, `dailyBackup` `true`, `keepBackups` `10`: [Deno KRV](database-krv.md) |
 | `database.kv.*` | `enabled` `false`, `file` `kv/local.db`, `confirmWrites` `true`, `refresh` `5`, `keepIndexes` `true`, `dailyBackup` `true`, `keepBackups` `10`: [Deno KV](database-kv.md) |
 | `chat.enabled` | `true`: [encrypted chat](chat.md#off) |
 | `plugins.off` | `""`: ids of [what is turned off](plugins/turning-off.md) |
 | `update.auto` | `true` |
 | `update.channel` | `"canary"` |
-| `rail.enabled` | `true`: the [right rail](rail.md) |
+| `rail.enabled` | `true`: the [rail](rail.md) |
+| `rail.side` | `right`, `left`, `bottom` |
 | `rail.hidden` | `""`: [icons left out of it](rail.md#where-it-is-kept) |
 | `rail.order` | its [order, spaces and lines](rail.md#where-it-is-kept) |
 
