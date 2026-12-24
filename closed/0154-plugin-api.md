@@ -1,12 +1,12 @@
 ---
 id: "0154"
 type: feature
-status: in-progress
+status: done
 priority: p1
 area: other
 summary: A plugin API for the whole of Brisa in TypeScript and Rust, with every panel a plugin that can be left out
 assignee: "claude"
-resolution: ""
+resolution: "PR #394"
 created: 2026-12-24
 ---
 

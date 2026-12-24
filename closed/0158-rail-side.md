@@ -1,12 +1,12 @@
 ---
 id: "0158"
 type: feature
-status: in-progress
+status: done
 priority: p1
 area: rail
 summary: The rail at the right, the left or the bottom, and Appearance, Keymap and Storage as plugins
 assignee: "claude"
-resolution: ""
+resolution: "PR #394"
 created: 2026-12-24
 ---
 

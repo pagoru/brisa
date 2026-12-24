@@ -160,14 +160,14 @@ Next id: 0164
 | 0151 | feature | done | p1 | other | S3 connections from a project's .env work in every project and on every computer, with their keys encrypted by a password |
 | 0152 | bug | done | p1 | other | S3 connections from a project's .env do not show in other projects until a button is pressed |
 | 0153 | bug | done | p2 | other | On Linux the scrollbar of a list shows through the project list, menus and Settings |
-| 0154 | feature | in-progress | p1 | other | A plugin API for the whole of Brisa in TypeScript and Rust, with every panel a plugin that can be left out |
+| 0154 | feature | done | p1 | other | A plugin API for the whole of Brisa in TypeScript and Rust, with every panel a plugin that can be left out |
 | 0155 | bug | done | p1 | other | System Usage misses integrated GPUs, or names and measures them wrong |
 | 0156 | feature | done | p2 | other | System Usage tells more about Brisa itself and what each of its programs is made of |
-| 0157 | feature | in-progress | p1 | settings | Settings > Plugins turns every part of Brisa on or off |
-| 0158 | feature | in-progress | p1 | rail | The rail at the right, the left or the bottom, and Appearance, Keymap and Storage as plugins |
-| 0159 | feature | in-progress | p1 | settings | TypeScript, Prettier, Markdown, GitHub and more can be turned off |
-| 0160 | feature | in-progress | p1 | settings | A first screen with sets of plugins, offers over files, and plugins in brisa.json |
-| 0161 | feature | in-progress | p1 | other | Plugins written in TypeScript run in Brisa while they are typed |
-| 0162 | feature | in-progress | p1 | other | Plugins written in Rust run in Brisa as WebAssembly |
-| 0163 | feature | in-progress | p1 | other | Browse, install, update and publish plugins from the official repository |
+| 0157 | feature | done | p1 | settings | Settings > Plugins turns every part of Brisa on or off |
+| 0158 | feature | done | p1 | rail | The rail at the right, the left or the bottom, and Appearance, Keymap and Storage as plugins |
+| 0159 | feature | done | p1 | settings | TypeScript, Prettier, Markdown, GitHub and more can be turned off |
+| 0160 | feature | done | p1 | settings | A first screen with sets of plugins, offers over files, and plugins in brisa.json |
+| 0161 | feature | done | p1 | other | Plugins written in TypeScript run in Brisa while they are typed |
+| 0162 | feature | done | p1 | other | Plugins written in Rust run in Brisa as WebAssembly |
+| 0163 | feature | done | p1 | other | Browse, install, update and publish plugins from the official repository |
 | 0164 | feature | done | p2 | other | Loading spinners turn smoothly, with a tail that fades out |

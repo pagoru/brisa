@@ -1,12 +1,12 @@
 ---
 id: "0160"
 type: feature
-status: in-progress
+status: done
 priority: p1
 area: settings
 summary: A first screen with sets of plugins, offers over files, and plugins in brisa.json
 assignee: "claude"
-resolution: ""
+resolution: "PR #394"
 created: 2026-12-24
 ---
 

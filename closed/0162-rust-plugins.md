@@ -1,12 +1,12 @@
 ---
 id: "0162"
 type: feature
-status: in-progress
+status: done
 priority: p1
 area: other
 summary: Plugins written in Rust run in Brisa as WebAssembly
 assignee: "claude"
-resolution: ""
+resolution: "PR #394"
 created: 2026-12-24
 ---
 

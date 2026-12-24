@@ -1,12 +1,12 @@
 ---
 id: "0159"
 type: feature
-status: in-progress
+status: done
 priority: p1
 area: settings
 summary: TypeScript, Prettier, Markdown, GitHub and more can be turned off
 assignee: "claude"
-resolution: ""
+resolution: "PR #394"
 created: 2026-12-24
 ---
 

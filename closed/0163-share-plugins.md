@@ -1,12 +1,12 @@
 ---
 id: "0163"
 type: feature
-status: in-progress
+status: done
 priority: p1
 area: other
 summary: Browse, install, update and publish plugins from the official repository
 assignee: "claude"
-resolution: ""
+resolution: "PR #394"
 created: 2026-12-24
 ---
 

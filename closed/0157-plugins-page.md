@@ -1,12 +1,12 @@
 ---
 id: "0157"
 type: feature
-status: in-progress
+status: done
 priority: p1
 area: settings
 summary: Settings > Plugins turns every part of Brisa on or off
 assignee: "claude"
-resolution: ""
+resolution: "PR #394"
 created: 2026-12-24
 ---
 
