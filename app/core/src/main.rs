@@ -262,6 +262,7 @@ fn main() {
             sync_github::github_create_repo,
             stats::stats_files,
             stats::stats_history,
+            usage::usage_details,
             usage::usage_read,
             usage::usage_stop,
             git::git_status,

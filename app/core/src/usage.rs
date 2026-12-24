@@ -1,6 +1,7 @@
 //! What the computer uses, and which part of it Brisa and its tasks do, for the header, the rail and the
 //! System Usage card. Nothing is measured unless the window asks. See docs/system-usage.md.
 
+mod details;
 mod disk;
 mod gpu;
 mod measure;
@@ -48,6 +49,12 @@ pub async fn usage_read(root: String, since: u64, app: AppHandle, usage: State<'
         })
     })
     .await
+}
+
+/// More about the processes of a row that is open.
+#[tauri::command]
+pub async fn usage_details(pids: Vec<u32>) -> Result<details::Details, String> {
+    blocking(move || Ok(details::of(&pids))).await
 }
 
 /// Forgets it all: the setting was turned off.

@@ -1,4 +1,4 @@
-import { averaged, type Found, gpuLabels, isFull, level, type Machine, named, roundUp, type Sample, unbroken } from "./data.ts";
+import { averaged, fine, type Found, type FoundPart, gpuLabels, isFull, level, longTime, type Machine, named, partsOf, remembered, roundUp, type Sample, unbroken } from "./data.ts";
 
 const same = (got: unknown, want: unknown) => {
   if (JSON.stringify(got) !== JSON.stringify(want)) throw new Error(`${JSON.stringify(got)}, not ${JSON.stringify(want)}`);
@@ -71,4 +71,34 @@ Deno.test("programs of the same name keep apart", () => {
 
 Deno.test("scales end at a round number", () => {
   same([roundUp(1e6), roundUp(1.2e6), roundUp(4e6), roundUp(7e6)], [1e6, 2e6, 5e6, 1e7]);
+});
+
+const part = (role: FoundPart["role"], name: string, pids: number[], cpu = 1): FoundPart => ({ role, name, pids, cpu, gpus: [], memory: 10, disk: 0 });
+
+Deno.test("Brisa's commands share a line, which stays when none runs", () => {
+  const app = [part("window", "WebKitWebProcess", [7]), part("core", "brisa", [5])];
+  const lines = (parts: FoundPart[]) => partsOf({ kind: "window", parts }).map((it) => `${it.name} | ${it.detail} | ${it.cpu}`);
+  same(lines([...app, part("other", "git", [8, 9], 2), part("other", "gh", [3])]), [
+    "Window | WebKitWebProcess 7: draws and runs the panels | 1", "Core | brisa 5: files, searches and saving | 1", "Commands | git, gh | 3",
+  ]);
+  same(lines(app)[2], "Commands | None right now, such as git | 0");
+  same(partsOf({ kind: "program" }), []);
+});
+
+Deno.test("the parts of a task are its programs", () => {
+  same(partsOf({ kind: "terminal", parts: [part("other", "bash", [1]), part("other", "node", [2, 3])] }).map((it) => [it.name, it.detail]), [["bash", "Process 1"], ["node", "2 processes"]]);
+});
+
+Deno.test("what Brisa's programs used is kept, for as long as the charts go back", () => {
+  const list = named([found("window", ""), found("program", "firefox")], "/p", () => undefined);
+  const first = remembered(new Map(), list, 1000, 0);
+  same([...first], [[list[0].id, [{ at: 1000, cpu: 1, memory: 1 }]]]);
+  same(remembered(first, list, 1000, 0).get(list[0].id)?.length, 1);
+  same(remembered(first, list, 3000, 2000).get(list[0].id)?.map((it) => it.at), [3000]);
+  same(remembered(first, [], 3000, 2000).size, 0);
+});
+
+Deno.test("small shares have a decimal, and long times two parts", () => {
+  same([0.04, 0.3, 9.94, 9.96, 45.4].map(fine), ["0", "0.3%", "9.9%", "10%", "45%"]);
+  same([900, 65_000, 34 * 60_000, 125 * 60_000, 49 * 3_600_000].map(longTime), ["0 s", "1 min 5 s", "34 min", "2 h 5 min", "2 d 1 h"]);
 });

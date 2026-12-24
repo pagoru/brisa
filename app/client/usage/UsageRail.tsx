@@ -7,6 +7,7 @@ import { update, useSettings } from "../settings/store";
 import type { Values } from "../settings/schema";
 import { gigabytes, gpuLabels, isFull, type Kind, kinds, level, percent, type Share, speed } from "./data";
 import { measureFor, useUsage, type Usage } from "./store";
+import { watchWaits } from "./waits";
 import "./usage.css";
 
 export const shownKinds = (values: Values) => kinds.filter(({ id }) => values[`usage.${id}`]);
@@ -97,8 +98,11 @@ export function UsageHover() {
   );
 }
 
-/** Tells the store which project is shown, also while the header has no numbers. */
-export const useUsageOf = (root: string) => useEffect(() => measureFor(root), [root]);
+/** Tells which project is shown and where its panels are, also while the header has no numbers. */
+export function useUsageOf(root: string, dock: React.RefObject<DockviewApi | null>, enabled: boolean) {
+  useEffect(() => measureFor(root), [root]);
+  useEffect(() => (enabled ? watchWaits(dock) : undefined), [dock, enabled]);
+}
 
 /** Always in the header, while `usage.header` is on. A narrow window keeps only the bars. */
 export function UsageHeader({ dock }: { dock: React.RefObject<DockviewApi | null> }) {

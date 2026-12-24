@@ -432,6 +432,119 @@
   text-overflow: ellipsis;
 }
 
+/* An open row */
+.usage-programs tr:has(> td [aria-expanded]) {
+  cursor: default;
+}
+
+.usage-programs tr[data-open] {
+  background: var(--hover);
+}
+
+.usage-name > .usage-more {
+  display: inline-flex;
+  flex: none;
+  width: calc(16px * var(--ui-scale));
+  margin-right: 6px;
+}
+
+.usage-more svg {
+  width: calc(16px * var(--ui-scale));
+  height: calc(16px * var(--ui-scale));
+}
+
+.usage-part .usage-name {
+  padding-left: calc(36px * var(--ui-scale));
+}
+
+.usage-programs .usage-inside:hover {
+  background: none;
+}
+
+.usage-programs .usage-inside > td {
+  padding: 8px 8px 18px calc(44px * var(--ui-scale));
+  text-align: left;
+  white-space: normal;
+}
+
+.usage-small {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px * var(--ui-scale)), 1fr));
+  gap: 14px 24px;
+}
+
+.usage-details h4 {
+  display: flex;
+  justify-content: space-between;
+  margin: 0 0 6px;
+  color: var(--text-dim);
+  font-size: calc(12px * var(--ui-scale));
+  font-weight: normal;
+}
+
+.usage-details p {
+  margin: 0;
+}
+
+.usage-small svg {
+  display: block;
+  width: 100%;
+  height: calc(60px * var(--ui-scale));
+}
+
+.usage-small line {
+  vector-effect: non-scaling-stroke;
+}
+
+.usage-waits {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.usage-waits li {
+  display: flex;
+  gap: 8px;
+  line-height: 1.5;
+}
+
+.usage-waits b {
+  min-width: 4em;
+  font-weight: 500;
+}
+
+.usage-waits [data-long] b {
+  color: var(--error);
+}
+
+.usage-waits span {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.usage-waits em {
+  color: var(--text-dim);
+  font-style: normal;
+}
+
+.usage-details dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(calc(140px * var(--ui-scale)), 1fr));
+  gap: 10px 24px;
+  margin: 16px 0 0;
+}
+
+.usage-details dt {
+  color: var(--text-dim);
+  font-size: calc(12px * var(--ui-scale));
+}
+
+.usage-details dd {
+  margin: 0;
+}
+
 /* One, two or four in a row. With a second GPU, three, and the last fills what is left. */
 @container usage (min-width: 620px) {
   .usage-panels {
@@ -458,6 +571,14 @@
 }
 
 @container usage (max-width: 520px) {
+  .usage-programs .usage-inside > td {
+    padding-left: 8px;
+  }
+
+  .usage-part .usage-name {
+    padding-left: calc(22px * var(--ui-scale));
+  }
+
   .usage-name em {
     display: none;
   }

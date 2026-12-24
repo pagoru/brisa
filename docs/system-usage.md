@@ -6,7 +6,7 @@ How much of the computer's processor (CPU), graphics processor (GPU), memory and
 
 - **Header**: a bar and a percentage for each (of several GPUs, the busiest), always in sight. Click for the card, right-click to hide it. Below 1150 px only the bars stay.
 - **Rail**: the button is the four bars. Hover for the numbers, with a line for each GPU, and what is busiest.
-- **System Usage card**: charts of the last minute, 10 minutes or hour, one for each GPU, and a table of programs, those of Brisa or all. A task's name opens its console, and its stop button [stops it](running-tasks.md).
+- **System Usage card**: charts of the last minute, 10 minutes or hour, one for each GPU, and a table of programs, those of Brisa or all. A task's name opens its console, and its stop button [stops it](running-tasks.md). A row of Brisa [opens to its parts](system-usage-details.md).
 
 Memory and disk turn red when they are nearly full. A busy processor or GPU is no problem, so those never do. The disk's percentage is how full the project's disk is; its chart is what all disks read and write.
 

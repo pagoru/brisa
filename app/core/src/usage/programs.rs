@@ -71,6 +71,54 @@ pub struct Process {
     pub disk: f64,
 }
 
+/// What a part of a program does for Brisa. The web view has processes of its own.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Role {
+    /// Draws the window and runs its code.
+    Window,
+    /// Brisa's own program.
+    Core,
+    Network,
+    /// Speaks to the GPU for the window.
+    Graphics,
+    /// Anything else, by the name of its file.
+    Other,
+}
+
+fn role_of(file: Option<&str>, name: &str, own: Option<&str>) -> Role {
+    if file.is_some() && file == own {
+        return Role::Core;
+    }
+    // Linux, macOS, and Windows, where only the command line tells its processes apart.
+    match name {
+        "WebKitWebProcess" | "com.apple.WebKit.WebContent" | "msedgewebview2" => Role::Window,
+        "WebKitNetworkProcess" | "com.apple.WebKit.Networking" => Role::Network,
+        "WebKitGPUProcess" | "com.apple.WebKit.GPU" => Role::Graphics,
+        _ => Role::Other,
+    }
+}
+
+/// The processes of a program that run the same file.
+#[derive(Clone, Debug, serde::Serialize)]
+pub struct Part {
+    pub role: Role,
+    pub name: String,
+    pub pids: Vec<u32>,
+    pub cpu: f32,
+    pub gpus: Vec<Option<f32>>,
+    pub memory: u64,
+    pub disk: f64,
+}
+
+/// `None` is a GPU that does not tell.
+fn add_gpus(sums: &mut Vec<Option<f32>>, gpus: &[Option<f32>]) {
+    sums.resize(sums.len().max(gpus.len()), None);
+    for (sum, gpu) in sums.iter_mut().zip(gpus) {
+        *sum = sum.zip(*gpu).map(|(a, b)| a + b).or(*sum).or(*gpu);
+    }
+}
+
 #[derive(Clone, Debug, serde::Serialize)]
 pub struct Program {
     pub kind: Kind,
@@ -83,18 +131,46 @@ pub struct Program {
     pub gpus: Vec<Option<f32>>,
     pub memory: u64,
     pub disk: f64,
+    /// Only of what is Brisa's.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub parts: Vec<Part>,
 }
 
 impl Program {
     fn add(&mut self, cpu: f32, gpus: &[Option<f32>], memory: u64, disk: f64) {
         self.count += 1;
         self.cpu += cpu;
-        self.gpus.resize(self.gpus.len().max(gpus.len()), None);
-        for (sum, gpu) in self.gpus.iter_mut().zip(gpus) {
-            *sum = sum.zip(*gpu).map(|(a, b)| a + b).or(*sum).or(*gpu);
-        }
+        add_gpus(&mut self.gpus, gpus);
         self.memory += memory;
         self.disk += disk;
+    }
+
+    fn add_part(&mut self, process: &Process, own: Option<&str>) {
+        let file = process.file.as_deref();
+        let name = file.map_or(process.name.as_str(), name_of);
+        let role = role_of(file, name, own);
+        let at = self
+            .parts
+            .iter()
+            .position(|it| it.role == role && it.name == name)
+            .unwrap_or_else(|| {
+                self.parts.push(Part {
+                    role,
+                    name: name.into(),
+                    pids: Vec::new(),
+                    cpu: 0.0,
+                    gpus: Vec::new(),
+                    memory: 0,
+                    disk: 0.0,
+                });
+                self.parts.len() - 1
+            });
+        let part = &mut self.parts[at];
+        part.pids.push(process.pid);
+        part.cpu += process.cpu;
+        add_gpus(&mut part.gpus, &process.gpus);
+        part.memory += process.memory;
+        part.disk += process.disk;
     }
 
     fn of(label: Label) -> Self {
@@ -108,6 +184,7 @@ impl Program {
             gpus: Vec::new(),
             memory: 0,
             disk: 0.0,
+            parts: Vec::new(),
         }
     }
 
@@ -181,10 +258,13 @@ pub fn group(
                 )
             }
         };
-        found
+        let program = found
             .entry((label.clone(), key))
-            .or_insert_with(|| Program::of(label))
-            .add(process.cpu, &process.gpus, process.memory, process.disk);
+            .or_insert_with(|| Program::of(label));
+        program.add(process.cpu, &process.gpus, process.memory, process.disk);
+        if program.ours {
+            program.add_part(process, own);
+        }
     }
 
     let (mut list, mut others): (Vec<_>, Vec<_>) = found.into_values().partition(|it| it.ours);
@@ -197,6 +277,15 @@ pub fn group(
             rest.add(it.cpu, &it.gpus, it.memory, it.disk);
         }
         list.push(rest);
+    }
+    for program in &mut list {
+        program
+            .parts
+            .sort_by(|a, b| (a.role, &a.name).cmp(&(b.role, &b.name)));
+        program
+            .parts
+            .iter_mut()
+            .for_each(|it| it.pids.sort_unstable());
     }
     // The same order each time for those that use the same.
     list.sort_by(|a, b| (a.kind, &a.name, &a.detail).cmp(&(b.kind, &b.name, &b.detail)));
@@ -252,6 +341,51 @@ mod tests {
             (12.0, 3, 300, true)
         );
         assert!(!find(&list, Kind::Program, "init").ours);
+    }
+
+    #[test]
+    fn parts_tell_what_a_program_is_made_of() {
+        let list = group(
+            &[
+                process(10, 1, "/opt/brisa", 1.0),
+                process(13, 10, "/usr/libexec/webkit2gtk-4.1/WebKitWebProcess", 4.0),
+                process(
+                    12,
+                    10,
+                    "/usr/libexec/webkit2gtk-4.1/WebKitNetworkProcess",
+                    0.0,
+                ),
+                process(15, 10, "/usr/bin/git", 2.0),
+                process(14, 10, "/usr/bin/git", 0.5),
+                process(20, 10, "/bin/bash", 0.0),
+                process(21, 20, "/usr/bin/deno", 4.0),
+                process(30, 1, "/usr/bin/firefox", 4.0),
+            ],
+            &labels(),
+            Some("/opt/brisa"),
+        );
+        let window = find(&list, Kind::Window, "");
+        let parts: Vec<_> = window
+            .parts
+            .iter()
+            .map(|it| (it.role, it.name.as_str(), it.pids.as_slice(), it.cpu))
+            .collect();
+        assert_eq!(
+            parts,
+            [
+                (Role::Window, "WebKitWebProcess", &[13][..], 4.0),
+                (Role::Core, "brisa", &[10], 1.0),
+                (Role::Network, "WebKitNetworkProcess", &[12], 0.0),
+                (Role::Other, "git", &[14, 15], 2.5),
+            ]
+        );
+        assert_eq!(
+            window.cpu,
+            window.parts.iter().map(|it| it.cpu).sum::<f32>()
+        );
+        assert_eq!(window.memory, 500);
+        assert_eq!(find(&list, Kind::Terminal, "t1").parts.len(), 2);
+        assert!(find(&list, Kind::Program, "firefox").parts.is_empty());
     }
 
     #[test]

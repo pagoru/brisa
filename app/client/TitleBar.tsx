@@ -85,10 +85,10 @@ export function TitleBar({ root, shown, recent, dock, file, error, ...props }: P
   const elsewhere = props.openProjects.some((p) => p !== root && jobs.has(p));
   const branches = useBranches(root, open === "branch");
   const tasks = useTaskChoice(root);
-  useUsageOf(root);
   const inFolder = useFolderTasks(root, tasks.groups);
 
   const { values, problems, localProblems, projectProblems, error: settingsError } = useSettings();
+  useUsageOf(root, dock, values["usage.enabled"]);
   const syncFailed = useSync().status.kind === "attention";
   const mistakes = [...problems, ...localProblems, ...projectProblems].filter((p) => !p.note).length + (settingsError ? 1 : 0);
   const projectOf = (name: string) => ({
