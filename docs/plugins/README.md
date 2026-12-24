@@ -28,4 +28,5 @@ A design, not built yet: [issue 0154](https://github.com/pagoru/brisa/blob/issue
 
 - [light.md](light.md): sets of plugins, and what a project asks for
 - [catalog.md](catalog.md): which plugin each panel becomes
-- [moving.md](moving.md): the steps to get there
+- [plan.md](plan.md): the steps to get there
+- [moving.md](moving.md): how a panel becomes a plugin
