@@ -2,14 +2,14 @@ import { settleEditors } from "../temp";
 import { FitAddon } from "@xterm/addon-fit";
 import { Terminal } from "@xterm/xterm";
 import type { IDockviewPanelProps } from "dockview-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useMemo } from "react";
 import { ContextMenu, type MenuAt } from "../git/popups";
 import { watchJobs } from "../jobs";
 import { killPty, prepareToolchain, readyPty, resizePty, spawnPty, writePty } from "../backend";
 import { watchOutput } from "../preview/servers";
 import { placed } from "../php/container";
 import { takeCommand, useProject } from "../project";
-import { followMenu, linkServers, preferences } from "./terminalLook";
+import { followMenu, linkPlugins, linkServers, preferences } from "./terminalLook";
 import { TaskConsole } from "./TaskConsole";
 import { onSettings } from "../settings/store";
 import { apply, finish, newRun, type Run, runStream } from "../workflowRun";
@@ -17,6 +17,9 @@ import { closeRun, failedJobs, onlyJobs, plans, registerControls, rerunWorkflow,
 import { lastTarget } from "../typing";
 import { RunBar, RunSteps } from "./RunView";
 import { handle } from "./terminalOutput";
+import { SlotOf } from "../plugins/host/kit";
+import { pluginItems } from "../plugins/host/menus";
+import { addShell } from "../plugins/host/terminals";
 
 type Params = { cwd?: string; run?: string };
 
@@ -32,6 +35,7 @@ function ShellCard({ api, params }: IDockviewPanelProps<Params>) {
   const [steps, setSteps] = useState(true);
   const [menu, setMenu] = useState<MenuAt>();
   const focus = useRef(() => {});
+  const about = useMemo(() => ({ id: api.id }), [api]);
 
   useEffect(() => {
     const id = crypto.randomUUID();
@@ -45,10 +49,12 @@ function ShellCard({ api, params }: IDockviewPanelProps<Params>) {
     term.open(host.current!);
     fit.fit();
 
-    const closeMenu = followMenu(host.current!, term, setMenu);
+    const closeMenu = followMenu(host.current!, term, (menu) => setMenu({ ...menu, items: [...menu.items, ...pluginItems(root, "terminal", api.id)] }));
     focus.current = () => term.focus();
 
     linkServers(term, openPreview);
+    linkPlugins(term, root);
+    const shell = addShell(api.id, root, (text) => void writePty(id, text));
 
     // A workflow run's output also fills the steps view, which shows once a job starts.
     let current: Run | undefined;
@@ -109,6 +115,7 @@ function ShellCard({ api, params }: IDockviewPanelProps<Params>) {
     const spawned = prepared.then(async () => {
       if (closed) return;
       await spawnPty(id, cwd, term.cols, term.rows, (data) => {
+        if (data.length) shell.out(data);
         if (!data.length) term.write("\r\n[process exited]\r\n");
         else handle(() => void readyPty(id), (done) => {
           findServers(data);
@@ -139,6 +146,7 @@ function ShellCard({ api, params }: IDockviewPanelProps<Params>) {
 
     return () => {
       closed = true;
+      shell.close();
       closeMenu();
       setMenu(undefined);
       unwatch();
@@ -157,6 +165,7 @@ function ShellCard({ api, params }: IDockviewPanelProps<Params>) {
   // The terminal stays underneath the steps, so it keeps its size and its output.
   return (
     <div className="fill run-card">
+      <SlotOf root={root} name="terminal.top" data={about} />
       {run && <RunBar
           run={run}
           steps={steps}

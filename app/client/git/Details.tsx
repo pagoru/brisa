@@ -1,13 +1,15 @@
 /** The selected commit: its message, the files it changed and their diffs. */
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import * as git from "./api";
 import { DiffView } from "./DiffView";
 import { FileRow } from "./FileRow";
 import { useGitData } from "./repo";
+import { SlotOf } from "../plugins/host/kit";
 
 export function Details({ root, hash, active }: { root: string; hash: string; active: boolean }) {
   const { data: details, error } = useGitData(root, active, () => git.commitDetails(root, hash), [hash]);
   const [path, setPath] = useState("");
+  const about = useMemo(() => ({ commit: hash }), [hash]);
 
   const shown = details?.hash === hash ? details : undefined;
   const file = shown?.files.find((f) => f.path === path) ?? shown?.files[0];
@@ -31,6 +33,7 @@ export function Details({ root, hash, active }: { root: string; hash: string; ac
             , {new Date(shown.time * 1000).toLocaleString()}
             {shown.parents.length > 1 && ". Merge: files compared with the first parent"}
           </span>
+          <SlotOf root={root} name="log.details" data={about} />
         </div>
         <div className="tree">
           {shown.files.map((change) => (

@@ -5,6 +5,8 @@ import { linksIn } from "../preview/servers";
 import { fontStack } from "../settings/apply";
 import { setting } from "../settings/store";
 import { terminalMenu } from "./terminalMenu";
+import { start } from "../plugins/host/menus";
+import { terminalLinks } from "../plugins/host/registry";
 
 function theme(): ITheme {
   const css = getComputedStyle(document.documentElement);
@@ -46,6 +48,23 @@ export const linkServers = (term: Terminal, openPreview: (url: string) => void) 
         range: { start: { x: start + 1, y }, end: { x: start + text.length, y } },
         activate: () => openPreview(url),
       })));
+    },
+  });
+
+/** What plugins make a link of, for as long as they run. */
+export const linkPlugins = (term: Terminal, root: string) =>
+  term.registerLinkProvider({
+    provideLinks(y, done) {
+      if (!terminalLinks.any()) return done(undefined);
+      const line = term.buffer.active.getLine(y - 1)?.translateToString(true) ?? "";
+      done(terminalLinks.in(root).flatMap(({ owner, it }) => {
+        const every = new RegExp(it.pattern.source, it.pattern.flags.includes("g") ? it.pattern.flags : `${it.pattern.flags}g`);
+        return [...line.matchAll(every)].filter((match) => match[0]).map((match) => ({
+          text: match[0],
+          range: { start: { x: match.index + 1, y }, end: { x: match.index + match[0].length, y } },
+          activate: () => start(owner, () => it.open(match)),
+        }));
+      }));
     },
   });
 

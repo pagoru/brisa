@@ -12,6 +12,10 @@ import { conflictItems, Stopped, useMerge } from "./Conflicts";
 import { ContextMenu, type MenuAt } from "./popups";
 import { attempt, useGitData } from "./repo";
 import { push } from "./sync";
+import { through } from "../plugins/host/hooks";
+import { SlotOf } from "../plugins/host/kit";
+import { pluginItems } from "../plugins/host/menus";
+import { useRowLook } from "../plugins/host/rows";
 
 type Props = {
   root: string;
@@ -136,7 +140,10 @@ export function Changes({ root, repo, onOpen, onHistory, focus, active }: Props)
     }
     setBusy(true);
     const done = await attempt(root, "Commit failed", async () => {
-      await git.commit(root, chosen.map((c) => c.path), parts, message, amend);
+      await through(root, "git.commit", async (commit) => {
+        await git.commit(root, commit.paths, parts, commit.message, commit.amend ?? false);
+        return (await git.log(root, 1, null))[0]?.hash ?? "";
+      }, { message, paths: chosen.map((c) => c.path), amend });
       // The message stays, per project, until a new one replaces it.
       setAmend(false);
       setFlipped(new Set());
@@ -194,6 +201,7 @@ export function Changes({ root, repo, onOpen, onHistory, focus, active }: Props)
         { label: "Unstage", run: stage(false) },
         "separator",
         { label: "Restore…", disabled: files.every((c) => c.kind === "untracked" || c.kind === "conflict"), run: () => void restoreFolder(name, files) },
+        ...pluginItems(root, "changes", name),
       ],
     });
   };
@@ -213,6 +221,7 @@ export function Changes({ root, repo, onOpen, onHistory, focus, active }: Props)
         "separator",
         { label: "Open File", run: () => onOpen(`${repo.top}/${change.path}`) },
         { label: "Show History", run: () => onHistory(`${repo.top}/${change.path}`) },
+        ...pluginItems(root, "changes", change.path),
       ] : [
         { label: "Open Diff", run: () => setSelected(change.path) },
         {
@@ -225,10 +234,12 @@ export function Changes({ root, repo, onOpen, onHistory, focus, active }: Props)
         { label: "Unstage", disabled: !change.staged, run: stage(false) },
         "separator",
         { label: "Restore…", disabled: change.kind === "untracked", run: () => void restore(change) },
+        ...pluginItems(root, "changes", change.path),
       ],
     });
   };
 
+  const lookOf = useRowLook(root, "changes");
   const groups = [
     { title: "Conflicts", files: repo.changes.filter((c) => c.kind === "conflict") },
     { title: "Changes", files: repo.changes.filter((c) => c.kind !== "conflict" && c.kind !== "untracked") },
@@ -239,6 +250,7 @@ export function Changes({ root, repo, onOpen, onHistory, focus, active }: Props)
     <div className="git-changes">
       <div className="git-commit-side" style={{ "--side-w": `${side}px` } as CSSProperties}>
         <Stopped root={root} repo={repo} onResolve={merge.resolveAll} />
+        <SlotOf root={root} name="changes.top" />
         <div className="tree">
           {groups.map((group) => (
             <section key={group.title}>
@@ -283,10 +295,13 @@ export function Changes({ root, repo, onOpen, onHistory, focus, active }: Props)
                   );
                 }
                 const change = row.change;
+                const look = lookOf(change.path, change.path.split("/").pop()!, "file");
+                if (look?.hidden) return null;
                 return (
                   <FileRow
                     key={change.path}
                     change={change}
+                    look={look}
                     style={pad}
                     selected={change.path === file?.path}
                     onSelect={() => setSelected(change.path)}
@@ -333,6 +348,7 @@ export function Changes({ root, repo, onOpen, onHistory, focus, active }: Props)
             </label>
             <span className="hint">{count} {count === 1 ? "file" : "files"} selected</span>
           </div>
+          <SlotOf root={root} name="changes.message.before" />
           <textarea
             ref={box}
             value={message}
@@ -342,6 +358,7 @@ export function Changes({ root, repo, onOpen, onHistory, focus, active }: Props)
               if (e.key === "Enter" && isMod(e)) commit();
             }}
           />
+          <SlotOf root={root} name="changes.message.after" />
           <div className="git-commit-buttons">
             <button className="primary" disabled={!ready} title={K("⌘Enter")} onClick={() => commit()}>
               {busy ? "Committing…" : amend ? "Amend" : "Commit"}
@@ -349,6 +366,7 @@ export function Changes({ root, repo, onOpen, onHistory, focus, active }: Props)
             <button className="secondary" disabled={!ready || !!repo.operation || !repo.branch} onClick={() => commit(true)}>
               Commit and Push
             </button>
+            <SlotOf root={root} name="changes.buttons" />
           </div>
         </div>
       </div>

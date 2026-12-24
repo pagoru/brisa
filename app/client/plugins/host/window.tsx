@@ -3,6 +3,7 @@ import type { IDockviewPanelProps } from "dockview-react";
 import { createElement, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType } from "react";
 import { addIcons } from "../../icons";
 import { useProject } from "../../project";
+import "./window.css";
 import { setSchemes } from "../../schemes/store";
 import { onSettings, setting } from "../../settings/store";
 import type { Action, PanelProps } from "../api/brisa";
@@ -14,7 +15,7 @@ import { startPlugins } from "./host";
 import { Draw, Drawn, iconFor } from "./kit";
 import { start } from "./menus";
 import { frontRoot } from "./projects";
-import { badgeOf, changes, fileIcons, headerParts, headers, onRegistry, panels, rails, schemes, styles, themes, titles, useRegistry, type Running } from "./registry";
+import { badgeOf, changes, fileIcons, headerParts, headers, onRegistry, panels, rails, schemes, slots, styles, themes, titles, useRegistry, type Running } from "./registry";
 
 /** What a panel gets: whether it is in sight, and how wide it is. */
 function usePanelProps({ api, params }: IDockviewPanelProps): PanelProps {
@@ -114,7 +115,17 @@ export function Badge({ root, panel }: { root: string; panel: string }) {
   return <span className={badge === "dot" ? "plugin-badge dot" : "plugin-badge"}>{badge === "dot" ? "" : badge > 99 ? "99+" : badge}</span>;
 }
 /** The count on the tab of a card. */
-export const TabBadge = ({ root, component, params }: { root: string; component: string; params?: Record<string, unknown> }) => <Badge root={root} panel={panelOf(component, params)} />;
+export function useTabBadge(root: string, component: string, params?: Record<string, unknown>) {
+  useRegistry();
+  const badge = badgeOf(root, panelOf(component, params));
+  return badge === undefined ? undefined : badge === "dot" ? "•" : badge > 99 ? "99+" : String(badge);
+}
+
+/** Whether a plugin draws in one of these places, for those that need room made. */
+export function useSlotted(root: string, ...names: string[]) {
+  useRegistry();
+  return slots.any() && slots.in(root).some(({ it }) => names.includes(it.slot));
+}
 
 /** The parts of the title bar that plugins hide. */
 export function useHidden(root: string): (part: string) => boolean {

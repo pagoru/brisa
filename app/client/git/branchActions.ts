@@ -4,6 +4,7 @@ import * as git from "./api";
 import type { MenuItem, Question } from "./popups";
 import type { RebaseTarget } from "./RebaseDialog";
 import { attempt, operate } from "./repo";
+import { through } from "../plugins/host/hooks";
 
 type Branch = Pick<git.Ref, "remote" | "name">;
 
@@ -13,7 +14,7 @@ export async function checkout(root: string, branch: Branch, mode: git.CheckoutM
   let blocked = "";
   await attempt(root, `Could not switch to ${branch.name}`, async () => {
     try {
-      note = await git.checkout(root, branch.remote, branch.name, mode);
+      await through(root, "git.checkout", async () => void (note = await git.checkout(root, branch.remote, branch.name, mode)), branch.name);
     } catch (e) {
       if (mode !== "keep" || !String(e).includes("would be overwritten")) throw e;
       blocked = String(e);

@@ -1,6 +1,6 @@
 /** The keys of the commands and panels of plugins. Those of Brisa are looked at first, so they keep theirs. */
 import type { DockviewApi } from "dockview-react";
-import { matchesKey } from "../../keymap/bindings";
+import { keyLabel, matchesKey } from "../../keymap/bindings";
 import { MAC } from "../../keys";
 import { shortcutsPaused } from "../../keymap";
 import { activeCard } from "../../project";
@@ -28,4 +28,15 @@ export function commandFor(root: string, e: KeyboardEvent, dock: DockviewApi): b
   if (!panel) return false;
   showPlugin(dock, panel.it);
   return true;
+}
+
+/** The commands and panels of plugins, for Search Everywhere. */
+export function actionsOfPlugins(root: string, dock: DockviewApi) {
+  if (!commands.any() && !panels.any()) return [];
+  return [
+    ...commands.in(root).filter(({ it }) => it.when?.() !== false).map(({ owner, it }) => ({
+      label: it.title, keys: keysFor(owner, it).map((key) => keyLabel(key, MAC))[0], run: () => start(owner, () => runCommand(root, it.id)),
+    })),
+    ...panels.in(root).map(({ it }) => ({ label: `Show ${it.title}`, keys: it.keys && keyLabel(it.keys, MAC), run: () => showPlugin(dock, it) })),
+  ];
 }

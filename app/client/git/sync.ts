@@ -2,6 +2,7 @@
 import { ask, message } from "../dialog";
 import * as git from "./api";
 import { attempt, operate } from "./repo";
+import { through } from "../plugins/host/hooks";
 
 const commits = (n: number) => `${n} ${n === 1 ? "commit" : "commits"}`;
 
@@ -19,6 +20,8 @@ export function push(root: string, retried = false): Promise<boolean> {
   return attempt(root, "Push failed", async () => {
     await refresh(root);
     const plan = await git.pushPlan(root);
+    const send = (plan: git.Push, force: boolean) =>
+      through(root, "git.push", ({ branch, force }) => git.push(root, plan.remote, branch ?? plan.branch, force ?? false), { branch: plan.branch, force });
     const target = `${plan.remote}/${plan.branch}`;
     if (!plan.new && !plan.behind && !plan.commits.length) {
       await message(`${target} already has everything.`, { title: "Nothing to push" });
@@ -43,7 +46,7 @@ export function push(root: string, retried = false): Promise<boolean> {
           list.join("\n"),
         { title: "Force push?", kind: "warning", okLabel: "Force Push" },
       );
-      if (force) await git.push(root, plan.remote, plan.branch, true);
+      if (force) await send(plan, true);
       return;
     }
 
@@ -53,7 +56,7 @@ export function push(root: string, retried = false): Promise<boolean> {
     );
     if (!sure) return;
     try {
-      await git.push(root, plan.remote, plan.branch, false);
+      await send(plan, false);
     } catch (e) {
       // The remote moved after the look above. Look again, once, and offer pulling.
       if (!rejected(e) || retried) throw e;

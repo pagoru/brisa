@@ -2,10 +2,11 @@ import { findManifests } from "../../../backend";
 import { findTasks } from "../../../findTasks";
 import { newTerminal } from "../../../project";
 import { runId } from "../../../runState";
-import { currentRuns, isLive, onRuns, rerun, runTask, stopRun, type TaskRun } from "../../../runs";
+import { currentRuns, isLive, onRuns, rerun, runTask, stopRun, type RunTask, type TaskRun } from "../../../runs";
 import type { Child, Off, Output, Process, Run, Task, Tasks, TerminalRef, Terminals } from "../../api/brisa";
 import { allFiles, findProgram, runProgram, startProgram, stopProgram, writeProgram, type Program } from "../core";
-import { asked, problem } from "../errors";
+import { message } from "../../../dialog";
+import { asked, asProblem, problem } from "../errors";
 import { matchesGlob } from "../glob";
 import { through } from "../hooks";
 import { guarded, owned, taskSources, terminalLinks } from "../registry";
@@ -125,8 +126,7 @@ export async function providedTasks(root: string): Promise<{ from: string; path:
   return found.filter(({ tasks }) => tasks.length);
 }
 
-export function createTasks({ run }: Context): Tasks {
-  const { root } = run;
+function tasksOf(root: string) {
   const taskOf = (it: { name: string; command: string; cwd: string }): Task => ({ name: it.name, command: it.command, cwd: shortOf(root, it.cwd) === root ? "" : shortOf(root, it.cwd) });
   const STATES = { running: "running", stopping: "running", done: "done", failed: "failed", stopped: "stopped" } as const;
   const runOf = (it: TaskRun): Run => {
@@ -151,6 +151,25 @@ export function createTasks({ run }: Context): Tasks {
     };
   };
   const mine = () => currentRuns().filter((it) => it.root === root);
+  const begin = (it: RunTask) => {
+    runTask(windowOf(root).dock, it);
+    const started = mine().find((other) => other.id === runId(root, it));
+    if (!started) throw problem("failed", `${it.name} did not start`);
+    return runOf(started);
+  };
+  return { taskOf, runOf, mine, begin };
+}
+
+/** Runs a task that someone started in Brisa, with the hooks around it. */
+export function runHooked(root: string, it: RunTask) {
+  const { taskOf, begin } = tasksOf(root), own = taskOf(it);
+  through(root, "tasks.run", async (task) => begin(task === own ? it : { name: task.name, command: task.command, cwd: task.cwd ? `${root}/${task.cwd}` : root }), own)
+    .catch((error) => message(asProblem(error).message, { title: it.name, kind: "warning" }));
+}
+
+export function createTasks({ run }: Context): Tasks {
+  const { root } = run;
+  const { taskOf, runOf, mine, begin } = tasksOf(root);
   return {
     list: async () => {
       const own = findTasks(root, await findManifests(root)).flatMap((group) => group.tasks);
@@ -159,11 +178,7 @@ export function createTasks({ run }: Context): Tasks {
     },
     run: (task) => through(root, "tasks.run", async (task) => {
       const cwd = task.cwd ? `${root}/${plainPath(task.cwd) ?? ""}` : root;
-      const it = { name: task.name, command: task.command, cwd };
-      runTask(windowOf(root).dock, it);
-      const started = mine().find((other) => other.id === runId(root, it));
-      if (!started) throw problem("failed", `${task.name} did not start`);
-      return runOf(started);
+      return begin({ name: task.name, command: task.command, cwd });
     }, task),
     running: () => mine().filter(isLive).map(runOf),
     provide: (source) => taskSources.add(run, source),

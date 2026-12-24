@@ -61,6 +61,7 @@ import { watchTyping as logTyping } from "./typingTiming";
 import { watchStalls } from "./stall";
 import { closeTabs, tabMenu } from "./tabs";
 import { openZips } from "./archive/zip";
+import { message } from "./dialog";
 import { isTemp, saveAsProject, type Flush } from "./temp";
 import { TitleBar } from "./TitleBar";
 import { useToolchain } from "./toolchain";
@@ -72,7 +73,9 @@ import { keepTabInSight } from "./tabInSight";
 import { closeOff, filesHome, keepEditor, setFilesHome, noteEditor, activeCard, leaveStash, stashed, loading, SETTINGS, baseName, hideStash, closeTaskTerminals, defaultLayout, IgnoredFiles, openTerminal, OpenFile, openEditor, ProjectContext, showDatabase, showFiles, showGit, showHttp, showPreview, rootOf, showSettings, showTasks, type Project, useProject } from "./project";
 import { allowed, anyPanel, cardsOff, isOn } from "./plugins/store";
 import { COMPONENT } from "./plugins/host/cards";
-import { tellEditors } from "./plugins/host/editor";
+import { runHooked } from "./plugins/host/brisa/run";
+import { fullOf, shortOf, tellEditors } from "./plugins/host/editor";
+import { hooked, refusal, through } from "./plugins/host/hooks";
 import { commandFor } from "./plugins/host/keys";
 import { SlotOf } from "./plugins/host/kit";
 import { addProject, showProject } from "./plugins/host/projects";
@@ -338,12 +341,22 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
     return {
       root,
       expanded: expanded.current,
-      openFile: (path, goto, preview) => api.current && openEditor(api.current, path, goto, preview),
+      openFile: (path, goto, preview) => {
+        const { current: dock } = api;
+        if (!dock) return;
+        if (!hooked(root, "editor.open")) return openEditor(dock, path, goto, preview);
+        const at = goto?.line ? { line: goto.line, column: (goto.column ?? 0) + 1 } : undefined;
+        through(root, "editor.open", async (to, there) => openEditor(dock, fullOf(root, to), there === at ? goto : there && { line: there.line, column: there.column - 1 }, preview), shortOf(root, path), at)
+          .catch((error) => message(refusal(path, error), { title: "Open", kind: "warning" }));
+      },
       persist: () => {
         clearTimeout(timer.current);
         timer.current = window.setTimeout(save, 400);
       },
-      runTask: (task) => api.current && runTask(api.current, task),
+      runTask: (task) => {
+        if (hooked(root, "tasks.run")) runHooked(root, task);
+        else if (api.current) runTask(api.current, task);
+      },
       showRun: (id) => api.current && showRun(api.current, id),
       openPreview: (url) => api.current && showPreview(api.current, url),
       showResponses: () => api.current && showHttp(api.current, true),

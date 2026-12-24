@@ -9,7 +9,6 @@ import { changed } from "../../../git/repo";
 import { baseName } from "../../../project";
 import { recentPaths } from "../../../recent";
 import { onSettings, setting, settingsChanged } from "../../../settings/store";
-import { OPEN_PROJECT } from "../../../sync/SharedProjects";
 import { isTemp, type Flush } from "../../../temp";
 import { onTrust, trusted } from "../../../trust/trust";
 import { onTyping, sinceTyped } from "../../../typing";
@@ -183,7 +182,7 @@ export function createProjects({ run, need }: Context): Projects {
     recent: () => (need("projects"), recentPaths().map(nameOf)),
     show: async (folder, { newWindow = false } = {}) => {
       need("projects");
-      await through(run.root, "project.open", async (folder) => (newWindow ? asked(openWindow(folder)) : say(OPEN_PROJECT, folder)), folder);
+      await through(run.root, "project.open", async (folder) => (newWindow ? asked(openWindow(folder)) : say("brisa:open-project", folder)), folder);
     },
     close: async (folder) => {
       need("projects");

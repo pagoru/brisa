@@ -14,6 +14,9 @@ import { ResetDialog } from "./ResetDialog";
 import { useGitData } from "./repo";
 import { byCommit, markOf, worstFirst, useRuns, wordsOf, type Run } from "./runs";
 import { invoke } from "../invoke";
+import { SlotOf } from "../plugins/host/kit";
+import { pluginItems } from "../plugins/host/menus";
+import { RowEnd, useRowLook } from "../plugins/host/rows";
 
 const PAGE = 100;
 const COLORS = ["blue", "green", "orange", "purple", "yellow", "react"];
@@ -75,9 +78,10 @@ export function Log({ root, active, current }: { root: string; active: boolean; 
     const hashes = picked.has(hash) ? picked : new Set([hash]);
     if (!picked.has(hash)) select(hash);
     const chosen = commits.filter((c) => hashes.has(c.hash));
-    openMenu(e, commitMenu(root, current, chosen, { prompt: setQuestion, rebase: setRebasing, reset: setResetting }));
+    openMenu(e, [...commitMenu(root, current, chosen, { prompt: setQuestion, rebase: setRebasing, reset: setResetting }), ...pluginItems(root, "log", hash)]);
   };
 
+  const lookOf = useRowLook(root, "log");
   // The rows are memoized, so what they call keeps its identity.
   const latest = useRef({ click, menuFor });
   latest.current = { click, menuFor };
@@ -113,6 +117,7 @@ export function Log({ root, active, current }: { root: string; active: boolean; 
       />
       {splitter}
       <div className="git-history">
+        <SlotOf root={root} name="log.top" />
         <div className="git-bar">
           <input
             placeholder="Search by message, author or hash"
@@ -129,6 +134,7 @@ export function Log({ root, active, current }: { root: string; active: boolean; 
                 key={c.hash}
                 commit={c}
                 row={query ? undefined : graph[i]}
+                look={lookOf}
                 runs={runs.get(c.hash)}
                 picked={picked.has(c.hash)}
                 onClick={onCommit.click}
@@ -157,11 +163,14 @@ type CommitProps = {
   row?: GraphRow;
   runs?: Run[];
   picked: boolean;
+  look: ReturnType<typeof useRowLook>;
   onClick: (e: React.MouseEvent, hash: string) => void;
   onMenu: (e: React.MouseEvent, hash: string) => void;
 };
 
-const Commit = memo(function Commit({ commit: c, row, runs, picked, onClick, onMenu }: CommitProps) {
+const Commit = memo(function Commit({ commit: c, row, runs, picked, look: lookOf, onClick, onMenu }: CommitProps) {
+  const look = lookOf(c.hash, c.subject, "item");
+  if (look?.hidden) return null;
   return (
     <div
       data-hash={c.hash}
@@ -173,8 +182,9 @@ const Commit = memo(function Commit({ commit: c, row, runs, picked, onClick, onM
       {row && <Graph row={row} />}
       <span className="subject">
         {c.refs.length > 0 && <span className="refs">{c.refs.map((ref) => <RefLabel key={ref} name={ref} />)}</span>}
-        <span className="text">{c.subject}</span>
+        <span className="text" style={look?.style}>{look?.label ?? c.subject}</span>
       </span>
+      <RowEnd look={look} />
       <Runs list={runs} />
       <span className="author">{c.author}</span>
       <span className="date">{date(c.time)}</span>

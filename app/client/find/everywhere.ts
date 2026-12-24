@@ -1,7 +1,8 @@
 /** The rules of Search Everywhere that need no screen: its tabs and what each one searches. */
 import { matchWords } from "../search";
 
-export type Tab = "all" | "files" | "actions" | "text";
+/** The last kind is a tab of a plugin. */
+export type Tab = "all" | "files" | "actions" | "text" | `plugin:${string}`;
 
 export const tabs: { id: Tab; label: string }[] = [
   { id: "all", label: "All" },
@@ -10,7 +11,8 @@ export const tabs: { id: Tab; label: string }[] = [
   { id: "text", label: "Text" },
 ];
 
-export const nextTab = (tab: Tab, step: 1 | -1) =>
+export const nextTab = (tab: Tab, step: 1 | -1, added: { id: Tab }[] = []) => nextOf([...tabs, ...added], tab, step);
+const nextOf = (tabs: { id: Tab }[], tab: Tab, step: 1 | -1) =>
   tabs[(tabs.findIndex((t) => t.id === tab) + step + tabs.length) % tabs.length].id;
 
 export type Action = { label: string; keys?: string; run: () => void };

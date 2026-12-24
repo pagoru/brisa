@@ -6,7 +6,7 @@ import { isMinimized, toggleMaximize, toggleMinimize } from "../../../minimize";
 import { onSettings, setting, update } from "../../../settings/store";
 import { changeGlobal, globalViews, removeView } from "../../../views/store";
 import { spaced, toGrid, visible, withoutCards, type Layout as Saved } from "../../../views/layout";
-import { cardsOff } from "../../store";
+import { cardsOff, isOn } from "../../store";
 import { builtIn, runBuiltIn } from "../actions";
 import { cardId, isPanel, listPanels, openCard, showPanel } from "../cards";
 import { asked, problem } from "../errors";
@@ -185,6 +185,7 @@ export function createViews({ run }: Context): Views {
     current: () => all().find((it) => it.id === windowOf(root).views().current),
     show: async (id) => {
       if (!all().some((it) => it.id === id)) throw problem("not-found", `There is no view “${id}”`);
+      if (!isOn("views")) throw problem("not-found", "Views is turned off");
       window.dispatchEvent(new CustomEvent("brisa:show-view", { detail: { root, id } }));
     },
     save: async (name, { icon = "layout", everywhere = false } = {}) => {

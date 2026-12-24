@@ -1,12 +1,13 @@
 /** The panels there are, by the ids that plugins use: those of Brisa and those that plugins add. */
 import type { DockviewApi, IDockviewPanel } from "dockview-react";
 import type { Panel, PanelInfo, OpenOptions } from "../api/brisa";
-import { activeCard, addCard, besideFiles, bring, byComponent, editorPosition, stashed } from "../../project";
+import { activeCard, addCard, besideFiles, bring, byComponent, editorPosition, opensWith, rootOf, stashed } from "../../project";
 import { railEntries, railId, railPlugin } from "../../railEntries";
 import { byId, plugins } from "../list";
 import { isOn } from "../store";
 import { problem } from "./errors";
-import { panels } from "./registry";
+import { matchesGlob } from "./glob";
+import { languages, openers, panels } from "./registry";
 
 export const COMPONENT = "plugin";
 /** A card of a panel that a plugin adds. What follows the id tells apart the ones that can be open more than once. */
@@ -69,6 +70,23 @@ export function showPlugin(dock: DockviewApi, it: Panel, { place = it.place, par
   });
   if (!side) byComponent(dock, "empty").forEach((card) => card.api.close());
 }
+
+const openerOf = (root: string, path: string) => {
+  if (!openers.any() && !languages.any()) return;
+  const short = path.startsWith(`${root}/`) ? path.slice(root.length + 1) : path;
+  const id = openers.in(root).filter(({ it }) => matchesGlob(short, it.pattern)).at(-1)?.it.panel ??
+    languages.in(root).find(({ it }) => it.panel && it.files.some((pattern) => matchesGlob(short, pattern)))?.it.panel;
+  return id === undefined ? undefined : panels.in(root).find(({ it }) => it.id === id)?.it;
+};
+/** Whether a file opens in a panel of a plugin instead of the editor. */
+export const opensElsewhere = (root: string, path: string) => !!openerOf(root, path);
+opensWith((dock, path) => {
+  const root = rootOf.get(dock);
+  const panel = root && openerOf(root, path);
+  if (!root || !panel) return false;
+  showPlugin(dock, panel, { params: { path: path.startsWith(`${root}/`) ? path.slice(root.length + 1) : path, key: path } });
+  return true;
+});
 
 export function showPanel(root: string, dock: DockviewApi, id: string, options?: OpenOptions) {
   const added = panels.in(root).find(({ it }) => it.id === id);

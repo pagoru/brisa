@@ -4,7 +4,6 @@ export const SLOTS: Record<string, string> = {
   "header.right": "Title bar, before the search",
   "header.path": "After the name of the open file",
   "rail.end": "Before Background Tasks",
-  "welcome": "Below the recent projects, with none open",
   "project.status": "The line below the Project panel",
   "editor.top": "Over the code",
   "editor.bottom": "Under the code",

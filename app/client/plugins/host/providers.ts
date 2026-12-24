@@ -234,6 +234,13 @@ export function providerParts(root: string, path: string): { key: string; parts:
 /** Takes away the marks of checks that are gone. */
 export const withoutChecks = (view: EditorView) => view.dispatch(setDiagnostics(view.state, []));
 
+/** Whether a plugin formats a file. */
+export function hasFormatter(root: string, path: string) {
+  if (!formatters.any()) return false;
+  const name = languageName(path);
+  return formatters.in(root).some(({ it }) => fits(it.languages, name));
+}
+
 /** The text of a file, formatted by a plugin and what hooks it. `brisa` is what Brisa does without them. */
 export function formatWith(root: string, path: string, text: string, brisa: () => Promise<string | null>): Promise<string | null> {
   const name = languageName(path);

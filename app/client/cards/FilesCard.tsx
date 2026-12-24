@@ -24,6 +24,11 @@ import { treeMove } from "./treeKeys";
 import { StatusBar } from "../StatusBar";
 import { renameFolder, useOnlyFolder, useSearchFolder } from "../find/folder";
 import { shortcut } from "../keymap";
+import { shortOf } from "../plugins/host/editor";
+import { through } from "../plugins/host/hooks";
+import { pluginItems } from "../plugins/host/menus";
+import { RowEnd, rowIcon, useRowLook } from "../plugins/host/rows";
+import { opensElsewhere } from "../plugins/host/cards";
 
 /** Folders that hold installed or generated files, shown apart when git ignores them. */
 const GENERATED = ["node_modules", "dist", "build", "out", "target", "coverage", "vendor", ".next", ".cache"];
@@ -240,7 +245,7 @@ export function FilesCard({ api, containerApi, params }: IDockviewPanelProps<{ a
     if (!sure) return;
     for (const { name, path } of top) {
       try {
-        await trashPath(root, path);
+        await through(root, "files.trash", async () => void (await trashPath(root, path)), shortOf(root, path));
       } catch (e) {
         await message(String(e), { title: `Could not delete ${name}`, kind: "error" });
         break;
@@ -263,7 +268,9 @@ export function FilesCard({ api, containerApi, params }: IDockviewPanelProps<{ a
     let to: string;
     try {
       await flushEditors(root, path);
-      to = await renamePath(root, path, name);
+      to = path;
+      const target = `${path.slice(0, path.lastIndexOf("/"))}/${name}`;
+      await through(root, "files.rename", async () => void (to = await renamePath(root, path, name)), shortOf(root, path), shortOf(root, target));
     } catch (e) {
       await message(String(e), { title: `Could not rename ${baseName(path)}`, kind: "error" });
       return;
@@ -328,6 +335,7 @@ export function FilesCard({ api, containerApi, params }: IDockviewPanelProps<{ a
         ...(only
           ? ["separator" as const, { label: "Show the Whole Project", run: () => setOnly(false) }, { label: "Clear Folder Filter", run: () => setFilter("") }]
           : []),
+        ...pluginItems(root, "project", shortOf(root, top)),
       ],
     });
   };
@@ -378,14 +386,17 @@ export function FilesCard({ api, containerApi, params }: IDockviewPanelProps<{ a
     };
     const stop = { label: "Stop Workflow", disabled: !latest || !canStop(latest), run: () => latest && void stopWorkflow(root, latest.card) };
     const text = { label: "Open as Text", run: () => openFile(entry.path) };
-    const first = isWorkflow(root, entry.path)
+    const first = opensElsewhere(root, entry.path)
+      ? [{ label: "Open as Text", run: () => openFile(entry.path, { line: 1, column: 0 }) }, "separator" as const]
+      : isWorkflow(root, entry.path)
       ? [run, again, stop, "separator" as const]
       : !inZip && entry.path === `${root}/brisa.json`
       ? [text, "separator" as const]
       : isPage(entry.name) && !inZip && previewEnabled(root)
       ? [{ label: "Open in Preview", run: () => showPage(containerApi, entry.path.slice(root.length + 1)) }, "separator" as const]
       : [];
-    setMenu({ x, y, items: entry.dir ? [...fresh, ...change, "separator" as const, limit, ...onlyThis, ...paths] : [...fresh, ...first, ...(inZip || !isOn("log") ? [] : [history, "separator" as const]), ...change, ...paths] });
+    const own = entry.dir ? [...fresh, ...change, "separator" as const, limit, ...onlyThis, ...paths] : [...fresh, ...first, ...(inZip || !isOn("log") ? [] : [history, "separator" as const]), ...change, ...paths];
+    setMenu({ x, y, items: [...own, ...pluginItems(root, "project", shortOf(root, entry.path))] });
   };
 
   // Copied files get a tinted background, cut ones also dimmed, until pasted or replaced by another copy.
@@ -724,6 +735,7 @@ const IGNORE = new Set(["opened", "selected", "multi", "target", "creating", "re
 
 const Node = memo(function Node({ entry, ...props }: Props & { entry: Entry }) {
   const { expanded, persist, openFile, root } = useProject();
+  const look = useRowLook(root, "project")(shortOf(root, entry.path), entry.name, entry.dir ? "folder" : "file");
   // Read on each draw, as showing a file opens folders from outside.
   const open = expanded.has(entry.path);
   const [, redraw] = useState(0);
@@ -772,6 +784,7 @@ const Node = memo(function Node({ entry, ...props }: Props & { entry: Entry }) {
   const flag = props.flagged.get(entry.path);
   const classes = ["row", status, excluded && "excluded", (props.selected === entry.path || props.multi.has(entry.path)) && "selected", props.opened === entry.path && "opened", entry.dir && props.filter === entry.path && "filtered", props.filter && props.filter !== entry.path && within(props.filter, entry.path) && "in-filter"];
 
+  if (look?.hidden) return null;
   return (
     <>
       <div
@@ -789,10 +802,11 @@ const Node = memo(function Node({ entry, ...props }: Props & { entry: Entry }) {
         }}
       >
         <span className="chevron" onClick={entry.dir ? toggle : undefined}>{entry.dir && chevron(open)}</span>
-        {entry.dir ? folderIcon(excluded) : isWorkflow(root, entry.path) ? <WorkflowIcon root={root} name={entry.name} /> : fileIcon(entry.name)}
+        {rowIcon(look, entry.dir ? folderIcon(excluded) : isWorkflow(root, entry.path) ? <WorkflowIcon root={root} name={entry.name} /> : fileIcon(entry.name))}
         {props.renaming === entry.path
           ? <NameInput entry={entry} onDone={(name, refocus) => props.onRename(entry.path, name, refocus)} />
-          : <span className="name" data-problem={flag === undefined ? undefined : flag ? "error" : "warning"}>{entry.name}</span>}
+          : <span className="name" style={look?.style} data-problem={flag === undefined ? undefined : flag ? "error" : "warning"}>{look?.label ?? entry.name}</span>}
+        <RowEnd look={look} />
       </div>
       {entry.dir && open && <Folder {...props} ignored={ignored} excluded={excluded} path={entry.path} depth={props.depth + 1} />}
     </>

@@ -50,6 +50,8 @@ export const editsIn = (view: EditorView, it: TextEdit) => ({ ...spanOf(view, it
 /** A path of the project as plugins say it, or the whole one. */
 export const shortOf = (root: string, path: string) => (path.startsWith(`${root}/`) ? path.slice(root.length + 1) : path);
 
+export const fullOf = (root: string, path: string) => (path.startsWith("/") || /^[a-z]:/i.test(path) ? path : `${root}/${path}`);
+
 /** An open file for a plugin. It looks at the editor each time, so it stays right while the text changes. */
 export function fileOf(root: string, full: string, close: () => void, own?: () => EditorView): OpenFile {
   const view = () => own?.() ?? buffers.get(full)!.view();

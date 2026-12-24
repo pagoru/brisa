@@ -3,7 +3,7 @@ import { MAC } from "./keys";
 import { isAction } from "./keymap";
 import { open } from "@tauri-apps/plugin-dialog";
 import { ask, message } from "./dialog";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { tempDiscard, updateOffer, updateStart, watchUpdates } from "./backend";
 import { folderPath, folderPaths } from "./folderPath";
 import { remember, useRecent } from "./recent";
@@ -14,6 +14,8 @@ import { CLONE_PROJECT, OPEN_PROJECT } from "./sync/SharedProjects";
 import { track } from "./sync/shared";
 import { ProjectAsks } from "./plugins/Offer";
 import { Start } from "./plugins/Start";
+import { through } from "./plugins/host/hooks";
+import { PluginLayer } from "./plugins/host/window";
 import { useSync } from "./sync/store";
 import { BackgroundTasks } from "./BackgroundTasks";
 import { startChat } from "./chat/store";
@@ -32,6 +34,9 @@ function restore(folder: string | null): Projects {
   const shown = folder ?? (last && saved.includes(last) ? last : (saved[0] ?? ""));
   return { open: shown && !saved.includes(shown) ? [...saved, shown] : saved, shown };
 }
+
+/** Why a plugin did not let a project open or close. */
+const refused = (error: unknown) => void message(error instanceof Error ? error.message : String(error), { title: "Project", kind: "warning" });
 
 /** `folder` comes from the command line and is shown first. */
 export function App({ folder, chooseTemp = false }: { folder: string | null; chooseTemp?: boolean }) {
@@ -65,8 +70,15 @@ export function App({ folder, chooseTemp = false }: { folder: string | null; cho
   const newProject = useCallback(() => setCreating({}), []);
   const syncing = useSync().enabled;
 
+  const latest = useRef(projects);
+  latest.current = projects;
   const show = useCallback((folder: string) => {
     const root = folderPath(folder);
+    // What plugins hook runs in the project in front.
+    if (latest.current.open.includes(root)) return bringUp(root);
+    through(latest.current.shown, "project.open", async (folder) => bringUp(folderPath(folder)), root).catch(refused);
+  }, []);
+  const bringUp = useCallback((root: string) => {
     // Leaving a project: drop focus so its editor saves and stops taking keys.
     (document.activeElement as HTMLElement | null)?.blur();
     setStarted((all) => new Set(all).add(root));
@@ -74,8 +86,11 @@ export function App({ folder, chooseTemp = false }: { folder: string | null; cho
   }, []);
 
   /** Closing a temporary project deletes it. */
-  const close = (root: string) => {
+  const close = (root: string) => void through(root, "project.close", async (folder) => shut(folder), root).catch(refused);
+  const shut = (root: string) => {
+    const projects = latest.current;
     const index = projects.open.indexOf(root);
+    if (index < 0) return;
     const rest = projects.open.filter((p) => p !== root);
     const shown = projects.shown === root ? (rest[Math.min(index, rest.length - 1)] ?? "") : projects.shown;
     setStarted((all) => new Set([...all, shown].filter((p) => p !== root)));
@@ -150,9 +165,19 @@ export function App({ folder, chooseTemp = false }: { folder: string | null; cho
       const { address, name } = (e as CustomEvent<{ address: string; name: string }>).detail;
       setCreating({ address: address.replace(/^https:\/\/github\.com\//, "").replace(/\.git$/, ""), name });
     };
+    // Asked by a plugin, whose hooks have run by now.
+    const closing = (e: Event) => shut((e as CustomEvent<string>).detail);
+    const opening = (e: Event) => bringUp(folderPath((e as CustomEvent<string>).detail));
+    window.addEventListener("brisa:close-project", closing);
+    window.addEventListener("brisa:open-project", opening);
     window.addEventListener(OPEN_PROJECT, open);
     window.addEventListener(CLONE_PROJECT, clone);
-    return () => (window.removeEventListener(OPEN_PROJECT, open), window.removeEventListener(CLONE_PROJECT, clone));
+    return () => {
+      window.removeEventListener("brisa:close-project", closing);
+      window.removeEventListener("brisa:open-project", opening);
+      window.removeEventListener(OPEN_PROJECT, open);
+      window.removeEventListener(CLONE_PROJECT, clone);
+    };
   }, [show]);
 
   const dialog = creating && (
@@ -170,6 +195,7 @@ export function App({ folder, chooseTemp = false }: { folder: string | null; cho
         {dialog}
         {restarting}
         <Start />
+        <PluginLayer key="plugins" />
         <BackgroundTasks />
       </>
     );
@@ -198,6 +224,7 @@ export function App({ folder, chooseTemp = false }: { folder: string | null; cho
       {dialog}
       {restarting}
       <Start />
+      <PluginLayer key="plugins" />
       {!isTemp(projects.shown) && <ProjectAsks key={projects.shown} root={projects.shown} />}
     </div>
   );

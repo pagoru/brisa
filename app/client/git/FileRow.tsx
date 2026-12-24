@@ -2,9 +2,12 @@ import type { CSSProperties, ReactNode } from "react";
 import { fileIcon } from "../icons";
 import { baseName } from "../project";
 import type { Change } from "./api";
+import { RowEnd, rowIcon, type RowLook } from "../plugins/host/rows";
 
 type Props = {
   change: Change;
+  /** What plugins change in it. */
+  look?: RowLook;
   selected: boolean;
   style?: CSSProperties;
   onSelect: () => void;
@@ -17,7 +20,7 @@ type Props = {
 };
 
 /** A changed file, colored by what happened to it. */
-export function FileRow({ change, style, selected, onSelect, onOpen, onMenu, children, actions }: Props) {
+export function FileRow({ change, look, style, selected, onSelect, onOpen, onMenu, children, actions }: Props) {
   const name = baseName(change.path);
   const kind = change.kind === "renamed" ? "modified" : change.kind;
   return (
@@ -33,8 +36,9 @@ export function FileRow({ change, style, selected, onSelect, onOpen, onMenu, chi
       })}
     >
       {children}
-      {fileIcon(name)}
-      <span className="name">{name}</span>
+      {rowIcon(look, fileIcon(name))}
+      <span className="name" style={look?.style}>{look?.label ?? name}</span>
+      <RowEnd look={look} />
       {change.staged && <span className="staged" title="Staged">staged</span>}
       {actions ?? <span className="hint">{change.path.slice(0, -name.length - 1)}</span>}
     </div>

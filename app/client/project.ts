@@ -203,7 +203,12 @@ export const OpenFile = createContext({ path: "", asked: 0, select: () => {} });
 /** Whether the Project card lists what git ignores, in this project. */
 export const IgnoredFiles = createContext({ shown: true, toggle: () => {} });
 
+/** Files that open in a panel of a plugin instead. */
+let elsewhere: (api: DockviewApi, path: string) => boolean = () => false;
+export const opensWith = (open: typeof elsewhere) => void (elsewhere = open);
+
 export function openEditor(api: DockviewApi, path: string, goto?: Position, preview = false) {
+  if (!goto && elsewhere(api, path)) return;
   if (!allowed("editor", () => openEditor(api, path, goto, preview))) return;
   const existing = api.getPanel(path);
   if (existing) {

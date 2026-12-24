@@ -1,11 +1,11 @@
 import { ask } from "../dialog";
 import type { IDockviewPanelProps } from "dockview-react";
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { ArchiveView } from "../archive/ArchiveView";
 import { isArchive } from "../archive/tree";
 import { isZip, markZip } from "../archive/zip";
 import { ZipCard } from "../archive/ZipCard";
-import { archiveIsZip, readBytes, readFile, recoveryClear, recoveryHold, writeFile } from "../backend";
+import { archiveIsZip, formatText, readBytes, readFile, recoveryClear, recoveryHold, writeFile } from "../backend";
 import { projectBusy } from "../jobs";
 import { later } from "../later";
 import { bufferChanged, buffers } from "../editor/buffers";
@@ -31,6 +31,11 @@ import { WorkflowHistory } from "./WorkflowHistory";
 import { within } from "../rename";
 import type { Flush } from "../temp";
 import { useOffer } from "../plugins/Offer";
+import { shortOf, tellEditors, tellSaved } from "../plugins/host/editor";
+import { through } from "../plugins/host/hooks";
+import { SlotOf } from "../plugins/host/kit";
+import { formatWith, hasFormatter } from "../plugins/host/providers";
+import { useSlotted } from "../plugins/host/window";
 import { allowed, isOn, onPlugin, turnOn, useOn } from "../plugins/store";
 import { onSettings, setting } from "../settings/store";
 import { K, isMod } from "../keys";
@@ -228,14 +233,15 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
 
       // Replaces the text with Prettier's. A failure is shown, never skipped.
       const format = async (asked: boolean, target = editor) => {
-        const error = await formatEditor(target, root, path, asked);
+        const error = await formatEditor(target, root, path, asked, (root, path, text, range) =>
+          range ? formatText(root, path, text, range) : formatWith(root, path, text, () => (isOn("prettier") ? formatText(root, path, text) : Promise.resolve(null))));
         if (error !== undefined) setError(error);
       };
 
       const write = async (explicit: boolean) => {
         clearTimeout(timer);
-        if (explicit && !inZip && isOn("prettier") && setting("editor.formatOnSave")) await format(false);
-        const text = editor.text();
+        if (explicit && !inZip && (isOn("prettier") || hasFormatter(root, path)) && setting("editor.formatOnSave")) await format(false);
+        let text = editor.text();
         if (text === saved) return onDisk();
         const disk = await readFile(path).catch(() => null);
         // A deleted file comes back only when asked to with ⌘S, never by itself.
@@ -249,8 +255,12 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
           });
           if (!overwrite) return;
         }
-        await writeFile(path, text);
+        const typed = text;
+        await through(root, "files.write", (_, given) => writeFile(path, (text = given)), shortOf(root, path), text);
+        // A plugin wrote something else, which the editor then shows.
+        if (text !== typed && editor.text() === typed) editor.edit(text, true);
         savedFile(root, path);
+        tellSaved(root, path);
         saved = text;
         if (!inZip) keepText(path, text);
         // What was typed during the write is still only in memory.
@@ -321,7 +331,7 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
         onSave: () => save(true),
         onFormat: () => {
           const run = () => void queue.then(() => format(true, current()));
-          if (allowed("prettier", run)) run();
+          if (hasFormatter(root, path) || allowed("prettier", run)) run();
         },
         // Each of these turns the whole document into a string, so they wait for a short pause in the typing.
         onChange: () => {
@@ -468,6 +478,7 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
         },
         format: () => format(true, current()),
       });
+      if (!inZip) tellEditors({ root, path, kind: "open" });
       const unfollow = onSettings(() => {
         if (dirty()) schedule();
         keepDraft();
@@ -581,6 +592,7 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
           keepDraft();
         }
         buffers.delete(path);
+        if (!inZip) tellEditors({ root, path, kind: "close" });
         closeTypes(root, path);
         save();
         editor.destroy();
@@ -615,6 +627,8 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
     if (next !== "preview") requestAnimationFrame(() => actions.current?.focus());
   };
 
+  const slotted = useSlotted(root, "editor.top", "editor.bottom");
+  const about = useMemo(() => ({ path: shortOf(root, params.path) }), [root, params.path]);
   const missing = unreadable && <Unreadable reason={unreadable} path={params.path} inZip={inZip} />;
   const failure = missing || (error && <EditorError text={error} onClose={() => setError("")} />);
   const popups = symbol && (
@@ -640,8 +654,9 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
   }
   if (!markdown) {
     const editor = (
-      <div className="fill editor-wrap">
+      <div className={slotted ? "fill editor-wrap slotted" : "fill editor-wrap"}>
         {!missing && failure}
+        <SlotOf root={root} name="editor.top" data={about} />
         <div className={params.split ? "fill split-panes" : "fill"}>
           <div className={params.split ? "split-pane" : "fill editor-pane"}>
             <div ref={host} className="fill" />
@@ -659,6 +674,7 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
             </div>
           )}
         </div>
+        <SlotOf root={root} name="editor.bottom" data={about} />
       </div>
     );
     // A workflow file shares its card with the history of its runs.

@@ -1,7 +1,7 @@
 /** The saved views in the title bar. Click shows one; right-click edits it. */
 import { ask, message } from "../dialog";
 import type { DockviewApi } from "dockview-react";
-import { Fragment, useRef, useState, type KeyboardEvent, type RefObject } from "react";
+import { Fragment, useEffect, useRef, useState, type KeyboardEvent, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { ContextMenu, type MenuAt } from "../git/popups";
 import { resetLayout } from "../find/actions";
@@ -105,6 +105,19 @@ export function ViewBar({ dock, value, onChange, onError }: Props) {
       void fail(`${view.name} could not be shown. ${e}`);
     }
   };
+
+  // A plugin shows a view by its id.
+  const latest = useRef({ show, views: [] as View[] });
+  latest.current = { show, views: [...global, ...own] };
+  useEffect(() => {
+    const asked = (e: Event) => {
+      const { root: where, id } = (e as CustomEvent<{ root: string; id: string }>).detail;
+      const view = where === root && latest.current.views.find((it) => it.id === id);
+      if (view) latest.current.show(view);
+    };
+    window.addEventListener("brisa:show-view", asked);
+    return () => window.removeEventListener("brisa:show-view", asked);
+  }, [root]);
 
   /** Keeps `view` where it is, or moves it to the other scope. `adopt`: it is the layout on screen. */
   const store = async (view: View, toGlobal: boolean, adopt: boolean) => {

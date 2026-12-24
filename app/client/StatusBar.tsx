@@ -25,6 +25,7 @@ import {
   useWorkflowRuns,
   type WorkflowRun,
 } from "./workflows";
+import { SlotOf } from "./plugins/host/kit";
 
 function Mark({ status }: { status: Status }) {
   return status === "running" ? (
@@ -162,6 +163,7 @@ export function StatusBar({ root, dock, onProblems }: { root: string; dock: Dock
   return (
     <div className="status-bar">
       {workflows && <WorkflowStatus root={root} dock={dock} />}
+      <SlotOf root={root} name="project.status" />
       {problems && <ProblemsBadge root={root} onOpen={onProblems} />}
     </div>
   );

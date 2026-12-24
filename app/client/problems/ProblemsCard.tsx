@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { baseName, useProject } from "../project";
 import { useProblems } from "./store";
+import { SlotOf } from "../plugins/host/kit";
 
 type Filter = "all" | "errors" | "warnings";
 
@@ -27,6 +28,7 @@ export function ProblemsCard() {
 
   return (
     <div className="problems-card">
+      <SlotOf root={root} name="problems.top" />
       <div className="problems-bar">
         {tab("all", `All ${counts.errors + counts.warnings}`)}
         {tab("errors", `Errors ${counts.errors}`)}
