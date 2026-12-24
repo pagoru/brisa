@@ -1,20 +1,15 @@
 /** The System Usage card: what the computer uses over time, and which programs use it. */
 import { useMemo, useState } from "react";
-import { TaskAct } from "../cards/TaskAct";
-import { useProject } from "../project";
-import { isLive, showRun, stopRun, useRuns } from "../runs";
-import { size } from "../settings/storage";
 import { useSettings } from "../settings/store";
-import type { DockviewApi, IDockviewPanelProps } from "dockview-react";
-import { averaged, gigabytes, gpuLabels, type Gpu, isFull, type Kind, level, type Machine, percent, type Program, roundUp, type Sample, speed, unbroken } from "./data";
+import type { IDockviewPanelProps } from "dockview-react";
+import { averaged, gigabytes, gpuLabels, type Gpu, isFull, type Kind, level, type Machine, PAUSE_MS, percent, roundUp, type Sample, speed, unbroken } from "./data";
+import { Programs } from "./Programs";
 import { Meter, oursOf, shownKinds } from "./UsageRail";
 import { type Usage, useUsage } from "./store";
 import "./usage.css";
 
 const RANGES = [["1 min", 60_000], ["10 min", 600_000], ["1 hour", 3_600_000]] as const;
 const POINTS = 120;
-/** Without numbers for longer than this, the charts show a hole. */
-const PAUSE_MS = 15_000;
 const W = 600;
 const H = 100;
 
@@ -100,65 +95,6 @@ function Panel({ kind, gpu, label, usage, sample, limit, ...chart }: Omit<ChartP
   );
 }
 
-const COLUMNS = [["name", "Program"], ["cpu", "CPU"], ["gpu", "GPU"], ["memory", "Memory"], ["disk", "Disk"]] as const;
-type Column = (typeof COLUMNS)[number][0];
-
-function Programs({ dock, usage, shown }: { dock: DockviewApi; usage: Usage; shown: Kind[] }) {
-  const { root } = useProject();
-  const [everything, setEverything] = useState(false);
-  const [sort, setSort] = useState<Column>("cpu");
-  const runs = useRuns(root);
-  const columns = COLUMNS.filter(([id]) => id === "name" || (shown.includes(id) && (id !== "gpu" || usage.programs.some((it) => it.gpu !== undefined))));
-  const by: Column = columns.some(([id]) => id === sort) ? sort : "name";
-  const list = usage.programs.filter((it) => everything || it.ours)
-    .sort((a, b) => (by === "name" ? a.name.localeCompare(b.name) : (b[by] ?? 0) - (a[by] ?? 0) || b.memory - a.memory));
-  const most = (id: Exclude<Column, "name">) => Math.max(id === "memory" ? 1e9 : id === "disk" ? 1e6 : 5, ...usage.programs.map((it) => it[id] ?? 0));
-  const text = (it: Program, id: Exclude<Column, "name">) =>
-    it[id] === undefined ? "–" : id === "memory" ? size(it.memory) : id === "disk" ? (it.disk < 1000 ? "0" : speed(it.disk)) : it[id] ? percent(it[id]!) : "0";
-  return (
-    <section className="usage-programs">
-      <div className="usage-tabs" role="group" aria-label="Programs">
-        <button aria-pressed={!everything} className={everything ? "" : "on"} onClick={() => setEverything(false)}>Brisa and its tasks</button>
-        <button aria-pressed={everything} className={everything ? "on" : ""} onClick={() => setEverything(true)}>All programs</button>
-      </div>
-      <table>
-        <thead>
-          <tr>
-            {columns.map(([id, label]) => (
-              <th key={id} aria-sort={by === id ? (id === "name" ? "ascending" : "descending") : undefined}>
-                <button className={by === id ? "on" : ""} onClick={() => setSort(id)}>{label}</button>
-              </th>
-            ))}
-            <th aria-label="Stop" />
-          </tr>
-        </thead>
-        <tbody>
-          {list.map((it) => {
-            const run = runs.find((run) => run.id === it.run && isLive(run));
-            return (
-              <tr key={it.id} data-ours={it.ours || undefined}>
-                <td>
-                  <span className="usage-name">
-                    <i data-ours={it.ours || undefined} />
-                    {run
-                      ? <button title={`Show the console of ${it.name}`} onClick={() => showRun(dock, run.id)}>{it.name}</button>
-                      : <span>{it.name}</span>}
-                    <em title={it.detail}>{it.detail}</em>
-                  </span>
-                </td>
-                {columns.slice(1).map(([id]) => (
-                  <td key={id} className="usage-bar" style={{ "--share": `${((it[id as "cpu"] ?? 0) / most(id as "cpu")) * 100}%` } as React.CSSProperties}>{text(it, id as "cpu")}</td>
-                ))}
-                <td>{run && <TaskAct kind="stop" stopping={run.state === "stopping"} name={it.name} onClick={() => stopRun(run.id)} />}</td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </section>
-  );
-}
-
 export function UsageCard({ containerApi }: IDockviewPanelProps) {
   const usage = useUsage();
   const { values } = useSettings();
@@ -188,7 +124,7 @@ export function UsageCard({ containerApi }: IDockviewPanelProps) {
             <Panel key={label} kind={id} gpu={gpu} label={label} usage={usage} sample={sample} limit={values["usage.warnAt"]} points={points} now={now} range={range} pointed={at?.at} onPoint={setPointed} />
           ))}
         </div>
-        <Programs dock={containerApi} usage={usage} shown={shown.map((it) => it.id)} />
+        <Programs dock={containerApi} usage={usage} shown={shown.map((it) => it.id)} now={now} range={range} />
       </div>
     </div>
   );

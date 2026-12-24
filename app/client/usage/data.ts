@@ -28,6 +28,16 @@ export type Machine = {
   disk: { name: string; size: number; free: number };
 };
 /** As the app tells it. What `name` and `detail` are depends on the kind: see `programs.rs`. */
+/** A program's processes that run the same file. */
+export type FoundPart = {
+  role: "window" | "core" | "network" | "graphics" | "other";
+  name: string;
+  pids: number[];
+  cpu: number;
+  gpus: (number | null)[];
+  memory: number;
+  disk: number;
+};
 export type Found = {
   kind: "window" | "windows" | "terminal" | "server" | "types" | "preview" | "program" | "system" | "rest";
   name: string;
@@ -40,7 +50,10 @@ export type Found = {
   gpus: (number | null)[];
   memory: number;
   disk: number;
+  /** Only of what is Brisa's. */
+  parts?: FoundPart[];
 };
+export type Part = { name: string; detail: string; pids: number[]; cpu: number; gpu?: number; memory: number; disk: number };
 export type Program = {
   id: string;
   name: string;
@@ -53,7 +66,12 @@ export type Program = {
   gpu?: number;
   memory: number;
   disk: number;
+  /** This window, and not a task or tool of it. */
+  itself: boolean;
+  parts: Part[];
 };
+/** What a program used at a time. */
+export type Moment = { at: number; cpu: number; memory: number };
 export type Kind = "cpu" | "gpu" | "memory" | "disk";
 export const kinds: { id: Kind; label: string }[] = [
   { id: "cpu", label: "CPU" },
@@ -62,8 +80,22 @@ export const kinds: { id: Kind; label: string }[] = [
   { id: "disk", label: "Disk" },
 ];
 
+/** Without numbers for longer than this, the charts show a hole. */
+export const PAUSE_MS = 15_000;
+
 export const percent = (value: number) => `${value > 0 && value < 1 ? "<1" : Math.round(value)}%`;
+/** With a decimal while it is small, since most of what Brisa runs uses little. */
+export const fine = (value: number) => (value < 0.05 ? "0" : `${value < 9.95 ? value.toFixed(1) : Math.round(value)}%`);
 export const gigabytes = (bytes: number) => `${(bytes / 1e9).toFixed(bytes < 99.5e9 ? 1 : 0)} GB`;
+/** A duration by its two largest parts: "34 min", "2 h 5 min". */
+export function longTime(ms: number) {
+  const seconds = Math.floor(ms / 1000), minutes = Math.floor(seconds / 60), hours = Math.floor(minutes / 60), days = Math.floor(hours / 24);
+  const two = (a: string, rest: number, unit: string) => (rest ? `${a} ${rest} ${unit}` : a);
+  if (minutes < 1) return `${seconds} s`;
+  if (hours < 1) return minutes < 10 ? two(`${minutes} min`, seconds % 60, "s") : `${minutes} min`;
+  if (days < 1) return two(`${hours} h`, minutes % 60, "min");
+  return two(`${days} d`, hours % 24, "h");
+}
 export const speed = (bytes: number) => (bytes < 1000 ? "0 KB/s" : `${size(bytes)}/s`);
 
 /** Each GPU by what sets it apart from the others. */
@@ -117,8 +149,8 @@ export function averaged(samples: Sample[], now: number, range: number, points: 
 }
 
 /** Parts without a pause longer than `pause` ms, such as while the computer slept: nothing is known of that time. */
-export function unbroken(samples: Sample[], pause: number): Sample[][] {
-  const parts: Sample[][] = [];
+export function unbroken<T extends { at: number }>(samples: T[], pause: number): T[][] {
+  const parts: T[][] = [];
   samples.forEach((it, n) => {
     if (n && it.at - samples[n - 1].at <= pause) parts[parts.length - 1].push(it);
     else parts.push([it]);
@@ -146,6 +178,36 @@ function described({ kind, name, detail, count }: Found, root: string, run?: Run
   }
 }
 
+/** Of several GPUs, the one it uses the most. */
+function most(gpus: (number | null)[]) {
+  const told = gpus.filter((it) => it !== null);
+  return told.length ? Math.max(...told) : undefined;
+}
+
+const ROLES = { window: ["Window", "draws and runs the panels"], core: ["Core", "files, searches and saving"], network: ["Network", ""], graphics: ["Graphics", "draws with the GPU"] } as const;
+
+/** What a program is made of. Brisa's own commands, such as git, come and go, so they share a line that stays. */
+export function partsOf({ kind, parts = [] }: Pick<Found, "kind" | "parts">): Part[] {
+  const processes = ({ name, pids }: FoundPart) => (pids.length > 1 ? `${name}, ${pids.length} processes` : `${name} ${pids[0]}`);
+  const plain = parts.filter((it) => kind !== "window" || it.role !== "other").map((it) => {
+    const [name, about] = it.role === "other" ? [it.name, ""] : ROLES[it.role];
+    const detail = it.role === "other" ? (it.pids.length > 1 ? `${it.pids.length} processes` : `Process ${it.pids[0]}`) : [processes(it), about].filter(Boolean).join(": ");
+    return { name, detail, pids: it.pids, cpu: it.cpu, gpu: most(it.gpus), memory: it.memory, disk: it.disk };
+  });
+  if (kind !== "window" || !parts.length) return plain;
+  const commands = parts.filter((it) => it.role === "other");
+  const sum = (id: "cpu" | "memory" | "disk") => commands.reduce((all, it) => all + it[id], 0);
+  return [...plain, {
+    name: "Commands",
+    detail: commands.map((it) => it.name).join(", ") || "None right now, such as git",
+    pids: commands.flatMap((it) => it.pids),
+    cpu: sum("cpu"),
+    gpu: plain.some((it) => it.gpu !== undefined) ? commands.reduce((all, it) => all + (most(it.gpus) ?? 0), 0) : undefined,
+    memory: sum("memory"),
+    disk: sum("disk"),
+  }];
+}
+
 /** The programs with names, and the task of each terminal that runs one. */
 export function named(found: Found[], root: string, runOfTerminal: (terminal: string) => Run | undefined): Program[] {
   const seen = new Map<string, number>();
@@ -156,10 +218,15 @@ export function named(found: Found[], root: string, runOfTerminal: (terminal: st
     const key = `${it.kind} ${it.name} ${it.detail}`;
     const times = seen.get(key) ?? 0;
     seen.set(key, times + 1);
-    const gpus = it.gpus.filter((it) => it !== null);
-    const gpu = gpus.length ? Math.max(...gpus) : undefined;
-    return { id: `${key} ${times}`, name, detail, ours: it.ours, run: run?.id, cpu: it.cpu, gpu, memory: it.memory, disk: it.disk };
+    return { id: `${key} ${times}`, name, detail, ours: it.ours, run: run?.id, cpu: it.cpu, gpu: most(it.gpus), memory: it.memory, disk: it.disk, itself: it.kind === "window", parts: partsOf(it) };
   });
+}
+
+/** Adds what each program of Brisa uses now, and forgets what is older than `from`. */
+export function remembered(history: ReadonlyMap<string, Moment[]>, programs: Program[], at: number, from: number): Map<string, Moment[]> {
+  const next = new Map([...history].map(([id, list]) => [id, list.filter((it) => it.at >= from)] as const).filter(([, list]) => list.length));
+  for (const it of programs) if (it.ours && next.get(it.id)?.at(-1)?.at !== at) next.set(it.id, [...(next.get(it.id) ?? []), { at, cpu: it.cpu, memory: it.memory }]);
+  return next;
 }
 
 /** The next of 1, 2 or 5 with zeros, for the top of a scale. */

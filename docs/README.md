@@ -103,6 +103,7 @@ Start here. Every doc in the project lives under `/docs` and is linked from an i
 | [views.md](views.md) | Saved card layouts, for one project or all |
 | [views-speed.md](views-speed.md) | What keeps a view switch fast, and how to measure it |
 | [system-usage.md](system-usage.md) | CPU, GPU, memory and disk: header, rail, card, and how it is measured |
+| [system-usage-details.md](system-usage-details.md) | An open row of System Usage: the parts of Brisa, charts, slow answers, facts |
 | [statistics.md](statistics.md) | Statistics card: lines by format and growth |
 | [git.md](git.md) | The Changes and Log cards: commit, log, branches, safety rules |
 | [git-origin.md](git-origin.md) | Add origin from GitHub, init git, create a repository |

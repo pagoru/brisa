@@ -3,9 +3,10 @@ import { useSyncExternalStore } from "react";
 import { invoke } from "../invoke";
 import { onSettings, setting } from "../settings/store";
 import { runOfTerminal } from "../runs";
-import { type Found, type Machine, named, type Program, type Sample } from "./data";
+import { type Found, type Machine, type Moment, named, type Program, remembered, type Sample } from "./data";
+import { stopWaits } from "./waits";
 
-export type Usage = { machine: Machine; samples: Sample[]; programs: Program[] };
+export type Usage = { machine: Machine; samples: Sample[]; programs: Program[]; /** What each of Brisa's used, by its id. */ history: Map<string, Moment[]> };
 type Answer = { machine: Machine; samples: Sample[]; programs: Found[] };
 
 /** The longest time the card shows. */
@@ -23,7 +24,10 @@ async function read(mine: number) {
   if (mine !== turn) return;
   if (answer) {
     const from = Date.now() - KEPT_MS;
-    usage = { machine: answer.machine, programs: named(answer.programs, root, runOfTerminal), samples: [...(usage?.samples ?? []), ...answer.samples].filter((it) => it.at >= from) };
+    const programs = named(answer.programs, root, runOfTerminal);
+    const at = answer.samples.at(-1)?.at;
+    const history = at ? remembered(usage?.history ?? new Map(), programs, at, from) : usage?.history ?? new Map();
+    usage = { machine: answer.machine, programs, history, samples: [...(usage?.samples ?? []), ...answer.samples].filter((it) => it.at >= from) };
     listeners.forEach((listener) => listener());
   }
   timer = setTimeout(() => void read(mine), Number(setting("usage.interval")) * 1000);
@@ -34,6 +38,7 @@ function restart() {
   if (listeners.size && setting("usage.enabled")) return void read(mine);
   if (!usage || setting("usage.enabled")) return;
   usage = undefined;
+  stopWaits();
   void invoke("usage_stop").catch(() => {});
 }
 let interval = "";
