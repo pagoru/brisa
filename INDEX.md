@@ -123,7 +123,7 @@ Next id: 0164
 | 0114 | feature | done | p2 | rail | Settings page for the right rail, to show, hide and order its icons, spaces, lines and Background Tasks |
 | 0115 | feature | done | p2 | editor | Color schemes tell names apart by role (parameter, local, static, constant, class, interface, enum, trait, primitive...) and can underline |
 | 0116 | feature | in-progress | p2 | editor | Format each file type with its own formatter (Rust, PHP, Lua, Markdown, JSON, YAML, TOML, shell), not only with a pinned Prettier |
-| 0117 | feature | in-progress | p2 | editor | Point at a change marker beside the line numbers to see what changed there since the last commit, with gray for removed lines |
+| 0117 | feature | done | p2 | editor | Point at a change marker beside the line numbers to see what changed there since the last commit, with gray for removed lines |
 | 0118 | bug | done | p1 | editor | Names in TypeScript files are sometimes drawn in two colors, after a file is opened again with other text |
 | 0119 | bug | done | p2 | git | The Log card has no padding on the left, so branches and the selected row touch its edge |
 | 0120 | feature | done | p2 | other | Chat: an invitation accepted on GitHub's page still works, and chats reach the account's other computers after confirming a number |
