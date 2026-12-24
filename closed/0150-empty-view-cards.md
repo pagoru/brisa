@@ -1,12 +1,12 @@
 ---
 id: "0150"
 type: bug
-status: in-progress
+status: done
 priority: p1
 area: other
 summary: With every card of a view closed, no card or file opens in it
 assignee: "claude"
-resolution: ""
+resolution: "PR #384"
 created: 2026-12-24
 ---
 
@@ -36,10 +36,10 @@ Nothing shows. Only Web Preview, Chat, HTTP and Devtools open.
 
 ## Acceptance criteria
 
-- [ ] In an empty view, every rail button, a file, a file's history and a task open their card in sight.
-- [ ] A card that waits in the stash, such as Project, comes too.
-- [ ] It also works after a restart with the view empty, and the other views keep their cards.
-- [ ] Docs updated.
+- [x] In an empty view, every rail button, a file, a file's history and a task open their card in sight.
+- [x] A card that waits in the stash, such as Project, comes too.
+- [x] It also works after a restart with the view empty, and the other views keep their cards.
+- [x] Docs updated.
 
 ## Notes
 
