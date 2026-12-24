@@ -24,8 +24,16 @@ export const isLocal = (endpoint: string) => /^https?:\/\/(localhost|127\.|\[::1
 
 export const empty = (): Connection => ({
   id: "", name: "", kind: "aws", endpoint: "", region: "us-east-1", pathStyle: false, signIn: "typed", keyName: "S3_ACCESS_KEY_ID", secretName: "S3_SECRET_ACCESS_KEY",
-  profile: "", keep: "keychain", buckets: [], stage: "staging", readOnly: false, where: "all", refresh: null, sites: {},
+  profile: "", keep: "synced", buckets: [], stage: "staging", readOnly: false, where: "all", refresh: null, sites: {},
 });
+
+/** In every project and on the user's other computers. Keys that are in the project's `.env` are copied when it is saved. */
+export const everywhere = (c: Connection): Connection => ({ ...c, where: "all", keep: "synced" });
+
+/** Those that only work here because their keys are in this project's `.env`. Storage on this computer belongs to it. */
+export const hereOnly = (all: Connection[]) => all.filter((c) => c.where === "project" && c.signIn === "env" && !isLocal(c.endpoint));
+/** `Backups, Releases and Static`. */
+export const names = (some: Connection[]) => some.map((c) => c.name).join(", ").replace(/, ([^,]*)$/, " and $1");
 
 /** Without the scheme, for the list. */
 export const hostOf = (c: Connection) => c.kind === "aws" ? c.region : c.endpoint.replace(/^https?:\/\//, "").replace(/^([0-9a-f]{6})[0-9a-f]{26}/, "$1…");

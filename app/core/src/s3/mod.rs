@@ -182,7 +182,7 @@ pub async fn s3_connections(root: String, s3: Taken<'_>) -> Result<Vec<Connectio
         c.id = full(&root, c);
         let typed = match open.get(&c.id) {
             Some(client) if client.connection == *c && client.root == root => continue,
-            Some(client) if client.connection.endpoint == c.endpoint && client.connection.kind == c.kind => client.typed(),
+            Some(client) if client.connection.endpoint == c.endpoint && client.connection.kind == c.kind && client.connection.mark == c.mark => client.typed(),
             _ => None,
         };
         let own = Connection { id: plain(&c.id).into(), ..c.clone() };
@@ -201,10 +201,18 @@ pub async fn s3_find(root: String) -> Result<Vec<Connection>> {
 pub async fn s3_save(root: String, mut connection: Connection, typed: Option<Typed>, s3: Taken<'_>) -> Result<String> {
     let was = connection.id.clone();
     connection.id = plain(&was).into();
-    let typed: Option<Creds> = typed.map(Into::into);
-    let (of, mut saved, keys) = (root.clone(), connection.clone(), typed.clone());
-    let id = blocking(move || store::save(&of, connection, keys)).await?;
-    saved.id = id;
+    // Those that are not saved anywhere are only here.
+    let unsaved = s3.open.lock().unwrap().get(&was).filter(|c| c.connection.keep == store::Keep::None && connection.sign_in == store::SignIn::Typed).and_then(|c| c.typed());
+    let typed: Option<Creds> = typed.map(Into::into).or(unsaved);
+    let of = root.clone();
+    let (saved, typed) = blocking(move || {
+        let typed = match typed {
+            None => store::take_env(&of, &mut connection)?,
+            typed => typed,
+        };
+        Ok((store::save(&of, connection, typed.clone())?, typed))
+    })
+    .await?;
     let id = full(&root, &saved);
     let mut open = s3.open.lock().unwrap();
     let old = open.remove(&was).and_then(|c| c.typed());
