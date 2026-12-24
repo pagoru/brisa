@@ -1,0 +1,10 @@
+{
+  "id": "problems",
+  "name": "Problems",
+  "version": "1.0.0",
+  "brisa": "1",
+  "about": "Errors and warnings of the whole project",
+  "icon": "warning",
+  "main": "src/main.tsx",
+  "start": "always"
+}

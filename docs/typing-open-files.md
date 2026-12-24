@@ -7,7 +7,7 @@ Why a key could show up to a second late, and what keeps it from coming back. Is
 - **Hover popups:** each key press and scroll sent an update to every open editor to close its hover popup, open or not. Now only an editor that shows one gets it (`editor/hoverGuard.ts`).
 - **Change marks:** the gutter's marks were worked out again on every update, for every changed line. In a new or much-changed file that is every line. They are now kept and moved with the text (`editor/changes.ts`).
 - **Problem marks:** the lane beside the scrollbar was drawn again whenever the caret changed line. Now only the caret's line moves (`editor/problemMarks.ts`).
-- **git after each save:** every open tab asked git for its base text after each file change, several processes each, just as typing went on. [0083](file-speed.md) made them share one status; now a hidden tab also waits until it is shown (`cards/EditorCard.tsx`).
+- **git after each save:** every open tab asked git for its base text after each file change, several processes each, just as typing went on. [0083](file-speed.md) made them share one status; now a hidden tab also waits until it is shown (`plugins/brisa/editor/src/EditorCard.tsx`).
 
 ## Rules
 

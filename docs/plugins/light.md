@@ -10,7 +10,7 @@ The first start asks what to begin with. Later, plugins are added and taken out 
 | Web | Those, and Storage, Views, Search Everywhere, Background Tasks, Tasks, Web Preview, Problems, TypeScript, Prettier, CSS Classes, Packages, Markdown |
 | Everything | All the official ones: Brisa as it is today |
 
-People who update from a Brisa without plugins see the same screen once, with Everything picked: pressing Continue leaves Brisa as it was. Closing the window without an answer keeps everything too, and asks again the next time.
+People who update from a Brisa without plugins see the same screen once, with all they have picked. More in [first-screen.md](first-screen.md).
 
 ## What a plugin that is out costs
 
@@ -35,20 +35,18 @@ Most of the program is Tauri, Rust's libraries and the parts that every panel sh
   "plugins": {
     "mysql": "1",
     "http": "1",
-    "docker": { "version": "1", "compose": "infra/compose.yaml" },
+    "commit-types": "1",
     "our-tools": { "from": "https://github.com/acme/brisa-tools", "version": "2" }
   }
 }
 ```
 
-When the project opens and some are missing, Brisa asks once whether to install them, for all projects or for this one only. An object holds the version, and what `brisa.project.config()` gives the plugin.
-
-A plugin can also be off in one project only: Settings > Plugins > the plugin > Off in this project.
+When the project opens and some are off or missing, Brisa asks once, for all projects. Each one that has to be installed then says what it asks for. The versions are for people: Brisa does not compare them yet.
 
 ## Offers
 
-Opening a file that an official plugin is for shows one line over it: "TypeScript finds errors and completes code in this file", with Install and Not for These Files. It comes once per plugin, and Settings > Plugins has a switch for all of it.
+Opening a file that an official plugin is for shows one line over it: "TypeScript finds errors and completes code in this file", with Turn On. It comes once per plugin, and Settings > Plugins has a switch for all of it.
 
 ## The same on every computer
 
-Settings sync also carries which plugins are installed, not their files.
+Settings sync carries which plugins are off, and their settings. It does not install those of others: do that on each computer.

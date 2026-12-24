@@ -54,6 +54,16 @@ export function useOnlyFolder(root: string): [boolean, (only: boolean) => void] 
   return [only, save];
 }
 
+export function saveFolder(root: string, folder: string) {
+  const clean = cleanFolder(folder);
+  if (clean) localStorage.setItem(KEY + root, clean);
+  else {
+    localStorage.removeItem(KEY + root);
+    localStorage.removeItem(ONLY + root);
+  }
+  window.dispatchEvent(new Event(CHANGED));
+}
+
 /** The saved folder of the project; setting it also updates the other popup. */
 export function useSearchFolder(root: string): [string, (folder: string) => void] {
   const [folder, setFolder] = useState(() => readFolder(root));
@@ -63,14 +73,5 @@ export function useSearchFolder(root: string): [string, (folder: string) => void
     window.addEventListener(CHANGED, sync);
     return () => window.removeEventListener(CHANGED, sync);
   }, [root]);
-  const save = (next: string) => {
-    const clean = cleanFolder(next);
-    if (clean) localStorage.setItem(KEY + root, clean);
-    else {
-      localStorage.removeItem(KEY + root);
-      localStorage.removeItem(ONLY + root);
-    }
-    window.dispatchEvent(new Event(CHANGED));
-  };
-  return [folder, save];
+  return [folder, (next) => saveFolder(root, next)];
 }

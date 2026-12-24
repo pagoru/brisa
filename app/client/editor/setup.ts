@@ -1,6 +1,6 @@
 import { isZip } from "../archive/zip";
 import { indentUnit } from "@codemirror/language";
-import { Compartment, EditorState, Transaction } from "@codemirror/state";
+import { Compartment, EditorState, Transaction, type Extension } from "@codemirror/state";
 import { EditorView, keymap, lineNumbers, tooltips } from "@codemirror/view";
 import { historyField, indentWithTab } from "@codemirror/commands";
 import { MergeView } from "@codemirror/merge";
@@ -17,13 +17,16 @@ import { changeMarkers } from "./changes";
 import { colorHighlight } from "./colors";
 import { findInFile } from "./find";
 import { gotoLineCard } from "./gotoLine";
-import { todoMarks } from "../todo/marks";
+import { isOn } from "../plugins/store";
+import { onRegistry } from "../plugins/host/registry";
 import { envValues, isEnvFile } from "./envValues";
 import { httpEditor, type RequestActions } from "../http/editor";
 import { isHttpFile } from "../http/parse";
 import { classLinks } from "./classLinks";
 import { followLinks } from "./follow";
 import { languageFor } from "./language";
+import { oldParts, pluginParts } from "../plugins/host/editor";
+import { languageParts } from "../plugins/host/providers";
 import { nameColors } from "./roles";
 import { baseActions } from "./keymap";
 import { actionKeymap, editorActions } from "./actions";
@@ -105,7 +108,7 @@ const renderJsdoc = (path: string) => {
 
 export function createEditor(parent: HTMLElement, options: Options) {
   // No type service runs inside a zip.
-  const typed = isTypeScript(options.path) && !isZip(options.root);
+  const typed = isTypeScript(options.path) && !isZip(options.root) && isOn("typescript");
   const language = new Compartment();
   // The file's own line endings, swapped when another program changes them.
   const endings = new Compartment();
@@ -162,7 +165,6 @@ export function createEditor(parent: HTMLElement, options: Options) {
         merging ? [] : changes.extension,
         findInFile,
         gotoLineCard,
-        todoMarks(options.path),
         reindentPaste(() => setting("editor.reindentPaste")),
         darcula(options.path),
         nameColors(options.path),
@@ -175,7 +177,7 @@ export function createEditor(parent: HTMLElement, options: Options) {
         EditorView.scrollMargins.of(() => ({ right: 110, bottom: 36 })),
         localLinks(options.onLink),
         followLinks(options),
-        classLinks(options),
+        isOn("css-classes") ? classLinks(options) : [],
         /\.(html?|[jt]sx|vue|svelte|xml|svg)$/i.test(options.path) ? [tagMarks, tagInfo(typed ? componentInfo(options) : undefined)] : [],
         // Files with no tags but those in strings.
         /\.[jt]sx$/i.test(options.path) || !hostOf(options.path) ? [] : [tagsInStrings.of(true), tagMarks, tagInfo()],
@@ -185,10 +187,11 @@ export function createEditor(parent: HTMLElement, options: Options) {
         // Settings files have their own linter.
         isJson(options.path) && !isSettingsFile(options.path) ? [jsonLint(options.root, options.path), problemMarks] : [],
         language.of([]),
-        isHttpFile(options.path) ? httpEditor(options.requests) : [],
+        isHttpFile(options.path) && isOn("http") ? httpEditor(options.requests) : [],
         preferences.of(preferred()),
         settingsLint(options.path),
         endings.of(lineEndings(options.content)),
+        isZip(options.root) ? [] : pluginParts(options.root, options.path),
         EditorView.updateListener.of((update) => {
           if (update.docChanged && !update.transactions.some((t) => t.annotation(Transaction.remote))) {
             options.onChange();
@@ -232,7 +235,7 @@ export function createEditor(parent: HTMLElement, options: Options) {
           /\.ya?ml$/i.test(options.path) ? yamlColors : [],
           language.of([]),
           side.of(sideSettings()),
-          todoMarks(options.path, false),
+          isZip(options.root) ? [] : oldParts(options.root, options.path),
           lineEndings(options.content),
         ],
       },
@@ -271,10 +274,22 @@ export function createEditor(parent: HTMLElement, options: Options) {
     view.requestMeasure();
   });
 
-  languageFor(options.path.split("/").pop()!)?.then((support) => {
+  const colored = (support: Extension) => {
     view.dispatch({ effects: language.reconfigure(support) });
     merge?.a.dispatch({ effects: language.reconfigure(support) });
+  };
+  // A plugin can come, or go, with the language of an open file.
+  let added = languageParts(options.path);
+  if (added) colored(added);
+  else languageFor(options.path.split("/").pop()!)?.then((support) => !added && colored(support));
+  const unlisten = onRegistry(() => {
+    const now = languageParts(options.path);
+    if (!now === !added) return;
+    added = now;
+    if (now) colored(now);
+    else (languageFor(options.path.split("/").pop()!) ?? Promise.resolve([])).then((support) => !added && !gone && colored(support));
   });
+  let gone = false;
 
   const setEndings = (content: string) => view.dispatch({ effects: endings.reconfigure(lineEndings(content)) });
 
@@ -323,6 +338,8 @@ export function createEditor(parent: HTMLElement, options: Options) {
       view.scrollDOM.removeEventListener("scroll", remember);
       resized.disconnect();
       unfollow();
+      unlisten();
+      gone = true;
       // Closing must never throw: an error here unmounts the whole UI (black screen).
       part?.();
       // A diff and a second pane leave no history: the file's own editor has it.

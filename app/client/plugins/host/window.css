@@ -1,0 +1,61 @@
+/* What plugins add around the parts of Brisa. */
+.plugin-badge {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  min-width: 14px;
+  padding: 0 3px;
+  border-radius: 7px;
+  background: var(--accent);
+  color: var(--island);
+  font-size: calc(9px * var(--ui-scale));
+  line-height: 14px;
+  text-align: center;
+  pointer-events: none;
+}
+
+.plugin-badge.dot {
+  top: 4px;
+  right: 4px;
+  min-width: 7px;
+  height: 7px;
+  padding: 0;
+}
+
+.dv-default-tab[data-badge] .dv-default-tab-content::after {
+  content: attr(data-badge);
+}
+
+.plugin-header {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-width: 0;
+}
+
+.plugin-row-end {
+  margin-left: auto;
+}
+
+.editor-wrap.slotted {
+  display: flex;
+  flex-direction: column;
+}
+
+.editor-wrap.slotted > .fill {
+  flex: 1;
+  min-height: 0;
+}
+
+.plugin-gutter .cm-gutterElement {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 16px;
+  cursor: pointer;
+}
+
+.plugin-hover {
+  max-width: 480px;
+  padding: 6px 10px;
+}

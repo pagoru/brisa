@@ -8,6 +8,7 @@ import { useSyncExternalStore } from "react";
 import { migrateSettings, readFile, readSettings, watchSettings, writeSettings, writeSettingsSchema } from "../backend";
 import { applyAppearance } from "./apply";
 import { parse as parseJson } from "jsonc-parser";
+import { inUse } from "../plugins/list";
 import { migrate, VERSION } from "./migrations";
 import { edit, isView, parse, type Problem } from "./parse";
 import type { View } from "../views/store";
@@ -74,10 +75,16 @@ const texts: Record<Layer, string | null> = { user: null, local: null };
 let projectRoot = "";
 const listeners = new Set<() => void>();
 
+let last: Key[] = [];
+/** The settings that changed when `onSettings` is told. */
+export const settingsChanged = () => last;
+
 function set(next: Partial<State>) {
   state = { ...state, ...next };
-  const values = { ...defaults, ...state.user, ...state.local, ...state.project };
-  const changed = (Object.keys(values) as Key[]).some((key) => values[key] !== state.values[key]);
+  const values = inUse({ ...defaults, ...state.user, ...state.local, ...state.project }, defaults);
+  const touched = (Object.keys(values) as Key[]).filter((key) => values[key] !== state.values[key]);
+  const changed = touched.length > 0;
+  if (changed) last = touched;
   if (changed) state = { ...state, values };
   listeners.forEach((listener) => listener());
   if (changed) {
@@ -95,6 +102,12 @@ export function onSettings(listener: () => void) {
   return () => window.removeEventListener("brisa:settings", listener);
 }
 
+/** The same after any change of the files, also of settings that only plugins know. */
+export function onSettingsFiles(listener: () => void) {
+  listeners.add(listener);
+  return () => void listeners.delete(listener);
+}
+
 export const useSettings = () =>
   useSyncExternalStore((listener) => (listeners.add(listener), () => void listeners.delete(listener)), getSettings);
 
@@ -108,6 +121,11 @@ function read(layer: Layer, source: string) {
       ? { user: used, problems, broken, version, error: "" }
       : { local: used, localProblems: problems, localBroken: broken, localVersion: version, error: "" },
   );
+}
+
+/** Looks at the files once more, after what counts as a setting changed. */
+export function readAgain() {
+  for (const layer of ["user", "local"] as const) if (texts[layer] !== null) read(layer, texts[layer]!);
 }
 
 let writing = 0;
@@ -150,6 +168,9 @@ function write(layer: Layer, key: Parameters<typeof edit>[1], value: unknown) {
     .finally(() => void writing--);
 }
 
+/** False until something is set, on a computer where Brisa is new. */
+export const hasSettings = () => texts.user !== null;
+
 /** The file the Settings card writes a setting to. */
 export const layerOf = (key: Key): Layer => (key in state.local ? "local" : "user");
 
@@ -168,6 +189,16 @@ export const setProjectColors = (name: string, colors: string[] | undefined) =>
 
 /** Sets a value in settings.json, the file that syncs. */
 export const setShared = (key: Key | [Key, string] | `views.${string}`, value: unknown) => write("user", key, value);
+
+const objectOf = (text: string | null): Record<string, unknown> => {
+  const found = parseJson(text ?? "", [], { allowTrailingComma: true });
+  return found && typeof found === "object" ? found : {};
+};
+/** The brisa.json of the project whose settings are in use. */
+let projectText = "";
+/** A setting that a plugin adds: from brisa.json, this computer or settings.json, as those of Brisa. */
+export const pluginValue = (key: string): unknown => [(objectOf(projectText).settings ?? {}) as Record<string, unknown>, objectOf(texts.local), objectOf(texts.user)].find((it) => Object.hasOwn(it, key))?.[key];
+export const setPluginValue = (key: string, value: unknown) => write(Object.hasOwn(objectOf(texts.local), key) ? "local" : "user", key as Key, value);
 
 /** Keeps a separate value for this computer, or drops it to follow settings.json again. */
 export function setLocal(key: Key, on: boolean) {
@@ -200,6 +231,7 @@ async function reloadProject() {
   const root = projectRoot;
   const source = root ? await readFile(`${root}/brisa.json`).catch(() => "") : "";
   if (root !== projectRoot) return;
+  projectText = source;
   const parsed = source ? parse(source, "settings") : undefined;
   if (parsed?.broken) return set({ projectProblems: parsed.problems });
   set({ project: parsed?.values ?? {}, projectProblems: parsed?.problems ?? [] });

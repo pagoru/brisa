@@ -23,8 +23,6 @@ export interface EventTypes {
   "settings.changed": { key: string };
   "theme.changed": { id: string };
   "online": boolean;
-  "sleep": undefined;
-  "wake": undefined;
   "quit": undefined;
 }
 export type Time = {

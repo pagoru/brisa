@@ -10,6 +10,7 @@ import { EditorError } from "../cards/EditorError";
 import { createEditor } from "../editor/setup";
 import { SymbolPopups } from "../editor/SymbolPopups";
 import type { SymbolPopup } from "../editor/typescript";
+import { formatAny, formatsOnSave, whenFormats } from "../plugins/format";
 import { baseName, useProject } from "../project";
 import { onSettings, setting } from "../settings/store";
 import * as git from "./api";
@@ -62,12 +63,12 @@ export function EditableDiff({ root, path, file, onUnsupported }: Props) {
         }
       };
       const format = async (asked: boolean) => {
-        const error = await formatEditor(editor, root, file, asked);
+        const error = await formatEditor(editor, root, file, asked, formatAny);
         if (error !== undefined) setError(error);
       };
       const write = async (explicit: boolean) => {
         clearTimeout(timer);
-        if (explicit && setting("editor.formatOnSave")) await format(false);
+        if (explicit && formatsOnSave(root, file)) await format(false);
         const text = editor.text();
         if (text === saved) return;
         const disk = await readFile(file).catch(() => null);
@@ -100,7 +101,7 @@ export function EditableDiff({ root, path, file, onUnsupported }: Props) {
         original: originalText(content, diff.hunks),
         requests: NO_REQUESTS,
         onSave: () => save(true),
-        onFormat: () => void queue.then(() => format(true)),
+        onFormat: () => whenFormats(root, file, () => void queue.then(() => format(true))),
         onChange: () => {
           keepDraft();
           schedule();

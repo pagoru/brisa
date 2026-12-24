@@ -1,12 +1,12 @@
 # Settings keys
 
-The keys of [`settings.json`](settings.md). Settings may show one on [another page](settings.md#pages) than its first word.
+The keys of [`settings.json`](settings.md).
 
 | Key | Values (default first) |
 | --- | --- |
 | `appearance.theme` | `darcula`, `dark`, `light` |
 | `appearance.cornerRadius` | `8` (0 to 14) |
-| `appearance.fontSize` | `13` px (10 to 20): all text outside editors and terminals. Rows, buttons and icons grow with it |
+| `appearance.fontSize` | `13` px (10 to 20): all outside editors and terminals |
 | `appearance.projectGlow` | `true` |
 | `appearance.glowIntensity` | `75` % (10 to 100) |
 | `appearance.glowMotion` | `normal`, `off`, `slow`, `fast` |
@@ -29,8 +29,8 @@ The keys of [`settings.json`](settings.md). Settings may show one on [another pa
 | `editor.widthLine` | `true`: [page width line](editor-width-line.md) |
 | `editor.autoBackticks` | `true` |
 | `editor.strikeDeprecated` | `true` |
-| `editor.sqlInStrings` | `true`: colors and completes [SQL inside strings](editor.md#sql-inside-strings) |
-| `editor.htmlInStrings` | `true`: colors, completes and closes [HTML inside strings](html-strings.md) |
+| `editor.sqlInStrings` | `true`: help for [SQL inside strings](editor.md#sql-inside-strings) |
+| `editor.htmlInStrings` | `true`: also for [HTML inside strings](html-strings.md) |
 | `editor.suggestIgnored` | `false`: completion also offers [ignored files](completion-ignored.md) |
 | `editor.colorHighlight` | `true` |
 | `editor.colorPicker` | `true` |
@@ -39,7 +39,7 @@ The keys of [`settings.json`](settings.md). Settings may show one on [another pa
 | `languages.*` | [Own page](languages.md) |
 | `files.showIgnored` | [`true`](files.md#ignored-files) |
 | `files.selectOpened` | [`true`](files.md) |
-| `editor.formatOnSave` | `true`: ⌘S formats with the pinned Prettier. ⌥⌘L formats the selection (JavaScript, TypeScript, JSON, GraphQL and Vue), or else the file |
+| `editor.formatOnSave` | `true`: ⌘S formats with the pinned Prettier. ⌥⌘L formats the selection, or else the file |
 | `files.autoSave` | `afterDelay` (and on focus loss), `onFocusChange`, `off` |
 | `files.autoSaveDelay` | `1500` ms (200 to 10000) |
 | `terminal.fontFamily` | `""` (Monaco) |
@@ -54,14 +54,18 @@ The keys of [`settings.json`](settings.md). Settings may show one on [another pa
 | `preview.enabled` | `true` |
 | `preview.ownWindow` | `false` |
 | `preview.hardwareAcceleration` | `auto`, `on`, `off` |
-| `database.mysql.*` | `enabled` `true`, `confirmWrites` `true`, `refresh` `5`, `backupBeforeMigration` `true`, `dailyBackup` `true`, `keepBackups` `10`: [MySQL](database-mysql.md) |
-| `s3.*` | Off switch, refresh and uploads of [S3 Buckets](s3.md) |
-| `database.krv.*` | `enabled` `false`, `file` `krv/local.db`, `confirmWrites` `true`, `refresh` `5` (seconds, 0 is never), `backupBeforeMigration` `true`, `dailyBackup` `true`, `keepBackups` `10`: [Deno KRV](database-krv.md) |
+| `database.mysql.*` | `enabled` `true`, `confirmWrites` `true`, `refresh` `5` (seconds), `backupBeforeMigration` `true`, `dailyBackup` `true`, `keepBackups` `10`: [MySQL](database-mysql.md) |
+| `s3.*` | [S3 Buckets](s3.md) |
+| `database.krv.*` | `enabled` `false`, `file` `krv/local.db`, `confirmWrites` `true`, `refresh` `5`, `backupBeforeMigration` `true`, `dailyBackup` `true`, `keepBackups` `10`: [Deno KRV](database-krv.md) |
 | `database.kv.*` | `enabled` `false`, `file` `kv/local.db`, `confirmWrites` `true`, `refresh` `5`, `keepIndexes` `true`, `dailyBackup` `true`, `keepBackups` `10`: [Deno KV](database-kv.md) |
 | `chat.enabled` | `true`: [encrypted chat](chat.md#off) |
+| `plugins.off` | `""`: ids of [what is turned off](plugins/turning-off.md) |
+| `plugins.removed` | `""`: ids of [what is uninstalled](plugins/turning-off.md) |
+| `plugins.offers` | `true`: [offers over files](plugins/first-screen.md) |
 | `update.auto` | `true` |
 | `update.channel` | `"canary"` |
-| `rail.enabled` | `true`: the [right rail](rail.md) |
+| `rail.enabled` | `true`: the [rail](rail.md) |
+| `rail.side` | `right`, `left`, `bottom` |
 | `rail.hidden` | `""`: [icons left out of it](rail.md#where-it-is-kept) |
 | `rail.order` | its [order, spaces and lines](rail.md#where-it-is-kept) |
 

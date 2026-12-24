@@ -1,0 +1,10 @@
+{
+  "id": "ai",
+  "name": "AI Completion",
+  "version": "1.0.0",
+  "brisa": "1",
+  "about": "Completion with a language model",
+  "icon": "sparkle",
+  "main": "src/main.tsx",
+  "start": "always"
+}

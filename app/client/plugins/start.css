@@ -1,0 +1,323 @@
+/* The first screen, under the header, so that the window can still be moved and closed. */
+.start {
+  position: fixed;
+  z-index: 950;
+  inset: calc(40px * var(--ui-scale)) 0 0;
+  display: flex;
+  align-items: safe center;
+  justify-content: center;
+  overflow: auto;
+  padding: 8px 24px 0;
+  background: var(--window);
+  color: var(--text);
+  line-height: 1.4;
+}
+
+.start-box {
+  width: min(calc(880px * var(--ui-scale)), 100%);
+}
+
+.start-title {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.start-title .logo {
+  width: auto;
+}
+
+.start .start-title svg {
+  flex: none;
+  width: calc(58px * var(--ui-scale));
+  height: auto;
+}
+
+.start h1 {
+  margin: 0;
+  color: var(--text-strong);
+  font-size: calc(24px * var(--ui-scale));
+  font-weight: 600;
+}
+
+.start p {
+  margin: 4px 0 0;
+  color: var(--text-dim);
+}
+
+.start-sets {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin: 22px 0 8px;
+}
+
+.start-sets > button {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  background: var(--island);
+  text-align: left;
+}
+
+.start-sets > button[aria-checked="true"] {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.start-sets b {
+  margin-top: 8px;
+  color: var(--text-strong);
+  font-size: calc(15px * var(--ui-scale));
+  font-weight: 600;
+}
+
+.start-sets .start-about {
+  flex: 1;
+  color: var(--text);
+}
+
+.start-sets > button > span,
+.start-end > span {
+  color: var(--text-dim);
+}
+
+.start-window {
+  display: flex;
+  gap: 4px;
+  height: calc(150px * var(--ui-scale));
+  padding: 6px 4px 6px 6px;
+  border-radius: 6px;
+  background: var(--window);
+}
+
+.start-column {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.start-window i {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  overflow: hidden;
+  padding: 6px;
+  border-radius: 4px;
+  background: var(--raised);
+}
+
+.start-window .start-files {
+  flex: 0 0 24%;
+}
+
+.start-window .start-code {
+  flex: 2;
+}
+
+.start-window .start-page {
+  background: linear-gradient(135deg, var(--accent), var(--syn-string));
+  opacity: 0.6;
+}
+
+.start-window u {
+  flex: none;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--editor-gutter);
+}
+
+.start-code u:nth-child(3n) {
+  background: var(--syn-keyword);
+}
+
+.start-code u:nth-child(3n + 1) {
+  background: var(--syn-string);
+}
+
+.start-rail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 14px;
+  min-height: 0;
+  overflow: hidden;
+  color: var(--text-dim);
+}
+
+.start-rail > span {
+  display: flex;
+  flex: 0 1 15px;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.start-rail svg {
+  width: 11px;
+  height: min(11px, 90%);
+}
+
+.start-own {
+  padding: 2px 12px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--island);
+}
+
+.start-own h3 {
+  margin: 10px 0 5px;
+  color: var(--text-dim);
+  font-size: calc(11px * var(--ui-scale));
+  font-weight: 600;
+}
+
+.start-own section > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(calc(150px * var(--ui-scale)), 1fr));
+  gap: 4px;
+}
+
+.start-own button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  text-align: left;
+  opacity: 0.5;
+}
+
+.start-own button::after {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  margin-left: auto;
+  border: 1px solid var(--text-dim);
+  border-radius: 50%;
+}
+
+.start-own button[aria-checked="true"] {
+  background: var(--raised);
+  opacity: 1;
+}
+
+.start-own button[aria-checked="true"]::after {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+.start-icon,
+.plugin-offer-icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: calc(18px * var(--ui-scale));
+}
+
+:is(.start-icon, .plugin-offer-icon) svg {
+  width: calc(16px * var(--ui-scale));
+  height: calc(16px * var(--ui-scale));
+}
+
+/* Stays in sight under a long list. */
+.start-end {
+  position: sticky;
+  bottom: 0;
+  padding: 12px 0 24px;
+  background: var(--window);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.start-end .fill {
+  flex: 1;
+  width: auto;
+}
+
+.start-end button {
+  padding: 6px 16px;
+}
+
+.start-end .start-other {
+  background: var(--raised);
+}
+
+.start button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (max-width: 760px) {
+  .start-sets {
+    grid-template-columns: 1fr;
+  }
+
+  .start-window {
+    display: none;
+  }
+}
+
+/* The line over a file that a plugin would do more with. */
+.offered {
+  position: relative;
+  box-sizing: border-box;
+  padding-top: calc(32px * var(--ui-scale));
+}
+
+.plugin-offer {
+  position: absolute;
+  inset: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  height: calc(32px * var(--ui-scale));
+  padding: 0 8px 0 12px;
+  background: color-mix(in srgb, var(--accent) 14%, var(--island));
+  white-space: nowrap;
+}
+
+.plugin-offer-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.plugin-offer b {
+  color: var(--text-strong);
+  font-weight: 500;
+}
+
+.plugin-offer > button:last-child {
+  display: inline-flex;
+  margin-left: auto;
+  padding: 2px;
+  color: var(--text-dim);
+}
+
+/* What a project asks for. */
+.plugin-asked {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.plugin-asked > span:last-child {
+  display: flex;
+  flex-direction: column;
+}
+
+.plugin-asked b {
+  color: var(--text-strong);
+  font-weight: 500;
+}

@@ -1,4 +1,5 @@
 /** Settings > Languages, the page of one language: how it is doing in this project, its programs and its settings. */
+import { isOn } from "../plugins/store";
 import { useEffect, useReducer, useState, type ReactNode } from "react";
 import type { LanguageProgram } from "../backend";
 import { ErrorText } from "../ErrorText";
@@ -35,6 +36,8 @@ export function lookAt(language: Language, found?: LanguageProgram[]) {
 
 /** The line and the color of a language in the list. */
 export function stateOf(language: Language, found?: LanguageProgram[]): [string, string] {
+  // Each language is a plugin of the same name.
+  if (!isOn(language.id)) return ["", "Turned off"];
   if (!found) return ["", "Checking…"];
   const { missing, system } = lookAt(language, found);
   if (missing.length) return ["warn", `${missing.length} to install`];

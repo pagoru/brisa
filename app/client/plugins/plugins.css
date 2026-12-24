@@ -1,0 +1,212 @@
+.settings .plugins-find {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 7px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--island);
+  color: var(--text);
+  font: inherit;
+}
+
+.settings .plugins-page h3 {
+  display: flex;
+  gap: 8px;
+  margin: 18px 10px 4px;
+}
+
+.settings .plugins-page h3 span,
+.settings .plugin-name span,
+.settings .plugin-title span,
+.settings .plugin-link > span:last-child {
+  color: var(--text-dim);
+  font-weight: 400;
+}
+
+.settings .plugin-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 10px;
+  border-radius: var(--radius);
+}
+
+.settings .plugin-row:hover {
+  background: var(--hover);
+}
+
+.settings .plugin-icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: calc(20px * var(--ui-scale));
+}
+
+.settings :is(.plugin-icon, .plugin-big) svg {
+  width: calc(16px * var(--ui-scale));
+  height: calc(16px * var(--ui-scale));
+}
+
+.settings .plugin-name {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  padding: 0;
+  background: none;
+  line-height: 1.4;
+  text-align: left;
+}
+
+.settings .plugin-name b {
+  color: var(--text-strong);
+  font-weight: 500;
+}
+
+.settings .plugins-back,
+.settings .plugin-link {
+  color: var(--text);
+}
+
+.settings .plugins-back {
+  margin-left: -8px;
+}
+
+.settings .plugin-about header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin: 12px 0;
+}
+
+.settings .plugin-about .here {
+  visibility: visible;
+}
+
+.settings .plugin-big {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: calc(40px * var(--ui-scale));
+  height: calc(40px * var(--ui-scale));
+  border-radius: var(--radius);
+  background: var(--raised);
+}
+
+.settings .plugin-big svg {
+  width: calc(22px * var(--ui-scale));
+  height: calc(22px * var(--ui-scale));
+}
+
+.settings .plugin-title {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.settings .plugin-title b {
+  color: var(--text-strong);
+  font-size: calc(18px * var(--ui-scale));
+  font-weight: 600;
+}
+
+.settings .plugin-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(calc(240px * var(--ui-scale)), 1fr));
+  gap: 0 28px;
+}
+
+.settings .plugin-about h3 {
+  margin-inline: 0;
+}
+
+.settings .plugin-facts ul {
+  margin: 0;
+  padding: 0;
+  line-height: 1.65;
+  list-style: none;
+}
+
+.settings .plugin-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.settings .plugin-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px;
+  background: var(--raised);
+}
+
+/* The window without a panel. */
+.no-panels {
+  display: grid;
+  align-content: center;
+  gap: 12px;
+  justify-items: center;
+}
+
+.settings .plugins-top {
+  display: flex;
+  gap: 8px;
+}
+
+/* As wide in Browse as in Installed, whatever buttons follow. */
+.settings .plugins-top .plugins-find {
+  flex: 0 1 calc(210px * var(--ui-scale));
+  min-width: 0;
+  margin-right: auto;
+}
+
+.settings .plugins-group {
+  margin-top: 24px;
+}
+
+.settings .plugin-wrong {
+  color: var(--error);
+}
+
+.settings .plugin-settings {
+  margin-top: 18px;
+}
+
+.settings .plugin-setting {
+  max-width: 420px;
+  margin-bottom: 10px;
+}
+
+.settings .plugin-setting :is(.kit-field, .kit-switch) {
+  margin-inline: 0;
+}
+
+.settings .plugin-setting .hint {
+  line-height: 1.4;
+}
+
+.settings .plugin-folder {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 22px;
+  color: var(--text-dim);
+  overflow-wrap: anywhere;
+}
+
+.settings .plugins-top .kit-segmented {
+  margin: 0;
+}
+
+.settings .plugins-address {
+  display: flex;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.settings .plugins-address input {
+  flex: 1;
+}

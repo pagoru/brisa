@@ -43,7 +43,7 @@ Sign in to the same GitHub account there and open Chat: both computers show a nu
 
 ## Off
 
-Settings > Chat (`chat.enabled`) removes all of it: the rail button, the card, the checks and the online mark. Chats stay, and are there when it is on again.
+Settings > Plugins > Chat (`chat.enabled`) removes all of it: the rail button, the card, the checks and the online mark. Chats stay, and are there when it is on again.
 
 ## When someone breaks the repository
 
@@ -55,4 +55,4 @@ Several owners, editing or deleting a message, files, and notifications outside 
 
 ## Code
 
-`app/client/chat/`: `ChatCard.tsx`, `Conversation.tsx`, `dialogs.tsx`, `computers.tsx`, `store.ts`, and `format.ts` with tests. The core is in [chat-protocol.md](chat-protocol.md). More computers: [chat-computers.md](chat-computers.md).
+`plugins/brisa/chat/src/`: `ChatCard.tsx`, `Conversation.tsx`, `dialogs.tsx`, `computers.tsx`, and `format.ts` with tests. `app/client/chat/store.ts` keeps the messages. The core is in [chat-protocol.md](chat-protocol.md). More computers: [chat-computers.md](chat-computers.md).

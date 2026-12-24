@@ -14,7 +14,8 @@ export const categories = [
   { id: "editor", label: "Editor" },
   { id: "keymap", label: "Keymap" },
   { id: "viewBar", label: "Views" },
-  { id: "rail", label: "Right rail" },
+  { id: "rail", label: "Rail" },
+  { id: "plugins", label: "Plugins" },
   { id: "ai", label: "AI" },
   { id: "languages", label: "Languages" },
   { id: "database", label: "Databases" },
@@ -83,6 +84,7 @@ export const UI_FONT_SIZE = 13;
 export const settings = {
   "appearance.theme": choice("Theme", "darcula", { darcula: "Islands Darcula", dark: "Islands Dark", light: "Islands Light" },
     "Colors of the whole window, the editor and the terminal."),
+  "appearance.pluginTheme": text("Theme of a plugin", "", "Id of the theme that a plugin adds. While the plugin is off, appearance.theme is used."),
   "appearance.cornerRadius": number("Corner radius", 8, [0, 14, 1], "Roundness of cards, tabs, buttons and menus.",
     { unit: "px", slider: true }),
   "appearance.fontSize": number("Font size", UI_FONT_SIZE, [10, 20, 1],
@@ -346,11 +348,19 @@ export const settings = {
 
   "update.auto": toggle("Automatic updates", true,
     "The brisa command installs newer versions in the background. They are used the next time Brisa starts."),
-  "rail.enabled": toggle("Show the right rail", true,
-    "The column of icons at the right of the window. Off gives its room to the cards. They still open with their keys and from Search actions, and background tasks show as toasts."),
-  "rail.hidden": text("Hidden rail icons", "", "Names of the rail buttons that are not shown. Settings > Right rail has a switch for each."),
+  "rail.enabled": toggle("Show the rail", true,
+    "The icons that open the cards. Off gives its room to the cards. They still open with their keys, from Search actions and from a button in the header, and background tasks show as toasts."),
+  "rail.side": choice("Side", "right", { right: "Right", left: "Left", bottom: "Bottom" }, "Where the rail is in the window."),
+  "plugins.off": text("Plugins that are off", "", "Names of plugins, with spaces between them. Settings > Plugins has a switch for each. Some have a setting of their own in place of this, such as chat.enabled."),
+
+  "plugins.removed": text("Plugins of Brisa that are uninstalled", "", "Names of plugins, with spaces between them. They are off, and Settings > Plugins shows them in Browse."),
+  "plugins.offers": toggle("Offer plugins over files", true, "A line over a file that a plugin which is off would do more with. It comes until you turn the plugin on or say no, once for each plugin."),
+  "plugins.autoUpdate": toggle("Update plugins by themselves", false, "New versions of the plugins you installed come without asking, once a day. One that asks for more, or came from an address, always waits for you."),
+  "plugins.chosen": text("What the first screen was answered with", "", "The set that was picked, such as web. Empty shows the first screen, which asks what you want in Brisa."),
+
+  "rail.hidden": text("Hidden rail icons", "", "Names of the rail buttons that are not shown. Settings > Rail has a switch for each."),
   "rail.order": text("Rail order", "files tasks changes log terminal preview problems stats http",
-    "The rail at the right, in order. Names of cards, with | for a space, - for a line and ~ for a flexible space. Settings > Right rail changes it."),
+    "The rail, in order. Names of cards, with | for a space, - for a line and ~ for a flexible space. Settings > Rail changes it."),
   "update.channel": choice("Channel", "canary", { canary: "Canary (latest master)", stable: "Stable (latest release)" },
     "Which versions to install. Stable follows release tags like v1.0.0."),
 };

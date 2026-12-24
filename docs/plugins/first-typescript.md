@@ -4,11 +4,7 @@ Bookmarks: F11 marks a line, a panel lists the marks, and files with marks get a
 
 ## Make it
 
-Settings > Plugins > Yours > New Plugin, or in a terminal:
-
-```sh
-brisa plugin new bookmarks --typescript
-```
+Settings > Plugins > New Plugin.
 
 That makes a folder with two files in your [plugins folder](develop.md), opens it, and turns the plugin on. `plugin.json`:
 
@@ -89,7 +85,7 @@ export default plugin((brisa) => {
 
 It is there without saving, and changes [as you type](develop.md).
 
-- `@brisa/api`, `react` and `@codemirror/*` come from Brisa and are not part of the plugin. Other packages are named in `deno.json` as usual and end up inside it.
+- `@brisa/api`, `react` and `@codemirror/*` come from Brisa and are not part of the plugin. There are no other packages: put the code of a small one in the folder and import it with `./`.
 - To share it: [publish.md](publish.md).
 
 ## When it grows

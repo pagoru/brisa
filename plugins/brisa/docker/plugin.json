@@ -1,0 +1,10 @@
+{
+  "id": "docker",
+  "name": "Docker",
+  "version": "1.0.0",
+  "brisa": "1",
+  "about": "Services of the Compose files",
+  "icon": "containers",
+  "main": "src/main.tsx",
+  "start": "always"
+}

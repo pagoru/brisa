@@ -4,14 +4,13 @@ import { DockviewReact, type DockviewApi, type DockviewPanelApi, type DockviewTh
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { listFiles, readDir } from "../backend";
-import { EditorCard } from "../cards/EditorCard";
-import { FilesCard } from "../cards/FilesCard";
 import { FindInFiles } from "../find/FindInFiles";
 import { changed } from "../git/repo";
 import { useSplit } from "../git/Splitter";
 import { redoIcon, undoIcon } from "../icons";
 import { K, isMod } from "../keys";
 import { PanelTab } from "../PanelTab";
+import { ownCard } from "../plugins/host/window";
 import { baseName, keepEditor, openEditor, OpenFile, ProjectContext, useProject, type Project } from "../project";
 import { renameTabs } from "../rename";
 import { useSettings } from "../settings/store";
@@ -20,7 +19,8 @@ import { flushEditors } from "../temp";
 import { onZipChanged, openZips, zipClose, zipOpen, zipRedo, zipSave, zipState, zipUndo, type ZipState } from "./zip";
 import "./archive.css";
 
-const components = { editor: EditorCard, empty: () => <div className="center">Pick a file in the zip</div> };
+const FilesCard = ownCard("files");
+const components = { editor: ownCard("editor"), empty: () => <div className="center">Pick a file in the zip</div> };
 
 /** The folders to open at first: down the chain for as long as there is only one thing to see. */
 async function lone(folder: string): Promise<string[]> {

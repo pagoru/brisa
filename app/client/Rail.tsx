@@ -1,19 +1,32 @@
-/** The rail at the right: one button for each card that can be opened from it. Settings > Right rail arranges it. */
+/** The rail, at the right, the left or the bottom (`rail.side`): one button for each card that can be opened from it. Settings > Rail arranges it. */
 import type { DockviewApi } from "dockview-react";
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { ContextMenu, type MenuAt } from "./git/popups";
 import { DIVIDER, FILL, railItems, railOrder, SPACE, TASKS } from "./railOrder";
-import { useSettings } from "./settings/store";
+import { turnOff } from "./plugins/store";
+import { update as change, useSettings } from "./settings/store";
+import { settings } from "./settings/schema";
 import { K } from "./keys";
 import { byComponent, showSettings } from "./project";
 import { RailTasks } from "./RailTasks";
-import { inRail, railEntries as entries, railId, railNames, setInRail, tasksEntry } from "./railEntries";
+import { Badge, useReplaced } from "./plugins/host/window";
+import { hiddenBy, usePluginEntries } from "./plugins/host/rail";
+import { SlotOf } from "./plugins/host/kit";
+import { panelOf } from "./plugins/host/cards";
+import { pluginItems } from "./plugins/host/menus";
+import { inRail, railEntries, railId, railPlugin, setInRail, tasksEntry } from "./railEntries";
 
-export function Rail({ dock }: { dock?: DockviewApi }) {
+export function Rail({ dock, root }: { dock?: DockviewApi; root: string }) {
   const [, update] = useState(0);
   const [menu, setMenu] = useState<MenuAt>();
   const { values } = useSettings();
-  const items = railItems(railOrder(values["rail.order"], railNames), (name) => inRail(name, values));
+  const replaced = useReplaced(root, "rail");
+  const added = usePluginEntries(root);
+  const entries = [...railEntries, ...added];
+  const hidden = hiddenBy(root);
+  const panelFor = (name: string) => entries.find((e) => railId(e) === name)?.panel ?? railPlugin(name) ?? name;
+  const items = railItems(railOrder(values["rail.order"], entries.map(railId)), (name) =>
+    (name === TASKS || entries.some((e) => railId(e) === name)) && inRail(name, values) && !hidden.has(panelFor(name)));
 
   useEffect(() => {
     if (!dock) return;
@@ -34,20 +47,28 @@ export function Rail({ dock }: { dock?: DockviewApi }) {
       y: e.clientY,
       items: [
         ...(name && label ? [{ label: `Hide ${label}`, run: () => setInRail(name, false) }] : []),
-        { label: "Right Rail Settings…", run: () => showSettings("rail") },
+        ...(name && railPlugin(name) ? [{ label: `Turn Off ${label ?? name}`, run: () => void turnOff(railPlugin(name)!) }] : []),
+        { label: "Plugins…", run: () => showSettings("plugins") },
+        "separator",
+        ...Object.entries(settings["rail.side"].options).filter(([side]) => side !== values["rail.side"])
+          .map(([side, label]) => ({ label: `Move to the ${label}`, run: () => change("rail.side", side as typeof values["rail.side"]) })),
+        "separator",
+        { label: "Rail Settings…", run: () => showSettings("rail") },
+        ...pluginItems(root, "rail", name ? panelFor(name) : ""),
       ],
     });
   };
 
+  if (replaced) return replaced;
   return (
     <nav className="rail" aria-label="Cards" data-tauri-drag-region="deep" onContextMenu={openMenu}>
       {items.map((name, at) => {
         if (name === DIVIDER) return <div key={at} className="rail-divider" />;
         if (name === SPACE) return <div key={at} className="rail-space" />;
         if (name === FILL) return <div key={at} className="rail-fill" />;
-        if (name === TASKS) return <RailTasks key={name} dock={dock} />;
+        if (name === TASKS) return <Fragment key={name}><SlotOf root={root} name="rail.end" /><RailTasks dock={dock} /></Fragment>;
         const entry = entries.find((e) => railId(e) === name)!;
-        const shown = !!dock && byComponent(dock, entry.component).some((p) => p.api.isActive);
+        const shown = !!dock && (entry.active ? entry.active(dock) : byComponent(dock, entry.component).some((p) => p.api.isActive));
         return (
           <button
             key={name}
@@ -62,6 +83,7 @@ export function Rail({ dock }: { dock?: DockviewApi }) {
           >
             {entry.icon}
             {entry.hover}
+            <Badge root={root} panel={entry.panel ?? panelOf(entry.component)} />
           </button>
         );
       })}

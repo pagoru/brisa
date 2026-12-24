@@ -188,7 +188,14 @@
   flex: 1;
   min-width: 0;
   overflow: auto;
+  /* A page that gets longer or shorter does not move sideways. */
+  scrollbar-gutter: stable;
   padding: 0 16px 24px;
+}
+
+/* WebKitGTK leaves no room for a scrollbar with a style of its own. Its track is clear, so an empty one does not show. */
+.linux .settings .page {
+  overflow-y: scroll;
 }
 
 .settings .column {
@@ -1031,16 +1038,6 @@
   overflow-wrap: anywhere;
 }
 
-/* Under the switch of a feature that is off. */
-.settings .page-off {
-  color: var(--text-dim);
-}
-
-/* The switch of a whole feature stands apart from the settings below it. */
-.settings .group.page-switch {
-  margin-bottom: 24px;
-}
-
 .settings .project-colors {
   display: flex;
   flex: none;
@@ -1109,7 +1106,11 @@
   opacity: 1;
 }
 
-/* Settings > Right rail */
+/* Settings > Rail */
+.settings .group + div > .rail-head:first-child {
+  margin-top: 18px;
+}
+
 .settings .rail-head {
   display: flex;
   flex-wrap: wrap;

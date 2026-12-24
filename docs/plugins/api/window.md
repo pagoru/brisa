@@ -20,8 +20,6 @@ export type Window = {
   readonly focused: State<boolean>;
   /** In the system's browser, or the program for that file. */
   openOutside(address: string): Promise<void>;
-  /** A window of its own that shows one panel. */
-  openPanel(id: string, size?: { width: number; height: number }): Promise<void>;
 };
 export type RailApi = {
   /** Where it is, or `off` while its plugin is. Setting it needs nothing. */
@@ -44,11 +42,8 @@ export type Views = {
   setLayout(layout: Layout): Promise<void>;
 };
 export type View = { id: string; name: string; icon: string; everywhere: boolean };
-/** Panels side by side, below each other, or as tabs. */
-export type Layout =
-  | { row: Layout[]; size?: number }
-  | { column: Layout[]; size?: number }
-  | { tabs: { id: string; params?: Record<string, unknown> }[]; front?: number; size?: number };
+/** What `layout()` gave, to keep as JSON and put back. */
+export type Layout = Record<string, unknown>;
 export type Clipboard = { read(): Promise<string>; write(text: string): Promise<void> };
 ```
 
@@ -67,7 +62,6 @@ impl Window {
     pub fn fullscreen(&self, on: bool);
     pub fn focused(&self) -> bool;
     pub fn open_outside(&self, address: &str) -> Result<()>;
-    pub fn open_panel(&self, id: &str, width: u32, height: u32) -> Result<()>;
 }
 impl RailApi {
     pub fn side(&self) -> String;
@@ -87,7 +81,8 @@ impl Views {
     pub fn set_layout(&self, layout: Layout) -> Result<()>;
 }
 pub struct SavedView { pub id: String, pub name: String, pub icon: String, pub everywhere: bool }
-pub enum Layout { Row(Vec<Layout>), Column(Vec<Layout>), Tabs(Vec<String>) }
+/// To keep and put back.
+pub struct Layout(pub Value);
 impl Clipboard {
     pub fn read(&self) -> Result<String>;
     pub fn write(&self, text: &str) -> Result<()>;

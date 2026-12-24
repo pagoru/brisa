@@ -35,8 +35,8 @@ The three scroll together. A band joins each change to its place in the result: 
 ## Code
 
 - `core/src/git/history.rs`: `git_conflict` reads git's three versions (`:1:`, `:2:`, `:3:`) as they would be on disk, `git_save_merge` writes and stages. It refuses if the conflict is not the one that was opened.
-- `client/git/merge3.ts`: the three-way comparison, no UI. Changes that overlap or touch are one conflict.
-- `client/git/mergeState.ts`: the decisions, kept in the editor's state so undo covers them.
-- `client/git/MergeDialog.tsx`, `MergeLinks.tsx`, `mergeScroll.ts`, `merge.css`: the view.
-- `client/git/PickDialog.tsx`: the two versions of a file without lines. `git_conflict_bytes` reads an image.
-- `client/git/Conflicts.tsx`: opens either, moves between files, offers to continue.
+- `plugins/brisa/git/src/merge3.ts`: the three-way comparison, no UI. Changes that overlap or touch are one conflict.
+- `plugins/brisa/git/src/mergeState.ts`: the decisions, kept in the editor's state so undo covers them.
+- `plugins/brisa/git/src/MergeDialog.tsx`, `MergeLinks.tsx`, `mergeScroll.ts`, `merge.css`: the view.
+- `plugins/brisa/git/src/PickDialog.tsx`: the two versions of a file without lines. `git_conflict_bytes` reads an image.
+- `plugins/brisa/git/src/Conflicts.tsx`: opens either, moves between files, offers to continue.

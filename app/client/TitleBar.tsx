@@ -11,6 +11,14 @@ import { runningTooltip } from "./runningTooltip";
 import { baseName, shortPath, showGit, shownPath, showSettings } from "./project";
 import { checkout, checkoutOptions } from "./git/branchActions";
 import { forget, togglePin, type Recent } from "./recent";
+import { anyPanel, isOn } from "./plugins/store";
+import { ContextMenu, type MenuAt } from "./git/popups";
+import { SlotOf } from "./plugins/host/kit";
+import { readyItems } from "./plugins/host/menus";
+import { useHidden, useReplaced } from "./plugins/host/window";
+import { usePluginEntries } from "./plugins/host/rail";
+import { inRail, railEntries, railId } from "./railEntries";
+import { railItems, railOrder, TASKS } from "./railOrder";
 import { useSettings } from "./settings/store";
 import { useSync } from "./sync/store";
 import { projectTint } from "./glow";
@@ -23,7 +31,7 @@ import { runId } from "./runState";
 import { isLive, runOf, runTask, stopRun, useRuns } from "./runs";
 import { useFolderTasks, useTasks, type Task } from "./tasks";
 import { isTemp } from "./temp";
-import { MAC } from "./keys";
+import { K, MAC } from "./keys";
 import { useFullscreen, WindowControls } from "./WindowControls";
 import { isAction } from "./keymap";
 import { shortcut, withShortcut } from "./keymap";
@@ -54,6 +62,9 @@ type Props = {
   onDismissError: () => void;
 };
 
+/** What plugins add to a list of the title bar. */
+const asItems = (items: ReturnType<typeof readyItems>): Item[] => items.map((it) => (it === "separator" ? it : { label: it.label, hint: it.hint, run: it.run }));
+
 type Name = "project" | "branch" | "task";
 
 /** The list action that opens a folder in a new window. */
@@ -72,6 +83,8 @@ export function TitleBar({ root, shown, recent, dock, file, error, ...props }: P
     open: open === name,
     onToggle: (show: boolean) => setOpen((current) => (show ? name : current === name ? undefined : current)),
   });
+  const hidden = useHidden(root);
+  const replaced = useReplaced(root, "header");
   const fullscreen = useFullscreen();
   const zoom = useZoom();
   const updated = useUpdateReady();
@@ -83,7 +96,7 @@ export function TitleBar({ root, shown, recent, dock, file, error, ...props }: P
   // The slot is there for every card, so that the names start at the same place.
   const sharedSlot = (shared: boolean) => <span className="shared-slot">{shared && sharedIcon}</span>;
   const elsewhere = props.openProjects.some((p) => p !== root && jobs.has(p));
-  const branches = useBranches(root, open === "branch");
+  const branches = useBranches(root, open === "branch", isOn("git"));
   const tasks = useTaskChoice(root);
   const inFolder = useFolderTasks(root, tasks.groups);
 
@@ -110,7 +123,7 @@ export function TitleBar({ root, shown, recent, dock, file, error, ...props }: P
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (!shown) return;
-      if (isAction(e, "Run")) selectedRunning ? stop() : run();
+      if (isOn("tasks") && isAction(e, "Run")) selectedRunning ? stop() : run();
       else return;
       e.preventDefault();
       e.stopPropagation();
@@ -168,6 +181,7 @@ export function TitleBar({ root, shown, recent, dock, file, error, ...props }: P
     { label: "Open Folder…", hint: shortcut("OpenFile"), icon: folderIcon(false), run: props.onOpenProject },
     { label: "New Project…", hint: shortcut("Brisa.NewTempProject"), icon: icons.plus, run: props.onNewProject },
     ...(props.onSaveAs ? [{ label: "Save as Project…", icon: folderIcon(true), run: props.onSaveAs }] : []),
+    ...asItems(readyItems(root, "header.project", root)),
     ...section("Open", props.openProjects.filter((p) => !isTemp(p)).map(openItem)),
     ...section("Temporary", props.openProjects.filter(isTemp).map(openItem)),
     ...section(
@@ -199,10 +213,18 @@ export function TitleBar({ root, shown, recent, dock, file, error, ...props }: P
     ),
   ];
 
+  if (replaced) {
+    return (
+      <header className={mac && !fullscreen ? "titlebar lights" : "titlebar"} data-tauri-drag-region="deep">
+        <div className="plugin-header">{replaced}</div>
+        {!mac && <WindowControls />}
+      </header>
+    );
+  }
   return (
     <header className={mac && !fullscreen ? "titlebar lights" : "titlebar"} data-tauri-drag-region="deep">
-      {logo}
-      <Dropdown
+      {!hidden("logo") && logo}
+      {!hidden("project") && <Dropdown
         {...toggle("project")}
         title={runningTooltip(isTemp(root) ? "Temporary project" : shortPath(root), root, props.openProjects, jobs)}
         items={projectItems}
@@ -212,7 +234,7 @@ export function TitleBar({ root, shown, recent, dock, file, error, ...props }: P
         {jobs.has(root) && <span className="spinner" />}
         {elsewhere && <span className="elsewhere" />}
         {icons.down}
-      </Dropdown>
+      </Dropdown>}
 
       {props.onSaveAs && (
         <>
@@ -221,17 +243,18 @@ export function TitleBar({ root, shown, recent, dock, file, error, ...props }: P
         </>
       )}
 
-      {branches.found && (
+      {branches.found && !hidden("branch") && (
         <Dropdown
           {...toggle("branch")}
           title="Git branch"
           search="Switch to branch"
           items={[
-            { label: "Commit…", hint: shortcut("CheckinProject"), run: () => dock.current && showGit(dock.current, "changes", true) },
-            { label: "Branches and Log", hint: shortcut("ActivateVersionControlToolWindow"), run: () => dock.current && showGit(dock.current, "log") },
-            "separator",
+            ...(isOn("changes") ? [{ label: "Commit…", hint: shortcut("CheckinProject"), run: () => dock.current && showGit(dock.current, "changes", true) }] : []),
+            ...(isOn("log") ? [{ label: "Branches and Log", hint: shortcut("ActivateVersionControlToolWindow"), run: () => dock.current && showGit(dock.current, "log") }] : []),
+            ...(isOn("changes") || isOn("log") ? ["separator" as const] : []),
             ...branchItems("Local", branches.found.local),
             ...branchItems("Remote", branches.found.remote),
+            ...asItems(readyItems(root, "header.branch", branches.found.current)),
           ]}
         >
           {icons.branch}
@@ -240,19 +263,21 @@ export function TitleBar({ root, shown, recent, dock, file, error, ...props }: P
         </Dropdown>
       )}
 
+      <SlotOf root={root} name="header.left" />
       <div className="location" title={error || file}>
         {error
           ? <span className="error" onClick={props.onDismissError}>{error}</span>
-          : file && (
+          : file && isOn("project") && !hidden("path") && (
             <>
               {fileIcon(baseName(file))}
               <span className="file">{baseName(file)}</span>
               {shownPath(root, file, inFolder.folder) !== baseName(file) && <span className="path">[{shownPath(root, file, inFolder.folder)}]</span>}
+              <SlotOf root={root} name="header.path" data={{ path: file.startsWith(`${root}/`) ? file.slice(root.length + 1) : file }} />
             </>
           )}
       </div>
 
-      {props.views}
+      {!hidden("views") && props.views}
 
       {updated && (
         <span className="temp-mark" title="A newer Brisa was installed. Quit and open it again to use it.">
@@ -268,45 +293,53 @@ export function TitleBar({ root, shown, recent, dock, file, error, ...props }: P
         </button>
       )}
 
-      <Dropdown
-        {...toggle("task")}
-        title={tasks.selected?.command ?? "No package.json or composer.json scripts, deno.json tasks or Cargo packages"}
-        align="right"
-        search="Select task"
-        extra={<FolderFilter folder={inFolder.folder} files={inFolder.files} onChange={inFolder.setFolder} />}
-        disabled={!tasks.selected}
-        items={inFolder.groups.flatMap(({ dir, tasks: found }): Item[] => [
-          { heading: dir === root ? baseName(root) : dir.slice(root.length + 1) },
-          ...found.map((task) => ({
-            label: task.name,
-            hint: task.detail,
-            title: running(task) ? "Running" : undefined,
-            // The slot is there when idle too, so that the names stay aligned.
-            icon: <span className="stop-slot">{running(task) && <span className="spinner" />}</span>,
-            run: () => tasks.select(task),
-          })),
-        ])}
-      >
-        {selectedRunning && <span className="spinner" />}
-        <span className="label">{tasks.selected?.name ?? "No tasks"}</span>
-        {icons.down}
-      </Dropdown>
-      {selectedRunning
-        ? (
-          <button className="stop" title={withShortcut("Stop task", "Run")} onClick={stop}>
-            {stopIcon}
-          </button>
-        )
-        : (
-          <button className="run" title={withShortcut("Run task", "Run")} disabled={!tasks.selected} onClick={run}>
-            {icons.run}
-          </button>
-        )}
+      {isOn("tasks") && !hidden("tasks") && (
+        <>
+          <Dropdown
+            {...toggle("task")}
+            title={tasks.selected?.command ?? "No package.json or composer.json scripts, deno.json tasks or Cargo packages"}
+            align="right"
+            search="Select task"
+            extra={<FolderFilter folder={inFolder.folder} files={inFolder.files} onChange={inFolder.setFolder} />}
+            disabled={!tasks.selected}
+            items={inFolder.groups.flatMap(({ dir, tasks: found }): Item[] => [
+              { heading: dir === root ? baseName(root) : dir.slice(root.length + 1) },
+              ...found.map((task) => ({
+                label: task.name,
+                hint: task.detail,
+                title: running(task) ? "Running" : undefined,
+                // The slot is there when idle too, so that the names stay aligned.
+                icon: <span className="stop-slot">{running(task) && <span className="spinner" />}</span>,
+                run: () => tasks.select(task),
+              })),
+            ])}
+          >
+            {selectedRunning && <span className="spinner" />}
+            <span className="label">{tasks.selected?.name ?? "No tasks"}</span>
+            {icons.down}
+          </Dropdown>
+          {selectedRunning
+            ? (
+              <button className="stop" title={withShortcut("Stop task", "Run")} onClick={stop}>
+                {stopIcon}
+              </button>
+            )
+            : (
+              <button className="run" title={withShortcut("Run task", "Run")} disabled={!tasks.selected} onClick={run}>
+                {icons.run}
+              </button>
+            )}
+        </>
+      )}
 
-      <button title="Search everywhere (⇧⇧)" onClick={props.onSearch}>
-        {icons.search}
-      </button>
-      <button
+      <SlotOf root={root} name="header.right" />
+      {isOn("search") && !hidden("search") && (
+        <button title="Search everywhere (⇧⇧)" onClick={props.onSearch}>
+          {icons.search}
+        </button>
+      )}
+      <PanelsButton dock={dock} root={root} />
+      {!hidden("settings") && <button
         className="settings-button"
         title={withShortcut("Settings", "ShowSettings") + (mistakes ? " (there are problems in the settings files)" : syncFailed ? " (sync needs attention)" : "")}
         aria-label="Settings"
@@ -314,9 +347,36 @@ export function TitleBar({ root, shown, recent, dock, file, error, ...props }: P
       >
         {icons.settings}
         {(mistakes > 0 || syncFailed) && <span className="dot" />}
-      </button>
+      </button>}
       {!mac && <WindowControls />}
     </header>
+  );
+}
+
+/** While the rail is off, it lists the panels, so that each stays in reach. */
+function PanelsButton({ dock, root }: Pick<Props, "dock" | "root">) {
+  const added = usePluginEntries(root);
+  const entries = [...railEntries, ...added];
+  const { values } = useSettings();
+  const [menu, setMenu] = useState<MenuAt>();
+  if (values["rail.enabled"] || !(anyPanel() || added.length)) return null;
+  const items = railItems(railOrder(values["rail.order"], entries.map(railId)), (name) => name !== TASKS && inRail(name, values))
+    .flatMap((name) => entries.find((it) => railId(it) === name) ?? [])
+    .map((it) => ({ label: it.label, hint: it.hint && K(it.hint), run: () => dock.current && it.open(dock.current) }));
+  return (
+    <>
+      <button
+        title="Panels"
+        aria-label="Panels"
+        onClick={(e) => {
+          const at = e.currentTarget.getBoundingClientRect();
+          setMenu({ x: at.left, y: at.bottom + 4, items });
+        }}
+      >
+        {icons.panelRight}
+      </button>
+      {menu && <ContextMenu at={menu} onClose={() => setMenu(undefined)} />}
+    </>
   );
 }
 
@@ -333,18 +393,23 @@ function useUpdateReady() {
 }
 
 /** Reloads on file changes, when the window comes back and when the list opens. */
-function useBranches(root: string, listing: boolean) {
+function useBranches(root: string, listing: boolean, on: boolean) {
   const [found, setFound] = useState<Branches | null>(null);
-  const reload = () => void gitBranches(root).then(setFound, () => setFound(null));
   useEffect(() => {
+    if (!on) return setFound(null);
+    let current = true;
+    // An answer can come after Git was turned off.
+    const take = (it: Branches | null) => current && setFound(it);
+    const reload = () => void gitBranches(root).then(take, () => take(null));
     reload();
     window.addEventListener("brisa:fs", reload);
     window.addEventListener("focus", reload);
     return () => {
+      current = false;
       window.removeEventListener("brisa:fs", reload);
       window.removeEventListener("focus", reload);
     };
-  }, [root, listing]);
+  }, [root, listing, on]);
   return { found };
 }
 

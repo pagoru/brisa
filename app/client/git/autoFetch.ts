@@ -1,6 +1,7 @@
 /** Keeps remote branches fresh: `git fetch --all --prune` on opening, then every few minutes. */
 import { useEffect } from "react";
 import { onSettings, setting } from "../settings/store";
+import { isOn } from "../plugins/store";
 import * as git from "./api";
 import { isTyping, whenQuiet } from "../typing";
 import { changed } from "./repo";
@@ -19,7 +20,7 @@ export function useAutoFetch(root: string) {
       git.fetch(root, true).then(() => changed(root, true), () => {}).finally(() => (busy = false));
     };
     const schedule = () => {
-      const next = setting("git.autoFetchMinutes");
+      const next = isOn("git") ? setting("git.autoFetchMinutes") : 0;
       if (next === minutes) return;
       const turnedOn = next > 0 && minutes <= 0;
       minutes = next;

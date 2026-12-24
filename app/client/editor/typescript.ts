@@ -27,6 +27,7 @@ import { strikeDeprecated } from "./deprecatedStrike";
 import { dim, unusedDim, unusedRanges } from "./unusedDim";
 import { startTask } from "../background";
 import { jsonFiles } from "./jsonScan";
+import { isOn, onPlugin } from "../plugins/store";
 import { clearProblems, keepOnly, setFile, setFiles, type Problem } from "../problems/store";
 import { checkOrder, staleFiles } from "../problems/cache";
 import { adoptFingerprint, clearSaved, countHits, dropCache, flush, forget, loadCache, remember } from "../problems/persist";
@@ -70,6 +71,8 @@ const waiting = new Map<number, (reply: Reply) => void>();
 let nextId = 0;
 /** One service per open project, by root. */
 const services = new Map<string, Promise<void>>();
+/** The open projects, also while the TypeScript plugin is off. */
+const projects = new Set<string>();
 
 /** Config or source files changed on disk: rescan that project's scopes once, then editors check again. */
 const timers = new Map<string, number>();
@@ -118,6 +121,8 @@ function scanLater(root: string, delay: number) {
   scans.get(root)?.stop();
   let stopped = false;
   const run = async () => {
+    // Without the Problems plugin only open files are checked, by their editors.
+    if (!isOn("problems")) return;
     // Shown only when something needs checking: a scan with nothing stale used to flood the task list.
     let shown: ReturnType<typeof startTask> | undefined;
     const task = {
@@ -170,6 +175,10 @@ function scanLater(root: string, delay: number) {
   const timer = window.setTimeout(run, delay);
   scans.set(root, { timer, stop: () => ((stopped = true), clearTimeout(timer)) });
 }
+
+onPlugin("problems", (on) => {
+  for (const root of [...scans.keys()]) on ? scanLater(root, 0) : scans.get(root)?.stop();
+});
 
 /** Settings > Background tasks > Clear problems cache: forgets what is saved, and checks every open project again. */
 export async function clearProblemsCache() {
@@ -246,7 +255,9 @@ function diagnosticCard(d: { error: boolean; message: string; code?: number }) {
   return dom;
 }
 
-export function startTypeScript(root: string) {
+export function startTypeScript(root: string): Promise<void> {
+  projects.add(root);
+  if (!isOn("typescript")) return Promise.resolve();
   const onLine = (line: string) => {
     const reply: Reply = JSON.parse(line);
     waiting.get(reply.id)?.(reply);
@@ -269,7 +280,16 @@ export function startTypeScript(root: string) {
   return started;
 }
 
+onPlugin("typescript", (on) => {
+  for (const root of projects) (on ? startTypeScript(root) : stop(root)).catch(console.error);
+});
+
 export function stopTypeScript(root: string) {
+  projects.delete(root);
+  return stop(root);
+}
+
+function stop(root: string) {
   clearTimeout(timers.get(root));
   scans.get(root)?.stop();
   scans.delete(root);
@@ -448,8 +468,8 @@ export function typeScript({ root, path, onNavigate, onEnvironment, onSymbol }: 
   const complete = async (context: CompletionContext) => {
     const tree = ensureSyntaxTree(context.state, context.pos, 50);
     // The whole text is read only where it is needed: a keystroke in plain code reads a line.
-    if (tree && nearString(tree, context.pos) && inClassString(tree, context.state.doc.toString(), context.pos)) return classNames(context);
-    if (inHtmlClass(context.state, context.pos)) return classNames(context);
+    if (isOn("css-classes") && tree && nearString(tree, context.pos) && inClassString(tree, context.state.doc.toString(), context.pos)) return classNames(context);
+    if (isOn("css-classes") && inHtmlClass(context.state, context.pos)) return classNames(context);
     // The quotes of an import have their own source (specifiers.ts).
     const row = context.state.doc.lineAt(context.pos);
     if (specifierAt(row.text, context.pos - row.from)) return null;

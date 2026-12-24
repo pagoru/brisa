@@ -105,6 +105,19 @@ async function prepare(root: string, path: string, file: HttpFile, request: Pars
   return build(request, (name) => references[name] ?? values[name], folder, files);
 }
 
+/** Plugins may change what goes out. */
+export const waysOut = Object.assign(async (root: string, request: Outgoing) => {
+  let now = request;
+  for (const change of waysOut.all) now = await change(root, now);
+  return now;
+}, { all: new Set<(root: string, request: Outgoing) => Promise<Outgoing>>() });
+
+/** The request whose block holds `line`, ready to be sent. */
+export async function prepareAt(root: string, path: string, text: string, line: number) {
+  const { file, request } = await find(path, text, line);
+  return prepare(root, path, file, request);
+}
+
 async function find(path: string, text: string, line: number) {
   const file = parseHttp(text);
   const request = requestAt(file, line);
@@ -133,7 +146,7 @@ export async function send(root: string, file: string, name: string, log: boolea
   update(root, { pending: { key, label: `${request.method} ${request.url}` }, error: undefined, tab: "body" });
   const latest = () => read(root).pending?.key === key;
   try {
-    const result = await httpSend({ root, key, file, name, log, request });
+    const result = await httpSend({ root, key, file, name, log, request: await waysOut(root, request) });
     if (name && result.entry.response) answered.set(`${file}\n${name}`, asPrevious(result));
     // A request run later has the card; this one is only in the history.
     if (latest()) update(root, { shown: result, pending: undefined });

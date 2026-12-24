@@ -1,0 +1,361 @@
+/* Plugin Tools and the Plugin API panel. */
+.tools .tools-row {
+  width: 100%;
+  height: calc(30px * var(--ui-scale));
+  text-align: left;
+}
+
+.tools-row b {
+  color: var(--text-strong);
+  font-weight: 500;
+}
+
+.tools-bad {
+  color: var(--error);
+}
+
+.tools-work {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 6px 12px 12px;
+}
+
+.tools-work p {
+  margin: 0;
+}
+
+.tools-buttons,
+.api-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.tools-log {
+  max-height: 340px;
+  padding: 8px 10px;
+  overflow: auto;
+  border-radius: var(--radius);
+  background: var(--window);
+  font: calc(11.5px * var(--ui-scale))/1.7 var(--font-code);
+  overflow-wrap: anywhere;
+  user-select: text;
+  -webkit-user-select: text;
+  white-space: pre-wrap;
+}
+
+.tools-log .hint {
+  margin-right: 10px;
+}
+
+.tools-log .error {
+  color: var(--error);
+}
+
+.tools-times {
+  margin-left: 8px;
+  padding: 0 5px;
+  border-radius: 8px;
+  background: var(--raised);
+  color: var(--text-dim);
+}
+
+.tools-work input,
+.api-bar input,
+.api-try textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--window);
+  color: var(--text);
+  font: calc(12px * var(--ui-scale))/1.55 var(--font-code);
+}
+
+.plugin-failed {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 8px 8px 12px;
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--error) 16%, transparent);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.plugin-failed span {
+  flex: 1;
+}
+
+.plugin-panel.api {
+  overflow: hidden;
+}
+
+.kit-bar.api-bar {
+  flex-wrap: nowrap;
+}
+
+.api-bar input {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+  font: inherit;
+}
+
+.api-both {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.api-both > .center {
+  flex: 1;
+}
+
+.api-list {
+  flex: 0 1 300px;
+  min-width: 200px;
+  padding: 6px;
+  overflow: auto;
+  border-right: 1px solid var(--border);
+}
+
+.api-list:only-child {
+  flex: 1;
+  border: 0;
+}
+
+.api-count {
+  padding: 4px 8px;
+}
+
+.api-group {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  padding: 6px 8px;
+  color: var(--text-strong);
+  font-weight: 600;
+  text-align: left;
+}
+
+.api-group::before {
+  content: "›";
+  width: 14px;
+  color: var(--text-dim);
+}
+
+.api-group[aria-expanded="true"]::before {
+  transform: rotate(90deg);
+  transform-origin: 3px 55%;
+}
+
+.api-group .hint {
+  margin-left: auto;
+  font-weight: 400;
+}
+
+.api-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  width: 100%;
+  padding: 4px 8px 4px 22px;
+  overflow: hidden;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.api-row b {
+  flex: none;
+  color: var(--text);
+  font: calc(12px * var(--ui-scale)) var(--font-code);
+}
+
+.api-row .hint {
+  overflow: hidden;
+  font-size: calc(11.5px * var(--ui-scale));
+  text-overflow: ellipsis;
+}
+
+.api-row[aria-current] {
+  background: var(--selection);
+}
+
+.api-details {
+  flex: 1;
+  min-width: 0;
+  padding: 14px 18px 24px;
+  overflow: auto;
+  line-height: 1.5;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.api-details h3 {
+  margin: 0 0 6px;
+  color: var(--text-strong);
+  font: 600 calc(16px * var(--ui-scale)) var(--font-code);
+  overflow-wrap: anywhere;
+}
+
+.api-details h4 {
+  margin: 18px 0 6px;
+  color: var(--text-strong);
+}
+
+.api-details p {
+  margin: 6px 0;
+}
+
+.api-details code {
+  font-family: var(--font-code);
+  font-size: 0.94em;
+}
+
+.api-link {
+  display: inline-block;
+  margin: 0 0 8px;
+  padding: 0;
+  color: var(--accent);
+  filter: brightness(1.35);
+}
+
+.api-link:hover {
+  background: none;
+  text-decoration: underline;
+}
+
+.api-try ~ .api-link,
+.hint + .api-link {
+  margin: 16px 0 0;
+}
+
+.api-code {
+  margin: 8px 0;
+  padding: 10px 12px;
+  overflow-x: auto;
+  border-radius: var(--radius);
+  background: var(--window);
+  font: calc(12px * var(--ui-scale))/1.55 var(--font-code);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.api-code button {
+  display: inline;
+  padding: 0;
+  border-radius: 0;
+  color: var(--accent);
+  filter: brightness(1.35);
+  font: inherit;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+
+.api-code .s {
+  color: var(--syn-string);
+}
+
+.api-code .w {
+  color: var(--syn-keyword);
+}
+
+.api-type {
+  position: relative;
+  margin-left: 14px;
+}
+
+.api-type > button {
+  position: absolute;
+  z-index: 1;
+  top: 4px;
+  right: 4px;
+  padding: 2px;
+}
+
+.api-params {
+  margin: 10px 0;
+  border-collapse: collapse;
+}
+
+.api-params td {
+  padding: 3px 16px 3px 0;
+  overflow-wrap: anywhere;
+  vertical-align: top;
+}
+
+.api-try textarea {
+  display: block;
+  margin-bottom: 8px;
+  resize: vertical;
+}
+
+.api-out {
+  position: relative;
+  max-height: 320px;
+  margin-top: 10px;
+  padding: 8px 60px 8px 12px;
+  overflow: auto;
+  border-left: 2px solid var(--syn-tag);
+  background: var(--window);
+}
+
+.api-out > .hint {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+}
+
+.api-out pre {
+  margin: 0;
+  font: calc(12px * var(--ui-scale))/1.5 var(--font-code);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.api-out.bad {
+  border-color: var(--error);
+}
+
+.api-out .center {
+  height: 70px;
+}
+
+.dialog.new-plugin {
+  gap: 12px;
+}
+
+.new-plugin > :is(label, div:not(.buttons)) {
+  display: grid;
+  gap: 5px;
+  color: var(--text-dim);
+}
+
+.new-plugin .kit-segmented {
+  margin: 0;
+}
+
+.new-plugin .kit-segmented button {
+  flex: 1;
+}
+
+.new-plugin-starts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.new-plugin-starts button {
+  border: 1px solid var(--border);
+  background: var(--island);
+  color: var(--text);
+}
+
+.new-plugin-starts [aria-checked="true"] {
+  border-color: var(--accent);
+  color: var(--text-strong);
+}

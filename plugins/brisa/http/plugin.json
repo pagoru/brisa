@@ -1,0 +1,10 @@
+{
+  "id": "http",
+  "name": "HTTP Requests",
+  "version": "1.0.0",
+  "brisa": "1",
+  "about": "Requests of the .http files",
+  "icon": "http",
+  "main": "src/main.tsx",
+  "start": "always"
+}

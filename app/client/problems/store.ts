@@ -1,5 +1,6 @@
 /** Problems of every source file in a project, by root: filled by the background scan and by the open editors. */
 import { useSyncExternalStore } from "react";
+import type { Problem as PluginProblem } from "../plugins/api/brisa";
 
 export type Problem = {
   from: number;
@@ -15,9 +16,54 @@ export type Problem = {
 
 export type Counts = { errors: number; warnings: number };
 
+/** Problems that plugins find, in the way of the API: by project, then by who found them. */
+type Found = { from: string; files: Map<string, PluginProblem[]> };
+const found = new Map<string, Map<string, Found>>();
+
 type State = { files: Map<string, Problem[]>; counts: Counts; version: number };
 
+/** What the checks of Brisa found, without what plugins add. */
 const states = new Map<string, State>();
+/** Both together, which is what the panels show. */
+const shown = new Map<string, State>();
+
+const kindOf = (it: PluginProblem) => it.kind === "error";
+const asOwn = (it: PluginProblem): Problem => ({ from: 0, to: 0, line: it.range.from.line, column: it.range.from.column - 1, error: kindOf(it), message: it.message });
+function show(root: string) {
+  const own = stateOf(root), added = found.get(root);
+  if (!added?.size) return void shown.delete(root);
+  const files = new Map(own.files);
+  const counts = { ...own.counts };
+  for (const it of added.values()) for (const [path, list] of it.files) {
+    files.set(path, [...(files.get(path) ?? []), ...list.map(asOwn)]);
+    for (const one of list) kindOf(one) ? counts.errors++ : counts.warnings++;
+  }
+  shown.set(root, { files, counts, version: (shown.get(root)?.version ?? own.version) + 1 });
+}
+
+/** Sets what one check of a plugin found in a project, in place of what it found before. */
+export function setPluginProblems(root: string, key: string, files: Map<string, PluginProblem[]>, from: string) {
+  const all = found.get(root) ?? new Map<string, Found>();
+  if (!files.size && !all.has(key)) return;
+  if (files.size) all.set(key, { from, files });
+  else all.delete(key);
+  found.set(root, all);
+  show(root);
+  listeners.forEach((l) => l());
+}
+
+/** The problems of a project with paths from its folder, as plugins read them. */
+export function getProblems(root: string): (PluginProblem & { path: string; from: string })[] {
+  const short = (path: string) => (path.startsWith(`${root}/`) ? path.slice(root.length + 1) : path);
+  const own = [...stateOf(root).files].flatMap(([path, list]) => list.map((it) => {
+    const at = { line: it.line, column: it.column + 1 };
+    return { path: short(path), from: "brisa", range: { from: at, to: at }, message: it.message, kind: it.error ? "error" as const : "warning" as const, code: it.code === undefined ? undefined : String(it.code) };
+  }));
+  const added = [...(found.get(root)?.values() ?? [])].flatMap(({ from, files }) => [...files].flatMap(([path, list]) => list.map((it) => ({ ...it, path: short(path), from }))));
+  return [...own, ...added];
+}
+
+export const onProblems = (listener: () => void) => subscribe(listener);
 const listeners = new Set<() => void>();
 
 const stateOf = (root: string) => {
@@ -33,6 +79,7 @@ function publish(root: string, files: Map<string, Problem[]>) {
   for (const list of files.values()) for (const p of list) p.error ? errors++ : warnings++;
   const old = stateOf(root);
   states.set(root, { files, counts: { errors, warnings }, version: old.version + 1 });
+  show(root);
   listeners.forEach((l) => l());
 }
 
@@ -73,7 +120,7 @@ const subscribe = (listener: () => void) => {
 const EMPTY = stateOf("");
 
 export const useProblems = (root: string) =>
-  useSyncExternalStore(subscribe, () => states.get(root) ?? EMPTY);
+  useSyncExternalStore(subscribe, () => shown.get(root) ?? states.get(root) ?? EMPTY);
 
 /** Paths with errors (`true`) or only warnings (`false`), and every folder above them. */
 export function marks(root: string, files: Map<string, Problem[]>) {

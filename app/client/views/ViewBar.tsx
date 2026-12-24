@@ -1,16 +1,17 @@
 /** The saved views in the title bar. Click shows one; right-click edits it. */
 import { ask, message } from "../dialog";
 import type { DockviewApi } from "dockview-react";
-import { Fragment, useRef, useState, type KeyboardEvent, type RefObject } from "react";
+import { Fragment, useEffect, useRef, useState, type KeyboardEvent, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { ContextMenu, type MenuAt } from "../git/popups";
 import { resetLayout } from "../find/actions";
 import { fitMinimized } from "../minimize";
 import { writeFile } from "../backend";
-import { cardsOff, hideStash, loading, showSettings, useProject } from "../project";
+import { hideStash, loading, showSettings, useProject } from "../project";
 import { addViewIcon, icons, viewIconGroups, viewIcons } from "../icons";
 import { cardArea, holdLayout, showActiveTabs } from "./holdLayout";
 import { arrange, floats, type Saved, spaced, toGrid, visible, withoutCards, type Layout } from "./layout";
+import { cardsOff } from "../plugins/store";
 import { setting } from "../settings/store";
 import { getSync } from "../sync/store";
 import { makeGlobal, placeView, removeView, syncNew, useGlobalViews, withoutMark, type ProjectViews, type View } from "./store";
@@ -104,6 +105,19 @@ export function ViewBar({ dock, value, onChange, onError }: Props) {
       void fail(`${view.name} could not be shown. ${e}`);
     }
   };
+
+  // A plugin shows a view by its id.
+  const latest = useRef({ show, views: [] as View[] });
+  latest.current = { show, views: [...global, ...own] };
+  useEffect(() => {
+    const asked = (e: Event) => {
+      const { root: where, id } = (e as CustomEvent<{ root: string; id: string }>).detail;
+      const view = where === root && latest.current.views.find((it) => it.id === id);
+      if (view) latest.current.show(view);
+    };
+    window.addEventListener("brisa:show-view", asked);
+    return () => window.removeEventListener("brisa:show-view", asked);
+  }, [root]);
 
   /** Keeps `view` where it is, or moves it to the other scope. `adopt`: it is the layout on screen. */
   const store = async (view: View, toGlobal: boolean, adopt: boolean) => {

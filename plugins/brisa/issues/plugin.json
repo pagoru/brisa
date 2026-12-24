@@ -1,0 +1,10 @@
+{
+  "id": "issues",
+  "name": "Issues",
+  "version": "1.0.0",
+  "brisa": "1",
+  "about": "Issues of the project and of GitHub",
+  "icon": "issues",
+  "main": "src/main.tsx",
+  "start": "always"
+}

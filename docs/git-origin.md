@@ -16,4 +16,4 @@ New projects can start from GitHub too: [new-project.md](new-project.md).
 
 ## Code
 
-`git_add_origin` in `app/core/src/projects.rs`, `github_create_repo` in `sync_github.rs`, and `app/client/git/OriginDialog.tsx`.
+`git_add_origin` in `app/core/src/projects.rs`, `github_create_repo` in `sync_github.rs`, and `plugins/brisa/git/src/OriginDialog.tsx`.

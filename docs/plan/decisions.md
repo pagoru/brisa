@@ -27,6 +27,6 @@ Answered questions, newest last. Each links to the doc with details.
 | D21 | Platforms | macOS first, Linux close second, Windows later. Distribution: GitHub releases, Homebrew later. No telemetry for now. |
 | D22 | Repo layout | `app/client` holds the React UI, `app/core` the Rust (Tauri) backend. |
 | D23 | Types | The Mixed Deno Types idea is the default: one TypeScript service with per-scope environments, instead of `deno lsp` (replaces that part of D2/D3). See [types.md](types.md). |
-| D24 | Plugins | An API for the whole app in TypeScript and Rust, every panel as a plugin, and plugins published in the official repository. Designed in [../plugins/](../plugins/README.md), not built yet. |
+| D24 | Plugins | An API for the whole app in TypeScript and Rust, every panel as a plugin, and plugins published in the official repository. See [../plugins/](../plugins/README.md). |
 | D25 | Plugins, details | Official ones live in `plugins/` of this repository, each approved by hand after automatic checks. Any Git address works too, with a warning. TypeScript reaches the whole window, Rust is sandboxed. The manager is a page of Settings. Everything is a plugin, also the rail, Appearance, Keymap and Storage; the essentials can be turned off too. The first start proposes the Web set; an update asks once, all picked. Yours are in the plugins folder of Brisa, which opens as a project. Official Rust stays in the program for now. |
 | D26 | API style | In TypeScript, factory functions with closures. No classes. |

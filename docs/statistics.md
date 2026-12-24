@@ -22,4 +22,4 @@ Stacked lines or files per format over time. The seven largest formats get a col
 - Only the latest 5,000 commits are kept one by one; older ones are folded into the start.
 - Read when the tab is first shown and on **Refresh**, not on every save.
 
-Code: `app/core/src/stats.rs`, `app/client/stats/`.
+Code: `app/core/src/stats.rs`, `plugins/brisa/stats/src/`.

@@ -25,20 +25,11 @@ export type Files = {
   onChange(run: (paths: string[]) => void, pattern?: string): Off;
   /** Text in files, as in Find in Files. */
   find(text: string, options?: { regex?: boolean; case?: boolean; word?: boolean; in?: string; limit?: number }): Promise<Found[]>;
-  /** Files that are somewhere else, under a name of their own: "mybox:/notes.md". */
-  mount(name: string, source: FileSource): Off;
   /** Opens files by pattern in a panel of yours instead of the editor. */
   openWith(pattern: string, panel: string): Off;
 };
 export type FileInfo = { path: string; folder: boolean; size: number; changed: number; ignored: boolean };
 export type Found = { path: string; line: number; column: number; text: string };
-export type FileSource = {
-  list(path: string): Promise<FileInfo[]>;
-  read(path: string): Promise<Uint8Array>;
-  write?(path: string, data: Uint8Array): Promise<void>;
-  rename?(from: string, to: string): Promise<void>;
-  remove?(path: string): Promise<void>;
-};
 ```
 
 ```rust api
@@ -59,7 +50,6 @@ impl Files {
     pub fn reveal(&self, path: &str) -> Result<()>;
     pub fn on_change(&self, run: impl Fn(Vec<String>) -> Result<()> + 'static) -> Off;
     pub fn find(&self, text: &str, options: FindOptions) -> Result<Vec<Found>>;
-    pub fn mount(&self, name: &str, source: impl FileSource + 'static) -> Result<Off>;
     pub fn open_with(&self, pattern: &str, panel: &str) -> Off;
 }
 pub struct FileInfo { pub path: String, pub folder: bool, pub size: u64, pub changed: u64, pub ignored: bool }
@@ -68,12 +58,6 @@ pub struct FindOptions { pub regex: bool, pub case: bool, pub word: bool, pub wi
 impl ListOptions {
     pub fn ignored(self, on: bool) -> Self;
     pub fn limit(self, limit: u32) -> Self;
-}
-pub trait FileSource {
-    fn list(&self, path: &str) -> Result<Vec<FileInfo>>;
-    fn read(&self, path: &str) -> Result<Vec<u8>>;
-    fn write(&self, path: &str, data: &[u8]) -> Result<()>;
-    fn remove(&self, path: &str) -> Result<()>;
 }
 ```
 

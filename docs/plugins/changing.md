@@ -23,11 +23,11 @@ Take the first one that does the job. The further down, the more it can do, and 
 
 - `row`, `menu`, `actions`, `before`, `after` and slots add up, in the order of installation. For one value, such as the icon of a row, the last one wins.
 - `wrap` goes around what the ones before gave.
-- `replace` has room for one. Plugins says which one won, and right-click on the tab of the panel > Drawn by changes it, also back to the official one.
+- `replace` has room for one. The one that came last wins.
 
 ## Seeing who did it
 
-Right-click on a tab > Changed by lists the plugins that touch that panel, with a switch for each one in this panel. Good when two do not get along.
+Settings > Plugins > the panel lists who changes it, under Changed by. Good when two do not get along.
 
 ## An error in a change
 

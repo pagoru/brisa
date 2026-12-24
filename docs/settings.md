@@ -44,7 +44,7 @@ See [settings-keys.md](settings-keys.md).
 
 ## Pages
 
-An option shows on the page named like the first word of its key (`git.fileColors` on Git), unless `schema.ts` gives it another with `onPage`: put it where someone would look for what it changes. The key stays, so files keep working. `inGroup` puts it under a subheading. A page's main switch, such as Web Preview or Discord Rich Presence, is alone at the top and hides the rest when off.
+An option shows on the page named like the first word of its key (`git.fileColors` on Git), unless `schema.ts` gives it another with `onPage`: put it where someone would look for what it changes. The key stays, so files keep working. `inGroup` puts it under a subheading. The switch of a whole panel is on [Plugins](plugins/turning-off.md); off hides its page.
 
 | Page | Also shows |
 | --- | --- |
@@ -57,7 +57,7 @@ A test (`schema.test.ts`) fails when a listed option has no page.
 
 ## Order
 
-Every list in Settings is alphabetical by the name on screen: the pages in the sidebar, the languages and their tools, the subheadings, the options under each, fonts, color schemes, views and shared projects. Options without a subheading come first. Settings opens on Appearance.
+Lists are alphabetical by the name on screen (Essentials in Plugins is not): the pages in the sidebar, the languages and their tools, the subheadings, the options under each, fonts, color schemes, views and shared projects. Options without a subheading come first. Settings opens on Appearance.
 
 What has an order of its own keeps it: scales (Off, Slow, Normal, Fast), choices such as Off, On, Auto, the Default and Other… entries, and lists by date.
 

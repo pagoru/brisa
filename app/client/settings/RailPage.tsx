@@ -1,14 +1,17 @@
-/** Settings > Right rail: what the rail holds, in its order. Each icon has a switch; rows are dragged, or moved with the arrow keys. */
+/** Settings > Rail: what the rail holds, in its order. Each icon has a switch; rows are dragged, or moved with the arrow keys. */
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { icons } from "../icons";
 import { K } from "../keys";
 import { showSettings } from "../project";
-import { inRail, railEntries, railId, railNames, railReady, setInRail, tasksEntry } from "../railEntries";
+import { pluginOn } from "../plugins/list";
+import { turnOn } from "../plugins/store";
+import { inRail, railEntries, railId, railNames, railPlugin, railReady, setInRail, tasksEntry } from "../railEntries";
 import { addEntry, DIVIDER, FILL, isSeparator, moveEntry, railOrder, railText, removeEntry, SPACE, TASKS } from "../railOrder";
+import { pluginEntries, usePluginEntries } from "../plugins/host/rail";
 import { Control } from "./controls";
 import { update, useSettings } from "./store";
 
-const WORDS = "right rail icons buttons bar panel show hide order";
+const WORDS = "rail icons buttons bar panel show hide order right left bottom side";
 
 const glyph = (children: ReactNode) => (
   <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden>{children}</svg>
@@ -27,11 +30,11 @@ const separators = [
 
 type Item = { label: string; about: string; icon: ReactNode; hint?: string };
 const itemOf = (name: string): Item =>
-  name === TASKS ? tasksEntry : separators.find((it) => it.name === name) ?? railEntries.find((it) => railId(it) === name)!;
+  name === TASKS ? tasksEntry : separators.find((it) => it.name === name) ?? [...railEntries, ...pluginEntries()].find((it) => railId(it) === name) ?? { label: name.replace(/^plugin:/, ""), about: "Its plugin is off", icon: icons.star };
 
 /** The buttons a search names; all of them without one. */
 export const railMatches = (words: string[]) =>
-  [...railNames, TASKS].filter((name) => {
+  [...railNames, ...pluginEntries().map(railId), TASKS].filter((name) => {
     const { label, about } = itemOf(name);
     const text = `${WORDS} ${label} ${about}`.toLowerCase();
     return words.every((word) => text.includes(word));
@@ -52,7 +55,7 @@ export function RailPage({ words }: { words: string[] }) {
   /** A drag that ends on its own button is no click on it. */
   const moved = useRef(false);
 
-  const order = railOrder(values["rail.order"], railNames);
+  const order = railOrder(values["rail.order"], [...railNames, ...usePluginEntries().map(railId)]);
   const searching = words.length > 0;
   const found = railMatches(words);
   const buttons = order.filter((name) => found.includes(name));
@@ -203,7 +206,7 @@ export function RailPage({ words }: { words: string[] }) {
         {separator && (
           <button title={`Remove ${label}`} aria-label={`Remove ${label}`} onClick={() => save(removeEntry(order, at))}>{icons.close}</button>
         )}
-        {!separator && !ready && <button className="action" onClick={() => showSettings(name)}>Turn it on</button>}
+        {!separator && !ready && <button className="action" onClick={() => (pluginOn(railPlugin(name) ?? "", values) ? showSettings(name) : turnOn(railPlugin(name)!))}>Turn it on</button>}
         {!separator && ready && (
           <Control
             definition={{ type: "boolean", label: `Show ${label}`, default: true, description: "" }}

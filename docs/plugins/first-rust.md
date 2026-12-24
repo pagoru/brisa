@@ -4,11 +4,7 @@ Big Files: a panel with the 50 biggest files of the project. Brisa draws it, so 
 
 ## Make it
 
-It needs [Rust](https://rustup.rs) and `rustup target add wasm32-wasip2`. Then Settings > Plugins > Yours > New Plugin, or:
-
-```sh
-brisa plugin new big-files --rust
-```
+It needs [Rust](https://rustup.rs) and the target `wasm32-wasip1`, which Brisa offers to add. Then Settings > Plugins > New Plugin, written in Rust.
 
 `plugin.json`:
 
@@ -39,6 +35,8 @@ crate-type = ["cdylib"]
 
 [dependencies]
 brisa-api = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
 ```
 
 `core/src/lib.rs`:
@@ -93,5 +91,5 @@ fn start(brisa: Brisa) -> Result<()> {
 
 - `render` runs again when a `State` that it read changes.
 - `clone()` of `Brisa`, `State` and the like gives another handle to the same thing.
-- Crates from crates.io work when they build for `wasm32-wasip2`. Those that need C libraries or threads often do not.
+- Crates from crates.io work when they build for `wasm32-wasip1`. Those that need C libraries or threads often do not.
 - To share it: [publish.md](publish.md).

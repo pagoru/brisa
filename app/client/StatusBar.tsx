@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useProject } from "./project";
 import { formatSize } from "./archive/tree";
 import { isZip, zipState } from "./archive/zip";
+import { useOn } from "./plugins/store";
 import { ProblemsBadge } from "./problems/Badge";
 import { ContextMenu, type MenuAt } from "./git/popups";
 import { moreIcon, rerunIcon, stopIcon } from "./icons";
@@ -24,6 +25,7 @@ import {
   useWorkflowRuns,
   type WorkflowRun,
 } from "./workflows";
+import { SlotOf } from "./plugins/host/kit";
 
 function Mark({ status }: { status: Status }) {
   return status === "running" ? (
@@ -156,11 +158,13 @@ function ZipStatus({ root }: { root: string }) {
 }
 
 export function StatusBar({ root, dock, onProblems }: { root: string; dock: DockviewApi; onProblems: () => void }) {
+  const problems = useOn("problems"), workflows = useOn("workflows");
   if (isZip(root)) return <div className="status-bar"><ZipStatus root={root} /></div>;
   return (
     <div className="status-bar">
-      <WorkflowStatus root={root} dock={dock} />
-      <ProblemsBadge root={root} onOpen={onProblems} />
+      {workflows && <WorkflowStatus root={root} dock={dock} />}
+      <SlotOf root={root} name="project.status" />
+      {problems && <ProblemsBadge root={root} onOpen={onProblems} />}
     </div>
   );
 }

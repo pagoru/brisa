@@ -19,7 +19,7 @@ Start here. Every doc in the project lives under `/docs` and is linked from an i
 | [window-border.md](window-border.md) | The 1 px line around the window, in the color of the glow |
 | [window-glass.md](window-glass.md) | Translucent window background per OS |
 | [narrow-cards.md](narrow-cards.md) | What gives way when a card or the window is narrow |
-| [rail.md](rail.md) | Right rail of card buttons, and its Settings page: hide, order, spaces |
+| [rail.md](rail.md) | Rail of card buttons, and its Settings page: side, hide, order, spaces |
 | [project-cards.md](project-cards.md) | Hash color on project menu cards |
 | [card-tabs.md](card-tabs.md) | How the open tab of a card stays in sight, and what closing the last file shows |
 | [editor.md](editor.md) | Color highlighting, completion and hover popups |
@@ -132,7 +132,7 @@ Start here. Every doc in the project lives under `/docs` and is linked from an i
 | [issues-card.md](issues-card.md) | Issues card: the `issues` branch and GitHub issues inside Brisa |
 | [docs-guidelines.md](docs-guidelines.md) | Rules for writing and organizing docs |
 | [vision/](vision/README.md) | Goals, features, look and feel, platforms |
-| [plugins/](plugins/README.md) | Design, not built yet: plugins in TypeScript and Rust, the whole API, publishing, and a lighter Brisa |
+| [plugins/](plugins/README.md) | Plugins in TypeScript and Rust, the whole API, publishing, and a lighter Brisa |
 | [plan/](plan/README.md) | Decisions, open questions, stack, editor, project config, git, roadmap, names |
 
 ## Adding a folder

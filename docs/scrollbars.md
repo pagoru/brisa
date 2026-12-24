@@ -14,3 +14,5 @@ WebKitGTK's own scrollbars float over the content. When the web view draws witho
 ## Check it
 
 Look in WebKitGTK, not in Chromium. Start with `WEBKIT_DISABLE_DMABUF_RENDERER=1` if the GPU layers hide the problem, scroll the Project panel, and open the project list over it.
+
+`scrollbar-gutter` does nothing for these scrollbars in WebKitGTK, although it says that it knows it. A page that must not move sideways has `overflow-y: scroll` under `.linux`, as the pages of Settings do.

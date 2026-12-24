@@ -69,7 +69,7 @@ export function UsageHover() {
   const crowded = levels.some((it) => it.id === "memory" && it.full);
   const top = usage.programs.filter((it) => crowded || it.ours).sort((a, b) => (crowded ? 0 : b.cpu - a.cpu) || b.memory - a.memory).slice(0, 3);
   return (
-    <span className="usage-hover" aria-hidden>
+    <span className="usage-hover rail-side" aria-hidden>
       <b>System Usage</b>
       <span className="usage-levels">
         {lines.map(({ id, label, share, full }) => (

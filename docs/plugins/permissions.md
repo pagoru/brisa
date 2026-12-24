@@ -37,10 +37,11 @@ impl Permissions {
 
 ## What this protects, and what it does not
 
-- **Rust** is closed in. A WebAssembly plugin has no way to the disk, the network or programs apart from the API, so its permissions are a wall.
+- **Rust** is closed in. A WebAssembly plugin has no way to the disk, the network or programs apart from the API, so its permissions are a wall. A plugin with both halves is as open as its TypeScript.
 - **TypeScript** is not. It runs in the same window as Brisa, which is what lets it change everything. A plugin written to do harm could go around the API. Its permissions tell what an honest plugin does, and catch mistakes.
+- **Building is not.** Brisa builds the Rust of your own plugins with cargo, which runs what your crates bring. What you install comes built.
 - **A program is not either.** `run` starts it with everything your user can do.
 
-So what protects people from bad TypeScript is the [review](publish.md) of its source in the official repository, where it is also built. A plugin from any other place says so when it is installed, and Brisa asks each time it is a new one.
+So what protects people from bad TypeScript is the [review](publish.md) of its source in the official repository, where it is also built. A plugin from any other address comes with a warning. Naming a panel in `requires` or `optional` can bring more, such as the databases of Database: people read that too.
 
-A project that is not [trusted](../trust.md) starts official plugins only, and those run none of its programs.
+In a project that is not [trusted](../trust.md) no plugin can run a program.

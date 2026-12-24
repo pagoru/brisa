@@ -1,0 +1,6 @@
+{
+  "imports": {
+    "@brisa/parts/": "./client/",
+    "@brisa/core/": "./core/"
+  }
+}

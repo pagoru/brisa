@@ -1,6 +1,6 @@
 # Git
 
-From the plugin `git`: name it in `requires`. Its panels have their own API: [Changes and Log](../panels/git.md).
+From the plugin `git`: name it in `requires`. Its panels have their own API: [Changes and Log](../panels/info.md).
 
 ```ts api
 export interface Brisa { readonly git: Git }

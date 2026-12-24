@@ -21,5 +21,12 @@ jobs:
       - run: npm ci
       - name: Typecheck
         run: npx tsc
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
       - name: Build client
-        run: npx vite build --config app/client/vite.config.ts
+        run: |
+          # As at an install: Deno hides packages that package.json does not name; npm does not.
+          rm -rf node_modules
+          deno install --frozen
+          deno task build:fast

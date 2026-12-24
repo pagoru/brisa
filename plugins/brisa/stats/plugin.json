@@ -1,0 +1,10 @@
+{
+  "id": "stats",
+  "name": "Statistics",
+  "version": "1.0.0",
+  "brisa": "1",
+  "about": "Lines of code by language",
+  "icon": "chart",
+  "main": "src/main.tsx",
+  "start": "always"
+}

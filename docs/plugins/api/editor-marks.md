@@ -18,8 +18,6 @@ export type Mark = {
   above?: (width: number) => ReactNode;
   /** On hover, as Markdown. */
   hover?: string;
-  /** On the scrollbar too. */
-  overview?: boolean;
   onClick?: () => void;
 };
 ```
@@ -34,7 +32,6 @@ impl Mark {
     pub fn after(self, text: &str) -> Self;
     pub fn above(self, draw: impl Fn() -> View + 'static) -> Self;
     pub fn hover(self, markdown: &str) -> Self;
-    pub fn overview(self) -> Self;
     pub fn on_click(self, run: impl Fn() -> Result<()> + 'static) -> Self;
 }
 pub enum Underline { Line, Wave, Dots }

@@ -1,4 +1,5 @@
 /** The completion popup, after WebStorm: kind icon, name, parameters, type, and docs beside it. */
+import { completePlugins } from "../plugins/host/providers";
 import { acceptCompletion, autocompletion, startCompletion, type Completion, type CompletionSource } from "@codemirror/autocomplete";
 import { Prec } from "@codemirror/state";
 import { type EditorView, keymap, ViewPlugin } from "@codemirror/view";
@@ -105,7 +106,7 @@ export const completion = (source: CompletionSource, more: CompletionSource[] = 
   track,
   completionPanel(icon),
   autocompletion({
-    override: [toPanel(wrap(source, autoImport)), ...more.map(toPanel)],
+    override: [toPanel(wrap(source, autoImport)), ...more.map(toPanel), toPanel(completePlugins)],
     icons: false,
     maxRenderedOptions: 100,
     tooltipClass: () => "cm-webstorm cm-native-hidden",

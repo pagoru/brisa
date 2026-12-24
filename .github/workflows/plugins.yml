@@ -1,0 +1,67 @@
+# Checks the plugins in plugins/, and puts what people install from Settings > Plugins > Browse in the
+# release “plugins”. See docs/plugins/publish.md.
+name: Plugins
+
+on:
+  pull_request:
+    paths: ["plugins/**", "app/brisa-api/**", "app/plugins.mjs", ".github/workflows/plugins.yml"]
+  push:
+    branches: [master]
+    paths: ["plugins/**"]
+
+concurrency: plugins-${{ github.ref }}
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: rustup target add wasm32-wasip1
+      - run: npm ci --ignore-scripts
+      - name: Check
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: node app/plugins.mjs check ${BASE:+--since "$(git merge-base "$BASE" HEAD)"}
+      - name: Build
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download plugins --pattern index.json --dir had || mkdir -p had
+          node app/plugins.mjs build out --had had/index.json
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'push'
+        with:
+          name: plugins
+          path: out
+
+  publish:
+    needs: check
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    # The only job that can write, and it runs nothing of a plugin.
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: plugins
+          path: out
+      - name: Upload
+        run: |
+          gh release view plugins > /dev/null 2>&1 || gh release create plugins --prerelease --latest=false --title Plugins --notes "What Settings > Plugins > Browse installs. The workflow Plugins fills it."
+          # The list comes last, so it never names a file that is not there.
+          find out -name '*.zip' -exec gh release upload plugins {} --clobber \;
+          gh release upload plugins out/index.json --clobber

@@ -1,16 +1,10 @@
 /** What moves all the time must change a few times a second, or the web view redraws the whole window at the screen's rate. Spinners are the exception, by choice. */
 import { assertEquals } from "jsr:@std/assert";
+import { sources } from "./sources.test-util.ts";
 import { onClock, TICK } from "./pace.ts";
 
-function* stylesheets(folder: URL): Generator<URL> {
-  for (const entry of Deno.readDirSync(folder)) {
-    if (entry.isDirectory) yield* stylesheets(new URL(`${entry.name}/`, folder));
-    else if (entry.name.endsWith(".css")) yield new URL(entry.name, folder);
-  }
-}
-
 Deno.test("endless animations move in steps, or at the pace of the spinners", () => {
-  const smooth = [...stylesheets(new URL("./", import.meta.url))].flatMap((file) =>
+  const smooth = [...sources()].flatMap((file) =>
     [...Deno.readTextFileSync(file).matchAll(/animation:[^;]*\binfinite\b[^;]*/g)]
       .map(([rule]) => rule)
       .filter((rule) => !rule.includes("steps(") && !rule.includes("var(--spinner-pace)"))

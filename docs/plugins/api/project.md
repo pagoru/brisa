@@ -12,14 +12,12 @@ export type Project = {
   /** Your part of brisa.json: `plugins.<id>` when it is an object. */
   config<T>(): Promise<T | undefined>;
   setConfig(config: unknown): Promise<void>;
-  /** The Deno and Node versions, and the environment that tasks and terminals get. */
+  /** The versions that brisa.json pins, and Brisa downloads. */
   toolchain(): Promise<Toolchain>;
-  /** Adds variables to that environment. */
-  env(variables: Record<string, string>): Off;
   /** False until someone trusts it: then do not run its programs. */
   readonly trusted: State<boolean>;
 };
-export type Toolchain = { deno?: string; node?: string; typescript?: string; prettier?: string; env: Record<string, string> };
+export type Toolchain = { deno?: string; node?: string; typescript?: string; prettier?: string };
 export type Projects = {
   open(): { name: string; folder: string }[];
   recent(): { name: string; folder: string }[];
@@ -44,7 +42,6 @@ impl Project {
     pub fn config<T: DeserializeOwned>(&self) -> Result<Option<T>>;
     pub fn set_config(&self, config: impl Serialize) -> Result<()>;
     pub fn toolchain(&self) -> Result<Toolchain>;
-    pub fn env(&self, name: &str, value: &str) -> Off;
     pub fn trusted(&self) -> bool;
 }
 pub struct Toolchain {
@@ -52,7 +49,6 @@ pub struct Toolchain {
     pub node: Option<String>,
     pub typescript: Option<String>,
     pub prettier: Option<String>,
-    pub env: Vec<(String, String)>,
 }
 impl Projects {
     pub fn open(&self) -> Vec<ProjectInfo>;

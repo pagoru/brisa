@@ -12,11 +12,16 @@ import { FolderFilter } from "./FolderFilter";
 import { inFolder, useSearchFolder } from "./folder";
 import { Snippet } from "./Snippet";
 import "./find.css";
+import type { SearchResult } from "../plugins/api/brisa";
+import { iconFor } from "../plugins/host/kit";
+import { actionsOfPlugins } from "../plugins/host/keys";
+import { start } from "../plugins/host/menus";
+import { reportError, searchTabs, useRegistry, type Running } from "../plugins/host/registry";
 
 type Props = Omit<Parameters<typeof actionList>[0], "dock" | "tasks" | "hasConfig"> & {
   dock: DockviewApi;
   /** The tab asked for; a new `at` each time. */
-  request: { tab: Tab; at: number };
+  request: { tab: Tab; at: number; text?: string };
   onClose: () => void;
 };
 
@@ -40,7 +45,7 @@ export function SearchEverywhere({ request, onClose, ...context }: Props) {
   const { root, dock } = context;
   const [tab, setTab] = useState(request.tab);
   // Selected text, in the editor or elsewhere, becomes the query.
-  const [query, setQuery] = useState(() => selectionQuery(window.getSelection()?.toString()));
+  const [query, setQuery] = useState(() => request.text ?? selectionQuery(window.getSelection()?.toString()));
   const [index, setIndex] = useState(0);
   const [folder, setFolder] = useSearchFolder(root);
   const [files, setFiles] = useState<string[]>();
@@ -60,7 +65,7 @@ export function SearchEverywhere({ request, onClose, ...context }: Props) {
     setIndex(0);
     // Asked again from outside the open popup: a new selection replaces the query.
     const outside = !field.current!.closest(".everywhere")!.contains(document.activeElement);
-    const selected = outside ? selectionQuery(window.getSelection()?.toString()) : "";
+    const selected = request.text ?? (outside ? selectionQuery(window.getSelection()?.toString()) : "");
     if (selected) {
       setQuery(selected);
       field.current!.value = selected;
@@ -84,6 +89,41 @@ export function SearchEverywhere({ request, onClose, ...context }: Props) {
       clearTimeout(timer);
     };
   }, [root, wanted, folder]);
+
+  useRegistry();
+  const sources = searchTabs.any() ? searchTabs.in(root) : [];
+  const added = sources.map(({ owner, it }) => ({ id: `plugin:${owner.id}.${it.id}` as Tab, label: it.title }));
+  const asking = sources.filter((_, i) => (tab === "all" ? query.trim().length > 1 : added[i].id === tab));
+  const askingKey = asking.map(({ key }) => key).join();
+  const [theirs, setTheirs] = useState<{ query: string; found: Record<number, { owner: Running; it: SearchResult }[]> }>({ query: "", found: {} });
+  useEffect(() => {
+    if (!asking.length) return;
+    const stop = new AbortController();
+    const timer = setTimeout(() => {
+      for (const { owner, it, key } of asking) {
+        Promise.resolve().then(() => it.find(query, stop.signal)).then((found) => {
+          const list = found.map((it) => ({ owner, it })).sort((a, b) => (b.it.score ?? 0) - (a.it.score ?? 0));
+          if (!stop.signal.aborted) setTheirs((all) => ({ query, found: { ...(all.query === query ? all.found : {}), [key]: list } }));
+        }).catch((error) => !stop.signal.aborted && reportError(owner, error));
+      }
+    }, 150);
+    return () => {
+      stop.abort();
+      clearTimeout(timer);
+    };
+  }, [query, askingKey]);
+  const rowsOf = (key: number, to: Tab, limit: number): Row[] => {
+    const found = theirs.found[key] ?? [];
+    const rows: Row[] = found.slice(0, limit).map(({ owner, it }, i) => ({
+      key: `${to}:${i}:${it.label}`,
+      icon: iconFor(it.icon, owner),
+      label: it.label,
+      hint: it.hint,
+      run: () => start(owner, it.open),
+    }));
+    if (tab === "all" && found.length > limit) rows.push(more(to));
+    return rows;
+  };
 
   const show = (next: Tab) => {
     setTab(next);
@@ -115,7 +155,7 @@ export function SearchEverywhere({ request, onClose, ...context }: Props) {
   };
 
   const actionRows = (limit: number): Row[] => {
-    const found = searchActions(actionList({ ...context, tasks: folderTasks, hasConfig: !!files?.includes("brisa.json") }), query);
+    const found = searchActions([...actionList({ ...context, tasks: folderTasks, hasConfig: !!files?.includes("brisa.json") }), ...actionsOfPlugins(root, dock)], query);
     const rows: Row[] = found.slice(0, limit).map(({ action, marks }) => ({
       key: `action:${action.label}:${action.keys}`,
       label: marked(action.label, marks),
@@ -148,10 +188,12 @@ export function SearchEverywhere({ request, onClose, ...context }: Props) {
     tab === "files" ? [["", fileRows(fileLimit)]]
     : tab === "actions" ? [["", actionRows(500)]]
     : tab === "text" ? [["", textRows(200)]]
+    : tab.startsWith("plugin:") ? sources.flatMap(({ key }, i): [string, Row[]][] => (added[i].id === tab ? [["", rowsOf(key, tab, 200)]] : []))
     : [
       ["Files", fileRows(fileLimit)],
       ["Actions", query ? actionRows(5) : []],
       ["Text", textRows(8)],
+      ...asking.map(({ it, key }): [string, Row[]] => [it.title, rowsOf(key, added[sources.findIndex((other) => other.key === key)].id, 5)]),
     ];
   const rows = sections.flatMap(([, found]) => found);
   const active = rows[Math.min(index, rows.length - 1)];
@@ -173,7 +215,7 @@ export function SearchEverywhere({ request, onClose, ...context }: Props) {
     if (e.nativeEvent.isComposing) return;
     const step = e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0;
     if (step) setIndex((Math.min(index, rows.length - 1) + step + rows.length) % (rows.length || 1));
-    else if (e.key === "Tab") show(nextTab(tab, e.shiftKey ? -1 : 1));
+    else if (e.key === "Tab") show(nextTab(tab, e.shiftKey ? -1 : 1, added));
     else if (e.key === "Enter") {
       if (active) choose(active);
     } else if (e.key === "Escape") dismiss();
@@ -182,14 +224,14 @@ export function SearchEverywhere({ request, onClose, ...context }: Props) {
     e.stopPropagation();
   };
 
-  const waiting = files === undefined || (!!wanted && text.query !== wanted);
+  const waiting = files === undefined || (asking.length > 0 && theirs.query !== query) || (!!wanted && text.query !== wanted);
   const nothing = tab === "text" && !wanted ? "Type at least two letters" : waiting ? "Searching…" : "No matches";
 
   return (
     <div className="find-backdrop" onMouseDown={(e) => e.target === e.currentTarget && dismiss()}>
       <div className="find-files everywhere" role="dialog" aria-label="Search everywhere" onKeyDown={onKeyDown}>
         <header role="tablist">
-          {tabs.map(({ id, label }) => (
+          {[...tabs, ...added].map(({ id, label }) => (
             <button
               key={id}
               type="button"

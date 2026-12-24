@@ -1,12 +1,15 @@
 /** What Search Everywhere's Actions can do: what the title bar menus and card shortcuts do. */
+import { newPlugin } from "../plugins/PluginsPage";
 import { ask, message } from "../dialog";
 import type { DockviewApi } from "dockview-react";
 import { resetZoom, zoomIn, zoomOut } from "../editor/zoom";
-import { baseName, defaultLayout, newTerminal, openEditor, shortPath, showAi, showBuckets, showChat, showDatabase, showDocker, showFiles, showGit, showHistory, showHttp, showIssues, showPage, showPreview, showSettings, showStats, showUsage, showRequests, showProblems, showEditor, showTasks, showTodos } from "../project";
+import { baseName, defaultLayout, newTerminal, openEditor, shortPath, showAi, showBuckets, showChat, showDatabase, showDocker, showFiles, showGit, showHistory, showHttp, showIssues, showPage, showPreview, showSettings, showStats, showUsage, showRequests, showPluginApi, showPluginTools, showProblems, showEditor, showTasks, showTodos } from "../project";
 import { previewEnabled } from "../preview/enabled";
 import { isPage } from "../preview/pages";
 import type { Recent } from "../recent";
-import { setting, settingsFile } from "../settings/store";
+import { plugins } from "../plugins/list";
+import { isOn, turnOn } from "../plugins/store";
+import { settingsFile } from "../settings/store";
 import { closeTabs } from "../tabs";
 import type { Task } from "../tasks";
 import { isTemp } from "../temp";
@@ -24,6 +27,9 @@ export async function resetLayout(dock: DockviewApi) {
   dock.clear();
   defaultLayout(dock);
 }
+
+/** What a plugin adds, while it is on. */
+const of = (plugin: string, ...actions: Action[]) => (isOn(plugin) ? actions : []);
 
 type Context = {
   root: string;
@@ -52,39 +58,39 @@ export function actionList(c: Context): Action[] {
   return [
     { label: "Find in Files", keys: shortcut("FindInPath"), run: c.onFindInFiles },
     { label: "Recent Files", keys: shortcut("RecentFiles"), run: c.onRecentFiles },
-    { label: "New Terminal", keys: shortcut("Brisa.NewTerminal"), run: () => newTerminal(dock) },
-    { label: "Show Project", keys: shortcut("ActivateProjectToolWindow"), run: () => showFiles(dock) },
-    { label: "Select Opened File", keys: shortcut("SelectIn"), run: c.onSelectOpened },
-    { label: "Show Tasks", keys: shortcut("Brisa.ShowTasks"), run: () => showTasks(dock) },
-    { label: "Show Changes", keys: shortcut("ActivateCommitToolWindow"), run: () => showGit(dock, "changes") },
-    { label: "Show Log", keys: shortcut("ActivateVersionControlToolWindow"), run: () => showGit(dock, "log") },
-    { label: "Commit…", keys: shortcut("CheckinProject"), run: () => showGit(dock, "changes", true) },
-    { label: "Branches and Log", run: () => showGit(dock, "log") },
-    ...(c.file ? [{ label: `Git History: ${baseName(c.file)}`, run: () => showHistory(dock, c.file) }] : []),
-    ...(setting("preview.enabled") ? [{ label: "Show Web Preview", run: () => showPreview(dock) }] : []),
+    ...of("terminal", { label: "New Terminal", keys: shortcut("Brisa.NewTerminal"), run: () => newTerminal(dock) }),
+    ...of("project", { label: "Show Project", keys: shortcut("ActivateProjectToolWindow"), run: () => showFiles(dock) }, { label: "Select Opened File", keys: shortcut("SelectIn"), run: c.onSelectOpened }),
+    ...of("tasks", { label: "Show Tasks", keys: shortcut("Brisa.ShowTasks"), run: () => showTasks(dock) }),
+    ...of("changes", { label: "Show Changes", keys: shortcut("ActivateCommitToolWindow"), run: () => showGit(dock, "changes") }, { label: "Commit…", keys: shortcut("CheckinProject"), run: () => showGit(dock, "changes", true) }),
+    ...of("log", { label: "Show Log", keys: shortcut("ActivateVersionControlToolWindow"), run: () => showGit(dock, "log") }, { label: "Branches and Log", run: () => showGit(dock, "log") },
+      ...(c.file ? [{ label: `Git History: ${baseName(c.file)}`, run: () => showHistory(dock, c.file) }] : [])),
+    ...of("preview", { label: "Show Web Preview", run: () => showPreview(dock) }),
     ...(isPage(c.file) && c.file.startsWith(`${root}/`) && previewEnabled(root)
       ? [{ label: `Open in Preview: ${baseName(c.file)}`, run: () => showPage(dock, c.file.slice(root.length + 1)) }]
       : []),
-    ...(setting("chat.enabled") ? [{ label: "Show Chat", run: () => showChat(dock) }] : []),
-    { label: "Show TODO", run: () => showTodos(dock) },
-    { label: "Show Statistics", run: () => showStats(dock) },
-    ...(setting("usage.enabled") ? [{ label: "Show System Usage", run: () => showUsage(dock) }] : []),
-    ...(setting("s3.enabled") ? [{ label: "Show S3 Buckets", run: () => showBuckets(dock) }] : []),
-    { label: "Show Editor", run: () => showEditor(dock) },
-    { label: "Show Problems", run: () => showProblems(dock) },
-    { label: "Show HTTP Requests", run: () => showRequests(dock) },
-    { label: "Show Docker", run: () => showDocker(dock) },
-    { label: "Show Issues", run: () => showIssues(dock) },
-    { label: "Show Database", run: () => showDatabase(dock) },
-    ...(setting("ai.completion.enabled") ? [{ label: "Show AI Completion", run: () => showAi(dock) }] : []),
-    { label: "Show HTTP Responses", run: () => showHttp(dock) },
+    ...of("chat", { label: "Show Chat", run: () => showChat(dock) }),
+    ...of("todo", { label: "Show TODO", run: () => showTodos(dock) }),
+    ...of("stats", { label: "Show Statistics", run: () => showStats(dock) }),
+    ...of("usage", { label: "Show System Usage", run: () => showUsage(dock) }),
+    ...of("s3", { label: "Show S3 Buckets", run: () => showBuckets(dock) }),
+    ...of("editor", { label: "Show Editor", run: () => showEditor(dock) }),
+    ...of("problems", { label: "Show Problems", run: () => showProblems(dock) }),
+    ...of("http", { label: "Show HTTP Requests", run: () => showRequests(dock) }, { label: "Show HTTP Responses", run: () => showHttp(dock) }),
+    ...of("docker", { label: "Show Docker", run: () => showDocker(dock) }),
+    ...of("issues", { label: "Show Issues", run: () => showIssues(dock) }),
+    ...of("database", { label: "Show Database", run: () => showDatabase(dock) }),
+    ...of("ai", { label: "Show AI Completion", run: () => showAi(dock) }),
+    ...of("plugin-tools", { label: "Show Plugin Tools", run: () => showPluginTools(dock) }, { label: "Show Plugin API", run: () => showPluginApi(dock) }),
+    { label: "New Plugin…", run: newPlugin },
+    { label: "Plugins", run: () => showSettings("plugins") },
+    ...plugins.filter((it) => !isOn(it.id)).map((it) => ({ label: `Turn On ${it.name}`, run: () => turnOn(it.id) })),
     { label: "Settings", keys: shortcut("ShowSettings"), run: () => showSettings() },
     {
       label: "Open settings.json",
       run: () => void settingsFile().then((path) => openEditor(dock, path), (e) => message(String(e), { kind: "error" })),
     },
     ...(c.hasConfig ? [{ label: "Edit brisa.json", run: () => openEditor(dock, `${root}/brisa.json`) }] : []),
-    ...c.tasks.flatMap(({ dir, tasks }) =>
+    ...(isOn("tasks") ? c.tasks : []).flatMap(({ dir, tasks }) =>
       tasks.map((task) => ({
         label: `Run ${task.name}${dir === root ? "" : ` (${dir.slice(root.length + 1)})`}`,
         run: () => newTerminal(dock, task),

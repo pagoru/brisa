@@ -1,6 +1,6 @@
 # S3 Buckets: how it works
 
-`app/core/src/s3/` talks to the storage, `app/client/s3/` is the panel. `api.ts` lists every command.
+`app/core/src/s3/` talks to the storage, `plugins/brisa/s3/src/` is the panel. `api.ts` lists every command.
 
 | File | What it has |
 | --- | --- |

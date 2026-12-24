@@ -26,7 +26,11 @@ const readLocal = async (): Promise<View[]> => {
 
 const readSynced = async (): Promise<View[]> => fromMap(readViews(await viewsRead(true)) ?? {});
 
-const read = async (): Promise<View[]> => [...(await readLocal()), ...(await readSynced())];
+/** The views of all projects, as last read: plugins ask for them. */
+let lastRead: View[] = [];
+export const globalViews = () => lastRead;
+
+const read = async (): Promise<View[]> => (lastRead = [...(await readLocal()), ...(await readSynced())]);
 
 /** Reads again before writing, so a view saved in another window is not lost. */
 export async function changeGlobal(change: (views: View[]) => View[]) {

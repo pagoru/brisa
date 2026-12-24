@@ -913,6 +913,22 @@ html.round:not([data-glass]) .glow::after {
   align-items: center;
 }
 
+.body[data-rail="left"] .rail {
+  order: -1;
+  padding: 0 0 var(--gap) var(--gap);
+}
+
+.body[data-rail="bottom"] {
+  flex-direction: column;
+}
+
+.body[data-rail="bottom"] .rail {
+  flex-direction: row;
+  width: auto;
+  height: calc(34px * var(--ui-scale));
+  padding: 0 var(--gap) var(--gap);
+}
+
 /* A space the user added: a gap. */
 .rail-space {
   flex: none;
@@ -926,12 +942,26 @@ html.round:not([data-glass]) .glow::after {
   min-height: 0;
 }
 
+.body[data-rail="bottom"] .rail-space {
+  width: calc(14px * var(--ui-scale));
+}
+
+.body[data-rail="bottom"] .rail-fill {
+  min-width: 0;
+}
+
 /* A thin line across the rail. */
 .rail-divider {
   flex: none;
   width: calc(24px * var(--ui-scale));
   height: calc(9px * var(--ui-scale));
   background: linear-gradient(var(--border, var(--hover)), var(--border, var(--hover))) center / 100% 1px no-repeat;
+}
+
+.body[data-rail="bottom"] .rail-divider {
+  width: calc(9px * var(--ui-scale));
+  height: calc(24px * var(--ui-scale));
+  background-size: 1px 100%;
 }
 
 .rail button {
@@ -961,6 +991,17 @@ html.round:not([data-glass]) .glow::after {
   width: 2px;
   border-radius: 2px;
   background: var(--accent);
+}
+
+.body[data-rail="left"] .rail button.open::after {
+  right: auto;
+  left: -6px;
+}
+
+.body[data-rail="bottom"] .rail button.open::after {
+  inset: auto auto -5px calc(7px * var(--ui-scale));
+  width: calc(14px * var(--ui-scale));
+  height: 2px;
 }
 
 .center {
@@ -2364,6 +2405,27 @@ button.status-item:hover {
   white-space: nowrap;
   pointer-events: none;
   z-index: 10;
+}
+
+/* What a button of the rail opens beside it: to the right of a rail at the left, and above one at the bottom. */
+.body[data-rail="left"] .rail button[data-tip]:hover::before,
+.body[data-rail="left"] .rail .rail-side {
+  right: auto;
+  left: calc(100% + 10px);
+}
+
+.body[data-rail="bottom"] .rail button[data-tip]:hover::before,
+.body[data-rail="bottom"] .rail .rail-side {
+  inset: auto auto calc(100% + 10px) 0;
+  transform: none;
+}
+
+/* Those after the flexible space are at the right of the window. */
+.body[data-rail="bottom"] .rail .rail-fill ~ button[data-tip]:hover::before,
+.body[data-rail="bottom"] .rail .rail-fill ~ .rail-tasks button[data-tip]:hover::before,
+.body[data-rail="bottom"] .rail .rail-fill ~ * .rail-side {
+  right: 0;
+  left: auto;
 }
 
 /* Where a dragged button lands. */

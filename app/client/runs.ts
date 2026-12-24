@@ -12,6 +12,7 @@ import { handle } from "./cards/terminalOutput";
 import type { Task } from "./findTasks";
 import { watchJobs } from "./jobs";
 import { placed } from "./php/container";
+import { allowed } from "./plugins/store";
 import { watchOutput } from "./preview/servers";
 import { addCard, besideFiles, bring, byComponent, rootOf } from "./project";
 import { endState, type RunState, runId, runTitle } from "./runState";
@@ -61,6 +62,10 @@ const subscribe = (listener: () => void) => {
   listeners.add(listener);
   return () => void listeners.delete(listener);
 };
+
+/** For plugins, which follow them without a component. */
+export const onRuns = subscribe;
+export const currentRuns = () => snapshot;
 
 /** The project's runs, oldest task first. */
 export function useRuns(root: string) {
@@ -207,6 +212,7 @@ export function showRun(api: DockviewApi, id: string) {
 
 /** Starts a task and shows its console. One that already runs is only shown. */
 export function runTask(api: DockviewApi, task: RunTask) {
+  if (!allowed("terminal", () => runTask(api, task))) return;
   const root = rootOf.get(api);
   if (!root) return;
   const known = runs.get(runId(root, task));

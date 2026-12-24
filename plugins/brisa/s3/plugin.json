@@ -1,0 +1,10 @@
+{
+  "id": "s3",
+  "name": "S3 Buckets",
+  "version": "1.0.0",
+  "brisa": "1",
+  "about": "Files in S3, R2 and other object storage",
+  "icon": "bucket",
+  "main": "src/main.tsx",
+  "start": "always"
+}

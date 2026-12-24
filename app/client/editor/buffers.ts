@@ -1,4 +1,5 @@
 /** The text of the open editors, which a rename or a usage search reads before the disk. */
+import type { EditorView } from "@codemirror/view";
 
 export type Buffer = {
   root: string;
@@ -7,6 +8,12 @@ export type Buffer = {
   apply: (text: string) => Promise<void>;
   /** Takes the new text as if it was typed there: undoable, and saved when auto save would. */
   edit: (text: string) => void;
+  /** The pane that had the focus last. */
+  view: () => EditorView;
+  /** Has edits that are not on disk yet. */
+  dirty: () => boolean;
+  save: () => Promise<void>;
+  format: () => Promise<void>;
 };
 
 export const buffers = new Map<string, Buffer>();

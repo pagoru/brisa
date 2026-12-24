@@ -1,6 +1,12 @@
 # Hooks
 
-A hook gets in the way of something Brisa does: look at it, change it, stop it or do it another way. It works for what you do and for what other plugins do.
+A hook gets in the way of something Brisa does: look at it, change it, stop it or do it another way. It works for what other plugins do, and for what people do in Brisa when it is one of these:
+
+- `files.write`, `files.rename`, `files.trash`, `editor.open`, `tasks.run`
+- `git.commit`, `git.push`, `git.checkout`
+- `project.open`, `project.close`
+
+The rest see only the calls of plugins. The Rust half of a plugin reads files straight from the disk, so `files.read` does not see those.
 
 ```ts api
 export interface Brisa { readonly hooks: Hooks }

@@ -63,4 +63,7 @@ function subscribe(listener: () => void) {
     if (!listeners.size) restart();
   };
 }
+/** For plugins: what the computer uses now, and hearing when that changes, which is what makes it measure. */
+export const onUsage = subscribe;
+export const usageNow = () => usage;
 export const useUsage = () => useSyncExternalStore(subscribe, () => usage);

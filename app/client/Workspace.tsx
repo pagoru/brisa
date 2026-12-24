@@ -8,10 +8,6 @@ import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useAutoFetch } from "./git/autoFetch";
 import { changed } from "./git/repo";
 import { loadWorkspace, saveWorkspace, templateEntry, unwatch, watch } from "./backend";
-import { EditorCard } from "./cards/EditorCard";
-import { FilesCard } from "./cards/FilesCard";
-import { DevtoolsCard } from "./cards/DevtoolsCard";
-import { PreviewCard } from "./cards/PreviewCard";
 import { MAC, isMod } from "./keys";
 import { onDoubleShift } from "./find/doubleShift";
 import { actionOf, type ActionId } from "./keymap";
@@ -20,13 +16,10 @@ import type { Tab } from "./find/everywhere";
 import { FindInFiles } from "./find/FindInFiles";
 import { RecentFiles } from "./find/RecentFiles";
 import { SearchEverywhere } from "./find/SearchEverywhere";
-import { krvClose } from "./database/krv/api";
 import { stopTypeScript } from "./editor/typescript";
 import { stopServers } from "./lsp/session";
 import { flushHistory, loadHistory } from "./workflows";
 import { resetZoom, zoomIn, zoomOut } from "./editor/zoom";
-import { ChangesCard, LogCard } from "./git/GitCard";
-import { HistoryCard } from "./git/HistoryCard";
 import { Glow, useProjectGlow } from "./glow";
 import { icons } from "./icons";
 import { applyMinimized, fitMinimized, isMinimized, toggleMaximize, toggleMinimize } from "./minimize";
@@ -38,29 +31,13 @@ import { useOnlyFolder, useSearchFolder } from "./find/folder";
 import { PanelTab } from "./PanelTab";
 import { moveRecent, rememberFile, renameRecent } from "./recentFiles";
 import { renamedLayout, type Renamed } from "./rename";
-import { TasksCard } from "./cards/TasksCard";
-import { TerminalCard } from "./cards/TerminalCard";
-import { ProblemsCard } from "./problems/ProblemsCard";
-import { TodoCard } from "./todo/TodoCard";
-import { SHOW_DATABASE } from "./settings/DatabasesPage";
-import { DatabaseCard } from "./database/DatabaseCard";
-import { QueryCard } from "./database/QueryCard";
-import { TableCard } from "./database/TableCard";
-import { DockerCard } from "./docker/DockerCard";
-import { IssuesCard } from "./issues/IssuesCard";
-import { ChatCard } from "./chat/ChatCard";
-import { AiCard } from "./ai/AiCard";
-import { StatsCard } from "./stats/StatsCard";
-import { UsageCard } from "./usage/UsageCard";
-import { S3Card } from "./s3/S3Card";
-import { HttpCard } from "./http/HttpCard";
-import { RequestsCard } from "./http/RequestsCard";
 import { SettingsModal } from "./settings/SettingsModal";
 import { setSettingsProject, setting, useSettings, onSettings } from "./settings/store";
 import { watchTyping as logTyping } from "./typingTiming";
 import { watchStalls } from "./stall";
 import { closeTabs, tabMenu } from "./tabs";
 import { openZips } from "./archive/zip";
+import { message } from "./dialog";
 import { isTemp, saveAsProject, type Flush } from "./temp";
 import { TitleBar } from "./TitleBar";
 import { useToolchain } from "./toolchain";
@@ -69,40 +46,41 @@ import { ViewBar } from "./views/ViewBar";
 import { GAP, spaced, splitGit, withoutCards, withoutSettings } from "./views/layout";
 import type { Recent } from "./recent";
 import { keepTabInSight } from "./tabInSight";
-import { cardsOff, filesHome, keepEditor, setFilesHome, noteEditor, activeCard, leaveStash, stashed, loading, SETTINGS, baseName, hideStash, closeTaskTerminals, defaultLayout, IgnoredFiles, newTerminal, OpenFile, openEditor, ProjectContext, showDatabase, showFiles, showGit, showHttp, showPreview, closePreview, rootOf, showSettings, showTasks, type Project, useProject } from "./project";
+import { closeOff, filesHome, keepEditor, setFilesHome, noteEditor, activeCard, leaveStash, stashed, loading, SETTINGS, SHOW_DATABASE, baseName, hideStash, closeTaskTerminals, defaultLayout, IgnoredFiles, openTerminal, OpenFile, openEditor, ProjectContext, showDatabase, showFiles, showGit, showHttp, showPreview, rootOf, showSettings, showTasks, type Project, useProject } from "./project";
+import { plugins } from "./plugins/list";
+import { allowed, anyPanel, cardsOff, isOn } from "./plugins/store";
+import { COMPONENT } from "./plugins/host/cards";
+import { officialFrom } from "./plugins/host/host";
+import { officials } from "./plugins/host/official";
+import { runHooked } from "./plugins/host/brisa/run";
+import { fullOf, shortOf, tellEditors } from "./plugins/host/editor";
+import { hooked, refusal, through } from "./plugins/host/hooks";
+import { commandFor } from "./plugins/host/keys";
+import { addProject, showProject } from "./plugins/host/projects";
+import { changeable, ownCard, PanelActions, PluginCard, titleOf } from "./plugins/host/window";
+import { useRegistry } from "./plugins/host/registry";
 import { showLayersAtOnce } from "./showNow";
 import { reportPresence } from "./presence";
 import { withShortcut } from "./keymap";
 
+officialFrom(officials);
+
 const components = {
-  files: FilesCard,
-  tasks: TasksCard,
-  editor: EditorCard,
-  terminal: TerminalCard,
-  changes: ChangesCard,
-  log: LogCard,
-  preview: PreviewCard,
-  devtools: DevtoolsCard,
-  history: HistoryCard,
-  stats: StatsCard,
-  usage: UsageCard,
-  s3: S3Card,
-  docker: DockerCard,
-  issues: IssuesCard,
-  chat: ChatCard,
-  database: DatabaseCard,
-  dbtable: TableCard,
-  dbquery: QueryCard,
-  ai: AiCard,
-  problems: ProblemsCard,
-  todo: TodoCard,
-  http: () => <HttpCard />,
-  requests: RequestsCard,
-  empty: () => <div className="center">Pick a file in the Project card</div>,
+  ...Object.fromEntries(plugins.flatMap((it) => it.cards ?? []).map((name) => [name, changeable(name, ownCard(name))])),
+  [COMPONENT]: PluginCard,
 };
 
 /** Out here because a new function on each render would lay every card out again. */
-const Watermark = () => <div className="center">Open a card from the rail on the right</div>;
+const Watermark = () => {
+  const { values } = useSettings();
+  if (anyPanel()) return <div className="center">{values["rail.enabled"] ? "Open a card from the rail" : "Open a card from the panels button in the header, or with its key"}</div>;
+  return (
+    <div className="center no-panels">
+      Every panel is turned off
+      <button className="primary" onClick={() => showSettings("plugins")}>Open Plugins</button>
+    </div>
+  );
+};
 
 const theme: DockviewTheme = { name: "islands", className: "dockview-theme-islands", colorScheme: "dark", gap: GAP };
 
@@ -154,6 +132,7 @@ function CardActions({ activePanel, group, containerApi }: IDockviewHeaderAction
   );
   const both = (
     <>
+      <PanelActions root={root} component={activePanel?.view.contentComponent} params={activePanel?.params} />
       {maximize}
       {minimize}
     </>
@@ -231,7 +210,7 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
   /** Find in Files: 0 while closed. */
   const [finding, setFinding] = useState(0);
   /** Search Everywhere: unset while closed. */
-  const [search, setSearch] = useState<{ tab: Tab; at: number }>();
+  const [search, setSearch] = useState<{ tab: Tab; at: number; text?: string }>();
   const [recentOpen, setRecentOpen] = useState(false);
   useEffect(() => {
     if (isShown) return;
@@ -244,6 +223,7 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
     if (file && !loading.on) rememberFile(root, file);
   }, [root, file]);
   const findText = () => {
+    if (!allowed("search", findText)) return;
     setSearch(undefined);
     setRecentOpen(false);
     setFinding(Date.now());
@@ -257,11 +237,23 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
   // The key listener lives as long as the project, so it needs the latest one.
   const latestShowRecent = useRef(showRecent);
   latestShowRecent.current = showRecent;
-  const searchEverywhere = (tab: Tab) => {
+  const searchEverywhere = (tab: Tab, text?: string) => {
+    if (!allowed("search", () => searchEverywhere(tab, text))) return;
     setFinding(0);
     setRecentOpen(false);
-    setSearch({ tab, at: Date.now() });
+    setSearch({ tab, at: Date.now(), text });
   };
+  // What plugins ask of this window. They keep one object for as long as the project is open.
+  const latestFile = useRef(file);
+  latestFile.current = file;
+  const latestSearch = useRef(searchEverywhere);
+  latestSearch.current = searchEverywhere;
+  const latestAct = useRef<(action: ActionId) => boolean>(() => false);
+  const offProject = useRef(() => {});
+  useEffect(() => showProject(root, isShown), [root, isShown]);
+  useEffect(() => tellEditors({ root, path: file, kind: "active" }), [root, file]);
+  useRegistry();
+  const titled = titleOf(root);
   const expanded = useRef(new Set<string>());
   /** This project's saved views, and the view shown last. */
   const [views, setViews] = useState<ProjectViews>({ own: [], current: "", states: {} });
@@ -300,12 +292,22 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
     return {
       root,
       expanded: expanded.current,
-      openFile: (path, goto, preview) => api.current && openEditor(api.current, path, goto, preview),
+      openFile: (path, goto, preview) => {
+        const { current: dock } = api;
+        if (!dock) return;
+        if (!hooked(root, "editor.open")) return openEditor(dock, path, goto, preview);
+        const at = goto?.line ? { line: goto.line, column: (goto.column ?? 0) + 1 } : undefined;
+        through(root, "editor.open", async (to, there) => openEditor(dock, fullOf(root, to), there === at ? goto : there && { line: there.line, column: there.column - 1 }, preview), shortOf(root, path), at)
+          .catch((error) => message(refusal(path, error), { title: "Open", kind: "warning" }));
+      },
       persist: () => {
         clearTimeout(timer.current);
         timer.current = window.setTimeout(save, 400);
       },
-      runTask: (task) => api.current && runTask(api.current, task),
+      runTask: (task) => {
+        if (hooked(root, "tasks.run")) runHooked(root, task);
+        else if (api.current) runTask(api.current, task);
+      },
       showRun: (id) => api.current && showRun(api.current, id),
       openPreview: (url) => api.current && showPreview(api.current, url),
       showResponses: () => api.current && showHttp(api.current, true),
@@ -361,7 +363,7 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
       defaultLayout(event.api);
       if (temp) {
         const entry = await templateEntry(root).catch(() => null);
-        if (entry) openEditor(event.api, entry);
+        if (entry && isOn("editor")) openEditor(event.api, entry);
       }
     }
     api.current = event.api;
@@ -393,6 +395,18 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
       if (visible.current && !loading.on) reportPresence(event.api, root);
       if (isEditor(panel)) setFile(panel!.id);
     });
+    offProject.current = addProject({
+      root, dock: event.api, project,
+      file: () => latestFile.current,
+      act: (action) => latestAct.current(action),
+      search: (tab, text) => latestSearch.current(tab as Tab ?? "all", text),
+      views: () => latestViews.current,
+      setViews: (next) => {
+        latestViews.current = next;
+        setViews(next);
+        project.persist();
+      },
+    }, visible.current);
     event.api.onDidRemovePanel((panel) => {
       // Dockview still has the closed card as the active one here.
       setTimeout(() => setFile((current) => (current === panel.id ? shown() : current)), 0);
@@ -433,18 +447,15 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
   useProjectGlow(isShown ? baseName(root) : "", values);
   // The tab bar that a minimized card shrinks to follows the interface font size.
   useEffect(() => onSettings(() => api.current && !loading.on && fitMinimized(api.current)), []);
+  const off = cardsOff().join(" ");
   useEffect(() => {
-    if (!values["preview.enabled"] && dockApi) closePreview(dockApi);
-  }, [values["preview.enabled"], dockApi]);
+    if (dockApi) closeOff(dockApi);
+  }, [off, dockApi]);
+  // Tasks go on without their card, but not without terminals.
+  const terminals = isOn("terminal");
   useEffect(() => {
-    if (!values["chat.enabled"]) dockApi?.getPanel("chat")?.api.close();
-  }, [values["chat.enabled"], dockApi]);
-  useEffect(() => {
-    if (!values["usage.enabled"]) dockApi?.getPanel("usage")?.api.close();
-  }, [values["usage.enabled"], dockApi]);
-  useEffect(() => {
-    if (!values["s3.enabled"]) dockApi?.getPanel("s3")?.api.close();
-  }, [values["s3.enabled"], dockApi]);
+    if (!terminals) endRuns(root);
+  }, [terminals, root]);
   // Settings follow the shown project, whose brisa.json may override them.
   useEffect(() => {
     if (isShown) setSettingsProject(root);
@@ -508,10 +519,23 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
       // ⌥⌘W and friends are the switches of the search fields.
       if (mod && e.altKey && (e.target as Element).closest?.("[data-find]")) return;
       const action = actionOf(e, CARD_ACTIONS);
-      if (!action) return;
+      if (!action) {
+        if (!commandFor(root, e, dock)) return;
+        e.preventDefault();
+        e.stopPropagation();
+        return;
+      }
+      act(action, e);
+      e.preventDefault();
+      e.stopPropagation();
+    };
+    const act = (action: (typeof CARD_ACTIONS)[number], e?: KeyboardEvent) => {
+      const dock = api.current;
+      if (!dock) return;
+      const panel = dock.activePanel;
       if (action === "Back" || action === "Forward") {
         // There Alt+Left and friends move by words.
-        if ((e.target as Element).closest?.(".xterm, input, textarea")) return;
+        if ((e?.target as Element | undefined)?.closest?.(".xterm, input, textarea")) return;
         const places = placesOf(root);
         const place = action === "Back" ? places.back() : places.forward();
         if (place) openEditor(dock, place.path, { line: place.line, column: place.column });
@@ -540,14 +564,18 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
       else if (action === "ActivateVersionControlToolWindow") showGit(dock, "log");
       else if (action === "CheckinProject") showGit(dock, "changes", true);
       else if (action === "SelectIn") selectOpened();
-      else if (action === "Brisa.NewTerminal") newTerminal(dock);
+      else if (action === "Brisa.NewTerminal") openTerminal(dock);
       else if (action === "MaximizeToolWindow") toggleMaximize(dock, panel?.group);
-      e.preventDefault();
-      e.stopPropagation();
+    };
+    latestAct.current = (action) => {
+      const own = CARD_ACTIONS.find((it) => it === action);
+      if (own) act(own);
+      return !!own;
     };
     window.addEventListener("keydown", onKey, true);
-    const offShift = onDoubleShift(() => api.current && visible.current && searchEverywhere("all"));
+    const offShift = onDoubleShift(() => api.current && visible.current && isOn("search") && searchEverywhere("all"));
     return () => {
+      offProject.current();
       offShift();
       window.removeEventListener("keydown", onKey, true);
       offs.forEach((u) => u.then((off) => off()));
@@ -559,7 +587,6 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
       setTimeout(() => {
         stopServers(root);
         stopTypeScript(root);
-        void krvClose(root);
         flushHistory(root);
       });
     };
@@ -571,8 +598,8 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
   }, [root, isShown, values["discord.enabled"], values["discord.hideProject"]]);
 
   useEffect(() => {
-    if (isShown) getCurrentWindow().setTitle(`${baseName(root)}${temp ? " (temporary)" : ""} - Brisa`);
-  }, [root, isShown]);
+    if (isShown) getCurrentWindow().setTitle(titled ?? `${baseName(root)}${temp ? " (temporary)" : ""} - Brisa`);
+  }, [root, isShown, titled]);
 
   return (
     <ProjectContext.Provider value={project}>
@@ -588,7 +615,7 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
               dock={api}
               searching={!!search}
               onSearch={() => searchEverywhere("all")}
-              views={
+              views={isOn("views") && (
                 <ViewBar
                   dock={api}
                   value={views}
@@ -599,12 +626,12 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
                     project.persist();
                   }}
                 />
-              }
+              )}
               file={file}
               error={error}
               onDismissError={() => setError("")}
             />
-            <div className="body">
+            <div className="body" data-rail={values["rail.side"]}>
             <main
               className="cards"
               onPointerOverCapture={(e) => api.current && edgeHover(api.current, e.target)}
@@ -622,7 +649,7 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
                 disableFloatingGroups
               />
             </main>
-            {values["rail.enabled"] ? <Rail dock={dockApi} /> : <BackgroundTasks />}
+            {values["rail.enabled"] ? <Rail dock={dockApi} root={root} /> : <BackgroundTasks />}
             </div>
             {settingsAt && (
               <SettingsModal

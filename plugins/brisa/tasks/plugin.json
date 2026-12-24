@@ -1,0 +1,10 @@
+{
+  "id": "tasks",
+  "name": "Tasks",
+  "version": "1.0.0",
+  "brisa": "1",
+  "about": "Tasks and scripts of deno.json and package.json",
+  "icon": "tasks",
+  "main": "src/main.tsx",
+  "start": "always"
+}

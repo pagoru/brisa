@@ -30,10 +30,10 @@ To try a checkout without live reload: `app/run-local.sh [folder | --temp]` (Lin
 | `app/core/src/projects.rs`, `app/client/NewProject.tsx` | [New project](new-project.md) and [add origin](git-origin.md) |
 | `app/*/archive*` | [Archives](archives.md) |
 | `app/*/http*` | [HTTP](http.md) |
-| `app/core/src/stats.rs`, `app/client/stats/` | [Statistics card](statistics.md) |
+| `app/core/src/stats.rs`, `plugins/brisa/stats/src/` | [Statistics card](statistics.md) |
 | `app/core/src/usage.rs`, `app/client/usage/` | [System usage](system-usage.md) |
 | `app/core/src/tasks.rs` | Finds `package.json`, `deno.json`, `Cargo.toml` and `composer.json` files |
-| `app/core/src/issues/`, `app/client/issues/` | [Issues card](issues-card.md) |
+| `app/core/src/issues/`, `plugins/brisa/issues/src/` | [Issues card](issues-card.md) |
 | `app/core/src/registry*.rs`, `app/client/editor/registry.ts` | [Package completion](registry-completion.md) |
 | `app/core/src/lsp.rs`, `app/client/lsp/` | [Language servers](language-servers.md) |
 | `app/core/src/languages.rs`, `app/client/languages/` | [Settings > Languages](languages.md) |
@@ -53,7 +53,8 @@ To try a checkout without live reload: `app/run-local.sh [folder | --temp]` (Lin
 | `app/client/runs.ts` | Running tasks: process, console and state of each |
 | `app/client/tasks.ts` | Reads scripts and tasks, picks the package manager |
 | `app/client/tabs.ts`, `PanelTab.tsx` | Tab menu: close several tabs. Preview tabs |
-| `app/client/cards/` | Project tree, editor, terminal |
+| `plugins/brisa/` | The panels of Brisa, [as plugins](plugins/moving.md) |
+| `app/client/cards/` | What several cards share |
 | `app/client/editor/` | CodeMirror setup, theme, keymap, zoom, hover |
 | `app/client/icons.tsx` | File and folder icons |
 | `app/client/tokens.css` | All theme colors and the corner radius |
