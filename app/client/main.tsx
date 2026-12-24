@@ -2,6 +2,7 @@ import "dockview-react/dist/styles/dockview.css";
 import "@xterm/xterm/css/xterm.css";
 import "./tokens.css";
 import "./app.css";
+import "./scrollbars.css";
 import "./editor/registry.css";
 import "./editor/completionPanel.css";
 import { listen } from "@tauri-apps/api/event";

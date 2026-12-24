@@ -11,6 +11,7 @@ Start here. Every doc in the project lives under `/docs` and is linked from an i
 | [releases.md](releases.md) | GitHub releases, installers for macOS, Linux, Windows |
 | [development.md](development.md) | Run the app, code layout, behavior, known gaps |
 | [interface-style.md](interface-style.md) | What cards, dialogs and menus share: text colors, checkboxes, menus, forms |
+| [scrollbars.md](scrollbars.md) | Scrollbars on Linux, and why the web view's own ones show through menus |
 | [window.md](window.md) | Title bar, project glow, corners |
 | [project-colors.md](project-colors.md) | A project's own background colors, and how they sync |
 | [window-state.md](window-state.md) | Window screen, size and position remembered |
