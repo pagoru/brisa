@@ -95,7 +95,11 @@ const languageIcons: Record<string, ReactNode> = {
 };
 export const languageIcon = (id: string) => languageIcons[id] ?? svg("gray", <path {...line} d="M2.5 3.5h11v9h-11z" strokeDasharray="2 2" />);
 
-export const fileIcon = (name: string) => byName.find(([pattern]) => pattern.test(name.toLowerCase()))?.[1] ?? plain;
+/** Icons that plugins add for names of files. */
+let added: { fits: (name: string) => boolean; icon: ReactNode }[] = [];
+export const addIcons = (icons: typeof added) => void (added = icons);
+
+export const fileIcon = (name: string) => added.find((it) => it.fits(name))?.icon ?? byName.find(([pattern]) => pattern.test(name.toLowerCase()))?.[1] ?? plain;
 
 /** `excluded` marks installed or generated folders. */
 export const folderIcon = (excluded: boolean) =>

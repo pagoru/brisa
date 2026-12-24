@@ -58,13 +58,28 @@ async function reload() {
   try {
     const { path, files } = await schemesRead();
     const parsed = files.map(({ name, text }) => ({ text, ...parseScheme(text, name.replace(/\.json$/, "")) }));
-    state = { ...state, folder: path, schemes: all(parsed) };
+    state = { ...state, folder: path, schemes: withExtra(all(parsed)) };
     set({ files: parsed.map(({ text, id }) => check(text, id)), error: "" });
   } catch (e) {
     set({ error: String(e) });
   }
   apply();
 }
+
+/** The schemes of plugins, by id. Yours with the same id wins. */
+let extra: Record<string, unknown> = {};
+let extraText = "{}";
+export function setSchemes(schemes: Record<string, unknown>) {
+  const text = JSON.stringify(schemes);
+  if (text === extraText) return;
+  [extra, extraText] = [schemes, text];
+  set({ schemes: withExtra(all(state.files)) });
+  apply();
+}
+const withExtra = (schemes: Record<string, Scheme>) => ({
+  ...Object.fromEntries(Object.entries(extra).map(([id, it]) => [id, parseScheme(JSON.stringify(it), id).scheme])),
+  ...schemes,
+});
 
 /** Runs after the settings are read and before the first render. */
 export async function loadSchemes() {

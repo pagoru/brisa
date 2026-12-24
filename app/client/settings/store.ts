@@ -123,6 +123,11 @@ function read(layer: Layer, source: string) {
   );
 }
 
+/** Looks at the files once more, after what counts as a setting changed. */
+export function readAgain() {
+  for (const layer of ["user", "local"] as const) if (texts[layer] !== null) read(layer, texts[layer]!);
+}
+
 let writing = 0;
 let queue = Promise.resolve();
 

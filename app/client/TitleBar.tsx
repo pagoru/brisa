@@ -13,6 +13,10 @@ import { checkout, checkoutOptions } from "./git/branchActions";
 import { forget, togglePin, type Recent } from "./recent";
 import { anyPanel, isOn } from "./plugins/store";
 import { ContextMenu, type MenuAt } from "./git/popups";
+import { SlotOf } from "./plugins/host/kit";
+import { pluginItems } from "./plugins/host/menus";
+import { useHidden, useReplaced } from "./plugins/host/window";
+import { usePluginEntries } from "./plugins/host/rail";
 import { inRail, railEntries, railId, railNames } from "./railEntries";
 import { railItems, railOrder, TASKS } from "./railOrder";
 import { useSettings } from "./settings/store";
@@ -58,6 +62,9 @@ type Props = {
   onDismissError: () => void;
 };
 
+/** What plugins add to a list of the title bar. */
+const asItems = (items: ReturnType<typeof pluginItems>): Item[] => items.map((it) => (it === "separator" ? it : { label: it.label, hint: it.hint, run: it.run }));
+
 type Name = "project" | "branch" | "task";
 
 /** The list action that opens a folder in a new window. */
@@ -76,6 +83,8 @@ export function TitleBar({ root, shown, recent, dock, file, error, ...props }: P
     open: open === name,
     onToggle: (show: boolean) => setOpen((current) => (show ? name : current === name ? undefined : current)),
   });
+  const hidden = useHidden(root);
+  const replaced = useReplaced(root, "header");
   const fullscreen = useFullscreen();
   const zoom = useZoom();
   const updated = useUpdateReady();
@@ -172,6 +181,7 @@ export function TitleBar({ root, shown, recent, dock, file, error, ...props }: P
     { label: "Open Folder…", hint: shortcut("OpenFile"), icon: folderIcon(false), run: props.onOpenProject },
     { label: "New Project…", hint: shortcut("Brisa.NewTempProject"), icon: icons.plus, run: props.onNewProject },
     ...(props.onSaveAs ? [{ label: "Save as Project…", icon: folderIcon(true), run: props.onSaveAs }] : []),
+    ...asItems(pluginItems(root, "header.project", root)),
     ...section("Open", props.openProjects.filter((p) => !isTemp(p)).map(openItem)),
     ...section("Temporary", props.openProjects.filter(isTemp).map(openItem)),
     ...section(
@@ -203,10 +213,18 @@ export function TitleBar({ root, shown, recent, dock, file, error, ...props }: P
     ),
   ];
 
+  if (replaced) {
+    return (
+      <header className={mac && !fullscreen ? "titlebar lights" : "titlebar"} data-tauri-drag-region="deep">
+        <div className="plugin-header">{replaced}</div>
+        {!mac && <WindowControls />}
+      </header>
+    );
+  }
   return (
     <header className={mac && !fullscreen ? "titlebar lights" : "titlebar"} data-tauri-drag-region="deep">
-      {logo}
-      <Dropdown
+      {!hidden("logo") && logo}
+      {!hidden("project") && <Dropdown
         {...toggle("project")}
         title={runningTooltip(isTemp(root) ? "Temporary project" : shortPath(root), root, props.openProjects, jobs)}
         items={projectItems}
@@ -216,7 +234,7 @@ export function TitleBar({ root, shown, recent, dock, file, error, ...props }: P
         {jobs.has(root) && <span className="spinner" />}
         {elsewhere && <span className="elsewhere" />}
         {icons.down}
-      </Dropdown>
+      </Dropdown>}
 
       {props.onSaveAs && (
         <>
@@ -225,7 +243,7 @@ export function TitleBar({ root, shown, recent, dock, file, error, ...props }: P
         </>
       )}
 
-      {branches.found && (
+      {branches.found && !hidden("branch") && (
         <Dropdown
           {...toggle("branch")}
           title="Git branch"
@@ -236,6 +254,7 @@ export function TitleBar({ root, shown, recent, dock, file, error, ...props }: P
             ...(isOn("changes") || isOn("log") ? ["separator" as const] : []),
             ...branchItems("Local", branches.found.local),
             ...branchItems("Remote", branches.found.remote),
+            ...asItems(pluginItems(root, "header.branch", branches.found.current)),
           ]}
         >
           {icons.branch}
@@ -244,19 +263,21 @@ export function TitleBar({ root, shown, recent, dock, file, error, ...props }: P
         </Dropdown>
       )}
 
+      <SlotOf root={root} name="header.left" />
       <div className="location" title={error || file}>
         {error
           ? <span className="error" onClick={props.onDismissError}>{error}</span>
-          : file && isOn("project") && (
+          : file && isOn("project") && !hidden("path") && (
             <>
               {fileIcon(baseName(file))}
               <span className="file">{baseName(file)}</span>
               {shownPath(root, file, inFolder.folder) !== baseName(file) && <span className="path">[{shownPath(root, file, inFolder.folder)}]</span>}
+              <SlotOf root={root} name="header.path" data={{ path: file.startsWith(`${root}/`) ? file.slice(root.length + 1) : file }} />
             </>
           )}
       </div>
 
-      {props.views}
+      {!hidden("views") && props.views}
 
       {updated && (
         <span className="temp-mark" title="A newer Brisa was installed. Quit and open it again to use it.">
@@ -272,7 +293,7 @@ export function TitleBar({ root, shown, recent, dock, file, error, ...props }: P
         </button>
       )}
 
-      {isOn("tasks") && (
+      {isOn("tasks") && !hidden("tasks") && (
         <>
           <Dropdown
             {...toggle("task")}
@@ -311,13 +332,14 @@ export function TitleBar({ root, shown, recent, dock, file, error, ...props }: P
         </>
       )}
 
-      {isOn("search") && (
+      <SlotOf root={root} name="header.right" />
+      {isOn("search") && !hidden("search") && (
         <button title="Search everywhere (⇧⇧)" onClick={props.onSearch}>
           {icons.search}
         </button>
       )}
-      <PanelsButton dock={dock} />
-      <button
+      <PanelsButton dock={dock} root={root} />
+      {!hidden("settings") && <button
         className="settings-button"
         title={withShortcut("Settings", "ShowSettings") + (mistakes ? " (there are problems in the settings files)" : syncFailed ? " (sync needs attention)" : "")}
         aria-label="Settings"
@@ -325,19 +347,21 @@ export function TitleBar({ root, shown, recent, dock, file, error, ...props }: P
       >
         {icons.settings}
         {(mistakes > 0 || syncFailed) && <span className="dot" />}
-      </button>
+      </button>}
       {!mac && <WindowControls />}
     </header>
   );
 }
 
 /** While the rail is off, it lists the panels, so that each stays in reach. */
-function PanelsButton({ dock }: Pick<Props, "dock">) {
+function PanelsButton({ dock, root }: Pick<Props, "dock" | "root">) {
+  const added = usePluginEntries(root);
+  const entries = [...railEntries, ...added];
   const { values } = useSettings();
   const [menu, setMenu] = useState<MenuAt>();
-  if (values["rail.enabled"] || !anyPanel()) return null;
-  const items = railItems(railOrder(values["rail.order"], railNames), (name) => name !== TASKS && inRail(name, values))
-    .flatMap((name) => railEntries.find((it) => railId(it) === name) ?? [])
+  if (values["rail.enabled"] || !(anyPanel() || added.length)) return null;
+  const items = railItems(railOrder(values["rail.order"], entries.map(railId)), (name) => name !== TASKS && inRail(name, values))
+    .flatMap((name) => entries.find((it) => railId(it) === name) ?? [])
     .map((it) => ({ label: it.label, hint: it.hint && K(it.hint), run: () => dock.current && it.open(dock.current) }));
   return (
     <>

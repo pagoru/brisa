@@ -9,6 +9,8 @@ import { isMarkdown } from "./markdown/render";
 import { baseName, closeCards, showHistory } from "./project";
 import { canRerun, canStop, isWorkflow, latestRun, projectRuns, rerunWorkflow, runWorkflow, stopWorkflow } from "./workflows";
 import { shortcut } from "./keymap";
+import { panelOfCard } from "./plugins/host/cards";
+import { pluginItems } from "./plugins/host/menus";
 import { TabMenuItem } from "./TabMenuItem";
 import { isZip } from "./archive/zip";
 
@@ -60,6 +62,8 @@ export const tabMenu = (root: string) => ({ panel, api }: GetTabContextMenuItems
     : [];
   const workflow = file && isWorkflow(root, file) ? workflowItems(api, root, file) : [];
   const paths = file ? pathItems(root, file).map(({ label, run }) => ({ label, action: run })) : [];
+  const added = pluginItems(root, "tab", file ? (file.startsWith(`${root}/`) ? file.slice(root.length + 1) : file) : panelOfCard(panel))
+    .map((it) => (it === "separator" ? it : { label: it.label, disabled: it.disabled, action: it.run ?? (() => {}) }));
   const extra = [...workflow, ...history, ...paths];
   return [
     item("Close", "this", shortcut("CloseContent")),
@@ -70,5 +74,6 @@ export const tabMenu = (root: string) => ({ panel, api }: GetTabContextMenuItems
     item("Close Tabs to the Right", "right"),
     ...(split.length ? ["separator" as const, ...split] : []),
     ...(extra.length ? ["separator" as const, ...extra] : []),
+    ...added,
   ];
 };

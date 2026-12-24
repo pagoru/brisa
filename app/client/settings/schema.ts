@@ -84,6 +84,7 @@ export const UI_FONT_SIZE = 13;
 export const settings = {
   "appearance.theme": choice("Theme", "darcula", { darcula: "Islands Darcula", dark: "Islands Dark", light: "Islands Light" },
     "Colors of the whole window, the editor and the terminal."),
+  "appearance.pluginTheme": text("Theme of a plugin", "", "Id of the theme that a plugin adds. While the plugin is off, appearance.theme is used."),
   "appearance.cornerRadius": number("Corner radius", 8, [0, 14, 1], "Roundness of cards, tabs, buttons and menus.",
     { unit: "px", slider: true }),
   "appearance.fontSize": number("Font size", UI_FONT_SIZE, [10, 20, 1],

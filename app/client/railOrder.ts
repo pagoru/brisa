@@ -12,13 +12,13 @@ export const CHAT = "chat";
 const separators = [SPACE, DIVIDER, FILL];
 export const isSeparator = (name: string) => separators.includes(name);
 
-/** Unknown names and repeats go. Cards the setting lacks (such as new ones) come last, above what a flexible space keeps at the bottom. Chat goes there too, right above Background Tasks. */
+/** Unknown names and repeats go, except those of plugins, which may only be off. Cards the setting lacks (such as new ones) come last, above what a flexible space keeps at the bottom. Chat goes there too, right above Background Tasks. */
 export function railOrder(text: string, all: string[]): string[] {
   const seen = new Set<string>();
   // The old Git button became Changes and Log.
   const order = text.replace(/(^|\s)git(?=\s|$)/, "$1changes log").split(/\s+/).filter((name) => {
     if (isSeparator(name)) return true;
-    if ((name !== TASKS && !all.includes(name)) || seen.has(name)) return false;
+    if ((name !== TASKS && !all.includes(name) && !name.startsWith("plugin:")) || seen.has(name)) return false;
     seen.add(name);
     return true;
   });

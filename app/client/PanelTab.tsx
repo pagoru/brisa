@@ -6,6 +6,7 @@
 import { DockviewDefaultTab, type IDockviewPanelHeaderProps } from "dockview-react";
 import { useTerminalJob } from "./jobs";
 import { useOn } from "./plugins/store";
+import { TabBadge } from "./plugins/host/window";
 import { useProblems } from "./problems/store";
 import { isLive, useRuns } from "./runs";
 import { closeCards, pin, useProject } from "./project";

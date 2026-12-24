@@ -18,6 +18,7 @@ export function activeBindings(): Bindings {
 }
 
 let paused = 0;
+export const shortcutsPaused = () => paused > 0;
 /** Until the returned function is called, window shortcuts do nothing: a key is being chosen. */
 export function pauseShortcuts() {
   paused++;
