@@ -170,4 +170,4 @@ Next id: 0164
 | 0161 | feature | in-progress | p1 | other | Plugins written in TypeScript run in Brisa while they are typed |
 | 0162 | feature | in-progress | p1 | other | Plugins written in Rust run in Brisa as WebAssembly |
 | 0163 | feature | in-progress | p1 | other | Browse, install, update and publish plugins from the official repository |
-| 0164 | feature | in-progress | p2 | other | Loading spinners turn smoothly, with a tail that fades out |
+| 0164 | feature | done | p2 | other | Loading spinners turn smoothly, with a tail that fades out |

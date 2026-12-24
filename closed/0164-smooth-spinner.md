@@ -1,12 +1,12 @@
 ---
 id: "0164"
 type: feature
-status: in-progress
+status: done
 priority: p2
 area: other
 summary: Loading spinners turn smoothly, with a tail that fades out
 assignee: "Claude"
-resolution: ""
+resolution: "PR #395"
 created: 2026-12-24
 ---
 
@@ -34,9 +34,9 @@ n/a
 
 ## Acceptance criteria
 
-- [ ] Spinners on tabs, in the header, lists, HTTP requests and package search, and the ring on the rail, turn smoothly.
-- [ ] Turned off, the setting costs 12 redraws a second, as before.
-- [ ] Docs updated.
+- [x] Spinners on tabs, in the header, lists, HTTP requests and package search, and the ring on the rail, turn smoothly.
+- [x] Turned off, the setting costs 12 redraws a second, as before.
+- [x] Docs updated.
 
 ## Notes
 
