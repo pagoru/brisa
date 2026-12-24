@@ -3,9 +3,9 @@ import { useState } from "react";
 import { showSettings } from "../project";
 import { useSync } from "../sync/store";
 import type { Connection } from "./api";
-import { hereOnly, names } from "./kinds";
+import { names } from "./kinds";
 
-const HIDDEN = "brisa:s3-offers-hidden";
+const HIDDEN = "brisa:s3-sync-offers-hidden";
 const SYNC = "sync";
 
 export function Offers({ all, onSpread }: { all: Connection[]; onSpread: (some: Connection[]) => Promise<void> }) {
@@ -17,13 +17,13 @@ export function Offers({ all, onSpread }: { all: Connection[]; onSpread: (some: 
     localStorage.setItem(HIDDEN, JSON.stringify(next));
     setHidden(next);
   };
-  const here = hereOnly(all).filter((c) => !hidden.includes(c.id));
+  const here = all.filter((c) => c.where === "here" && !hidden.includes(c.id));
   if (here.length) return (
     <div className="db-connect s3-spread">
-      <span><b>{names(here)}</b> {here.length === 1 ? "works" : "work"} only in this project. Brisa can copy the keys from .env and encrypt them with a password that you choose. Every project then has {here.length === 1 ? "it" : "them"}, and so do your other computers, with the same password.</span>
+      <span>Every project on this computer has <b>{names(here)}</b>. For your other computers, Brisa can copy the keys from .env and encrypt them with a password that you choose. They ask for the same one.</span>
       <div className="db-buttons">
-        <button className="db-button main" disabled={busy} onClick={() => (setBusy(true), void onSpread(here).finally(() => setBusy(false)))}>Use Everywhere</button>
-        <button className="db-button" disabled={busy} onClick={() => hide(here.map((c) => c.id))}>Keep Here</button>
+        <button className="db-button main" disabled={busy} onClick={() => (setBusy(true), void onSpread(here).finally(() => setBusy(false)))}>Use on All Computers</button>
+        <button className="db-button" disabled={busy} onClick={() => hide(here.map((c) => c.id))}>Not Now</button>
       </div>
     </div>
   );

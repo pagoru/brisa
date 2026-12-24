@@ -3,7 +3,7 @@
 use super::{
     Failure, Result,
     client::Creds,
-    store::{Connection, Keep, Kind, SignIn, Stage, Where, mark},
+    store::{Connection, Keep, Kind, SignIn, Stage, Where, same_keys},
 };
 use serde_json::Value;
 use std::{
@@ -61,7 +61,7 @@ fn parse(text: &str, all: &mut BTreeMap<String, String>) {
     }
 }
 
-fn is_local(endpoint: &str) -> bool {
+pub fn is_local(endpoint: &str) -> bool {
     let host = endpoint.split_once("://").map_or(endpoint, |(_, h)| h);
     let host = host.split(['/', ':']).next().unwrap_or_default();
     host == "localhost" || host.starts_with("127.") || host.ends_with(".localhost") || endpoint.contains("[::1]")
@@ -265,12 +265,10 @@ pub fn all(root: &Path, have: &[Connection]) -> Vec<Connection> {
     found.extend(from_aws());
     let same = |a: &Connection, b: &Connection| a.kind == b.kind && a.endpoint.trim_end_matches('/') == b.endpoint.trim_end_matches('/') && (a.kind != Kind::Aws || (a.sign_in == b.sign_in && a.profile == b.profile))
         && (a.sign_in != SignIn::Env || b.sign_in != SignIn::Env || a.key_name == b.key_name);
-    let vars = env(root);
-    found.retain(|f| !have.iter().any(|h| match vars.get(&f.key_name) {
-        // It has keys of a `.env`: of this one?
-        Some(key) if f.sign_in == SignIn::Env && !h.mark.is_empty() => f.endpoint == h.endpoint && mark(key) == h.mark,
-        _ => same(f, h),
-    }));
+    // Those that have the keys of a `.env`: of this one? Others of the same server do not count.
+    let at = root.to_string_lossy();
+    let taken = |f: &Connection, h: &Connection| if f.sign_in == SignIn::Env && (!h.mark.is_empty() || !h.folder.is_empty() && h.folder != at) { same_keys(f, &at, h, &at) == Some(true) } else { same(f, h) };
+    found.retain(|f| !have.iter().any(|h| taken(f, h)));
     found
 }
 
@@ -394,7 +392,7 @@ mod tests {
         assert!(of("STRIPE_KEY=a\nSTRIPE_SECRET=b\nS3_SECRET_KEY=c\n").is_empty());
         // Keys that were taken to every project are not offered again, others of the same server are.
         fs::write(root.join(".env"), "S3_ENDPOINT=https://s3.shop.example\nS3_BACKUPS_ACCESS_KEY=a\nS3_BACKUPS_SECRET_KEY=b\nS3_STATIC_ACCESS_KEY=c\nS3_STATIC_SECRET_KEY=d\n").unwrap();
-        let taken = Connection { sign_in: SignIn::Typed, mark: mark("a"), ..from_env(&root).remove(0) };
+        let taken = Connection { sign_in: SignIn::Typed, mark: super::super::store::mark("a"), ..from_env(&root).remove(0) };
         assert_eq!(all(&root, &[taken]).into_iter().filter(|c| c.kind == Kind::Other).map(|c| c.name).collect::<Vec<_>>(), ["Static"]);
         fs::remove_dir_all(&root).unwrap();
     }

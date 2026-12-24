@@ -18,6 +18,8 @@ const KEEPS: Record<Keep, { label: string; about: string }> = {
   none: { label: "Don’t save", about: "They are forgotten when Brisa closes." },
 };
 
+const nameOfFolder = (path: string) => path.split(/[\\/]/).filter(Boolean).at(-1) ?? path;
+
 type Props = { root: string; old: Connection; fresh: boolean; /** Its keys are not on this computer. */ missing?: boolean; onCancel: () => void; onDone: (id: string, bucket?: string) => void };
 
 export function Setup({ root, old, fresh, missing, onCancel, onDone }: Props) {
@@ -40,6 +42,8 @@ export function Setup({ root, old, fresh, missing, onCancel, onDone }: Props) {
   const wanted: Keep = c.keep === "synced" && c.where !== "all" ? "keychain" : c.keep, keep: Keep = noKeychain && wanted === "keychain" ? "none" : wanted;
   /** Brisa keeps them itself, not a file of the project or of AWS. */
   const own = c.signIn === "typed" || (c.signIn === "env" && c.where === "all");
+  /** It is from another project, so this one has no say in who sees it. */
+  const guest = !!c.folder && c.folder !== root;
   const ready = { ...c, buckets: only ? c.buckets : [], name: c.name.trim() || kind.name, keep };
   const keys = c.signIn === "typed" && typed.key ? typed : undefined;
   const run = async (what: "test" | "save") => {
@@ -73,7 +77,7 @@ export function Setup({ root, old, fresh, missing, onCancel, onDone }: Props) {
         </Part>
         <Part title="Keys" scope="Never in the project’s files">
           <Line label="From" hint={{ env: own ? "Copied from .env when you save, as other projects do not have that file. When they change there, change them here too." : "The ones that the app uses. Read each time, so a new key needs nothing here.", profile: "As the AWS command line does. It can sign in through your browser.", typed: "" }[c.signIn]}>
-            <select aria-label="From" value={c.signIn} onChange={(e) => set({ signIn: e.target.value as Connection["signIn"] })}>
+            <select aria-label="From" value={c.signIn} onChange={(e) => set({ signIn: e.target.value as Connection["signIn"], ...(c.where === "here" && { where: "all" as const, keep: "synced" as const }) })}>
               <option value="env">Variables of .env</option>
               {c.kind === "aws" && <option value="profile">A profile of AWS</option>}
               <option value="typed">Typed here</option>
@@ -104,11 +108,12 @@ export function Setup({ root, old, fresh, missing, onCancel, onDone }: Props) {
             <select aria-label="It is" value={c.stage} onChange={(e) => setC({ ...c, stage: e.target.value as Stage, readOnly: e.target.value === "production" || (c.readOnly && c.stage !== "production") })}>{Object.entries(STAGES).map(([k, label]) => <option key={k} value={k}>{label}</option>)}</select>
           </Line>
           <Line label="Read only" hint="Nothing in Brisa changes it: no uploads, names, deletes or settings."><input type="checkbox" aria-label="Read only" checked={c.readOnly} onChange={(e) => setC({ ...c, readOnly: e.target.checked })} /></Line>
-          <Line label="Shows in" hint={{ all: `Set it up once, and every project has it${syncs ? ", also on your other computers" : ". With settings sync on, your other computers have it too"}.`, project: "Other projects do not see it.", team: `Puts its address in brisa.json, never the keys. ${c.signIn === "typed" ? "Others type their own." : "Others need the same variables or profile."}` }[c.where]}>
+          <Line label="Shows in" hint={{ all: `Set it up once, and every project has it${syncs ? ", also on your other computers" : ". With settings sync on, your other computers have it too"}.`, here: `Its keys are read from the .env of ${c.folder ? nameOfFolder(c.folder) : "this project"}, so other computers do not have them.`, project: "Other projects do not see it.", team: `Puts its address in brisa.json, never the keys. ${c.signIn === "typed" ? "Others type their own." : "Others need the same variables or profile."}` }[c.where]}>
             <select aria-label="Shows in" value={c.where} onChange={(e) => setC(e.target.value === "all" && c.signIn === "env" ? everywhere(c) : { ...c, where: e.target.value as Connection["where"] })}>
-              <option value="all">Every project</option>
-              <option value="project">Only this project</option>
-              <option value="team">This project, for the whole team</option>
+              <option value="all">Every project, on all my computers</option>
+              {c.signIn === "env" && !local && <option value="here">Every project on this computer</option>}
+              <option value="project" disabled={guest}>Only this project</option>
+              <option value="team" disabled={guest}>This project, for the whole team</option>
             </select>
           </Line>
           <Line label="Refresh every" hint={`Seconds. 0 is never.${local ? "" : " Each time is a request that may be billed."}`}><input aria-label="Refresh every" inputMode="numeric" value={c.refresh ?? ""} placeholder={local ? `${setting("s3.refresh")}, as in Settings` : "Never"} onChange={(e) => { const n = e.target.value.replace(/\D/g, ""); setC({ ...c, refresh: n ? Math.min(3600, Number(n)) : null }); }} /></Line>

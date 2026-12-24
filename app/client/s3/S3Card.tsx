@@ -12,7 +12,7 @@ import { BucketPage, type Tab } from "./BucketPage";
 import { me as readMe, type Me } from "./admin";
 import { NewBucket } from "./NewBucket";
 import { ServerPage, type ServerTab } from "./Server";
-import { empty, everywhere, hostOf, isLocal, STAGES } from "./kinds";
+import { empty, everywhere, hostOf, inEvery, isLocal, STAGES } from "./kinds";
 import { Offers } from "./Offers";
 import { Setup } from "./Setup";
 import { changed, fail, usePanels, useS3 } from "./use";
@@ -50,7 +50,7 @@ export function S3Card({ api }: IDockviewPanelProps) {
     void read().then(async (saved) => {
       // The first look needs no click where it costs nothing and asks nothing. Others are only reached when asked.
       const free = saved.filter((c) => isLocal(c.endpoint) && c.keep !== "file" && c.keep !== "synced");
-      const last = lastOf(root), first = free.find((c) => c.id === last?.id) ?? free.find((c) => c.where !== "all");
+      const last = lastOf(root), first = free.find((c) => c.id === last?.id) ?? free.find((c) => !inEvery(c));
       if (!first) return;
       const buckets = await readBuckets(first.id).catch(() => undefined);
       if (!buckets) return;
@@ -103,7 +103,7 @@ export function S3Card({ api }: IDockviewPanelProps) {
     await read();
   };
   const forget = async (c: Connection) => {
-    if (!await confirm(`Remove ${c.name} from ${c.where === "all" ? "every project, also on your other computers when settings sync is on" : c.where === "team" ? "this project, for the whole team" : "this project"}${c.signIn === "typed" ? ", with its saved keys" : ""}? Its buckets and files are not touched.`, { title: "S3 Buckets", kind: "warning", okLabel: "Remove" })) return;
+    if (!await confirm(`Remove ${c.name} from ${c.where === "all" ? "every project, also on your other computers when settings sync is on" : c.where === "here" ? "every project on this computer" : c.where === "team" ? "this project, for the whole team" : "this project"}${c.signIn === "typed" ? ", with its saved keys" : ""}? Its buckets and files are not touched.`, { title: "S3 Buckets", kind: "warning", okLabel: "Remove" })) return;
     await remove(root, c.id).catch(fail);
     if (at?.id === c.id) setAt(undefined);
     await read();
@@ -113,7 +113,7 @@ export function S3Card({ api }: IDockviewPanelProps) {
     { label: "Refresh", run: () => changed(c.id) },
     "separator",
     { label: "Settings…", run: () => setUp(c) },
-    ...(c.where === "project" ? [{ label: "Use in Every Project", run: () => void spread([c]) }] : []),
+    ...(c.where === "project" || c.where === "here" ? [{ label: c.where === "here" ? "Use on All Computers…" : "Use in Every Project…", run: () => void spread([c]) }] : []),
     ...(c.where === "all" && c.signIn === "typed" && c.keep !== "synced" ? [{ label: "Encrypt and Sync Its Keys…", run: () => void spread([c]) }] : []),
     { label: "Remove from the List…", run: () => void forget(c) },
   ];
@@ -132,7 +132,7 @@ export function S3Card({ api }: IDockviewPanelProps) {
 
   const now = all?.find((c) => c.id === at?.id);
   const beside = !!setup || (!!at && !!now);
-  const sorted = [...all ?? []].sort((a, b) => Number(a.where === "all") - Number(b.where === "all")), groups = sorted.at(-1)?.where === "all";
+  const sorted = [...all ?? []].sort((a, b) => Number(inEvery(a)) - Number(inEvery(b))), last = sorted.at(-1), groups = !!last && inEvery(last);
   const wanted = filter.trim().toLowerCase();
   const list = (
     <>
@@ -143,7 +143,7 @@ export function S3Card({ api }: IDockviewPanelProps) {
       <div className="tree">
         {sorted.map((c, i) => (
           <section key={c.id}>
-            {groups && (!i || c.where === "all" && sorted[i - 1].where !== "all") && <div className="s3-group hint">{c.where === "all" ? "Every project" : "This project"}</div>}
+            {groups && (!i || inEvery(c) && !inEvery(sorted[i - 1])) && <div className="s3-group hint">{inEvery(c) ? "Every project" : "This project"}</div>}
             <Row depth={0} open={open.has(c.id)} title={c.kind === "aws" ? undefined : c.endpoint} onClick={() => toggle(c.id)} onMenu={(e) => onMenu(e, connectionMenu(c))} onSettings={() => setUp(c)}>
               {icons.shared}
               <b>{c.name}</b>

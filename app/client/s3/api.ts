@@ -5,7 +5,7 @@ import { withVault } from "../vault";
 
 export type Kind = "aws" | "r2" | "spaces" | "b2" | "other";
 export type Stage = "local" | "staging" | "production";
-export type Where = "all" | "project" | "team";
+export type Where = "all" | "here" | "project" | "team";
 /** `synced` is encrypted in the file that settings sync takes along. */
 export type Keep = "none" | "keychain" | "file" | "synced";
 export type SignIn = "env" | "profile" | "typed";
@@ -30,7 +30,7 @@ export type Connection = {
   buckets: string[];
   stage: Stage;
   readOnly: boolean;
-  /** In every project, also on the user's other computers; only in this one; or in its brisa.json for the team, without its keys. */
+  /** In every project, also on the user's other computers; `here` in every project of this computer, with the keys in the `.env` of `folder`; only in this one; or in its brisa.json for the team, without its keys. */
   where: Where;
   /** Seconds. Null is what Settings says. */
   refresh: number | null;
@@ -40,6 +40,8 @@ export type Connection = {
   found?: string;
   /** Tells the app which keys of a `.env` it has. */
   mark?: string;
+  /** The project whose `.env` has its keys. */
+  folder?: string;
 };
 
 export type Bucket = { name: string; region: string; created: number };
