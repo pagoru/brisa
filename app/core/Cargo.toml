@@ -62,6 +62,9 @@ quick-xml = "0.42"
 md-5 = "0.10"
 futures-util = { version = "0.3", default-features = false, features = ["std", "async-await"] }
 
+# The Rust half of plugins (plugins/wasm.rs) is WebAssembly. 36 is the long-term version; 48 and later need Rust 1.95.
+wasmtime = { version = "36", default-features = false, features = ["cranelift", "runtime", "std", "parallel-compilation"] }
+
 [target.'cfg(any(target_os = "linux", target_os = "macos", windows))'.dependencies]
 tauri-plugin-single-instance = { version = "2", features = ["deep-link"] }
 

@@ -1,0 +1,10 @@
+[package]
+name = "brisa-api-macros"
+version = "1.0.0"
+edition = "2024"
+license = "MIT"
+description = "The attributes of brisa-api"
+repository = "https://github.com/pagoru/brisa"
+
+[lib]
+proc-macro = true
