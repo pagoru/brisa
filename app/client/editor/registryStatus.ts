@@ -32,7 +32,7 @@ function render(status: Status, className: string) {
     const row = document.createElement("span");
     row.className = `registry-row ${p.state}`;
     const mark = document.createElement("span");
-    mark.className = p.state === "searching" ? "registry-spinner" : "registry-mark";
+    mark.className = p.state === "searching" ? "spinner registry-spinner" : "registry-mark";
     mark.textContent = p.state === "done" ? "✓" : p.state === "failed" ? "✕" : "";
     const text = document.createElement("span");
     const name = names[id] ?? id;

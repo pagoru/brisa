@@ -420,7 +420,7 @@ button.secondary:disabled {
 .git-commit .run .spinner {
   width: calc(6px * var(--ui-scale));
   height: calc(6px * var(--ui-scale));
-  border-width: 1.3px;
+  --spinner-line: 1.3px;
 }
 
 .git-commit .run:hover {

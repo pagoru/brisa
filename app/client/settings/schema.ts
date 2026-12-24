@@ -228,8 +228,8 @@ export const settings = {
   "terminal.cursorBlink": inGroup("Cursor", toggle("Blinking cursor", false, "Blink the terminal cursor.")),
   "terminal.scrollback": number("Scrollback", 10000, [100, 100000, 1000], "Lines kept above the visible terminal.",
     { unit: "lines" }),
-  "terminal.smoothSpinner": toggle("Smooth spinner", false,
-    "Turn the spinner of a running program smoothly instead of in small steps. On Linux this can keep the GPU busy for as long as the program is open."),
+  "terminal.smoothSpinner": toggle("Smooth spinner", true,
+    "Turn spinners smoothly. On Linux this can keep the GPU busy for as long as a program is open in a terminal. Off turns them in small steps, which costs less."),
 
   "git.fileColors": toggle("File colors", true, "Color changed, new and ignored files in the Project card."),
   "git.changesTree": toggle("Changes as a tree", true,
