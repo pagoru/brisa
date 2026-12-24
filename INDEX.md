@@ -1,6 +1,6 @@
 # Index
 
-Next id: 0161
+Next id: 0164
 
 | Id | Type | Status | Priority | Area | Summary |
 | --- | --- | --- | --- | --- | --- |
@@ -167,3 +167,6 @@ Next id: 0161
 | 0158 | feature | in-progress | p1 | rail | The rail at the right, the left or the bottom, and Appearance, Keymap and Storage as plugins |
 | 0159 | feature | in-progress | p1 | settings | TypeScript, Prettier, Markdown, GitHub and more can be turned off |
 | 0160 | feature | in-progress | p1 | settings | A first screen with sets of plugins, offers over files, and plugins in brisa.json |
+| 0161 | feature | in-progress | p1 | other | Plugins written in TypeScript run in Brisa while they are typed |
+| 0162 | feature | in-progress | p1 | other | Plugins written in Rust run in Brisa as WebAssembly |
+| 0163 | feature | in-progress | p1 | other | Browse, install, update and publish plugins from the official repository |
