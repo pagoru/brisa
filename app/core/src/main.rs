@@ -21,6 +21,7 @@ mod output;
 mod pages;
 mod php;
 mod php_index;
+mod plugins;
 mod ports;
 mod preview_window;
 mod presence;
@@ -138,6 +139,9 @@ fn main() {
         .manage(http::Running::default())
         .manage(ai::Asked::default())
         .manage(chat::Chats::default())
+        .manage(plugins::Watcher::default())
+        .manage(plugins::run::Children::default())
+        .register_uri_scheme_protocol(plugins::SCHEME, |_, request| plugins::serve(&request))
         .manage(registry::Cache::default())
         .manage(db::Databases::default())
         .manage(krv::Krv::default())
@@ -252,6 +256,29 @@ fn main() {
             sync::sync_config_write,
             sync::projects_read,
             sync::projects_write,
+            plugins::plugins_read,
+            plugins::plugins_write,
+            plugins::plugin_remove,
+            plugins::plugins_watch,
+            plugins::plugin_code,
+            plugins::plugin_data_read,
+            plugins::plugin_data_write,
+            plugins::plugin_secret_read,
+            plugins::plugin_secret_write,
+            plugins::files::plugin_file_info,
+            plugins::files::plugin_folder,
+            plugins::files::plugin_files,
+            plugins::files::plugin_write_bytes,
+            plugins::files::plugin_make_folder,
+            plugins::files::plugin_move,
+            plugins::run::plugin_run,
+            plugins::run::plugin_start,
+            plugins::run::plugin_write,
+            plugins::run::plugin_stop,
+            plugins::run::plugin_find,
+            plugins::run::plugin_git,
+            plugins::net::plugin_fetch,
+            plugins::net::plugin_download,
             projects::project_origins,
             sync_github::sync_visibility,
             sync_github::sync_create_repository,

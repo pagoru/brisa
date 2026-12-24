@@ -1,0 +1,96 @@
+//! Requests of plugins. The window's own rules let it reach nothing, so they go through here, after the
+//! UI has checked the permission.
+
+use super::{Result, err};
+use base64::{Engine, engine::general_purpose::STANDARD};
+use serde::Serialize;
+use sha2::{Digest, Sha256};
+use std::{path::Path, sync::LazyLock, time::Duration};
+use tauri::ipc::Channel;
+use tokio::io::AsyncWriteExt;
+
+static CLIENT: LazyLock<reqwest::Result<reqwest::Client>> = LazyLock::new(|| {
+    reqwest::Client::builder()
+        .user_agent(concat!("brisa/", env!("CARGO_PKG_VERSION")))
+        .connect_timeout(Duration::from_secs(20))
+        // Another address may not be allowed: the UI follows them, one by one.
+        .redirect(reqwest::redirect::Policy::none())
+        .build()
+});
+
+fn client() -> Result<&'static reqwest::Client> {
+    CLIENT.as_ref().map_err(err)
+}
+
+#[derive(Serialize)]
+pub struct Answer {
+    status: u16,
+    headers: Vec<(String, String)>,
+    /// Base64.
+    body: String,
+}
+
+/// With its causes, which say what went wrong.
+fn why(e: reqwest::Error) -> String {
+    let mut text = e.to_string();
+    let mut cause = std::error::Error::source(&e);
+    while let Some(e) = cause {
+        text += &format!(": {e}");
+        cause = e.source();
+    }
+    text
+}
+
+#[tauri::command]
+pub async fn plugin_fetch(url: String, method: String, headers: Vec<(String, String)>, body: Option<String>) -> Result<Answer> {
+    let method = reqwest::Method::from_bytes(method.as_bytes()).map_err(err)?;
+    let mut request = client()?.request(method, &url);
+    for (name, value) in headers {
+        request = request.header(name, value);
+    }
+    if let Some(body) = body {
+        request = request.body(STANDARD.decode(body).map_err(err)?);
+    }
+    let answer = request.send().await.map_err(why)?;
+    let headers = answer.headers().iter().map(|(name, value)| (name.to_string(), String::from_utf8_lossy(value.as_bytes()).into_owned())).collect();
+    Ok(Answer { status: answer.status().as_u16(), headers, body: STANDARD.encode(answer.bytes().await.map_err(why)?) })
+}
+
+/// Saves what is at an address. The file is there only when it is whole, and has the checksum that was given.
+#[tauri::command]
+pub async fn plugin_download(url: String, path: String, sha256: Option<String>, progress: Channel<(u64, Option<u64>)>) -> Result<Option<String>> {
+    let mut answer = client()?.get(&url).send().await.map_err(why)?;
+    if answer.status().is_redirection() {
+        let next = answer.headers().get("location").and_then(|to| to.to_str().ok()).ok_or("It leads nowhere")?;
+        return Ok(Some(answer.url().join(next).map_err(err)?.into()));
+    }
+    answer.error_for_status_ref().map_err(why)?;
+    let path = Path::new(&path);
+    if let Some(folder) = path.parent() {
+        tokio::fs::create_dir_all(folder).await.map_err(err)?;
+    }
+    let mut name = path.as_os_str().to_owned();
+    name.push(".download");
+    let partial = Path::new(&name);
+    let whole = answer.content_length();
+    let (mut file, mut hash, mut done) = (tokio::fs::File::create(partial).await.map_err(err)?, Sha256::new(), 0);
+    let result: Result<()> = async {
+        while let Some(part) = answer.chunk().await.map_err(why)? {
+            file.write_all(&part).await.map_err(err)?;
+            hash.update(&part);
+            done += part.len() as u64;
+            let _ = progress.send((done, whole));
+        }
+        file.flush().await.map_err(err)?;
+        let found: String = hash.finalize().iter().map(|byte| format!("{byte:02x}")).collect();
+        match sha256 {
+            Some(expected) if !expected.eq_ignore_ascii_case(&found) => Err("What came is not what was expected: its checksum is another one".into()),
+            _ => tokio::fs::rename(partial, path).await.map_err(err),
+        }
+    }
+    .await;
+    if result.is_err() {
+        let _ = tokio::fs::remove_file(partial).await;
+    }
+    result.map(|()| None)
+}
