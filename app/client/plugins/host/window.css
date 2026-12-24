@@ -8,7 +8,7 @@
   border-radius: 7px;
   background: var(--accent);
   color: var(--island);
-  font-size: 9px;
+  font-size: calc(9px * var(--ui-scale));
   line-height: 14px;
   text-align: center;
   pointer-events: none;

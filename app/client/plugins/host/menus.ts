@@ -1,4 +1,5 @@
 /** What plugins add to the menus of Brisa. */
+import type { IDockviewPanel } from "dockview-react";
 import type { MenuItem } from "../../git/popups";
 import type { MenuItem as Item } from "../api/brisa";
 import { asProblem } from "./errors";
@@ -32,3 +33,7 @@ export function pluginItems(root: string, place: string, target: string): MenuIt
     .flatMap(({ owner, it }) => menuItems(guarded(owner, () => it.items(target)) ?? [], owner));
   return added.length ? ["separator", ...added] : [];
 }
+
+/** The panel of a card, for the "tab" menu. cards.ts says it, as it knows every panel with its icon. */
+export let tabOf: (card: IDockviewPanel) => string = (card) => card.id;
+export const tabsFrom = (find: typeof tabOf) => void (tabOf = find);

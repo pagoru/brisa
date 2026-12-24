@@ -7,6 +7,7 @@ import { byId, plugins } from "../list";
 import { isOn } from "../store";
 import { problem } from "./errors";
 import { matchesGlob } from "./glob";
+import { tabsFrom } from "./menus";
 import { languages, openers, panels } from "./registry";
 
 export const COMPONENT = "plugin";
@@ -20,6 +21,7 @@ export function panelOf(component: string, params?: Record<string, unknown>): st
   return (entry && railPlugin(railId(entry))) ?? component;
 }
 export const panelOfCard = (card: IDockviewPanel) => panelOf(card.view.contentComponent ?? "", card.params);
+tabsFrom(panelOfCard);
 
 /** The panels of Brisa that are on, with the plugin that each one is of. */
 const own = () =>

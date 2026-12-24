@@ -419,13 +419,14 @@ async function begin() {
   // Settings and keys of plugins are in settings.json under their names.
   knowPlugins((name) => items.has(name.split(".")[0]));
   knownFrom(() => snapshot.map((it) => ({ id: it.id, name: nameOf(it), version: it.manifest?.version ?? "", on: !whyNot(it) })));
+  // Before the first look, as a project can open while the folders are read.
+  onProjects(sync);
+  onSettings(sync);
   await reload();
   // Their settings were read as unknown ones before.
   readAgain();
   await listen("plugins-changed", () => void reload().catch(console.error));
   await watchPlugins();
-  onProjects(sync);
-  onSettings(sync);
   let typing: ReturnType<typeof setTimeout> | undefined;
   onBuffer((path) => {
     if (!path.startsWith(`${pluginsFolder()}/`)) return;

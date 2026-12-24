@@ -11,7 +11,6 @@ import { isBrisaError } from "./errors";
 import { menuItems } from "./menus";
 import { reportError, slots, useRegistry, type Running } from "./registry";
 import { useValue } from "./state";
-import "./kit.css";
 
 /** The plugin that draws this part of the window. */
 export const Owner = createContext<Running | undefined>(undefined);

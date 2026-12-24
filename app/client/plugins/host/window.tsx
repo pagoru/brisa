@@ -3,6 +3,7 @@ import type { IDockviewPanelProps } from "dockview-react";
 import { createElement, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType } from "react";
 import { addIcons } from "../../icons";
 import { useProject } from "../../project";
+import "./kit.css";
 import "./window.css";
 import { setSchemes } from "../../schemes/store";
 import { onSettings, setting } from "../../settings/store";
