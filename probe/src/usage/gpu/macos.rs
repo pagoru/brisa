@@ -70,7 +70,8 @@ impl Entry {
             Some(text) => text.to_string(),
             None => text_of(&found.downcast_ref::<CFData>()?.to_vec()),
         };
-        (!text.is_empty()).then_some(text)
+        // At the top is the computer itself, such as "MacBookPro16,1".
+        (!text.is_empty() && !text.contains("Mac")).then_some(text)
     }
 
     /// Any but AMD's and NVIDIA's, which are cards or have memory of their own.
