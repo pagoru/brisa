@@ -1,9 +1,10 @@
 # Plugins
 
-A design, not built yet: [issue 0154](https://github.com/pagoru/brisa/blob/issues/open/0154-plugin-api.md). Every panel becomes a plugin, anyone can write more of them in TypeScript or Rust, and people install only what they use.
+Built so far: [turning things off](turning-off.md). The rest is a design: [issue 0154](https://github.com/pagoru/brisa/blob/issues/open/0154-plugin-api.md). Every panel becomes a plugin, anyone can write more of them in TypeScript or Rust, and people install only what they use.
 
 ## Start here
 
+- [turning-off.md](turning-off.md): Settings > Plugins, what works today
 - [overview.md](overview.md): how it works
 - [first-typescript.md](first-typescript.md): a plugin in TypeScript, step by step
 - [first-rust.md](first-rust.md): a plugin in Rust, step by step

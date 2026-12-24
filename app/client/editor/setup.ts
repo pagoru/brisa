@@ -17,6 +17,7 @@ import { changeMarkers } from "./changes";
 import { colorHighlight } from "./colors";
 import { findInFile } from "./find";
 import { gotoLineCard } from "./gotoLine";
+import { isOn } from "../plugins/store";
 import { todoMarks } from "../todo/marks";
 import { envValues, isEnvFile } from "./envValues";
 import { httpEditor, type RequestActions } from "../http/editor";
@@ -185,7 +186,7 @@ export function createEditor(parent: HTMLElement, options: Options) {
         // Settings files have their own linter.
         isJson(options.path) && !isSettingsFile(options.path) ? [jsonLint(options.root, options.path), problemMarks] : [],
         language.of([]),
-        isHttpFile(options.path) ? httpEditor(options.requests) : [],
+        isHttpFile(options.path) && isOn("http") ? httpEditor(options.requests) : [],
         preferences.of(preferred()),
         settingsLint(options.path),
         endings.of(lineEndings(options.content)),

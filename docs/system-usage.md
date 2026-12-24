@@ -12,7 +12,7 @@ Memory and disk turn red when they are nearly full. A busy processor or GPU is n
 
 ## Settings
 
-Settings > **System usage**. `usage.enabled` turns it all off: nothing is measured, and the hour kept is forgotten. `usage.header` hides only the header's part. `usage.cpu`, `usage.gpu`, `usage.memory` and `usage.disk` choose what shows, `usage.interval` how often it is measured (2 seconds), `usage.warnAt` when it turns red (90%).
+Settings > **System usage**. `usage.enabled`, in [Plugins](plugins/turning-off.md), turns it all off: nothing is measured, and the hour kept is forgotten. `usage.header` hides only the header's part. `usage.cpu`, `usage.gpu`, `usage.memory` and `usage.disk` choose what shows, `usage.interval` how often it is measured (2 seconds), `usage.warnAt` when it turns red (90%).
 
 ## How it is measured
 

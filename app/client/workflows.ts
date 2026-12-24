@@ -5,6 +5,7 @@ import type { DockviewApi } from "dockview-react";
 import { useSyncExternalStore } from "react";
 import { loadCache, readFile, saveCache, workflowCommand } from "./backend";
 import { type Handle, startTask } from "./background";
+import { allowed } from "./plugins/store";
 import { baseName, newTerminal } from "./project";
 import { whenQuiet } from "./typing";
 import { type PlannedJob, plannedJobs } from "./workflowPlan";
@@ -43,6 +44,7 @@ export const onlyJobs = (card: string) => sources.get(card)?.jobs;
 
 /** Runs it in a new terminal card. */
 export async function runWorkflow(api: DockviewApi, root: string, path: string) {
+  if (!allowed("terminal", () => void runWorkflow(api, root, path))) return;
   try {
     const command = await workflowCommand(path.slice(root.length + 1));
     // Without a plan, steps just show up as they start.

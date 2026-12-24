@@ -8,12 +8,13 @@ import { ChatIcon } from "./chat/ChatIcon";
 import { icons } from "./icons";
 import { byComponent, newTerminal, showAi, showBuckets, showChat, showDatabase, showDocker, showFiles, showGit, showRequests, showIssues, showPreview, showEditor, showProblems, showStats, showUsage, showTasks, showTodos } from "./project";
 import { CHAT, hiddenNames, TASKS } from "./railOrder";
+import { plugins, pluginOn } from "./plugins/list";
 import type { Values } from "./settings/schema";
 import { setting, update } from "./settings/store";
 import { UsageHover, UsageIcon } from "./usage/UsageRail";
 
 /** `id` names the button in `rail.order` (the component when absent); */
-export type RailEntry = { id?: string; component: string; label: string; /** One line for Settings > Right rail. */ about: string; hint?: string; icon: ReactNode; /** Shown on hover in place of the label. */ hover?: ReactNode; open: (api: DockviewApi) => void; /** Absent means always. */ when?: (values: Values) => boolean };
+export type RailEntry = { id?: string; component: string; label: string; /** One line for Settings > Right rail. */ about: string; hint?: string; icon: ReactNode; /** Shown on hover in place of the label. */ hover?: ReactNode; open: (api: DockviewApi) => void; /** Whether there is anything to open, with its plugin on. Absent means always. */ when?: (values: Values) => boolean };
 
 /** A terminal button shows a terminal that is open before it starts another. */
 const terminal = (api: DockviewApi) => {
@@ -30,17 +31,17 @@ export const railEntries: RailEntry[] = [
   { component: "issues", label: "Issues", about: "Issues of the project and of GitHub", icon: icons.issues, open: showIssues },
   { component: "empty", label: "Editor", about: "The open files", icon: icons.editor, open: showEditor },
   { component: "terminal", label: "Terminal", about: "A terminal in the project folder", hint: "⌥F12", icon: icons.terminal, open: terminal },
-  { component: "preview", label: "Web Preview", about: "The web page you are building", icon: icons.monitor, open: (api) => showPreview(api), when: (values) => values["preview.enabled"] },
+  { component: "preview", label: "Web Preview", about: "The web page you are building", icon: icons.monitor, open: (api) => showPreview(api) },
   { component: "problems", label: "Problems", about: "Errors and warnings of the project", icon: icons.warning, open: showProblems },
   { component: "todo", label: "TODO", about: "TODO and FIXME comments", icon: icons.todo, open: showTodos },
   { component: "stats", label: "Statistics", about: "Lines of code by language", icon: icons.chart, open: showStats },
-  { component: "usage", label: "System Usage", about: "CPU, GPU, memory and disk, with live bars", icon: <UsageIcon />, hover: <UsageHover />, open: showUsage, when: (values) => values["usage.enabled"] },
+  { component: "usage", label: "System Usage", about: "CPU, GPU, memory and disk, with live bars", icon: <UsageIcon />, hover: <UsageHover />, open: showUsage },
   { id: "http", component: "requests", label: "HTTP Requests", about: "Requests of the .http files", icon: icons.http, open: (api) => showRequests(api) },
   { component: "docker", label: "Docker", about: "Services of the Compose files", icon: icons.containers, open: showDocker },
   { component: "database", label: "Database", about: "Tables and queries", icon: icons.database, open: (api) => showDatabase(api), when: (values) => values["database.mysql.enabled"] || values["database.krv.enabled"] || values["database.kv.enabled"] || values["database.sqlite.enabled"] },
-  { component: "s3", label: "S3 Buckets", about: "Files in S3, R2 and other object storage", icon: icons.bucket, open: showBuckets, when: (values) => values["s3.enabled"] },
-  { component: "ai", label: "AI Completion", about: "Completion with a language model", icon: icons.sparkle, open: showAi, when: (values) => values["ai.completion.enabled"] },
-  { component: CHAT, label: "Chat", about: "Encrypted messages with other people who use Brisa", icon: <ChatIcon />, open: showChat, when: (values) => values["chat.enabled"] },
+  { component: "s3", label: "S3 Buckets", about: "Files in S3, R2 and other object storage", icon: icons.bucket, open: showBuckets },
+  { component: "ai", label: "AI Completion", about: "Completion with a language model", icon: icons.sparkle, open: showAi },
+  { component: CHAT, label: "Chat", about: "Encrypted messages with other people who use Brisa", icon: <ChatIcon />, open: showChat },
 ];
 
 export const railId = (e: RailEntry) => e.id ?? e.component;
@@ -53,8 +54,14 @@ export const tasksEntry: Pick<RailEntry, "label" | "about" | "icon"> = {
   icon: icons.inbox,
 };
 
-/** The feature behind a button is on. */
-export const railReady = (name: string, values: Values) => railEntries.find((it) => railId(it) === name)?.when?.(values) ?? true;
+/** The plugin that a button belongs to. */
+export const railPlugin = (name: string) => plugins.find((it) => it.rail === name)?.id;
+
+/** The plugin behind a button is on, and has something to show. */
+export const railReady = (name: string, values: Values) => {
+  const plugin = railPlugin(name);
+  return (!plugin || pluginOn(plugin, values)) && (railEntries.find((it) => railId(it) === name)?.when?.(values) ?? true);
+};
 
 /** Whether the rail shows a button. */
 export const inRail = (name: string, values: Values) =>

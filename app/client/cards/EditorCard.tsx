@@ -30,6 +30,7 @@ import { isWorkflow } from "../workflows";
 import { WorkflowHistory } from "./WorkflowHistory";
 import { within } from "../rename";
 import type { Flush } from "../temp";
+import { isOn, onPlugin, useOn } from "../plugins/store";
 import { onSettings, setting } from "../settings/store";
 import { K, isMod } from "../keys";
 import { savedFile } from "../lsp/session";
@@ -101,6 +102,7 @@ function ImageView({ path, type }: { path: string; type: string }) {
  * A file changed on disk is reloaded if untouched here, and never overwritten without asking.
  */
 function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) {
+  const http = useOn("http");
   const { root, setEnvironment, persist, openFile, openPreview, showResponses } = useProject();
   /** Saving a file of a zip only keeps it in memory, so that needs no asking: each pause in typing is a step to undo. */
   const inZip = isZip(root);
@@ -416,6 +418,7 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
       let stale = false;
       const refreshBase = async (event?: Event) => {
         if (inZip) return;
+        if (!isOn("git")) return setBase(null);
         // Every open tab reading its file and diff after every save kept the machine busy just as the next words were typed.
         if (!api.isVisible) return void (stale = true);
         stale = false;
@@ -447,6 +450,7 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
         if (dirty()) schedule();
         keepDraft();
       });
+      const unfollowGit = onPlugin("git", () => void refreshBase());
       const onBlur = () => save();
       // Save now and report back, before the project folder moves.
       const onFlush = (e: Event) => {
@@ -540,6 +544,7 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
         window.removeEventListener("blur", onBlur);
         window.removeEventListener("brisa:flush", onFlush);
         unfollow();
+        unfollowGit();
         active.dispose();
         visible.dispose();
         jump.dispose();
@@ -605,7 +610,7 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
     return (
       <div className="fill http-file">
         {failure}
-        <EnvironmentBar root={root} path={params.path} />
+        {http && <EnvironmentBar root={root} path={params.path} />}
         <div ref={host} className="http-source" />
         {menu && <ContextMenu at={menu} onClose={() => setMenu(undefined)} />}
       </div>

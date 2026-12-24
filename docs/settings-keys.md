@@ -6,7 +6,7 @@ The keys of [`settings.json`](settings.md). Settings may show one on [another pa
 | --- | --- |
 | `appearance.theme` | `darcula`, `dark`, `light` |
 | `appearance.cornerRadius` | `8` (0 to 14) |
-| `appearance.fontSize` | `13` px (10 to 20): all text outside editors and terminals. Rows, buttons and icons grow with it |
+| `appearance.fontSize` | `13` px (10 to 20): all outside editors and terminals |
 | `appearance.projectGlow` | `true` |
 | `appearance.glowIntensity` | `75` % (10 to 100) |
 | `appearance.glowMotion` | `normal`, `off`, `slow`, `fast` |
@@ -55,10 +55,11 @@ The keys of [`settings.json`](settings.md). Settings may show one on [another pa
 | `preview.ownWindow` | `false` |
 | `preview.hardwareAcceleration` | `auto`, `on`, `off` |
 | `database.mysql.*` | `enabled` `true`, `confirmWrites` `true`, `refresh` `5`, `backupBeforeMigration` `true`, `dailyBackup` `true`, `keepBackups` `10`: [MySQL](database-mysql.md) |
-| `s3.*` | Off switch, refresh and uploads of [S3 Buckets](s3.md) |
+| `s3.*` | [S3 Buckets](s3.md) |
 | `database.krv.*` | `enabled` `false`, `file` `krv/local.db`, `confirmWrites` `true`, `refresh` `5` (seconds, 0 is never), `backupBeforeMigration` `true`, `dailyBackup` `true`, `keepBackups` `10`: [Deno KRV](database-krv.md) |
 | `database.kv.*` | `enabled` `false`, `file` `kv/local.db`, `confirmWrites` `true`, `refresh` `5`, `keepIndexes` `true`, `dailyBackup` `true`, `keepBackups` `10`: [Deno KV](database-kv.md) |
 | `chat.enabled` | `true`: [encrypted chat](chat.md#off) |
+| `plugins.off` | `""`: ids of [what is turned off](plugins/turning-off.md) |
 | `update.auto` | `true` |
 | `update.channel` | `"canary"` |
 | `rail.enabled` | `true`: the [right rail](rail.md) |

@@ -1,0 +1,63 @@
+/** Which plugins are on, and turning them on and off. The choice is in the settings, so sync carries it. */
+import { useSyncExternalStore } from "react";
+import { ask, message } from "../dialog";
+import { getSettings, onSettings, setting, update } from "../settings/store";
+import { byId, cardsWithout, namesOf, offNames, plugins, pluginOn, toTurnOn, usersOf } from "./list";
+
+export const isOn = (id: string) => pluginOn(id, getSettings().values);
+/** `isOn`, for a component: it draws again when that changes. */
+export const useOn = (id: string) => useSyncExternalStore(onSettings, () => isOn(id));
+/** The kinds of cards that are off. */
+export const cardsOff = () => cardsWithout(getSettings().values);
+/** Whether there is a panel to open. */
+export const anyPanel = () => plugins.some((it) => it.cards && isOn(it.id));
+
+/** Calls `listener` when a plugin goes on or off, with whether it is on. Returns what stops it. */
+export function onPlugin(id: string, listener: (on: boolean) => void) {
+  let last = isOn(id);
+  return onSettings(() => {
+    const now = isOn(id);
+    if (now === last) return;
+    last = now;
+    listener(now);
+  });
+}
+
+function flip(ids: string[], on: boolean) {
+  const off = offNames(setting("plugins.off"));
+  for (const it of ids.map((id) => byId(id)!)) {
+    if (it.setting) update(it.setting, on);
+    else if (on) off.delete(it.id);
+    else off.add(it.id);
+  }
+  const text = [...off].join(" ");
+  if (text !== setting("plugins.off")) update("plugins.off", text || undefined);
+}
+
+/** Turns on a plugin and what it needs. */
+export const turnOn = (id: string) => flip(toTurnOn(id, getSettings().values), true);
+
+/** Turns off a plugin. Those that need it go with it, which is asked first, and come back with it. */
+export async function turnOff(id: string) {
+  const it = byId(id)!;
+  const users = usersOf(id, getSettings().values);
+  const said = [users.length ? `${namesOf(users)} ${users.length > 1 ? "need" : "needs"} it, and will be off too.` : "", it.stops ?? ""].filter(Boolean).join("\n\n");
+  if (said && !(await ask(said, { title: `Turn off ${it.name}?`, okLabel: "Turn Off" }))) return;
+  flip([id], false);
+}
+
+/**
+ * Whether a plugin is on, for what opens its panel. When it is off, asks to turn it on, and runs `then` after.
+ */
+export function allowed(id: string, then: () => void) {
+  if (isOn(id)) return true;
+  const { name } = byId(id)!;
+  void ask(`${name} is turned off. Turn it on?`, { title: name, okLabel: "Turn On" }).then((yes) => {
+    if (!yes) return;
+    turnOn(id);
+    if (isOn(id)) then();
+    // The file is broken, or brisa.json has the last word.
+    else void message("The settings could not be changed. See Settings for why.", { title: name, kind: "error" });
+  });
+  return false;
+}

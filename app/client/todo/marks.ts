@@ -1,5 +1,6 @@
 /** Colors the TODO comments of an editor, from the word on, and tells the TODO card about them. */
 import { Decoration, EditorView, ViewPlugin, type DecorationSet, type ViewUpdate } from "@codemirror/view";
+import { isOn, onPlugin } from "../plugins/store";
 import { scanTodos } from "./scan";
 import { dropOpen, setOpen } from "./store";
 import "./todo.css";
@@ -13,11 +14,16 @@ export const todoMarks = (path: string, listed = true) =>
     class {
       decorations: DecorationSet;
       timer: ReturnType<typeof setTimeout> | undefined;
+      off: () => void;
       constructor(view: EditorView) {
         this.decorations = this.scan(view);
+        this.off = onPlugin("todo", () => {
+          this.decorations = this.scan(view);
+          view.dispatch({});
+        });
       }
       scan(view: EditorView) {
-        const todos = scanTodos(path, view.state.doc.toString());
+        const todos = isOn("todo") ? scanTodos(path, view.state.doc.toString()) : [];
         if (listed) setOpen(this, path, todos);
         return Decoration.set(
           todos.flatMap(({ word, marks }) => marks.filter((m) => m.to > m.from).map((m) => Decoration.mark({ class: `cm-todo ${word}` }).range(m.from, m.to))),
@@ -35,6 +41,7 @@ export const todoMarks = (path: string, listed = true) =>
         }, WAIT_MS);
       }
       destroy() {
+        this.off();
         clearTimeout(this.timer);
         if (listed) dropOpen(this, path);
       }

@@ -3,7 +3,9 @@ import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent as R
 import { icons } from "../icons";
 import { K } from "../keys";
 import { showSettings } from "../project";
-import { inRail, railEntries, railId, railNames, railReady, setInRail, tasksEntry } from "../railEntries";
+import { pluginOn } from "../plugins/list";
+import { turnOn } from "../plugins/store";
+import { inRail, railEntries, railId, railNames, railPlugin, railReady, setInRail, tasksEntry } from "../railEntries";
 import { addEntry, DIVIDER, FILL, isSeparator, moveEntry, railOrder, railText, removeEntry, SPACE, TASKS } from "../railOrder";
 import { Control } from "./controls";
 import { update, useSettings } from "./store";
@@ -203,7 +205,7 @@ export function RailPage({ words }: { words: string[] }) {
         {separator && (
           <button title={`Remove ${label}`} aria-label={`Remove ${label}`} onClick={() => save(removeEntry(order, at))}>{icons.close}</button>
         )}
-        {!separator && !ready && <button className="action" onClick={() => showSettings(name)}>Turn it on</button>}
+        {!separator && !ready && <button className="action" onClick={() => (pluginOn(railPlugin(name) ?? "", values) ? showSettings(name) : turnOn(railPlugin(name)!))}>Turn it on</button>}
         {!separator && ready && (
           <Control
             definition={{ type: "boolean", label: `Show ${label}`, default: true, description: "" }}

@@ -12,6 +12,7 @@ import { renameExpanded, renameStored, renameTabs, type Renamed } from "../renam
 import { previewEnabled } from "../preview/enabled";
 import { isPage } from "../preview/pages";
 import { foldersTo } from "../reveal";
+import { isOn } from "../plugins/store";
 import { marks, useProblems } from "../problems/store";
 import { setting, useSettings } from "../settings/store";
 import { flushEditors } from "../temp";
@@ -59,7 +60,10 @@ export function FilesCard({ api, containerApi, params }: IDockviewPanelProps<{ a
   const opened = useContext(OpenFile);
   const follow = useSettings().values["files.selectOpened"];
   const problems = useProblems(root);
-  const flagged = useMemo(() => marks(root, problems.files), [root, problems]);
+  const withProblems = isOn("problems");
+  const flagged = useMemo(() => (withProblems ? marks(root, problems.files) : new Map<string, boolean>()), [root, problems, withProblems]);
+  /** Without Git nothing is colored. What it ignores still is known, to leave it out. */
+  const withGit = isOn("git");
   const [target, setTarget] = useState<Target>({ path: "", scrolled: true });
 
   // What is no longer listed is not selected either, or the keys would act on files out of sight.
@@ -207,8 +211,8 @@ export function FilesCard({ api, containerApi, params }: IDockviewPanelProps<{ a
       return keys.length === Object.keys(a).length && keys.every((k) => a[k] === b[k]);
     };
     const set = (next: GitStatus) => setStatus((last) => (last && same(last, next) ? last : next));
-    (isZip(root) ? zipStatus(root) : gitStatus(root)).then((found) => set(found ?? {}), () => set({}));
-  }, [root, version]);
+    (isZip(root) ? zipStatus(root) : gitStatus(root)).then((found) => set(withGit || isZip(root) ? found ?? {} : Object.fromEntries(Object.entries(found ?? {}).filter(([, state]) => state === "ignored"))), () => set({}));
+  }, [root, version, withGit]);
 
   /** In a zip every change is in memory and can be undone, so there is no Trash and nothing to ask. */
   const inZip = isZip(root);
@@ -316,7 +320,7 @@ export function FilesCard({ api, containerApi, params }: IDockviewPanelProps<{ a
       y,
       items: [
         { label: "New File…", run: () => startCreating(top, false) },
-        ...(inZip ? [] : [{ label: "New Request File…", run: () => showRequests(containerApi, top) }]),
+        ...(inZip || !isOn("http") ? [] : [{ label: "New Request File…", run: () => showRequests(containerApi, top) }]),
         { label: "New Folder…", run: () => startCreating(top, true) },
         "separator",
         { label: inZip ? "Copy Path of the Zip" : "Copy Path", run: () => copyText(top) },
@@ -333,7 +337,7 @@ export function FilesCard({ api, containerApi, params }: IDockviewPanelProps<{ a
     const where = entry.dir ? entry.path : entry.path.slice(0, entry.path.lastIndexOf("/"));
     const fresh = [
       { label: "New File…", run: () => startCreating(where, false) },
-        ...(inZip ? [] : [{ label: "New Request File…", run: () => showRequests(containerApi, where) }]),
+        ...(inZip || !isOn("http") ? [] : [{ label: "New Request File…", run: () => showRequests(containerApi, where) }]),
       { label: "New Folder…", run: () => startCreating(where, true) },
       "separator" as const,
     ];
@@ -381,7 +385,7 @@ export function FilesCard({ api, containerApi, params }: IDockviewPanelProps<{ a
       : isPage(entry.name) && !inZip && previewEnabled(root)
       ? [{ label: "Open in Preview", run: () => showPage(containerApi, entry.path.slice(root.length + 1)) }, "separator" as const]
       : [];
-    setMenu({ x, y, items: entry.dir ? [...fresh, ...change, "separator" as const, limit, ...onlyThis, ...paths] : [...fresh, ...first, ...(inZip ? [] : [history, "separator" as const]), ...change, ...paths] });
+    setMenu({ x, y, items: entry.dir ? [...fresh, ...change, "separator" as const, limit, ...onlyThis, ...paths] : [...fresh, ...first, ...(inZip || !isOn("log") ? [] : [history, "separator" as const]), ...change, ...paths] });
   };
 
   // Copied files get a tinted background, cut ones also dimmed, until pasted or replaced by another copy.

@@ -12,6 +12,8 @@ import { Control } from "./controls";
 import { LanguagesPage } from "./LanguagesPage";
 import { kinds } from "../database/kinds";
 import { DatabasesPage } from "./DatabasesPage";
+import { pageOn, pageSwitches } from "../plugins/list";
+import { pluginMatches, PluginsPage } from "../plugins/PluginsPage";
 import { RailPage, railMatches } from "./RailPage";
 import { EditorPreview, TerminalPreview } from "./Preview";
 import { ProjectPanel } from "./ProjectPanel";
@@ -53,13 +55,10 @@ const STORAGE = "storage cache caches disk space size clear downloads runtimes d
 const PROJECT = "project brisa.json toolchain pin version deno node typescript prettier format ignore background glow colors";
 
 /** The pages of the sidebar's Brisa group. */
-const pages = sorted<{ id: string; label: string }>(
-  [...categories, { id: "github", label: "GitHub" }, { id: "storage", label: "Storage" }, { id: "sync", label: "Sync" }],
+const allPages = sorted<{ id: string; label: string }>(
+  [...categories, { id: "plugins", label: "Plugins" }, { id: "github", label: "GitHub" }, { id: "storage", label: "Storage" }, { id: "sync", label: "Sync" }],
   (it) => it.label,
 );
-
-/** Settings that turn a whole page's feature on or off. Each is alone at the top of its page, and off hides the rest. */
-const switches: Partial<Record<string, Key>> = { chat: "chat.enabled", discord: "discord.enabled", preview: "preview.enabled", rail: "rail.enabled", s3: "s3.enabled", usage: "usage.enabled" };
 
 type Props = {
   page?: string;
@@ -73,6 +72,7 @@ type Props = {
 
 export function SettingsModal({ page, asked, open, onClose, views, onViews }: Props) {
   const state = useSettings();
+  const pages = allPages.filter((it) => pageOn(it.id, state.values));
   const { openFile, root } = useProject();
   const [category, setCategory] = useState<string>(page ?? "appearance");
   const [query, setQuery] = useState("");
@@ -110,11 +110,11 @@ export function SettingsModal({ page, asked, open, onClose, views, onViews }: Pr
 
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   const searching = words.length > 0;
-  const found = (id: string) => keys.filter((key) => pageOf(key) === id && definition(key).type !== "projectColors" && definition(key).type !== "text" && (!searching || matches(key, words)));
+  const found = (id: string) => keys.filter((key) => pageOf(key) === id && definition(key).type !== "projectColors" && definition(key).type !== "text" && !pageSwitches.has(key) && (!searching || matches(key, words)));
   /** The languages to show whole: on their page, and those a search names. */
   const named = sorted(languages, (it) => it.name).filter((it) => !searching || words.every((word) => it.words.includes(word)));
   const bases = kinds.filter((it) => !searching || words.every((word) => it.words.includes(word)));
-  const hits = (id: string) => id === "rail" ? found(id).length + railMatches(words).length : found(id).length || (id === "languages" ? named.length : id === "database" ? bases.length : 0);
+  const hits = (id: string) => id === "plugins" ? pluginMatches(words).length : id === "rail" ? found(id).length + railMatches(words).length : found(id).length || (id === "languages" ? named.length : id === "database" ? bases.length : 0);
   /** Whether a search finds the page. */
   const hit = (id: string) => {
     const own = { github: GITHUB, storage: STORAGE, sync: SYNC }[id];
@@ -201,17 +201,10 @@ export function SettingsModal({ page, asked, open, onClose, views, onViews }: Pr
           <Problems state={state} openJson={openJson} notes />
           {shown.length === 0 && !project && <div className="none">No settings match “{query}”</div>}
           {shown.map(({ id, label }) => {
-            const main = searching ? undefined : switches[id];
-            const off = !!main && !state.values[main];
             return (
             <section key={id}>
               <h2>{label}</h2>
-              {main && (
-                <div className="group page-switch">
-                  <Row name={main} state={state} />
-                </div>
-              )}
-              {off && <p className="page-off">Turn it on to see its settings.</p>}
+              {id === "plugins" && <PluginsPage words={words} asked={asked} onPage={(page) => (setQuery(""), go(page))} />}
               {!searching && id === "editor" && <EditorPreview values={state.values} />}
               {!searching && id === "terminal" && <TerminalPreview values={state.values} />}
               {!searching && id === "update" && <UpdatePanel channel={state.values["update.channel"]} />}
@@ -251,7 +244,7 @@ export function SettingsModal({ page, asked, open, onClose, views, onViews }: Pr
                   }}
                 />
               )}
-              {!off && subgroups(found(id).filter((key) => key !== main && (id !== "database" || !bases.some((it) => key.startsWith(`database.${it.id}.`))) && (id !== "languages" || !named.some((it) => key.startsWith(`languages.${it.id}.`))))).map(([title, names]) => (
+              {subgroups(found(id).filter((key) => (id !== "database" || !bases.some((it) => key.startsWith(`database.${it.id}.`))) && (id !== "languages" || !named.some((it) => key.startsWith(`languages.${it.id}.`))))).map(([title, names]) => (
                 <Fragment key={title}>
                   {title && <h3>{title}</h3>}
                   <div className="group">
@@ -259,13 +252,13 @@ export function SettingsModal({ page, asked, open, onClose, views, onViews }: Pr
                   </div>
                 </Fragment>
               ))}
-              {id === "rail" && !off && <RailPage words={words} />}
+              {id === "rail" && <RailPage words={words} />}
               {id === "github" && <GithubAccount />}
               {id === "storage" && <StoragePanel open={open} />}
               {id === "sync" && <SyncPanel />}
               {!searching && id === "ai" && <AcceptKeys />}
               {!searching && id === "background" && <ProblemsCachePanel />}
-              {!searching && id === "preview" && !off && <PreviewDataPanel />}
+              {!searching && id === "preview" && <PreviewDataPanel />}
               {!searching && id === "viewBar" && <div className="views-panel"><ViewsPanel project={views} onChange={onViews} /></div>}
               {!searching && id === "debug" && <FrameLogPanel />}
               {!searching && id === "debug" && <TypingPanel />}

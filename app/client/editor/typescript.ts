@@ -27,6 +27,7 @@ import { strikeDeprecated } from "./deprecatedStrike";
 import { dim, unusedDim, unusedRanges } from "./unusedDim";
 import { startTask } from "../background";
 import { jsonFiles } from "./jsonScan";
+import { isOn, onPlugin } from "../plugins/store";
 import { clearProblems, keepOnly, setFile, setFiles, type Problem } from "../problems/store";
 import { checkOrder, staleFiles } from "../problems/cache";
 import { adoptFingerprint, clearSaved, countHits, dropCache, flush, forget, loadCache, remember } from "../problems/persist";
@@ -118,6 +119,8 @@ function scanLater(root: string, delay: number) {
   scans.get(root)?.stop();
   let stopped = false;
   const run = async () => {
+    // Without the Problems plugin only open files are checked, by their editors.
+    if (!isOn("problems")) return;
     // Shown only when something needs checking: a scan with nothing stale used to flood the task list.
     let shown: ReturnType<typeof startTask> | undefined;
     const task = {
@@ -170,6 +173,10 @@ function scanLater(root: string, delay: number) {
   const timer = window.setTimeout(run, delay);
   scans.set(root, { timer, stop: () => ((stopped = true), clearTimeout(timer)) });
 }
+
+onPlugin("problems", (on) => {
+  for (const root of [...scans.keys()]) on ? scanLater(root, 0) : scans.get(root)?.stop();
+});
 
 /** Settings > Background tasks > Clear problems cache: forgets what is saved, and checks every open project again. */
 export async function clearProblemsCache() {

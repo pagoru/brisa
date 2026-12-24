@@ -348,6 +348,8 @@ export const settings = {
     "The brisa command installs newer versions in the background. They are used the next time Brisa starts."),
   "rail.enabled": toggle("Show the right rail", true,
     "The column of icons at the right of the window. Off gives its room to the cards. They still open with their keys and from Search actions, and background tasks show as toasts."),
+  "plugins.off": text("Plugins that are off", "", "Names of plugins, with spaces between them. Settings > Plugins has a switch for each. Some have a setting of their own in place of this, such as chat.enabled."),
+
   "rail.hidden": text("Hidden rail icons", "", "Names of the rail buttons that are not shown. Settings > Right rail has a switch for each."),
   "rail.order": text("Rail order", "files tasks changes log terminal preview problems stats http",
     "The rail at the right, in order. Names of cards, with | for a space, - for a line and ~ for a flexible space. Settings > Right rail changes it."),

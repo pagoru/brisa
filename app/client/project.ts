@@ -9,6 +9,7 @@ import { message } from "./dialog";
 import { relativePath } from "./copyPath";
 import { STASH } from "./views/layout";
 import { mayClose, openZips } from "./archive/zip";
+import { allowed, cardsOff, isOn } from "./plugins/store";
 
 /** Line from 1, column from 0. `length` selects that many characters. */
 export type Position = { line: number; column: number; length?: number };
@@ -203,6 +204,7 @@ export const OpenFile = createContext({ path: "", asked: 0, select: () => {} });
 export const IgnoredFiles = createContext({ shown: true, toggle: () => {} });
 
 export function openEditor(api: DockviewApi, path: string, goto?: Position, preview = false) {
+  if (!allowed("editor", () => openEditor(api, path, goto, preview))) return;
   const existing = api.getPanel(path);
   if (existing) {
     bring(api, existing);
@@ -228,6 +230,11 @@ export function takeCommand(id: string) {
   const command = pending.get(id);
   pending.delete(id);
   return command;
+}
+
+/** `newTerminal`, for a button or a key: asks first when terminals are turned off. */
+export function openTerminal(api: DockviewApi, task?: Pick<Task, "name" | "command" | "cwd">) {
+  if (allowed("terminal", () => openTerminal(api, task))) newTerminal(api, task);
 }
 
 export function newTerminal(api: DockviewApi, task?: Pick<Task, "name" | "command" | "cwd">) {
@@ -258,6 +265,7 @@ const scaled = (size: number) => Math.round((size * setting("appearance.fontSize
 
 /** Shows the Project card, and gives its tree the keys. */
 export function showFiles(api: DockviewApi) {
+  if (!allowed("project", () => showFiles(api))) return;
   const files = api.getPanel("files");
   if (!files) return addFiles(api, { asked: Date.now() });
   bring(api, files);
@@ -271,6 +279,7 @@ function addFiles(api: DockviewApi, params = {}) {
 
 /** The empty editor: where files open from. It is what a view shows when its last file is closed. */
 export function showEditor(api: DockviewApi) {
+  if (!allowed("editor", () => showEditor(api))) return;
   const empty = byComponent(api, "empty")[0];
   if (empty) return empty.api.setActive();
   addCard(api, { id: "empty", component: "empty", title: "Editor", position: editorPosition(api) });
@@ -286,7 +295,7 @@ export function keepEditor(api: DockviewApi, group?: DockviewGroupPanel) {
     homes.set(api, { group: group.id, cards: group.panels.map((p) => p.id) });
     return;
   }
-  if (api.getPanel("empty")) return;
+  if (api.getPanel("empty") || !isOn("editor")) return;
   showEditor(api);
 }
 
@@ -342,7 +351,7 @@ export function closeNow(api: DockviewApi, panels: IDockviewPanel[]) {
   const emptied = [...new Set(panels.map((p) => p.group))].find((group) => !inStash(group)
     && group.panels.every((p) => panels.includes(p)) && group.panels.some((p) => files.includes(p.view.contentComponent ?? "")));
   const others = api.panels.some((p) => isFile(p) && !stashed(p) && !panels.includes(p));
-  if (emptied && !others && !api.getPanel("empty")) {
+  if (emptied && !others && isOn("editor") && !api.getPanel("empty")) {
     addCard(api, { id: "empty", component: "empty", title: "Editor", position: { referenceGroup: emptied }, inactive: true });
   }
   const restore = emptied && others ? keepSizes(api, emptied) : undefined;
@@ -351,6 +360,7 @@ export function closeNow(api: DockviewApi, panels: IDockviewPanel[]) {
 }
 
 export function showTasks(api: DockviewApi) {
+  if (!allowed("tasks", () => showTasks(api))) return;
   const tasks = api.getPanel("tasks");
   if (tasks) return bring(api, tasks), tasks.api.setActive();
   const files = byComponent(api, "files")[0];
@@ -373,6 +383,7 @@ export function showSettings(page?: string) {
 
 /** Opens the Changes card, or the Log card; `focus` also puts the cursor in the commit message. */
 export function showGit(api: DockviewApi, view: "changes" | "log" = "changes", focus?: boolean) {
+  if (!allowed(view, () => showGit(api, view, focus))) return;
   const params = focus ? { focus: Date.now() } : {};
   const open = api.getPanel(view);
   if (open) {
@@ -385,6 +396,7 @@ export function showGit(api: DockviewApi, view: "changes" | "log" = "changes", f
 }
 
 export function showProblems(api: DockviewApi) {
+  if (!allowed("problems", () => showProblems(api))) return;
   const open = api.getPanel("problems");
   if (open) return bring(api, open), open.api.setActive();
   addCard(api, { id: "problems", component: "problems", title: "Problems", position: atSelection(api, editorPosition(api)) });
@@ -392,6 +404,7 @@ export function showProblems(api: DockviewApi) {
 }
 
 export function showTodos(api: DockviewApi) {
+  if (!allowed("todo", () => showTodos(api))) return;
   const open = api.getPanel("todo");
   if (open) return bring(api, open), open.api.setActive();
   addCard(api, { id: "todo", component: "todo", title: "TODO", position: atSelection(api, editorPosition(api)) });
@@ -399,6 +412,7 @@ export function showTodos(api: DockviewApi) {
 }
 
 export function showStats(api: DockviewApi) {
+  if (!allowed("stats", () => showStats(api))) return;
   const open = api.getPanel("stats");
   if (open) return bring(api, open), open.api.setActive();
   addCard(api, { id: "stats", component: "stats", title: "Statistics", position: atSelection(api, editorPosition(api)) });
@@ -406,7 +420,7 @@ export function showStats(api: DockviewApi) {
 }
 
 export function showUsage(api: DockviewApi) {
-  if (!setting("usage.enabled")) return;
+  if (!allowed("usage", () => showUsage(api))) return;
   const open = api.getPanel("usage");
   if (open) return bring(api, open), open.api.setActive();
   addCard(api, { id: "usage", component: "usage", title: "System Usage", position: atSelection(api, editorPosition(api)) });
@@ -414,7 +428,7 @@ export function showUsage(api: DockviewApi) {
 }
 
 export function showBuckets(api: DockviewApi) {
-  if (!setting("s3.enabled")) return;
+  if (!allowed("s3", () => showBuckets(api))) return;
   const open = api.getPanel("s3");
   if (open) return bring(api, open), open.api.setActive();
   addCard(api, { id: "s3", component: "s3", title: "S3 Buckets", position: atSelection(api, editorPosition(api)) });
@@ -422,6 +436,7 @@ export function showBuckets(api: DockviewApi) {
 }
 
 export function showDocker(api: DockviewApi) {
+  if (!allowed("docker", () => showDocker(api))) return;
   const open = api.getPanel("docker");
   if (open) return bring(api, open), open.api.setActive();
   addCard(api, { id: "docker", component: "docker", title: "Docker", position: atSelection(api, editorPosition(api)) });
@@ -430,6 +445,7 @@ export function showDocker(api: DockviewApi) {
 
 /** With `show`, the database of that id. */
 export function showDatabase(api: DockviewApi, show?: string) {
+  if (!allowed("database", () => showDatabase(api, show))) return;
   const open = api.getPanel("database");
   if (open) return show && open.api.updateParameters({ show, turn: Date.now() }), bring(api, open), open.api.setActive();
   addCard(api, { id: "database", component: "database", title: "Database", params: { show, turn: Date.now() }, position: atSelection(api, editorPosition(api)) });
@@ -437,6 +453,7 @@ export function showDatabase(api: DockviewApi, show?: string) {
 }
 
 export function showIssues(api: DockviewApi) {
+  if (!allowed("issues", () => showIssues(api))) return;
   const open = api.getPanel("issues");
   if (open) return bring(api, open), open.api.setActive();
   addCard(api, { id: "issues", component: "issues", title: "Issues", position: atSelection(api, editorPosition(api)) });
@@ -444,17 +461,15 @@ export function showIssues(api: DockviewApi) {
 }
 
 export function showChat(api: DockviewApi) {
-  if (!setting("chat.enabled")) return;
+  if (!allowed("chat", () => showChat(api))) return;
   const open = api.getPanel("chat");
   if (open) return bring(api, open), open.api.setActive();
   // Beside the code, so both are in sight.
   addCard(api, { id: "chat", component: "chat", title: "Chat", initialWidth: 400, position: besideFiles(api, "right") ?? atSelection(api, { direction: "right" as const }) });
 }
 
-/** The kinds of cards that a setting turned off. */
-export const cardsOff = () => [...(setting("preview.enabled") ? [] : ["preview", "devtools"]), ...(setting("chat.enabled") ? [] : ["chat"]), ...(setting("usage.enabled") ? [] : ["usage"]), ...(setting("s3.enabled") ? [] : ["s3"])];
-
 export function showAi(api: DockviewApi) {
+  if (!allowed("ai", () => showAi(api))) return;
   const open = api.getPanel("ai");
   if (open) return bring(api, open), open.api.setActive();
   addCard(api, { id: "ai", component: "ai", title: "AI Completion", position: atSelection(api, editorPosition(api)) });
@@ -469,7 +484,8 @@ export const rootOf = new WeakMap<DockviewApi, string>();
  * and with the preview off, the system browser.
  */
 export function showPreview(api: DockviewApi, url?: string) {
-  if (!setting("preview.enabled")) {
+  if (!isOn("preview")) {
+    if (!url) allowed("preview", () => showPreview(api));
     if (url) openOutside(url).catch((e) => message(String(e), { title: "Open in browser", kind: "error" }));
     return;
   }
@@ -503,9 +519,15 @@ function openInPreview(api: DockviewApi, to?: { url?: string; page?: string; ask
   });
 }
 
-/** Closes the Preview and its Devtools, also those that wait in the stash: the preview was turned off. */
-export function closePreview(api: DockviewApi) {
-  for (const id of ["devtools", "preview"]) api.getPanel(id)?.api.close();
+/** Closes the cards of plugins that were turned off, also those that wait in the stash. */
+export function closeOff(api: DockviewApi) {
+  const off = cardsOff();
+  const panels = api.panels.filter((p) => off.includes(p.view.contentComponent ?? ""));
+  if (!panels.length) return;
+  const focused = document.activeElement;
+  closeCards(api, panels);
+  // The card that comes forward takes the focus, also from under Settings, where the switch is.
+  if (focused instanceof HTMLElement && focused.isConnected) focused.focus();
 }
 
 /** Chrome's developer tools for a preview page, in a card under the preview. Shown again closes it. */
@@ -534,6 +556,7 @@ export function showDevtools(api: DockviewApi, url: string): boolean {
 
 /** With `newIn`, a folder's path, it also asks for a new request file there. */
 export function showRequests(api: DockviewApi, newIn?: string) {
+  if (!allowed("http", () => showRequests(api, newIn))) return;
   const asked = newIn === undefined ? undefined : { folder: newIn };
   const open = api.getPanel("requests");
   if (open) {
@@ -550,6 +573,7 @@ export function showRequests(api: DockviewApi, newIn?: string) {
 
 /** `inactive` keeps the keyboard where it is, as when a request is run from its file. */
 export function showHttp(api: DockviewApi, inactive = false) {
+  if (!allowed("http", () => showHttp(api, inactive))) return;
   const open = api.getPanel("http");
   // A hidden tab comes to the front of its card.
   if (open) {
@@ -569,6 +593,7 @@ export function showHttp(api: DockviewApi, inactive = false) {
 }
 
 export function showHistory(api: DockviewApi, file: string) {
+  if (!allowed("log", () => showHistory(api, file))) return;
   const id = `history:${file}`;
   const open = api.getPanel(id);
   if (open) return bring(api, open), open.api.setActive();
@@ -583,8 +608,8 @@ export function showHistory(api: DockviewApi, file: string) {
 }
 
 export function defaultLayout(api: DockviewApi) {
-  addCard(api, { id: "empty", component: "empty", title: "Editor" });
-  newTerminal(api);
-  addFiles(api);
-  showTasks(api);
+  if (isOn("editor")) addCard(api, { id: "empty", component: "empty", title: "Editor" });
+  if (isOn("terminal")) newTerminal(api);
+  if (isOn("project")) addFiles(api);
+  if (isOn("tasks")) showTasks(api);
 }

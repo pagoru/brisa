@@ -1,4 +1,5 @@
 /** The tab menu: a file's history and path, running a workflow, and closing several tabs at once. */
+import { isOn } from "./plugins/store";
 import type { DockviewApi, GetTabContextMenuItemsParams, IDockviewPanel } from "dockview-react";
 import { isArchive } from "./archive/tree";
 import { pathItems } from "./copyPath";
@@ -48,7 +49,7 @@ export const tabMenu = (root: string) => ({ panel, api }: GetTabContextMenuItems
     return hint ? { ...it, component: TabMenuItem, componentProps: { ...it, hint } } : it;
   };
   const file: string | undefined = panel.view.contentComponent === "editor" ? panel.params?.path : undefined;
-  const history = file && !isZip(root) ? [{ label: "Show History", action: () => showHistory(api, file) }] : [];
+  const history = file && !isZip(root) && isOn("log") ? [{ label: "Show History", action: () => showHistory(api, file) }] : [];
   // Only a text file has a second pane to show: images, archives and `.http` files are not editors.
   const shown = file && !isMarkdown(file) && !isHttpFile(file) && !isArchive(file) && !isZip(file) && (!imageType(file) || imageType(file) === "image/svg+xml");
   const split = shown

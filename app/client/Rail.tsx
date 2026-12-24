@@ -3,11 +3,12 @@ import type { DockviewApi } from "dockview-react";
 import { useEffect, useState } from "react";
 import { ContextMenu, type MenuAt } from "./git/popups";
 import { DIVIDER, FILL, railItems, railOrder, SPACE, TASKS } from "./railOrder";
+import { turnOff } from "./plugins/store";
 import { useSettings } from "./settings/store";
 import { K } from "./keys";
 import { byComponent, showSettings } from "./project";
 import { RailTasks } from "./RailTasks";
-import { inRail, railEntries as entries, railId, railNames, setInRail, tasksEntry } from "./railEntries";
+import { inRail, railEntries as entries, railId, railNames, railPlugin, setInRail, tasksEntry } from "./railEntries";
 
 export function Rail({ dock }: { dock?: DockviewApi }) {
   const [, update] = useState(0);
@@ -34,6 +35,8 @@ export function Rail({ dock }: { dock?: DockviewApi }) {
       y: e.clientY,
       items: [
         ...(name && label ? [{ label: `Hide ${label}`, run: () => setInRail(name, false) }] : []),
+        ...(name && railPlugin(name) ? [{ label: `Turn Off ${label ?? name}`, run: () => void turnOff(railPlugin(name)!) }] : []),
+        { label: "Plugins…", run: () => showSettings("plugins") },
         { label: "Right Rail Settings…", run: () => showSettings("rail") },
       ],
     });

@@ -43,7 +43,7 @@ Sign in to the same GitHub account there and open Chat: both computers show a nu
 
 ## Off
 
-Settings > Chat (`chat.enabled`) removes all of it: the rail button, the card, the checks and the online mark. Chats stay, and are there when it is on again.
+Settings > Plugins > Chat (`chat.enabled`) removes all of it: the rail button, the card, the checks and the online mark. Chats stay, and are there when it is on again.
 
 ## When someone breaks the repository
 

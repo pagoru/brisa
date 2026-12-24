@@ -1,0 +1,139 @@
+/**
+ * Every plugin that comes with Brisa: what the window has, in parts that can be turned off.
+ * A new panel gets an entry here, and `project.ts` asks `allowed` before it opens. See docs/plugins/turning-off.md.
+ */
+import type { Key, Values } from "../settings/schema";
+
+export const GROUPS = ["Essentials", "Panels", "Window", "Databases", "Languages", "Services"] as const;
+/** The settings that were a switch of their own before there were plugins, and still are. */
+type Switch = { [K in Key]: Values[K] extends boolean ? K : never }[Key];
+
+export type Plugin = {
+  id: string;
+  name: string;
+  group: (typeof GROUPS)[number];
+  about: string;
+  /** What Brisa has with it and not without it. */
+  adds: string[];
+  /** Off when any of these is. */
+  needs?: string[];
+  /** The kinds of cards that go with it. */
+  cards?: string[];
+  /** Its button in the rail, by `railId`. */
+  rail?: string;
+  /** Its pages in Settings. A page of several goes with the last of them. */
+  pages?: string[];
+  /** Its switch. Without one, it is on unless `plugins.off` names it. */
+  setting?: Switch;
+  /** What turning it off stops, said before. */
+  stops?: string;
+};
+
+export const plugins: Plugin[] = [
+  { id: "project", name: "Project", group: "Essentials", about: "The files and folders of the project",
+    adds: ["Project panel", "The open file in the header"], cards: ["files"], rail: "files", pages: ["files"] },
+  { id: "editor", name: "Editor", group: "Essentials", about: "The open files, to read and change",
+    adds: ["Editor panel", "Find and replace, Go to Line, split view"], cards: ["empty", "editor"], rail: "empty", pages: ["editor", "languages", "files"],
+    stops: "Its open files close. What you typed is kept, as when you close a tab." },
+  { id: "terminal", name: "Terminal", group: "Essentials", about: "A terminal in the project folder",
+    adds: ["Terminal panel"], cards: ["terminal"], rail: "terminal", pages: ["terminal"], stops: "Terminals and tasks that run stop." },
+  { id: "git", name: "Git", group: "Essentials", about: "Branches, colors of changed files and fetching. Other plugins use it",
+    adds: ["Branch menu in the header", "Colors of changed files in the Project panel", "Marks of changed lines in the editor", "Fetching in the background"], pages: ["git"] },
+  { id: "changes", name: "Changes", group: "Essentials", about: "What changed since the last commit",
+    adds: ["Changes panel, with commits and conflicts"], needs: ["git"], cards: ["changes"], rail: "changes" },
+  { id: "log", name: "Log", group: "Essentials", about: "Commits and branches",
+    adds: ["Log panel", "History of a file"], needs: ["git"], cards: ["log", "history"], rail: "log" },
+
+  { id: "tasks", name: "Tasks", group: "Panels", about: "Tasks and scripts of deno.json and package.json",
+    adds: ["Tasks panel", "The task and its run button in the header"], needs: ["terminal"], cards: ["tasks"], rail: "tasks" },
+  { id: "issues", name: "Issues", group: "Panels", about: "Issues of the project and of GitHub",
+    adds: ["Issues panel"], needs: ["git"], cards: ["issues"], rail: "issues" },
+  { id: "preview", name: "Web Preview", group: "Panels", about: "The web page you are building",
+    adds: ["Web Preview and Devtools panels"], cards: ["preview", "devtools"], rail: "preview", pages: ["preview"], setting: "preview.enabled" },
+  { id: "problems", name: "Problems", group: "Panels", about: "Errors and warnings of the whole project",
+    adds: ["Problems panel", "Counts below the Project panel", "Marks on files and tabs with problems", "The check of files that are not open"], cards: ["problems"], rail: "problems", pages: ["background"] },
+  { id: "todo", name: "TODO", group: "Panels", about: "TODO and FIXME comments",
+    adds: ["TODO panel", "Colors of those comments in the editor"], cards: ["todo"], rail: "todo" },
+  { id: "stats", name: "Statistics", group: "Panels", about: "Lines of code by language", adds: ["Statistics panel"], cards: ["stats"], rail: "stats" },
+  { id: "usage", name: "System Usage", group: "Panels", about: "CPU, GPU, memory and disk, with live bars",
+    adds: ["System Usage panel", "Bars in the header and the rail"], cards: ["usage"], rail: "usage", pages: ["usage"], setting: "usage.enabled" },
+  { id: "http", name: "HTTP Requests", group: "Panels", about: "Requests of the .http files",
+    adds: ["HTTP Requests and Responses panels", "Run buttons in .http files"], cards: ["requests", "http"], rail: "http" },
+  { id: "docker", name: "Docker", group: "Panels", about: "Services of the Compose files", adds: ["Docker panel"], cards: ["docker"], rail: "docker" },
+  { id: "database", name: "Database", group: "Panels", about: "Tables and queries. Each kind of database is a plugin of its own",
+    adds: ["Database, table and query panels"], cards: ["database", "dbtable", "dbquery"], rail: "database", pages: ["database"] },
+  { id: "s3", name: "S3 Buckets", group: "Panels", about: "Files in S3, R2 and other object storage",
+    adds: ["S3 Buckets panel"], cards: ["s3"], rail: "s3", pages: ["s3"], setting: "s3.enabled" },
+  { id: "ai", name: "AI Completion", group: "Panels", about: "Completion with a language model",
+    adds: ["AI Completion panel", "Suggestions in the editor"], needs: ["editor"], cards: ["ai"], rail: "ai", pages: ["ai"], setting: "ai.completion.enabled" },
+  { id: "chat", name: "Chat", group: "Panels", about: "Encrypted messages with other people who use Brisa",
+    adds: ["Chat panel"], cards: ["chat"], rail: "chat", pages: ["chat"], setting: "chat.enabled" },
+
+  { id: "rail", name: "Rail", group: "Window", about: "The column with a button for each panel",
+    adds: ["The rail at the right"], pages: ["rail"], setting: "rail.enabled" },
+  { id: "views", name: "Views", group: "Window", about: "Saves which panels are open and where, to switch between them",
+    adds: ["Views in the header"], pages: ["viewBar"] },
+  { id: "search", name: "Search Everywhere", group: "Window", about: "Files, symbols, commands and text",
+    adds: ["Search Everywhere, with ⇧⇧", "Find in Files"] },
+  { id: "background", name: "Background Tasks", group: "Window", about: "What Brisa is doing, and what failed",
+    adds: ["The list at the end of the rail, or messages without the rail"], rail: "background", pages: ["background"], setting: "appearance.backgroundTasks" },
+
+  { id: "mysql", name: "MySQL", group: "Databases", about: "MySQL and MariaDB in the Database panel", adds: [], needs: ["database"], setting: "database.mysql.enabled" },
+  { id: "sqlite", name: "SQLite", group: "Databases", about: "SQLite files in the Database panel", adds: [], needs: ["database"], setting: "database.sqlite.enabled" },
+  { id: "deno-krv", name: "Deno KRV", group: "Databases", about: "Deno KRV in the Database panel", adds: [], needs: ["database"], setting: "database.krv.enabled" },
+  { id: "deno-kv", name: "Deno KV", group: "Databases", about: "Deno KV in the Database panel", adds: [], needs: ["database"], setting: "database.kv.enabled" },
+
+  { id: "rust", name: "Rust", group: "Languages", about: "Errors, completion and types with rust-analyzer", adds: [], needs: ["editor"], setting: "languages.rust.enabled" },
+  { id: "php", name: "PHP", group: "Languages", about: "Errors, completion and types with Intelephense or phpactor", adds: [], needs: ["editor"], setting: "languages.php.enabled" },
+  { id: "lua", name: "Lua", group: "Languages", about: "Errors, completion and types with lua-language-server", adds: [], needs: ["editor"], setting: "languages.lua.enabled" },
+  { id: "packages", name: "Packages", group: "Languages", about: "Finds JSR and npm packages while you write an import", adds: [], needs: ["editor"], setting: "registry.enabled" },
+
+  { id: "discord", name: "Discord", group: "Services", about: "Shows on Discord what you work on",
+    adds: ["Your status on Discord"], pages: ["discord"], setting: "discord.enabled" },
+];
+
+export const byId = (id: string) => plugins.find((it) => it.id === id);
+
+/** The names in `plugins.off`. Unknown ones are of another version of Brisa, and stay. */
+export const offNames = (text: string) => new Set(text.split(/\s+/).filter(Boolean));
+
+type Read = Pick<Values, "plugins.off" | Switch>;
+
+/** Its own switch, whatever it needs. */
+export const switchedOn = (it: Plugin, values: Read) => it.setting ? values[it.setting] : !offNames(values["plugins.off"]).has(it.id);
+
+/** Whether a plugin is on, with all that it needs. */
+export function pluginOn(id: string, values: Read): boolean {
+  const it = byId(id);
+  return !it || (switchedOn(it, values) && (it.needs ?? []).every((need) => pluginOn(need, values)));
+}
+
+/** It, and what it needs that is off: what to turn on for it to work. */
+export function toTurnOn(id: string, values: Read): string[] {
+  const it = byId(id);
+  if (!it) return [];
+  return [...new Set([...(it.needs ?? []).flatMap((need) => toTurnOn(need, values)), ...(switchedOn(it, values) ? [] : [id])])];
+}
+
+/** The plugins that are on and go off with this one. */
+export const usersOf = (id: string, values: Read) => {
+  const needs = (it: Plugin): boolean => (it.needs ?? []).some((need) => need === id || needs(byId(need)!));
+  return plugins.filter((it) => needs(it) && pluginOn(it.id, values));
+};
+
+/** The kinds of cards that no plugin that is on has. */
+export const cardsWithout = (values: Read) => plugins.filter((it) => !pluginOn(it.id, values)).flatMap((it) => it.cards ?? []);
+
+/** Whether Settings shows a page: always, unless all the plugins that it belongs to are off. */
+export function pageOn(page: string, values: Read) {
+  const owners = plugins.filter((it) => it.pages?.includes(page));
+  return !owners.length || owners.some((it) => pluginOn(it.id, values));
+}
+
+/** The switches that Settings > Plugins shows in place of the page that they are for. */
+export const pageSwitches = new Set<Key>(plugins.flatMap((it) => (it.setting && it.pages ? [it.setting] : [])));
+
+export const namesOf = (list: Plugin[]) => {
+  const names = list.map((it) => it.name);
+  return names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
+};

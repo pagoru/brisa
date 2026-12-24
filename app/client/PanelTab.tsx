@@ -5,6 +5,7 @@
  */
 import { DockviewDefaultTab, type IDockviewPanelHeaderProps } from "dockview-react";
 import { useTerminalJob } from "./jobs";
+import { useOn } from "./plugins/store";
 import { useProblems } from "./problems/store";
 import { isLive, useRuns } from "./runs";
 import { closeCards, pin, useProject } from "./project";
@@ -20,8 +21,9 @@ export function PanelTab(props: IDockviewPanelHeaderProps<{ preview?: boolean }>
   const running = !!job || status === "running" || isLive(task);
   const result = running ? undefined : task?.state === "failed" ? "fail" as const : status;
   const preview = props.params.preview;
+  const withProblems = useOn("problems");
   const list = useProblems(root).files.get(props.api.id);
-  const problem = list?.length ? (list.some((p) => p.error) ? "error" : "warning") : undefined;
+  const problem = list?.length && withProblems ? (list.some((p) => p.error) ? "error" : "warning") : undefined;
   return (
     <DockviewDefaultTab
       {...props}
