@@ -126,24 +126,25 @@
   font: inherit;
 }
 
+/* As the choices in Settings. */
 .kit-segmented {
   display: flex;
   gap: 2px;
   align-self: flex-start;
   margin: 8px 12px;
   padding: 2px;
+  background: var(--raised);
   border-radius: var(--radius);
-  background: var(--window);
 }
 
-.kit-segmented button {
-  padding: 3px 10px;
-  border-radius: 5px;
+/* These are raised themselves, so it takes the color of their fields. */
+:is(.settings, .dialog) .kit-segmented {
+  background: var(--island);
 }
 
-.kit-segmented [aria-checked="true"] {
-  background: var(--selection);
-  color: var(--text-strong);
+.kit-segmented button[aria-checked="true"] {
+  background: var(--accent);
+  color: white;
 }
 
 .kit-switch {

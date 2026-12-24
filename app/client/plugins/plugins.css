@@ -156,8 +156,11 @@
   gap: 8px;
 }
 
+/* As wide in Browse as in Installed, whatever buttons follow. */
 .settings .plugins-top .plugins-find {
-  flex: 1;
+  flex: 0 1 calc(210px * var(--ui-scale));
+  min-width: 0;
+  margin-right: auto;
 }
 
 .settings .plugins-group {

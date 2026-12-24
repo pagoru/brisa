@@ -188,6 +188,8 @@
   flex: 1;
   min-width: 0;
   overflow: auto;
+  /* A page that gets longer or shorter does not move sideways. */
+  scrollbar-gutter: stable;
   padding: 0 16px 24px;
 }
 
