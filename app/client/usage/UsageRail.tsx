@@ -5,7 +5,7 @@ import { ContextMenu, type MenuAt } from "../git/popups";
 import { showSettings, showUsage } from "../project";
 import { update, useSettings } from "../settings/store";
 import type { Values } from "../settings/schema";
-import { gigabytes, isFull, type Kind, kinds, level, percent, type Share, speed } from "./data";
+import { gigabytes, gpuLabels, isFull, type Kind, kinds, level, percent, type Share, speed } from "./data";
 import { measureFor, useUsage, type Usage } from "./store";
 import "./usage.css";
 
@@ -49,9 +49,9 @@ export function UsageIcon() {
 /** Empty when the system does not tell what Brisa uses. */
 export const oursOf = (share: Share | undefined, write: (value: number) => string) => (share?.ours === undefined ? "" : `Brisa ${write(share.ours)}`);
 
-function detail(kind: Kind, { machine, samples }: Usage) {
+function detail(kind: Kind, { machine, samples }: Usage, share: Share | undefined) {
   const last = samples[samples.length - 1];
-  if (kind === "cpu" || kind === "gpu") return oursOf(last[kind], percent);
+  if (kind === "cpu" || kind === "gpu") return oursOf(share, percent);
   if (kind === "memory") return `${gigabytes(last.memory.all)} of ${gigabytes(machine.memory)}`;
   return `${gigabytes(machine.disk.free)} free`;
 }
@@ -60,6 +60,10 @@ function detail(kind: Kind, { machine, samples }: Usage) {
 export function UsageHover() {
   const { usage, last, levels } = useLevels();
   if (!usage || !last) return null;
+  // A line for each GPU, where the bars only have room for the busiest.
+  const lines = levels.flatMap((it) => (it.id === "gpu" && usage.machine.gpus.length > 1
+    ? gpuLabels(usage.machine.gpus).map((label, n) => ({ ...it, label, share: level("gpu", last, usage.machine, n) }))
+    : [it]));
   // What fills the memory may be no part of Brisa.
   const crowded = levels.some((it) => it.id === "memory" && it.full);
   const top = usage.programs.filter((it) => crowded || it.ours).sort((a, b) => (crowded ? 0 : b.cpu - a.cpu) || b.memory - a.memory).slice(0, 3);
@@ -67,12 +71,12 @@ export function UsageHover() {
     <span className="usage-hover" aria-hidden>
       <b>System Usage</b>
       <span className="usage-levels">
-        {levels.map(({ id, label, share, full }) => (
-          <span className="usage-level" key={id}>
+        {lines.map(({ id, label, share, full }) => (
+          <span className="usage-level" key={label}>
             <span>{label}</span>
             {share ? <Meter {...share} full={full} /> : <em>No numbers</em>}
             <strong data-full={full || undefined}>{share && percent(share.all)}</strong>
-            <em>{detail(id, usage)}</em>
+            <em>{detail(id, usage, share)}</em>
           </span>
         ))}
       </span>

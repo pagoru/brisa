@@ -1,6 +1,6 @@
 //! Windows counts how busy each engine of a GPU is with each process: drawing, copying, video and so on.
 
-use super::Reading;
+use super::{Memory, Reading};
 use std::collections::HashMap;
 use windows::{
     Win32::{
@@ -19,13 +19,15 @@ struct Card {
     /// How the counters call it.
     id: String,
     name: String,
+    integrated: bool,
     memory: u64,
 }
 
 pub struct Gpu {
     query: PDH_HQUERY,
     engines: Option<PDH_HCOUNTER>,
-    memory: Option<PDH_HCOUNTER>,
+    own: Option<PDH_HCOUNTER>,
+    shared: Option<PDH_HCOUNTER>,
     cards: Vec<Card>,
 }
 
@@ -41,6 +43,10 @@ impl Drop for Gpu {
 
 /// Windows' own "Basic Render Driver", which is a program and not a GPU.
 const BASIC: (u32, u32) = (0x1414, 0x8c);
+
+/// Integrated ones have only a little memory set aside for them, if any, and share the computer's. Windows tells
+/// it for sure only to programs that draw with the GPU. One with more set aside passes for a card.
+const SET_ASIDE: usize = 1 << 30;
 
 /// The real ones.
 fn cards() -> Vec<Card> {
@@ -64,13 +70,19 @@ fn cards() -> Vec<Card> {
                 .split(|it| *it == 0)
                 .next()
                 .unwrap_or_default();
+            let integrated = about.DedicatedVideoMemory < SET_ASIDE;
             found.push(Card {
                 id: format!(
                     "luid_0x{:08x}_0x{:08x}",
                     about.AdapterLuid.HighPart, about.AdapterLuid.LowPart
                 ),
                 name: String::from_utf16_lossy(name),
-                memory: about.DedicatedVideoMemory as u64,
+                integrated,
+                memory: if integrated {
+                    about.DedicatedVideoMemory + about.SharedSystemMemory
+                } else {
+                    about.DedicatedVideoMemory
+                } as u64,
             });
         }
     }
@@ -142,50 +154,53 @@ impl Gpu {
         };
         // SAFETY: as above.
         let open = unsafe { PdhOpenQueryW(PCWSTR::null(), 0, &mut query) } == ERROR_SUCCESS.0;
-        let (engines, memory) = if open {
+        let (engines, own, shared) = if open {
             (
                 add(query, w!("\\GPU Engine(*)\\Utilization Percentage")),
                 add(query, w!("\\GPU Adapter Memory(*)\\Dedicated Usage")),
+                add(query, w!("\\GPU Adapter Memory(*)\\Shared Usage")),
             )
         } else {
-            (None, None)
+            (None, None, None)
         };
         Self {
             query,
             engines,
-            memory,
+            own,
+            shared,
             cards: cards(),
         }
     }
 
-    /// Of more than one, the one that works the most.
-    pub fn read(&mut self) -> Option<Reading> {
+    /// That of the desktop first.
+    pub fn read(&mut self) -> Vec<Reading> {
         if self.cards.is_empty() {
-            return None;
+            return Vec::new();
         }
         // SAFETY: a query that was not opened only gives an error.
         unsafe { PdhCollectQueryData(self.query) };
         let engines = self.engines.map(numbers).unwrap_or_default();
-        let memory = self.memory.map(numbers).unwrap_or_default();
+        let own = self.own.map(numbers).unwrap_or_default();
+        let shared = self.shared.map(numbers).unwrap_or_default();
         let read = |card: &Card| {
             let (busy, processes) = busiest(&engines, &card.id).unzip();
-            let used: f64 = memory
-                .iter()
-                .filter(|(name, _)| name.starts_with(&card.id))
-                .map(|(_, used)| used)
-                .sum();
+            let used = |memory: &[(String, f64)]| {
+                let of_card = memory.iter().filter(|(name, _)| name.starts_with(&card.id));
+                of_card.map(|(_, used)| *used as u64).sum::<u64>()
+            };
+            let shares = if card.integrated { used(&shared) } else { 0 };
             Reading {
                 name: card.name.clone(),
                 busy,
-                memory: (card.memory > 0).then_some((used as u64, card.memory)),
+                integrated: card.integrated,
+                memory: (card.memory > 0).then(|| Memory {
+                    used: used(&own) + shares,
+                    size: Some(card.memory),
+                }),
                 processes,
             }
         };
-        // The first when they are equal: it has the desktop.
-        self.cards
-            .iter()
-            .map(read)
-            .reduce(|a, b| if b.busy > a.busy { b } else { a })
+        self.cards.iter().map(read).collect()
     }
 }
 

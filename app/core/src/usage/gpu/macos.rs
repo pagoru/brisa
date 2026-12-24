@@ -1,13 +1,14 @@
 //! macOS keeps the numbers of the GPU in its registry of devices, with one entry below it for each connection
 //! of a program.
 
-use super::{Reading, Times};
+use super::{Memory, Reading, Times};
 use objc2_core_foundation::{
-    CFArray, CFDictionary, CFNumber, CFRetained, CFString, CFType, kCFAllocatorDefault,
+    CFArray, CFData, CFDictionary, CFNumber, CFRetained, CFString, CFType, kCFAllocatorDefault,
 };
 use objc2_io_kit::{
     IOIteratorNext, IOObjectRelease, IORegistryEntryCreateCFProperty,
-    IORegistryEntryGetChildIterator, IOServiceGetMatchingServices, IOServiceMatching, io_object_t,
+    IORegistryEntryGetChildIterator, IORegistryEntrySearchCFProperty, IOServiceGetMatchingServices,
+    IOServiceMatching, io_object_t, kIORegistryIterateParents, kIORegistryIterateRecursively,
     kIOReturnSuccess, kIOServicePlane,
 };
 use std::{collections::HashMap, time::Instant};
@@ -48,6 +49,40 @@ impl Entry {
         }
     }
 
+    /// Its own property, or that of the closest entry above that has one. The device of an Intel Mac is above
+    /// its driver.
+    fn find(&self, name: &str) -> Option<CFRetained<CFType>> {
+        // SAFETY: as above, and the name of the plane is a C string.
+        unsafe {
+            IORegistryEntrySearchCFProperty(
+                self.0,
+                kIOServicePlane.as_ptr() as *mut _,
+                Some(&CFString::from_str(name)),
+                kCFAllocatorDefault,
+                kIORegistryIterateRecursively | kIORegistryIterateParents,
+            )
+        }
+    }
+
+    fn model(&self) -> Option<String> {
+        let found = self.find("model")?;
+        let text = match found.downcast_ref::<CFString>() {
+            Some(text) => text.to_string(),
+            None => text_of(&found.downcast_ref::<CFData>()?.to_vec()),
+        };
+        // At the top is the computer itself, such as "MacBookPro16,1".
+        (!text.is_empty() && !text.contains("Mac")).then_some(text)
+    }
+
+    /// Any but AMD's and NVIDIA's, which are cards or have memory of their own.
+    fn is_integrated(&self) -> bool {
+        let vendor = self.find("vendor-id").and_then(|it| {
+            let bytes = it.downcast_ref::<CFData>()?.to_vec();
+            Some(u16::from_le_bytes([*bytes.first()?, *bytes.get(1)?]))
+        });
+        !matches!(vendor, Some(0x1002 | 0x10de))
+    }
+
     fn text(&self, name: &str) -> Option<String> {
         Some(self.read(name)?.downcast::<CFString>().ok()?.to_string())
     }
@@ -71,6 +106,12 @@ fn in_dictionary(value: &CFType, name: &str) -> Option<u64> {
     // SAFETY: the registry's names are all strings.
     let dictionary: &Dictionary = unsafe { dictionary.cast_unchecked() };
     number(&*dictionary.get(&CFString::from_str(name))?)
+}
+
+/// A text that ends at the first zero.
+fn text_of(bytes: &[u8]) -> String {
+    let text = bytes.split(|it| *it == 0).next().unwrap_or_default();
+    String::from_utf8_lossy(text).into_owned()
 }
 
 fn gpus() -> Option<Entries> {
@@ -108,49 +149,57 @@ fn time(connection: &Entry) -> Option<u64> {
 }
 
 pub struct Gpu {
-    times: Times,
+    /// One for each GPU.
+    times: Vec<Times>,
     last: Instant,
 }
 
 impl Gpu {
     pub fn new() -> Self {
         Self {
-            times: Times::default(),
+            times: Vec::new(),
             last: Instant::now(),
         }
     }
 
-    /// Of more than one, the one that works the most.
-    pub fn read(&mut self) -> Option<Reading> {
-        let mut found: Option<Reading> = None;
-        let mut times: Option<HashMap<u32, u64>> = None;
-        for gpu in gpus()? {
-            let busy = gpu.read("PerformanceStatistics").and_then(|it| {
-                in_dictionary(&it, "Device Utilization %")
-                    .or_else(|| in_dictionary(&it, "Device Utilization"))
-            });
-            let reading = Reading {
-                name: gpu.text("model").unwrap_or_else(|| "GPU".into()),
-                busy: busy.map(|it| it as f32),
-                ..Default::default()
-            };
-            if found.as_ref().is_none_or(|it| it.busy < reading.busy) {
-                found = Some(reading);
-            }
-            for connection in gpu.children().into_iter().flatten() {
-                let pid = connection
-                    .text("IOUserClientCreator")
-                    .and_then(|it| owner(&it));
-                if let Some((pid, time)) = pid.zip(time(&connection)) {
-                    *times.get_or_insert_default().entry(pid).or_default() += time;
-                }
-            }
-        }
+    pub fn read(&mut self) -> Vec<Reading> {
+        let gpus: Vec<Entry> = gpus().into_iter().flatten().collect();
         let passed = self.last.elapsed().as_nanos() as u64;
         self.last = Instant::now();
-        let mut found = found?;
-        found.processes = times.map(|now| self.times.used(now, passed));
-        Some(found)
+        // After one was plugged in or out, there is nothing to compare with.
+        if self.times.len() != gpus.len() {
+            self.times = gpus.iter().map(|_| Times::default()).collect();
+        }
+        gpus.iter()
+            .zip(&mut self.times)
+            .map(|(gpu, times)| read(gpu, times, passed))
+            .collect()
+    }
+}
+
+fn read(gpu: &Entry, times: &mut Times, passed: u64) -> Reading {
+    let numbers = gpu.read("PerformanceStatistics");
+    let number = |name: &str| in_dictionary(numbers.as_deref()?, name);
+    let integrated = gpu.is_integrated();
+    let mut now: Option<HashMap<u32, u64>> = None;
+    for connection in gpu.children().into_iter().flatten() {
+        let pid = connection
+            .text("IOUserClientCreator")
+            .and_then(|it| owner(&it));
+        if let Some((pid, time)) = pid.zip(time(&connection)) {
+            *now.get_or_insert_default().entry(pid).or_default() += time;
+        }
+    }
+    Reading {
+        name: gpu.model().unwrap_or_else(|| "GPU".into()),
+        integrated,
+        busy: number("Device Utilization %")
+            .or_else(|| number("Device Utilization"))
+            .map(|it| it as f32),
+        memory: number("In use system memory")
+            .filter(|_| integrated)
+            .map(|used| Memory { used, size: None }),
+        processes: now.map(|now| times.used(now, passed)),
     }
 }
 
@@ -162,6 +211,15 @@ mod tests {
     fn finds_who_made_a_connection() {
         assert_eq!(owner("pid 412, WindowServer"), Some(412));
         assert_eq!(owner("WindowServer"), None);
+    }
+
+    #[test]
+    fn reads_a_text_with_an_end() {
+        assert_eq!(
+            text_of(b"Intel UHD Graphics 630\0"),
+            "Intel UHD Graphics 630"
+        );
+        assert_eq!(text_of(b""), "");
     }
 
     #[test]

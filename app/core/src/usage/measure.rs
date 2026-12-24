@@ -2,7 +2,7 @@
 
 use super::{
     disk::{self, Room, Traffic},
-    gpu::{Gpu, Reading},
+    gpu::{Gpu, Memory, Reading},
     programs::{self, Label, Process, Program},
 };
 use std::{
@@ -46,8 +46,8 @@ pub struct Sample {
     /// Milliseconds since 1970.
     at: u64,
     cpu: Share,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    gpu: Option<Share>,
+    /// In the order of the machine's. Nothing for one that does not tell.
+    gpus: Vec<Option<Share>>,
     memory: Share,
     disk: Share,
 }
@@ -56,23 +56,23 @@ pub struct Sample {
 pub struct Machine {
     cpu: String,
     cores: usize,
-    gpu: String,
-    #[serde(rename = "gpuMemory", skip_serializing_if = "Option::is_none")]
-    gpu_memory: Option<GpuMemory>,
+    gpus: Vec<Graphics>,
     memory: u64,
     disk: Room,
 }
 
 #[derive(serde::Serialize)]
-struct GpuMemory {
-    used: u64,
-    size: u64,
+struct Graphics {
+    name: String,
+    integrated: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    memory: Option<Memory>,
 }
 
 pub struct Meter {
     system: System,
     gpu: Gpu,
-    reading: Option<Reading>,
+    readings: Vec<Reading>,
     traffic: Traffic,
     last: Instant,
     own: Option<String>,
@@ -135,7 +135,7 @@ impl Meter {
         let mut meter = Self {
             system: System::new(),
             gpu: Gpu::new(),
-            reading: None,
+            readings: Vec::new(),
             traffic: Traffic::new(),
             last: Instant::now(),
             own: std::env::current_exe().ok().map(|path| file_of(&path)),
@@ -180,8 +180,13 @@ impl Meter {
         let moved = self.traffic.moved().unwrap_or(0) as f64 / seconds;
 
         let cores = self.system.cpus().len().max(1) as f32;
-        self.reading = self.gpu.read();
-        let on_gpu = self.reading.as_mut().and_then(|it| it.processes.take());
+        self.readings = self.gpu.read();
+        // Nothing for a GPU that does not tell, in all or its processes apart.
+        let on_gpus: Vec<Option<HashMap<u32, f32>>> = self
+            .readings
+            .iter_mut()
+            .map(|it| it.processes.take().filter(|_| it.busy.is_some()))
+            .collect();
         let processes: Vec<Process> = self
             .system
             .processes()
@@ -201,9 +206,10 @@ impl Meter {
                         .filter(|it| !it.as_os_str().is_empty())
                         .map(file_of),
                     cpu: it.cpu_usage() / cores,
-                    gpu: on_gpu
-                        .as_ref()
-                        .map(|it| it.get(&pid).copied().unwrap_or(0.0)),
+                    gpus: on_gpus
+                        .iter()
+                        .map(|it| Some(it.as_ref()?.get(&pid).copied().unwrap_or(0.0)))
+                        .collect(),
                     memory: memory_of(pid, it.memory()),
                     disk: (disk.read_bytes + disk.written_bytes) as f64 / seconds,
                 }
@@ -211,25 +217,22 @@ impl Meter {
             .collect();
         self.programs = programs::group(&processes, labels, self.own.as_deref());
 
-        let sum = |of: fn(&Program) -> f64| {
-            self.programs
-                .iter()
-                .filter(|it| it.ours)
-                .map(of)
-                .sum::<f64>()
-        };
-        let gpu_of = |it: &Program| it.gpu.unwrap_or(0.0) as f64;
-        let gpu = self.reading.as_ref().and_then(|it| it.busy).map(|busy| {
-            if on_gpu.is_some() {
-                Share::new(sum(gpu_of), busy as f64, 100.0)
+        let ours = || self.programs.iter().filter(|it| it.ours);
+        let sum = |of: fn(&Program) -> f64| ours().map(of).sum::<f64>();
+        let gpus = self.readings.iter().zip(&on_gpus).enumerate();
+        let gpus = gpus.map(|(n, (it, told))| {
+            let busy = it.busy? as f64;
+            Some(if told.is_some() {
+                let used = ours().filter_map(|it| *it.gpus.get(n)?);
+                Share::new(used.sum::<f32>() as f64, busy, 100.0)
             } else {
                 Share {
                     ours: None,
-                    all: busy.clamp(0.0, 100.0) as f64,
+                    all: busy.clamp(0.0, 100.0),
                 }
-            }
+            })
         });
-        let no_gpu = gpu.is_none();
+        let gpus = gpus.collect();
         let at = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .unwrap_or_default()
@@ -241,7 +244,7 @@ impl Meter {
                 self.system.global_cpu_usage() as f64,
                 100.0,
             ),
-            gpu,
+            gpus,
             memory: Share::new(
                 sum(|it| it.memory as f64),
                 self.system.used_memory() as f64,
@@ -249,9 +252,6 @@ impl Meter {
             ),
             disk: Share::new(sum(|it| it.disk), moved, f64::MAX),
         });
-        if no_gpu {
-            self.programs.iter_mut().for_each(|it| it.gpu = None);
-        }
         while self.samples.front().is_some_and(|it| it.at + KEPT < at) {
             self.samples.pop_front();
         }
@@ -268,15 +268,18 @@ impl Meter {
 
     pub fn machine(&self, project: &Path) -> Machine {
         let cpus = self.system.cpus();
-        let reading = self.reading.clone().unwrap_or_default();
+        let graphics = |it: &Reading| Graphics {
+            name: it.name.clone(),
+            integrated: it.integrated,
+            memory: it.memory,
+        };
         Machine {
             cpu: cpus
                 .first()
                 .map(|it| it.brand().trim().to_owned())
                 .unwrap_or_default(),
             cores: cpus.len(),
-            gpu: reading.name,
-            gpu_memory: reading.memory.map(|(used, size)| GpuMemory { used, size }),
+            gpus: self.readings.iter().map(graphics).collect(),
             memory: self.system.total_memory(),
             disk: disk::room(project).unwrap_or_default(),
         }

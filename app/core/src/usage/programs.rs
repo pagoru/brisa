@@ -64,8 +64,8 @@ pub struct Process {
     pub file: Option<String>,
     /// Percent of the whole processor.
     pub cpu: f32,
-    /// Percent, when the GPU tells.
-    pub gpu: Option<f32>,
+    /// Percent of each GPU, when it tells.
+    pub gpus: Vec<Option<f32>>,
     pub memory: u64,
     /// Bytes read and written a second.
     pub disk: f64,
@@ -80,17 +80,19 @@ pub struct Program {
     /// Processes in it. For `Rest`, programs.
     pub count: usize,
     pub cpu: f32,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub gpu: Option<f32>,
+    pub gpus: Vec<Option<f32>>,
     pub memory: u64,
     pub disk: f64,
 }
 
 impl Program {
-    fn add(&mut self, cpu: f32, gpu: Option<f32>, memory: u64, disk: f64) {
+    fn add(&mut self, cpu: f32, gpus: &[Option<f32>], memory: u64, disk: f64) {
         self.count += 1;
         self.cpu += cpu;
-        self.gpu = self.gpu.zip(gpu).map(|(a, b)| a + b).or(self.gpu).or(gpu);
+        self.gpus.resize(self.gpus.len().max(gpus.len()), None);
+        for (sum, gpu) in self.gpus.iter_mut().zip(gpus) {
+            *sum = sum.zip(*gpu).map(|(a, b)| a + b).or(*sum).or(*gpu);
+        }
         self.memory += memory;
         self.disk += disk;
     }
@@ -103,7 +105,7 @@ impl Program {
             detail: label.detail,
             count: 0,
             cpu: 0.0,
-            gpu: None,
+            gpus: Vec::new(),
             memory: 0,
             disk: 0.0,
         }
@@ -112,7 +114,7 @@ impl Program {
     /// Its largest share of anything, to choose which are listed.
     fn weight(&self) -> f64 {
         (self.cpu as f64)
-            .max(self.gpu.unwrap_or(0.0) as f64)
+            .max(self.gpus.iter().flatten().fold(0.0_f32, |a, b| a.max(*b)) as f64)
             .max(self.memory as f64 / 100e6)
             .max(self.disk / 1e6)
     }
@@ -182,7 +184,7 @@ pub fn group(
         found
             .entry((label.clone(), key))
             .or_insert_with(|| Program::of(label))
-            .add(process.cpu, process.gpu, process.memory, process.disk);
+            .add(process.cpu, &process.gpus, process.memory, process.disk);
     }
 
     let (mut list, mut others): (Vec<_>, Vec<_>) = found.into_values().partition(|it| it.ours);
@@ -192,7 +194,7 @@ pub fn group(
     if !small.is_empty() {
         let mut rest = Program::of(Label::new(Kind::Rest, "", ""));
         for it in small {
-            rest.add(it.cpu, it.gpu, it.memory, it.disk);
+            rest.add(it.cpu, &it.gpus, it.memory, it.disk);
         }
         list.push(rest);
     }
