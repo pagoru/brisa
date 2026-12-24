@@ -38,6 +38,8 @@ export type Connection = {
   sites: Record<string, string>;
   /** Where it was found, until it is set up. */
   found?: string;
+  /** Tells the app which keys of a `.env` it has. */
+  mark?: string;
 };
 
 export type Bucket = { name: string; region: string; created: number };

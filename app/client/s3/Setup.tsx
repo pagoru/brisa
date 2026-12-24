@@ -9,11 +9,11 @@ import { setting } from "../settings/store";
 import { useSync } from "../sync/store";
 import { save, test, type Connection, type Keep, type Kind, type Stage } from "./api";
 import { many } from "./format";
-import { isLocal, KINDS, STAGES } from "./kinds";
+import { everywhere, isLocal, KINDS, STAGES } from "./kinds";
 
 const KEEPS: Record<Keep, { label: string; about: string }> = {
   keychain: { label: "System keychain", about: "On this computer. Others ask for the keys once." },
-  synced: { label: "Encrypted, on all my computers", about: "They go along with settings sync, encrypted with a password that your other computers ask for." },
+  synced: { label: "Encrypted, on all my computers", about: "Encrypted with a password that you choose. Type the same one in Brisa on another computer, and it works there too." },
   file: { label: "Encrypted file", about: "On this computer, in Brisa’s own file. Its master password is asked for once each time you run Brisa." },
   none: { label: "Don’t save", about: "They are forgotten when Brisa closes." },
 };
@@ -21,7 +21,8 @@ const KEEPS: Record<Keep, { label: string; about: string }> = {
 type Props = { root: string; old: Connection; fresh: boolean; /** Its keys are not on this computer. */ missing?: boolean; onCancel: () => void; onDone: (id: string, bucket?: string) => void };
 
 export function Setup({ root, old, fresh, missing, onCancel, onDone }: Props) {
-  const [c, setC] = useState(old);
+  // Storage on this computer is of the project. Any other is set up once.
+  const [c, setC] = useState(() => fresh && old.found && old.signIn === "env" && !isLocal(old.endpoint) ? everywhere(old) : old);
   const [typed, setTyped] = useState({ key: "", secret: "" });
   const [answer, setAnswer] = useState<{ buckets?: string[]; error?: string }>();
   const [busy, setBusy] = useState<"test" | "save">();
@@ -36,7 +37,9 @@ export function Setup({ root, old, fresh, missing, onCancel, onDone }: Props) {
     set({ kind: next, region, endpoint: next === "r2" ? to.endpoint.replace("{}", "") : to.endpoint.replace("{}", region), pathStyle: next === "other", signIn: next !== "aws" && c.signIn === "profile" ? "typed" : c.signIn });
   };
   const region = (r: string) => set({ region: r, ...((c.kind === "spaces" || c.kind === "b2") && { endpoint: kind.endpoint.replace("{}", r) }) });
-  const keep: Keep = (noKeychain && c.keep === "keychain") || (c.keep === "synced" && c.where !== "all") ? "none" : c.keep;
+  const wanted: Keep = c.keep === "synced" && c.where !== "all" ? "keychain" : c.keep, keep: Keep = noKeychain && wanted === "keychain" ? "none" : wanted;
+  /** Brisa keeps them itself, not a file of the project or of AWS. */
+  const own = c.signIn === "typed" || (c.signIn === "env" && c.where === "all");
   const ready = { ...c, buckets: only ? c.buckets : [], name: c.name.trim() || kind.name, keep };
   const keys = c.signIn === "typed" && typed.key ? typed : undefined;
   const run = async (what: "test" | "save") => {
@@ -63,14 +66,14 @@ export function Setup({ root, old, fresh, missing, onCancel, onDone }: Props) {
             <div className="s3-kinds" role="radiogroup" aria-label="Service">{(Object.keys(KINDS) as Kind[]).map((k) => <button key={k} type="button" role="radio" aria-checked={c.kind === k} onClick={() => k !== c.kind && choose(k)}>{KINDS[k].name}</button>)}</div>
           </Line>
           {c.kind === "r2" && <Line label="Account" hint="Its ID, in Cloudflare’s dashboard, under R2."><input aria-label="Account" required value={part} spellCheck={false} placeholder="32 letters and numbers" onChange={(e) => set({ endpoint: kind.endpoint.replace("{}", e.target.value.trim().replace(/^https?:\/\//, "").split(".")[0]) })} /></Line>}
-          {c.kind === "other" && <Line label="Address" hint="Such as SeaweedFS, Garage, RustFS or MinIO."><input aria-label="Address" required type="url" value={c.endpoint} spellCheck={false} placeholder="http://localhost:9000" onBlur={(e) => { const at = e.target.value.trim(); if (at && !at.includes("://")) set({ endpoint: `${isLocal(`http://${at}`) ? "http" : "https"}://${at}` }); }} onChange={(e) => set({ endpoint: e.target.value.trim(), ...(isLocal(e.target.value) && { stage: "local" as const }) })} /></Line>}
+          {c.kind === "other" && <Line label="Address" hint="Such as SeaweedFS, Garage, RustFS or MinIO."><input aria-label="Address" required type="url" value={c.endpoint} spellCheck={false} placeholder="http://localhost:9000" onBlur={(e) => { const at = e.target.value.trim(); if (at && !at.includes("://")) set({ endpoint: `${isLocal(`http://${at}`) ? "http" : "https"}://${at}` }); }} onChange={(e) => set({ endpoint: e.target.value.trim(), ...(isLocal(e.target.value) && { stage: "local" as const, ...(fresh && { keep: "keychain" as const }) }) })} /></Line>}
           {kind.regions.length > 1 && <Line label="Region"><select aria-label="Region" value={c.region} onChange={(e) => region(e.target.value)}>{[...new Set([...kind.regions, c.region])].map((r) => <option key={r}>{r}</option>)}</select></Line>}
           {c.kind === "other" && <Line label="Region" hint="As the server calls it. Many take any."><input aria-label="Region" value={c.region} spellCheck={false} placeholder="us-east-1" onChange={(e) => set({ region: e.target.value.trim() })} /></Line>}
           {c.kind === "other" && <Line label="Bucket in the path" hint="As in localhost:9000/bucket. Most servers of your own need it."><input type="checkbox" aria-label="Bucket in the path" checked={c.pathStyle} onChange={(e) => set({ pathStyle: e.target.checked })} /></Line>}
         </Part>
         <Part title="Keys" scope="Never in the project’s files">
-          <Line label="From" hint={{ env: "The ones that the app uses. Read each time, so a new key needs nothing here.", profile: "As the AWS command line does. It can sign in through your browser.", typed: "" }[c.signIn]}>
-            <select aria-label="From" value={c.signIn} onChange={(e) => set({ signIn: e.target.value as Connection["signIn"], ...(e.target.value === "env" && c.where === "all" && { where: "project" as const }) })}>
+          <Line label="From" hint={{ env: own ? "Copied from .env when you save, as other projects do not have that file. When they change there, change them here too." : "The ones that the app uses. Read each time, so a new key needs nothing here.", profile: "As the AWS command line does. It can sign in through your browser.", typed: "" }[c.signIn]}>
+            <select aria-label="From" value={c.signIn} onChange={(e) => set({ signIn: e.target.value as Connection["signIn"] })}>
               <option value="env">Variables of .env</option>
               {c.kind === "aws" && <option value="profile">A profile of AWS</option>}
               <option value="typed">Typed here</option>
@@ -82,10 +85,13 @@ export function Setup({ root, old, fresh, missing, onCancel, onDone }: Props) {
             <>
               <Line label="Access key" hint={c.kind === "other" ? "On MinIO, the name and the password of its web page work here too. An admin’s can manage everything, also who gets in." : undefined}><input aria-label="Access key" required={fresh || !!missing} value={typed.key} autoComplete="off" spellCheck={false} placeholder={fresh || missing ? "" : "Unchanged"} onChange={(e) => (setTyped({ ...typed, key: e.target.value.trim() }), setAnswer(undefined))} /></Line>
               <Line label="Secret"><input aria-label="Secret" required={fresh || !!missing || !!typed.key} type="password" value={typed.secret} autoComplete="off" placeholder={fresh || missing ? "" : "Unchanged"} onChange={(e) => (setTyped({ ...typed, secret: e.target.value.trim() }), setAnswer(undefined))} /></Line>
-              <Line label="Save them" hint={c.keep === "keychain" && noKeychain ? noKeychain : `${KEEPS[keep].about}${keep === "synced" && !syncs ? " Settings sync is off now. Settings > Sync turns it on." : ""}`}>
-                <select aria-label="Save them" value={keep} onChange={(e) => set({ keep: e.target.value as Keep })}>{Object.entries(KEEPS).map(([k, { label }]) => <option key={k} value={k} disabled={(k === "keychain" && !!noKeychain) || (k === "synced" && c.where !== "all")}>{label}</option>)}</select>
-              </Line>
             </>
+          )}
+          {own && (
+            <Line label="Save them" hint={wanted === "keychain" && noKeychain ? noKeychain : KEEPS[keep].about}>
+              <select aria-label="Save them" value={keep} onChange={(e) => set({ keep: e.target.value as Keep })}>{Object.entries(KEEPS).map(([k, { label }]) => <option key={k} value={k} disabled={(k === "keychain" && !!noKeychain) || (k === "synced" && c.where !== "all")}>{label}</option>)}</select>
+              {keep === "synced" && !syncs && <button type="button" className="db-button" title="Settings sync is off, so they stay on this computer until it is on" onClick={() => showSettings("sync")}>Turn On Sync…</button>}
+            </Line>
           )}
           <Line label="Buckets" hint="A key for one bucket often cannot list them all. Name it then.">
             <select aria-label="Buckets" value={only ? "only" : "all"} onChange={(e) => (setOnly(e.target.value === "only"), setAnswer(undefined))}><option value="all">All that the key sees</option><option value="only">Only these</option></select>
@@ -98,9 +104,9 @@ export function Setup({ root, old, fresh, missing, onCancel, onDone }: Props) {
             <select aria-label="It is" value={c.stage} onChange={(e) => setC({ ...c, stage: e.target.value as Stage, readOnly: e.target.value === "production" || (c.readOnly && c.stage !== "production") })}>{Object.entries(STAGES).map(([k, label]) => <option key={k} value={k}>{label}</option>)}</select>
           </Line>
           <Line label="Read only" hint="Nothing in Brisa changes it: no uploads, names, deletes or settings."><input type="checkbox" aria-label="Read only" checked={c.readOnly} onChange={(e) => setC({ ...c, readOnly: e.target.checked })} /></Line>
-          <Line label="Shows in" hint={{ all: `Set it up once, and every project has it${syncs ? ", also on your other computers" : ". With settings sync on, your other computers have it too"}.`, project: c.signIn === "env" ? "Its keys are in the .env of this project. To use it in every project, choose other keys above." : "Other projects do not see it.", team: `Puts its address in brisa.json, never the keys. ${c.signIn === "typed" ? "Others type their own." : "Others need the same variables or profile."}` }[c.where]}>
-            <select aria-label="Shows in" value={c.where} onChange={(e) => setC({ ...c, where: e.target.value as Connection["where"] })}>
-              <option value="all" disabled={c.signIn === "env"}>Every project</option>
+          <Line label="Shows in" hint={{ all: `Set it up once, and every project has it${syncs ? ", also on your other computers" : ". With settings sync on, your other computers have it too"}.`, project: "Other projects do not see it.", team: `Puts its address in brisa.json, never the keys. ${c.signIn === "typed" ? "Others type their own." : "Others need the same variables or profile."}` }[c.where]}>
+            <select aria-label="Shows in" value={c.where} onChange={(e) => setC(e.target.value === "all" && c.signIn === "env" ? everywhere(c) : { ...c, where: e.target.value as Connection["where"] })}>
+              <option value="all">Every project</option>
               <option value="project">Only this project</option>
               <option value="team">This project, for the whole team</option>
             </select>

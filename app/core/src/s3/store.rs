@@ -10,6 +10,7 @@ use crate::{
 };
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
+use sha2::{Digest, Sha256};
 use std::{collections::BTreeMap, path::Path};
 
 /// Synced: see sync.rs.
@@ -93,6 +94,14 @@ pub struct Connection {
     /// Where it was found, until it is set up.
     #[serde(skip_serializing_if = "String::is_empty")]
     pub found: String,
+    /// Tells which keys of a `.env` it has, without telling them: see `mark`.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub mark: String,
+}
+
+/// So that a project with the same keys in its `.env` is not offered them again, also while they are locked.
+pub fn mark(key: &str) -> String {
+    Sha256::digest(format!("brisa s3 {key}")).iter().take(8).map(|b| format!("{b:02x}")).collect()
 }
 
 impl Connection {
@@ -276,8 +285,19 @@ fn forget(id: &str, keep: Keep) -> Result<()> {
     }
 }
 
-/// Saves it, and its keys if some were typed. Answers its id.
-pub fn save(root: &str, mut c: Connection, typed: Option<Creds>) -> Result<String> {
+/// Other projects do not have this `.env`: one that goes to all of them takes its keys along, as if they were typed.
+pub fn take_env(root: &str, c: &mut Connection) -> Result<Option<Creds>> {
+    if c.sign_in != SignIn::Env || c.place != Where::All {
+        return Ok(None);
+    }
+    let creds = creds(root, c)?;
+    c.sign_in = SignIn::Typed;
+    c.mark = mark(&creds.key);
+    Ok(Some(creds))
+}
+
+/// Saves it, and its keys if some were typed. Answers it as it is now.
+pub fn save(root: &str, mut c: Connection, typed: Option<Creds>) -> Result<Connection> {
     let _alone = alone()?;
     // What was found has the same id in every project.
     if c.id.is_empty() || !c.found.is_empty() {
@@ -299,6 +319,14 @@ pub fn save(root: &str, mut c: Connection, typed: Option<Creds>) -> Result<Strin
         (None, Some(old)) if old.keep != c.keep && c.sign_in == SignIn::Typed => kept(&c.id, old.keep)?,
         _ => None,
     };
+    if creds.is_none() && c.sign_in == SignIn::Typed && c.keep == Keep::Synced && old.as_ref().is_some_and(|o| o.keep != Keep::Synced) {
+        return Err(Failure::Keys { message: format!("The keys of {} are not on this computer. Type them once, or do this on the computer that has them.", c.name) });
+    }
+    if c.sign_in != SignIn::Typed || c.place == Where::Team {
+        c.mark.clear();
+    } else if let Some(creds) = creds.as_ref().filter(|_| !c.mark.is_empty()) {
+        c.mark = mark(&creds.key);
+    }
     let mut keys = had.as_ref().and_then(|v| v.get("keys")).cloned().filter(|_| c.keep == Keep::Synced && c.sign_in == SignIn::Typed);
     if let Some(creds) = &creds {
         let text = serde_json::to_string(creds).map_err(|e| e.to_string())?;
@@ -353,7 +381,7 @@ pub fn save(root: &str, mut c: Connection, typed: Option<Creds>) -> Result<Strin
     if let Some(old) = old.filter(|o| o.keep != c.keep || (o.sign_in == SignIn::Typed && c.sign_in != SignIn::Typed)) {
         forget(&c.id, old.keep)?;
     }
-    Ok(c.id)
+    Ok(c)
 }
 
 pub fn remove(root: &str, id: &str) -> Result<()> {
@@ -440,7 +468,7 @@ mod tests {
         let c = Connection { name: "All".into(), place: Where::All, keep: Keep::Synced, ..Connection::default() };
         assert_eq!(save(root, c.clone(), typed()), Err(Failure::Synced { exists: false }));
         assert!(list(root).unwrap().is_empty() && unlock("one").unwrap());
-        let id = save(root, c, typed()).unwrap();
+        let id = save(root, c, typed()).unwrap().id;
         let mut c = get("/other", &id).unwrap();
         assert!(!text(FILE).contains("hush") && text(FILE).contains("\"keys\"") && !text(FILE).contains("\"id\""));
         assert_eq!(creds(root, &c).unwrap().secret, "hush");
@@ -471,6 +499,25 @@ mod tests {
         assert!(!trusted(root, &get(root, &id).unwrap()).unwrap());
         trust(root, &id).unwrap();
         assert!(trusted(root, &get(root, &id).unwrap()).unwrap());
+
+        // To every project: the keys of `.env` come along, encrypted.
+        let mut c = get(root, &id).unwrap();
+        (c.place, c.keep) = (Where::All, Keep::Synced);
+        let keys = take_env(root, &mut c).unwrap();
+        save(root, c, keys).unwrap();
+        let mut c = get("/other", &id).unwrap();
+        assert_eq!((c.sign_in, c.mark == mark("key"), creds("/other", &c).unwrap().secret.as_str()), (SignIn::Typed, true, "secret"));
+        assert!(!text(FILE).contains("\"secret\"") && text(PROJECTS).trim() == "{}");
+        // Another key in it is another mark.
+        save(root, c.clone(), typed()).unwrap();
+        c = get(root, &id).unwrap();
+        assert_eq!(c.mark, mark("AK"));
+
+        // Keys that are not here cannot be encrypted.
+        c.keep = Keep::None;
+        save(root, c.clone(), None).unwrap();
+        c.keep = Keep::Synced;
+        assert!(matches!(save(root, c, None), Err(Failure::Keys { .. })));
 
         save_jobs(root, &id, json!([{ "folder": "dist" }])).unwrap();
         assert_eq!(jobs(root, &id)[0]["folder"], "dist");

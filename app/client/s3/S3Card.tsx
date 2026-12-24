@@ -2,16 +2,18 @@
 import type { IDockviewPanelProps } from "dockview-react";
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { ask as confirm } from "../dialog";
+import { failure } from "../database/format";
 import { ContextMenu, NameDialog, type MenuAt, type MenuItem, type Question } from "../git/popups";
 import { useSplit } from "../git/Splitter";
 import { chevron, icons } from "../icons";
 import { showSettings, useProject } from "../project";
-import { buckets as readBuckets, connections as readConnections, findAll, remove, removeBucket, signIn, trust, type Connection, type Place } from "./api";
+import { buckets as readBuckets, connections as readConnections, findAll, remove, removeBucket, save, signIn, trust, type Connection, type Place } from "./api";
 import { BucketPage, type Tab } from "./BucketPage";
 import { me as readMe, type Me } from "./admin";
 import { NewBucket } from "./NewBucket";
 import { ServerPage, type ServerTab } from "./Server";
-import { empty, hostOf, isLocal, STAGES } from "./kinds";
+import { empty, everywhere, hostOf, isLocal, STAGES } from "./kinds";
+import { Offers } from "./Offers";
 import { Setup } from "./Setup";
 import { changed, fail, usePanels, useS3 } from "./use";
 import "../database/database.css";
@@ -58,7 +60,9 @@ export function S3Card({ api }: IDockviewPanelProps) {
     }, fail);
     const synced = () => void read().catch(fail);
     addEventListener("brisa:s3-synced", synced);
-    return () => removeEventListener("brisa:s3-synced", synced);
+    // Another window may have added one.
+    addEventListener("focus", synced);
+    return () => (removeEventListener("brisa:s3-synced", synced), removeEventListener("focus", synced));
   }, [root]);
   useEffect(() => { if (at?.bucket) localStorage.setItem(LAST + root, JSON.stringify({ id: at.id, bucket: at.bucket })); }, [at]);
   useLayoutEffect(() => {
@@ -86,6 +90,18 @@ export function S3Card({ api }: IDockviewPanelProps) {
       { label: "Settings", run: () => showSettings("s3") },
     ] });
   };
+  const spread = async (some: Connection[]) => {
+    for (const c of some) {
+      try {
+        await save(root, everywhere(c));
+        changed(c.id);
+      } catch (e) {
+        if (failure(e).kind === "cancelled") break;
+        fail(e);
+      }
+    }
+    await read();
+  };
   const forget = async (c: Connection) => {
     if (!await confirm(`Remove ${c.name} from ${c.where === "all" ? "every project, also on your other computers when settings sync is on" : c.where === "team" ? "this project, for the whole team" : "this project"}${c.signIn === "typed" ? ", with its saved keys" : ""}? Its buckets and files are not touched.`, { title: "S3 Buckets", kind: "warning", okLabel: "Remove" })) return;
     await remove(root, c.id).catch(fail);
@@ -97,6 +113,8 @@ export function S3Card({ api }: IDockviewPanelProps) {
     { label: "Refresh", run: () => changed(c.id) },
     "separator",
     { label: "Settings…", run: () => setUp(c) },
+    ...(c.where === "project" ? [{ label: "Use in Every Project", run: () => void spread([c]) }] : []),
+    ...(c.where === "all" && c.signIn === "typed" && c.keep !== "synced" ? [{ label: "Encrypt and Sync Its Keys…", run: () => void spread([c]) }] : []),
     { label: "Remove from the List…", run: () => void forget(c) },
   ];
   const drop = (c: Connection, bucket: string) => setQuestion({
@@ -135,6 +153,7 @@ export function S3Card({ api }: IDockviewPanelProps) {
             {open.has(c.id) && <Buckets c={c} filter={wanted} at={setup ? undefined : at} onShow={(b, tab) => show(c.id, b, tab)} onMenu={(e, b) => onMenu(e, bucketMenu(c, b))} onSetup={(keys) => setUp(c, keys)} />}
           </section>
         ))}
+        {all && <Offers all={all} onSpread={spread} />}
         {found.length > 0 && (
           <div className="s3-found">
             <span className="hint">Found on this computer</span>
