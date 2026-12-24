@@ -4,7 +4,7 @@ A panel is a card: it can be dragged, split, minimized and saved in views like a
 
 ```ts api
 export interface Brisa { readonly panels: Panels }
-export interface Panels {
+export type Panels = {
   add(panel: Panel): Off;
   open(id: string, options?: OpenOptions): Promise<void>;
   close(id: string): Promise<void>;
@@ -15,8 +15,8 @@ export interface Panels {
   change(id: string, change: PanelChange): Off;
   /** One opened, closed or came to the front. */
   onChange(run: (all: PanelInfo[]) => void): Off;
-}
-export interface Panel {
+};
+export type Panel = {
   id: string;
   title: string;
   icon: Icon;
@@ -32,17 +32,17 @@ export interface Panel {
   many?: boolean;
   /** Buttons at the end of its tab bar. */
   actions?: Action[];
-}
-export interface PanelProps {
+};
+export type PanelProps = {
   params: Record<string, unknown>;
   /** False behind another tab or in a minimized card: stop what costs. */
   shown: boolean;
   /** In pixels, for narrow cards. */
   width: number;
-}
-export interface OpenOptions { place?: Panel["place"]; params?: Record<string, unknown>; focus?: boolean }
-export interface PanelInfo { id: string; title: string; plugin: string; open: boolean; shown: boolean }
-export interface PanelRef extends PanelInfo {
+};
+export type OpenOptions = { place?: Panel["place"]; params?: Record<string, unknown>; focus?: boolean };
+export type PanelInfo = { id: string; title: string; plugin: string; open: boolean; shown: boolean };
+export type PanelRef = PanelInfo & {
   setTitle(title: string): void;
   /** A count on the rail and the tab. Nothing takes it off. */
   setBadge(badge?: number | "dot"): void;
@@ -51,7 +51,7 @@ export interface PanelRef extends PanelInfo {
   maximize(on: boolean): void;
   minimize(on: boolean): void;
   focus(): void;
-}
+};
 ```
 
 ```rust api

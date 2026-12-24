@@ -52,6 +52,10 @@ A job has its own memory. It gets its input and gives its result, and shares not
 
 512 MB of memory for each project, 64 MB for the built file, 2 seconds for `on_stop`. A closure that runs for 10 seconds outside a job is stopped, with an error in the log.
 
+## Code
+
+In TypeScript, factory functions with closures, no classes: see [the example](first-typescript.md#when-it-grows).
+
 ## Look
 
 - Use Brisa's components first. Your own ones take [colors by name](api/theme.md), never fixed.

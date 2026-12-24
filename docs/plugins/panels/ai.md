@@ -4,20 +4,20 @@ The gray text that suggests how the code goes on. The official plugin uses Ollam
 
 ```ts api
 export interface PluginApis { ai: Ai }
-export interface Ai {
+export type Ai = {
   /** People pick it in Settings > AI Completion. */
   addModel(model: AiModel): Off;
   /** Adds text that the model sees, such as the types of a library. */
   addContext(context: (file: OpenFile) => string | Promise<string>): Off;
   readonly on: State<boolean>;
-}
-export interface AiModel {
+};
+export type AiModel = {
   id: string;
   name: string;
   /** Said in Settings. Code that leaves the computer must be said here. */
   about: string;
   complete(ask: { before: string; after: string; language: string; path: string }, signal: AbortSignal): Promise<string | undefined>;
-}
+};
 ```
 
 ```rust api

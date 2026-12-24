@@ -3,7 +3,7 @@
 `panels.change` works on any panel by its id, also on those of other plugins. The ids of the official ones are in [the catalog](../catalog.md). If the panel is not there, nothing happens until it is.
 
 ```ts api
-export interface PanelChange {
+export type PanelChange = {
   title?: string;
   icon?: Icon;
   /** More buttons at the end of the tab bar. */
@@ -21,9 +21,9 @@ export interface PanelChange {
   replace?: ComponentType<PanelProps>;
   /** For this panel only. */
   css?: string;
-}
-export interface RowInfo { id: string; label: string; kind: "file" | "folder" | "item" }
-export interface RowChange {
+};
+export type RowInfo = { id: string; label: string; kind: "file" | "folder" | "item" };
+export type RowChange = {
   label?: string;
   hint?: string;
   icon?: Icon;
@@ -31,7 +31,7 @@ export interface RowChange {
   end?: string;
   tone?: Tone;
   hidden?: boolean;
-}
+};
 ```
 
 ```rust api

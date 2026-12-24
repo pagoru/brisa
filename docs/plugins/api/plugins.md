@@ -2,7 +2,7 @@
 
 ```ts api
 export interface Brisa { readonly plugins: Plugins }
-export interface Plugins {
+export type Plugins = {
   /** What another plugin offers. It must be in `requires`. */
   use<N extends keyof PluginApis>(id: N): PluginApis[N];
   /** The same for those in `optional`: undefined while it is not there. */
@@ -13,7 +13,7 @@ export interface Plugins {
   /** Asks, then installs. */
   install(id: string): Promise<boolean>;
   onChange(run: () => void): Off;
-}
+};
 /** Each plugin with an API adds itself here. */
 export interface PluginApis {}
 ```

@@ -20,11 +20,11 @@ Without one, the call fails with `not-allowed`. Programs and addresses can also 
 
 ```ts api
 export interface Brisa { readonly permissions: Permissions }
-export interface Permissions {
+export type Permissions = {
   has(name: string, value?: string): boolean;
   /** Asks people: once, always in this project, or no. */
   ask(name: string, value: string, why: string): Promise<boolean>;
-}
+};
 ```
 
 ```rust api

@@ -2,7 +2,7 @@
 
 ```ts api
 export interface Brisa { readonly files: Files }
-export interface Files {
+export type Files = {
   readText(path: string): Promise<string>;
   readBytes(path: string): Promise<Uint8Array>;
   /** Makes the folders it needs. Text goes through an open editor, so undo works. */
@@ -29,16 +29,16 @@ export interface Files {
   mount(name: string, source: FileSource): Off;
   /** Opens files by pattern in a panel of yours instead of the editor. */
   openWith(pattern: string, panel: string): Off;
-}
-export interface FileInfo { path: string; folder: boolean; size: number; changed: number; ignored: boolean }
-export interface Found { path: string; line: number; column: number; text: string }
-export interface FileSource {
+};
+export type FileInfo = { path: string; folder: boolean; size: number; changed: number; ignored: boolean };
+export type Found = { path: string; line: number; column: number; text: string };
+export type FileSource = {
   list(path: string): Promise<FileInfo[]>;
   read(path: string): Promise<Uint8Array>;
   write?(path: string, data: Uint8Array): Promise<void>;
   rename?(from: string, to: string): Promise<void>;
   remove?(path: string): Promise<void>;
-}
+};
 ```
 
 ```rust api

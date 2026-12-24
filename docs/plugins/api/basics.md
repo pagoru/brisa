@@ -24,19 +24,18 @@ export interface Brisa {
   /** Before the plugin stops. At most 2 seconds. */
   onStop(run: () => void | Promise<void>): Off;
 }
-export interface State<T> {
+export type State<T> = {
   get(): T;
   set(next: T): void;
   update(change: (now: T) => T): void;
   onChange(run: (now: T) => void): Off;
-}
+};
 /** Draws the component again when the value changes. */
 export function useValue<T>(state: State<T>): T;
 /** `brisa` inside any component of the plugin. */
 export function useBrisa(): Brisa;
-export class BrisaError extends Error {
-  readonly kind: "not-found" | "not-allowed" | "cancelled" | "busy" | "failed";
-}
+export type BrisaError = Error & { readonly kind: "not-found" | "not-allowed" | "cancelled" | "busy" | "failed" };
+export function isBrisaError(error: unknown): error is BrisaError;
 ```
 
 ```rust api
@@ -82,6 +81,7 @@ pub enum ErrorKind { NotFound, NotAllowed, Cancelled, Busy, Failed }
 | Callbacks | Give nothing | Give `Result<()>`; an error goes to the log |
 | Keeping `brisa` | A closure | `brisa.clone()`, which costs nothing |
 
+- In TypeScript there are no classes, no `new` and no `this`: everything is a plain object made by a function, so `const { files, editor } = brisa` works.
 - Every `add`, `on…` and `change` gives an `Off`. Call it only to take something back early.
 - Paths are relative to the project, with `/` on every system. Absolute paths need the permission `"files": "anywhere"`.
 - Lines and columns start at 1.

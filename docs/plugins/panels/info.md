@@ -2,7 +2,7 @@
 
 ```ts api
 export interface PluginApis { project: ProjectPanel; todo: Todo; stats: Stats; usage: Usage }
-export interface ProjectPanel {
+export type ProjectPanel = {
   readonly selected: State<string[]>;
   reveal(path: string): Promise<void>;
   /** Shows only this folder. Nothing shows all again. */
@@ -11,23 +11,23 @@ export interface ProjectPanel {
   hide(test: (path: string) => boolean): Off;
   /** Folders or groups that are not on the disk, over the files. */
   addRoot(root: { id: string; title: string; icon?: Icon; items: () => Promise<{ id: string; label: string; open?: () => void }[]> }): Off;
-}
-export interface Todo {
+};
+export type Todo = {
   /** Beside TODO and FIXME. */
   addWord(word: string, tone?: Tone): Off;
   list(): Promise<{ path: string; line: number; word: string; text: string }[]>;
-}
-export interface Stats {
+};
+export type Stats = {
   /** Lines by language. */
   count(): Promise<{ language: string; files: number; lines: number }[]>;
-}
-export interface Usage {
+};
+export type Usage = {
   /** Follows it only while someone listens. */
   readonly now: State<UsageNow>;
   /** One more bar beside CPU and memory. `read` gives 0 to 1. */
   addBar(bar: { id: string; title: string; read: () => Promise<{ part: number; text: string }> }): Off;
-}
-export interface UsageNow { cpu: number; gpu?: number; memory: number; memoryTotal: number; diskRead: number; diskWrite: number }
+};
+export type UsageNow = { cpu: number; gpu?: number; memory: number; memoryTotal: number; diskRead: number; diskWrite: number };
 ```
 
 ```rust api

@@ -4,13 +4,13 @@ A command shows in Search Everywhere (⇧⇧), can have keys, and can be put in 
 
 ```ts api
 export interface Brisa { readonly commands: Commands; readonly menus: Menus }
-export interface Commands {
+export type Commands = {
   add(command: Command): Off;
   /** Any command, by its whole id: "bookmarks.toggle", "editor.save". */
   run(id: string, input?: unknown): Promise<void>;
   list(): { id: string; title: string; keys: string[] }[];
-}
-export interface Command {
+};
+export type Command = {
   /** The plugin's id goes before it. */
   id: string;
   title: string;
@@ -22,10 +22,10 @@ export interface Command {
   /** Left out of the search and off while false. */
   when?: () => boolean;
   icon?: Icon;
-}
-export interface Menus {
+};
+export type Menus = {
   add(menu: MenuPlace, items: (target: string) => MenuItem[]): Off;
-}
+};
 export type MenuPlace = "app" | "header.project" | "header.branch" | "rail" | "tab" | "project" | "editor" | "editor.gutter" | "terminal" | "changes" | "log" | "tasks";
 export type MenuItem = "separator" | {
   label: string;
@@ -38,7 +38,7 @@ export type MenuItem = "separator" | {
   items?: MenuItem[];
 };
 /** A button with an icon, in the tab bar of a panel. */
-export interface Action { icon: Icon; title: string; run: () => void | Promise<void>; on?: boolean }
+export type Action = { icon: Icon; title: string; run: () => void | Promise<void>; on?: boolean };
 ```
 
 ```rust api

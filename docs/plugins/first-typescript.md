@@ -91,3 +91,26 @@ Save, and it is there. It starts again at each save.
 
 - `@brisa/api`, `react` and `@codemirror/*` come from Brisa and are not part of the plugin. Other packages are named in `deno.json` as usual and end up inside it.
 - To share it: [publish.md](publish.md).
+
+## When it grows
+
+Brisa has no classes, and plugins do not need them. A factory function keeps its state in a closure and gives back what others may use:
+
+```tsx
+import type { Brisa } from "@brisa/api";
+
+export const createCounter = ({ storage, dialogs }: Brisa) => {
+  let shown = 0;
+  const total = storage.state("total", 0);
+
+  const add = () => total.update((now) => now + 1);
+  const show = () => {
+    shown += 1;
+    dialogs.toast(`${total.get()} in total, asked ${shown} times`);
+  };
+
+  return { add, show };
+};
+```
+
+`const { add, show } = createCounter(brisa)` then goes inside `plugin`.

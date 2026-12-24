@@ -2,7 +2,7 @@
 
 ```ts api
 /** Give a line, or a range. Several of these can go together. */
-export interface Mark {
+export type Mark = {
   line?: number;
   range?: Range;
   /** An icon beside the line number. */
@@ -21,7 +21,7 @@ export interface Mark {
   /** On the scrollbar too. */
   overview?: boolean;
   onClick?: () => void;
-}
+};
 ```
 
 ```rust api

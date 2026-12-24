@@ -3,26 +3,26 @@
 ```ts api
 export interface Brisa { readonly storage: Storage; readonly secrets: Secrets }
 /** Kept on this computer for each project. */
-export interface Storage extends Store {
+export type Storage = Store & {
   /** The same in every project. */
   readonly everywhere: Store;
   /** The same on every computer with settings sync on. At most 100 KB in all. */
   readonly synced: Store;
-}
-export interface Store {
+};
+export type Store = {
   get<T>(key: string): T | undefined;
   set(key: string, value: unknown): void;
   remove(key: string): void;
   keys(): string[];
   /** A state that is kept. */
   state<T>(key: string, first: T): State<T>;
-}
+};
 /** In the system's keychain, or in Brisa's encrypted file where there is none. */
-export interface Secrets {
+export type Secrets = {
   get(name: string): Promise<string | undefined>;
   set(name: string, value: string): Promise<void>;
   remove(name: string): Promise<void>;
-}
+};
 ```
 
 ```rust api

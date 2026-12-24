@@ -4,7 +4,7 @@
 
 ```ts api
 export interface PluginApis { docker: Docker; s3: S3 }
-export interface Docker {
+export type Docker = {
   /** Services of the Compose files of the project. */
   readonly services: State<DockerService[]>;
   up(...services: string[]): Promise<void>;
@@ -13,10 +13,10 @@ export interface Docker {
   /** Opens its logs in a terminal. */
   logs(service: string): Promise<void>;
   exec(service: string, command: string[]): Promise<Output>;
-}
-export interface DockerService { name: string; file: string; state: "running" | "stopped" | "starting" | "failed"; health?: string; ports: number[] }
+};
+export type DockerService = { name: string; file: string; state: "running" | "stopped" | "starting" | "failed"; health?: string; ports: number[] };
 /** Asks as the panel does before it changes something in production. */
-export interface S3 {
+export type S3 = {
   connections(): Promise<{ id: string; name: string; stage: "local" | "staging" | "production"; readOnly: boolean }[]>;
   buckets(connection: string): Promise<string[]>;
   list(at: S3Place, next?: string): Promise<{ folders: string[]; files: { key: string; size: number; modified: number }[]; next?: string }>;
@@ -26,9 +26,9 @@ export interface S3 {
   /** An address that works for a while without a key. */
   share(file: S3Place, seconds: number): Promise<string>;
   open(place: S3Place): Promise<void>;
-}
+};
 /** `key` ends with "/" for a folder. */
-export interface S3Place { connection: string; bucket: string; key: string }
+export type S3Place = { connection: string; bucket: string; key: string };
 ```
 
 ```rust api

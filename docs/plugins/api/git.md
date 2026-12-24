@@ -4,7 +4,7 @@ From the plugin `git`: name it in `requires`. Its panels have their own API: [Ch
 
 ```ts api
 export interface Brisa { readonly git: Git }
-export interface Git {
+export type Git = {
   status(): Promise<GitStatus>;
   /** Of what is not committed, or between two commits. */
   diff(path: string, options?: { from?: string; to?: string }): Promise<string>;
@@ -26,8 +26,8 @@ export interface Git {
   run(...args: string[]): Promise<string>;
   /** Files, the branch or the remote changed. */
   onChange(run: (status: GitStatus) => void): Off;
-}
-export interface GitStatus {
+};
+export type GitStatus = {
   branch: string;
   commit: string;
   upstream?: string;
@@ -35,11 +35,11 @@ export interface GitStatus {
   behind: number;
   doing?: "merge" | "rebase" | "cherry-pick" | "revert";
   changes: { path: string; kind: "added" | "modified" | "deleted" | "renamed" | "untracked" | "conflict"; staged: boolean }[];
-}
-export interface Commit { id: string; subject: string; message: string; author: string; email: string; time: number; parents: string[]; refs: string[] }
-export interface Branch { name: string; remote?: string; current: boolean; upstream?: string }
-export interface NewCommit { message: string; paths: string[]; amend?: boolean }
-export interface PushOptions { branch?: string; force?: boolean }
+};
+export type Commit = { id: string; subject: string; message: string; author: string; email: string; time: number; parents: string[]; refs: string[] };
+export type Branch = { name: string; remote?: string; current: boolean; upstream?: string };
+export type NewCommit = { message: string; paths: string[]; amend?: boolean };
+export type PushOptions = { branch?: string; force?: boolean };
 ```
 
 ```rust api

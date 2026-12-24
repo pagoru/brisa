@@ -2,7 +2,7 @@
 
 ```ts api
 export interface Brisa { readonly theme: Theme }
-export interface Theme {
+export type Theme = {
   readonly current: State<{ id: string; dark: boolean }>;
   /** A theme for the whole window. It takes from `base` what it does not say. */
   add(theme: { id: string; name: string; base: "darcula" | "dark" | "light"; colors: Record<string, string>; code?: Record<string, string> }): Off;
@@ -15,7 +15,7 @@ export interface Theme {
   /** CSS for the whole window. */
   css(css: string): Off;
   color(name: string): string;
-}
+};
 ```
 
 ```rust api

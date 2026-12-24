@@ -4,7 +4,7 @@ The panel, tables, queries and the asking before changes in production come from
 
 ```ts api
 export interface PluginApis { database: Database }
-export interface Database {
+export type Database = {
   connections(): Promise<Connection[]>;
   addConnection(connection: Omit<Connection, "id">, password?: string): Promise<string>;
   /** Asks first when it changes something in production. */
@@ -12,10 +12,10 @@ export interface Database {
   openTable(connection: string, table: string, options?: { filter?: string }): Promise<void>;
   openQuery(connection: string, text?: string): Promise<void>;
   addKind(kind: DatabaseKind): Off;
-}
-export interface Connection { id: string; name: string; kind: string; stage: "local" | "staging" | "production"; readOnly: boolean; options: Record<string, string> }
-export interface Rows { columns: { name: string; type?: string }[]; rows: unknown[][]; changed?: number; more?: boolean }
-export interface DatabaseKind {
+};
+export type Connection = { id: string; name: string; kind: string; stage: "local" | "staging" | "production"; readOnly: boolean; options: Record<string, string> };
+export type Rows = { columns: { name: string; type?: string }[]; rows: unknown[][]; changed?: number; more?: boolean };
+export type DatabaseKind = {
   id: string;
   name: string;
   icon: Icon;
@@ -24,8 +24,8 @@ export interface DatabaseKind {
   /** Connections found in the project, such as those of a .env file. */
   find?: () => Promise<Omit<Connection, "id">[]>;
   open(options: Record<string, string>, password?: string): Promise<DatabaseSession>;
-}
-export interface DatabaseSession {
+};
+export type DatabaseSession = {
   tables(): Promise<{ name: string; group?: string; rows?: number; view?: boolean }[]>;
   columns(table: string): Promise<{ name: string; type: string; key?: boolean; null?: boolean; points?: string }[]>;
   rows(table: string, page: { from: number; count: number; filter?: string; sort?: string; down?: boolean }): Promise<Rows>;
@@ -36,7 +36,7 @@ export interface DatabaseSession {
   /** Without it there is no query editor. */
   query?(text: string, values: unknown[], signal: AbortSignal): Promise<Rows>;
   close(): Promise<void>;
-}
+};
 ```
 
 ```rust api

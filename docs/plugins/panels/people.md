@@ -2,40 +2,40 @@
 
 ```ts api
 export interface PluginApis { issues: Issues; github: GitHub; chat: Chat; workflows: Workflows }
-export interface Issues {
+export type Issues = {
   list(filter?: { open?: boolean; text?: string }): Promise<Issue[]>;
   create(issue: { title: string; body: string; labels?: string[] }): Promise<string>;
   update(id: string, change: Partial<Omit<Issue, "id">>): Promise<void>;
   open(id: string): Promise<void>;
   /** Issues from another place, such as Linear or Jira. */
   addSource(source: IssueSource): Off;
-}
-export interface Issue { id: string; title: string; body: string; open: boolean; labels: string[]; people: string[]; url?: string }
-export interface IssueSource {
+};
+export type Issue = { id: string; title: string; body: string; open: boolean; labels: string[]; people: string[]; url?: string };
+export type IssueSource = {
   id: string;
   name: string;
   list(): Promise<Issue[]>;
   create?(issue: { title: string; body: string }): Promise<string>;
   update?(id: string, change: Partial<Issue>): Promise<void>;
-}
-export interface GitHub {
+};
+export type GitHub = {
   readonly user: State<{ login: string; name?: string } | undefined>;
   signIn(): Promise<void>;
   /** The repository of the project's remote. */
   repository(): Promise<{ owner: string; name: string } | undefined>;
   /** GitHub's REST API, with the account of the person. */
   request<T>(method: string, path: string, body?: unknown): Promise<T>;
-}
-export interface Chat {
+};
+export type Chat = {
   /** Puts text in the message being written. It never sends by itself. */
   draft(person: string, text: string): Promise<void>;
   /** Another way to show some messages, such as a link to a design. */
   addCard(pattern: RegExp, render: ComponentType<{ match: string }>): Off;
-}
-export interface Workflows {
+};
+export type Workflows = {
   list(): Promise<{ path: string; name: string; state?: "running" | "done" | "failed" }[]>;
   run(path: string, job?: string): Promise<void>;
-}
+};
 ```
 
 ```rust api

@@ -2,7 +2,7 @@
 
 ```ts api
 export interface PluginApis { preview: Preview }
-export interface Preview {
+export type Preview = {
   /** An address, or a path of the dev server. */
   open(address: string): Promise<void>;
   reload(): Promise<void>;
@@ -25,7 +25,7 @@ export interface Preview {
   chrome<T>(method: string, input?: object): Promise<T>;
   /** One more tab in Devtools. */
   addTab(tab: { id: string; title: string; render: ComponentType }): Off;
-}
+};
 ```
 
 ```rust api

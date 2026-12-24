@@ -4,7 +4,7 @@ A plugin's settings get a page of their own in Settings, with search, reset, syn
 
 ```ts api
 export interface Brisa { readonly settings: Settings }
-export interface Settings {
+export type Settings = {
   /** Adds the page. The keys are `<plugin id>.<name>`. */
   add<T extends Record<string, Setting>>(settings: T): Values<T>;
   /** Any setting of Brisa or of a plugin, such as "editor.fontSize". */
@@ -15,7 +15,7 @@ export interface Settings {
   /** Something of your own on a page. Without `page`, on yours. */
   addPanel(render: ComponentType, options?: { page?: string }): Off;
   open(page?: string): void;
-}
+};
 export type Setting = { label: string; about: string; group?: string } & (
   | { type: "switch"; default: boolean }
   | { type: "number"; default: number; min?: number; max?: number; unit?: string }

@@ -2,7 +2,7 @@
 
 ```ts api
 export interface Brisa { readonly dialogs: Dialogs; readonly jobs: Jobs }
-export interface Dialogs {
+export type Dialogs = {
   /** A line at the corner that goes away. For what people did not just ask for. */
   toast(text: string, options?: { tone?: Tone; actions?: { label: string; run: () => void }[] }): void;
   /** True when they agree. Say what happens on the button: "Delete", not "OK". */
@@ -16,17 +16,17 @@ export interface Dialogs {
   saveFile(options?: { title?: string; name?: string }): Promise<string | undefined>;
   /** Anything else. `close` ends it. */
   show<T>(render: (close: (result?: T) => void) => ReactNode, options?: { title?: string; width?: number }): Promise<T | undefined>;
-}
-export interface Jobs {
+};
+export type Jobs = {
   /** Shows in Background Tasks until `run` ends. A failure stays there until it is seen. */
   start<T>(title: string, run: (job: Job) => Promise<T>): Promise<T>;
-}
-export interface Job {
+};
+export type Job = {
   /** From 0 to 1, with a line about what goes on. */
   progress(part: number, text?: string): void;
   /** Set when someone presses Stop. */
   readonly signal: AbortSignal;
-}
+};
 ```
 
 ```rust api

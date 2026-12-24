@@ -4,7 +4,7 @@ Open files, their text and the cursor. Drawing on the code: [editor-marks.md](ed
 
 ```ts api
 export interface Brisa { readonly editor: Editors }
-export interface Editors {
+export type Editors = {
   /** The one with the cursor, or the last that had it. */
   active(): OpenFile | undefined;
   all(): OpenFile[];
@@ -21,11 +21,11 @@ export interface Editors {
   onSelect(run: (file: OpenFile) => void): Off;
   marks(marks: (file: OpenFile) => Mark[]): Off;
   extend(extension: (file: OpenFile) => unknown): Off;
-}
-export interface Position { line: number; column: number }
-export interface Range { from: Position; to: Position }
-export interface TextEdit extends Range { text: string }
-export interface OpenFile {
+};
+export type Position = { line: number; column: number };
+export type Range = { from: Position; to: Position };
+export type TextEdit = Range & { text: string };
+export type OpenFile = {
   readonly path: string;
   readonly language: string;
   /** Has edits that are not on disk yet. */
@@ -44,7 +44,7 @@ export interface OpenFile {
   save(): Promise<void>;
   format(): Promise<void>;
   close(): Promise<void>;
-}
+};
 ```
 
 ```rust api

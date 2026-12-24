@@ -9,7 +9,7 @@ export interface Brisa {
   readonly views: Views;
   readonly clipboard: Clipboard;
 }
-export interface Window {
+export type Window = {
   /** The title bar: hide parts of it, by name. */
   header(parts: Partial<Record<"logo" | "project" | "branch" | "path" | "views" | "tasks" | "search" | "settings", boolean>>): Off;
   /** Draws the whole title bar. The window buttons stay. */
@@ -22,16 +22,16 @@ export interface Window {
   openOutside(address: string): Promise<void>;
   /** A window of its own that shows one panel. */
   openPanel(id: string, size?: { width: number; height: number }): Promise<void>;
-}
-export interface RailApi {
+};
+export type RailApi = {
   /** A button that is no panel. */
   add(button: { id: string; title: string; icon: Icon; run: () => void; bottom?: boolean }): Off;
   badge(id: string, badge?: number | "dot"): void;
   hide(id: string): Off;
   /** Draws the whole rail. */
   replace(render: ComponentType): Off;
-}
-export interface Views {
+};
+export type Views = {
   list(): View[];
   current(): View | undefined;
   show(id: string): Promise<void>;
@@ -40,14 +40,14 @@ export interface Views {
   /** The cards as they are, to keep and put back. */
   layout(): Layout;
   setLayout(layout: Layout): Promise<void>;
-}
-export interface View { id: string; name: string; icon: string; everywhere: boolean }
+};
+export type View = { id: string; name: string; icon: string; everywhere: boolean };
 /** Panels side by side, below each other, or as tabs. */
 export type Layout =
   | { row: Layout[]; size?: number }
   | { column: Layout[]; size?: number }
   | { tabs: { id: string; params?: Record<string, unknown> }[]; front?: number; size?: number };
-export interface Clipboard { read(): Promise<string>; write(text: string): Promise<void> }
+export type Clipboard = { read(): Promise<string>; write(text: string): Promise<void> };
 ```
 
 ```rust api

@@ -4,7 +4,7 @@ Commits, branches and the rest of git: [git](../api/git.md).
 
 ```ts api
 export interface PluginApis { changes: Changes; log: Log }
-export interface Changes {
+export type Changes = {
   /** The commit message being written, inside a component. */
   useMessage(): [message: string, set: (message: string) => void];
   readonly message: State<string>;
@@ -14,14 +14,14 @@ export interface Changes {
   openDiff(path: string, options?: { from?: string; to?: string }): Promise<void>;
   /** Opens the three-way merge of a file with conflicts. */
   openMerge(path: string): Promise<void>;
-}
-export interface Log {
+};
+export type Log = {
   show(filter?: { branch?: string; path?: string; author?: string; text?: string }): Promise<void>;
   select(commit: string): Promise<void>;
   readonly selected: State<string | undefined>;
   /** One more column. Called for rows in sight only. */
   addColumn(column: { id: string; title: string; width?: number; text: (commit: Commit) => string | undefined }): Off;
-}
+};
 ```
 
 ```rust api

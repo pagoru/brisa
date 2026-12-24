@@ -4,7 +4,7 @@
 
 ```ts api
 export interface Brisa { readonly net: Net }
-export interface Net {
+export type Net = {
   fetch(url: string, init?: RequestInit): Promise<Response>;
   socket(url: string): Promise<Socket>;
   /** Saves it, with progress in Background Tasks. `sha256` is checked. */
@@ -13,13 +13,13 @@ export interface Net {
   ports(): Promise<{ port: number; program: string }[]>;
   /** Answers on 127.0.0.1, at a free port when none is given. */
   serve(answer: (request: Request) => Response | Promise<Response>, port?: number): Promise<{ port: number; stop: Off }>;
-}
-export interface Socket {
+};
+export type Socket = {
   send(data: string | Uint8Array): void;
   onMessage(run: (data: string | Uint8Array) => void): Off;
   onClose(run: () => void): Off;
   close(): void;
-}
+};
 ```
 
 ```rust api

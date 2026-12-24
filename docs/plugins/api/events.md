@@ -4,13 +4,13 @@ Most parts have their own `on…`. This is the rest, and what plugins tell each 
 
 ```ts api
 export interface Brisa { readonly events: Events; readonly time: Time }
-export interface Events {
+export type Events = {
   on<N extends keyof EventTypes>(name: N, run: (data: EventTypes[N]) => void): Off;
   /** Tells other plugins. The plugin's id goes before the name. */
   emit(name: string, data?: unknown): void;
   /** One of another plugin: "bookmarks.changed". */
   onPlugin(name: string, run: (data: unknown) => void): Off;
-}
+};
 export interface EventTypes {
   /** Everything is drawn, and nothing waits. */
   "ready": undefined;
@@ -27,10 +27,10 @@ export interface EventTypes {
   "wake": undefined;
   "quit": undefined;
 }
-export interface Time {
+export type Time = {
   every(seconds: number, run: () => void, options?: { hidden?: boolean }): Off;
   after(seconds: number, run: () => void): Off;
-}
+};
 ```
 
 ```rust api

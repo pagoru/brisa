@@ -4,14 +4,14 @@ A hook gets in the way of something Brisa does: look at it, change it, stop it o
 
 ```ts api
 export interface Brisa { readonly hooks: Hooks }
-export interface Hooks {
+export type Hooks = {
   /** Before it happens. Throwing stops it, and the message is shown. */
   before<N extends keyof HookPoints>(name: N, run: (...input: Parameters<HookPoints[N]>) => void | Promise<void>): Off;
   /** After it went well. */
   after<N extends keyof HookPoints>(name: N, run: (result: Awaited<ReturnType<HookPoints[N]>>, ...input: Parameters<HookPoints[N]>) => void | Promise<void>): Off;
   /** In its place. Call `next` to go on, with the same input or another. */
   around<N extends keyof HookPoints>(name: N, run: (next: HookPoints[N], ...input: Parameters<HookPoints[N]>) => ReturnType<HookPoints[N]>): Off;
-}
+};
 /** What can be hooked. Plugins add theirs by declaring it again. */
 export interface HookPoints {
   "files.read": (path: string) => Promise<string>;

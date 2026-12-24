@@ -4,7 +4,7 @@ For `languages.provide`. Give only the parts you have. Each gets the file and th
 
 ```ts api
 type Answer<T> = T | undefined | Promise<T | undefined>;
-export interface Provider {
+export type Provider = {
   complete?: (file: OpenFile, at: Position, asked: { explicit: boolean; signal: AbortSignal }) => Answer<Completion[]>;
   /** Characters that open completion, such as "." */
   triggers?: string[];
@@ -21,8 +21,8 @@ export interface Provider {
   symbols?: (file: OpenFile) => Answer<Symbol[]>;
   /** Gray text after the cursor. Tab takes it. */
   inline?: (file: OpenFile, at: Position, signal: AbortSignal) => Answer<string>;
-}
-export interface Completion {
+};
+export type Completion = {
   label: string;
   /** What goes in, when it is not the label. */
   insert?: string;
@@ -34,10 +34,10 @@ export interface Completion {
   score?: number;
   /** More edits, such as an import. */
   also?: TextEdit[];
-}
-export interface Place { path: string; range: Range }
-export interface Fix { title: string; edits?: Record<string, TextEdit[]>; run?: () => void | Promise<void> }
-export interface Symbol { name: string; kind: string; range: Range; under?: Symbol[] }
+};
+export type Place = { path: string; range: Range };
+export type Fix = { title: string; edits?: Record<string, TextEdit[]>; run?: () => void | Promise<void> };
+export type Symbol = { name: string; kind: string; range: Range; under?: Symbol[] };
 ```
 
 ```rust api

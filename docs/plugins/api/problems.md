@@ -6,7 +6,7 @@ Errors and warnings show in the editor, on the files of the Project panel and in
 
 ```ts api
 export interface Brisa { readonly problems: Problems; readonly search: Search }
-export interface Problems {
+export type Problems = {
   /** Checks a file when it opens and when it changes. */
   check(languages: string[], check: (file: OpenFile, signal: AbortSignal) => Promise<Problem[]> | Problem[]): Off;
   /** Checks the whole project in the background, while nobody types. */
@@ -14,8 +14,8 @@ export interface Problems {
   /** Those of everyone. */
   list(path?: string): (Problem & { path: string; from: string })[];
   onChange(run: () => void): Off;
-}
-export interface Problem {
+};
+export type Problem = {
   range: Range;
   message: string;
   kind: "error" | "warning" | "hint";
@@ -23,14 +23,14 @@ export interface Problem {
   code?: string;
   link?: string;
   fixes?: Fix[];
-}
+};
 /** Search Everywhere. */
-export interface Search {
+export type Search = {
   /** Adds a tab, whose results also show under All. */
   add(source: { id: string; title: string; find: (text: string, signal: AbortSignal) => Promise<SearchResult[]> }): Off;
   open(options?: { tab?: string; text?: string }): void;
-}
-export interface SearchResult { label: string; hint?: string; icon?: Icon; score?: number; open: () => void | Promise<void> }
+};
+export type SearchResult = { label: string; hint?: string; icon?: Icon; score?: number; open: () => void | Promise<void> };
 ```
 
 ```rust api

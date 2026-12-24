@@ -2,51 +2,51 @@
 
 ```ts api
 export interface Brisa { readonly process: Process; readonly terminal: Terminals; readonly tasks: Tasks }
-export interface Process {
+export type Process = {
   /** Waits for the end. Fails only when it cannot start. */
   run(program: string, args?: string[], options?: RunOptions): Promise<Output>;
   /** Talks with it while it runs. It ends with the plugin. */
   start(program: string, args?: string[], options?: RunOptions): Promise<Child>;
   /** Where a program is, in the toolchain of the project. */
   find(program: string): Promise<string | undefined>;
-}
-export interface RunOptions { cwd?: string; env?: Record<string, string>; input?: string; timeout?: number }
-export interface Output { code: number; out: string; error: string }
-export interface Child {
+};
+export type RunOptions = { cwd?: string; env?: Record<string, string>; input?: string; timeout?: number };
+export type Output = { code: number; out: string; error: string };
+export type Child = {
   write(text: string): Promise<void>;
   onOut(run: (text: string) => void): Off;
   onError(run: (text: string) => void): Off;
   readonly ended: Promise<number>;
   stop(): void;
-}
+};
 /** From the plugin `terminal`. */
-export interface Terminals {
+export type Terminals = {
   open(options?: TerminalOptions): Promise<TerminalRef>;
   all(): TerminalRef[];
   onOpen(run: (terminal: TerminalRef) => void): Off;
   /** Makes links of what matches in the output. */
   link(pattern: RegExp, open: (match: RegExpMatchArray) => void): Off;
-}
-export interface TerminalOptions { title?: string; command?: string; cwd?: string; env?: Record<string, string>; focus?: boolean }
-export interface TerminalRef {
+};
+export type TerminalOptions = { title?: string; command?: string; cwd?: string; env?: Record<string, string>; focus?: boolean };
+export type TerminalRef = {
   readonly id: string;
   readonly title: string;
   write(text: string): void;
   onOut(run: (text: string) => void): Off;
   readonly ended: Promise<number>;
   close(): void;
-}
+};
 /** From the plugin `tasks`. */
-export interface Tasks {
+export type Tasks = {
   list(): Promise<Task[]>;
   run(task: Task): Promise<Run>;
   running(): Run[];
   /** Finds tasks somewhere else, such as a Makefile. */
   provide(source: { name: string; files: string[]; tasks: (path: string, text: string) => Task[] }): Off;
   onChange(run: (running: Run[]) => void): Off;
-}
-export interface Task { name: string; command: string; cwd: string; about?: string }
-export interface Run { task: Task; readonly state: "running" | "done" | "failed" | "stopped"; readonly ended: Promise<number>; stop(): void; again(): void }
+};
+export type Task = { name: string; command: string; cwd: string; about?: string };
+export type Run = { task: Task; readonly state: "running" | "done" | "failed" | "stopped"; readonly ended: Promise<number>; stop(): void; again(): void };
 ```
 
 ```rust api

@@ -2,7 +2,7 @@
 
 ```ts api
 export interface Brisa { readonly project: Project; readonly projects: Projects }
-export interface Project {
+export type Project = {
   readonly name: string;
   /** The whole path of its folder. */
   readonly folder: string;
@@ -18,9 +18,9 @@ export interface Project {
   env(variables: Record<string, string>): Off;
   /** False until someone trusts it: then do not run its programs. */
   readonly trusted: State<boolean>;
-}
-export interface Toolchain { deno?: string; node?: string; typescript?: string; prettier?: string; env: Record<string, string> }
-export interface Projects {
+};
+export type Toolchain = { deno?: string; node?: string; typescript?: string; prettier?: string; env: Record<string, string> };
+export type Projects = {
   open(): { name: string; folder: string }[];
   recent(): { name: string; folder: string }[];
   show(folder: string, options?: { newWindow?: boolean }): Promise<void>;
@@ -28,7 +28,7 @@ export interface Projects {
   /** From a template of any plugin. */
   create(options: { name: string; folder?: string; template?: string; temporary?: boolean }): Promise<string>;
   clone(address: string, folder?: string): Promise<string>;
-}
+};
 ```
 
 ```rust api

@@ -2,7 +2,7 @@
 
 ```ts api
 export interface PluginApis { http: Http }
-export interface Http {
+export type Http = {
   /** The requests of every .http file. */
   requests(): Promise<HttpRequest[]>;
   send(request: HttpRequest | { method: string; url: string; headers?: Record<string, string>; body?: string }): Promise<HttpAnswer>;
@@ -14,10 +14,10 @@ export interface Http {
   /** Another way to show an answer, as a tab. */
   addView(view: { id: string; title: string; when: (answer: HttpAnswer) => boolean; render: ComponentType<{ answer: HttpAnswer }> }): Off;
   onAnswer(run: (answer: HttpAnswer) => void): Off;
-}
-export interface HttpRequest { id: string; name?: string; method: string; url: string; path: string; line: number }
-export interface OutgoingRequest { method: string; url: string; headers: [string, string][]; body: Uint8Array }
-export interface HttpAnswer { request: OutgoingRequest; status: number; headers: [string, string][]; body: Uint8Array; time: number }
+};
+export type HttpRequest = { id: string; name?: string; method: string; url: string; path: string; line: number };
+export type OutgoingRequest = { method: string; url: string; headers: [string, string][]; body: Uint8Array };
+export type HttpAnswer = { request: OutgoingRequest; status: number; headers: [string, string][]; body: Uint8Array; time: number };
 ```
 
 ```rust api

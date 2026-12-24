@@ -4,14 +4,14 @@ A slot is a named place inside the window or a panel where plugins draw. Several
 
 ```ts api
 export interface Brisa { readonly slots: Slots }
-export interface Slots {
+export type Slots = {
   add(slot: string, render: (props: SlotProps) => ReactNode, options?: { order?: number }): Off;
   /** Makes a slot in a panel of yours, for others. Draw it with <Slot name="…" />. */
   define(slot: string, about: string): Off;
   list(): { name: string; about: string; plugin: string }[];
-}
+};
 /** What the slot is about, such as the path of the file. */
-export interface SlotProps { data: Record<string, unknown>; width: number }
+export type SlotProps = { data: Record<string, unknown>; width: number };
 export function Slot(props: { name: string; data?: Record<string, unknown> }): ReactNode;
 ```
 

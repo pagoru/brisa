@@ -11,7 +11,7 @@ export function start(plugin: Plugin, options?: {
   programs?: Record<string, (args: string[]) => Partial<Output>>;
   addresses?: Record<string, () => Response>;
 }): Promise<Bench>;
-export interface Bench {
+export type Bench = {
   readonly brisa: Brisa;
   /** The text of a panel, a row on each line. */
   text(panel: string): string;
@@ -24,7 +24,7 @@ export interface Bench {
   answer(value: unknown): void;
   pass(seconds: number): Promise<void>;
   stop(): Promise<void>;
-}
+};
 ```
 
 ```rust api testing

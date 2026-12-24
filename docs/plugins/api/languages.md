@@ -4,7 +4,7 @@ Teach Brisa a language: its files, colors, server, formatter and templates. What
 
 ```ts api
 export interface Brisa { readonly languages: Languages }
-export interface Languages {
+export type Languages = {
   add(language: Language): Off;
   /** The language of a file. */
   of(path: string): string | undefined;
@@ -15,8 +15,8 @@ export interface Languages {
   /** For New Project. */
   template(template: Template): Off;
   provide(languages: string[], provider: Provider): Off;
-}
-export interface Language {
+};
+export type Language = {
   id: string;
   name: string;
   /** "*.lua", "Makefile". */
@@ -28,8 +28,8 @@ export interface Language {
   brackets?: [string, string][];
   /** Files of this language that open as something else: a panel instead of code. */
   panel?: string;
-}
-export interface LanguageServer {
+};
+export type LanguageServer = {
   id: string;
   languages: string[];
   /** Files at the root of a project that uses it, such as "Cargo.toml". */
@@ -39,8 +39,8 @@ export interface LanguageServer {
   options?: Record<string, unknown>;
   /** How to get it, for the Install button in Settings > Languages. */
   install?: { from: "npm" | "cargo" | "github" | "pip"; name: string; version: string };
-}
-export interface Template {
+};
+export type Template = {
   id: string;
   name: string;
   language: string;
@@ -48,7 +48,7 @@ export interface Template {
   files: Record<string, string>;
   /** Opened first. */
   open?: string;
-}
+};
 ```
 
 ```rust api
