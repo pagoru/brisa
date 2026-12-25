@@ -367,3 +367,25 @@ async fn a_project_starts_from_its_tables() {
     assert_eq!((p["main"].clone(), p["migrations"].as_array().unwrap().len()), (json!(true), 2));
     b.end().await;
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_backup_brings_back_what_there_was() {
+    let Some(b) = Bench::new("e").await else { return };
+    let id = b.id();
+    b.setup(&id, &b.database, "direct", true).await.unwrap();
+    b.sql(&id, "CREATE TABLE posts (id INT PRIMARY KEY, body TEXT); CREATE TABLE sizes (id INT PRIMARY KEY, f FLOAT, g FLOAT(9,2), d DOUBLE, j JSON, b BIT(4))").await;
+    // Words that a dump has at its start are only text here.
+    b.sql(&id, "INSERT INTO posts VALUES (1, 'how to use sql_log_bin'), (2, 'GTID_PURGED'), (3, '/*!32312 IF NOT EXISTS*/')").await;
+    b.sql(
+        &id,
+        "INSERT INTO sizes VALUES (1, 1234567, 1234567.25, 0.1, '{\"a\":1}', b'1010'), (2, 0.1, -0.5, 1e300, NULL, NULL), (3, 3.4028234e38, NULL, 16777217, '[]', b'1'), (4, NULL, 0, NULL, '1.5', b'0')",
+    )
+    .await;
+    let looks = ["SELECT * FROM posts ORDER BY id", "SELECT id, f + 0E0 AS f, g + 0E0 AS g, d, j, HEX(b) AS b FROM sizes ORDER BY id"];
+    let before = [b.ask(&id, looks[0]).await, b.ask(&id, looks[1]).await];
+    let name = mysql_snapshot(id.clone(), GENERAL, b.state()).await.unwrap();
+    b.sql(&id, "DELETE FROM posts; DELETE FROM sizes").await;
+    mysql_return(id.clone(), name, GENERAL, b.state()).await.unwrap();
+    assert_eq!([b.ask(&id, looks[0]).await, b.ask(&id, looks[1]).await], before);
+    b.end().await;
+}
