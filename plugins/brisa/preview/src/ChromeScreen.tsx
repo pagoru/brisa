@@ -11,6 +11,7 @@ import { BUTTONS, keyEvent, modifiers } from "@brisa/parts/preview/input";
 import { frameBlob } from "@brisa/parts/preview/frame";
 import { keepPage } from "@brisa/parts/preview/pageOf";
 import { pointer } from "@brisa/parts/preview/pointer";
+import { around, changedBox, inPage, type Part } from "@brisa/parts/preview/changed";
 import { sameShape } from "@brisa/parts/preview/shots";
 import { ackDelay, atRest } from "@brisa/parts/preview/stream";
 import script from "./page.js?raw";
@@ -61,6 +62,14 @@ const SELECTED = `(() => {
 /** Links go to the system browser. Only web and mail links. */
 const openOutside = (url: string) => void invoke("open_url", { url }).catch(() => {});
 
+/** How much smaller the pictures are that only tell what changed. */
+const SMALL = 4;
+/** A bigger share of the page than this is no faster as a part. */
+const PART = 0.25;
+/** So many changes with less than this between them, without the mouse or keys: the page moves by itself. A caret blinks slower. */
+const MOVING = 8;
+const MOVING_MS = 300;
+
 const dark = () => matchMedia("(prefers-color-scheme: dark)").matches;
 
 /** Headless Chrome is always light, so System is told what this window prefers. */
@@ -92,14 +101,13 @@ export function ChromeScreen(props: Props) {
   /** The link under the pointer, shown like a browser's status bar. */
   const [link, setLink] = useState("");
   /** Screencast state, kept out of React so frames never cause a render. */
-  const cast = useRef<{ run: boolean; on: boolean; visible: boolean; typing: boolean; size?: { width: number; height: number }; settle?: () => void }>(
-    { run: true, on: false, visible: true, typing: false },
+  const cast = useRef<{ run: boolean; on: boolean; visible: boolean; typing: boolean; /** At rest: small pictures say what changes, and only that part is taken. Else every picture is whole. */ parts: boolean; size?: { width: number; height: number }; settle?: () => void; whole?: () => void }>(
+    { run: true, on: false, visible: true, typing: false, parts: false },
   );
   /** When the mouse or a key was last used here. */
   const input = useRef(-Infinity);
   // The page's events arrive outside React, so they read the latest callbacks from here.
-  const latest = useRef(props);
-  latest.current = props;
+  const latest = useRef({ ...props, size: { width: 0, height: 0 } });
 
   const wantedWidth = props.width || Math.round(measured.width);
   const wantedHeight = props.height || Math.round(measured.height);
@@ -132,6 +140,7 @@ export function ChromeScreen(props: Props) {
     return () => clearInterval(timer);
   }, [size.width, size.height, props.width]);
   const { width, height } = size;
+  latest.current = { ...props, size };
 
   useEffect(() => {
     const query = matchMedia(`(resolution: ${ratio}dppx)`);
@@ -157,6 +166,27 @@ export function ChromeScreen(props: Props) {
     let still: number | undefined;
     let drawn = 0;
     let lastFrame = 0;
+    const small = document.createElement("canvas").getContext("2d", { willReadFrequently: true })!;
+    /** The last small picture, and the part of the page that changed since it was last taken. */
+    let before: ImageData | undefined;
+    let part: Part | undefined;
+    let taking = false;
+    let scroll = [0, 0];
+    let alone = 0;
+    let changed = 0;
+    /** A change can have come in a picture that was skipped. */
+    let lost = false;
+    cast.current.whole = () => byParts(false);
+    const byParts = (on: boolean) => {
+      const it = cast.current;
+      before = part = undefined;
+      alone = 0;
+      if (it.parts === on) return;
+      it.parts = on;
+      if (it.on) void opened?.send("Page.stopScreencast").catch(() => {});
+      it.on = false;
+      syncLatest.current();
+    };
     // Pictures decode off the main thread, in their own time: an older one must not cover a newer one.
     const draw = async (type: string, data: string | ImageBitmap) => {
       const order = ++drawn;
@@ -171,6 +201,79 @@ export function ChromeScreen(props: Props) {
       if (to && fits && order === drawn) to.getContext("2d")!.drawImage(image, 0, 0, to.width, to.height);
       image.close();
     };
+    /** Draws the part that changed. Another change meanwhile waits for its end, together with those after it. */
+    const take = async (again = false) => {
+      if (taking || !part) return;
+      const [it, [left, top]] = [part, scroll];
+      part = undefined;
+      taking = true;
+      lost = false;
+      const order = drawn;
+      let done = false;
+      try {
+        const shot = await opened!.shootPart({ ...it, x: it.x + left, y: it.y + top });
+        const image = await createImageBitmap(frameBlob("png", shot.data));
+        const to = canvas.current;
+        // Not when a whole picture came meanwhile, or the page has another place by now.
+        if (to && order === drawn && scroll[0] === left && scroll[1] === top) {
+          drawn++;
+          const k = to.width / latest.current.size.width;
+          to.getContext("2d")!.drawImage(image, Math.round(it.x * k), Math.round(it.y * k));
+          done = true;
+        }
+        image.close();
+      } catch {
+        // As a part that was not drawn.
+      } finally {
+        taking = false;
+        // What came while this was taken is most often in the same place: once more is enough to have it.
+        if (done && lost && !again) part = around(part, it);
+        // The exact picture at rest makes up for the others.
+        if (!done || lost) {
+          lost = true;
+          settle();
+        }
+        void take(done && !again);
+      }
+    };
+    /** The width of a small picture. One that was on its way when the pictures changed has the other size. */
+    const smallWidth = () => Math.round((cast.current.size?.width ?? 0) / SMALL);
+    /** Looks for what changed in a small picture. */
+    const compare = (image: ImageBitmap, metadata: { scrollOffsetX?: number; scrollOffsetY?: number } = {}) => {
+      const { width, height } = image;
+      if (small.canvas.width !== width || small.canvas.height !== height) {
+        Object.assign(small.canvas, { width, height });
+        before = undefined;
+      }
+      small.drawImage(image, 0, 0);
+      image.close();
+      const last = before;
+      before = small.getImageData(0, 0, width, height);
+      scroll = [metadata.scrollOffsetX ?? 0, metadata.scrollOffsetY ?? 0];
+      const box = last && changedBox(last, before);
+      if (!box) return;
+      const size = latest.current.size;
+      part = around(part, inPage(box, { width, height }, size));
+      const time = performance.now();
+      alone = atRest(time, input.current) && time - changed < MOVING_MS ? alone + 1 : 0;
+      changed = time;
+      if (part.width * part.height > size.width * size.height * PART || alone > MOVING) return byParts(false);
+      void take();
+    };
+    const picture = async (params: any) => {
+      // While Chrome takes a part, it sends pictures of only that part.
+      const { deviceWidth, deviceHeight } = params.metadata ?? {};
+      const { width, height } = latest.current.size;
+      if (deviceWidth && (Math.abs(deviceWidth - width) > 1 || Math.abs(deviceHeight - height) > 1)) {
+        lost = true;
+        return params.bitmap?.close();
+      }
+      const image: ImageBitmap = params.bitmap ?? await createImageBitmap(frameBlob("png", params.data));
+      const isSmall = image.width <= smallWidth() + 1;
+      if (cast.current.parts && isSmall) compare(image, params.metadata);
+      else if (isSmall) image.close();
+      else await draw("png", image);
+    };
     /** Once the page rests, an exact picture replaces the last one, which can be scaled or not the newest. */
     const settle = (tries = 0) => {
       clearTimeout(still);
@@ -178,11 +281,19 @@ export function ChromeScreen(props: Props) {
         if (!cast.current.run) return;
         if (!atRest(performance.now(), input.current)) return settle(tries);
         const order = drawn;
+        lost = false;
         // During a page change the screenshot can fail or be overtaken by a frame, and a still page sends no more frames:
         // try again, or the last compressed picture stays on screen.
         const again = () => { if (!gone && tries < 6) settle(tries + 1); };
         void opened?.shoot()
-          .then((shot) => order === drawn ? draw("png", shot.data) : again())
+          .then((shot) => {
+            if (order !== drawn) return again();
+            void draw("png", shot.data).catch(() => {});
+            if (cast.current.parts) return;
+            byParts(true);
+            // What changed between this picture and the first small one.
+            settle();
+          })
           .catch(again);
       }, tries ? 400 : 250);
     };
@@ -197,13 +308,10 @@ export function ChromeScreen(props: Props) {
         if (frameLogOn()) frameLog(`screencast frame page ${params.metadata?.deviceWidth}x${params.metadata?.deviceHeight} scale ${params.metadata?.pageScaleFactor}${params.data === last || params.same ? " (same)" : ""}`);
         // From the worker the picture arrives decoded, as `bitmap`.
         if (params.same || params.data === last || !cast.current.run) return params.bitmap?.close();
-        if (params.bitmap) void draw("png", params.bitmap).catch(() => {});
-        else {
-          last = params.data;
-          void draw("png", params.data).catch(() => {});
-        }
-        // Once the page rests, an exact screenshot replaces the last frame.
-        settle();
+        if (!params.bitmap) last = params.data;
+        void picture(params).catch(() => {});
+        // Once the page rests, an exact screenshot replaces the last frame. Parts are exact already, so a caret that blinks takes none.
+        if (!cast.current.parts || lost || !atRest(performance.now(), input.current)) settle();
       } else if (method === "Page.domContentEventFired") {
         setReady(true);
       } else if (method === "Page.frameNavigated" || method === "Page.navigatedWithinDocument" || method === "Page.loadEventFired") {
@@ -303,6 +411,8 @@ export function ChromeScreen(props: Props) {
     shown.current = { ratio };
     frameLog(`resize: page ${width}x${height} dpr ${ratio}, canvas ${to.width}x${to.height}`);
     page.resize(() => {
+      // The whole picture of the new size comes first.
+      cast.current.whole?.();
       send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: ratio, mobile: false });
       // The size change can reset the emulated theme, so it is set again.
       showTheme();
@@ -328,7 +438,8 @@ export function ChromeScreen(props: Props) {
     if (run === it.on) return;
     it.on = run;
     // Always PNG: Chrome's JPEG has half the color detail at any quality, which dulls colored text.
-    if (run) send("Page.startScreencast", { format: "png", maxWidth: it.size.width, maxHeight: it.size.height });
+    const by = it.parts ? SMALL : 1;
+    if (run) send("Page.startScreencast", { format: "png", maxWidth: Math.round(it.size.width / by), maxHeight: Math.round(it.size.height / by) });
     else send("Page.stopScreencast");
   }
   useEffect(() => {
@@ -543,6 +654,7 @@ export function ChromeScreen(props: Props) {
         onWheel={(e) => {
           props.touched();
           setList(undefined);
+          cast.current.whole?.();
           const unit = e.deltaMode === 1 ? 40 : 1;
           input.current = performance.now();
           turns?.follow({ type: "mouseWheel", ...at(e), modifiers: modifiers(e), deltaX: e.deltaX * unit, deltaY: e.deltaY * unit });

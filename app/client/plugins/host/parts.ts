@@ -104,39 +104,40 @@ import * as m101 from "../../plugins/reference";
 import * as m102 from "../../plugins/store";
 import * as m103 from "../../plugins/work";
 import * as m104 from "../../preview/cdp";
-import * as m105 from "../../preview/enabled";
-import * as m106 from "../../preview/frame";
-import * as m107 from "../../preview/frameLog";
-import * as m108 from "../../preview/input";
-import * as m109 from "../../preview/pageOf";
-import * as m110 from "../../preview/pages";
-import * as m111 from "../../preview/pointer";
-import * as m112 from "../../preview/screens";
-import * as m113 from "../../preview/servers";
-import * as m114 from "../../preview/shots";
-import * as m115 from "../../preview/stream";
-import * as m116 from "../../problems/store";
-import * as m117 from "../../project";
-import * as m118 from "../../rename";
-import * as m119 from "../../reveal";
-import * as m120 from "../../runs";
-import * as m121 from "../../settings/projectConfig";
-import * as m122 from "../../settings/schema";
-import * as m123 from "../../settings/storage";
-import * as m124 from "../../settings/store";
-import * as m125 from "../../sync/store";
-import * as m126 from "../../tasks";
-import * as m127 from "../../temp";
-import * as m128 from "../../trust/GitOff";
-import * as m129 from "../../trust/trust";
-import * as m130 from "../../typing";
-import * as m131 from "../../usage/UsageRail";
-import * as m132 from "../../usage/data";
-import * as m133 from "../../usage/store";
-import * as m134 from "../../usage/waits";
-import * as m135 from "../../vault";
-import * as m136 from "../../workflowRun";
-import * as m137 from "../../workflows";
+import * as m105 from "../../preview/changed";
+import * as m106 from "../../preview/enabled";
+import * as m107 from "../../preview/frame";
+import * as m108 from "../../preview/frameLog";
+import * as m109 from "../../preview/input";
+import * as m110 from "../../preview/pageOf";
+import * as m111 from "../../preview/pages";
+import * as m112 from "../../preview/pointer";
+import * as m113 from "../../preview/screens";
+import * as m114 from "../../preview/servers";
+import * as m115 from "../../preview/shots";
+import * as m116 from "../../preview/stream";
+import * as m117 from "../../problems/store";
+import * as m118 from "../../project";
+import * as m119 from "../../rename";
+import * as m120 from "../../reveal";
+import * as m121 from "../../runs";
+import * as m122 from "../../settings/projectConfig";
+import * as m123 from "../../settings/schema";
+import * as m124 from "../../settings/storage";
+import * as m125 from "../../settings/store";
+import * as m126 from "../../sync/store";
+import * as m127 from "../../tasks";
+import * as m128 from "../../temp";
+import * as m129 from "../../trust/GitOff";
+import * as m130 from "../../trust/trust";
+import * as m131 from "../../typing";
+import * as m132 from "../../usage/UsageRail";
+import * as m133 from "../../usage/data";
+import * as m134 from "../../usage/store";
+import * as m135 from "../../usage/waits";
+import * as m136 from "../../vault";
+import * as m137 from "../../workflowRun";
+import * as m138 from "../../workflows";
 
 export const parts: Record<string, unknown> = {
   "@brisa/core/krv/model": m0,
@@ -244,37 +245,38 @@ export const parts: Record<string, unknown> = {
   "@brisa/parts/plugins/store": m102,
   "@brisa/parts/plugins/work": m103,
   "@brisa/parts/preview/cdp": m104,
-  "@brisa/parts/preview/enabled": m105,
-  "@brisa/parts/preview/frame": m106,
-  "@brisa/parts/preview/frameLog": m107,
-  "@brisa/parts/preview/input": m108,
-  "@brisa/parts/preview/pageOf": m109,
-  "@brisa/parts/preview/pages": m110,
-  "@brisa/parts/preview/pointer": m111,
-  "@brisa/parts/preview/screens": m112,
-  "@brisa/parts/preview/servers": m113,
-  "@brisa/parts/preview/shots": m114,
-  "@brisa/parts/preview/stream": m115,
-  "@brisa/parts/problems/store": m116,
-  "@brisa/parts/project": m117,
-  "@brisa/parts/rename": m118,
-  "@brisa/parts/reveal": m119,
-  "@brisa/parts/runs": m120,
-  "@brisa/parts/settings/projectConfig": m121,
-  "@brisa/parts/settings/schema": m122,
-  "@brisa/parts/settings/storage": m123,
-  "@brisa/parts/settings/store": m124,
-  "@brisa/parts/sync/store": m125,
-  "@brisa/parts/tasks": m126,
-  "@brisa/parts/temp": m127,
-  "@brisa/parts/trust/GitOff": m128,
-  "@brisa/parts/trust/trust": m129,
-  "@brisa/parts/typing": m130,
-  "@brisa/parts/usage/UsageRail": m131,
-  "@brisa/parts/usage/data": m132,
-  "@brisa/parts/usage/store": m133,
-  "@brisa/parts/usage/waits": m134,
-  "@brisa/parts/vault": m135,
-  "@brisa/parts/workflowRun": m136,
-  "@brisa/parts/workflows": m137,
+  "@brisa/parts/preview/changed": m105,
+  "@brisa/parts/preview/enabled": m106,
+  "@brisa/parts/preview/frame": m107,
+  "@brisa/parts/preview/frameLog": m108,
+  "@brisa/parts/preview/input": m109,
+  "@brisa/parts/preview/pageOf": m110,
+  "@brisa/parts/preview/pages": m111,
+  "@brisa/parts/preview/pointer": m112,
+  "@brisa/parts/preview/screens": m113,
+  "@brisa/parts/preview/servers": m114,
+  "@brisa/parts/preview/shots": m115,
+  "@brisa/parts/preview/stream": m116,
+  "@brisa/parts/problems/store": m117,
+  "@brisa/parts/project": m118,
+  "@brisa/parts/rename": m119,
+  "@brisa/parts/reveal": m120,
+  "@brisa/parts/runs": m121,
+  "@brisa/parts/settings/projectConfig": m122,
+  "@brisa/parts/settings/schema": m123,
+  "@brisa/parts/settings/storage": m124,
+  "@brisa/parts/settings/store": m125,
+  "@brisa/parts/sync/store": m126,
+  "@brisa/parts/tasks": m127,
+  "@brisa/parts/temp": m128,
+  "@brisa/parts/trust/GitOff": m129,
+  "@brisa/parts/trust/trust": m130,
+  "@brisa/parts/typing": m131,
+  "@brisa/parts/usage/UsageRail": m132,
+  "@brisa/parts/usage/data": m133,
+  "@brisa/parts/usage/store": m134,
+  "@brisa/parts/usage/waits": m135,
+  "@brisa/parts/vault": m136,
+  "@brisa/parts/workflowRun": m137,
+  "@brisa/parts/workflows": m138,
 };
