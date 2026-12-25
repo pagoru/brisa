@@ -13,13 +13,10 @@ export function wordDeleteStart(before: string): number {
   while (i > 0 && SPACE.test(before[i - 1])) i--;
   // Only whitespace (maybe across lines): remove just that.
   if (i === 0 || before.slice(i, ws).includes("\n")) return i;
+  // The dot after a word goes with it: `load.name.` becomes `load.`.
+  if (before[i - 1] === "." && i > 1 && WORD.test(before[i - 2])) i--;
   if (WORD.test(before[i - 1])) {
-    // A dotted chain like `setup.steps.title` goes at once.
-    while (i > 0) {
-      if (WORD.test(before[i - 1])) i--;
-      else if (before[i - 1] === "." && i > 1 && WORD.test(before[i - 2])) i--;
-      else break;
-    }
+    while (i > 0 && WORD.test(before[i - 1])) i--;
   } else {
     // A run of punctuation such as `")}`.
     while (i > 0 && !WORD.test(before[i - 1]) && !SPACE.test(before[i - 1])) i--;

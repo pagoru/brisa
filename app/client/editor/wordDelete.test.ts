@@ -10,9 +10,19 @@ Deno.test("indentation stays when the word on the line goes", () => {
 Deno.test("word with the space after it", () => {
   assertEquals(run("<div "), "<");
 });
-Deno.test("punctuation run, then dotted chain", () => {
+Deno.test("punctuation run, then one word", () => {
   assertEquals(run('e">{t("setup.steps.welcome.title")}'), 'e">{t("setup.steps.welcome.title');
-  assertEquals(run('e">{t("setup.steps.welcome.title'), 'e">{t("');
+  assertEquals(run('e">{t("setup.steps.welcome.title'), 'e">{t("setup.steps.welcome.');
+});
+Deno.test("a dotted name goes one word per press, with the dot after it", () => {
+  const seen: string[] = [];
+  for (let s = "System.api.load.asdasd.asdasd"; s;) seen.push(s = run(s));
+  assertEquals(seen, ["System.api.load.asdasd.", "System.api.load.", "System.api.", "System.", ""]);
+});
+Deno.test("a dot with no word before it is punctuation", () => {
+  assertEquals(run("a\n  ."), "a\n  ");
+  assertEquals(run("foo?."), "foo");
+  assertEquals(run("[...args"), "[...");
 });
 Deno.test("blank space across lines goes alone", () => {
   assertEquals(run("a\n   "), "a");
