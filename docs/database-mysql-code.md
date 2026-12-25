@@ -30,6 +30,8 @@ MySQL escapes the expressions of checks and defaults once more, and MariaDB does
 
 `dump.rs` reads the tables in one consistent snapshot, in pages by their key, and writes what `mysqldump` would. A first line says what it is of. Restoring reads the whole file first, to see that it is not damaged, and keeps a backup of what is there. If loading stops, it puts that one back.
 
+Only the start of a statement says whether it is skipped (the log of the server) or refused (another database): the text of a row can say anything. A `FLOAT` is read as a `DOUBLE`, as the server gives only six digits of it.
+
 ## Tests
 
 `BRISA_TEST_MYSQL=user:password@host:port` and an `XDG_CONFIG_HOME` with `test` in its name run the commands against a real server, MySQL or MariaDB. Without them those tests are skipped. `model.test.ts` has the SQL of the changes.

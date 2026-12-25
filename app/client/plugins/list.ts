@@ -2,7 +2,7 @@
  * Every plugin that comes with Brisa: what the window has, in parts that can be turned off.
  * A new panel gets an entry here, and `project.ts` asks `allowed` before it opens. See docs/plugins/turning-off.md.
  */
-import type { Key, Values } from "../settings/schema";
+import { keys, pageOf, type Key, type Values } from "../settings/schema";
 
 export const GROUPS = ["Essentials", "Panels", "Window", "Databases", "Files", "Languages", "Services"] as const;
 /** The settings that were a switch of their own before there were plugins, and still are. */
@@ -198,14 +198,24 @@ export function inUse(values: Values, defaults: Values): Values {
 /** The kinds of cards that no plugin that is on has. */
 export const cardsWithout = (values: Read) => plugins.filter((it) => !pluginOn(it.id, values)).flatMap((it) => it.cards ?? []);
 
-/** Whether Settings shows a page: always, unless all the plugins that it belongs to are off. */
-export function pageOn(page: string, values: Read) {
+/** The switches that Settings > Plugins shows in place of the page that they are for. */
+export const pageSwitches = new Set<Key>(plugins.flatMap((it) => (it.setting && it.pages ? [it.setting] : [])));
+
+/** With nothing but such a switch, as Chat, a page would be empty. */
+const isBare = (page: string) => {
+  const own = keys.filter((key) => pageOf(key) === page);
+  return own.length > 0 && own.every((key) => pageSwitches.has(key));
+};
+
+/**
+ * Whether Settings shows a page: not while all the plugins that it belongs to are off, nor with nothing on it.
+ * `added` is for a page that an installed plugin put something on.
+ */
+export function pageOn(page: string, values: Read, added = false) {
+  if (!added && isBare(page)) return false;
   const owners = plugins.filter((it) => it.pages?.includes(page));
   return !owners.length || owners.some((it) => pluginOn(it.id, values));
 }
-
-/** The switches that Settings > Plugins shows in place of the page that they are for. */
-export const pageSwitches = new Set<Key>(plugins.flatMap((it) => (it.setting && it.pages ? [it.setting] : [])));
 
 export const namesOf = (list: Plugin[]) => listed(list.map((it) => it.name));
 export const listed = (names: string[]) => (names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`);

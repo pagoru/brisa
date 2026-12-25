@@ -2,9 +2,13 @@
 
 use regex::{Regex, RegexBuilder};
 use std::{
+    collections::BTreeMap,
     fs,
     path::Path,
-    sync::atomic::{AtomicU64, Ordering},
+    sync::{
+        Mutex,
+        atomic::{AtomicU64, AtomicUsize, Ordering},
+    },
 };
 
 const MATCH_LIMIT: usize = 1000;
@@ -108,37 +112,69 @@ fn scan(path: &str, text: &str, pattern: &Regex, out: &mut Matches) -> bool {
     true
 }
 
-fn search(root: &str, paths: &[String], pattern: &Regex, stop: impl Fn() -> bool) -> Matches {
-    let mut out = Matches::default();
-    for path in paths {
-        if stop() {
-            break;
-        }
-        let full = Path::new(root).join(path);
-        if let Some(found) = crate::zips::read(&full, SIZE_LIMIT) {
-            let text = found.ok().filter(|bytes| !bytes.contains(&0)).and_then(|bytes| String::from_utf8(bytes).ok());
-            if text.is_some_and(|text| !scan(path, &text, pattern, &mut out)) {
-                break;
+/// Reading more at once than this only makes the disk wait.
+const THREADS: usize = 4;
+
+/// The text of a file, unless it is binary, too big or a link.
+fn text_of(root: &str, path: &str) -> Option<String> {
+    let full = Path::new(root).join(path);
+    let bytes = match crate::zips::read(&full, SIZE_LIMIT) {
+        Some(found) => found.ok()?,
+        None => {
+            // Links are skipped: their target is either listed itself or outside the project.
+            let found = fs::symlink_metadata(&full).ok()?;
+            if !found.is_file() || found.len() > SIZE_LIMIT {
+                return None;
             }
-            continue;
+            fs::read(full).ok()?
         }
-        // Links are skipped: their target is either listed itself or outside the project.
-        let Ok(found) = fs::symlink_metadata(&full) else {
-            continue;
-        };
-        if !found.is_file() || found.len() > SIZE_LIMIT {
-            continue;
+    };
+    if bytes.contains(&0) {
+        return None;
+    }
+    String::from_utf8(bytes).ok()
+}
+
+/// `whole` says whether the pattern can be looked for in a whole text first, which is much faster than line by
+/// line. Not one with `^` or `$` of its own.
+fn search(root: &str, paths: &[String], pattern: &Regex, whole: bool, stop: impl Fn() -> bool + Sync) -> Matches {
+    // The files are taken in order, so those read when the limit is reached are the first ones.
+    let next = AtomicUsize::new(0);
+    let count = AtomicUsize::new(0);
+    let found = Mutex::new(BTreeMap::new());
+    let work = || {
+        // Its own copy, as threads that share one wait for each other.
+        let pattern = pattern.clone();
+        while !stop() && count.load(Ordering::Relaxed) <= MATCH_LIMIT {
+            let at = next.fetch_add(1, Ordering::Relaxed);
+            let Some(path) = paths.get(at) else { break };
+            let Some(text) = text_of(root, path) else { continue };
+            if whole && !pattern.is_match(&text) {
+                continue;
+            }
+            let mut matches = Matches::default();
+            scan(path, &text, &pattern, &mut matches);
+            if matches.files > 0 {
+                count.fetch_add(matches.matches.len() + usize::from(matches.more), Ordering::Relaxed);
+                found.lock().unwrap().insert(at, matches);
+            }
         }
-        let Ok(bytes) = fs::read(full) else { continue };
-        if bytes.contains(&0) {
-            continue;
+    };
+    std::thread::scope(|scope| {
+        for _ in 1..std::thread::available_parallelism().map_or(1, |n| n.get().min(THREADS)) {
+            scope.spawn(work);
         }
-        let Ok(text) = String::from_utf8(bytes) else {
-            continue;
-        };
-        if !scan(path, &text, pattern, &mut out) {
+        work();
+    });
+    let mut out = Matches::default();
+    for (_, file) in found.into_inner().unwrap() {
+        let room = MATCH_LIMIT - out.matches.len();
+        out.more |= file.more || file.matches.len() > room;
+        if room == 0 {
             break;
         }
+        out.files += 1;
+        out.matches.extend(file.matches.into_iter().take(room));
     }
     out
 }
@@ -158,18 +194,16 @@ pub async fn find_in_files(
         return Ok(Matches::default());
     }
     let pattern = pattern(&query, &options)?;
-    let mut paths = crate::files::list_files(root.clone()).await;
-    paths.sort_unstable();
-    paths.dedup();
+    let mut paths = crate::listing::files(&root).await;
     // Only inside the folder, when one is chosen.
     let folder = folder.unwrap_or_default();
     let folder = folder.trim_matches('/');
     if !folder.is_empty() {
         let prefix = format!("{folder}/");
-        paths.retain(|path| path.starts_with(&prefix));
+        paths = paths.iter().filter(|path| path.starts_with(&prefix)).cloned().collect::<Vec<_>>().into();
     }
     crate::git::run::blocking(move || {
-        Ok(search(&root, &paths, &pattern, || {
+        Ok(search(&root, &paths, &pattern, !options.regexp, || {
             LATEST.load(Ordering::SeqCst) != ticket
         }))
     })
@@ -216,6 +250,32 @@ mod tests {
             regexp: true,
         };
         assert_eq!(pattern("(", &options).unwrap_err(), "unclosed group");
+    }
+
+    /// As one thread that reads line by line finds them.
+    #[test]
+    fn finds_the_same_with_threads() {
+        let dir = std::env::temp_dir().join(format!("brisa-search-threads-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        let paths: Vec<String> = (0..300).map(|i| format!("{i:03}.txt")).collect();
+        for (i, path) in paths.iter().enumerate() {
+            fs::write(dir.join(path), "one\r\n".to_owned() + &"a Needle and a needle\n".repeat(i % 7)).unwrap();
+        }
+        let root = dir.to_str().unwrap();
+        let options = |regexp| Options { case_sensitive: false, whole_word: false, regexp };
+        for (query, regexp) in [("needle", false), ("a needle and", false), ("one$", true), ("nothing", false)] {
+            let pattern = pattern(query, &options(regexp)).unwrap();
+            let mut plain = Matches::default();
+            for path in &paths {
+                if !scan(path, &fs::read_to_string(dir.join(path)).unwrap(), &pattern, &mut plain) {
+                    break;
+                }
+            }
+            let threads = search(root, &paths, &pattern, !regexp, || false);
+            assert_eq!(serde_json::to_string(&threads).unwrap(), serde_json::to_string(&plain).unwrap(), "{query}");
+        }
+        assert!(search(root, &paths, &pattern("n", &options(false)).unwrap(), true, || true).matches.is_empty());
+        fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]

@@ -11,6 +11,7 @@ import { AcceptKeys } from "../ai/AcceptKeys";
 import { Control } from "./controls";
 import { LanguagesPage } from "./LanguagesPage";
 import { SlotOf } from "../plugins/host/kit";
+import { settingsPanels, useRegistry } from "../plugins/host/registry";
 import { kinds, type Kind } from "../database/kinds";
 import { pageOn, pageSwitches } from "../plugins/list";
 import { pluginMatches, PluginsPage } from "../plugins/PluginsPage";
@@ -77,8 +78,10 @@ type Props = {
 
 export function SettingsModal({ page, asked, open, onClose, views, onViews }: Props) {
   const state = useSettings();
-  const pages = allPages.filter((it) => pageOn(it.id, state.values));
   const { openFile, root } = useProject();
+  useRegistry();
+  const added = settingsPanels.in(root);
+  const pages = allPages.filter(({ id }) => pageOn(id, state.values, added.some(({ it }) => it.page === id)));
   const [chosen, setCategory] = useState<string>(pageAt(page) ?? "appearance");
   /** The first page, while the plugin of the chosen one is off. */
   const category = chosen === "project" || pages.some(({ id }) => id === chosen) ? chosen : pages[0].id;
