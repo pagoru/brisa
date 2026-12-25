@@ -3,13 +3,14 @@
 
 use super::super::{Databases, Failure, Open, Result, Secrets, blocking, connect, store};
 use super::{Conn, MySql, dial, name};
+use crate::files::{read_to_change, with_lines};
 use mysql_async::prelude::Queryable;
 use serde::{Deserialize, Serialize};
 use std::{
     collections::BTreeMap,
     fs,
     path::{Path, PathBuf},
-    sync::{Arc, Mutex},
+    sync::Arc,
 };
 use store::{Connection, Keep, Tls};
 use tauri::Url;
@@ -128,8 +129,6 @@ pub struct Undo {
 }
 
 type All = BTreeMap<String, Saved>;
-/// One at a time, as each change reads and writes the whole file.
-static ALONE: Mutex<()> = Mutex::new(());
 
 pub fn all() -> Result<All> {
     match crate::settings::read(FILE)?.text {
@@ -139,7 +138,7 @@ pub fn all() -> Result<All> {
 }
 
 pub fn change<T>(id: &str, work: impl FnOnce(&mut Saved) -> T) -> Result<T> {
-    let _alone = ALONE.lock().unwrap();
+    let _alone = store::alone()?;
     let mut all = all()?;
     let answer = work(all.entry(id.to_owned()).or_default());
     crate::settings::replace(FILE, &serde_json::to_string_pretty(&all).map_err(err)?)?;
@@ -147,7 +146,7 @@ pub fn change<T>(id: &str, work: impl FnOnce(&mut Saved) -> T) -> Result<T> {
 }
 
 pub fn drop_saved(id: &str) -> Result<()> {
-    let _alone = ALONE.lock().unwrap();
+    let _alone = store::alone()?;
     let mut all = all()?;
     all.remove(id);
     Ok(crate::settings::replace(FILE, &serde_json::to_string_pretty(&all).map_err(err)?)?)
@@ -399,12 +398,11 @@ pub fn draw(root: &str, paths: &Paths, places: Places) -> Result<()> {
 
 /// Adds a line to an ignore file, if it lacks it.
 pub fn ignore(file: &Path, line: &str) -> Result<()> {
-    let old = fs::read_to_string(file).unwrap_or_default();
+    let old = read_to_change(file)?.unwrap_or_default();
     if old.lines().any(|l| l.trim() == line) {
         return Ok(());
     }
-    let gap = if old.is_empty() || old.ends_with('\n') { "" } else { "\n" };
-    write(file, &format!("{old}{gap}{line}\n"))
+    write(file, &with_lines(&old, |all| all.push(line.into())))
 }
 
 // The app's own connection.
@@ -500,15 +498,14 @@ pub fn use_in_app(root: &str, c: &Connection, database: &str, password: Option<&
         Tls::Verify => url.query_pairs_mut().append_pair("ssl", "{}"),
     };
     let file = Path::new(root).join(".env");
-    let old = fs::read_to_string(&file).unwrap_or_default();
+    let old = read_to_change(&file)?.unwrap_or_default();
     let is = |l: &str| l.trim().trim_start_matches("export ").split_once('=').is_some_and(|(key, _)| key.trim() == URL);
     let new = format!("{URL}=\"{url}\"");
-    let mut lines: Vec<&str> = old.lines().collect();
-    match lines.iter().position(|l| is(l)) {
-        Some(i) => lines[i] = &new,
-        None => lines.push(&new),
-    }
-    write(&file, &(lines.join("\n") + "\n"))
+    let text = with_lines(&old, |lines| match lines.iter().position(|l| is(l)) {
+        Some(i) => lines[i] = new,
+        None => lines.push(new),
+    });
+    write(&file, &text)
 }
 
 pub async fn password(c: &Connection) -> Result<Option<String>> {

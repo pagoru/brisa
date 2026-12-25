@@ -127,6 +127,9 @@ pub struct Keys {
 }
 
 /// Every entry of a chat, if each one follows the one before and an owner of that one signed it.
+/// The year 2100, in hours: no entry can be later.
+const LAST_HOUR: u64 = 1_139_544;
+
 pub fn controls(chat: &str, files: &[Vec<u8>]) -> Option<Vec<Control>> {
     let mut all: Vec<Control> = Vec::new();
     let mut prev = String::new();
@@ -141,7 +144,7 @@ pub fn controls(chat: &str, files: &[Vec<u8>]) -> Option<Vec<Control>> {
                     && (it.epoch == last.epoch && it.hour == last.hour && it.days == last.days || it.epoch == last.epoch + 1)
             }
         };
-        if !allowed || it.v != 1 || it.chat != chat || it.n as usize != n || it.prev != prev || it.cert.device != signed.by || !it.cert.holds() {
+        if !allowed || it.v != 1 || it.hour > LAST_HOUR || it.chat != chat || it.n as usize != n || it.prev != prev || it.cert.device != signed.by || !it.cert.holds() {
             return None;
         }
         prev = file_hash(bytes);
@@ -320,4 +323,27 @@ pub fn letter_path(seq: u64) -> String {
 pub fn letter_at(path: &str) -> Option<u64> {
     let seq = path.strip_prefix("m/")?.split_once('/')?.1.strip_suffix(".json")?.parse().ok()?;
     (letter_path(seq) == path).then_some(seq)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn refuses_an_hour_that_cannot_be() {
+        let (person, device) = (Secret::new().unwrap(), Secret::new().unwrap());
+        let (founder, me) = (person.signs_as(), device.signs_as());
+        let salt = Blob(vec![1; 16]);
+        let id = Control::chat_id(&founder, &salt);
+        let chat = |hour| {
+            let member = Member { who: founder, login: "a".into(), owner: true, devices: vec![me] };
+            let control = Control {
+                v: 1, chat: id.clone(), salt: salt.clone(), founder, n: 0, prev: String::new(), cert: Cert::new(&person, &me), time: 0, epoch: 1, hour, days: 0,
+                members: vec![member], invites: vec![], wraps: BTreeMap::new(), name: Blob(vec![]),
+            };
+            controls(&id, &[Signed::new(CONTROL, &control, &device).unwrap().bytes()])
+        };
+        assert!(chat(500_000).is_some());
+        assert!(chat(u64::MAX).is_none());
+    }
 }

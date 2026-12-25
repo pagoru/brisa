@@ -355,6 +355,55 @@ fn backups() {
 }
 
 #[test]
+fn a_moved_database_keeps_its_backups() {
+    let lab = Lab::shop("moved");
+    lab.ok(DB, "snapshot", Value::Null);
+    lab.ok(DB, "move", json!({ "to": "data/shop.db" }));
+    let list = lab.ok("data/shop.db", "backups", Value::Null);
+    assert_eq!((list.as_array().unwrap().len(), &list[0]["since"]), (1, &json!(0)));
+    lab.sql("data/shop.db", "DELETE FROM users");
+    lab.ok("data/shop.db", "return", json!({ "name": list[0]["name"] }));
+    assert_eq!(lab.get("data/shop.db", "SELECT count(*) FROM users"), 2);
+}
+
+#[test]
+fn a_deleted_database_is_backed_up() {
+    let lab = Lab::new("deleted");
+    lab.sql("other.db", "CREATE TABLE a (n); INSERT INTO a VALUES (1)");
+    lab.ok("other.db", "removeFile", Value::Null);
+    assert!(!lab.at("other.db").exists());
+    let left: Vec<_> = fs::read_dir(lab.at("backups")).unwrap().flatten().filter(|e| e.path().extension().is_some_and(|x| x == "db")).collect();
+    assert_eq!(left.len(), 1);
+    assert_eq!(Connection::open(left[0].path()).unwrap().query_row("SELECT count(*) FROM a", [], |r| r.get::<_, i64>(0)).unwrap(), 1);
+}
+
+#[test]
+fn typed_values_stay_as_they_are() {
+    let lab = Lab::new("typed");
+    lab.sql("app.db", "CREATE TABLE a (code TEXT, n INTEGER, any); INSERT INTO a VALUES ('08001', 5, 7), ('8001', 6, 1.5), ('+34600', 12, 0), ('nan', 0, 0)");
+    let found = |sql: &str, value: &str| lab.ok("app.db", "run", json!({ "text": sql, "values": { ":v": value }, "write": false }))["rows"]["rows"].as_array().unwrap().len();
+    for (value, n) in [("08001", 1), ("+34600", 1), ("nan", 1), ("8001", 1), ("8001.0", 0)] {
+        assert_eq!(found("SELECT * FROM a WHERE code = :v", value), n, "{value}");
+    }
+    assert_eq!(found("SELECT * FROM a WHERE n + 1 > :v", "9"), 1);
+    assert_eq!(found("SELECT * FROM a WHERE any * 2 = :v", "3.0"), 1);
+    assert_eq!(found("SELECT typeof(:v) WHERE typeof(:v) = 'text'", "123456789012345678901234567890"), 1);
+}
+
+#[test]
+fn what_cannot_be_read_is_not_written_over() {
+    let lab = Lab::shop("unread");
+    let latin = b"# caf\xe9\r\nbuild\r\n";
+    fs::create_dir_all(lab.at("data")).unwrap();
+    fs::write(lab.at("data/.gitignore"), latin).unwrap();
+    lab.fails("none", "ready", json!({ "paths": {}, "options": {}, "create": "data/new.db" }), "UTF-8");
+    assert_eq!(fs::read(lab.at("data/.gitignore")).unwrap(), latin);
+    fs::write(lab.root.join("state/state.json"), "{ \"files\": [").unwrap();
+    lab.fails(DB, "set", json!({ "options": { "name": "Shop" } }), "cannot be read");
+    assert_eq!(fs::read_to_string(lab.root.join("state/state.json")).unwrap(), "{ \"files\": [");
+}
+
+#[test]
 fn adopting_a_file() {
     let lab = Lab::new("adopt");
     lab.sql(

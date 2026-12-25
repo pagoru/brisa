@@ -26,7 +26,7 @@ export function Options({ id, project, onChoose }: Props) {
     act(litePaths(id, part));
   };
   const remove = async () => {
-    if (await confirm(`Delete ${project.database}? Its backups stay in ${backupsOf(project)}.`, { title: "Database", kind: "warning", okLabel: "Delete" })) void liteRemoveFile(id).then(() => (changed(id), onChoose("")), fail);
+    if (await confirm(`Delete ${project.database}? It is backed up first, and its backups stay in ${backupsOf(project)}.`, { title: "Database", kind: "warning", okLabel: "Delete" })) void liteRemoveFile(id).then(() => (changed(id), onChoose("")), fail);
   };
   const empty = async () => {
     if (await confirm(`Delete every row of ${project.database}? The tables stay. It is backed up first.`, { title: "Database", kind: "warning", okLabel: "Empty" })) act(liteEmpty(id));

@@ -109,7 +109,17 @@ pub fn owner(id: &str) -> Result<(String, Connection)> {
     found.ok_or_else(|| Failure::from("This connection was removed."))
 }
 
+/// Every window is a program of its own: only one at a time reads and writes back.
+pub fn alone() -> Result<std::fs::File> {
+    let folder = crate::settings::folder()?;
+    std::fs::create_dir_all(&folder).map_err(|e| e.to_string())?;
+    let file = std::fs::File::create(folder.join("databases.lock")).map_err(|e| e.to_string())?;
+    file.lock().map_err(|e| e.to_string())?;
+    Ok(file)
+}
+
 fn save(root: &str, connection: Connection) -> Result<()> {
+    let _alone = alone()?;
     let mut all = all()?;
     let list = all.entry(root.to_owned()).or_default();
     match list.iter_mut().find(|c| c.id == connection.id) {
@@ -121,14 +131,17 @@ fn save(root: &str, connection: Connection) -> Result<()> {
 
 /// Shows or hides a database of a connection.
 pub fn show(root: &str, id: &str, schema: &str, visible: bool) -> Result<()> {
-    let mut c = find(root, id)?;
+    let _alone = alone()?;
+    let mut all = all()?;
+    let c = all.get_mut(root).and_then(|list| list.iter_mut().find(|c| c.id == id)).ok_or("This connection was removed.")?;
     c.shown.retain(|s| s != schema);
     c.hidden.retain(|s| s != schema);
     if visible { &mut c.shown } else { &mut c.hidden }.push(schema.into());
-    save(root, c)
+    write(&all)
 }
 
 pub fn remove(root: &str, id: &str) -> Result<()> {
+    let _alone = alone()?;
     let mut all = all()?;
     if let Some(list) = all.get_mut(root) {
         list.retain(|c| c.id != id);

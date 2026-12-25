@@ -263,7 +263,13 @@ pub async fn http_send(
         outcome = send(&request) => Some(outcome),
         Ok(()) = cancelled => None,
     };
-    running.0.lock().unwrap().remove(&key);
+    {
+        // Its own only: another request may have the same key by now, and has to stay possible to cancel.
+        let mut all = running.0.lock().unwrap();
+        if all.get(&key).is_some_and(oneshot::Sender::is_closed) {
+            all.remove(&key);
+        }
+    }
     let outcome = outcome.ok_or("Cancelled")?;
 
     let (response, error, body) = match outcome {

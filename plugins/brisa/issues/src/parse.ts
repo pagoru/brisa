@@ -43,8 +43,12 @@ export function parseTemplate(text: string): Template {
   return { fields, sections };
 }
 
+/** One that the issue does not have yet goes last. */
 export const setField = (text: string, name: string, value: string) =>
-  text.replace(HEAD, (head) => head.replace(new RegExp(`^${name}:.*$`, "m"), () => `${name}: ${quoted(value)}`));
+  text.replace(HEAD, (head) => {
+    const line = new RegExp(`^${name}:.*$`, "m"), next = `${name}: ${quoted(value)}`;
+    return line.test(head) ? head.replace(line, () => next) : head.replace(/\n---(\s*)$/, (_, end) => `\n${next}\n---${end}`);
+  });
 
 export const withBody = (text: string, body: string) => `${HEAD.exec(text)?.[0] ?? ""}\n${body.trim()}\n`;
 

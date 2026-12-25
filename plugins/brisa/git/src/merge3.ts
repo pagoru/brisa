@@ -73,7 +73,9 @@ export function prepare({ base, ours, theirs }: Versions) {
   const ends = (text: string) => text === "" || text.endsWith("\n");
   // The side that changed the end of the file wins, as with any other change.
   const ended = base !== null && ends(ours) === ends(base) ? ends(theirs) : ends(ours);
-  const crlf = ours.includes("\r\n");
+  // As most of its lines end, for a file with both.
+  const count = (end: string) => ours.split(end).length - 1;
+  const crlf = count("\r\n") * 2 > count("\n");
   return {
     base: base === null ? shared(left.split("\n"), right.split("\n")).join("\n") : clean(base),
     left,

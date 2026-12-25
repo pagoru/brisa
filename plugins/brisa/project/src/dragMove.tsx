@@ -4,7 +4,7 @@ import type { DockviewApi } from "dockview-react";
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { copyPaths, movePaths, planCopy, planMove, readDir, trashOutside } from "@brisa/parts/backend";
-import { copyName, dragSet, inverse, refusal, type Move } from "@brisa/parts/move";
+import { copied, copyName, dragSet, inverse, refusal, type Move } from "@brisa/parts/move";
 import { baseName } from "@brisa/parts/project";
 import { renameExpanded, renameStored, renameTabs, within, type Renamed } from "@brisa/parts/rename";
 import { renameFolder } from "@brisa/parts/find/folder";
@@ -86,7 +86,7 @@ export function useMoveFiles(options: Options) {
       const final: Move[] = [];
       let all: Answer | undefined;
       let left = plan.moves.filter((m) => m.exists).length;
-      let skipped = 0;
+      const skips: string[] = [];
       let replaced = 0;
       for (const m of plan.moves) {
         if (!m.exists) {
@@ -101,7 +101,7 @@ export function useMoveFiles(options: Options) {
           answer = picked.answer;
           if (picked.all) all = answer;
         }
-        if (answer === "skip") skipped++;
+        if (answer === "skip") skips.push(m.from);
         else if (answer === "replace") {
           replaced++;
           final.push({ ...m, replace: true });
@@ -121,7 +121,7 @@ export function useMoveFiles(options: Options) {
           await movePaths(root, final, plan.merged);
         } else {
           await copyPaths(root, final);
-          if (mode === "cut") await trashOutside(items);
+          if (mode === "cut") await trashOutside(copied(items, final.map((m) => m.from), skips));
         }
       } finally {
         window.dispatchEvent(new CustomEvent("brisa:fs", { detail: root }));
@@ -133,7 +133,7 @@ export function useMoveFiles(options: Options) {
       select(made.length ? made : items.map((item) => `${folder}/${baseName(item)}`));
       if (mode === "move") history.current.push(inverse(final));
       const what = items.length === 1 ? baseName(items[0]) : `${items.length} items`;
-      const extra = [skipped && `${skipped} skipped`, replaced && "replaced files are in the Trash"].filter(Boolean);
+      const extra = [skips.length > 0 && `${skips.length} skipped`, replaced && "replaced files are in the Trash"].filter(Boolean);
       say(`${mode === "copy" ? "Copied" : "Moved"} ${what} to ${folder === root ? baseName(root) : baseName(folder)}${extra.length ? `, ${extra.join(", ")}` : ""}`, mode === "move" && !isZip(root));
     } catch (e) {
       await message(String(e), { title: `Could not ${verb.toLowerCase()}`, kind: "error" });

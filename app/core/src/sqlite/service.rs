@@ -14,6 +14,7 @@ use serde_json::{Value, json};
 use std::{
     collections::{BTreeMap, BTreeSet, HashMap},
     fs,
+    io::ErrorKind,
     path::{Path, PathBuf},
     sync::{Arc, LazyLock, Mutex},
     time::{Duration, Instant, SystemTime},
@@ -427,9 +428,7 @@ impl Service {
         let paths = self.paths();
         let all = self.migrations(&b, &paths)?;
         if all.is_empty() || (key != NONE && self.fits(&self.open(key)?, &all)?.0) {
-            let mut state = self.project.state();
-            state.places.insert(key.into(), places);
-            return self.project.save(&state);
+            return self.project.change(|state| state.places.insert(key.into(), places)).map(drop);
         }
         let (path, text) = (self.project.diagram(&paths), diagram_text(&places));
         if read(&path).as_deref() == Some(&text) { Ok(()) } else { write(&path, &text) }
@@ -693,12 +692,12 @@ impl Service {
     }
 
     fn remember(&self, key: &str) -> Result<()> {
-        let mut state = self.project.state();
-        state.hidden.retain(|k| k != key);
-        if !state.files.iter().any(|k| k == key) {
-            state.files.push(key.into());
-        }
-        self.project.save(&state)
+        self.project.change(|state| {
+            state.hidden.retain(|k| k != key);
+            if !state.files.iter().any(|k| k == key) {
+                state.files.push(key.into());
+            }
+        })
     }
 
     fn choose(&self, path: &Path) -> Result<String> {
@@ -715,30 +714,38 @@ impl Service {
     }
 
     fn forget(&self, key: &str) -> Result<()> {
-        let mut state = self.project.state();
-        if state.copies.remove(key).is_some() {
+        if self.project.state().copies.contains_key(key) {
             let folder = self.project.copy_folder(key);
             if folder.exists() {
                 fs::remove_dir_all(folder).map_err(err)?;
             }
-            state.options.remove(key);
-        } else {
-            state.files.retain(|k| k != key);
-            state.hidden.push(key.into());
         }
         UNDO.lock().unwrap().remove(&self.mark(key));
-        self.project.save(&state)
+        self.project.change(|state| {
+            if state.copies.remove(key).is_some() {
+                state.options.remove(key);
+            } else {
+                state.files.retain(|k| k != key);
+                state.hidden.push(key.into());
+            }
+        })
     }
 
     fn copy(&self, key: &str, backup: Option<&str>) -> Result<String> {
         let b = self.file(key)?;
-        let mut state = self.project.state();
-        let next = 1 + state.copies.keys().filter_map(|k| k[2..].parse::<u32>().ok()).max().unwrap_or(0);
-        let made = format!("c:{next}");
-        let folder = self.project.copy_folder(&made);
-        if folder.exists() {
-            fs::remove_dir_all(&folder).map_err(err)?;
-        }
+        let state = self.project.state();
+        let mut next = 1 + state.copies.keys().filter_map(|k| k[2..].parse::<u32>().ok()).max().unwrap_or(0);
+        fs::create_dir_all(self.project.dir.join("copies")).map_err(err)?;
+        // Another copy that is made now may have this number.
+        let (made, folder) = loop {
+            let made = format!("c:{next}");
+            let folder = self.project.copy_folder(&made);
+            match fs::create_dir(&folder) {
+                Ok(()) => break (made, folder),
+                Err(e) if e.kind() == ErrorKind::AlreadyExists => next += 1,
+                Err(e) => return Err(err(e)),
+            }
+        };
         let from = backup.map_or(Ok(b.path.clone()), |name| backups::path_of(&b.path, name))?;
         file::snapshot(&from, &folder.join("copy.db"), b.how())?;
         let paths = self.paths();
@@ -752,8 +759,7 @@ impl Service {
         let name = if backup.is_some() { format!("Backup of {name}") } else { format!("Copy of {name}") };
         let of = b.copy.as_ref().map_or(b.key.clone(), |c| c.of.clone());
         let of_name = b.copy.as_ref().map_or(b.shown.clone(), |c| c.of_name.clone());
-        state.copies.insert(made.clone(), Copy { of, name, of_name });
-        self.project.save(&state)?;
+        self.project.change(|state| state.copies.insert(made.clone(), Copy { of, name, of_name }))?;
         Ok(made)
     }
 
@@ -847,6 +853,7 @@ impl Service {
         if self.project.main(&self.paths()).is_some_and(|(main, _)| main == key) {
             return Err("The app uses it. Choose another one for the app first.".into());
         }
+        self.back_up(&b, "Before it was deleted", false)?;
         file::remove(&b.path)?;
         self.renamed(key, None)
     }
@@ -869,40 +876,42 @@ impl Service {
         }
         ignore(&path)?;
         self.renamed(key, Some(&next))?;
+        backups::moved(&b.path, &path).map_err(|e| format!("It is {next} now, but its backups could not follow: {}", text(&e)))?;
         Ok(next)
     }
 
     /// A new name for a database in what is remembered of it, or none.
     fn renamed(&self, from: &str, to: Option<&str>) -> Result<()> {
-        let mut state = self.project.state();
-        state.files.retain(|k| k != from);
-        let (options, places) = (state.options.remove(from), state.places.remove(from));
-        if let Some(to) = to {
-            state.files.push(to.into());
-            state.hidden.retain(|k| k != to);
-            state.options.extend(options.map(|o| (to.into(), o)));
-            state.places.extend(places.map(|p| (to.into(), p)));
-            for copy in state.copies.values_mut().filter(|c| c.of == from) {
-                copy.of = to.into();
-                copy.of_name = to.into();
-            }
-        }
         UNDO.lock().unwrap().remove(&self.mark(from));
-        self.project.save(&state)
+        self.project.change(|state| {
+            state.files.retain(|k| k != from);
+            let (options, places) = (state.options.remove(from), state.places.remove(from));
+            if let Some(to) = to {
+                state.files.push(to.into());
+                state.hidden.retain(|k| k != to);
+                state.options.extend(options.map(|o| (to.into(), o)));
+                state.places.extend(places.map(|p| (to.into(), p)));
+                for copy in state.copies.values_mut().filter(|c| c.of == from) {
+                    copy.of = to.into();
+                    copy.of_name = to.into();
+                }
+            }
+        })
     }
 
     fn set(&self, key: &str, part: Value) -> Result<()> {
-        let mut state = self.project.state();
-        let mut now = answer(state.options.get(key).cloned().unwrap_or_default())?;
         if let Some(mode) = part["journal"].as_str() {
             let b = self.may_change(key)?;
             file::journal(&file::change(&b.path, b.how())?, mode)?;
         }
-        for (name, value) in part.as_object().into_iter().flatten() {
-            now[name] = value.clone();
-        }
-        state.options.insert(key.into(), serde_json::from_value(now).map_err(err)?);
-        self.project.save(&state)
+        self.project.change(|state| {
+            let mut now = answer(state.options.get(key).cloned().unwrap_or_default())?;
+            for (name, value) in part.as_object().into_iter().flatten() {
+                now[name] = value.clone();
+            }
+            state.options.insert(key.into(), serde_json::from_value(now).map_err(err)?);
+            Ok(())
+        })?
     }
 
     /// Uses other files, or moves the ones there are.

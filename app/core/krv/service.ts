@@ -643,6 +643,7 @@ export class Service {
     const b = this.#mayWrite(this.#isFile(this.#base(key)));
     if (key === await this.#mainOf(await this.#pathsOf())) wrong("The app uses it. Choose another one for the app first.");
     this.#close(key);
+    await backups.make(b.path, "Before it was deleted", false, 1);
     removeDatabase(b.path);
     this.#rename(key, "");
   });
@@ -656,6 +657,7 @@ export class Service {
     this.#write(this.#home, files);
     ignore(this.#home.at(next));
     this.#rename(key, next);
+    backups.moved(b.path, this.#home.at(next));
     return next;
   });
   set(key: string, options: Partial<Options>) {

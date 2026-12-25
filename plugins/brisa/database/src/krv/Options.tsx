@@ -26,7 +26,7 @@ export function Options({ id, project, onChoose }: Props) {
     act(krvPaths(id, part));
   };
   const remove = async () => {
-    if (await confirm(`Delete ${project.database}, with its secrets? Its backups stay in ${backupsOf(project)}.`, { title: "Database", kind: "warning", okLabel: "Delete" })) void krvRemoveFile(id).then(() => (changed(id), onChoose("")), fail);
+    if (await confirm(`Delete ${project.database}, with its secrets? It is backed up first, and its backups stay in ${backupsOf(project)}.`, { title: "Database", kind: "warning", okLabel: "Delete" })) void krvRemoveFile(id).then(() => (changed(id), onChoose("")), fail);
   };
   /** Its own, or as Settings > Databases says. */
   const choice = (label: string, key: "confirm" | "before" | "daily", general: boolean, hint: string) => <Choice label={label} hint={hint} value={o[key]} general={general} onChange={(value) => set({ [key]: value })} />;

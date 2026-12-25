@@ -111,9 +111,6 @@ impl Bench {
 }
 
 fn db_save_connection(root: &std::path::Path, connection: Connection) {
-    // Tests run at once, and each changes the same file.
-    static ONE: Mutex<()> = Mutex::new(());
-    let _one = ONE.lock().unwrap();
     store::put(&root.to_string_lossy(), connection, [(Secret::Database, None), (Secret::Ssh, None)]).unwrap();
 }
 
@@ -332,6 +329,7 @@ async fn a_project_starts_from_its_tables() {
     let id = b.id();
     b.setup(&id, &b.database, "direct", true).await.unwrap();
     b.apply(&id, "x", TABLES).await.unwrap();
+    b.apply(&id, "x", "CREATE FUNCTION twice(n INT) RETURNS INT DETERMINISTIC BEGIN DECLARE m INT; SET m = n * 2; RETURN m; END;").await.unwrap();
     b.setup(&id, &b.database, "adopt", false).await.unwrap();
     let p = b.project(&id).await;
     assert_eq!((p["migrations"].as_array().unwrap().len(), p["migrations"][0]["at"].is_null(), p["loose"].clone()), (1, false, json!(false)));
@@ -352,6 +350,10 @@ async fn a_project_starts_from_its_tables() {
     mysql_clear(id.clone(), GENERAL, b.state()).await.unwrap();
     mysql_migrate(id.clone(), None, GENERAL, b.state()).await.unwrap();
     assert_eq!(b.project(&id).await["structure"]["columns"], before);
+    // With its functions, and with what a migration makes that has statements of its own.
+    let bodies = "CREATE TRIGGER doubled BEFORE INSERT ON notes FOR EACH ROW BEGIN IF NEW.id > 1 THEN SET NEW.id = twice(NEW.id); END IF; SET NEW.user_id = NULL; END;\nINSERT INTO notes (id) VALUES (4);";
+    b.apply(&id, "2026-01-02--003--doubled", bodies).await.unwrap();
+    assert_eq!(b.ask(&id, "SELECT id FROM notes").await, json!([{ "id": 8 }]));
 
     // Paths.
     let stamp = mysql_stamp(id.clone()).await.unwrap();
@@ -359,12 +361,12 @@ async fn a_project_starts_from_its_tables() {
     mysql_paths(root.clone(), serde_json::from_value(json!({ "migrations": "sql/migrations", "app": "src/db.ts" })).unwrap()).await.unwrap();
     assert_ne!(stamp, mysql_stamp(id.clone()).await.unwrap());
     assert!(fs::read_to_string(b.root.join("src/db.ts")).unwrap().contains("\"../sql/migrations/\""));
-    assert_eq!(mysql_there(root.clone(), "sql/migrations".into()).await.unwrap(), Some(2));
+    assert_eq!(mysql_there(root.clone(), "sql/migrations".into()).await.unwrap(), Some(3));
     assert_eq!(mysql_there(root, "../x".into()).await.unwrap(), None);
     fs::write(b.root.join("brisa.json"), r#"{ "mysql": { "migrations": "sql/migrations", "app": "src/db.ts" } }"#).unwrap();
     mysql_default(id.clone(), b.state()).await.unwrap();
     let p = b.project(&id).await;
-    assert_eq!((p["main"].clone(), p["migrations"].as_array().unwrap().len()), (json!(true), 2));
+    assert_eq!((p["main"].clone(), p["migrations"].as_array().unwrap().len()), (json!(true), 3));
     b.end().await;
 }
 
