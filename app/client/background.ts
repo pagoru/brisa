@@ -113,7 +113,7 @@ type Options = {
   detail?: string;
   retry?: () => void;
   cancel?: () => void;
-  /** Starting the same key again replaces the one that is running. */
+  /** Starting the same key again replaces the one that is running or failed. */
   key?: string;
   /** Automatic upkeep: shown while it runs and when it fails, but a success leaves nothing in the list. */
   quiet?: boolean;
@@ -128,7 +128,7 @@ export function startTask(label: string, options: Options = {}): Handle {
     existing.status = "done";
     existing.ended = Date.now();
     existing.dismissed = true;
-  }
+  } else if (existing?.status === "failed") existing.dismissed = true;
   const task: Task = { id: next++, label, detail: options.detail, status: "running", started: Date.now(), retry: options.retry, cancel: options.cancel };
   if (options.key) keyed.set(options.key, task);
   tasks = [...tasks, task];

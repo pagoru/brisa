@@ -38,7 +38,7 @@ task.done(); // or task.fail(error)
 await track("Label", (task) => job(task), options); // done/fail from the promise
 ```
 
-A `key` replaces a running task with the same key.
+A `key` replaces a running or failed task with the same key, so a job that keeps failing is listed once.
 
 ## Wired in
 

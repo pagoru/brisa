@@ -11,7 +11,7 @@ Part of the [Changes and Log cards](git.md).
 | Push | Lists the commits first. Goes to the branch of the same name and tracks it |
 | ⋯ | Stash all changes, or bring back the latest stash |
 
-Open projects also fetch and prune by themselves when opened and every 5 minutes (Settings > Git, 0 turns it off). Failures there stay quiet.
+Open projects also fetch and prune by themselves when opened and every 5 minutes (Settings > Git, 0 turns it off). A project without a repository is skipped. A failure opens no dialog: it is listed once in [Background Tasks](background-tasks.md).
 
 If the remote branch has commits yours lacks, Push offers a force push. Git still refuses (`--force-with-lease --force-if-includes`) when those commits were never in your branch.
 
