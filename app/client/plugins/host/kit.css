@@ -5,7 +5,6 @@
   height: 100%;
   min-height: 0;
   overflow: auto;
-  background: var(--island);
 }
 
 .kit-list {
@@ -51,10 +50,28 @@
 }
 
 .kit-label {
-  flex: 1;
+  flex: 1 1 auto;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.kit-row > .kit-label {
+  min-width: 0;
+}
+
+/* The hint gives way before the name. */
+.kit-row > .hint:not(:last-child) {
+  flex: 0 1000 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.kit-row > .hint:last-child {
+  flex: 0 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .kit-head {
@@ -118,10 +135,12 @@
 
 .kit-field :is(input, textarea, select),
 .kit-pre textarea {
-  padding: 6px 8px;
+  box-sizing: border-box;
+  min-height: calc(28px * var(--ui-scale));
+  padding: 4px 8px;
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  background: var(--window);
+  background: var(--island);
   color: var(--text);
   font: inherit;
 }
@@ -131,6 +150,9 @@
   display: flex;
   gap: 2px;
   align-self: flex-start;
+  box-sizing: border-box;
+  width: fit-content;
+  height: calc(28px * var(--ui-scale));
   margin: 8px 12px;
   padding: 2px;
   background: var(--raised);
@@ -188,7 +210,7 @@
   display: flex;
   flex: none;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-end;
   gap: 6px;
   padding: 6px 8px;
   border-bottom: 1px solid var(--border);
@@ -203,7 +225,9 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 4px 10px;
+  box-sizing: border-box;
+  height: calc(28px * var(--ui-scale));
+  padding: 0 10px;
   border: 1px solid var(--border);
   border-radius: var(--radius);
 }
@@ -395,4 +419,46 @@
   padding-left: 2ch;
   color: var(--text-dim);
   font-style: italic;
+}
+
+.kit-list.kit-grid {
+  flex: 0 1 auto;
+}
+
+.kit-markdown .markdown-preview,
+.kit-markdown .markdown-body {
+  max-width: none;
+  padding: 0;
+}
+
+:is(.plugin-panel, .plugin-panel section, .kit-split > .part) > :is(.kit-text, .kit-code, .kit-strong) {
+  display: block;
+  margin: 4px 12px;
+}
+
+.kit-chart .kit-legend {
+  justify-content: flex-start;
+  gap: 4px 14px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+
+.kit-legend span::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 5px;
+  border-radius: 2px;
+  background: var(--of);
+}
+
+.dialog.plugin-ask form {
+  display: grid;
+  gap: 10px;
+}
+
+.dialog.plugin-ask input {
+  box-sizing: border-box;
+  width: 100%;
 }

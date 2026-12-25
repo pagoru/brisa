@@ -36,9 +36,10 @@ function mark({ kind, roles = [] }: TypeColor) {
   return marks.get(name)!;
 }
 
-const theme = EditorView.theme(Object.fromEntries(
+export const typeTheme = Object.fromEntries(
   Object.entries(styles).map(([kind, style]) => [`.cm-content .cm-ts-${kind}, .cm-content .cm-ts-${kind} *`, style]),
-));
+);
+const theme = EditorView.theme(typeTheme);
 
 const paint = StateEffect.define<TypeColor[]>();
 

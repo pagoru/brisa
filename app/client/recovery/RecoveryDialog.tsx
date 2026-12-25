@@ -85,7 +85,7 @@ export function RecoveryDialog({ root }: { root: string }) {
           })}
         </div>
         <div className="recovery-diff">
-          <DiffView title="On disk → recovered" diff={diff} />
+          <DiffView title="On disk → recovered" diff={diff} path={file?.path} text={async () => file!.text} />
         </div>
         <div className="buttons">
           <button onClick={() => void discard()}>Discard</button>

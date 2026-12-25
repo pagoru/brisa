@@ -66,76 +66,77 @@ import * as m63 from "../../http/store";
 import * as m64 from "../../http/variables";
 import * as m65 from "../../icons";
 import * as m66 from "../../images";
-import * as m67 from "../../invoke";
-import * as m68 from "../../jobs";
-import * as m69 from "../../keymap";
-import * as m70 from "../../keys";
-import * as m71 from "../../later";
-import * as m72 from "../../lsp/session";
-import * as m73 from "../../markdown/MarkdownPreview";
-import * as m74 from "../../markdown/modes";
-import * as m75 from "../../markdown/render";
-import * as m76 from "../../move";
-import * as m77 from "../../navigation";
-import * as m78 from "../../php/container";
-import * as m79 from "../../plugins/NewPlugin";
-import * as m80 from "../../plugins/Offer";
-import * as m81 from "../../plugins/format";
-import * as m82 from "../../plugins/host/cards";
-import * as m83 from "../../plugins/host/core";
-import * as m84 from "../../plugins/host/editor";
-import * as m85 from "../../plugins/host/errors";
-import * as m86 from "../../plugins/host/hooks";
-import * as m87 from "../../plugins/host/host";
-import * as m88 from "../../plugins/host/kit";
-import * as m89 from "../../plugins/host/log";
-import * as m90 from "../../plugins/host/menus";
-import * as m91 from "../../plugins/host/offering";
-import * as m92 from "../../plugins/host/registry";
-import * as m93 from "../../plugins/host/rows";
-import * as m94 from "../../plugins/host/run";
-import * as m95 from "../../plugins/host/state";
-import * as m96 from "../../plugins/host/terminals";
-import * as m97 from "../../plugins/host/window";
-import * as m98 from "../../plugins/list";
-import * as m99 from "../../plugins/market";
-import * as m100 from "../../plugins/reference";
-import * as m101 from "../../plugins/store";
-import * as m102 from "../../plugins/work";
-import * as m103 from "../../preview/cdp";
-import * as m104 from "../../preview/enabled";
-import * as m105 from "../../preview/frame";
-import * as m106 from "../../preview/frameLog";
-import * as m107 from "../../preview/input";
-import * as m108 from "../../preview/pageOf";
-import * as m109 from "../../preview/pages";
-import * as m110 from "../../preview/pointer";
-import * as m111 from "../../preview/screens";
-import * as m112 from "../../preview/servers";
-import * as m113 from "../../preview/shots";
-import * as m114 from "../../preview/stream";
-import * as m115 from "../../problems/store";
-import * as m116 from "../../project";
-import * as m117 from "../../rename";
-import * as m118 from "../../reveal";
-import * as m119 from "../../runs";
-import * as m120 from "../../settings/projectConfig";
-import * as m121 from "../../settings/schema";
-import * as m122 from "../../settings/storage";
-import * as m123 from "../../settings/store";
-import * as m124 from "../../sync/store";
-import * as m125 from "../../tasks";
-import * as m126 from "../../temp";
-import * as m127 from "../../trust/GitOff";
-import * as m128 from "../../trust/trust";
-import * as m129 from "../../typing";
-import * as m130 from "../../usage/UsageRail";
-import * as m131 from "../../usage/data";
-import * as m132 from "../../usage/store";
-import * as m133 from "../../usage/waits";
-import * as m134 from "../../vault";
-import * as m135 from "../../workflowRun";
-import * as m136 from "../../workflows";
+import * as m67 from "../../inlineCode";
+import * as m68 from "../../invoke";
+import * as m69 from "../../jobs";
+import * as m70 from "../../keymap";
+import * as m71 from "../../keys";
+import * as m72 from "../../later";
+import * as m73 from "../../lsp/session";
+import * as m74 from "../../markdown/MarkdownPreview";
+import * as m75 from "../../markdown/modes";
+import * as m76 from "../../markdown/render";
+import * as m77 from "../../move";
+import * as m78 from "../../navigation";
+import * as m79 from "../../php/container";
+import * as m80 from "../../plugins/NewPlugin";
+import * as m81 from "../../plugins/Offer";
+import * as m82 from "../../plugins/format";
+import * as m83 from "../../plugins/host/cards";
+import * as m84 from "../../plugins/host/core";
+import * as m85 from "../../plugins/host/editor";
+import * as m86 from "../../plugins/host/errors";
+import * as m87 from "../../plugins/host/hooks";
+import * as m88 from "../../plugins/host/host";
+import * as m89 from "../../plugins/host/kit";
+import * as m90 from "../../plugins/host/log";
+import * as m91 from "../../plugins/host/menus";
+import * as m92 from "../../plugins/host/offering";
+import * as m93 from "../../plugins/host/registry";
+import * as m94 from "../../plugins/host/rows";
+import * as m95 from "../../plugins/host/run";
+import * as m96 from "../../plugins/host/state";
+import * as m97 from "../../plugins/host/terminals";
+import * as m98 from "../../plugins/host/window";
+import * as m99 from "../../plugins/list";
+import * as m100 from "../../plugins/market";
+import * as m101 from "../../plugins/reference";
+import * as m102 from "../../plugins/store";
+import * as m103 from "../../plugins/work";
+import * as m104 from "../../preview/cdp";
+import * as m105 from "../../preview/enabled";
+import * as m106 from "../../preview/frame";
+import * as m107 from "../../preview/frameLog";
+import * as m108 from "../../preview/input";
+import * as m109 from "../../preview/pageOf";
+import * as m110 from "../../preview/pages";
+import * as m111 from "../../preview/pointer";
+import * as m112 from "../../preview/screens";
+import * as m113 from "../../preview/servers";
+import * as m114 from "../../preview/shots";
+import * as m115 from "../../preview/stream";
+import * as m116 from "../../problems/store";
+import * as m117 from "../../project";
+import * as m118 from "../../rename";
+import * as m119 from "../../reveal";
+import * as m120 from "../../runs";
+import * as m121 from "../../settings/projectConfig";
+import * as m122 from "../../settings/schema";
+import * as m123 from "../../settings/storage";
+import * as m124 from "../../settings/store";
+import * as m125 from "../../sync/store";
+import * as m126 from "../../tasks";
+import * as m127 from "../../temp";
+import * as m128 from "../../trust/GitOff";
+import * as m129 from "../../trust/trust";
+import * as m130 from "../../typing";
+import * as m131 from "../../usage/UsageRail";
+import * as m132 from "../../usage/data";
+import * as m133 from "../../usage/store";
+import * as m134 from "../../usage/waits";
+import * as m135 from "../../vault";
+import * as m136 from "../../workflowRun";
+import * as m137 from "../../workflows";
 
 export const parts: Record<string, unknown> = {
   "@brisa/core/krv/model": m0,
@@ -205,74 +206,75 @@ export const parts: Record<string, unknown> = {
   "@brisa/parts/http/variables": m64,
   "@brisa/parts/icons": m65,
   "@brisa/parts/images": m66,
-  "@brisa/parts/invoke": m67,
-  "@brisa/parts/jobs": m68,
-  "@brisa/parts/keymap": m69,
-  "@brisa/parts/keys": m70,
-  "@brisa/parts/later": m71,
-  "@brisa/parts/lsp/session": m72,
-  "@brisa/parts/markdown/MarkdownPreview": m73,
-  "@brisa/parts/markdown/modes": m74,
-  "@brisa/parts/markdown/render": m75,
-  "@brisa/parts/move": m76,
-  "@brisa/parts/navigation": m77,
-  "@brisa/parts/php/container": m78,
-  "@brisa/parts/plugins/NewPlugin": m79,
-  "@brisa/parts/plugins/Offer": m80,
-  "@brisa/parts/plugins/format": m81,
-  "@brisa/parts/plugins/host/cards": m82,
-  "@brisa/parts/plugins/host/core": m83,
-  "@brisa/parts/plugins/host/editor": m84,
-  "@brisa/parts/plugins/host/errors": m85,
-  "@brisa/parts/plugins/host/hooks": m86,
-  "@brisa/parts/plugins/host/host": m87,
-  "@brisa/parts/plugins/host/kit": m88,
-  "@brisa/parts/plugins/host/log": m89,
-  "@brisa/parts/plugins/host/menus": m90,
-  "@brisa/parts/plugins/host/offering": m91,
-  "@brisa/parts/plugins/host/registry": m92,
-  "@brisa/parts/plugins/host/rows": m93,
-  "@brisa/parts/plugins/host/run": m94,
-  "@brisa/parts/plugins/host/state": m95,
-  "@brisa/parts/plugins/host/terminals": m96,
-  "@brisa/parts/plugins/host/window": m97,
-  "@brisa/parts/plugins/list": m98,
-  "@brisa/parts/plugins/market": m99,
-  "@brisa/parts/plugins/reference": m100,
-  "@brisa/parts/plugins/store": m101,
-  "@brisa/parts/plugins/work": m102,
-  "@brisa/parts/preview/cdp": m103,
-  "@brisa/parts/preview/enabled": m104,
-  "@brisa/parts/preview/frame": m105,
-  "@brisa/parts/preview/frameLog": m106,
-  "@brisa/parts/preview/input": m107,
-  "@brisa/parts/preview/pageOf": m108,
-  "@brisa/parts/preview/pages": m109,
-  "@brisa/parts/preview/pointer": m110,
-  "@brisa/parts/preview/screens": m111,
-  "@brisa/parts/preview/servers": m112,
-  "@brisa/parts/preview/shots": m113,
-  "@brisa/parts/preview/stream": m114,
-  "@brisa/parts/problems/store": m115,
-  "@brisa/parts/project": m116,
-  "@brisa/parts/rename": m117,
-  "@brisa/parts/reveal": m118,
-  "@brisa/parts/runs": m119,
-  "@brisa/parts/settings/projectConfig": m120,
-  "@brisa/parts/settings/schema": m121,
-  "@brisa/parts/settings/storage": m122,
-  "@brisa/parts/settings/store": m123,
-  "@brisa/parts/sync/store": m124,
-  "@brisa/parts/tasks": m125,
-  "@brisa/parts/temp": m126,
-  "@brisa/parts/trust/GitOff": m127,
-  "@brisa/parts/trust/trust": m128,
-  "@brisa/parts/typing": m129,
-  "@brisa/parts/usage/UsageRail": m130,
-  "@brisa/parts/usage/data": m131,
-  "@brisa/parts/usage/store": m132,
-  "@brisa/parts/usage/waits": m133,
-  "@brisa/parts/vault": m134,
-  "@brisa/parts/workflowRun": m135,
-  "@brisa/parts/workflows": m136,
+  "@brisa/parts/inlineCode": m67,
+  "@brisa/parts/invoke": m68,
+  "@brisa/parts/jobs": m69,
+  "@brisa/parts/keymap": m70,
+  "@brisa/parts/keys": m71,
+  "@brisa/parts/later": m72,
+  "@brisa/parts/lsp/session": m73,
+  "@brisa/parts/markdown/MarkdownPreview": m74,
+  "@brisa/parts/markdown/modes": m75,
+  "@brisa/parts/markdown/render": m76,
+  "@brisa/parts/move": m77,
+  "@brisa/parts/navigation": m78,
+  "@brisa/parts/php/container": m79,
+  "@brisa/parts/plugins/NewPlugin": m80,
+  "@brisa/parts/plugins/Offer": m81,
+  "@brisa/parts/plugins/format": m82,
+  "@brisa/parts/plugins/host/cards": m83,
+  "@brisa/parts/plugins/host/core": m84,
+  "@brisa/parts/plugins/host/editor": m85,
+  "@brisa/parts/plugins/host/errors": m86,
+  "@brisa/parts/plugins/host/hooks": m87,
+  "@brisa/parts/plugins/host/host": m88,
+  "@brisa/parts/plugins/host/kit": m89,
+  "@brisa/parts/plugins/host/log": m90,
+  "@brisa/parts/plugins/host/menus": m91,
+  "@brisa/parts/plugins/host/offering": m92,
+  "@brisa/parts/plugins/host/registry": m93,
+  "@brisa/parts/plugins/host/rows": m94,
+  "@brisa/parts/plugins/host/run": m95,
+  "@brisa/parts/plugins/host/state": m96,
+  "@brisa/parts/plugins/host/terminals": m97,
+  "@brisa/parts/plugins/host/window": m98,
+  "@brisa/parts/plugins/list": m99,
+  "@brisa/parts/plugins/market": m100,
+  "@brisa/parts/plugins/reference": m101,
+  "@brisa/parts/plugins/store": m102,
+  "@brisa/parts/plugins/work": m103,
+  "@brisa/parts/preview/cdp": m104,
+  "@brisa/parts/preview/enabled": m105,
+  "@brisa/parts/preview/frame": m106,
+  "@brisa/parts/preview/frameLog": m107,
+  "@brisa/parts/preview/input": m108,
+  "@brisa/parts/preview/pageOf": m109,
+  "@brisa/parts/preview/pages": m110,
+  "@brisa/parts/preview/pointer": m111,
+  "@brisa/parts/preview/screens": m112,
+  "@brisa/parts/preview/servers": m113,
+  "@brisa/parts/preview/shots": m114,
+  "@brisa/parts/preview/stream": m115,
+  "@brisa/parts/problems/store": m116,
+  "@brisa/parts/project": m117,
+  "@brisa/parts/rename": m118,
+  "@brisa/parts/reveal": m119,
+  "@brisa/parts/runs": m120,
+  "@brisa/parts/settings/projectConfig": m121,
+  "@brisa/parts/settings/schema": m122,
+  "@brisa/parts/settings/storage": m123,
+  "@brisa/parts/settings/store": m124,
+  "@brisa/parts/sync/store": m125,
+  "@brisa/parts/tasks": m126,
+  "@brisa/parts/temp": m127,
+  "@brisa/parts/trust/GitOff": m128,
+  "@brisa/parts/trust/trust": m129,
+  "@brisa/parts/typing": m130,
+  "@brisa/parts/usage/UsageRail": m131,
+  "@brisa/parts/usage/data": m132,
+  "@brisa/parts/usage/store": m133,
+  "@brisa/parts/usage/waits": m134,
+  "@brisa/parts/vault": m135,
+  "@brisa/parts/workflowRun": m136,
+  "@brisa/parts/workflows": m137,
 };

@@ -157,7 +157,11 @@
 .db-gear:hover { color: var(--text); }
 .ks h3 { margin: 0; font-size: calc(15px * var(--ui-scale)); }
 .ks-bad { color: var(--error); user-select: text; -webkit-user-select: text; }
-@container ko (width < 460px) { .ko-line { grid-template-columns: minmax(0, 1fr); gap: 2px; } .ko-value { flex-wrap: wrap; } }
+@container ko (width < 460px) { .ko-line { grid-template-columns: minmax(0, 1fr); gap: 2px; } .ko-value { flex-wrap: wrap; }
+  /* A checkbox stays on the line of its label. */
+  .ko-line:has(.ko-value > input[type="checkbox"]:only-child) { grid-template-columns: auto minmax(0, 1fr); gap: 0 8px; align-items: center; }
+  .ko-line:has(.ko-value > input[type="checkbox"]:only-child) > div { display: contents; }
+  .ko-line:has(.ko-value > input[type="checkbox"]:only-child) > div > .hint { grid-column: 1 / -1; } }
 .kp-page.ks > p { margin: 4px 0 20px; }
 /* In sight, however long the page is. */
 .ks-end { position: sticky; bottom: -14px; max-width: 760px; margin-top: 18px; padding: 10px 0 14px; background: var(--island); }

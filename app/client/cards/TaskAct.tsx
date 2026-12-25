@@ -41,7 +41,7 @@ export function RunRow({ run, onShow }: { run: TaskRun; onShow: () => void }) {
   const live = isLive(run);
   const { name, cwd, command } = run.task;
   const folder = cwd === root ? baseName(root) : cwd.startsWith(`${root}/`) ? cwd.slice(root.length + 1) : baseName(cwd);
-  const state = run.state === "running" ? time : run.state === "failed" ? `Exited with ${run.code}` : WORDS[run.state];
+  const state = run.state === "running" ? time : run.state === "failed" ? `Failed with code ${run.code}` : WORDS[run.state];
   return (
     <div className="task run-row" role="button" tabIndex={0} title={`Show the console of ${name}`} onClick={onShow} onKeyDown={(e) => e.key === "Enter" && e.target === e.currentTarget && onShow()}>
       {live

@@ -131,7 +131,9 @@ export function DatabaseCard({ containerApi, params }: IDockviewPanelProps<{ sho
   }, [shown, root]);
   useEffect(() => {
     const { show } = params;
-    if (show && files.some((f) => f.id === show)) choose(show);
+    // A file that was opened in the editor: it joins the list, after the list was read.
+    if (show?.startsWith("file:")) void readFiles().then(() => lite.liteChoose(root, show.slice(5))).then(choose, fail);
+    else if (show && files.some((f) => f.id === show)) choose(show);
     else if (show) setExpanded((now) => new Set([...now, show]));
   }, [params.turn]);
   useLayoutEffect(() => {

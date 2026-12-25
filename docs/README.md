@@ -107,6 +107,7 @@ Start here. Every doc in the project lives under `/docs` and is linked from an i
 | [system-usage-details.md](system-usage-details.md) | An open row of System Usage: the parts of Brisa, charts, slow answers, facts |
 | [statistics.md](statistics.md) | Statistics card: lines by format and growth |
 | [git.md](git.md) | The Changes and Log cards: commit, log, branches, safety rules |
+| [git-diff-colors.md](git-diff-colors.md) | How a diff gets the colors of the Editor card |
 | [git-origin.md](git-origin.md) | Add origin from GitHub, init git, create a repository |
 | [git-history.md](git-history.md) | Fetch, pull, push, rebase, reset, conflicts |
 | [git-merge-view.md](git-merge-view.md) | Three-column merge view for conflicted files |

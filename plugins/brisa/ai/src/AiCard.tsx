@@ -7,6 +7,7 @@ import { useSettings } from "@brisa/parts/settings/store";
 import { isTyping } from "@brisa/parts/typing";
 import { begin, clearSuggestions, duration, suggestions, summary, watchSuggestions, type Outcome } from "@brisa/parts/ai/activity";
 import { worthShowing } from "@brisa/parts/ai/ghost";
+import { inlineCode } from "@brisa/parts/inlineCode";
 import "./ai.css";
 
 /** How often Ollama is asked how it is while the card is in sight. */
@@ -17,7 +18,7 @@ const OUTCOMES: Record<Outcome, string> = {
   accepted: "Accepted",
   ignored: "Not used",
   empty: "Nothing to add",
-  cancelled: "Cancelled by typing",
+  cancelled: "Canceled by typing",
   failed: "Failed",
 };
 /** Code with one evident answer, to see that the model works without opening a file. */
@@ -104,7 +105,7 @@ export function AiCard({ api }: IDockviewPanelProps) {
           <button onClick={() => showSettings("ai")}>Settings</button>
         </span>
       </header>
-      {status && "problem" in status && <p className="ai-error">{status.problem}</p>}
+      {status && "problem" in status && <p className="ai-error">{inlineCode(status.problem)}</p>}
       {up && !up.installed && <p className="ai-error">Get it with <code>ollama pull {model}</code></p>}
 
       <dl>
@@ -122,7 +123,7 @@ export function AiCard({ api }: IDockviewPanelProps) {
         </dd>
         <dt>Since start</dt>
         <dd>
-          {sums.answered} answered · {sums.accepted} accepted · {sums.cancelled} cancelled
+          {sums.answered} answered · {sums.accepted} accepted · {sums.cancelled} canceled
           {sums.failed > 0 && <span className="ai-error"> · {sums.failed} failed</span>}
         </dd>
       </dl>

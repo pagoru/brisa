@@ -1,4 +1,4 @@
-.requests { height: 100%; background: var(--island); container-type: inline-size; }
+.requests { height: 100%; container-type: inline-size; }
 .req-parts { display: grid; grid-template-columns: var(--list) 1px minmax(0, 1fr); height: 100%; }
 .req-main { display: grid; grid-template-columns: minmax(0, 1fr) 1px var(--answer); min-width: 0; min-height: 0; }
 .req-list, .req-form { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
@@ -122,3 +122,13 @@
 .scrim.req-scrim { z-index: 999; }
 .req-envs .buttons .req-place { flex: none; margin: 0; }
 .req-envs .buttons .primary { margin-left: auto; }
+
+.req-list .tree { grid-template-columns: minmax(0, 1fr); overflow-x: hidden; }
+.req-list .row { min-width: 0; }
+.req-list .row > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* The address takes a line of its own when it has little room. */
+@container (max-width: 460px) {
+  .req-bar { flex-wrap: wrap; }
+  .req-bar .req-field { flex: 1 0 100%; order: 3; }
+  .req-bar .req-send { margin-left: auto; }
+}

@@ -1,15 +1,15 @@
 /* The preview card reuses the hover card (.cm-type-info, theme.ts); only what is its own is here. */
 .registry-card { width: 400px; padding-bottom: 0; }
-.registry-card .meta { color: var(--text-dim); font-size: 11px; padding: 1px 12px 0 40px; }
+.registry-card .meta { color: var(--text-dim); font-size: calc(11px * var(--ui-scale)); padding: 1px 12px 0 40px; }
 .registry-card .chips { display: flex; flex-wrap: wrap; gap: 5px; padding: 7px 12px 0; }
-.registry-card .chip { padding: 2px 8px; border-radius: 10px; background: var(--hover); font-size: 10.5px; color: var(--icon-green, #5fb878); }
+.registry-card .chip { padding: 2px 8px; border-radius: 10px; background: var(--hover); font-size: calc(10.5px * var(--ui-scale)); color: var(--icon-green, #5fb878); }
 .registry-card .chip.off { color: var(--text-dim); text-decoration: line-through; }
 .registry-card pre.add { color: var(--icon-green, #5fb878); }
-.registry-card .foot { margin-top: 6px; color: var(--text-dim); font-size: 11px; }
-.registry-card .ft { display: flex; justify-content: space-between; gap: 12px; margin-top: 8px; padding: 6px 12px; border-top: 1px solid var(--border); color: var(--text-dim); font-size: 11px; }
+.registry-card .foot { margin-top: 6px; color: var(--text-dim); font-size: calc(11px * var(--ui-scale)); }
+.registry-card .ft { display: flex; justify-content: space-between; gap: 12px; margin-top: 8px; padding: 6px 12px; border-top: 1px solid var(--border); color: var(--text-dim); font-size: calc(11px * var(--ui-scale)); }
 .cm-webstorm .cm-kind.registry { --kind: var(--icon-yellow, #e0b34a); }
-.cm-tooltip-autocomplete ul li[role="option"] .cm-kind.search { font-size: 11px; }
-.registry-status, .registry-foot { display: flex; align-items: center; justify-content: space-between; gap: 14px; white-space: nowrap; font-size: 11px; color: var(--text); }
+.cm-tooltip-autocomplete ul li[role="option"] .cm-kind.search { font-size: calc(11px * var(--ui-scale)); }
+.registry-status, .registry-foot { display: flex; align-items: center; justify-content: space-between; gap: 14px; white-space: nowrap; font-size: calc(11px * var(--ui-scale)); color: var(--text); }
 .registry-status { padding: 4px 8px; background: var(--raised); border: 1px solid var(--border); border-radius: 6px; }
 .registry-foot { padding: 5px 10px; border-top: 1px solid var(--border); }
 .registry-list { display: flex; gap: 12px; align-items: center; }
@@ -20,4 +20,4 @@
 .registry-row.failed .registry-mark { color: var(--icon-red, #e06c75); }
 .registry-spinner.spinner { width: 9px; height: 9px; --spinner-line: 1.5px; color: var(--accent); }
 .registry-keys { color: var(--text-dim); }
-.registry-keys kbd { padding: 0 5px; border-radius: 4px; background: var(--hover); color: var(--text); font: 10.5px var(--font-ui); }
+.registry-keys kbd { padding: 0 5px; border-radius: 4px; background: var(--hover); color: var(--text); font: calc(10.5px * var(--ui-scale)) var(--font-ui); }

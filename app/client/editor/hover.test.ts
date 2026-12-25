@@ -7,4 +7,6 @@ Deno.test("describe finds the kind and name of a signature", () => {
   assertEquals(describe("const x: number"), { kind: "const", name: "x" });
   assertEquals(describe("(local var) y: string"), { kind: "var", name: "y" });
   assertEquals(describe("module src/a.ts").name, undefined);
+  assertEquals(describe("(method) Array<Map<string, Item>>.reduce<number>(add: () => number): number").name, "Array.reduce");
+  assertEquals(describe("(property) Cart.#coupon?: string").name, "Cart.#coupon");
 });

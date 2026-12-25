@@ -3,7 +3,7 @@
   flex-direction: column;
   height: 100%;
   min-height: 0;
-  background: var(--island);
+  background: none;
 }
 
 .db-bar {
@@ -100,6 +100,13 @@
 
 .db-foot {
   flex-wrap: wrap;
+}
+
+/* The format and its button go to the next line together. */
+.db-copy {
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .db-scroll:focus {
@@ -486,4 +493,18 @@
   overflow-wrap: anywhere;
   user-select: text;
   -webkit-user-select: text;
+}
+
+.database .kp-tabs {
+  flex-wrap: wrap;
+  row-gap: 2px;
+}
+
+.database .kp-tabs .db-cut {
+  flex: 1 1 0;
+  text-align: right;
+}
+
+.database .kp-tabs .db-gap {
+  flex: 0;
 }
