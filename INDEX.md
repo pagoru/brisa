@@ -181,7 +181,7 @@ Next id: 0176
 | 0172 | bug | in-progress | p2 | settings | Installing, updating and removing plugins leaves gaps |
 | 0173 | bug | in-progress | p2 | other | Plugin requests, storage and logs have no limits |
 | 0174 | bug | done | p2 | other | Visual problems in panels, dialogs, Settings and plugins |
-| 0175 | bug | in-progress | p1 | other | Database panels lose backups, change typed values and cannot run triggers in migrations |
+| 0175 | bug | done | p1 | other | Database panels lose backups, change typed values and cannot run triggers in migrations |
 | 0176 | bug | in-progress | p1 | other | A file that cannot be read is taken for empty and written over |
 | 0177 | bug | in-progress | p1 | other | Files skipped while pasting cut files go to the Trash, and smaller errors |
 | 0178 | bug | in-progress | p1 | other | Opening a big folder in any tree holds the window because of a style rule of the Database panel |
@@ -189,4 +189,4 @@ Next id: 0176
 | 0180 | bug | in-progress | p2 | other | At the start the project tree waits for git before it shows |
 | 0181 | bug | in-progress | p2 | terminal | On Linux, Brisa starts ps and lsof every second and watches every folder of node_modules |
 | 0182 | bug | in-progress | p1 | preview | Typing in the Web Preview waits for a picture of the whole page |
-| 0175 | bug | in-progress | p3 | settings | Settings > Chat is an empty page |
+| 0175 | bug | done | p3 | settings | Settings > Chat is an empty page |

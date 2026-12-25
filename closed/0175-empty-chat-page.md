@@ -1,12 +1,12 @@
 ---
 id: "0175"
 type: bug
-status: in-progress
+status: done
 priority: p3
 area: settings
 summary: Settings > Chat is an empty page
 assignee: "Claude"
-resolution: ""
+resolution: "PR #407"
 created: 2026-12-25
 ---
 
@@ -34,9 +34,9 @@ The page has only its title.
 
 ## Acceptance criteria
 
-- [ ] Chat is not in the list of Settings, and its switch stays in Plugins.
-- [ ] The page shows when an installed plugin adds something to it.
-- [ ] Docs updated (docs/plugins/turning-off.md).
+- [x] Chat is not in the list of Settings, and its switch stays in Plugins.
+- [x] The page shows when an installed plugin adds something to it.
+- [x] Docs updated (docs/plugins/turning-off.md).
 
 ## Notes
 
