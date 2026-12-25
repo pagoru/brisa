@@ -20,6 +20,7 @@ import { WorkflowMark } from "@brisa/parts/WorkflowMark";
 import { canRerun, canStop, isWorkflow, latestRun, projectRuns, rerunWorkflow, runWorkflow, stopWorkflow, useWorkflowRuns } from "@brisa/parts/workflows";
 import { isAction } from "@brisa/parts/keymap";
 import { redraws, useMoveFiles } from "./dragMove";
+import { keepStatus, lastStatus } from "./lastStatus";
 import { treeMove } from "./treeKeys";
 import { StatusBar } from "@brisa/parts/StatusBar";
 import { renameFolder, useOnlyFolder, useSearchFolder } from "@brisa/parts/find/folder";
@@ -60,8 +61,8 @@ export function FilesCard({ api, containerApi, params }: IDockviewPanelProps<{ a
   const [multi, setMulti] = useState<Set<string>>(new Set());
   const anchor = useRef("");
   const [version, setVersion] = useState(0);
-  // Not drawn until known, so ignored files never flash by.
-  const [status, setStatus] = useState<GitStatus>();
+  // Not drawn until known, so ignored files never flash by. At the start the last known one is close enough.
+  const [status, setStatus] = useState<GitStatus | undefined>(() => (isZip(root) ? undefined : lastStatus(root)));
   const opened = useContext(OpenFile);
   const follow = useSettings().values["files.selectOpened"];
   const problems = useProblems(root);
@@ -215,8 +216,12 @@ export function FilesCard({ api, containerApi, params }: IDockviewPanelProps<{ a
       const keys = Object.keys(b);
       return keys.length === Object.keys(a).length && keys.every((k) => a[k] === b[k]);
     };
-    const set = (next: GitStatus) => setStatus((last) => (last && same(last, next) ? last : next));
-    (isZip(root) ? zipStatus(root) : gitStatus(root)).then((found) => set(withGit || isZip(root) ? found ?? {} : Object.fromEntries(Object.entries(found ?? {}).filter(([, state]) => state === "ignored"))), () => set({}));
+    const show = (next: GitStatus) => setStatus((last) => (last && same(last, next) ? last : next));
+    const set = (next: GitStatus) => {
+      if (!isZip(root)) keepStatus(root, next);
+      show(next);
+    };
+    (isZip(root) ? zipStatus(root) : gitStatus(root)).then((found) => set(withGit || isZip(root) ? found ?? {} : Object.fromEntries(Object.entries(found ?? {}).filter(([, state]) => state === "ignored"))), () => show({}));
   }, [root, version, withGit]);
 
   /** In a zip every change is in memory and can be undone, so there is no Trash and nothing to ask. */

@@ -33,10 +33,11 @@ The count stops at 1000.
 
 A popup with matches grouped by file. Up and Down choose, Enter or a click opens the file with the match selected, Esc closes. The query stays for next time.
 
-- It reads the files on disk, so with auto save off, unsaved text is not searched.
+- It reads the disk: with auto save off, unsaved text is not searched.
+- `search.rs` reads with 4 threads. The file list is kept until a change, 10 s at most (`listing.rs`).
 - Skipped: binary and non-UTF-8 files, links, files over 2 MB.
 - Shows the first 1000 matches, from at most 20,000 files.
-- A match cannot span lines. There is no project-wide replace or file mask yet.
+- A match cannot span lines. No project-wide replace or file mask yet.
 
 ## Recent files
 
