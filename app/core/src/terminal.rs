@@ -255,16 +255,28 @@ fn jobs(terminals: &Terminals) -> HashMap<String, String> {
     if busy.is_empty() {
         return found;
     }
-    let commands = crate::spawn::command("ps")
-        .args(["-A", "-ww", "-o", "pgid=,pid=,command="])
-        .output()
-        .map(|out| String::from_utf8_lossy(&out.stdout).into_owned())
-        .unwrap_or_default();
-    found.extend(
-        busy.into_iter()
-            .filter_map(|(id, group)| Some((id, short(command_of(&commands, group)?)))),
-    );
+    #[cfg(target_os = "linux")]
+    found.extend(busy.into_iter().filter_map(|(id, group)| Some((id, short(&command_in(group)?)))));
+    #[cfg(not(target_os = "linux"))]
+    {
+        let commands = crate::spawn::command("ps")
+            .args(["-A", "-ww", "-o", "pgid=,pid=,command="])
+            .output()
+            .map(|out| String::from_utf8_lossy(&out.stdout).into_owned())
+            .unwrap_or_default();
+        found.extend(
+            busy.into_iter()
+                .filter_map(|(id, group)| Some((id, short(command_of(&commands, group)?)))),
+        );
+    }
     found
+}
+
+/// As `command_of`. The leader is nearly always there, so the other processes are rarely looked at.
+#[cfg(target_os = "linux")]
+fn command_in(group: i32) -> Option<String> {
+    crate::proc::command(group as u32)
+        .or_else(|| crate::proc::all().filter(|p| p.group == group).find_map(|p| crate::proc::command(p.pid)))
 }
 
 /// Windows has no foreground process group to ask for.
@@ -277,7 +289,7 @@ fn jobs(terminals: &Terminals) -> HashMap<String, String> {
 }
 
 /// The command of the group's leader, or of another member if the leader of a pipeline is gone.
-#[cfg(unix)]
+#[cfg(all(unix, any(test, not(target_os = "linux"))))]
 fn command_of(ps: &str, group: i32) -> Option<&str> {
     let members = ps.lines().filter_map(|line| {
         let (pgid, rest) = line.trim_start().split_once(' ')?;
