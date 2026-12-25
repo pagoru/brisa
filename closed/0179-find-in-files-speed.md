@@ -1,12 +1,12 @@
 ---
 id: "0179"
 type: bug
-status: in-progress
+status: done
 priority: p2
 area: other
 summary: Find in Files reads line by line on one core and lists the files with git on every key
 assignee: "claude"
-resolution: ""
+resolution: "PR #404"
 created: 2026-12-25
 ---
 

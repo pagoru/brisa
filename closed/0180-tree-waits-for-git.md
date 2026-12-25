@@ -1,12 +1,12 @@
 ---
 id: "0180"
 type: bug
-status: in-progress
+status: done
 priority: p2
 area: other
 summary: At the start the project tree waits for git before it shows
 assignee: "claude"
-resolution: ""
+resolution: "PR #404"
 created: 2026-12-25
 ---
 

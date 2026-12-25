@@ -1,12 +1,12 @@
 ---
 id: "0181"
 type: bug
-status: in-progress
+status: done
 priority: p2
 area: terminal
 summary: On Linux, Brisa starts ps and lsof every second and watches every folder of node_modules
 assignee: "claude"
-resolution: ""
+resolution: "PR #404"
 created: 2026-12-25
 ---
 

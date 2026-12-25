@@ -1,12 +1,12 @@
 ---
 id: "0178"
 type: bug
-status: in-progress
+status: done
 priority: p1
 area: other
 summary: Opening a big folder in any tree holds the window because of a style rule of the Database panel
 assignee: "claude"
-resolution: ""
+resolution: "PR #404"
 created: 2026-12-25
 ---
 
