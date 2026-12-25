@@ -184,3 +184,8 @@ Next id: 0175
 | 0175 | bug | in-progress | p1 | other | Database panels lose backups, change typed values and cannot run triggers in migrations |
 | 0176 | bug | in-progress | p1 | other | A file that cannot be read is taken for empty and written over |
 | 0177 | bug | in-progress | p1 | other | Files skipped while pasting cut files go to the Trash, and smaller errors |
+| 0178 | bug | in-progress | p1 | other | Opening a big folder in any tree holds the window because of a style rule of the Database panel |
+| 0179 | bug | in-progress | p2 | other | Find in Files reads line by line on one core and lists the files with git on every key |
+| 0180 | bug | in-progress | p2 | other | At the start the project tree waits for git before it shows |
+| 0181 | bug | in-progress | p2 | terminal | On Linux, Brisa starts ps and lsof every second and watches every folder of node_modules |
+| 0182 | bug | in-progress | p1 | preview | Typing in the Web Preview waits for a picture of the whole page |
