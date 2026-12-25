@@ -278,7 +278,13 @@ fn place(file: Temp, path: &Path) -> Result<()> {
     for n in 1.. {
         let path = free(path, n);
         match fs::File::options().write(true).create_new(true).open(&path) {
-            Ok(_) => return fs::rename(&file.0, &path).map_err(at(&path)),
+            Ok(_) => {
+                return fs::rename(&file.0, &path).map_err(|e| {
+                    // The empty one that held the name.
+                    let _ = fs::remove_file(&path);
+                    at(&path)(e)
+                });
+            }
             Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {}
             Err(e) => return Err(at(&path)(e)),
         }

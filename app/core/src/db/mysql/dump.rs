@@ -158,18 +158,12 @@ async fn write_rows(conn: &mut Conn, database: &str, table: &str, out: &mut impl
 
 /// Triggers, functions and procedures. Their bodies have semicolons, so they end in another mark.
 async fn write_routines(conn: &mut Conn, database: &str, out: &mut impl Write) -> Result<()> {
-    let mut all: Vec<(String, String)> = conn
-        .exec("SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = ? ORDER BY ROUTINE_TYPE, ROUTINE_NAME", (database,))
-        .await?;
-    all.retain(|(kind, _)| matches!(kind.as_str(), "FUNCTION" | "PROCEDURE"));
-    let triggers: Vec<String> = conn.exec("SELECT TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = ? ORDER BY EVENT_OBJECT_TABLE, ACTION_ORDER", (database,)).await?;
-    all.extend(triggers.into_iter().map(|t| ("TRIGGER".to_owned(), t)));
+    let all = tables::routines(conn, database).await?;
     if all.is_empty() {
         return Ok(());
     }
     writeln!(out, "DELIMITER ;;").map_err(io)?;
-    for (kind, routine) in all {
-        let made = tables::create(conn, &kind, database, &routine).await?.replace(&format!("{}.", name(database)), "");
+    for (kind, routine, made) in all {
         writeln!(out, "DROP {kind} IF EXISTS {} ;;\n{made} ;;", name(&routine)).map_err(io)?;
     }
     writeln!(out, "DELIMITER ;\n").map_err(io)
@@ -499,6 +493,11 @@ pub async fn empty(conn: &mut Conn, database: &str) -> Result<()> {
     all.push((false, RAN.into()));
     for (view, table) in all {
         conn.query_drop(format!("DROP {} IF EXISTS {}.{}", if view { "VIEW" } else { "TABLE" }, name(database), name(&table))).await?;
+    }
+    // The triggers went with their tables.
+    let routines: Vec<(String, String)> = conn.exec("SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = ? AND ROUTINE_TYPE IN ('FUNCTION', 'PROCEDURE')", (database,)).await?;
+    for (kind, routine) in routines {
+        conn.query_drop(format!("DROP {kind} IF EXISTS {}.{}", name(database), name(&routine))).await?;
     }
     Ok(conn.query_drop("SET SESSION foreign_key_checks = 1").await?)
 }

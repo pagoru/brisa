@@ -83,7 +83,7 @@ export function Options({ id, project, onChoose, onEdit, onClear, onForget }: Pr
           </Part>
           <Part title="Remove">
             <Line label="From the list" hint="Nothing on the server changes."><button className="db-button" onClick={onForget}>Remove</button></Line>
-            <Line label="Everything in it" hint={`${project.loose ? "Its tables, with their rows." : "Its migrations can run again after that."} It is backed up first.`}><button className="db-button" disabled={o.readOnly} onClick={onClear}>Clear Database…</button></Line>
+            <Line label="Everything in it" hint={`${project.loose ? "Its tables with their rows, and its functions." : "Its migrations can run again after that."} It is backed up first.`}><button className="db-button" disabled={o.readOnly} onClick={onClear}>Clear Database…</button></Line>
             {!project.loose && (
               <>
                 <Line label="Database" hint={project.main ? "The app uses it. Choose another one for the app first." : "All of it, from the server."}><button className="db-button" disabled={project.main || o.readOnly} onClick={() => void remove()}>Delete…</button></Line>

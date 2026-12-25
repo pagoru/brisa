@@ -127,6 +127,9 @@ pub struct Keys {
 }
 
 /// Every entry of a chat, if each one follows the one before and an owner of that one signed it.
+/// The year 2100, in hours. An hour is worked out from the one before, so one far away would take forever.
+const LAST_HOUR: u64 = 1_139_544;
+
 pub fn controls(chat: &str, files: &[Vec<u8>]) -> Option<Vec<Control>> {
     let mut all: Vec<Control> = Vec::new();
     let mut prev = String::new();
@@ -141,7 +144,7 @@ pub fn controls(chat: &str, files: &[Vec<u8>]) -> Option<Vec<Control>> {
                     && (it.epoch == last.epoch && it.hour == last.hour && it.days == last.days || it.epoch == last.epoch + 1)
             }
         };
-        if !allowed || it.v != 1 || it.chat != chat || it.n as usize != n || it.prev != prev || it.cert.device != signed.by || !it.cert.holds() {
+        if !allowed || it.v != 1 || it.hour > LAST_HOUR || it.chat != chat || it.n as usize != n || it.prev != prev || it.cert.device != signed.by || !it.cert.holds() {
             return None;
         }
         prev = file_hash(bytes);

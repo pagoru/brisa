@@ -90,7 +90,7 @@ export function Diagram({ id, data, bottom, onBottom, project, tables, wanted, o
   }, [wanted?.turn, !tables]);
 
   const clear = async () => {
-    const text = `Delete every table of ${project.database}, with its rows? ${project.loose ? "" : "The project's files stay, and its migrations can run again from the first one. "}${project.copy ? "It is a copy: the database it was made from is not touched." : "It is backed up first, so Backups can bring it back."}`;
+    const text = `Delete every table and function of ${project.database}, with its rows? ${project.loose ? "" : "The project's files stay, and its migrations can run again from the first one. "}${project.copy ? "It is a copy: the database it was made from is not touched." : "It is backed up first, so Backups can bring it back."}`;
     if (await sure({ always: true, text, ok: "Clear" })) await myClear(id).then(() => changed(id), fail);
   };
   const change = (next: Model) => {

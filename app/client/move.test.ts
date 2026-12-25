@@ -1,4 +1,4 @@
-import { copyName, dragSet, inverse, refusal } from "./move.ts";
+import { copied, copyName, dragSet, inverse, refusal } from "./move.ts";
 
 const same = (actual: unknown, expected: unknown) => {
   const [a, e] = [JSON.stringify(actual), JSON.stringify(expected)];
@@ -28,4 +28,10 @@ Deno.test("undo reverses the order", () => {
     { from: "/p/x/b", to: "/p/b" },
     { from: "/p/x/a", to: "/p/a" },
   ]);
+});
+
+Deno.test("what was skipped is not trashed after a cut", () => {
+  same(copied(["/a/x", "/a/f.ts"], ["/a/x", "/a/f.ts"], []), ["/a/x", "/a/f.ts"]);
+  same(copied(["/a/f.ts", "/a/g.ts"], ["/a/g.ts"], ["/a/f.ts"]), ["/a/g.ts"]);
+  same(copied(["/a/x", "/a/xy"], ["/a/x/1.ts", "/a/x/in/2.ts", "/a/xy"], ["/a/x/3.ts"]), ["/a/x/1.ts", "/a/x/in/2.ts", "/a/xy"]);
 });

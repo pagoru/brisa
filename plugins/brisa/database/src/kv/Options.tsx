@@ -21,7 +21,7 @@ export function Options({ id, project, onChoose }: { id: string; project: KvInfo
   const set = (part: Partial<KvOptions>) => act(kvSet(id, part));
   const gone = (work: Promise<unknown>) => void work.then(() => (changed(id), onChoose("")), fail);
   const remove = async () => {
-    if (await confirm(`Delete ${project.database}? Its backups stay in ${project.own ? "a folder next to it" : `${project.folder}backups`}.`, { title: "Database", kind: "warning", okLabel: "Delete" })) gone(kvRemoveFile(id));
+    if (await confirm(`Delete ${project.database}? It is backed up first, and its backups stay in ${project.own ? "a folder next to it" : `${project.folder}backups`}.`, { title: "Database", kind: "warning", okLabel: "Delete" })) gone(kvRemoveFile(id));
   };
   const choice = (label: string, key: "confirm" | "daily", general: boolean, hint: string) => <Choice label={label} hint={hint} value={o[key]} general={general} onChange={(value) => set({ [key]: value })} />;
   return (

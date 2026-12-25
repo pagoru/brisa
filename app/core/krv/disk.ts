@@ -107,8 +107,11 @@ export function envOf(path: string): Record<string, string> {
 
 /** Keeps a new database out of git, in the `.gitignore` of its folder. */
 export function ignore(path: string) {
-  const file = join(dirname(path), ".gitignore"), name = path.slice(dirname(path).length + 1), text = readText(file) ?? "";
+  const file = join(dirname(path), ".gitignore"), name = path.slice(dirname(path).length + 1), bytes = exists(file) && Deno.readFileSync(file);
+  // One in another encoding is not written over.
+  const text = bytes ? new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes) : "";
   const lines = text.split(/\r?\n/).map((l) => l.trim());
+  const end = text.includes("\r\n") ? "\r\n" : "\n";
   if (["*", "*.db*", `${name}*`, `/${name}*`].some((l) => lines.includes(l))) return;
-  writeText(file, `${text}${text && !text.endsWith("\n") ? "\n" : ""}${name}*\n`);
+  writeText(file, `${text}${text && !text.endsWith("\n") ? end : ""}${name}*${end}`);
 }

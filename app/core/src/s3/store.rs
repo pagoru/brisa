@@ -4,7 +4,7 @@
 
 use super::{Failure, Result, client::Creds, find};
 use crate::{
-    files::write_synced,
+    files::{read_to_change, write_synced},
     sqlite::project::{json, set},
     vault::{RING, VAULT},
 };
@@ -189,7 +189,7 @@ fn own(root: &str) -> Map<String, Value> {
 /// Changes the `s3` of `brisa.json`.
 fn set_own(root: &str, change: impl FnOnce(&mut Map<String, Value>)) -> Result<()> {
     let path = Path::new(root).join("brisa.json");
-    let text = std::fs::read_to_string(&path).unwrap_or_else(|_| "{}\n".into());
+    let text = read_to_change(&path)?.unwrap_or_else(|| "{}\n".into());
     let mut s3 = own(root);
     let before = s3.clone();
     change(&mut s3);

@@ -50,7 +50,8 @@ The gear in the list. They stay on this computer. The paths go in `brisa.json`, 
 
 ## Limits
 
-- Copies and backups have the triggers, functions and procedures, but not the events.
+- Copies, backups and a first migration made from a database have the triggers, functions and procedures, but not the events.
+- A migration can have a trigger or a routine as it is, without `DELIMITER`. A `db/mod.ts` from an older Brisa cuts it at its semicolons: delete the file before the next change, and a new one is written.
 - Changes that were not applied are lost when the card closes.
 
 How it works: [database-mysql-code.md](database-mysql-code.md).

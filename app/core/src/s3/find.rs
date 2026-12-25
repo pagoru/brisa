@@ -5,10 +5,12 @@ use super::{
     client::Creds,
     store::{Connection, Keep, Kind, SignIn, Stage, Where, same_keys},
 };
+use crate::files::{read_to_change, with_lines, write_synced};
 use serde_json::Value;
 use std::{
     collections::BTreeMap,
     fs,
+    io::Read,
     path::{Path, PathBuf},
     process::{Command, Stdio},
     time::{Duration, Instant},
@@ -33,17 +35,18 @@ pub fn put_env(root: &str, values: &[(String, String)]) -> Result<()> {
         return Err("Git keeps the .env of this project, so Brisa does not write a secret there. Copy the variables instead.".into());
     }
     let file = Path::new(root).join(".env");
-    let old = fs::read_to_string(&file).unwrap_or_default();
-    let mut lines: Vec<String> = old.lines().map(str::to_owned).collect();
-    for (name, value) in values {
-        let line = format!("{name}={value}");
-        let is = |l: &String| l.trim().trim_start_matches("export ").split_once('=').is_some_and(|(key, _)| key.trim() == name);
-        match lines.iter().position(is) {
-            Some(i) => lines[i] = line,
-            None => lines.push(line),
+    let old = read_to_change(&file)?.unwrap_or_default();
+    let new = with_lines(&old, |lines| {
+        for (name, value) in values {
+            let line = format!("{name}={value}");
+            let is = |l: &String| l.trim().trim_start_matches("export ").split_once('=').is_some_and(|(key, _)| key.trim() == name);
+            match lines.iter().position(is) {
+                Some(i) => lines[i] = line,
+                None => lines.push(line),
+            }
         }
-    }
-    fs::write(&file, lines.join("\n") + "\n").map_err(|e| format!(".env: {e}").into())
+    });
+    write_synced(&file, &new).map_err(|e| format!(".env: {e}").into())
 }
 
 fn parse(text: &str, all: &mut BTreeMap<String, String>) {
@@ -284,6 +287,15 @@ fn aws() -> Option<PathBuf> {
 /// Its output, or what it said went wrong.
 fn run(mut command: Command, most: Duration) -> std::result::Result<Vec<u8>, String> {
     let mut child = command.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().map_err(|e| e.to_string())?;
+    // Read while it runs: with its pipe full, it would wait forever.
+    fn all(from: Option<impl Read + Send + 'static>) -> std::thread::JoinHandle<Vec<u8>> {
+        std::thread::spawn(move || {
+            let mut bytes = Vec::new();
+            let _ = from.map(|mut from| from.read_to_end(&mut bytes));
+            bytes
+        })
+    }
+    let (out, error) = (all(child.stdout.take()), all(child.stderr.take()));
     let started = Instant::now();
     while child.try_wait().map_err(|e| e.to_string())?.is_none() {
         if started.elapsed() > most {
@@ -293,8 +305,9 @@ fn run(mut command: Command, most: Duration) -> std::result::Result<Vec<u8>, Str
         }
         std::thread::sleep(Duration::from_millis(30));
     }
-    let out = child.wait_with_output().map_err(|e| e.to_string())?;
-    if out.status.success() { Ok(out.stdout) } else { Err(String::from_utf8_lossy(&out.stderr).trim().to_owned()) }
+    let status = child.wait().map_err(|e| e.to_string())?;
+    let (out, error) = (out.join().unwrap_or_default(), error.join().unwrap_or_default());
+    if status.success() { Ok(out) } else { Err(String::from_utf8_lossy(&error).trim().to_owned()) }
 }
 
 /// The keys of a profile now. With the AWS command, which knows every way to sign in, or those of the file.
