@@ -5,18 +5,33 @@ use super::{Result, err};
 use base64::{Engine, engine::general_purpose::STANDARD};
 use serde::Serialize;
 use sha2::{Digest, Sha256};
-use std::{path::Path, sync::LazyLock, time::Duration};
+use std::{
+    collections::BTreeMap,
+    path::Path,
+    sync::{LazyLock, Mutex},
+    time::Duration,
+};
 use tauri::ipc::Channel;
-use tokio::io::AsyncWriteExt;
+use tokio::{io::AsyncWriteExt, sync::oneshot};
 
 static CLIENT: LazyLock<reqwest::Result<reqwest::Client>> = LazyLock::new(|| {
     reqwest::Client::builder()
         .user_agent(concat!("brisa/", env!("CARGO_PKG_VERSION")))
         .connect_timeout(Duration::from_secs(20))
+        .read_timeout(QUIET)
         // Another address may not be allowed: the UI follows them, one by one.
         .redirect(reqwest::redirect::Policy::none())
         .build()
 });
+
+/// The longest that a request may take, and the most that it may bring. A download goes to a file, and has neither.
+const LONGEST: Duration = Duration::from_secs(600);
+const LARGEST: usize = 100 << 20;
+/// A server that says nothing for this long is gone.
+const QUIET: Duration = Duration::from_secs(300);
+
+/// The requests that wait, to stop them.
+static WAITING: Mutex<BTreeMap<String, oneshot::Sender<()>>> = Mutex::new(BTreeMap::new());
 
 fn client() -> Result<&'static reqwest::Client> {
     CLIENT.as_ref().map_err(err)
@@ -42,7 +57,24 @@ fn why(e: reqwest::Error) -> String {
 }
 
 #[tauri::command]
-pub async fn plugin_fetch(url: String, method: String, headers: Vec<(String, String)>, body: Option<String>) -> Result<Answer> {
+pub async fn plugin_fetch(key: String, url: String, method: String, headers: Vec<(String, String)>, body: Option<String>) -> Result<Answer> {
+    let (stop, stopped) = oneshot::channel();
+    WAITING.lock().unwrap().insert(key.clone(), stop);
+    let answer = tokio::select! {
+        answer = tokio::time::timeout(LONGEST, fetch(url, method, headers, body)) => answer.unwrap_or_else(|_| Err("It took longer than 10 minutes".into())),
+        _ = stopped => Err("It was stopped".into()),
+    };
+    WAITING.lock().unwrap().remove(&key);
+    answer
+}
+
+/// Ends a request that nobody waits for anymore.
+#[tauri::command]
+pub fn plugin_fetch_stop(key: String) {
+    WAITING.lock().unwrap().remove(&key);
+}
+
+async fn fetch(url: String, method: String, headers: Vec<(String, String)>, body: Option<String>) -> Result<Answer> {
     let method = reqwest::Method::from_bytes(method.as_bytes()).map_err(err)?;
     let mut request = client()?.request(method, &url);
     for (name, value) in headers {
@@ -51,9 +83,16 @@ pub async fn plugin_fetch(url: String, method: String, headers: Vec<(String, Str
     if let Some(body) = body {
         request = request.body(STANDARD.decode(body).map_err(err)?);
     }
-    let answer = request.send().await.map_err(why)?;
+    let mut answer = request.send().await.map_err(why)?;
     let headers = answer.headers().iter().map(|(name, value)| (name.to_string(), String::from_utf8_lossy(value.as_bytes()).into_owned())).collect();
-    Ok(Answer { status: answer.status().as_u16(), headers, body: STANDARD.encode(answer.bytes().await.map_err(why)?) })
+    let mut body = Vec::new();
+    while let Some(part) = answer.chunk().await.map_err(why)? {
+        body.extend_from_slice(&part);
+        if body.len() > LARGEST {
+            return Err("What came is larger than 100 MB: download it to a file".into());
+        }
+    }
+    Ok(Answer { status: answer.status().as_u16(), headers, body: STANDARD.encode(body) })
 }
 
 /// Saves what is at an address. The file is there only when it is whole, and has the checksum that was given.
@@ -116,4 +155,46 @@ pub async fn plugin_github(method: String, path: String, body: Option<String>) -
     }
     let output = child.wait_with_output().map_err(super::err)?;
     if output.status.success() { Ok(String::from_utf8_lossy(&output.stdout).trim().to_owned()) } else { Err(String::from_utf8_lossy(&output.stderr).trim().to_owned()) }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use tokio::io::AsyncReadExt;
+
+    /// A server that answers with `head`, and then zeros until nobody listens.
+    async fn endless(head: &'static str) -> String {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url = format!("http://{}/", listener.local_addr().unwrap());
+        tokio::spawn(async move {
+            while let Ok((mut socket, _)) = listener.accept().await {
+                let _ = socket.read(&mut [0; 4096]).await;
+                let _ = socket.write_all(head.as_bytes()).await;
+                while !head.is_empty() && socket.write_all(&[0; 65536]).await.is_ok() {}
+                // Says nothing, and stays.
+                tokio::time::sleep(Duration::from_secs(60)).await;
+            }
+        });
+        url
+    }
+    fn ask(key: &str, url: String) -> impl Future<Output = Result<Answer>> {
+        plugin_fetch(key.into(), url, "GET".into(), Vec::new(), None)
+    }
+
+    #[tokio::test]
+    async fn an_answer_without_an_end_is_refused() {
+        let url = endless("HTTP/1.1 200 OK\r\nConnection: close\r\n\r\n").await;
+        assert!(ask("large", url).await.is_err_and(|e| e.contains("100 MB")));
+    }
+
+    #[tokio::test]
+    async fn a_request_can_be_stopped() {
+        let going = tokio::spawn(ask("quiet", endless("").await));
+        while !WAITING.lock().unwrap().contains_key("quiet") {
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+        plugin_fetch_stop("quiet".into());
+        assert!(going.await.unwrap().is_err_and(|e| e.contains("stopped")));
+        assert!(!WAITING.lock().unwrap().contains_key("quiet"));
+    }
 }

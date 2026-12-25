@@ -20,8 +20,8 @@ const RELEASE: &str = "https://github.com/pagoru/brisa/releases/download/plugins
 const INDEX: &str = "plugins-index.json";
 /// Where an installed plugin came from.
 pub const FROM: &str = ".from.json";
-/// How long the list is good for, unless someone asks for a new one.
-const DAY: Duration = Duration::from_secs(24 * 3600);
+/// How long the list is good for, unless someone asks for a new one. It says which plugins are harmful.
+const GOOD: Duration = Duration::from_secs(5 * 3600);
 const LARGEST: usize = 40_000_000;
 /// What it may be once unpacked, so that a small file cannot fill the disk.
 const LARGEST_OPEN: u64 = 200_000_000;
@@ -56,11 +56,11 @@ async fn get(file: &str, most: usize) -> Result<Option<Vec<u8>>> {
     Ok(Some(data))
 }
 
-/// The list of the plugins that there are, as `index.json` has it. Asks once a day at most, unless `fresh`.
+/// The list of the plugins that there are, as `index.json` has it. Asks every few hours at most, unless `fresh`.
 #[tauri::command]
 pub async fn plugins_index(app: AppHandle, fresh: bool) -> Result<Option<String>> {
     let kept = app.path().app_data_dir().map_err(err)?.join(INDEX);
-    let new = fs::metadata(&kept).and_then(|it| it.modified()).is_ok_and(|at| at.elapsed().is_ok_and(|age| age < DAY));
+    let new = fs::metadata(&kept).and_then(|it| it.modified()).is_ok_and(|at| at.elapsed().is_ok_and(|age| age < GOOD));
     if new && !fresh {
         return fs::read_to_string(kept).map(Some).map_err(err);
     }

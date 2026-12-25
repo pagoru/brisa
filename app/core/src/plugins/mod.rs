@@ -10,10 +10,10 @@ pub mod run;
 pub mod wasm;
 
 use notify::{RecommendedWatcher, RecursiveMode, Watcher as _};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::{
-    collections::{BTreeMap, VecDeque},
+    collections::{BTreeMap, BTreeSet, VecDeque},
     fs,
     path::{Component, Path, PathBuf},
     sync::Mutex,
@@ -250,16 +250,83 @@ pub async fn plugin_data_read(app: AppHandle, plugin: String, name: String) -> R
     }
 }
 
-#[tauri::command]
-pub async fn plugin_data_write(app: AppHandle, plugin: String, name: String, text: String) -> Result<()> {
-    let path = data(&app, &plugin, &name)?;
+/// What a window changed of the data of a plugin.
+#[derive(Clone, Deserialize, Serialize)]
+pub struct Change {
+    set: serde_json::Map<String, serde_json::Value>,
+    remove: Vec<String>,
+}
+#[derive(Clone, Serialize)]
+struct Changed<'a> {
+    plugin: &'a str,
+    name: &'a str,
+    from: &'a str,
+    #[serde(flatten)]
+    change: &'a Change,
+}
+/// One change at a time, as each reads the file first.
+static CHANGING: Mutex<()> = Mutex::new(());
+
+/// The other windows may have changed the rest of the file, so only what changed is taken.
+fn change_file(path: &Path, change: &Change) -> Result<()> {
+    let _one = CHANGING.lock().unwrap_or_else(|e| e.into_inner());
+    let mut all: serde_json::Map<String, serde_json::Value> = match fs::read_to_string(path) {
+        Ok(text) => serde_json::from_str(&text).unwrap_or_default(),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Default::default(),
+        Err(e) => return Err(err(e)),
+    };
+    for key in &change.remove {
+        all.remove(key);
+    }
+    all.extend(change.set.clone());
     fs::create_dir_all(path.parent().unwrap()).map_err(err)?;
     let temporary = path.with_extension(format!("{}.tmp", std::process::id()));
-    fs::write(&temporary, text).map_err(err)?;
-    fs::rename(&temporary, &path).map_err(err)
+    fs::write(&temporary, serde_json::to_string(&all).map_err(err)?).map_err(err)?;
+    fs::rename(&temporary, path).map_err(err)
+}
+
+#[tauri::command]
+pub async fn plugin_data_change(app: AppHandle, plugin: String, name: String, change: Change, from: String) -> Result<()> {
+    change_file(&data(&app, &plugin, &name)?, &change)?;
+    let _ = app.emit("plugin-data-changed", Changed { plugin: &plugin, name: &name, from: &from, change: &change });
+    Ok(())
 }
 
 const SECRETS: &str = "dev.pagoru.brisa.plugins";
+/// The names of the secrets of each plugin, as a keychain does not tell them.
+const NAMES: &str = "plugin-secrets.json";
+static NAMING: Mutex<()> = Mutex::new(());
+
+/// Changes the names that are known of a plugin, and gives those of before.
+fn names(app: &AppHandle, plugin: &str, change: impl FnOnce(&mut BTreeSet<String>)) -> Result<BTreeSet<String>> {
+    let _one = NAMING.lock().unwrap_or_else(|e| e.into_inner());
+    let path = app.path().app_data_dir().map_err(err)?.join(NAMES);
+    let mut all: BTreeMap<String, BTreeSet<String>> = fs::read_to_string(&path).ok().and_then(|text| serde_json::from_str(&text).ok()).unwrap_or_default();
+    let mine = all.entry(plugin.to_owned()).or_default();
+    let before = mine.clone();
+    change(mine);
+    if *mine != before {
+        fs::create_dir_all(path.parent().unwrap()).map_err(err)?;
+        crate::files::write_synced(&path, &serde_json::to_string(&all).map_err(err)?).map_err(err)?;
+    }
+    Ok(before)
+}
+
+/// Deletes the secrets of a plugin that is gone, and puts what it kept in the trash.
+#[tauri::command]
+pub async fn plugin_forget(app: AppHandle, name: String) -> Result<()> {
+    let plugin = id(&name)?;
+    for one in names(&app, plugin, BTreeSet::clear)? {
+        if let Err(e) = secret(plugin, &one)?.delete_credential()
+            && !matches!(e, keyring::Error::NoEntry)
+        {
+            names(&app, plugin, |all| _ = all.insert(one.clone()))?;
+            return Err(format!("The keychain did not let go of {one}"));
+        }
+    }
+    let kept = app.path().app_data_dir().map_err(err)?.join("plugin-data").join(plugin);
+    if kept.exists() { crate::files::to_trash(&kept) } else { Ok(()) }
+}
 
 fn secret(plugin: &str, name: &str) -> Result<keyring::Entry> {
     keyring::Entry::new(SECRETS, &format!("{} {name}", id(plugin)?)).map_err(|_| "The system's keychain is not available".into())
@@ -278,8 +345,9 @@ pub async fn plugin_secret_read(plugin: String, name: String) -> Result<Option<S
 
 /// Without a value, forgets it.
 #[tauri::command]
-pub async fn plugin_secret_write(plugin: String, name: String, value: Option<String>) -> Result<()> {
+pub async fn plugin_secret_write(app: AppHandle, plugin: String, name: String, value: Option<String>) -> Result<()> {
     let entry = secret(&plugin, &name)?;
+    names(&app, &plugin, |all| _ = if value.is_some() { all.insert(name.clone()) } else { all.remove(&name) })?;
     let done = match value {
         Some(value) => entry.set_password(&value),
         None => entry.delete_credential(),
@@ -326,6 +394,26 @@ mod tests {
         assert!(write_all(&folder, &files, true).is_err());
         assert!(write_all(&folder, &files, false).is_ok());
         fs::remove_dir_all(folder).unwrap();
+    }
+
+    #[test]
+    fn two_windows_keep_the_changes_of_both() {
+        let path = std::env::temp_dir().join(format!("brisa-plugin-data-{}", std::process::id())).join("everywhere.json");
+        let change = |set: serde_json::Value, remove: &[&str]| Change { set: set.as_object().unwrap().clone(), remove: remove.iter().map(|it| it.to_string()).collect() };
+        std::thread::scope(|all| {
+            for window in 0..8 {
+                let path = &path;
+                all.spawn(move || {
+                    for at in 0..20 {
+                        change_file(path, &change(serde_json::json!({ format!("{window} {at}"): at, "last": null }), &[])).unwrap();
+                    }
+                });
+            }
+        });
+        change_file(&path, &change(serde_json::json!({}), &["0 0"])).unwrap();
+        let all: serde_json::Value = serde_json::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
+        assert_eq!((all.as_object().unwrap().len(), all["7 19"].as_u64(), all.get("last")), (160, Some(19), Some(&serde_json::Value::Null)));
+        fs::remove_dir_all(path.parent().unwrap()).unwrap();
     }
 
     #[test]

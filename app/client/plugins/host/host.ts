@@ -12,6 +12,7 @@ import type { Plugin } from "../api/brisa";
 import { byId, offNames } from "../list";
 import { isOn, othersFrom, turnOff, turnOn } from "../store";
 import { knownFrom } from "./brisa/app";
+import { forgetAllowed } from "./brisa/context";
 import { alone, createBrisa, dataFolderOf } from "./brisa";
 import { flushStorage } from "./brisa/own";
 import type { Bundle, Linked } from "./compile";
@@ -114,11 +115,18 @@ export function toAgree(it: Item): string[] | undefined {
   if (said && words.every((word) => said.includes(word))) return;
   return words;
 }
+export const agreeTo = (id: string, manifest?: Manifest) => localStorage.setItem(AGREED, JSON.stringify({ ...agreed(), [id]: manifest ? agreesTo(manifest) : [] }));
 export function agree(id: string) {
-  const it = items.get(id);
-  localStorage.setItem(AGREED, JSON.stringify({ ...agreed(), [id]: it?.manifest ? agreesTo(it.manifest) : [] }));
+  agreeTo(id, items.get(id)?.manifest);
   setOn(id, true);
   sync();
+}
+
+/** Asks again for all that a plugin wants, as for one that is new. */
+export function forget(id: string) {
+  const { [id]: _, ...others } = agreed();
+  localStorage.setItem(AGREED, JSON.stringify(others));
+  forgetAllowed(id);
 }
 
 /** Turns one of these on or off. Those of Brisa are in store.ts. */
@@ -149,11 +157,14 @@ export async function preferInstalled(id: string, on: boolean) {
 
 const SYSTEM = MAC ? "mac" : navigator.userAgent.includes("Windows") ? "windows" : "linux";
 
-let harmful: Record<string, string> = {};
+const HARMFUL = "brisa.plugins.harmful";
+/** From the last look, as plugins start before the next one ends. */
+let harmful: Record<string, string> = JSON.parse(localStorage.getItem(HARMFUL) ?? "{}");
 /** The plugins of the list that turned out to be harmful, with why. They stop at once. */
 export function harmfulFrom(list: typeof harmful) {
   if (JSON.stringify(list) === JSON.stringify(harmful)) return;
   harmful = list;
+  localStorage.setItem(HARMFUL, JSON.stringify(list));
   changed();
   sync();
 }
@@ -540,6 +551,7 @@ export async function remove(id: string) {
   await meanwhile(async () => {
     if (!it.own) await removeShown(id);
     await removePlugin(id, it.own);
+    if (!it.own || !folders.installed.some((other) => other.id === id)) forget(id);
   });
 }
 /** Takes away the code that the folder shows of a plugin, unless the user changed it. */

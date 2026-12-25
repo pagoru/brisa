@@ -35,6 +35,7 @@ export function isNewer(a: string, b: string) {
 
 /** What a new version asks for, or changes, that the one of now does not. */
 export function newIn(old: Manifest | undefined, next: Manifest): string[] {
-  const before = old ? [...agreesTo(old), ...Object.keys(old.changes)] : [];
-  return [...agreesTo(next), ...Object.keys(next.changes)].filter((it) => !before.includes(it));
+  const all = (it: Manifest) => [...agreesTo(it), ...Object.keys(it.changes), ...Object.keys(it.requires).map((id) => `Needs ${id}`)];
+  const before = old ? all(old) : [];
+  return all(next).filter((it) => !before.includes(it));
 }

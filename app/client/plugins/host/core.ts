@@ -16,10 +16,14 @@ export const watchPlugins = () => invoke<void>("plugins_watch");
 /** Writes into the user's plugins folder. `create` refuses a folder that is there. */
 export const writePlugins = (files: Record<string, string>, create = false) => invoke<void>("plugins_write", { files, create });
 export const removePlugin = (name: string, own: boolean) => invoke<void>("plugin_remove", { name, own });
+/** Its passwords are deleted, and what it kept goes to the trash. */
+export const forgetData = (name: string) => invoke<void>("plugin_forget", { name });
 /** The address of a module with this code. */
 export const serveCode = (name: string, code: string) => invoke<string>("plugin_code", { name, code });
 export const readData = (plugin: string, name: string) => invoke<string | null>("plugin_data_read", { plugin, name });
-export const writeData = (plugin: string, name: string, text: string) => invoke<void>("plugin_data_write", { plugin, name, text });
+/** Some of what a plugin keeps. The rest stays as other windows left it, and they hear of this. */
+export type DataChange = { set: Record<string, unknown>; remove: string[] };
+export const changeData = (plugin: string, name: string, change: DataChange, from: string) => invoke<void>("plugin_data_change", { plugin, name, change, from });
 export const readSecret = (plugin: string, name: string) => invoke<string | null>("plugin_secret_read", { plugin, name });
 export const writeSecret = (plugin: string, name: string, value: string | null) => invoke<void>("plugin_secret_write", { plugin, name, value });
 export const fileInfo = (path: string) => invoke<Info | null>("plugin_file_info", { path });
@@ -35,7 +39,8 @@ export const writeProgram = (key: string, text: string) => invoke<void>("plugin_
 export const stopProgram = (key: string) => invoke<void>("plugin_stop", { key });
 export const findProgram = (root: string, program: string) => invoke<string | null>("plugin_find", { root, program });
 export const runGit = (root: string, args: string[]) => invoke<string>("plugin_git", { root, args });
-export const fetchUrl = (url: string, method: string, headers: [string, string][], body?: string) => invoke<Answer>("plugin_fetch", { url, method, headers, body });
+export const fetchUrl = (key: string, url: string, method: string, headers: [string, string][], body?: string) => invoke<Answer>("plugin_fetch", { key, url, method, headers, body });
+export const stopFetch = (key: string) => invoke<void>("plugin_fetch_stop", { key });
 
 export function startProgram(key: string, it: Program, heard: (event: ChildEvent) => void) {
   const output = new Channel<ChildEvent>();

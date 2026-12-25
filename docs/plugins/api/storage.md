@@ -47,6 +47,7 @@ impl Secrets {
 ```
 
 - Values are what JSON can hold. For more than 1 MB, write files in the plugin's data folder: `/data` in Rust, `data:/` with `brisa.files` in both.
+- Each key is written by itself, so two windows keep the changes of both, and hear of them.
 - A plugin sees only its own. Settings > Storage shows how much each one keeps, with a button to clear it.
 
 ## Secrets

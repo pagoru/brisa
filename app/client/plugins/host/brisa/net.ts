@@ -1,9 +1,10 @@
 import { track } from "../../../background";
 import { allServers, portOf } from "../../../preview/servers";
 import type { Net } from "../../api/brisa";
-import { downloadUrl, fetchUrl, fromBase64, toBase64 } from "../core";
+import { downloadUrl, fetchUrl, fromBase64, stopFetch, toBase64 } from "../core";
 import { asked, problem } from "../errors";
 import { through } from "../hooks";
+import { owned } from "../registry";
 import type { Context } from "./context";
 import { createPaths } from "./paths";
 
@@ -21,6 +22,21 @@ export function createNet(context: Context, dataFolder: string): Net {
     return url.href;
   };
 
+  /** One request. It ends when it is stopped, and with the plugin. */
+  const once = async (url: string, method: string, headers: [string, string][], body?: string, signal?: AbortSignal | null) => {
+    const key = crypto.randomUUID();
+    let done = false, refuse = () => {};
+    const off = owned(run, () => void (done || stopFetch(key)));
+    const stopped = new Promise<never>((_, fail) => (refuse = () => (off(), fail(problem("cancelled", "It was stopped")))));
+    signal?.addEventListener("abort", refuse, { once: true });
+    try {
+      return await Promise.race([asked(fetchUrl(key, url, method, headers, body)).finally(() => (done = true)), stopped]);
+    } finally {
+      signal?.removeEventListener("abort", refuse);
+      if (done) off();
+    }
+  };
+
   const ask = async (address: string, init: RequestInit = {}): Promise<Response> => {
     const request = new Request(allowed(address), { ...init, signal: undefined });
     let { method } = request;
@@ -31,8 +47,7 @@ export function createNet(context: Context, dataFolder: string): Net {
     let url = address;
     for (let hop = 0; hop < HOPS; hop++) {
       if (init.signal?.aborted) throw problem("cancelled", "It was stopped");
-      const stop = new Promise<never>((_, fail) => init.signal?.addEventListener("abort", () => fail(problem("cancelled", "It was stopped")), { once: true }));
-      const answer = await Promise.race([asked(fetchUrl(url, method, headers, body)), stop]);
+      const answer = await once(url, method, headers, body, init.signal);
       const next = LEADS.includes(answer.status) && answer.headers.find(([name]) => name === "location")?.[1];
       if (next && init.redirect !== "manual") {
         const to = allowed(new URL(next, url).href);
