@@ -1,6 +1,6 @@
 # Index
 
-Next id: 0164
+Next id: 0174
 
 | Id | Type | Status | Priority | Area | Summary |
 | --- | --- | --- | --- | --- | --- |
@@ -175,3 +175,8 @@ Next id: 0164
 | 0166 | bug | done | p1 | other | With a program running, every mouse move and key in the whole window shows late |
 | 0167 | bug | done | p1 | preview | Typing, clicking and moving the mouse in the Web Preview shows late |
 | 0168 | bug | done | p2 | editor | Ctrl+Backspace deletes a whole dotted name instead of one word per press |
+| 0169 | bug | in-progress | p1 | other | Restoring a MySQL backup can leave out rows and still say that it worked |
+| 0170 | bug | in-progress | p2 | other | MySQL backups round FLOAT columns to six digits |
+| 0171 | bug | in-progress | p1 | other | Some calls of the plugin API do not check the permissions of plugin.json |
+| 0172 | bug | in-progress | p2 | settings | Installing, updating and removing plugins leaves gaps |
+| 0173 | bug | in-progress | p2 | other | Plugin requests, storage and logs have no limits |
