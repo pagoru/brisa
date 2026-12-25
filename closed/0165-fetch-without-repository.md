@@ -1,12 +1,12 @@
 ---
 id: "0165"
 type: bug
-status: in-progress
+status: done
 priority: p2
 area: git
 summary: The automatic fetch fails again and again in a project that is not a Git repository
 assignee: "Claude"
-resolution: ""
+resolution: "PR #397"
 created: 2026-12-25
 ---
 
@@ -35,10 +35,10 @@ A failed "Fetching" task on opening and after every automatic fetch, and the rai
 
 ## Acceptance criteria
 
-- [ ] The automatic fetch skips a folder without a repository. The Fetch button still says what git answers.
-- [ ] A repository that git cannot read is still reported.
-- [ ] A background job that fails again replaces its earlier failure in the list.
-- [ ] Docs updated.
+- [x] The automatic fetch skips a folder without a repository. The Fetch button still says what git answers.
+- [x] A repository that git cannot read is still reported.
+- [x] A background job that fails again replaces its earlier failure in the list.
+- [x] Docs updated.
 
 ## Notes
 
