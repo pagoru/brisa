@@ -109,31 +109,33 @@ import * as m106 from "../../preview/frameLog";
 import * as m107 from "../../preview/input";
 import * as m108 from "../../preview/pageOf";
 import * as m109 from "../../preview/pages";
-import * as m110 from "../../preview/screens";
-import * as m111 from "../../preview/servers";
-import * as m112 from "../../preview/shots";
-import * as m113 from "../../problems/store";
-import * as m114 from "../../project";
-import * as m115 from "../../rename";
-import * as m116 from "../../reveal";
-import * as m117 from "../../runs";
-import * as m118 from "../../settings/projectConfig";
-import * as m119 from "../../settings/schema";
-import * as m120 from "../../settings/storage";
-import * as m121 from "../../settings/store";
-import * as m122 from "../../sync/store";
-import * as m123 from "../../tasks";
-import * as m124 from "../../temp";
-import * as m125 from "../../trust/GitOff";
-import * as m126 from "../../trust/trust";
-import * as m127 from "../../typing";
-import * as m128 from "../../usage/UsageRail";
-import * as m129 from "../../usage/data";
-import * as m130 from "../../usage/store";
-import * as m131 from "../../usage/waits";
-import * as m132 from "../../vault";
-import * as m133 from "../../workflowRun";
-import * as m134 from "../../workflows";
+import * as m110 from "../../preview/pointer";
+import * as m111 from "../../preview/screens";
+import * as m112 from "../../preview/servers";
+import * as m113 from "../../preview/shots";
+import * as m114 from "../../preview/stream";
+import * as m115 from "../../problems/store";
+import * as m116 from "../../project";
+import * as m117 from "../../rename";
+import * as m118 from "../../reveal";
+import * as m119 from "../../runs";
+import * as m120 from "../../settings/projectConfig";
+import * as m121 from "../../settings/schema";
+import * as m122 from "../../settings/storage";
+import * as m123 from "../../settings/store";
+import * as m124 from "../../sync/store";
+import * as m125 from "../../tasks";
+import * as m126 from "../../temp";
+import * as m127 from "../../trust/GitOff";
+import * as m128 from "../../trust/trust";
+import * as m129 from "../../typing";
+import * as m130 from "../../usage/UsageRail";
+import * as m131 from "../../usage/data";
+import * as m132 from "../../usage/store";
+import * as m133 from "../../usage/waits";
+import * as m134 from "../../vault";
+import * as m135 from "../../workflowRun";
+import * as m136 from "../../workflows";
 
 export const parts: Record<string, unknown> = {
   "@brisa/core/krv/model": m0,
@@ -246,29 +248,31 @@ export const parts: Record<string, unknown> = {
   "@brisa/parts/preview/input": m107,
   "@brisa/parts/preview/pageOf": m108,
   "@brisa/parts/preview/pages": m109,
-  "@brisa/parts/preview/screens": m110,
-  "@brisa/parts/preview/servers": m111,
-  "@brisa/parts/preview/shots": m112,
-  "@brisa/parts/problems/store": m113,
-  "@brisa/parts/project": m114,
-  "@brisa/parts/rename": m115,
-  "@brisa/parts/reveal": m116,
-  "@brisa/parts/runs": m117,
-  "@brisa/parts/settings/projectConfig": m118,
-  "@brisa/parts/settings/schema": m119,
-  "@brisa/parts/settings/storage": m120,
-  "@brisa/parts/settings/store": m121,
-  "@brisa/parts/sync/store": m122,
-  "@brisa/parts/tasks": m123,
-  "@brisa/parts/temp": m124,
-  "@brisa/parts/trust/GitOff": m125,
-  "@brisa/parts/trust/trust": m126,
-  "@brisa/parts/typing": m127,
-  "@brisa/parts/usage/UsageRail": m128,
-  "@brisa/parts/usage/data": m129,
-  "@brisa/parts/usage/store": m130,
-  "@brisa/parts/usage/waits": m131,
-  "@brisa/parts/vault": m132,
-  "@brisa/parts/workflowRun": m133,
-  "@brisa/parts/workflows": m134,
+  "@brisa/parts/preview/pointer": m110,
+  "@brisa/parts/preview/screens": m111,
+  "@brisa/parts/preview/servers": m112,
+  "@brisa/parts/preview/shots": m113,
+  "@brisa/parts/preview/stream": m114,
+  "@brisa/parts/problems/store": m115,
+  "@brisa/parts/project": m116,
+  "@brisa/parts/rename": m117,
+  "@brisa/parts/reveal": m118,
+  "@brisa/parts/runs": m119,
+  "@brisa/parts/settings/projectConfig": m120,
+  "@brisa/parts/settings/schema": m121,
+  "@brisa/parts/settings/storage": m122,
+  "@brisa/parts/settings/store": m123,
+  "@brisa/parts/sync/store": m124,
+  "@brisa/parts/tasks": m125,
+  "@brisa/parts/temp": m126,
+  "@brisa/parts/trust/GitOff": m127,
+  "@brisa/parts/trust/trust": m128,
+  "@brisa/parts/typing": m129,
+  "@brisa/parts/usage/UsageRail": m130,
+  "@brisa/parts/usage/data": m131,
+  "@brisa/parts/usage/store": m132,
+  "@brisa/parts/usage/waits": m133,
+  "@brisa/parts/vault": m134,
+  "@brisa/parts/workflowRun": m135,
+  "@brisa/parts/workflows": m136,
 };

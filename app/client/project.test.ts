@@ -1,5 +1,5 @@
 import type { DockviewApi, DockviewGroupPanel, IDockviewPanel } from "dockview-react";
-import { addCard, bring, closeTaskTerminals, closeNow, editorPosition, keepEditor, shownPath } from "./project";
+import { addCard, bring, closeTaskTerminals, closeNow, editorPosition, keepEditor, shownPath, toggleDevtools } from "./project";
 
 Deno.test("only the terminals of tasks are closed on reopening", () => {
   const closed: string[] = [];
@@ -111,4 +111,22 @@ Deno.test("in an empty view a card opens in sight, not in the stash with the car
   if (placed.direction !== "right" || asked.direction !== "left") throw new Error("not in a group of its own");
   if (view([parked, shown])[0].referenceGroup !== shown) throw new Error("not with the cards in sight");
   if (moved[0] !== "new" || moved[1] !== shown) throw new Error("a parked card did not come");
+});
+
+Deno.test("Devtools that wait in another view open again below the Preview, not as its tab", () => {
+  const done: string[] = [];
+  const shown = { id: "main", api: { location: { type: "grid" } } };
+  const parked = { id: "stash-1", api: { location: { type: "floating" } } };
+  const open = (group: object) => {
+    const devtools = { group, api: { close: () => done.push("close") } };
+    const addPanel = (card: { position: { referenceGroup: unknown; direction: string } }) => {
+      done.push(`add ${card.position.direction} ${card.position.referenceGroup === shown}`);
+      return { group: {} };
+    };
+    const getPanel = (id: string) => (id === "devtools" ? devtools : { group: shown });
+    toggleDevtools({ getPanel, addPanel } as unknown as DockviewApi, "http://x");
+    return done.splice(0).join();
+  };
+  if (open(parked) !== "close,add below true") throw new Error("a parked one is not opened anew");
+  if (open(shown) !== "close") throw new Error("one in sight is not closed");
 });

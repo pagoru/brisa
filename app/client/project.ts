@@ -559,14 +559,16 @@ export function closeOff(api: DockviewApi) {
 /** Chrome's developer tools for a preview page, in a card under the preview. Shown again closes it. */
 export function toggleDevtools(api: DockviewApi, url: string) {
   const open = api.getPanel("devtools");
-  if (open && stashed(open)) return bring(api, open);
-  if (open) return open.api.close();
+  if (open && !stashed(open)) return open.api.close();
   showDevtools(api, url);
 }
 
 /** Opens the Devtools card if it is not open. Returns whether it was opened now. */
 export function showDevtools(api: DockviewApi, url: string): boolean {
-  if (api.getPanel("devtools")) return false;
+  const open = api.getPanel("devtools");
+  if (open && !stashed(open)) return false;
+  // One that waits in another view would come as a tab over the Preview, for a page it may no longer reach: a new one opens.
+  open?.api.close();
   const preview = api.getPanel("preview");
   const panel = addCard(api, {
     id: "devtools",
