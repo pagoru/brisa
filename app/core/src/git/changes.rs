@@ -189,7 +189,9 @@ pub fn commit(
     let top = found.top.as_str();
     let mut wanted: Vec<&str> = Vec::new();
     let mut add: Vec<&str> = Vec::new();
+    let mut there = 0;
     for change in found.changes.iter().filter(|c| paths.contains(&c.path)) {
+        there += 1;
         wanted.push(&change.path);
         wanted.extend(change.old.as_deref());
         // A file deleted from the index has nothing to add.
@@ -197,7 +199,8 @@ pub fn commit(
             add.push(&change.path);
         }
     }
-    if wanted.len() < paths.len() {
+    // Not by `wanted`, where a renamed file has two paths.
+    if there < paths.len() {
         return Err("The changes moved on. Check the selection and commit again.".into());
     }
     let mut args = vec!["commit", "--file=-"];

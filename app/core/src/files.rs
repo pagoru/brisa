@@ -68,6 +68,24 @@ pub async fn write_file(path: String, content: String) -> Result<()> {
     write_synced(Path::new(&path), &content).map_err(err)
 }
 
+/// The text of a file that is about to be written again, or nothing if there is no such file. One that is there but cannot
+/// be read, as a text in another encoding, is an error: written as if it was empty, all it had would be lost.
+pub fn read_to_change(path: &Path) -> Result<Option<String>> {
+    match fs::read(path) {
+        Ok(bytes) => String::from_utf8(bytes).map(Some).map_err(|_| format!("{} is not a UTF-8 text file, so it was not changed.", path.display())),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        Err(e) => Err(format!("{} cannot be read, so it was not changed: {e}", path.display())),
+    }
+}
+
+/// A text with some of its lines changed by `edit`, and the rest as it was: also how its lines end.
+pub fn with_lines(text: &str, edit: impl FnOnce(&mut Vec<String>)) -> String {
+    let end = if text.contains("\r\n") { "\r\n" } else { "\n" };
+    let mut lines: Vec<String> = text.lines().map(str::to_owned).collect();
+    edit(&mut lines);
+    lines.join(end) + end
+}
+
 /// Writes a file of the user. A full disk or a power cut leaves the old text or the new one, never a part.
 /// Waits until the disk itself has it, since the recovery copy is deleted right after.
 pub fn write_synced(path: &Path, content: &str) -> std::io::Result<()> {
@@ -295,11 +313,11 @@ pub async fn duplicate_path(root: String, path: String) -> Result<String> {
 /// Shows a file in the system's file manager, or opens a folder in it.
 #[tauri::command]
 pub async fn reveal_path(path: String) -> Result<()> {
-    use std::process::Command;
+    use crate::spawn::command;
     let p = Path::new(&path);
     #[cfg(target_os = "macos")]
     let mut cmd = {
-        let mut c = Command::new("open");
+        let mut c = command("open");
         if !p.is_dir() {
             c.arg("-R");
         }
@@ -308,7 +326,7 @@ pub async fn reveal_path(path: String) -> Result<()> {
     };
     #[cfg(target_os = "windows")]
     let mut cmd = {
-        let mut c = Command::new("explorer");
+        let mut c = command("explorer");
         if p.is_dir() {
             c.arg(p)
         } else {
@@ -318,7 +336,7 @@ pub async fn reveal_path(path: String) -> Result<()> {
     };
     #[cfg(all(unix, not(target_os = "macos")))]
     let mut cmd = {
-        let mut c = Command::new("xdg-open");
+        let mut c = command("xdg-open");
         c.arg(if p.is_dir() {
             p
         } else {
@@ -326,7 +344,10 @@ pub async fn reveal_path(path: String) -> Result<()> {
         });
         c
     };
-    cmd.spawn().map(|_| ()).map_err(err)
+    let mut child = cmd.spawn().map_err(err)?;
+    // Waited for, or it would stay in the list of processes for as long as Brisa runs.
+    std::thread::spawn(move || child.wait());
+    Ok(())
 }
 
 /// Renames a file or folder where it is, and returns its new path. What git tracks is renamed
@@ -763,6 +784,18 @@ mod tests {
 
     #[cfg(unix)]
     #[test]
+    fn a_text_is_only_new_when_there_is_none() {
+        let dir = folder("change");
+        let file = dir.join("a");
+        assert_eq!(super::read_to_change(&file), Ok(None));
+        std::fs::write(&file, b"caf\xe9").unwrap();
+        assert!(super::read_to_change(&file).unwrap_err().contains("UTF-8"));
+        assert!(super::read_to_change(&dir).is_err());
+        let add = |text: &str| super::with_lines(text, |all| all.push("c".into()));
+        assert_eq!((add(""), add("a"), add("a\r\nb\r\n")), ("c\n".into(), "a\nc\n".into(), "a\r\nb\r\nc\r\n".into()));
+    }
+
+    #[test]
     fn a_copied_folder_keeps_its_links() {
         use std::{fs, os::unix::fs::symlink};
         let dir = folder("links");
@@ -876,7 +909,7 @@ pub async fn trash_outside(paths: Vec<String>) -> Result<()> {
             if let Some(done) = zips::remove(Path::new(&path)) {
                 done?;
             } else if Path::new(&path).symlink_metadata().is_ok() {
-                trash::delete(&path).map_err(err)?;
+                to_trash(Path::new(&path))?;
             }
         }
         Ok(())

@@ -43,6 +43,18 @@ export function drop(path: string, name: string) {
   for (const part of [...PARTS, "-wal", "-shm"].reverse()) remove(file + part);
 }
 
+/** They follow a database to its new name, or they could not be found again. */
+export function moved(from: string, to: string) {
+  const was = folderOf(from), now = folderOf(to);
+  for (const { name } of list(from)) {
+    const next = basename(to) + name.slice(basename(from).length);
+    Deno.mkdirSync(now, { recursive: true });
+    if (!exists(join(now, ".gitignore"))) writeText(join(now, ".gitignore"), "*\n");
+    // The one that tells of it last, as one without it is not listed.
+    for (const part of PARTS) if (exists(join(was, name + part))) Deno.renameSync(join(was, name + part), join(now, next + part));
+  }
+}
+
 /** Whether the first opening of the day should make one. */
 export function due(path: string): boolean {
   const last = list(path)[0], today = new Date().setHours(0, 0, 0, 0);

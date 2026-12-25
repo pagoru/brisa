@@ -2,6 +2,7 @@
 
 use super::file::{How, change, guarded, has, look, one, q, told, whole};
 use crate::db::{Failure, Result};
+use regex::Regex;
 use rusqlite::{
     Batch, Connection, Statement, fallible_iterator::FallibleIterator,
     hooks::{Action, AuthAction, AuthContext},
@@ -13,7 +14,7 @@ use serde_json::{Map, Value, json};
 use std::{
     collections::BTreeMap,
     path::Path,
-    sync::{Arc, Mutex},
+    sync::{Arc, LazyLock, Mutex},
     time::Instant,
 };
 
@@ -189,12 +190,23 @@ struct NewCell {
     before: Value,
 }
 
+/// A typed text that is a number. One that would not come back as it is, as `08001`, `+34600` or one with too many digits,
+/// is a text, and so are `nan` and `inf`.
+fn as_number(text: &str) -> Option<Sql> {
+    static NUMBER: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^-?(?:0|[1-9]\d*)(\.\d+)?([eE][+-]?\d+)?$").unwrap());
+    let parts = NUMBER.captures(text)?;
+    if parts.get(1).or(parts.get(2)).is_none() {
+        return text.parse().ok().map(Sql::Integer);
+    }
+    text.parse().ok().filter(|n: &f64| n.is_finite()).map(Sql::Real)
+}
+
 /// A text is what someone typed. SQLite turns it into what the column takes, unless the column takes anything: there it
 /// is a number again if it was one.
 fn typed(text: Option<&str>, was: ValueRef) -> Sql {
     let Some(text) = text else { return Sql::Null };
     match was {
-        ValueRef::Integer(_) | ValueRef::Real(_) => text.parse().map(Sql::Integer).or_else(|_| text.parse().map(Sql::Real)).unwrap_or(Sql::Text(text.into())),
+        ValueRef::Integer(_) | ValueRef::Real(_) => as_number(text).unwrap_or_else(|| Sql::Text(text.into())),
         _ => Sql::Text(text.into()),
     }
 }
@@ -405,7 +417,7 @@ pub struct Step {
 fn bind(read: &mut Statement, values: &BTreeMap<String, String>) -> rusqlite::Result<()> {
     for i in 1..=read.parameter_count() {
         let text = read.parameter_name(i).and_then(|name| values.get(name)).filter(|t| !t.is_empty());
-        let value = text.map_or(Sql::Null, |t| t.parse().map(Sql::Integer).or_else(|_| t.parse::<f64>().map(Sql::Real)).unwrap_or_else(|_| Sql::Text(t.clone())));
+        let value = text.map_or(Sql::Null, |t| as_number(t).unwrap_or_else(|| Sql::Text(t.clone())));
         read.raw_bind_parameter(i, value)?;
     }
     Ok(())

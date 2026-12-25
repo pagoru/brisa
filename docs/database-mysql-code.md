@@ -18,6 +18,8 @@ MySQL escapes the expressions of checks and defaults once more, and MariaDB does
 
 `mysql_apply` tries the statements on an empty database made from the tables, without their rows, then backs up, writes the file and runs it. `brisa_migrations` has the number of statements that ran of each file, so one that stopped goes on from the next. `GET_LOCK` keeps two apps, or an app and Brisa, from running them together. The `db/mod.ts` that a project gets (`app.ts.txt`) does the same.
 
+Both split a migration alike (`sql::statements` and `split`): a `;` inside the `BEGIN`, `IF`, `CASE` or loop of a trigger or a routine is part of it. `sql.rs` has the texts that both are tried with.
+
 `lock_wait_timeout` ends a change that waits too long for others, so it does not hold up the queries behind it.
 
 ## Rows and queries

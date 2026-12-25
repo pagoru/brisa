@@ -259,8 +259,8 @@ async fn try_out(db: &Db, parts: &[String]) -> Result<Option<Vec<String>>> {
     let work = async {
         conn.query_drop(format!("USE {}", name(&place))).await?;
         for one in &made {
-            // A view may need what this user may not make. The tables are what counts.
-            if let Err(e) = conn.query_drop(one).await && !one.contains("VIEW") {
+            // A view, a routine or a trigger may need what this user may not make. The tables are what counts.
+            if let Err(e) = conn.query_drop(one).await && one.starts_with("CREATE TABLE") {
                 return Err(e.into());
             }
         }

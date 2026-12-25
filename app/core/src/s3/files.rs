@@ -577,7 +577,13 @@ pub async fn empty(client: &Client, bucket: &str) -> Result<()> {
     let flow = Flow::default();
     if client.kind() != Kind::R2 {
         // Always from the start, as what was there is gone.
-        while let Ok(part) = versions_part(client, bucket, "", false, None, &flow).await {
+        loop {
+            let part = match versions_part(client, bucket, "", false, None, &flow).await {
+                Ok(part) => part,
+                // A server without versions.
+                Err(Failure::Answer { status: 405 | 501, .. }) => break,
+                Err(e) => return Err(e),
+            };
             if part.all.is_empty() {
                 break;
             }

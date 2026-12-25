@@ -13,7 +13,7 @@ Cmd/Ctrl+Enter runs what the green box shows: the statement at the cursor, or on
 - The first 1000 rows are shown; the rest is not read.
 - The session stays the same between runs, so variables and transactions work.
 - **What changes something asks first.** Sessions are read only on the server itself; a statement that could write runs in a writable one only after you confirm it.
-- To run a `CREATE PROCEDURE` or another statement with `;` inside, select all of it.
+- The body of a `CREATE PROCEDURE`, `FUNCTION`, `TRIGGER` or `EVENT` is part of it, with its semicolons.
 
 ## Selecting
 

@@ -67,18 +67,64 @@ pub fn find(bytes: &[u8], from: usize, end: &[u8]) -> usize {
         .map_or(bytes.len(), |n| from + n + end.len())
 }
 
+/// Follows a trigger, a routine or an event, whose body may have statements of its own, each with a `;`. The app does the
+/// same for its migrations (`split` in `mysql/app.ts.txt`).
+#[derive(Default)]
+struct Body {
+    /// Known once a word says what is made.
+    routine: Option<bool>,
+    /// The blocks that are open. `true` for a `CASE` that is a value and not a statement.
+    open: Vec<bool>,
+    before: String,
+}
+
+const ROUTINES: [&str; 4] = ["procedure", "function", "trigger", "event"];
+const NOT_ROUTINES: [&str; 13] = ["table", "view", "index", "unique", "fulltext", "spatial", "temporary", "database", "schema", "user", "role", "server", "tablespace"];
+/// After these comes a statement.
+const STARTS: [&str; 11] = [";", ":", ")", "begin", "then", "else", "do", "loop", "repeat", "row", "deterministic"];
+
+impl Body {
+    /// Takes a word in lowercase, or a sign, outside strings, names in backticks and comments.
+    fn take(&mut self, part: &str) {
+        if self.before.is_empty() {
+            self.routine = (part != "create").then_some(false);
+        } else if self.routine.is_none() {
+            self.routine = if ROUTINES.contains(&part) { Some(true) } else { NOT_ROUTINES.contains(&part).then_some(false) };
+        } else if self.routine == Some(true) && self.before != "end" {
+            let value = self.open.last() == Some(&true);
+            let starts = STARTS.contains(&self.before.as_str()) && !(value && ["then", "else", ")"].contains(&self.before.as_str()));
+            match part {
+                "begin" => self.open.push(false),
+                "case" => self.open.push(!starts),
+                "if" | "while" | "loop" | "repeat" if starts => self.open.push(false),
+                "end" => drop(self.open.pop()),
+                _ => {}
+            }
+        }
+        part.clone_into(&mut self.before);
+    }
+}
+
 /// The statements of a text. One with only comments is none.
 pub fn statements(text: &str) -> Vec<Statement> {
     let bytes = text.as_bytes();
     let is_word = |b: u8| b.is_ascii_alphanumeric() || b == b'_' || b == b'$' || b >= 0x80;
     let mut found = Vec::new();
     let mut words = Vec::new();
+    let mut body = Body::default();
     let mut hidden = false;
     let mut start: Option<usize> = None;
     let mut end = 0;
     let mut i = 0;
     while i <= bytes.len() {
+        if i < bytes.len() && bytes[i] == b';' && !body.open.is_empty() {
+            body.take(";");
+            i += 1;
+            end = i;
+            continue;
+        }
         if i == bytes.len() || bytes[i] == b';' {
+            body = Body::default();
             if let Some(from) = start.take() {
                 found.push(Statement {
                     range: from..end,
@@ -113,13 +159,17 @@ pub fn statements(text: &str) -> Vec<Statement> {
             i = find(bytes, i + 2, b"*/");
         } else if matches!(bytes[i], b'\'' | b'"' | b'`') {
             i = quoted(bytes, i).min(bytes.len());
+            body.take("'");
         } else if is_word(bytes[i]) {
             let from = i;
             while i < bytes.len() && is_word(bytes[i]) {
                 i += 1;
             }
-            words.push(text[from..i].to_lowercase());
+            let word = text[from..i].to_lowercase();
+            body.take(&word);
+            words.push(word);
         } else {
+            body.take(if bytes[i] == b')' { ")" } else if bytes[i] == b':' { ":" } else { "." });
             i += 1;
         }
         end = i;
@@ -214,6 +264,28 @@ mod tests {
         for open in ["select 'a\\", "select `a", "/* a", "/*! a", "--", "select \"", ";;;", ""] {
             statements(open);
         }
+    }
+
+    #[test]
+    fn keeps_the_body_of_a_routine_whole() {
+        let text = "create table a (event int, `begin` int); ";
+        let bodies = [
+            "CREATE TRIGGER t BEFORE INSERT ON a FOR EACH ROW SET NEW.x = 1",
+            "create definer=`root`@`%` trigger t before insert on a for each row begin set new.x = 1; set new.y = ';'; end",
+            "CREATE TRIGGER t AFTER UPDATE ON a FOR EACH ROW IF NEW.x > 1 THEN SET @a = 1; ELSE SET @a = 2; END IF",
+            "create procedure p() begin declare exit handler for sqlexception begin rollback; end; x: loop if a then leave x; end if; end loop x; end",
+            "create procedure p(n int) begin case n when 1 then select 1; else if n > 2 then select 2; end if; end case; select 3; end",
+            "create function f(n int) returns int deterministic begin return case when n then if(n > 1, 1, 2) else if(n, 3, 4) end; end",
+            "create function f(n int) returns int deterministic return case when (n) then if(n > 1, 1, 2) else 3 end",
+            "create or replace procedure p() while a do set a = 0; end while",
+            "create procedure if not exists p() begin repeat set @a = repeat('x', 3); until @a end repeat; /* end; */ -- end;\n end",
+            "create event e on schedule every 1 day do begin delete from a; end",
+        ];
+        for body in bodies {
+            assert_eq!(split(&format!("{text}{body};\nselect 1")), ["create table a (event int, `begin` int)", body, "select 1"]);
+        }
+        assert_eq!(split("begin; select 1; end; select case when 1 then 2 end; x"), ["begin", "select 1", "end", "select case when 1 then 2 end", "x"]);
+        assert_eq!(split("create table a (b int); create trigger t begin a; b").len(), 2);
     }
 
     #[test]

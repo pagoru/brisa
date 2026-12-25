@@ -269,7 +269,9 @@ Deno.test("moves the code and the database, with what refers to them", async () 
   await s.ask("paths", "", { paths: { tables: "krv/tables.ts" } });
   assertMatch(s.read("krv/tables.ts"), /from "\.\.\/src\/db\/users\.ts"/);
   assertMatch(s.read("src/db/mod.ts"), /from "\.\.\/\.\.\/krv\/tables\.ts"/);
+  const [{ name }] = (await s.ask("snapshot", DB), await s.ask("backups", DB));
   assertEquals((await s.ask("move", DB, { path: "krv/shop.db" })), "krv/shop.db");
+  assertEquals((await s.ask("backups", "krv/shop.db")).map((b: Any) => b.name), [name]);
   assertMatch(s.read("src/db/mod.ts"), /\?\? "\.\/krv\/shop\.db"/);
   assertEquals((await s.rows("krv/shop.db", "users", '{ email: "ivy@mail.example" }')).length, 1);
   await assertRejects(() => s.ask("choose", "", { choice: { path: s.at("deno.json") } }), Error, "not a Deno KV database");

@@ -293,7 +293,23 @@ pub fn ordered(names: &[String], needs: impl Fn(&str, &str) -> bool) -> Vec<Stri
     done
 }
 
-/// Statements that make all of a database: its tables, in an order that works, and its views.
+/// Functions, procedures and triggers, in the order to make them: what each is, its name and its statement.
+pub async fn routines(conn: &mut Conn, database: &str) -> Result<Vec<(String, String, String)>> {
+    let mut all: Vec<(String, String)> = conn
+        .exec("SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = ? ORDER BY ROUTINE_TYPE, ROUTINE_NAME", (database,))
+        .await?;
+    all.retain(|(kind, _)| matches!(kind.as_str(), "FUNCTION" | "PROCEDURE"));
+    let triggers: Vec<String> = conn.exec("SELECT TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = ? ORDER BY EVENT_OBJECT_TABLE, ACTION_ORDER", (database,)).await?;
+    all.extend(triggers.into_iter().map(|t| ("TRIGGER".to_owned(), t)));
+    let mut out = Vec::new();
+    for (kind, routine) in all {
+        let made = create(conn, &kind, database, &routine).await?.replace(&format!("{}.", name(database)), "");
+        out.push((kind, routine, made));
+    }
+    Ok(out)
+}
+
+/// Statements that make all of a database: its tables, in an order that works, its routines and triggers, and its views.
 pub async fn schema(conn: &mut Conn, database: &str) -> Result<Vec<String>> {
     let all = list(conn, database).await?;
     let names: Vec<String> = all.iter().filter(|t| !t.view).map(|t| t.name.clone()).collect();
@@ -312,6 +328,7 @@ pub async fn schema(conn: &mut Conn, database: &str) -> Result<Vec<String>> {
     if circle {
         out.push("SET FOREIGN_KEY_CHECKS = 1".to_owned());
     }
+    out.extend(routines(conn, database).await?.into_iter().map(|(_, _, made)| made));
     out.extend(views(conn, database, &all).await?);
     Ok(out)
 }

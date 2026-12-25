@@ -37,7 +37,7 @@ The gear beside the environment list edits `http-client.env.json` and `http-clie
 - Click an environment's name to use, rename or delete it.
 - Rows and columns stay in place when something changes. The order is remembered on this computer, since two files have none between them.
 
-Comments and the order of the files are kept. A file that is not valid JSON is not edited.
+Comments and the order of the files are kept. A file that is not valid JSON, or cannot be read, is not edited. Removing a private variable asks first, as git does not have it.
 
 ## Code
 

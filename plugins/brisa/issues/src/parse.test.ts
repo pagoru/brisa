@@ -40,6 +40,7 @@ Deno.test("what is written reads back the same", () => {
   assertEquals(read.fields, { id: "", type: "feature", priority: "p1", summary, created: "2026-12-22" });
   assertEquals(read.body, "## Description\n\nText\n\n## Steps\n\nn/a");
   assertEquals(parseIssue({ path: "", text: setField(text, "summary", "$& new") }).fields.summary, "$& new");
+  assertEquals(parseIssue({ path: "", text: setField(text, "resolution", "PR #1") }), { ...read, text: setField(text, "resolution", "PR #1"), fields: { ...read.fields, resolution: "PR #1" } });
   assertEquals(parseIssue({ path: "", text: withBody(text, "Other") }).body, "Other");
 });
 

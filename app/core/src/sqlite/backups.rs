@@ -101,6 +101,22 @@ pub fn drop(path: &Path, name: &str) -> Result<()> {
     drop_one(&path_of(path, name)?)
 }
 
+/// They follow a database to its new name, or they could not be found again.
+pub fn moved(from: &Path, to: &Path) -> Result<()> {
+    let (was, now) = (folder(from), folder(to));
+    for old in list(from) {
+        fs::create_dir_all(&now).map_err(err)?;
+        if !now.join(".gitignore").exists() {
+            write(&now.join(".gitignore"), "*\n")?;
+        }
+        let next = format!("{}{}", name_of(to), &old.name[name_of(from).len()..]);
+        // The one that tells of it last, as one without it is not listed.
+        fs::rename(was.join(&old.name), now.join(&next)).map_err(err)?;
+        fs::rename(part(&was.join(&old.name), ".json"), part(&now.join(&next), ".json")).map_err(err)?;
+    }
+    Ok(())
+}
+
 /// Whether the first opening of the day should make one.
 pub fn due(path: &Path, how: How) -> Result<bool> {
     let Some(last) = list(path).into_iter().next() else { return Ok(count(&look(path, how)?)? > 0) };

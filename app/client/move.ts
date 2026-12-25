@@ -26,6 +26,13 @@ export function copyName(name: string, taken: Set<string>) {
   }
 }
 
+/** What was copied of `items`, to trash where it came from: an item whole, unless something in it was skipped. */
+export function copied(items: string[], from: string[], skipped: string[]) {
+  const plain = (path: string) => path.replaceAll("\\", "/");
+  const inside = (path: string, item: string) => within(plain(path), plain(item));
+  return items.flatMap((item) => (skipped.some((s) => inside(s, item)) ? from.filter((f) => inside(f, item)) : [item]));
+}
+
 /** The moves that put everything back. Files that were replaced are in the Trash and stay there. */
 export const inverse = (moves: Move[]): Move[] =>
   moves.map(({ from, to }) => ({ from: to, to: from })).reverse();

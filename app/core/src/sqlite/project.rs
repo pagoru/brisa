@@ -3,7 +3,7 @@
 use super::file::{err, is_sqlite};
 use crate::{
     db::{Failure, Result},
-    files::write_synced,
+    files::{read_to_change, with_lines, write_synced},
     toolchain::jsonc,
 };
 use regex::Regex;
@@ -222,8 +222,20 @@ impl Project {
         json(&self.dir.join("state.json"))
     }
 
-    pub fn save(&self, state: &State) -> Result<()> {
-        write(&self.dir.join("state.json"), &(serde_json::to_string_pretty(state).map_err(err)? + "\n"))
+    /// Changes what is remembered. One at a time, also between windows, as each is a program of its own. A file that is
+    /// there and cannot be read is not written over.
+    pub fn change<T>(&self, work: impl FnOnce(&mut State) -> T) -> Result<T> {
+        fs::create_dir_all(&self.dir).map_err(err)?;
+        let lock = fs::File::create(self.dir.join("state.lock")).map_err(err)?;
+        lock.lock().map_err(err)?;
+        let file = self.dir.join("state.json");
+        let mut state = match read_to_change(&file)? {
+            Some(text) => serde_json::from_str(&text).map_err(|e| format!("{} cannot be read, so it was not changed: {e}", file.display()))?,
+            None => State::default(),
+        };
+        let answer = work(&mut state);
+        write(&file, &(serde_json::to_string_pretty(&state).map_err(err)? + "\n"))?;
+        Ok(answer)
     }
 
     pub fn copy_folder(&self, key: &str) -> PathBuf {
@@ -282,7 +294,7 @@ impl Project {
     pub fn save_paths(&self, paths: &Paths) -> Result<()> {
         let file = self.at("brisa.json");
         let value = format!("{{ \"migrations\": {}, \"app\": {} }}", Value::from(paths.migrations.as_str()), Value::from(paths.app.as_str()));
-        write(&file, &set(&read(&file).unwrap_or_else(|| "{}\n".into()), "sqlite", &value)?)
+        write(&file, &set(&read_to_change(&file)?.unwrap_or_else(|| "{}\n".into()), "sqlite", &value)?)
     }
 
     pub fn migrations(&self, paths: &Paths) -> Result<Vec<Migration>> {
@@ -368,13 +380,12 @@ pub fn moved(text: &str, was: &Paths, now: &Paths) -> String {
 pub fn ignore(path: &Path) -> Result<()> {
     let (Some(folder), Some(name)) = (path.parent(), path.file_name().and_then(|n| n.to_str())) else { return Ok(()) };
     let file = folder.join(".gitignore");
-    let text = read(&file).unwrap_or_default();
+    let text = read_to_change(&file)?.unwrap_or_default();
     let known = ["*".into(), "*.db*".into(), format!("{name}*"), format!("/{name}*")];
     if text.lines().any(|l| known.iter().any(|k| k == l.trim())) {
         return Ok(());
     }
-    let end = if text.is_empty() || text.ends_with('\n') { "" } else { "\n" };
-    write(&file, &format!("{text}{end}{name}*\n"))
+    write(&file, &with_lines(&text, |all| all.push(format!("{name}*"))))
 }
 
 /// Sets a key of an object in JSON with comments, and leaves the rest as it is written.

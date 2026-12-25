@@ -1,7 +1,7 @@
 /** The variables of each environment as a table, over the two environment files of a folder. */
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { createPortal } from "react-dom";
-import { gitStatus, readFile, writeFile } from "@brisa/parts/backend";
+import { gitStatus, readDir, readFile, writeFile } from "@brisa/parts/backend";
 import { relativePath } from "@brisa/parts/copyPath";
 import { ask } from "@brisa/parts/dialog";
 import { buffers } from "@brisa/parts/editor/buffers";
@@ -13,7 +13,18 @@ import { baseName } from "@brisa/parts/project";
 import { addEnvironment, addVariable, broken, names, PRIVATE, PUBLIC, removeEnvironment, removeVariable, renameEnvironment, renameVariable, rows, setSecret, settle, setValue, SHARED, type Row, type Texts } from "./environments";
 import { Field } from "./Field";
 
-const text = (path: string) => buffers.get(path)?.text() ?? readFile(path).catch(() => "");
+/** The text of a file, "" if there is none. One that is there and cannot be read is an error: saved as if it was empty, all it had would be lost. */
+const text = async (path: string) => {
+  const open = buffers.get(path)?.text();
+  if (open !== undefined) return open;
+  try {
+    return await readFile(path);
+  } catch (e) {
+    const at = path.lastIndexOf("/");
+    if ((await readDir(path.slice(0, at))).some((entry) => entry.name === path.slice(at + 1))) throw e;
+    return "";
+  }
+};
 const save = async (path: string, next: string) => {
   const buffer = buffers.get(path);
   await (buffer ? buffer.apply(next) : writeFile(path, next));
@@ -56,6 +67,8 @@ export function EnvironmentsDialog({ root, path, openFile, onClose }: Props) {
   while (folders.at(-1) !== root && folders.at(-1)!.startsWith(`${root}/`)) folders.push(folders.at(-1)!.replace(/\/[^/]*$/, ""));
   const [all, setAll] = useState<Record<string, Texts>>();
   const [folder, setFolder] = useState("");
+  /** Why a file that is there could not be read, by its path. */
+  const [failed, setFailed] = useState<Record<string, string>>({});
   /** Whether git would commit the private file. */
   const [exposed, setExposed] = useState(false);
   const [menu, setMenu] = useState<MenuAt>();
@@ -65,7 +78,10 @@ export function EnvironmentsDialog({ root, path, openFile, onClose }: Props) {
 
   useEffect(() => {
     void (async () => {
-      const found = await Promise.all(folders.map(async (f) => [f, settle({ open: await text(`${f}/${PUBLIC}`), secret: await text(`${f}/${PRIVATE}`), order: orderOf(f) })] as const));
+      const bad: Record<string, string> = {};
+      const load = (path: string) => text(path).catch((e) => (bad[path] = String(e), ""));
+      const found = await Promise.all(folders.map(async (f) => [f, settle({ open: await load(`${f}/${PUBLIC}`), secret: await load(`${f}/${PRIVATE}`), order: orderOf(f) })] as const));
+      setFailed(bad);
       setAll(Object.fromEntries(found));
       setFolder(found.find(([, t]) => t.open || t.secret)?.[0] ?? root);
     })();
@@ -82,6 +98,8 @@ export function EnvironmentsDialog({ root, path, openFile, onClose }: Props) {
   if (!all || !folder) return null;
   const now = all[folder];
   const unreadable = [[PUBLIC, now.open], [PRIVATE, now.secret]].filter(([, t]) => broken(t)).map(([file]) => file);
+  const unread = [PUBLIC, PRIVATE].filter((file) => failed[`${folder}/${file}`]);
+  const locked = unreadable.length + unread.length > 0;
   const envs = names(now);
   const table = rows(now);
   const chosen = chosenEnvironment(root, envs);
@@ -122,9 +140,11 @@ export function EnvironmentsDialog({ root, path, openFile, onClose }: Props) {
               {folders.map((f) => <option key={f} value={f}>{f === root ? `${baseName(root)} (whole project)` : relativePath(root, f)}{all[f].open || all[f].secret ? "" : ", none yet"}</option>)}
             </select>
           </label>
-          <button disabled={unreadable.length > 0} onClick={() => name("New environment", "", "Create", (n) => change(addEnvironment(now, n)))}>{icons.plus} Environment</button>
+          <button disabled={locked} onClick={() => name("New environment", "", "Create", (n) => change(addEnvironment(now, n)))}>{icons.plus} Environment</button>
         </div>
-        {unreadable.length > 0 ? <span className="error">{unreadable.join(" and ")} cannot be read as JSON. Open it to fix it.</span> : <div className="req-envs-table">
+        {unread.map((file) => <span key={file} className="error">{file} cannot be read: {failed[`${folder}/${file}`]}</span>)}
+        {unreadable.length > 0 && <span className="error">{unreadable.join(" and ")} cannot be read as JSON. Open it to fix it.</span>}
+        {!locked && <div className="req-envs-table">
           <table style={{ minWidth: `calc(${250 + columns.length * 120}px * var(--ui-scale))` }}>
             <colgroup><col style={{ width: "calc(150px * var(--ui-scale))" }} />{columns.map((c) => <col key={c} />)}<col style={{ width: "calc(58px * var(--ui-scale))" }} /><col style={{ width: "calc(34px * var(--ui-scale))" }} /></colgroup>
             <thead>
@@ -146,7 +166,7 @@ export function EnvironmentsDialog({ root, path, openFile, onClose }: Props) {
                     </td>
                   ))}
                   <td className="mark">{row && <input type="checkbox" aria-label={`${row.name} is private`} checked={row.secret} onChange={(e) => change(setSecret(now, row, e.target.checked))} />}</td>
-                  <td className="mark">{row && <button className="req-x" title="Remove" onClick={() => change(removeVariable(now, row.name))}>×</button>}</td>
+                  <td className="mark">{row && <button className="req-x" title="Remove" onClick={async () => { if (!row.secret || await ask(`Remove ${row.name} and its values? They are private, so git does not have them.`, { title: "Environments", kind: "warning" })) change(removeVariable(now, row.name)); }}>×</button>}</td>
                 </tr>
               ))}
             </tbody>
@@ -157,8 +177,13 @@ export function EnvironmentsDialog({ root, path, openFile, onClose }: Props) {
           <div className="req-envs-note">
             <span>{PRIVATE} is not in .gitignore, so its values could be committed.</span>
             <button onClick={async () => {
-              const before = await text(`${root}/.gitignore`);
-              await save(`${root}/.gitignore`, `${before}${before && !before.endsWith("\n") ? "\n" : ""}${PRIVATE}\n`).then(() => changed(root), (e) => setError(String(e)));
+              try {
+                const before = await text(`${root}/.gitignore`), end = before.includes("\r\n") ? "\r\n" : "\n";
+                await save(`${root}/.gitignore`, `${before}${before && !before.endsWith("\n") ? end : ""}${PRIVATE}${end}`);
+                changed(root);
+              } catch (e) {
+                setError(String(e));
+              }
             }}>Add to .gitignore</button>
           </div>
         )}

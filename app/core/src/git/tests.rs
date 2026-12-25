@@ -199,6 +199,16 @@ fn reports_a_merge_with_conflicts() {
 }
 
 #[test]
+fn a_renamed_file_does_not_hide_one_that_is_gone() {
+    let repo = Repo::new();
+    repo.write("a.txt", "one\ntwo\nthree\n");
+    repo.commit_all("first");
+    repo.git(&["mv", "a.txt", "b.txt"]);
+    let error = changes::commit(repo.root(), &paths(&["b.txt", "gone.txt"]), &[], "Move", false).unwrap_err();
+    assert!(error.contains("moved on"), "{error}");
+}
+
+#[test]
 fn commits_only_the_chosen_hunks() {
     let repo = Repo::new();
     let lines = |first: &str, last: &str| {

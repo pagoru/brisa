@@ -599,6 +599,10 @@ pub async fn set_config(client: &Client, section: &str, values: &BTreeMap<String
         if value.contains(['\n', '\r']) {
             return Err(format!("{name} has to be one line.").into());
         }
+        // The server has no way to write one inside a value: it would end there.
+        if value.contains('"') {
+            return Err(format!("{name} cannot have a double quote.").into());
+        }
         line += &format!(" {name}=\"{value}\"");
     }
     let answer = put_sealed(client, Method::PUT, "set-config-kv", &[], line.into_bytes()).await?;

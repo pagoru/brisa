@@ -38,7 +38,7 @@ The tab **Migrations** shows when each ran and runs the missing ones.
 
 ## Copies, backups and test
 
-**Try on a Copy**, **Backups**, **Clear Database…** and **Test** are as in Deno KRV. A backup is a whole SQLite file that any tool opens. **Compact** in Test gives back the free space.
+**Try on a Copy**, **Backups**, **Clear Database…** and **Test** are as in Deno KRV. A backup is a whole SQLite file that any tool opens. **Compact** in Test gives back the free space. Backups follow a database to its new name, and deleting its file makes a last one.
 
 ## Settings of a database
 

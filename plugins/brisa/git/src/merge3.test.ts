@@ -23,6 +23,8 @@ Deno.test("without an ancestor every difference is a conflict", () => {
 Deno.test("keeps line endings and the end of the file", () => {
   const crlf = prepare({ base: "a\r\nb\r\n", ours: "a\r\nX\r\n", theirs: "a\r\nb\r\n" });
   assertEquals([crlf.left, crlf.restore("a\nX\n")], ["a\nX\n", "a\r\nX\r\n"]);
+  const restored = (ours: string) => prepare({ base: null, ours, theirs: "" }).restore("a\nb\nc\n");
+  assertEquals([restored("a\r\nb\nc\n"), restored("a\nb\r\nc\r\n"), restored("a")], ["a\nb\nc\n", "a\r\nb\r\nc\r\n", "a\nb\nc"]);
   const bare = prepare({ base: "a", ours: "b", theirs: "c" });
   assertEquals([bare.left, bare.restore("b\n")], ["b\n", "b"]);
   assertEquals(prepare({ base: "a", ours: "a\n", theirs: "a" }).restore("a\n"), "a\n");
