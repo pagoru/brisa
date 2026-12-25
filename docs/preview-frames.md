@@ -22,7 +22,7 @@ Set in Settings > Preview. Changes apply right away.
 
 Linux without a GPU, 4 cores, a page of 1848 x 926 (issue 0167).
 
-- Chrome alone: with the ack held back, 22 of 40 short changes lost their last frame; sent right away, none did. On a busy page 27 mouse moves waited in line, now one.
+- Chrome alone: with the ack held back, 22 of 40 short changes lost their last frame; sent right away, 1 of 100 did. On a busy page 27 mouse moves waited in line, now one.
 - Real app: the longest wait for the end of a change went from 730-800 to 520 ms. The typical delay did not change (about 400 ms): it is the packing and unpacking of a PNG of the whole page.
 
 Not measured with a real GPU, nor on macOS or Windows.
