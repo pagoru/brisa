@@ -181,3 +181,6 @@ Next id: 0175
 | 0172 | bug | in-progress | p2 | settings | Installing, updating and removing plugins leaves gaps |
 | 0173 | bug | in-progress | p2 | other | Plugin requests, storage and logs have no limits |
 | 0174 | bug | done | p2 | other | Visual problems in panels, dialogs, Settings and plugins |
+| 0175 | bug | in-progress | p1 | other | Database panels lose backups, change typed values and cannot run triggers in migrations |
+| 0176 | bug | in-progress | p1 | other | A file that cannot be read is taken for empty and written over |
+| 0177 | bug | in-progress | p1 | other | Files skipped while pasting cut files go to the Trash, and smaller errors |
