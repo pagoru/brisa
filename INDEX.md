@@ -174,3 +174,4 @@ Next id: 0164
 | 0165 | bug | done | p2 | git | The automatic fetch fails again and again in a project that is not a Git repository |
 | 0166 | bug | in-progress | p1 | other | With a program running, every mouse move and key in the whole window shows late |
 | 0167 | bug | in-progress | p1 | preview | Typing, clicking and moving the mouse in the Web Preview shows late |
+| 0168 | bug | in-progress | p2 | editor | Ctrl+Backspace deletes a whole dotted name instead of one word per press |
