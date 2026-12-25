@@ -35,6 +35,16 @@ impl Permissions {
 }
 ```
 
+## What needs which
+
+- **Files**, also the text of open editors: `files`. What the plugin keeps in `data:/` is always its own. A link counts for where it leads. In `.git`, reading needs `git` too, and writing is `"anywhere"`, as what is there can run programs.
+- **Command lines**, of terminals and tasks: `run` for their first word. One with `;`, `|`, `$` and the like can run more, so it needs `"any"`. So do typing in a terminal, the output of one that the plugin did not open, and the settings that name programs.
+- **`git.run`**: `"git": "write"`, and `git` in `run`.
+- **Formatters**: `"files": "write"`.
+- **Commands of other plugins**: their id in `requires` or `optional`.
+
+What people answer to `ask` is kept by Brisa, out of reach of the plugin, whose styles are off while a question shows.
+
 ## What this protects, and what it does not
 
 - **Rust** is closed in. A WebAssembly plugin has no way to the disk, the network or programs apart from the API, so its permissions are a wall. A plugin with both halves is as open as its TypeScript.

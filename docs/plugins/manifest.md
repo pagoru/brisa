@@ -4,7 +4,7 @@ Brisa reads it without running the plugin, and shows from it what people see bef
 
 | Key | What |
 | --- | --- |
-| `id` | Small letters, digits and `-`. The same as its folder in the repository, and never changes |
+| `id` | Small letters, digits and `-`. The same as its folder in the repository, and never changes. Not the name of a plugin of Brisa, or of its settings such as `editor` |
 | `name`, `about` | At most 30 and 80 characters |
 | `version` | `1.2.3` |
 | `brisa` | Version of the API: `"1"` |

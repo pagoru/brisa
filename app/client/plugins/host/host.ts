@@ -7,6 +7,7 @@ import { useSyncExternalStore } from "react";
 import { buffers, onBuffer } from "../../editor/buffers";
 import { onSettings, readAgain, setting, update } from "../../settings/store";
 import { knowPlugins } from "../../settings/parse";
+import { ofSettings } from "../../settings/schema";
 import type { Plugin } from "../api/brisa";
 import { byId, offNames } from "../list";
 import { isOn, othersFrom, turnOff, turnOn } from "../store";
@@ -419,7 +420,7 @@ export async function runningOf(id: string, root: string) {
 }
 
 const TRY = "brisa-try";
-const EVERYTHING: Manifest["permissions"] = { files: "write", run: "any", net: "any", git: "write", github: "write", preview: "control", clipboard: true, secrets: true, settings: "write", projects: true };
+const EVERYTHING: Manifest["permissions"] = { files: "anywhere", run: "any", net: "any", git: "write", github: "write", preview: "control", clipboard: true, secrets: true, settings: "write", projects: true };
 const tries = new Map<string, Promise<Running>>();
 /** Who runs what is tried in the API panel of a project: a plugin with nothing in it, which may do everything. */
 export function toTry(root: string): Promise<Running> {
@@ -509,8 +510,8 @@ function take() {
 function itemFrom(id: string, own: boolean, folder: string, files: Item["files"]): Item {
   const { manifest, problems } = readManifest(files["plugin.json"], id);
   // An official id is of Brisa's own: a plugin with it would take its place in silence.
-  const taken = !!byId(id) && !ofBrisa(id);
-  return { id, own, covers: false, folder, files, manifest: taken ? undefined : manifest, problems: taken ? [`“${id}” is a plugin of Brisa: give it another id`] : problems };
+  const taken = (!!byId(id) && !ofBrisa(id)) || (!byId(id) && ofSettings(id));
+  return { id, own, covers: false, folder, files, manifest: taken ? undefined : manifest, problems: taken ? [`“${id}” is a name of Brisa: give it another id`] : problems };
 }
 
 let holding = 0;

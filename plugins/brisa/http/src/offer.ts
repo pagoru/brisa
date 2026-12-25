@@ -7,7 +7,7 @@ import { environmentNames, type Outgoing } from "@brisa/parts/http/variables";
 import { allFiles } from "@brisa/parts/plugins/host/core";
 import { shortOf } from "@brisa/parts/plugins/host/editor";
 import { problem } from "@brisa/parts/plugins/host/errors";
-import { fullOf, hears, plainly } from "@brisa/parts/plugins/host/offering";
+import { hears, insideOf, plainly } from "@brisa/parts/plugins/host/offering";
 import { stateOf } from "@brisa/parts/plugins/host/state";
 
 const textOf = (body: Outgoing["body"]) => body.map((part) => ("text" in part ? part.text : "")).join("");
@@ -33,7 +33,7 @@ export const offerTo = (root: string) => ({ own }: Asker): PluginApis["http"] =>
     },
     send: async (it) => {
       if (!("path" in it)) return goes("", { method: it.method, url: it.url, headers: Object.entries(it.headers ?? {}), body: it.body ? [{ text: it.body }] : [], redirect: true });
-      const path = fullOf(root, it.path);
+      const path = insideOf(root, it.path);
       return goes(path, await plainly(prepareAt(root, path, await readFile(path), it.line)));
     },
     environment: stateOf(() => chosenEnvironment(root, names) || undefined, hears(CHOSEN), (name) => chooseEnvironment(root, name ?? "")),

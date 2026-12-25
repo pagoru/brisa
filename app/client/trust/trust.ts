@@ -31,7 +31,7 @@ export function useTrustWatch(root: string) {
     const look = () =>
       trustQuestion(root).then((question) => {
         const now = get(root);
-        if (stale || question?.id === now.question?.id) return;
+        if (stale || (known.has(root) && question?.id === now.question?.id)) return;
         set(root, { ...now, question });
       }, () => {});
     const onFiles = (e: Event) => (e as CustomEvent).detail === root && void look();
@@ -47,7 +47,14 @@ export function useTrustWatch(root: string) {
 }
 
 /** No question is open, or it was answered with trust. */
-export const trusted = (root: string) => !get(root).question;
+export const trusted = (root: string) => known.has(root) && !get(root).question;
+/** Waits until it is known whether there is a question, which plugins need before they run anything. */
+export async function trustLooked(root: string) {
+  if (known.has(root)) return;
+  // Without Git nothing is asked, as before: the core still looks before each program.
+  const question = await trustQuestion(root).catch(() => null);
+  if (!known.has(root)) set(root, { ...NOTHING, question });
+}
 export const onTrust = subscribe;
 
 export const askLater = (root: string) => set(root, { ...get(root), later: get(root).question?.id ?? "" });

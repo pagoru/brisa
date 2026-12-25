@@ -4,6 +4,7 @@ import { asProblem, problem } from "../errors";
 import { show, write } from "../log";
 import { owned, type Running } from "../registry";
 import { createState } from "../state";
+import { trustLooked } from "../../../trust/trust";
 import { createDialogs, createEvents, createJobs, createPlugins, createProject, createProjects, createTime } from "./app";
 import { createEditors, createLanguages, createProblems, createSearch } from "./code";
 import { createContext } from "./context";
@@ -32,6 +33,9 @@ export const alone = (): Halves => ({
 export const dataFolderOf = (installed: string, id: string) => `${installed.replaceAll("\\", "/").replace(/\/[^/]+$/, "")}/plugin-data/${id}`;
 
 export async function createBrisa(run: Running, { dataFolder, version, named, halves, stored = true }: { dataFolder: string; version: string; named: string[]; halves: Halves; stored?: boolean }): Promise<Brisa> {
+  if (stored) run.data = dataFolder;
+  // Whether programs may run is known before anything asks.
+  if (stored) await trustLooked(run.root);
   const context = createContext(run);
   const storage = await createStorage(context, stored);
   const say = (kind: "in" | "out", name: string, value: unknown) => write(run.id, `${name} ${show(value)}`, kind, run.root);
@@ -59,7 +63,7 @@ export async function createBrisa(run: Running, { dataFolder, version, named, ha
       run.stops.push(stop);
       return () => void run.stops.splice(run.stops.indexOf(stop) >>> 0, 1);
     },
-    commands: createCommands(context),
+    commands: createCommands(context, named),
     menus: createMenus(context),
     dialogs: createDialogs(context),
     jobs: createJobs(context),

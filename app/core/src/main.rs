@@ -267,6 +267,7 @@ fn main() {
             plugins::plugin_secret_read,
             plugins::plugin_secret_write,
             plugins::files::plugin_file_info,
+            plugins::files::plugin_real_paths,
             plugins::files::plugin_folder,
             plugins::files::plugin_files,
             plugins::files::plugin_write_bytes,

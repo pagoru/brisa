@@ -3,7 +3,12 @@
 use super::{Result, err};
 use base64::{Engine, engine::general_purpose::STANDARD};
 use serde::Serialize;
-use std::{collections::HashSet, fs, path::Path, time::UNIX_EPOCH};
+use std::{
+    collections::HashSet,
+    fs,
+    path::{Component, Path, PathBuf},
+    time::UNIX_EPOCH,
+};
 
 #[derive(Serialize)]
 pub struct Info {
@@ -31,6 +36,29 @@ fn info(path: &Path, ignored: bool) -> Option<Info> {
 #[tauri::command]
 pub async fn plugin_file_info(path: String) -> Option<Info> {
     info(Path::new(&path), false)
+}
+
+/// Where a path leads once links are followed, also when its end is not there yet. `None` for a link that leads nowhere.
+pub fn real(path: &Path) -> Option<PathBuf> {
+    if let Ok(found) = fs::canonicalize(path) {
+        return Some(found);
+    }
+    // Something is there, but it cannot be followed.
+    if fs::symlink_metadata(path).is_ok() {
+        return None;
+    }
+    let name = path.components().next_back().filter(|part| matches!(part, Component::Normal(_)))?;
+    Some(real(path.parent()?)?.join(name))
+}
+
+#[tauri::command]
+pub async fn plugin_real_paths(paths: Vec<String>) -> Vec<Option<String>> {
+    let shown = |path: PathBuf| {
+        let text = path.to_string_lossy().replace('\\', "/");
+        // The long form that Windows gives.
+        text.strip_prefix("//?/UNC/").map(|rest| format!("//{rest}")).or_else(|| text.strip_prefix("//?/").map(str::to_owned)).unwrap_or(text)
+    };
+    paths.iter().map(|path| real(Path::new(path)).map(shown)).collect()
 }
 
 /// What is right inside a folder.
@@ -96,6 +124,23 @@ pub async fn plugin_move(from: String, to: String, copy: bool) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(unix)]
+    #[test]
+    fn follows_links_to_where_they_lead() {
+        let root = std::env::temp_dir().join(format!("brisa-plugin-real-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        fs::create_dir_all(root.join("a/b")).unwrap();
+        fs::create_dir_all(root.join("other")).unwrap();
+        let root = fs::canonicalize(root).unwrap();
+        std::os::unix::fs::symlink(root.join("other"), root.join("a/link")).unwrap();
+        std::os::unix::fs::symlink(root.join("gone"), root.join("a/lost")).unwrap();
+        assert_eq!(real(&root.join("a/b/new/file.ts")), Some(root.join("a/b/new/file.ts")));
+        assert_eq!(real(&root.join("a/link/new.ts")), Some(root.join("other/new.ts")));
+        assert_eq!(real(&root.join("a/lost")), None);
+        assert_eq!(real(&root.join("a/lost/new.ts")), None);
+        fs::remove_dir_all(root).unwrap();
+    }
 
     #[test]
     fn tells_ignored_files_apart() {

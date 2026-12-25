@@ -219,7 +219,13 @@ fn file(host: &Host, asked: &Question) -> Option<Vec<u8>> {
         return None;
     }
     let name = asked.with.first()?.as_str()?;
-    let path = inside(host.reads.as_ref()?, name).ok()?;
+    let root = host.reads.as_ref()?;
+    // The window looks at the permissions for the rest: links that lead away, and Git's own folder.
+    let path = super::files::real(&inside(root, name).ok()?)?;
+    let own = path.strip_prefix(fs::canonicalize(root).ok()?).ok()?;
+    if own.components().any(|part| [".git", "git~"].iter().any(|it| part.as_os_str().to_string_lossy().to_lowercase().starts_with(it))) {
+        return None;
+    }
     Some(match fs::read(&path) {
         Ok(bytes) => [&[0][..], &bytes].concat(),
         Err(e) => {

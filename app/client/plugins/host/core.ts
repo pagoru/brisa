@@ -23,6 +23,8 @@ export const writeData = (plugin: string, name: string, text: string) => invoke<
 export const readSecret = (plugin: string, name: string) => invoke<string | null>("plugin_secret_read", { plugin, name });
 export const writeSecret = (plugin: string, name: string, value: string | null) => invoke<void>("plugin_secret_write", { plugin, name, value });
 export const fileInfo = (path: string) => invoke<Info | null>("plugin_file_info", { path });
+/** Where each path leads once links are followed. Null when a link leads nowhere. */
+export const realPaths = (paths: string[]) => invoke<(string | null)[]>("plugin_real_paths", { paths });
 export const folderOf = (path: string) => invoke<Info[]>("plugin_folder", { path });
 export const allFiles = (root: string, ignored: boolean) => invoke<Info[]>("plugin_files", { root, ignored });
 export const writeBytes = (path: string, bytes: string) => invoke<void>("plugin_write_bytes", { path, bytes });

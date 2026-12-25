@@ -1,6 +1,6 @@
 import type { Secrets, Setting, Settings, State, Storage, Store, Values } from "../../api/brisa";
 import { showSettings } from "../../../project";
-import { definition } from "../../../settings/schema";
+import { definition, onlyYours } from "../../../settings/schema";
 import { isKey } from "../../../settings/parse";
 import { getSettings, onSettingsFiles, pluginValue, setPluginValue, update } from "../../../settings/store";
 import { readData, readSecret, writeData, writeSecret } from "../core";
@@ -153,7 +153,10 @@ export function createSettings({ run, need }: Context): Settings {
     },
     get: <T,>(key: string) => read(key) as T,
     set: async (key, value) => {
-      if (!key.startsWith(`${run.id}.`)) need("settings", "write");
+      // A setting of Brisa is not the plugin's, whatever the plugin is called.
+      if (isKey(key) || !key.startsWith(`${run.id}.`)) need("settings", "write");
+      // These name programs that Brisa runs.
+      if (isKey(key) && onlyYours(key)) need("run", "any");
       if (!isKey(key)) return setPluginValue(key, value);
       if (typeof value !== typeof definition(key).default) throw problem("failed", `“${key}” cannot be ${JSON.stringify(value)}`);
       update(key, value as never);

@@ -18,7 +18,7 @@ import { plugins } from "../list";
 import { Draw, Drawn, iconFor } from "./kit";
 import { start } from "./menus";
 import { frontRoot } from "./projects";
-import { badgeOf, cards, changes, fileIcons, headerParts, headers, onRegistry, panels, rails, schemes, slots, styles, themes, titles, useRegistry, type Running } from "./registry";
+import { badgeOf, cards, changes, fileIcons, headerParts, headers, onRegistry, panels, plain, rails, schemes, slots, styles, themes, titles, useRegistry, type Running } from "./registry";
 
 /** What a panel gets: whether it is in sight, and how wide it is. */
 function usePanelProps(card: IDockviewPanelProps): PanelProps {
@@ -198,8 +198,8 @@ function dress() {
   const theme = themes.any() ? chosenTheme() : undefined;
   const text = [
     theme ? `:root[data-theme][data-theme] {\n${vars(theme.colors)}\n${vars(theme.code, "syn-")}\n}` : "",
-    ...(styles.any() ? ofWindow(styles).map(({ it }) => it) : []),
-    ...(changes.any() ? ofWindow(changes).flatMap(({ it }) => (it.change.css ? [`[data-panel="${CSS.escape(it.panel)}"] {\n${it.change.css}\n}`] : [])) : []),
+    ...(styles.any() && !plain() ? ofWindow(styles).map(({ it }) => it) : []),
+    ...(changes.any() && !plain() ? ofWindow(changes).flatMap(({ it }) => (it.change.css ? [`[data-panel="${CSS.escape(it.panel)}"] {\n${it.change.css}\n}`] : [])) : []),
   ].filter(Boolean).join("\n");
   const found = document.getElementById("plugin-styles");
   if (text !== (found?.textContent ?? "")) {

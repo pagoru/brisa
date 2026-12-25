@@ -5,14 +5,15 @@ import { downloadUrl, fetchUrl, fromBase64, toBase64 } from "../core";
 import { asked, problem } from "../errors";
 import { through } from "../hooks";
 import type { Context } from "./context";
-import { plainPath } from "./files";
+import { createPaths } from "./paths";
 
 /** As browsers do, more than this is a loop. */
 const HOPS = 20;
 const LEADS = [301, 302, 303, 307, 308];
 
-export function createNet({ run, need }: Context, dataFolder: string): Net {
-  const { root } = run;
+export function createNet(context: Context, dataFolder: string): Net {
+  const { run, need } = context, { root } = run;
+  const full = createPaths(context, dataFolder);
   const allowed = (address: string) => {
     const url = URL.canParse(address) ? new URL(address) : undefined;
     if (!url || !/^https?:$/.test(url.protocol)) throw problem("failed", `“${address}” is no web address`);
@@ -52,12 +53,8 @@ export function createNet({ run, need }: Context, dataFolder: string): Net {
   return {
     fetch: (url, init) => (allowed(url), through(root, "net.fetch", ask, url, init)),
     download: async (address, path, { sha256 } = {}) => {
-      const inData = path.startsWith("data:/");
-      if (!inData) need("files", "write");
-      const inside = plainPath(inData ? path.slice("data:/".length) : path);
-      if (!inside) throw problem("not-allowed", `${path} is outside the project`);
-      const to = `${inData ? dataFolder : root}/${inside}`;
-      await track(`Downloading ${inside.split("/").pop()}`, async (task) => {
+      const to = await full(path, "write");
+      await track(`Downloading ${to.split("/").pop()}`, async (task) => {
         let url: string | null = allowed(address);
         for (let hop = 0; url; hop++) {
           if (hop === HOPS) throw problem("failed", `${address} leads in circles`);

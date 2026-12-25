@@ -71,7 +71,8 @@ function check(id, since) {
   if (paths.includes("core/Cargo.toml") && !paths.includes("core/Cargo.lock")) wrong.push("There is no core/Cargo.lock");
   if (!manifest) return wrong;
   const official = read(join(root, "app/client/plugins/list.ts"));
-  if (official.includes(`id: "${id}"`)) wrong.push(`“${id}” is a plugin of Brisa: give it another id`);
+  const settings = read(join(root, "app/client/settings/schema.ts"));
+  if (official.includes(`id: "${id}"`) || settings.includes(`\n  "${id}.`)) wrong.push(`“${id}” is a name of Brisa: give it another id`);
   if (since) {
     const changed = run("git", ["diff", "--name-only", since, "--", `plugins/${id}`]).trim();
     let before;

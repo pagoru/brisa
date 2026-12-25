@@ -6,12 +6,12 @@ import { track } from "../../../background";
 import { whenIdle } from "../../../typing";
 import { makeFolder, writeBytes, toBase64 } from "../core";
 import { showDiff } from "../diffs";
-import { fileOf, languageName, onEditors, shortOf } from "../editor";
+import { fileFor, languageName, mayFile, onEditors, shortOf } from "../editor";
 import { asked, problem } from "../errors";
 import { through } from "../hooks";
 import * as registry from "../registry";
 import { windowOf, type Context } from "./context";
-import { plainPath } from "./files";
+import { createPaths } from "./paths";
 
 const { guarded, owned, reportError } = registry;
 
@@ -22,8 +22,9 @@ const EXTENSIONS: Record<string, string> = { typescript: "ts", javascript: "js",
 
 export function createEditors(context: Context, dataFolder: string): Editors {
   const { run } = context, { root } = run;
+  const fullPath = createPaths(context, dataFolder);
   const fileAt = (path: string): OpenFile =>
-    fileOf(root, path, () => windowOf(root).dock.getPanel(path)?.api.close());
+    fileFor(run, path, () => windowOf(root).dock.getPanel(path)?.api.close());
   const mine = () => [...buffers].filter(([, it]) => it.root === root).map(([path]) => path);
   const active = () => {
     const path = windowOf(root).file();
@@ -50,14 +51,6 @@ export function createEditors(context: Context, dataFolder: string): Editors {
     if (at.split) dock.getPanel(full)?.api.updateParameters({ split: true });
     return waitFor(full);
   };
-  /** The full path of what a plugin names, inside the project or whole. */
-  const fullPath = (path: string) => {
-    if (path.startsWith("data:/")) return `${dataFolder}/${plainPath(path.slice("data:/".length))}`;
-    if (/^([a-z]:)?[\\/]/i.test(path)) return path;
-    const inside = plainPath(path);
-    if (!inside) throw problem("not-found", `${path} is outside the project`);
-    return `${root}/${inside}`;
-  };
   const listen = (kind: "open" | "close" | "active" | "select", heard: (path: string) => void) =>
     owned(run, onEditors((event) => event.root === root && event.kind === kind && guarded(run, () => heard(event.path))));
 
@@ -65,7 +58,7 @@ export function createEditors(context: Context, dataFolder: string): Editors {
     active,
     all: () => mine().map(fileAt),
     open: async (path, at) => {
-      const full = fullPath(path);
+      const full = await fullPath(path, "read");
       let file: OpenFile | undefined;
       await through(root, "editor.open", async () => void (file = await open(full, at)), path, at?.line ? { line: at.line, column: at.column ?? 1 } : undefined);
       if (!file) throw problem("cancelled", `${path} was not opened`);
@@ -92,7 +85,7 @@ export function createEditors(context: Context, dataFolder: string): Editors {
         const all = [...(before?.edits ?? []), ...edits];
         const timer = setTimeout(() => {
           waiting.delete(path);
-          if (buffers.has(path)) guarded(run, () => heard(fileAt(path), all));
+          if (buffers.has(path)) guarded(run, () => heard(fileAt(path), mayFile(run, path, "read") ? all : []));
         }, 100);
         waiting.set(path, { edits: all, timer });
       });
@@ -109,14 +102,18 @@ export function createEditors(context: Context, dataFolder: string): Editors {
 
 export const forLanguage = (languages: string[], name: string) => languages.includes("*") || languages.includes(name);
 
-export function createLanguages({ run }: Context): Languages {
+export function createLanguages({ run, need }: Context): Languages {
   return {
     add: (language) => registry.languages.add(run, language),
     of: (path) => {
       const name = languageName(path);
       return name === "text" ? undefined : name;
     },
-    formatter: (languages, format) => registry.formatters.add(run, { languages, format }),
+    formatter: (languages, format) => {
+      // It gets the text of files, and what it gives takes its place.
+      need("files", "write");
+      return registry.formatters.add(run, { languages, format });
+    },
     provide: (languages, provider) => registry.providers.add(run, { languages, provider }),
   };
 }

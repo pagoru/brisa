@@ -88,4 +88,4 @@ pub struct NewCommit { pub message: String, pub paths: Vec<String>, pub amend: b
 pub struct PushOptions { pub branch: Option<String>, pub force: bool }
 ```
 
-Reading works with the permission `"git": "read"`; the rest needs `"write"`.
+Reading works with the permission `"git": "read"`; the rest needs `"write"`, and `run` also `"run": ["git"]`.

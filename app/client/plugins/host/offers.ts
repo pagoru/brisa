@@ -12,7 +12,8 @@ import { isWorkflow, latestRuns, projectRuns, runWorkflow } from "../../workflow
 import { offerOwn } from "./brisa/app";
 import { allFiles } from "./core";
 import { shortOf } from "./editor";
-import { dockOf, fullOf, hears, plainly } from "./offering";
+import { problem } from "./errors";
+import { dockOf, hears, insideOf, plainly } from "./offering";
 import { stateOf } from "./state";
 
 offerOwn("project", ({ run: { root } }) => ({
@@ -29,12 +30,12 @@ offerOwn("changes", ({ run: { root } }) => ({
 
 offerOwn("log", ({ run: { root } }) => ({
   open: async () => showGit(dockOf(root), "log"),
-  history: async (path) => showHistory(dockOf(root), fullOf(root, path)),
+  history: async (path) => showHistory(dockOf(root), insideOf(root, path)),
 }));
 
 offerOwn("github", ({ run: { root }, need }) => ({
-  user: async () => (await githubStatus()).login ?? undefined,
-  repository: async () => githubRepo((await overview(root))?.origin) || undefined,
+  user: async () => (need("github", "read"), (await githubStatus()).login ?? undefined),
+  repository: async () => (need("github", "read"), githubRepo((await overview(root))?.origin) || undefined),
   request: async (method, path, body) => {
     need("github", method.toUpperCase() === "GET" ? "read" : "write");
     const text = await plainly(invoke<string>("plugin_github", { method, path, body: body === undefined ? null : JSON.stringify(body) }));
@@ -48,5 +49,9 @@ offerOwn("workflows", ({ run: { root } }) => ({
     const files = (await allFiles(root, false)).map(({ path }) => path).filter((path) => isWorkflow(root, path)).map((path) => shortOf(root, path));
     return files.map((path) => ({ path, state: [...runs].find((run) => run.path === path)?.status }));
   },
-  run: async (path) => runWorkflow(dockOf(root), root, fullOf(root, path)),
+  run: async (path) => {
+    const full = insideOf(root, path);
+    if (!isWorkflow(root, full)) throw problem("not-found", `${path} is no workflow of the project`);
+    return runWorkflow(dockOf(root), root, full);
+  },
 }));

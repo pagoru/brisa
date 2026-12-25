@@ -6,6 +6,7 @@ import { runGit } from "../core";
 import { asked, problem } from "../errors";
 import { through } from "../hooks";
 import { owned, reportError } from "../registry";
+import { isRevision } from "../may";
 import type { Context } from "./context";
 
 /** Splits what `git log` gives: a character that no message has. */
@@ -23,6 +24,10 @@ export function createGit({ run, need }: Context): Git {
   const { root } = run;
   const git = (...args: string[]) => asked(runGit(root, args));
   const read = () => need("git", "read");
+  const revision = (text: string) => {
+    if (!isRevision(text)) throw problem("failed", `“${text}” is no branch or commit`);
+    return text;
+  };
   /** Changes the repository, after what the editors hold is on the disk. */
   const change = async <T,>(work: () => Promise<T>): Promise<T> => {
     need("git", "write");
@@ -48,9 +53,9 @@ export function createGit({ run, need }: Context): Git {
 
   return {
     status,
-    diff: (path, { from, to } = {}) => (read(), git("diff", ...(from ? [from, ...(to ? [to] : [])] : ["HEAD"]), "--", path)),
-    show: (path, commit = "HEAD") => (read(), git("show", `${commit}:./${path}`)),
-    log: async ({ limit = 100, path, from } = {}) => (read(), commits(await git("log", `--format=${FORMAT}`, `--max-count=${limit}`, ...(from ? [from] : []), ...(path ? ["--", path] : [])))),
+    diff: (path, { from, to } = {}) => (read(), git("diff", ...(from ? [from, ...(to ? [to] : [])].map(revision) : ["HEAD"]), "--", path)),
+    show: (path, commit = "HEAD") => (read(), git("show", `${revision(commit)}:./${path}`)),
+    log: async ({ limit = 100, path, from } = {}) => (read(), commits(await git("log", `--format=${FORMAT}`, `--max-count=${Number(limit)}`, ...(from ? [revision(from)] : []), ...(path ? ["--", path] : [])))),
     blame: async (path) => {
       read();
       const text = await git("blame", "--porcelain", "--", path);
@@ -102,7 +107,11 @@ export function createGit({ run, need }: Context): Git {
     },
     merge: (branch) => change(async () => stopped(await api.merge(root, branch))),
     stash: (action) => change(() => api.stash(root, action === "pop")),
-    run: (...args) => change(() => runGit(root, args)),
+    run: (...args) => {
+      // Git runs the programs that its options and settings name.
+      need("run", "git");
+      return change(() => runGit(root, args));
+    },
     onChange: (heard) => {
       read();
       let last = "";
