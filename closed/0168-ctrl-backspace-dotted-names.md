@@ -1,12 +1,12 @@
 ---
 id: "0168"
 type: bug
-status: in-progress
+status: done
 priority: p2
 area: editor
 summary: Ctrl+Backspace deletes a whole dotted name instead of one word per press
 assignee: "Claude"
-resolution: ""
+resolution: "PR #400"
 created: 2026-12-25
 ---
 
@@ -35,9 +35,9 @@ The whole name is deleted.
 
 ## Acceptance criteria
 
-- [ ] Each press gives the text listed under Expected.
-- [ ] Indentation to the left still stays (issue 0059).
-- [ ] Docs updated (docs/editor-word-delete.md).
+- [x] Each press gives the text listed under Expected.
+- [x] Indentation to the left still stays (issue 0059).
+- [x] Docs updated (docs/editor-word-delete.md).
 
 ## Notes
 
