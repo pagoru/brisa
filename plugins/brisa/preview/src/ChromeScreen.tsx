@@ -3,14 +3,16 @@ import { lastTarget, onTyping } from "@brisa/parts/typing";
 import { invoke } from "@brisa/parts/invoke";
 import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { isMod } from "@brisa/parts/keys";
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
 import { ContextMenu, type MenuAt } from "@brisa/parts/git/popups";
 import { loading, useProject } from "@brisa/parts/project";
 import { openPage, type Page } from "@brisa/parts/preview/cdp";
 import { BUTTONS, keyEvent, modifiers } from "@brisa/parts/preview/input";
-import { frameBlob } from "@brisa/parts/preview/frame";
+import { frameBlob, pictureType } from "@brisa/parts/preview/frame";
 import { keepPage } from "@brisa/parts/preview/pageOf";
+import { pointer } from "@brisa/parts/preview/pointer";
 import { sameShape } from "@brisa/parts/preview/shots";
+import { ackDelay, atRest } from "@brisa/parts/preview/stream";
 import script from "./page.js?raw";
 import { onSettings, setting } from "@brisa/parts/settings/store";
 import { frameLog, frameLogOn } from "@brisa/parts/preview/frameLog";
@@ -90,9 +92,11 @@ export function ChromeScreen(props: Props) {
   /** The link under the pointer, shown like a browser's status bar. */
   const [link, setLink] = useState("");
   /** Screencast state, kept out of React so frames never cause a render. */
-  const cast = useRef<{ run: boolean; on: boolean; visible: boolean; typing: boolean; size?: { width: number; height: number }; settle?: () => void }>(
-    { run: true, on: false, visible: true, typing: false },
+  const cast = useRef<{ run: boolean; on: "" | "png" | "jpeg"; fast: boolean; visible: boolean; typing: boolean; size?: { width: number; height: number }; settle?: () => void }>(
+    { run: true, on: "", fast: false, visible: true, typing: false },
   );
+  /** When the mouse or a key was last used here. */
+  const input = useRef(-Infinity);
   // The page's events arrive outside React, so they read the latest callbacks from here.
   const latest = useRef(props);
   latest.current = props;
@@ -167,11 +171,15 @@ export function ChromeScreen(props: Props) {
       if (to && fits && order === drawn) to.getContext("2d")!.drawImage(image, 0, 0, to.width, to.height);
       image.close();
     };
-    /** Once the page rests, an exact picture replaces the last compressed one. */
+    /** Once the page rests, an exact picture replaces the last one, which can be compressed, scaled or not the newest. */
     const settle = (tries = 0) => {
       clearTimeout(still);
       still = window.setTimeout(() => {
         if (!cast.current.run) return;
+        if (!atRest(performance.now(), input.current)) return settle(tries);
+        // What the page does from here on, such as a blinking caret, comes in exact pictures.
+        cast.current.fast = false;
+        syncLatest.current();
         const order = drawn;
         // During a page change the screenshot can fail or be overtaken by a frame, and a still page sends no more frames:
         // try again, or the last compressed picture stays on screen.
@@ -184,8 +192,7 @@ export function ChromeScreen(props: Props) {
     cast.current.settle = () => settle();
     const event = (method: string, params: any) => {
       if (method === "Page.screencastFrame") {
-        // The next frame is only sent after this ack, so delaying it caps the frame rate.
-        const wait = Math.max(0, 1000 / Math.max(1, setting("preview.maxFps")) - (performance.now() - lastFrame));
+        const wait = ackDelay(performance.now(), lastFrame, input.current, setting("preview.maxFps"));
         lastFrame = performance.now() + wait;
         const ack = () => void opened?.send("Page.screencastFrameAck", { sessionId: params.sessionId }).catch(() => {});
         if (wait > 1) setTimeout(ack, wait);
@@ -193,10 +200,10 @@ export function ChromeScreen(props: Props) {
         if (frameLogOn()) frameLog(`screencast frame page ${params.metadata?.deviceWidth}x${params.metadata?.deviceHeight} scale ${params.metadata?.pageScaleFactor}${params.data === last || params.same ? " (same)" : ""}`);
         // From the worker the picture arrives decoded, as `bitmap`.
         if (params.same || params.data === last || !cast.current.run) return params.bitmap?.close();
-        if (params.bitmap) void draw("png", params.bitmap).catch(() => {});
+        if (params.bitmap) void draw("decoded", params.bitmap).catch(() => {});
         else {
           last = params.data;
-          void draw("png", params.data).catch(() => {});
+          void draw(pictureType(params.data), params.data).catch(() => {});
         }
         // Once the page rests, an exact screenshot replaces the last frame.
         settle();
@@ -306,7 +313,7 @@ export function ChromeScreen(props: Props) {
       // A screencast that is already running keeps the size it started with, and sends frames at that old size.
       // Stop it, so the start below takes the new size.
       if (cast.current.on) send("Page.stopScreencast");
-      cast.current.on = false;
+      cast.current.on = "";
       syncLatest.current();
       // Replace the kept picture with a sharp one even if the page sends nothing.
       cast.current.settle?.();
@@ -321,18 +328,20 @@ export function ChromeScreen(props: Props) {
     const run = it.visible && !it.typing;
     it.run = run;
     if (!page || !it.size) return;
-    if (run && !it.on) {
-      it.on = true;
-      send("Page.startScreencast", {
-        // Lossless: nothing is compressed or scaled down.
-        format: "png",
-        maxWidth: it.size.width,
-        maxHeight: it.size.height,
-      });
-    } else if (!run && it.on) {
-      it.on = false;
-      send("Page.stopScreencast");
-    }
+    const wanted = !run ? "" : it.fast ? "jpeg" : "png";
+    if (wanted === it.on) return;
+    if (it.on) send("Page.stopScreencast");
+    it.on = wanted;
+    // PNG is lossless. A JPEG takes Chrome and the window about half the time.
+    if (wanted) send("Page.startScreencast", { format: wanted, quality: 95, maxWidth: it.size.width, maxHeight: it.size.height });
+  }
+  /** The mouse or a key was used here: pictures come fast until they rest. */
+  function used() {
+    const it = cast.current;
+    input.current = performance.now();
+    it.fast = setting("preview.fastPictures");
+    syncCast();
+    it.settle?.();
   }
   useEffect(() => {
     const it = cast.current;
@@ -373,7 +382,7 @@ export function ChromeScreen(props: Props) {
     });
     // A changed quality or pause setting applies right away.
     const changed = onSettings(() => {
-      it.on = false;
+      it.on = "";
       send("Page.stopScreencast");
       update();
     });
@@ -409,8 +418,10 @@ export function ChromeScreen(props: Props) {
     const bounds = canvas.current!.getBoundingClientRect();
     return { x: (e.clientX - bounds.left) * width / bounds.width, y: (e.clientY - bounds.top) * height / bounds.height };
   };
-  const mouse = (type: string, e: MouseEvent | globalThis.MouseEvent) =>
-    send("Input.dispatchMouseEvent", {
+  const turns = useMemo(() => page && pointer((event) => page.send("Input.dispatchMouseEvent", event)), [page]);
+  const mouse = (type: string, e: MouseEvent | globalThis.MouseEvent) => {
+    used();
+    turns?.[type === "mouseMoved" ? "follow" : "press"]({
       type,
       ...at(e),
       modifiers: modifiers(e),
@@ -418,6 +429,7 @@ export function ChromeScreen(props: Props) {
       buttons: e.buttons,
       clickCount: type === "mouseMoved" ? 0 : e.detail,
     });
+  };
 
   const down = (e: MouseEvent) => {
     e.preventDefault();
@@ -425,6 +437,8 @@ export function ChromeScreen(props: Props) {
     props.touched();
     setList(undefined);
     frameLog("mouse down");
+    // The keys go here from now on: the stream does not wait for the end of a pause made for typing elsewhere.
+    cast.current.typing = false;
     mouse("mousePressed", e);
     // Released anywhere, so that a drag can end outside the screen.
     addEventListener("mouseup", (up) => mouse("mouseReleased", up), { once: true });
@@ -438,6 +452,7 @@ export function ChromeScreen(props: Props) {
     // Left to the text area, whose paste event has the clipboard.
     if (shortcut === "v") return;
     e.preventDefault();
+    used();
     props.touched();
     if (type === "keyDown" && (shortcut === "c" || shortcut === "x")) {
       void page?.send("Runtime.evaluate", { expression: SELECTED, returnByValue: true }).then(async ({ result }) => {
@@ -455,6 +470,7 @@ export function ChromeScreen(props: Props) {
   };
 
   const insert = (text: string) => {
+    used();
     if (text) send("Input.insertText", { text });
     keys.current!.value = "";
   };
@@ -539,7 +555,8 @@ export function ChromeScreen(props: Props) {
           props.touched();
           setList(undefined);
           const unit = e.deltaMode === 1 ? 40 : 1;
-          send("Input.dispatchMouseEvent", { type: "mouseWheel", ...at(e), modifiers: modifiers(e), deltaX: e.deltaX * unit, deltaY: e.deltaY * unit });
+          used();
+          turns?.follow({ type: "mouseWheel", ...at(e), modifiers: modifiers(e), deltaX: e.deltaX * unit, deltaY: e.deltaY * unit });
         }}
         onContextMenu={(e) => void openMenu(e)}
       />

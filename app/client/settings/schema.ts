@@ -300,7 +300,10 @@ export const settings = {
     "Reads the ports your terminals listen on and offers them in the Web Preview. Off still offers the addresses the terminal prints. One project can also turn off all detection in Project settings."),
 
   "preview.maxFps": inGroup("Performance", number("Max frame rate", 30, [5, 60, 1],
-    "Most frames per second drawn from the Web Preview. Lower values leave more CPU for typing.", { unit: "fps" })),
+    "Most frames per second drawn from a page that moves by itself. Lower values leave more CPU for typing. A page you are using has no limit.", { unit: "fps" })),
+
+  "preview.fastPictures": inGroup("Performance", toggle("Faster pictures while using the page", true,
+    "While you type, click, scroll or move the mouse in the Web Preview, its pictures are lightly compressed, so they arrive sooner. Exact ones return as soon as you stop. Off always sends exact pictures.")),
 
   "preview.worker": inGroup("Performance", toggle("Preview socket in a worker", true,
     "Reads the Web Preview's frames in a Web Worker, so receiving and decoding them never runs on the window's thread. Applies when the preview browser connects: restart Brisa after changing it.")),
