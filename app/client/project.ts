@@ -469,7 +469,7 @@ export function showDocker(api: DockviewApi) {
   byComponent(api, "empty").forEach((p) => p.api.close());
 }
 
-/** With `show`, the database of that id. */
+/** With `show`, the database of that id, or `file:` and the path of an SQLite file. */
 export function showDatabase(api: DockviewApi, show?: string) {
   if (!allowed("database", () => showDatabase(api, show))) return;
   const open = api.getPanel("database");

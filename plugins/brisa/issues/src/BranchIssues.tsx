@@ -177,7 +177,7 @@ export function BranchIssues({ visible }: { visible: boolean }) {
     <div className={current || adding ? "issues-page has-one" : "issues-page"}>
       <div className="git-bar issues-top">
         <button className="primary" onClick={() => show(NEW)}>{draft && !adding ? "Continue New Issue" : "New Issue"}</button>
-        <input value={filter} placeholder="Filter by text, number, p1, bug, editor…" aria-label="Filter issues" spellCheck={false} onChange={(e) => setFilter(e.target.value)} />
+        <input value={filter} placeholder="Filter issues…" title="By text, number, priority such as p1, kind such as bug, or area such as editor" aria-label="Filter issues" spellCheck={false} onChange={(e) => setFilter(e.target.value)} />
         <span className="git-gap" />
         <span className={data.offline ? "git-head issues-offline" : "git-head"} title={`${data.remote ? `The issues branch of ${data.remote}` : "The issues branch"}${at && `, read at ${at}`}${data.offline && `\n${data.offline}`}`}>
           {data.offline ? icons.warning : icons.branch}

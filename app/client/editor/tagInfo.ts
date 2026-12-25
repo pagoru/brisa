@@ -68,7 +68,7 @@ export const tagInfo = (component?: ComponentInfo) => [
   }),
   EditorView.theme({
     ".cm-tag-info": { padding: "8px 12px", maxWidth: "380px", fontSize: "12px", lineHeight: "1.45" },
-    ".cm-tag-name": { fontFamily: "var(--mono, monospace)", fontWeight: "bold", marginBottom: "4px" },
+    ".cm-tag-name": { fontFamily: "var(--font-code)", fontWeight: "bold", marginBottom: "4px" },
     ".cm-tag-doc": { color: "var(--text-dim)" },
     ".cm-tag-source": { display: "block", marginTop: "6px", color: "var(--syn-link)" },
   }),

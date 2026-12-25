@@ -253,7 +253,7 @@
   position: fixed;
   width: calc(500px * var(--ui-scale));
   max-width: calc(100vw - 16px);
-  background: var(--panel, #2b2d30);
+  background: var(--raised);
   border: 1px solid var(--accent, #3574f0);
   border-radius: 8px;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
@@ -263,15 +263,16 @@
 .rename-field {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 6px;
+  gap: 10px;
+  padding: 12px;
 }
 
 .rename-field input {
   flex: 1;
   min-width: 0;
+  padding: 5px 9px;
   font: inherit;
-  font-family: var(--mono, monospace);
+  font-family: var(--font-code);
 }
 
 .rename-field .status {
@@ -282,7 +283,7 @@
 
 .rename-inline .problem {
   color: var(--error);
-  padding: 0 8px 6px;
+  padding: 0 14px 10px;
 }
 
 .rename-inline button:disabled {
@@ -293,13 +294,61 @@
   max-height: calc(280px * var(--ui-scale));
   overflow: auto;
   border-top: 1px solid rgba(128, 128, 128, 0.25);
+  padding: 8px;
+}
+
+.rename-preview > div + div {
+  margin-top: 8px;
 }
 
 .rename-preview label {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
+  padding: 4px 8px;
+  border-radius: var(--radius);
   cursor: pointer;
+}
+
+.rename-preview label:hover {
+  background: var(--hover);
+}
+
+.rename-preview input {
+  flex: none;
+  margin: 0;
+}
+
+/* The changes of a file start below its icon. */
+.rename-preview .match {
+  padding-left: calc(29px * var(--ui-scale));
+}
+
+.rename-preview .folder,
+.rename-preview .line {
+  color: var(--text-dim);
+}
+
+.rename-preview .folder {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rename-preview .line {
+  flex: none;
+  min-width: calc(24px * var(--ui-scale));
+  text-align: right;
+  font: calc(12px * var(--ui-scale)) var(--font-code);
+}
+
+.rename-preview code {
+  min-width: 0;
+  font: calc(12px * var(--ui-scale)) var(--font-code);
+  white-space: pre;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .rename-preview del {
@@ -308,7 +357,7 @@
 }
 
 .rename-preview ins {
-  color: #6aab73;
+  color: var(--vcs-added);
   text-decoration: none;
 }
 

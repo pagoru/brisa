@@ -258,6 +258,20 @@ fn describes_a_commit() {
     assert_eq!(found.files[0].kind, "added");
 }
 
+#[test]
+fn reads_a_file_as_a_commit_left_it() {
+    let repo = Repo::new();
+    repo.write("src/a.txt", "old\n");
+    repo.commit_all("first");
+    repo.write("src/a.txt", "new\n");
+    repo.commit_all("second");
+    let inside = format!("{}/src", repo.root());
+    assert_eq!(diff::text_at(&inside, "HEAD~1".into(), "src/a.txt").unwrap(), "old\n");
+    assert_eq!(diff::text_at(repo.root(), "HEAD".into(), "src/a.txt").unwrap(), "new\n");
+    assert!(diff::text_at(repo.root(), "HEAD".into(), "gone.txt").is_err());
+    assert!(diff::text_at(repo.root(), "--help".into(), "src/a.txt").is_err());
+}
+
 fn step(hash: &str, action: &str, message: Option<&str>) -> history::Step {
     history::Step {
         hash: hash.into(),

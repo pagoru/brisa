@@ -579,6 +579,10 @@
     padding-left: calc(22px * var(--ui-scale));
   }
 
+  .usage-name > .usage-more {
+    margin-right: 0;
+  }
+
   .usage-name em {
     display: none;
   }
@@ -591,5 +595,37 @@
 
   .usage-programs th button {
     padding-inline: 4px;
+  }
+}
+
+@container usage (max-width: 460px) {
+  .usage-programs :is(th, td) {
+    width: calc(60px * var(--ui-scale));
+    padding-inline: 4px;
+  }
+
+  .usage-programs th button {
+    padding-inline: 4px;
+  }
+
+  .usage-programs :is(th, td):last-child {
+    width: calc(26px * var(--ui-scale));
+    padding-inline: 2px;
+  }
+
+  .usage-bar {
+    background-position: right 4px bottom 1px;
+  }
+
+  .usage-name > .usage-more {
+    margin-right: 0;
+  }
+
+  .usage-name em {
+    display: none;
+  }
+
+  .usage-programs tr[data-open] em {
+    display: block;
   }
 }

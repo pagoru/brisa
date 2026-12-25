@@ -27,7 +27,7 @@ import { windowOf, type Context } from "./context";
 export function createDialogs({ run }: Context): Dialogs {
   return {
     toast: (text, options) => toast(run, text, options),
-    confirm: ({ title, text = "", ok, danger }) => ask(text || title, { title, okLabel: ok, kind: danger ? "warning" : "info" }),
+    confirm: ({ title, text = "", ok, danger }) => ask(text || title, { title, okLabel: ok, danger, kind: danger ? "warning" : "info" }),
     prompt: (question) => showDialog<string>(run, (close) => createElement(Prompt, { question, close }), question),
     pick: (question) => showDialog(run, (close) => createElement(Pick as typeof Pick<unknown>, { question: question as never, close: close as never }), { ...question, width: 420 }) as never,
     openFile: async ({ title, types, folder = false, many = false } = {}) => {

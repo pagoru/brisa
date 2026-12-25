@@ -77,7 +77,8 @@ img.project-badge { object-fit: cover; }
 .chat > .git-stopped { margin: 0 12px 8px; }
 .chat .center .git-stopped { margin: 0; }
 .chat .center > span { text-align: center; }
-.chat-empty { display: flex; align-items: center; gap: 6px; }
+.chat-empty { text-align: center; }
+.chat-empty svg { margin-right: 6px; vertical-align: -3px; }
 
 .chat-limits { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; font-size: calc(11px * var(--ui-scale)); font-variant-numeric: tabular-nums; }
 .chat-limit { display: flex; align-items: center; gap: 6px; }

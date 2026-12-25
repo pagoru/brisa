@@ -143,7 +143,10 @@ export function describe(code: string) {
   const rest = label ? code.slice(label.length + 3) : code;
   const word = /^(?:(?:export|declare|async|abstract|default)\s+)*(function|class|interface|type|enum|namespace|const|let|var)\s+/.exec(rest);
   const kind = (label ?? word?.[1] ?? "").replace(/^local /, "").replace(/^(getter|setter)$/, "property");
-  const name = /^([\w$.]+)/.exec(word ? rest.slice(word[0].length) : rest)?.[1];
+  let named = word ? rest.slice(word[0].length) : rest;
+  // `Array<Item>.reduce<number>(…)` is `Array.reduce`.
+  for (let before = ""; before !== named;) named = (before = named).replace(/^([\w$.#]+)<(?:[^<>]|<[^<>]*>)*>(?=\.)/, "$1");
+  const name = /^([\w$.#]+)/.exec(named)?.[1];
   return { kind, name: kind || word ? name : undefined };
 }
 

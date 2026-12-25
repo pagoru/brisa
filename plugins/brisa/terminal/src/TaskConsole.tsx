@@ -58,7 +58,7 @@ export function TaskConsole({ api, params }: IDockviewPanelProps<{ run?: string 
         <span className="task-line">{command}</span>
         <span className="run-state">
           {WORDS[run.state]}
-          {run.state === "failed" && ` with ${run.code}`}
+          {run.state === "failed" && ` with code ${run.code} after`}
           <span className="run-time">{time}</span>
         </span>
       </div>

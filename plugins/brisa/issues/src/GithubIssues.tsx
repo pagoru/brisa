@@ -118,7 +118,7 @@ export function GithubIssues({ repo, visible }: { repo: string; visible: boolean
     <div className={current || adding ? "issues-page has-one" : "issues-page"}>
       <div className="git-bar issues-top">
         <button className="primary" onClick={() => setShown("new")}>{draft && !adding ? "Continue New Issue" : "New Issue"}</button>
-        <input value={filter} placeholder="Filter by text, #number, label or person…" aria-label="Filter issues" spellCheck={false} onChange={(e) => setFilter(e.target.value)} />
+        <input value={filter} placeholder="Filter issues…" title="By text, #number, label or person" aria-label="Filter issues" spellCheck={false} onChange={(e) => setFilter(e.target.value)} />
         <span className="git-gap" />
         {error && <span className="git-head issues-offline" title={error}>{icons.warning}Could not reach GitHub</span>}
         <button className="card-action" title="Read Again" aria-label="Read again" onClick={() => void load()}>{icons.reload}</button>
@@ -278,6 +278,7 @@ function View({ visible, repo, main, issue, labels, busy, onBack, onEdit, onMenu
         {markOf(issue)}
         <span className="hint">#{issue.number}</span>
         {edit ? <input autoFocus value={edit.title} aria-label="Title" onChange={(e) => setEdit({ ...edit, title: e.target.value })} /> : <b>{issue.title}</b>}
+        {!edit && <button className="card-action" title="Open on GitHub" aria-label="Open on GitHub" onClick={onOpen}>{icons.newWindow}</button>}
         {edit
           ? (
             <>
@@ -290,7 +291,6 @@ function View({ visible, repo, main, issue, labels, busy, onBack, onEdit, onMenu
               <BranchButton key={issue.number} id={issue.number} name={branchName(issue.number, issue.title)} repo={repo} main={main} active={visible} />
               <button onClick={() => setEdit({ title: issue.title, body: issue.body, before: { title: issue.title, body: issue.body } })}>Edit</button>
               {issue.state === "open" ? <button disabled={busy} onClick={onMenu}>Close…</button> : <button disabled={busy} onClick={() => void onEdit({ state: "open" })}>Reopen</button>}
-              <button className="card-action" title="Open on GitHub" aria-label="Open on GitHub" onClick={onOpen}>{icons.newWindow}</button>
             </>
           )}
       </div>

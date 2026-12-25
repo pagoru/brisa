@@ -1,11 +1,11 @@
 # Changes and Log cards
 
-Git is two cards, each opened, moved and closed on its own. **Changes**: ⌘9, ⌘K (to commit), the rail or the title bar branch menu. **Log** (with the branches): ⇧⌘9, the rail or the branch menu. Both show the branch, fetch/pull/push and the origin prompt on top. An older layout with the single Git card opens as Changes (as Log if it showed the log), and a saved view or rail order that lists Git gets Changes. Everything runs the `git` command line ([why](plan/git.md)), so hooks, credentials and config work as in a terminal.
+Git is two cards, each opened, moved and closed on its own. **Changes**: ⌘9, ⌘K (to commit), the rail or the title bar branch menu. **Log** (with the branches): ⇧⌘9, the rail or the branch menu. Both show the branch, fetch/pull/push and the origin prompt on top. Everything runs the `git` command line ([why](plan/git.md)), so hooks, credentials and config work as in a terminal.
 
 ## Changes
 
 - Changed files have checkboxes. Tracked changes start checked, new (untracked) files unchecked.
-- Click a file to preview its diff on the right (below on a very narrow card), side by side or unified. In a modified file, each block of lines has its own checkbox, so you can commit only part of it. If a block you checked is edited before you commit, it drops out of the selection.
+- Click a file to preview its diff on the right (below on a very narrow card), side by side or unified, in [the Editor's colors](git-diff-colors.md). In a modified file, each block of lines has its own checkbox, so you can commit only part of it. If a block you checked is edited before you commit, it drops out of the selection.
 - **Commit** takes the checked files as they are on disk. Everything else stays as it was, including what you staged by hand.
 - **Amend** (checkbox above the message) replaces the last commit and fills in its message. With no file checked it only changes the message. Amending a commit that is on a remote asks first.
 - The message is kept per project, even if you close the app. After a commit it stays in the box as the last message, selected, so typing replaces it.
@@ -52,4 +52,4 @@ Right-click a file in the Project card, an editor tab or Changes: **Show History
 
 ## Not yet
 
-Blame, gutter change markers, a three-way merge view, filtering the log by author or path, a list of stashes.
+Blame, filtering the log by author or path, a list of stashes.

@@ -507,16 +507,18 @@ export function Grid({ id, name, rows, page = rows, first = 0, order = "", onOrd
         {total !== undefined && <span className="hint" title="Sum of the selected numbers">Sum <b>{total}</b></span>}
         <span className="hint">{copied || (picked.length > 0 && `${counted(picked, rows.columns.length)} selected`)}</span>
         {unfit && <span className="db-warn" title={NO_PAIRS}>Select two columns</span>}
-        <select
-          aria-label="Format to copy rows in"
-          value={format}
-          onChange={(e) => (setFormat(e.target.value as Format), localStorage.setItem(FORMAT, e.target.value))}
-        >
-          {Object.entries(FORMATS).filter(([value]) => value !== "sql" || !toText).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-        </select>
-        <button disabled={!ids.length} title="Copy what is selected, or all rows that are shown" onClick={() => void copyCells()}>
-          {picked.length ? "Copy Selected" : "Copy All"}
-        </button>
+        <span className="db-copy">
+          <select
+            aria-label="Format to copy rows in"
+            value={format}
+            onChange={(e) => (setFormat(e.target.value as Format), localStorage.setItem(FORMAT, e.target.value))}
+          >
+            {Object.entries(FORMATS).filter(([value]) => value !== "sql" || !toText).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          </select>
+          <button disabled={!ids.length} title="Copy what is selected, or all rows that are shown" onClick={() => void copyCells()}>
+            {picked.length ? "Copy Selected" : "Copy All"}
+          </button>
+        </span>
       </div>
       {menu && <ContextMenu at={menu} onClose={() => setMenu(undefined)} />}
     </div>

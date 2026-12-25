@@ -562,6 +562,9 @@ export function typeScript({ root, path, onNavigate, onEnvironment, onSymbol }: 
   ];
 }
 
+/** What the service says of the names in a file on disk, for a diff of it. */
+export const fileColors = (root: string, path: string, content: string) => call<TypeColor[]>(root, "colors", { path, content });
+
 /** The signature and docs of a component named by a tag, for the popup over it. */
 export const componentInfo = ({ root, path }: Pick<Options, "root" | "path">) => (view: EditorView, offset: number) =>
   call<Info | null>(root, "hover", { path, content: view.state.doc.toString(), offset }).catch(() => null);

@@ -4,7 +4,8 @@
   flex-direction: column;
   height: 100%;
   min-height: 0;
-  background: var(--glass);
+  background: none;
+  container-type: inline-size;
 }
 
 .stats-growth {
@@ -85,7 +86,7 @@
 
 /* A thin bar under the number, against the largest format. */
 .stats-share {
-  background: linear-gradient(var(--chart-1), var(--chart-1)) right bottom / var(--share) 2px no-repeat;
+  background: linear-gradient(var(--chart-1), var(--chart-1)) right 8px bottom / calc(var(--share) * 0.8) 2px no-repeat;
 }
 
 .stats h4 {
@@ -197,4 +198,20 @@
   font-style: normal;
   color: var(--text-dim);
   margin-left: 5px;
+}
+
+/* A narrow card leaves out the averages first. */
+@container (max-width: 460px) {
+  .stats :is(th, td):nth-child(4),
+  .stats :is(th, td):nth-child(5) {
+    display: none;
+  }
+
+  .stats :is(th, td) {
+    padding-inline: 6px;
+  }
+
+  .stats-totals {
+    gap: 20px;
+  }
 }

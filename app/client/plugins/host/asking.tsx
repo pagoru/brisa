@@ -17,6 +17,7 @@ export function showDialog<T>(run: Running, render: (close: (result?: T) => void
       if (!open) return;
       open = false;
       off();
+      window.removeEventListener("keydown", escape, true);
       setTimeout(() => {
         root.unmount();
         box.remove();
@@ -25,6 +26,9 @@ export function showDialog<T>(run: Running, render: (close: (result?: T) => void
       done(result);
     };
     const off = owned(run, () => close());
+    // Also when nothing in it has the keyboard.
+    const escape = (e: KeyboardEvent) => e.key === "Escape" && !box.contains(document.activeElement) && close();
+    window.addEventListener("keydown", escape, true);
     root.render(
       <div className="scrim" onMouseDown={(e) => e.target === e.currentTarget && close()}>
         <div role="dialog" aria-label={title} className="dialog plugin-ask" style={width ? { width } : undefined} onKeyDown={(e) => {

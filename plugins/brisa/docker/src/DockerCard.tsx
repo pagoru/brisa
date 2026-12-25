@@ -7,6 +7,7 @@ import { track } from "@brisa/parts/background";
 import { useProject } from "@brisa/parts/project";
 import { isTyping } from "@brisa/parts/typing";
 import { byProject, containerLogsCommand, containers, isUp, logsCommand, mood, serviceNames, services, type Container, type Service } from "./compose";
+import { inlineCode } from "@brisa/parts/inlineCode";
 import "./docker.css";
 
 /** How often the state is asked while the card is in sight. */
@@ -165,7 +166,7 @@ export function DockerCard({ api }: IDockviewPanelProps) {
                 {list.length > 0 && serviceButtons(file, list.some(isUp), list.some((s) => s.state !== "not created"))}
               </div>
             )}
-            {error && <div className="docker-error">{error}</div>}
+            {error && <div className="docker-error">{inlineCode(error)}</div>}
             {list.map((service) => (
               <div key={service.name} className="row" title={service.detail}>
                 <span className={`docker-dot ${mood(service)}`} />
@@ -180,7 +181,7 @@ export function DockerCard({ api }: IDockviewPanelProps) {
           <input type="checkbox" checked={all} onChange={(e) => setAll(e.target.checked)} />
           Every container of this computer
         </label>
-        {all && others?.error && <div className="docker-error">{others.error}</div>}
+        {all && others?.error && <div className="docker-error">{inlineCode(others.error)}</div>}
         {all && !others && <div className="docker-note">Asking Docker…</div>}
         {all && others && !others.error && !others.list.length && <div className="docker-note">There are none.</div>}
         {all && others && byProject(others.list).map(({ name, list }) => (

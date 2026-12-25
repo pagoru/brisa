@@ -86,7 +86,7 @@ export function TodoCard({ api }: IDockviewPanelProps) {
               {fileIcon(baseName(path))}
               <strong>{baseName(path)}</strong>
               <span className="hint todo-folder">{name.split("/").slice(0, -1).join("/")}</span>
-              <span className="hint">{todos.length}</span>
+              <span className="hint todo-line">{todos.length}</span>
             </div>
             {!folded.has(path) && todos.map((todo) => (
               <div

@@ -6,7 +6,7 @@ It is off until **Settings > Databases** turns it on. The card offers that in a 
 
 ## Which database
 
-The list has the one that the project's code opens, the others in the project and what was opened before. **Add…** makes one or opens a file of any name.
+The list has the one that the project's code opens, the others in the project and what was opened before. **Add…** makes one or opens a file of any name. A `.sqlite` or `.db` file opened in the Editor has a button for it.
 
 A database that was not used here before starts with its setup, filled in with what was found: the folder with the migrations, the file that the app imports, and its settings. **Not Now** opens it as it is. **Set Up…** in its menu asks again.
 

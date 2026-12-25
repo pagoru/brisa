@@ -51,7 +51,7 @@ export function HistoryCard({ api, params }: IDockviewPanelProps<{ file: string 
           </div>
         ))}
       </div>
-      <DiffView title={shown.path} diff={diff.data?.id === shown.hash ? diff.data.diff : undefined} />
+      <DiffView title={shown.path} diff={diff.data?.id === shown.hash ? diff.data.diff : undefined} text={() => git.textAt(root, shown.hash, shown.path)} />
     </div>
   );
 }

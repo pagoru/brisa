@@ -324,6 +324,7 @@ fn main() {
             git::diff::git_working_diff,
             git::diff::git_commit_details,
             git::diff::git_commit_diff,
+            git::diff::git_text_at,
             git::log::git_log,
             git::runs::git_runs,
             issues::branch::issues_read,

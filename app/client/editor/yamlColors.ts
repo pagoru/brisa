@@ -33,14 +33,8 @@ const plugin = ViewPlugin.fromClass(
   { decorations: (value) => value.decorations },
 );
 
-export const yamlColors = [
-  plugin,
-  EditorView.theme(
-    Object.fromEntries(
-      Object.entries(COLORS).map(([type, color]) => [
-        `.cm-yaml-${type}, .cm-yaml-${type} *`,
-        { color: `var(--syn-${color})` },
-      ]),
-    ),
-  ),
-];
+export const yamlTheme = Object.fromEntries(
+  Object.entries(COLORS).map(([type, color]) => [`.cm-yaml-${type}, .cm-yaml-${type} *`, { color: `var(--syn-${color})` }]),
+);
+
+export const yamlColors = [plugin, EditorView.theme(yamlTheme)];
