@@ -188,5 +188,5 @@ Next id: 0176
 | 0179 | bug | done | p2 | other | Find in Files reads line by line on one core and lists the files with git on every key |
 | 0180 | bug | done | p2 | other | At the start the project tree waits for git before it shows |
 | 0181 | bug | done | p2 | terminal | On Linux, Brisa starts ps and lsof every second and watches every folder of node_modules |
-| 0182 | bug | in-progress | p1 | preview | Typing in the Web Preview waits for a picture of the whole page |
+| 0182 | bug | done | p1 | preview | Typing in the Web Preview waits for a picture of the whole page |
 | 0175 | bug | done | p3 | settings | Settings > Chat is an empty page |

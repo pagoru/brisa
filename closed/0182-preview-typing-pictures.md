@@ -1,12 +1,12 @@
 ---
 id: "0182"
 type: bug
-status: in-progress
+status: done
 priority: p1
 area: preview
 summary: Typing in the Web Preview waits for a picture of the whole page
 assignee: "claude"
-resolution: ""
+resolution: "PR #406"
 created: 2026-12-25
 ---
 
