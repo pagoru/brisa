@@ -2,8 +2,6 @@
  * Owns the DevTools socket in a Web Worker (Settings > Preview > Preview socket in a worker), so reading frames never
  * runs on the window's thread: the worker parses, decodes base64 and PNG, and hands over a ready bitmap.
  */
-import { frameBlob, pictureType } from "./frame";
-
 const ctx = self as unknown as { postMessage(message: unknown, transfer?: Transferable[]): void; onmessage: ((e: MessageEvent) => void) | null };
 
 let socket: WebSocket | undefined;
@@ -26,7 +24,10 @@ ctx.onmessage = ({ data }) => {
       lastFrame.set(session, base64);
       if (same) return ctx.postMessage({ type: "frame", sessionId: session, params, same });
       const order = ++issued;
-      const bitmap = await createImageBitmap(frameBlob(pictureType(base64), base64)).catch(() => undefined);
+      const raw = atob(base64);
+      const bytes = new Uint8Array(raw.length);
+      for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+      const bitmap = await createImageBitmap(new Blob([bytes], { type: "image/png" })).catch(() => undefined);
       // A newer picture was already handed over: this one is stale.
       if (!bitmap || order < shown) {
         bitmap?.close();

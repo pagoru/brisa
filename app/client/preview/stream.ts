@@ -12,5 +12,5 @@ export function ackDelay(now: number, lastFrame: number, lastInput: number, maxF
   return Math.max(0, 1000 / Math.max(1, maxFps) - (now - lastFrame));
 }
 
-/** Whether the mouse and keys rest, so that exact pictures can take over. Chrome holds input back while it takes a screenshot. */
+/** Whether the mouse and keys rest, so that a screenshot can be taken. Chrome holds input back while it takes a screenshot. */
 export const atRest = (now: number, lastInput: number) => now - lastInput >= 700;
