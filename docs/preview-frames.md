@@ -21,13 +21,12 @@ Set in Settings > Preview. Changes apply right away.
 
 ### Measured
 
-Real app on Linux (WebKitGTK, no GPU, 4 cores), a page of 1848 x 926 that animates for 4 frames after each key, medians of two runs (issue 0167):
+Real app on Linux (WebKitGTK, no GPU, 4 cores), a page of 1848 x 926 that animates for 4 frames after each key, medians of two runs, with [the fix for the whole window](redraws.md) in both (issue 0167). An earlier pair without it, on a less busy machine, went from about 580 to 320-410 ms. The time for a key to reach the page did not clearly change.
 
 | | Before | After |
 | --- | --- | --- |
-| Key to picture, typing fast | 590 ms | 410 ms |
-| Key to picture, typing slowly | 580 ms | 320 ms |
-| Key reaches the page, typing slowly | 67 ms | 24 ms |
+| Key to picture, typing fast | 680 ms | 580 ms |
+| Key to picture, typing slowly | 590 ms | 450 ms |
 
 Not measured with a real GPU, nor on macOS or Windows.
 
