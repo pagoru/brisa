@@ -1,6 +1,6 @@
 # Index
 
-Next id: 0175
+Next id: 0176
 
 | Id | Type | Status | Priority | Area | Summary |
 | --- | --- | --- | --- | --- | --- |
@@ -189,3 +189,4 @@ Next id: 0175
 | 0180 | bug | in-progress | p2 | other | At the start the project tree waits for git before it shows |
 | 0181 | bug | in-progress | p2 | terminal | On Linux, Brisa starts ps and lsof every second and watches every folder of node_modules |
 | 0182 | bug | in-progress | p1 | preview | Typing in the Web Preview waits for a picture of the whole page |
+| 0175 | bug | in-progress | p3 | settings | Settings > Chat is an empty page |
