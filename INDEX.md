@@ -180,4 +180,4 @@ Next id: 0175
 | 0171 | bug | in-progress | p1 | other | Some calls of the plugin API do not check the permissions of plugin.json |
 | 0172 | bug | in-progress | p2 | settings | Installing, updating and removing plugins leaves gaps |
 | 0173 | bug | in-progress | p2 | other | Plugin requests, storage and logs have no limits |
-| 0174 | bug | in-progress | p2 | other | Visual problems in panels, dialogs, Settings and plugins |
+| 0174 | bug | done | p2 | other | Visual problems in panels, dialogs, Settings and plugins |

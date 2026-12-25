@@ -1,12 +1,12 @@
 ---
 id: "0174"
 type: bug
-status: in-progress
+status: done
 priority: p2
 area: other
 summary: Visual problems in panels, dialogs, Settings and plugins
 assignee: "Claude"
-resolution: ""
+resolution: "PR #403"
 created: 2026-12-25
 ---
 
@@ -36,11 +36,11 @@ See above.
 
 ## Acceptance criteria
 
-- [ ] The rename box has padding and can be read in every theme.
-- [ ] Every diff has the colors of the Editor card.
-- [ ] No button is cut off in a narrow panel.
-- [ ] Lists, code fonts and names of panels look the same everywhere.
-- [ ] Docs updated.
+- [x] The rename box has padding and can be read in every theme.
+- [x] Every diff has the colors of the Editor card.
+- [x] No button is cut off in a narrow panel.
+- [x] Lists, code fonts and names of panels look the same everywhere.
+- [x] Docs updated.
 
 ## Notes
 
