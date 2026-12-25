@@ -1,12 +1,12 @@
 ---
 id: "0172"
 type: bug
-status: in-progress
+status: done
 priority: p2
 area: settings
 summary: Installing, updating and removing plugins leaves gaps
 assignee: "Claude"
-resolution: ""
+resolution: "PR #402"
 created: 2026-12-25
 ---
 
@@ -35,11 +35,11 @@ See above.
 
 ## Acceptance criteria
 
-- [ ] An update installs what it requires, and says so before.
-- [ ] Uninstalling forgets what was agreed to, data and passwords.
-- [ ] The list is looked at while Brisa is open.
-- [ ] Each plugin is built apart from the others, and a change by someone who is not an owner is told.
-- [ ] Docs updated.
+- [x] An update installs what it requires, and says so before.
+- [x] Uninstalling forgets what was agreed to, data and passwords.
+- [x] The list is looked at while Brisa is open.
+- [x] Each plugin is built apart from the others, and a change by someone who is not an owner is told.
+- [x] Docs updated.
 
 ## Notes
 

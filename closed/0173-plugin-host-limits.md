@@ -1,12 +1,12 @@
 ---
 id: "0173"
 type: bug
-status: in-progress
+status: done
 priority: p2
 area: other
 summary: Plugin requests, storage and logs have no limits
 assignee: "Claude"
-resolution: ""
+resolution: "PR #402"
 created: 2026-12-25
 ---
 
@@ -34,11 +34,11 @@ The last window to write wins.
 
 ## Acceptance criteria
 
-- [ ] Requests have a time limit and a largest size, and stopping one ends it.
-- [ ] Two windows keep the changes of both.
-- [ ] Lines of the log are cut, and too many are left out.
-- [ ] Nothing runs before it is known whether a project is trusted.
-- [ ] Docs updated.
+- [x] Requests have a time limit and a largest size, and stopping one ends it.
+- [x] Two windows keep the changes of both.
+- [x] Lines of the log are cut, and too many are left out.
+- [x] Nothing runs before it is known whether a project is trusted.
+- [x] Docs updated.
 
 ## Notes
 

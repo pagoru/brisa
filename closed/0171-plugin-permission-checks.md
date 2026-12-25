@@ -1,12 +1,12 @@
 ---
 id: "0171"
 type: bug
-status: in-progress
+status: done
 priority: p1
 area: other
 summary: Some calls of the plugin API do not check the permissions of plugin.json
 assignee: "Claude"
-resolution: ""
+resolution: "PR #402"
 created: 2026-12-25
 ---
 
@@ -34,10 +34,10 @@ Some do not.
 
 ## Acceptance criteria
 
-- [ ] Each call of the API names the permission it needs, and fails with `not-allowed` without it.
-- [ ] Tests go over them.
-- [ ] The wording for people has everything a plugin can do.
-- [ ] Docs updated.
+- [x] Each call of the API names the permission it needs, and fails with `not-allowed` without it.
+- [x] Tests go over them.
+- [x] The wording for people has everything a plugin can do.
+- [x] Docs updated.
 
 ## Notes
 
