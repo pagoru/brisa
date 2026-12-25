@@ -47,6 +47,18 @@ Deno.test("the rail button stays red until the failure is seen or dismissed", ()
   equal(railState([{ ...failed, dismissed: true }], new Set(), 5000).failed, false);
 });
 
+Deno.test("a job that fails again and again is listed once", { sanitizeOps: false, sanitizeResources: false }, async () => {
+  const { startTask, dismissFinished, currentTasks } = await import("./background.ts");
+  const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+  startTask("Fetching", { key: "fetch:a" }).fail("first");
+  startTask("Fetching", { key: "fetch:b" }).fail("other project");
+  startTask("Fetching", { key: "fetch:a" }).fail("second");
+  await wait(300);
+  equal(currentTasks().map((t) => t.error), ["other project", "second"]);
+  dismissFinished();
+  await wait(300);
+});
+
 Deno.test("clearing finished tasks redraws soon, not when the oldest one expires", { sanitizeOps: false, sanitizeResources: false }, async () => {
   const { startTask, dismissFinished, currentTasks } = await import("./background.ts");
   const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));

@@ -10,10 +10,14 @@ fn args(list: &[&str]) -> Vec<String> {
 }
 
 /// Fetches every remote and forgets branches deleted there. Local branches stay. In the
-/// `background` nothing may open a window to ask for a password.
+/// `background` nothing may open a window to ask for a password, and a folder without a
+/// repository has nothing to fetch.
 #[tauri::command]
 pub async fn git_fetch(root: String, background: bool) -> Result<(), String> {
     blocking(move || {
+        if background && super::trust::outside(&root) {
+            return Ok(());
+        }
         let quiet: &[(&str, &str)] = if background {
             &[
                 ("SSH_ASKPASS_REQUIRE", "never"),

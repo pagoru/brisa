@@ -166,6 +166,11 @@ fn folders(root: &str) -> Option<[PathBuf; 2]> {
     Some([one("--git-dir")?, one("--git-common-dir")?])
 }
 
+/// Whether no repository holds this folder. One that git refuses to read does not count.
+pub fn outside(root: &str) -> bool {
+    folders(root).is_none() && !Path::new(root).ancestors().any(|folder| folder.join(".git").exists())
+}
+
 /// These only read git's own files and run nothing, so they do not wait for an answer.
 fn ask(root: &str, args: &[&str]) -> Result<String, String> {
     let output = super::run::unchecked(root).args(args).output().map_err(|e| e.to_string())?;

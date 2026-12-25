@@ -16,7 +16,7 @@ export function useAutoFetch(root: string) {
       // Not in the middle of typing: the fetch waits for a pause.
       if (isTyping()) return whenQuiet(`fetch:${root}`, run);
       busy = true;
-      // Failures stay quiet: offline, no repository or no credentials. The Fetch button reports them.
+      // The core skips a folder without a repository. A failure is listed in Background Tasks, with no dialog.
       git.fetch(root, true).then(() => changed(root, true), () => {}).finally(() => (busy = false));
     };
     const schedule = () => {

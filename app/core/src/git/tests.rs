@@ -759,3 +759,16 @@ fn what_runs_by_itself_starts_no_programs_of_the_project() {
     fetch(false);
     assert_eq!(ran(), [true, false]);
 }
+
+#[test]
+fn the_automatic_fetch_skips_a_folder_without_a_repository() {
+    let repo = Repo::new();
+    let fetch = |background| tauri::async_runtime::block_on(sync::git_fetch(repo.root().into(), background));
+    // A repository that git cannot read is still reported.
+    fs::remove_file(repo.0.join(".git/HEAD")).unwrap();
+    assert!(fetch(true).is_err());
+    fs::remove_dir_all(repo.0.join(".git")).unwrap();
+    assert_eq!(fetch(true), Ok(()));
+    // Asked for, git says what is wrong.
+    assert!(fetch(false).unwrap_err().contains("not a git repository"));
+}
