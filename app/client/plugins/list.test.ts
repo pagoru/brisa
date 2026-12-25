@@ -50,6 +50,13 @@ Deno.test("a page of Settings goes with the last plugin it belongs to", () => {
   same(pageOn("sync", off("git")), true);
 });
 
+Deno.test("a page with only the switch of its plugin shows once another plugin adds to it", () => {
+  same(pageOn("chat", defaults), false);
+  same(pageOn("chat", defaults, true), true);
+  same(pageOn("chat", { ...defaults, "chat.enabled": false }, true), false);
+  same(["usage", "s3", "ai", "github", "storage"].map((id) => pageOn(id, defaults, false) || !plugins.some((it) => it.pages?.includes(id) && pluginOn(it.id, defaults))), [true, true, true, true, true]);
+});
+
 Deno.test("the look and the keys are as Brisa comes while their plugins are off", () => {
   const mine = { ...defaults, "appearance.fontSize": 18, "appearance.backgroundTasks": false, "editor.keymap": "eclipse" as const };
   same(inUse(mine, defaults), mine);

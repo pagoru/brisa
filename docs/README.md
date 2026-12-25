@@ -95,6 +95,7 @@ Start here. Every doc in the project lives under `/docs` and is linked from an i
 | [preview-chrome.md](preview-chrome.md) | Web Preview: how Chrome draws it, and its limits |
 | [preview-devtools.md](preview-devtools.md) | Devtools in the Web Preview: fixes for the system web view, how to test |
 | [preview-frames.md](preview-frames.md) | Web Preview: frame rate, sharpness, pauses and size changes |
+| [preview-parts.md](preview-parts.md) | Web Preview: only the part of the page that changed is taken in full quality |
 | [preview-off.md](preview-off.md) | Turning the Web Preview off, everywhere or per project |
 | [preview-window.md](preview-window.md) | Setting to open the Web Preview in its own window |
 | [preview-worker.md](preview-worker.md) | Preview frames decoded in a worker (on by default) |

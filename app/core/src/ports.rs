@@ -1,5 +1,6 @@
 //! Finds the TCP ports that a terminal's processes listen on, so the preview can offer them
-//! even when nothing printed an address. Works on macOS and Linux.
+//! even when nothing printed an address. Works on macOS and Linux. This runs every second, so on Linux it reads
+//! `/proc` itself: `ps` and `lsof` go through every process of the computer.
 
 use std::collections::{HashMap, HashSet};
 
@@ -20,6 +21,7 @@ pub fn descendants(pairs: &[(u32, u32)], root: u32) -> HashSet<u32> {
 }
 
 /// `(pid, parent)` from `ps -A -o pid=,ppid=`.
+#[cfg(any(test, not(target_os = "linux")))]
 pub fn parse_ps(text: &str) -> Vec<(u32, u32)> {
     text.lines()
         .filter_map(|line| {
@@ -30,6 +32,7 @@ pub fn parse_ps(text: &str) -> Vec<(u32, u32)> {
 }
 
 /// `(pid, port)` from `lsof -nP -iTCP -sTCP:LISTEN -F pn`.
+#[cfg(any(test, not(target_os = "linux")))]
 pub fn parse_lsof(text: &str) -> Vec<(u32, u16)> {
     let mut pid = None;
     let mut found = Vec::new();
@@ -46,6 +49,7 @@ pub fn parse_lsof(text: &str) -> Vec<(u32, u16)> {
 }
 
 /// `(pid, port)` from `ss -ltnpH`, where the process column holds `pid=1234`.
+#[cfg(any(test, not(target_os = "linux")))]
 pub fn parse_ss(text: &str) -> Vec<(u32, u16)> {
     let mut found = Vec::new();
     for line in text.lines() {
@@ -78,6 +82,7 @@ pub fn ports_of(listening: &[(u32, u16)], pids: &HashSet<u32>) -> Vec<u16> {
     ports
 }
 
+#[cfg(not(target_os = "linux"))]
 fn run(program: &str, args: &[&str]) -> Option<String> {
     let out = crate::spawn::command(program).args(args).output().ok()?;
     // `lsof` exits 1 when it finds nothing, which is not an error.
@@ -85,6 +90,7 @@ fn run(program: &str, args: &[&str]) -> Option<String> {
 }
 
 /// Every listening `(pid, port)`: `lsof` where there is one, else `ss`.
+#[cfg(not(target_os = "linux"))]
 pub fn listening() -> Vec<(u32, u16)> {
     if let Some(text) = run("lsof", &["-nP", "-iTCP", "-sTCP:LISTEN", "-F", "pn"])
         && !text.is_empty()
@@ -97,6 +103,7 @@ pub fn listening() -> Vec<(u32, u16)> {
 }
 
 /// The listening ports of the process trees started by each shell, by shell pid.
+#[cfg(not(target_os = "linux"))]
 pub fn by_shell(shells: &[(String, u32)]) -> HashMap<String, Vec<u16>> {
     if shells.is_empty() {
         return HashMap::new();
@@ -109,6 +116,55 @@ pub fn by_shell(shells: &[(String, u32)]) -> HashMap<String, Vec<u16>> {
         .filter_map(|(id, shell)| {
             let ports = ports_of(&sockets, &descendants(&tree, *shell));
             (!ports.is_empty()).then(|| (id.clone(), ports))
+        })
+        .collect()
+}
+
+/// The listening ports of the process trees started by each shell, by shell pid.
+#[cfg(target_os = "linux")]
+pub fn by_shell(shells: &[(String, u32)]) -> HashMap<String, Vec<u16>> {
+    if shells.is_empty() {
+        return HashMap::new();
+    }
+    let tree: Vec<(u32, u32)> = crate::proc::all().map(|p| (p.pid, p.parent)).collect();
+    // Read when the first process has a socket: a shell that waits has none.
+    let mut table: Option<HashMap<u64, u16>> = None;
+    let mut found = HashMap::new();
+    for (id, shell) in shells {
+        let mut sockets = Vec::new();
+        let pids = descendants(&tree, *shell);
+        for &pid in &pids {
+            for socket in crate::proc::sockets(pid) {
+                let table = table.get_or_insert_with(|| {
+                    // The second one is IPv6, which may be off.
+                    ["/proc/net/tcp", "/proc/net/tcp6"]
+                        .iter()
+                        .flat_map(|file| parse_tcp(&std::fs::read_to_string(file).unwrap_or_default()))
+                        .collect()
+                });
+                sockets.extend(table.get(&socket).map(|&port| (pid, port)));
+            }
+        }
+        let ports = ports_of(&sockets, &pids);
+        if !ports.is_empty() {
+            found.insert(id.clone(), ports);
+        }
+    }
+    found
+}
+
+/// The sockets that listen and their ports, from `/proc/net/tcp`.
+#[cfg(target_os = "linux")]
+fn parse_tcp(text: &str) -> Vec<(u64, u16)> {
+    const LISTEN: &str = "0A";
+    text.lines()
+        .skip(1)
+        .filter_map(|line| {
+            let mut words = line.split_whitespace().skip(1);
+            let port = u16::from_str_radix(words.next()?.rsplit(':').next()?, 16).ok()?;
+            let state = words.nth(1)?;
+            let inode = words.nth(5)?.parse().ok()?;
+            (state == LISTEN).then_some((inode, port))
         })
         .collect()
 }
@@ -136,5 +192,21 @@ mod tests {
     fn reads_ss() {
         let text = "LISTEN 0 511 127.0.0.1:8000 0.0.0.0:* users:((\"node\",pid=42,fd=19))\nLISTEN 0 4096 [::]:22 [::]:*\n";
         assert_eq!(parse_ss(text), [(42, 8000)]);
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn reads_the_table_of_sockets() {
+        let text = "  sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode\n   0: 0100007F:1435 00000000:0000 0A 00000000:00000000 00:00000000 00000000  1000        0 4242 1 0000000000000000 100 0 0 10 0\n   1: 0100007F:1435 0100007F:C350 01 00000000:00000000 00:00000000 00000000  1000        0 4243 1 0000000000000000 20 4 30 10 -1\n";
+        assert_eq!(parse_tcp(text), [(4242, 5173)]);
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn finds_the_port_of_a_process() {
+        let open = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let ports = by_shell(&[("t".into(), std::process::id())]);
+        assert!(ports["t"].contains(&open.local_addr().unwrap().port()));
+        assert!(by_shell(&[("t".into(), u32::MAX)]).is_empty());
     }
 }

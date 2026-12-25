@@ -6,6 +6,7 @@ How the pictures of [Chrome](preview-chrome.md) reach the card.
 
 Frames are drawn straight to the canvas through refs (no React state per frame) and decoded off the main thread (`createImageBitmap`). To keep typing smooth:
 
+- **Only the part that changed** is taken in full quality while the page is mostly still, see [preview-parts.md](preview-parts.md).
 - **Frame rate cap.** The next screencast frame is only sent after an ack, so Brisa delays the ack to hold `preview.maxFps` (default 30) while a page moves by itself. Chrome drops what changes during that wait, often the last frame of a change, so for one second after the page was used the ack goes right away. Identical frames are skipped.
 - **Screenshots wait for the input.** Chrome holds the mouse and keys back while it takes one (up to 130 ms), so none is taken within 700 ms of either.
 - **One move at a time.** The next mouse move or turn of the wheel waits for the page's answer (`preview/pointer.ts`), and newer ones are merged into it. A busy page no longer trails behind the pointer. Buttons and keys never wait.
@@ -23,7 +24,7 @@ Set in Settings > Preview. Changes apply right away.
 Linux without a GPU, 4 cores, a page of 1848 x 926 (issue 0167).
 
 - Chrome alone: with the ack held back, 22 of 40 short changes lost their last frame; sent right away, 1 of 100 did. On a busy page 27 mouse moves waited in line, now one.
-- Real app: the longest wait for the end of a change went from 730-800 to 520 ms. The typical delay did not change (about 400 ms): it is the packing and unpacking of a PNG of the whole page.
+- Real app: the longest wait for the end of a change went from 730-800 to 520 ms. The typical delay did not change: it was the packing and unpacking of a PNG of the whole page, now rare ([preview-parts.md](preview-parts.md)).
 
 Not measured with a real GPU, nor on macOS or Windows.
 
