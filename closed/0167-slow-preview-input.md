@@ -1,12 +1,12 @@
 ---
 id: "0167"
 type: bug
-status: in-progress
+status: done
 priority: p1
 area: preview
 summary: Typing, clicking and moving the mouse in the Web Preview shows late
 assignee: "Claude"
-resolution: ""
+resolution: "PR #399"
 created: 2026-12-25
 ---
 
@@ -40,11 +40,13 @@ In the real app on Linux (no GPU), a key takes about 580 ms to show, against abo
 
 ## Acceptance criteria
 
-- [ ] A key shows clearly sooner in the real app.
-- [ ] At rest, the picture is the same as Chrome's, pixel by pixel.
-- [ ] No screenshot is taken while the page is used.
-- [ ] Docs updated.
+- [ ] (not met: typical delay unchanged) A key shows clearly sooner in the real app.
+- [x] At rest, the picture is the same as Chrome's, pixel by pixel.
+- [x] No screenshot is taken while the page is used.
+- [x] Docs updated.
 
 ## Notes
 
 The slowness of the whole window is issue 0166.
+
+Closed on the user's merge. The typical delay stays the same as before (about 400 ms without a GPU): an exact picture of the whole page for each change. Lighter JPEG pictures were tried and dropped, as they dull colored text. The PR also makes Devtools left in another view open below the Preview. See docs/preview-frames.md.
