@@ -1,12 +1,12 @@
 ---
 id: "0176"
 type: bug
-status: in-progress
+status: done
 priority: p1
 area: other
 summary: A file that cannot be read is taken for empty and written over
 assignee: "Claude"
-resolution: ""
+resolution: "PR #405"
 created: 2026-12-25
 ---
 
@@ -35,9 +35,9 @@ The file has only the new line.
 
 ## Acceptance criteria
 
-- [ ] Only a file that does not exist counts as empty.
-- [ ] Lines go on ending as they did (CRLF).
-- [ ] Docs updated.
+- [x] Only a file that does not exist counts as empty.
+- [x] Lines go on ending as they did (CRLF).
+- [x] Docs updated.
 
 ## Notes
 

@@ -1,12 +1,12 @@
 ---
 id: "0170"
 type: bug
-status: in-progress
+status: done
 priority: p2
 area: other
 summary: MySQL backups round FLOAT columns to six digits
 assignee: "Claude"
-resolution: ""
+resolution: "PR #401"
 created: 2026-12-25
 ---
 
@@ -35,8 +35,8 @@ A `FLOAT` comes from the server as text with six digits, and the backup writes t
 
 ## Acceptance criteria
 
-- [ ] Every `FLOAT` comes back as it was, tested on a real server.
-- [ ] Docs updated.
+- [x] Every `FLOAT` comes back as it was, tested on a real server.
+- [x] Docs updated.
 
 ## Notes
 

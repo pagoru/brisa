@@ -1,12 +1,12 @@
 ---
 id: "0175"
 type: bug
-status: in-progress
+status: done
 priority: p1
 area: other
 summary: Database panels lose backups, change typed values and cannot run triggers in migrations
 assignee: "Claude"
-resolution: ""
+resolution: "PR #405"
 created: 2026-12-25
 ---
 
@@ -38,9 +38,9 @@ The value as typed. The backups follow. Something is left to go back to. The mig
 
 ## Acceptance criteria
 
-- [ ] Each case has a test, those of MySQL on a real server.
-- [ ] The `db/mod.ts` of new projects splits migrations as Brisa does.
-- [ ] Docs updated.
+- [x] Each case has a test, those of MySQL on a real server.
+- [x] The `db/mod.ts` of new projects splits migrations as Brisa does.
+- [x] Docs updated.
 
 ## Notes
 

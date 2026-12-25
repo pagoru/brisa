@@ -1,12 +1,12 @@
 ---
 id: "0177"
 type: bug
-status: in-progress
+status: done
 priority: p1
 area: other
 summary: Files skipped while pasting cut files go to the Trash, and smaller errors
 assignee: "Claude"
-resolution: ""
+resolution: "PR #405"
 created: 2026-12-25
 ---
 
@@ -35,14 +35,14 @@ It goes to the Trash, and its text is nowhere else than there.
 
 ## Acceptance criteria
 
-- [ ] Skipped files stay, also inside a folder.
-- [ ] Chat: an entry with an impossible date is refused.
-- [ ] HTTP: a request sent again can be cancelled.
-- [ ] Git: a renamed file does not hide that another one of the selection is gone; a merged file keeps the line endings of most of its lines.
-- [ ] Issues: a field that the file lacks is added.
-- [ ] S3: an error while emptying a bucket is told, a failed download leaves no empty file, long answers of the AWS CLI are read, a setting with a quote is refused.
-- [ ] Linux: opening a folder does not pass on the variables of the AppImage.
-- [ ] Docs updated.
+- [x] Skipped files stay, also inside a folder.
+- [x] Chat: an entry with an impossible date is refused.
+- [x] HTTP: a request sent again can be cancelled.
+- [x] Git: a renamed file does not hide that another one of the selection is gone; a merged file keeps the line endings of most of its lines.
+- [x] Issues: a field that the file lacks is added.
+- [x] S3: an error while emptying a bucket is told, a failed download leaves no empty file, long answers of the AWS CLI are read, a setting with a quote is refused.
+- [x] Linux: opening a folder does not pass on the variables of the AppImage.
+- [x] Docs updated.
 
 ## Notes
 

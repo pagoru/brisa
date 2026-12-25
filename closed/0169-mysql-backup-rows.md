@@ -1,12 +1,12 @@
 ---
 id: "0169"
 type: bug
-status: in-progress
+status: done
 priority: p1
 area: other
 summary: Restoring a MySQL backup can leave out rows and still say that it worked
 assignee: "Claude"
-resolution: ""
+resolution: "PR #401"
 created: 2026-12-25
 ---
 
@@ -35,10 +35,10 @@ The rows of that `INSERT` are missing, and the restore says that it worked.
 
 ## Acceptance criteria
 
-- [ ] Only a `SET` statement is skipped for those words.
-- [ ] Only statements that start by choosing, making or dropping a database are refused.
-- [ ] A test on a real server restores such rows.
-- [ ] Docs updated.
+- [x] Only a `SET` statement is skipped for those words.
+- [x] Only statements that start by choosing, making or dropping a database are refused.
+- [x] A test on a real server restores such rows.
+- [x] Docs updated.
 
 ## Notes
 
