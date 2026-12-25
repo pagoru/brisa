@@ -40,7 +40,7 @@ export function ProblemsCard() {
           <section key={path}>
             <div className="row problem-file" title={path} onClick={() => openFile(path)}>
               <strong>{baseName(path)}</strong>
-              <span className="hint">{path.slice(root.length + 1)}</span>
+              <span className="hint">{path.slice(root.length + 1, -baseName(path).length - 1)}</span>
               <span className="hint count">{list.length}</span>
             </div>
             {list.map((p, i) => (

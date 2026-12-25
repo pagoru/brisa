@@ -7,6 +7,8 @@ type Options = {
   kind?: "info" | "warning" | "error";
   okLabel?: string;
   cancelLabel?: string;
+  /** The main button is red: it deletes something. */
+  danger?: boolean;
 };
 type Buttons = { yes: string; no?: string; cancel?: string };
 
@@ -53,7 +55,7 @@ export function choose(
     const made = labels.map((label, i) => {
       const b = document.createElement("button");
       b.textContent = label;
-      b.className = i === labels.length - 1 ? "primary" : "";
+      b.className = i === labels.length - 1 ? options.danger ? "primary danger" : "primary" : "";
       b.onclick = () => done(label);
       buttons.append(b);
       return b;

@@ -53,6 +53,7 @@
 }
 
 .todo-line {
+  margin-left: auto;
   min-width: calc(24px * var(--ui-scale));
   font-variant-numeric: tabular-nums;
   text-align: right;

@@ -163,7 +163,7 @@ export const SETS: { id: string; name: string; about: string; ids?: string[] }[]
   { id: "essentials", name: "Essentials", about: "Files, an editor, a terminal and Git", ids: ESSENTIALS },
   { id: "web", name: "Web", about: "Tasks, a web preview, views, and TypeScript for Deno and Node",
     ids: [...ESSENTIALS, "storage", "views", "search", "background", "tasks", "preview", "problems", "typescript", "prettier", "css-classes", "packages", "markdown"] },
-  { id: "everything", name: "Everything", about: "All the panels, languages and services" },
+  { id: "everything", name: "Everything", about: "Every plugin of Brisa", ids: plugins.map((it) => it.id) },
 ];
 
 export const idsOn = (values: Read) => plugins.filter((it) => pluginOn(it.id, values)).map((it) => it.id);

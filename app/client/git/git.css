@@ -946,8 +946,65 @@ button.secondary:disabled {
   background: var(--diff-removed);
 }
 
+/* The bars of the Editor, and one background for a line, not a second one behind its text. */
+.diff-editor .cm-editor.cm-merge-b .cm-changedLineGutter {
+  background: var(--vcs-added);
+}
+
+.diff-editor .cm-editor.cm-merge-a .cm-changedLineGutter,
+.diff-editor .cm-editor .cm-deletedLineGutter {
+  background: var(--vcs-untracked);
+}
+
+.diff-editor .cm-line :is(ins, del) {
+  background: none;
+  text-decoration: none;
+}
+
 .diff-editor .cm-collapsedLines {
   background: var(--raised);
   color: var(--text-dim);
   font: 11px var(--font-ui);
+}
+
+/* A long path is cut at its start: the name of the file stays. */
+.diff-title {
+  direction: rtl;
+  text-align: left;
+}
+
+.git-commit .text {
+  min-width: 45%;
+}
+
+.git-branches .tree {
+  grid-template-columns: minmax(0, 1fr);
+  overflow-x: hidden;
+}
+
+.git-branches .row {
+  min-width: 0;
+}
+
+.git-branches .row > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@container (max-width: 900px) {
+  .git-commit .author {
+    display: none;
+  }
+
+  .git-commit .refs .ref:nth-child(n + 3) {
+    display: none;
+  }
+}
+
+/* The tab of the card already says Changes or Log. */
+@container (max-width: 480px) {
+  .git-top > .git-title {
+    display: none;
+  }
 }

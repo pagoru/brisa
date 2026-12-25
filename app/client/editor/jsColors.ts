@@ -62,17 +62,15 @@ const plugin = ViewPlugin.fromClass(
   { decorations: (value) => value.decorations },
 );
 
-export const jsColors = [
-  plugin,
-  regexHover,
-  EditorView.theme({
-    [rule("doc")]: { color: "var(--syn-doc)", fontStyle: "italic" },
-    ".cm-content .cm-js-docTag, .cm-content .cm-js-docTag *": { fontWeight: "bold", textDecoration: "underline" },
-    ".cm-content .cm-js-url, .cm-content .cm-js-url *": { textDecoration: "underline" },
-    [rule("keyword")]: { color: "var(--syn-keyword)" },
-    [rule("function")]: { color: "var(--syn-function)" },
-    [rule("typeParameter")]: { color: "var(--syn-type-parameter)" },
-    [rule("meta")]: { color: "var(--syn-meta)" },
-    ...regexRules,
-  }),
-];
+export const jsTheme: Record<string, Record<string, string>> = {
+  [rule("doc")]: { color: "var(--syn-doc)", fontStyle: "italic" },
+  ".cm-content .cm-js-docTag, .cm-content .cm-js-docTag *": { fontWeight: "bold", textDecoration: "underline" },
+  ".cm-content .cm-js-url, .cm-content .cm-js-url *": { textDecoration: "underline" },
+  [rule("keyword")]: { color: "var(--syn-keyword)" },
+  [rule("function")]: { color: "var(--syn-function)" },
+  [rule("typeParameter")]: { color: "var(--syn-type-parameter)" },
+  [rule("meta")]: { color: "var(--syn-meta)" },
+  ...regexRules,
+};
+
+export const jsColors = [plugin, regexHover, EditorView.theme(jsTheme)];

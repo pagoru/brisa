@@ -67,6 +67,8 @@ export const workingDiff = (root: string, path: string) => invoke<Diff>("git_wor
 export const commitDetails = (root: string, hash: string) => invoke<Details>("git_commit_details", { root, hash });
 export const commitDiff = (root: string, hash: string, path: string, old: string | null) =>
   invoke<Diff>("git_commit_diff", { root, hash, path, old });
+/** The file as the commit left it. */
+export const textAt = (root: string, hash: string, path: string) => invoke<string>("git_text_at", { root, hash, path });
 export const lastCommit = (root: string) => invoke<{ message: string; pushed: boolean }>("git_last_commit", { root });
 export const createBranch = (root: string, branch: string, start: string, checkout: boolean) =>
   invoke<void>("git_create_branch", { root, branch, start, checkout });

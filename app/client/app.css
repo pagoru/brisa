@@ -77,6 +77,19 @@ textarea,
   cursor: text;
 }
 
+/* Lists of choices: the system's own are taller and have another arrow on Linux. */
+:root:root select:not([size], [multiple]) {
+  appearance: none;
+  -webkit-appearance: none;
+  box-sizing: border-box;
+  height: calc(28px * var(--ui-scale));
+  padding: 0 24px 0 8px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23999' stroke-width='1.5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 8px center;
+  text-overflow: ellipsis;
+}
+
 /* Sliders are dragged, not typed into. */
 /* Checkboxes and radio buttons: the system's own are bright white on dark themes in Linux. */
 :root input:is([type="checkbox"], [type="radio"]) {
@@ -1014,6 +1027,13 @@ html.round:not([data-glass]) .glow::after {
   color: var(--text-dim);
   text-align: center;
   padding: 16px;
+}
+
+.unreadable-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
 }
 
 /* Cards */
@@ -2603,8 +2623,25 @@ button.status-item:hover {
   opacity: 0.5;
 }
 
+.app-dialog-buttons button.danger {
+  border-color: var(--error);
+  background: var(--error);
+  color: #fff;
+}
+
 .app-dialog-buttons button.primary {
   border-color: var(--accent);
   background: var(--accent);
   color: #fff;
+}
+
+.app-dialog-buttons button.primary.danger {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--error) 75%, #000);
+}
+
+/* Room for these marks only in a list where a project has one. */
+.menu .items:not(:has(.shared-mark)) .shared-slot,
+.menu .items:not(:has(.job-slot > *)) .job-slot {
+  display: none;
 }

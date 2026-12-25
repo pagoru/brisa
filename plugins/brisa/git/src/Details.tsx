@@ -50,6 +50,7 @@ export function Details({ root, hash, active }: { root: string; hash: string; ac
         <DiffView
           title={file.path}
           diff={diff.data?.id === `${hash}:${file.path}` ? diff.data.diff : undefined}
+          text={() => git.textAt(root, hash, file.path)}
         />
       )}
     </div>

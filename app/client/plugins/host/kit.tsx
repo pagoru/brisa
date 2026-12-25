@@ -3,7 +3,7 @@ import { Children, Component, createContext, Fragment, isValidElement, useContex
 import { readBytes } from "../../backend";
 import { createViewer } from "../../editor/viewer";
 import { ContextMenu, type MenuAt } from "../../git/popups";
-import { fileIcon, icons } from "../../icons";
+import { chevron, fileIcon, icons } from "../../icons";
 import { imageType } from "../../images";
 import { MarkdownPreview } from "../../markdown/MarkdownPreview";
 import type * as Api from "../api/brisa";
@@ -23,7 +23,7 @@ const TONES: Record<Api.Tone, string> = {
   dim: "var(--text-dim)",
   accent: "var(--accent)",
   good: "var(--ansi-bright-green)",
-  warning: "var(--ansi-yellow)",
+  warning: "var(--icon-yellow)",
   bad: "var(--error)",
 };
 export const toneColor = (tone: Api.Tone = "normal") => TONES[tone] ?? TONES.normal;
@@ -62,7 +62,7 @@ const pairs = <T extends string>(options: readonly T[] | Record<T, string>): [T,
   Array.isArray(options) ? options.map((it: T) => [it, it]) : Object.entries(options) as [T, string][];
 
 const Text = (p: Common & { code?: boolean; strong?: boolean }) => (
-  <span {...look(p)} className={p.code ? "kit-code" : p.strong ? "kit-strong" : undefined}>{p.children}</span>
+  <span {...look(p)} className={p.code ? "kit-code" : p.strong ? "kit-strong" : "kit-text"}>{p.children}</span>
 );
 
 /** Takes rows out of fragments, so that they can be counted. */
@@ -113,7 +113,7 @@ type RowProps = Common & {
   label?: string; menu?: Api.MenuItem[]; onClick?: () => void; onOpen?: () => void;
 };
 
-function Row(p: RowProps) {
+function Row(p: RowProps & { open?: boolean | null }) {
   const [menu, setMenu] = useState<MenuAt>();
   const owner = useContext(Owner);
   const style = { ...look(p).style, paddingLeft: 12 + (p.depth ?? 0) * 16, "--part": Math.min(1, Math.max(0, p.bar ?? 0)) } as CSSProperties;
@@ -133,6 +133,7 @@ function Row(p: RowProps) {
         setMenu({ x: e.clientX, y: e.clientY, items: menuItems(p.menu, owner) });
       }}
     >
+      {p.open !== undefined && <span className="chevron" style={p.open === null ? { visibility: "hidden" } : undefined}>{chevron(!!p.open)}</span>}
       {p.icon && <span className="kit-icon">{iconFor(p.icon, owner)}</span>}
       <span className="kit-label">{p.label ?? p.children}</span>
       {p.hint && <span className="hint">{p.hint}</span>}
@@ -156,13 +157,13 @@ function Tree<T>(p: { items: T[]; id: (it: T) => string; under: (it: T) => T[] |
         if (under) flip(id);
         row.onClick?.();
       };
-      return [<Row key={id} {...row} depth={depth} onClick={click} />, ...(under && !shut.has(id) ? rows(under, depth + 1) : [])];
+      return [<Row key={id} {...row} open={under ? !shut.has(id) : null} depth={depth} onClick={click} />, ...(under && !shut.has(id) ? rows(under, depth + 1) : [])];
     });
   return <List>{rows(p.items, 0)}</List>;
 }
 
 const Table = (p: { columns: string[]; rows: ReactNode[][]; onClick?: (row: number) => void }) => (
-  <div className="kit-list">
+  <div className="kit-list kit-grid">
     <table className="kit-table">
       <thead><tr>{p.columns.map((name) => <th key={name}>{name}</th>)}</tr></thead>
       <tbody>
@@ -290,7 +291,7 @@ const Notice = (p: Common & { onClose?: () => void }) => (
 
 const Empty = (p: Common) => <div className="center" {...look(p)}>{p.children}</div>;
 const Loading = (p: { text?: string; part?: number }) => (
-  <div className="center"><span className="spinner" />{p.text}{p.part !== undefined && ` ${Math.round(p.part * 100)} %`}</div>
+  <div className="center"><span className="spinner" />{p.text}{p.part !== undefined && ` ${Math.round(p.part * 100)}%`}</div>
 );
 
 function Code(p: { text: string; language?: string; onChange?: (text: string) => void }) {
@@ -321,12 +322,13 @@ function Chart(p: { kind: "line" | "bars"; series: Record<string, number[]>; lab
   const height = (value: number) => (value / top) * 112;
   return (
     <div className="kit-chart">
+      {series.length > 1 && <div className="hint kit-legend">{series.map(([name], at) => <span key={name} style={{ "--of": color(at) } as CSSProperties}>{name}</span>)}</div>}
       <svg viewBox="0 0 300 120" preserveAspectRatio="none" role="img" aria-label={series.map(([name]) => name).join(", ")}>
         {series.map(([name, values], at) =>
           p.kind === "line"
             ? <polyline key={name} fill="none" vectorEffect="non-scaling-stroke" strokeWidth="2" stroke={color(at)} points={values.map((value, x) => `${(x * 300) / Math.max(1, long - 1)},${118 - height(value)}`).join(" ")} />
             : values.map((value, x) => (
-              <rect key={`${name} ${x}`} fill={color(at)} x={((x + at / series.length) * 300) / long + 1} width={Math.max(0.5, 300 / long / series.length - 2)} y={118 - height(value)} height={height(value)} />
+              <rect key={`${name} ${x}`} fill={color(at)} x={((x + 0.12 + (at * 0.76) / series.length) * 300) / long} width={Math.max(0.5, (300 / long / series.length) * 0.72)} y={118 - height(value)} height={height(value)} />
             ))
         )}
       </svg>

@@ -124,11 +124,34 @@
   }
 
   .docker .row > .docker-dot + span {
-    max-width: calc(100% - 195px * var(--ui-scale));
+    max-width: 60%;
+  }
+
+  .docker .row > .hint {
+    flex: 1;
+    text-align: right;
+  }
+
+  .docker .row:has(> .docker-buttons) {
+    padding-block: 3px;
   }
 
   .docker-buttons {
-    padding-left: 8px;
+    flex: 0 0 100%;
+    flex-wrap: wrap;
+    box-sizing: border-box;
+    margin: 0;
+    padding-left: calc(11px * var(--ui-scale));
+  }
+
+  /* The width of the longer text is room that a narrow card does not have. */
+  .docker-buttons .away {
+    display: none;
+  }
+
+  .docker-file .docker-buttons {
+    margin-left: -5px;
+    padding-left: 0;
   }
 
   .docker-buttons button:disabled {

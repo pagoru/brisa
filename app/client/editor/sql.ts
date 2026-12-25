@@ -60,9 +60,10 @@ export function sqlCompletion({ state, pos, explicit }: CompletionContext): Comp
   return { from: at.from, options: [...KEYWORDS.map(option("keyword")), ...TYPES.map(option("type"))], validFor: /^\w*$/ };
 }
 
-const theme = EditorView.theme(Object.fromEntries(
+export const sqlTheme = Object.fromEntries(
   Object.entries(COLORS).map(([kind, color]) => [`.cm-sql-${kind}, .cm-sql-${kind} *`, { color }]),
-));
+);
+const theme = EditorView.theme(sqlTheme);
 // Where no language service brings its own completion. With one, `completions` asks `sqlCompletion` first.
 const completion = EditorState.languageData.of(() => [{ autocomplete: sqlCompletion }]);
 

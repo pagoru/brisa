@@ -172,6 +172,10 @@ export function ZipCard({ path, api }: { path: string; api: DockviewPanelApi }) 
                 onReady={({ api: tabs }) => {
                   inner.current = tabs;
                   tabs.addPanel({ id: "empty", component: "empty", title: "Editor" });
+                  // A tab with nothing in it says nothing.
+                  const heads = () => tabs.groups.forEach((group) => (group.header.hidden = group.panels.every((it) => it.id === "empty")));
+                  heads();
+                  tabs.onDidLayoutChange(heads);
                   tabs.onDidActivePanelChange(({ panel }) => setFile(panel?.view.contentComponent === "editor" ? panel.id : ""));
                   tabs.onDidRemovePanel(() => setTimeout(() => keepEditor(tabs), 0));
                   setDock(tabs);

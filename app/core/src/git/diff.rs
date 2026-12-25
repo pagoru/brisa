@@ -223,6 +223,19 @@ pub async fn git_commit_details(root: String, hash: String) -> Result<Details, S
     details(&root, hash)
 }
 
+/// A file as a commit left it, for the colors of its diff.
+pub fn text_at(root: &str, hash: String, path: &str) -> Result<String, String> {
+    let hash = name(hash)?;
+    let top = read(root, &["rev-parse", "--show-toplevel"])?;
+    let blob = run::bytes(top.trim_end(), &["cat-file", "blob", &format!("{hash}:{path}")], 0)?;
+    Ok(String::from_utf8_lossy(&blob).into_owned())
+}
+
+#[tauri::command]
+pub async fn git_text_at(root: String, hash: String, path: String) -> Result<String, String> {
+    run::blocking(move || text_at(&root, hash, &path)).await
+}
+
 #[tauri::command]
 pub async fn git_commit_diff(
     root: String,
