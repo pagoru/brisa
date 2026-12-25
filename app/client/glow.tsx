@@ -1,6 +1,7 @@
 /** The color glow behind the window, tones of one color per project. The drawing is in app.css. */
 import { useEffect, type CSSProperties } from "react";
 import { toneOf, type Tone } from "./projectColors";
+import { inUse, onUse } from "./inUse";
 import { alignAll } from "./pace";
 import type { Values } from "./settings/schema";
 
@@ -70,12 +71,12 @@ const held = new WeakMap<HTMLElement, CSSNumberish | null>();
 let unfocused = false;
 
 /**
- * Holds the blobs where they are while another app is in front or the window is big, and lets them go on from
- * there. Pausing the animation is not enough: the web view then still mixes the four of them into every redraw,
+ * Holds the blobs where they are while the mouse or the keyboard is in use, another app is in front or the window
+ * is big, and lets them go on from there. Pausing the animation is not enough: the web view then still mixes the four of them into every redraw,
  * which costs more than all the rest of the window. Held, they are part of one picture with it.
  */
 function settle() {
-  const hold = unfocused || window.innerWidth * window.innerHeight > LARGE;
+  const hold = inUse() || unfocused || window.innerWidth * window.innerHeight > LARGE;
   for (const blob of document.querySelectorAll<HTMLElement>(".glow i")) {
     if (hold === held.has(blob)) continue;
     if (hold) {
@@ -124,10 +125,12 @@ export function useProjectGlow(name: string, values: Glowing) {
     settle();
     // What this project shows was paused while another one was in front.
     alignAll();
+    const offUse = onUse(settle);
     window.addEventListener("resize", settle);
     window.addEventListener("blur", rest);
     window.addEventListener("focus", wake);
     return () => {
+      offUse();
       window.removeEventListener("resize", settle);
       window.removeEventListener("blur", rest);
       window.removeEventListener("focus", wake);

@@ -17,6 +17,7 @@ import { loadShared } from "./sync/shared";
 import { flushAll } from "./temp";
 import { watchTyping } from "./typing";
 import { loadSync } from "./sync/store";
+import { watchUse } from "./inUse";
 import { keepPace } from "./pace";
 import { migrateViews } from "./views/store";
 import { watchRoundedWindow } from "./roundedWindow";
@@ -41,6 +42,8 @@ void listen("quit-asked", () => void flushAll().catch(console.error).finally(qui
 
 // Background work reads this to stay out of the way of typing.
 watchTyping();
+// What moves on its own gives way to the mouse and the keyboard.
+watchUse();
 keepPace();
 
 // Settings first, so nothing flashes in the default look. A failure there never blocks the app.
