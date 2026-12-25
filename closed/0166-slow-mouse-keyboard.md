@@ -1,12 +1,12 @@
 ---
 id: "0166"
 type: bug
-status: in-progress
+status: done
 priority: p1
 area: other
 summary: With a program running, every mouse move and key in the whole window shows late
 assignee: "claude"
-resolution: ""
+resolution: "PR #398"
 created: 2026-12-25
 ---
 
@@ -35,9 +35,9 @@ In the real app without a GPU: 223 ms from a move until it is drawn, 338 ms from
 
 ## Acceptance criteria
 
-- [ ] While the mouse or the keyboard is in use, spinners turn in steps and the glow holds still.
-- [ ] Both go on as before after a pause, without a jump.
-- [ ] Docs updated.
+- [x] While the mouse or the keyboard is in use, spinners turn in steps and the glow holds still.
+- [x] Both go on as before after a pause, without a jump.
+- [x] Docs updated.
 
 ## Notes
 
