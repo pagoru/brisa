@@ -1,23 +1,40 @@
 import { track } from "../../../background";
 import { allServers, portOf } from "../../../preview/servers";
 import type { Net } from "../../api/brisa";
-import { downloadUrl, fetchUrl, fromBase64, toBase64 } from "../core";
+import { downloadUrl, fetchUrl, fromBase64, stopFetch, toBase64 } from "../core";
 import { asked, problem } from "../errors";
 import { through } from "../hooks";
+import { owned } from "../registry";
 import type { Context } from "./context";
-import { plainPath } from "./files";
+import { createPaths } from "./paths";
 
 /** As browsers do, more than this is a loop. */
 const HOPS = 20;
 const LEADS = [301, 302, 303, 307, 308];
 
-export function createNet({ run, need }: Context, dataFolder: string): Net {
-  const { root } = run;
+export function createNet(context: Context, dataFolder: string): Net {
+  const { run, need } = context, { root } = run;
+  const full = createPaths(context, dataFolder);
   const allowed = (address: string) => {
     const url = URL.canParse(address) ? new URL(address) : undefined;
     if (!url || !/^https?:$/.test(url.protocol)) throw problem("failed", `“${address}” is no web address`);
     need("net", url.hostname);
     return url.href;
+  };
+
+  /** One request. It ends when it is stopped, and with the plugin. */
+  const once = async (url: string, method: string, headers: [string, string][], body?: string, signal?: AbortSignal | null) => {
+    const key = crypto.randomUUID();
+    let done = false, refuse = () => {};
+    const off = owned(run, () => void (done || stopFetch(key)));
+    const stopped = new Promise<never>((_, fail) => (refuse = () => (off(), fail(problem("cancelled", "It was stopped")))));
+    signal?.addEventListener("abort", refuse, { once: true });
+    try {
+      return await Promise.race([asked(fetchUrl(key, url, method, headers, body)).finally(() => (done = true)), stopped]);
+    } finally {
+      signal?.removeEventListener("abort", refuse);
+      if (done) off();
+    }
   };
 
   const ask = async (address: string, init: RequestInit = {}): Promise<Response> => {
@@ -30,8 +47,7 @@ export function createNet({ run, need }: Context, dataFolder: string): Net {
     let url = address;
     for (let hop = 0; hop < HOPS; hop++) {
       if (init.signal?.aborted) throw problem("cancelled", "It was stopped");
-      const stop = new Promise<never>((_, fail) => init.signal?.addEventListener("abort", () => fail(problem("cancelled", "It was stopped")), { once: true }));
-      const answer = await Promise.race([asked(fetchUrl(url, method, headers, body)), stop]);
+      const answer = await once(url, method, headers, body, init.signal);
       const next = LEADS.includes(answer.status) && answer.headers.find(([name]) => name === "location")?.[1];
       if (next && init.redirect !== "manual") {
         const to = allowed(new URL(next, url).href);
@@ -52,12 +68,8 @@ export function createNet({ run, need }: Context, dataFolder: string): Net {
   return {
     fetch: (url, init) => (allowed(url), through(root, "net.fetch", ask, url, init)),
     download: async (address, path, { sha256 } = {}) => {
-      const inData = path.startsWith("data:/");
-      if (!inData) need("files", "write");
-      const inside = plainPath(inData ? path.slice("data:/".length) : path);
-      if (!inside) throw problem("not-allowed", `${path} is outside the project`);
-      const to = `${inData ? dataFolder : root}/${inside}`;
-      await track(`Downloading ${inside.split("/").pop()}`, async (task) => {
+      const to = await full(path, "write");
+      await track(`Downloading ${to.split("/").pop()}`, async (task) => {
         let url: string | null = allowed(address);
         for (let hop = 0; url; hop++) {
           if (hop === HOPS) throw problem("failed", `${address} leads in circles`);

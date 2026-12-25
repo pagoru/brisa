@@ -13,6 +13,8 @@ export type Running = {
   readonly root: string;
   readonly version: string;
   readonly folder: string;
+  /** Where its files are that `data:/` names. */
+  data?: string;
   readonly permissions: PermissionMap;
   /** What plugin.json says that it hooks. */
   readonly changes: string[] | "any";
@@ -144,6 +146,19 @@ export const themes = createList<Theme>();
 export const schemes = createList<{ id: string; scheme: Record<string, unknown> }>();
 export const fileIcons = createList<{ pattern: string; icon: string }>();
 export const styles = createList<string>();
+let questions = 0;
+/** While people are asked whether a plugin may do something, no plugin decides how that looks. */
+export const plain = () => questions > 0;
+export async function plainly<T>(ask: () => Promise<T>): Promise<T> {
+  questions++;
+  tell();
+  try {
+    return await ask();
+  } finally {
+    questions--;
+    tell();
+  }
+}
 export const headerParts = createList<Record<string, boolean | undefined>>();
 export const headers = createList<React.ComponentType>();
 export const rails = createList<React.ComponentType>();

@@ -76,5 +76,6 @@ impl MenuItem {
 impl Action { pub fn new(icon: &str, title: &str, run: impl Fn() -> Result<()> + 'static) -> Self; }
 ```
 
+- `run` with a command of another plugin needs its id in `requires` or `optional`.
 - Keys that another command has go to the one that had them first, and Settings > Keymap says so.
 - `target` of a menu is the path in `project` and `tab`, the commit in `log`, the name in `tasks` and `header.branch`.

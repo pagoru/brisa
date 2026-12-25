@@ -1,6 +1,7 @@
 /** The plugins that people write and install, in Settings > Plugins: their rows, and a page about each. */
 import { useState, type ReactNode } from "react";
-import { ask } from "../dialog";
+import { ask, choose } from "../dialog";
+import { forgetKept } from "./host/brisa/own";
 import { icons } from "../icons";
 import { useProject } from "../project";
 import { openOutside } from "../backend";
@@ -12,7 +13,7 @@ import { agreesTo, type Manifest } from "./host/manifest";
 import { settingsPages, settingsPanels, useRegistry } from "./host/registry";
 import { pluginThemes } from "./host/window";
 import { iconOf } from "./icons";
-import { agreement, entryOf, failed, updateIt, useMarket, type Entry, install } from "./market";
+import { agreement, entryOf, failed, install, sure, updateIt, useMarket, type Entry } from "./market";
 import { byId } from "./list";
 import { isOn, turnOn } from "./store";
 import { editPlugin } from "./work";
@@ -27,7 +28,7 @@ const saysOf = ({ manifest }: { manifest?: Manifest }) => {
 /** Turns one on, with what it needs. The first time, and when it asks for more than before, the user agrees first. */
 async function start(it: Item) {
   if (toAgree(it)) {
-    if (!it.manifest || !(await ask(agreement(it.manifest).join("\n\n"), { title: `Turn on ${nameOf(it)}?`, okLabel: "Turn On" }))) return;
+    if (!it.manifest || !(await sure(agreement(it.manifest), `Turn on ${nameOf(it)}?`, "Turn On"))) return;
     agree(it.id);
   } else setOn(it.id, true);
   for (const id of Object.keys(it.manifest?.requires ?? {})) {
@@ -211,9 +212,12 @@ export function AboutYours({ it, onPick }: { it: Item; onPick: (id?: string) => 
   };
   const away = it.own ? "Remove" : "Uninstall";
   const takeAway = async () => {
-    const said = it.own ? "Its folder goes to the trash. What it kept stays on this computer." : "What it kept stays on this computer, in case it comes back.";
-    if (!(await ask(said, { title: `${away} ${nameOf(it)}?`, okLabel: away }))) return;
+    const said = `${it.own ? "Its folder goes to the trash. " : ""}What it kept can stay on this computer, in case it comes back. It asks again for what it may do.`;
+    const both = `${away} With Its Data`;
+    const answer = await choose(said, { title: `${away} ${nameOf(it)}?` }, ["Cancel", both, away], "Cancel");
+    if (answer === "Cancel") return;
     await remove(it.id);
+    if (answer === both) await forgetKept(it.id);
     onPick(undefined);
   };
   return (

@@ -8,8 +8,11 @@ import { ask, message } from "../dialog";
 import { setting } from "../settings/store";
 import { invoke } from "../invoke";
 import { installWith } from "./host/brisa/app";
-import { agree, getItems, harmfulFrom, itemOf, nameOf, reload, switched } from "./host/host";
-import { agreesTo, type Manifest } from "./host/manifest";
+import { forgetKept } from "./host/brisa/own";
+import { readPlugins } from "./host/core";
+import { agree, agreeTo, forget, getItems, harmfulFrom, itemOf, meanwhile, nameOf, reload, switched } from "./host/host";
+import { agreesTo, readManifest, type Manifest } from "./host/manifest";
+import { plainly } from "./host/registry";
 import { byId } from "./list";
 import { isNewer, newIn, readIndex, type Entry } from "./listed";
 import { isOn, turnOn } from "./store";
@@ -81,16 +84,29 @@ async function working(id: string, work: () => Promise<void>) {
 }
 const fetchIt = ({ id, file, sha256 }: Entry) => working(id, () => invoke("plugin_install", { name: id, file, sha256 }));
 
+const SOURCES = "brisa.plugins.sources";
+/** Before a plugin that is not here comes: nothing that people said to an earlier one counts for it, and what another author's kept is not its own. */
+async function comesFrom(id: string, source: string) {
+  const known = JSON.parse(localStorage.getItem(SOURCES) ?? "{}") as Record<string, string>;
+  forget(id);
+  if (known[id] !== undefined && known[id] !== source) await forgetKept(id);
+  localStorage.setItem(SOURCES, JSON.stringify({ ...known, [id]: source }));
+}
+
 /** What people read before they say yes. */
 export function agreement(manifest: Manifest) {
   const list = (title: string, lines: string[]) => (lines.length ? [`${title}\n${lines.map((line) => `• ${line}`).join("\n")}`] : []);
   const may = agreesTo(manifest);
   return [
     ...(may.length ? list("It may:", may) : ["It asks for nothing outside its panels."]),
+    ...list("It needs these, which come with it:", Object.keys(manifest.requires).filter((id) => (byId(id) ? !isOn(id) : !itemOf(id))).map((id) => byId(id)?.name ?? entryOf(id)?.manifest.name ?? id)),
     ...list("It changes:", Object.entries(manifest.changes).map(([id, what]) => `${byId(id)?.name ?? id}: ${what}`)),
     ...(manifest.main ? ["Its TypeScript runs inside the window, so only turn on what you trust."] : []),
   ];
 }
+
+/** A question that no plugin changes the look of. */
+export const sure = (parts: string[], title: string, okLabel: string) => plainly(() => ask(parts.join("\n\n"), { title, okLabel }));
 
 /** Gets the ones that a plugin needs and are not there, and turns on Brisa's own. */
 async function needs(manifest: Manifest) {
@@ -108,7 +124,8 @@ export async function install(id: string): Promise<boolean> {
   const entry = entryOf(id);
   if (!entry) throw new Error(`There is no plugin called ${id}`);
   const { manifest, by } = entry;
-  if (!(await ask([`${manifest.about}. By ${by}.`, ...agreement(manifest)].join("\n\n"), { title: `Install ${manifest.name}?`, okLabel: "Install" }))) return false;
+  if (!(await sure([`${manifest.about}. By ${by}.`, ...agreement(manifest)], `Install ${manifest.name}?`, "Install"))) return false;
+  await comesFrom(id, "list");
   await fetchIt(entry);
   agree(id);
   await needs(manifest);
@@ -120,11 +137,15 @@ installWith(install);
 export async function installFrom(address: string): Promise<string | undefined> {
   const said = "Nobody has looked at it for Brisa, as someone does with the plugins of the list. Only add what you trust.";
   if (!(await ask(`${said}\n\n${address}`, { title: "Add a plugin from this address?", okLabel: "Add" }))) return;
-  const id = await invoke<string>("plugin_install_from", { address });
-  await reload();
+  const before = getItems().map((it) => it.id);
+  let id = "";
+  await meanwhile(async () => {
+    id = await invoke<string>("plugin_install_from", { address });
+    if (!before.includes(id)) await comesFrom(id, address);
+  });
   const it = itemOf(id);
   if (!it?.manifest) return id;
-  if (await ask(agreement(it.manifest).join("\n\n"), { title: `Turn on ${nameOf(it)}?`, okLabel: "Turn On" })) {
+  if (await sure(agreement(it.manifest), `Turn on ${nameOf(it)}?`, "Turn On")) {
     agree(id);
     await needs(it.manifest);
   }
@@ -138,24 +159,38 @@ export async function updateIt(id: string, alone = false) {
   if (it.from?.address) {
     // Nobody can say what is in it before it is here, so it waits for the user.
     if (alone) return;
-    const { address } = it.from;
-    return working(id, () => invoke("plugin_install_from", { address }));
+    const { address } = it.from, on = switched(it);
+    // It does not run before people read what is new in it.
+    return working(id, () => meanwhile(async () => {
+      await invoke("plugin_install_from", { address });
+      const { manifest } = readManifest((await readPlugins()).installed.find((other) => other.id === id)?.files["plugin.json"], id);
+      if (!manifest || !newIn(it.manifest, manifest).length) return;
+      if (!on || !(await sure(agreement(manifest), `${nameOf(it)} ${manifest.version} asks for more`, "Turn On"))) return forget(id);
+      agreeTo(id, manifest);
+      await needs(manifest);
+    }));
   }
   if (!entry) return;
   const more = newIn(it.manifest, entry.manifest);
   if (more.length) {
     if (alone) return;
-    if (!(await ask(agreement(entry.manifest).join("\n\n"), { title: `${nameOf(it)} ${entry.manifest.version} asks for more`, okLabel: "Update" }))) return;
+    if (!(await sure(agreement(entry.manifest), `${nameOf(it)} ${entry.manifest.version} asks for more`, "Update"))) return;
   }
   const on = switched(it);
   await fetchIt(entry);
-  if (more.length && on) agree(id);
+  if (!more.length || !on) return;
+  agree(id);
+  await needs(entry.manifest);
 }
 
 export const failed = (title: string) => (error: unknown) => void message(error instanceof Error ? error.message : String(error), { title, kind: "error" });
 
-/** At the start: what is harmful goes off, and new versions are found, or come by themselves. */
+/** How often the list is looked at while Brisa is open, as it may be for days. */
+const AGAIN = 6 * 3600_000;
+
+/** At the start and every few hours: what is harmful goes off, and new versions are found, or come by themselves. */
 export async function startMarket() {
+  setTimeout(() => void startMarket().catch(console.error), AGAIN);
   const some = () => getItems().some((it) => !it.own);
   if (!some()) return;
   await look();

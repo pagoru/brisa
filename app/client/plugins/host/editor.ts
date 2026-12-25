@@ -10,7 +10,9 @@ import { buffers } from "../../editor/buffers";
 import { languageOf } from "../../editor/syntax";
 import { renderMarkdown } from "../../markdown/render";
 import type { Mark, OpenFile, Position, Range, TextEdit } from "../api/brisa";
+import { problem } from "./errors";
 import { iconFor, toneColor } from "./kit";
+import { missingFor, whereIs } from "./may";
 import { start } from "./menus";
 import { completePlugins, fileOfView, providerParts, withoutChecks } from "./providers";
 import { extensions, guarded, marks, onRegistry, type Entry, type Running } from "./registry";
@@ -53,9 +55,10 @@ export const shortOf = (root: string, path: string) => (path.startsWith(`${root}
 export const fullOf = (root: string, path: string) => (path.startsWith("/") || /^[a-z]:/i.test(path) ? path : `${root}/${path}`);
 
 /** An open file for a plugin. It looks at the editor each time, so it stays right while the text changes. */
-export function fileOf(root: string, full: string, close: () => void, own?: () => EditorView): OpenFile {
+function fileOf(root: string, full: string, close: () => void, own: (() => EditorView) | undefined, may: (mode: "read" | "write") => void): OpenFile {
   const view = () => own?.() ?? buffers.get(full)!.view();
   const change = (edits: TextEdit[]) => {
+    may("write");
     const now = view();
     now.dispatch({ changes: edits.map((it) => ({ ...spanOf(now, it), insert: it.text })), userEvent: "input", scrollIntoView: false });
   };
@@ -67,17 +70,20 @@ export function fileOf(root: string, full: string, close: () => void, own?: () =
     get selections() { return view().state.selection.ranges.map(({ from, to }) => ({ from: positionAt(view(), from), to: positionAt(view(), to) })); },
     get lineCount() { return view().state.doc.lines; },
     text: (range) => {
+      may("read");
       const now = view();
       if (!range) return now.state.doc.toString();
       const { from, to } = spanOf(now, range);
       return now.state.doc.sliceString(from, to);
     },
     line: (number) => {
+      may("read");
       const { doc } = view().state;
       return number >= 1 && number <= doc.lines ? doc.line(number).text : "";
     },
     edit: change,
     insert: (text) => {
+      may("write");
       const now = view();
       now.dispatch(now.state.replaceSelection(text), { userEvent: "input" });
     },
@@ -86,9 +92,29 @@ export function fileOf(root: string, full: string, close: () => void, own?: () =
       if (first) now.dispatch({ selection: { anchor: offsetAt(now, first.from), head: offsetAt(now, first.to) }, scrollIntoView: true });
     },
     scrollTo: (at) => view().dispatch({ effects: EditorView.scrollIntoView(offsetAt(view(), at), { y: "center" }) }),
-    save: async () => buffers.get(full)?.save(),
-    format: async () => buffers.get(full)?.format(),
+    save: async () => (may("write"), buffers.get(full)?.save()),
+    format: async () => (may("write"), buffers.get(full)?.format()),
     close: async () => close(),
+  };
+}
+
+/** Whether a plugin may read or change an open file. Its own ones are free. */
+export const mayFile = ({ root, data, permissions }: Running, full: string, mode: "read" | "write") => !missingFor(permissions, whereIs(full, { root, own: data }), mode);
+
+/** An open file for one plugin, with what plugin.json lets it do. */
+export const fileFor = (owner: Running, full: string, close: () => void, own?: () => EditorView) =>
+  fileOf(owner.root, full, close, own, (mode) => {
+    const missing = missingFor(owner.permissions, whereIs(full, { root: owner.root, own: owner.data }), mode);
+    if (missing) throw problem("not-allowed", `${mode === "read" ? "Reading" : "Changing"} ${shortOf(owner.root, full)} needs "${missing[0]}": "${missing[1]}" in the permissions of plugin.json`);
+  });
+
+/** The file of one editor for each plugin that asks, always the same one. */
+export function filesFor(full: string, view: () => EditorView) {
+  const known = new WeakMap<Running, OpenFile>();
+  return (owner: Running) => {
+    const file = known.get(owner) ?? fileFor(owner, full, () => {}, view);
+    known.set(owner, file);
+    return file;
   };
 }
 
@@ -131,9 +157,9 @@ class Sign extends GutterMarker {
 type Placed = { owner: Running; mark: Mark; from: number; to: number };
 const UNDERLINE = { line: "underline", wave: "underline wavy", dots: "underline dotted" } as const;
 
-function placed(view: EditorView, entries: Entry<(file: OpenFile) => Mark[]>[], file: OpenFile): Placed[] {
+function placed(view: EditorView, entries: Entry<(file: OpenFile) => Mark[]>[], fileOf: (owner: Running) => OpenFile): Placed[] {
   return entries.flatMap(({ owner, it }) =>
-    (guarded(owner, () => it(file)) ?? []).flatMap((mark): Placed[] => {
+    (guarded(owner, () => it(fileOf(owner))) ?? []).flatMap((mark): Placed[] => {
       const { lines } = view.state.doc;
       if (mark.range) return [{ owner, mark, ...spanOf(view, mark.range) }];
       if (!mark.line || mark.line < 1 || mark.line > lines) return [];
@@ -231,13 +257,13 @@ export const oldParts = (root: string, path: string): Extension => {
   const added = new Compartment();
   return [added.of([]), ViewPlugin.define((view) => {
     let gone = false, last = "";
-    const file = fileOf(root, path, () => {}, () => view);
+    const file = filesFor(path, () => view);
     const draw = () => {
       if (gone) return;
       const mine = extensions.in(root).filter(({ it }) => it.old), key = mine.map((it) => it.key).join();
       if (key === last) return;
       last = key;
-      view.dispatch({ effects: added.reconfigure(mine.map(({ owner, it }) => (guarded(owner, () => it.make(file, { old: true })) ?? []) as Extension)) });
+      view.dispatch({ effects: added.reconfigure(mine.map(({ owner, it }) => (guarded(owner, () => it.make(file(owner), { old: true })) ?? []) as Extension)) });
     };
     const first = setTimeout(draw), off = onRegistry(draw);
     return { destroy: () => ((gone = true), clearTimeout(first), off()) };
@@ -253,7 +279,7 @@ export function pluginParts(root: string, path: string): Extension {
     EditorState.languageData.of(() => [{ autocomplete: completePlugins }]),
     ViewPlugin.define((view) => {
       let gone = false, last = "", lastAdded = "", lastKnown = "", typing: ReturnType<typeof setTimeout> | undefined;
-      const file = fileOf(root, path, () => {}, () => view);
+      const file = filesFor(path, () => view);
       const draw = () => {
         if (gone) return;
         const effects = [];
@@ -261,7 +287,7 @@ export function pluginParts(root: string, path: string): Extension {
         const extraKey = extra.map(({ key }) => key).join();
         if (extraKey !== lastAdded) {
           lastAdded = extraKey;
-          effects.push(added.reconfigure(extra.map(({ owner, it }) => (guarded(owner, () => it.make(file, { old: false })) ?? []) as Extension)));
+          effects.push(added.reconfigure(extra.map(({ owner, it }) => (guarded(owner, () => it.make(file(owner), { old: false })) ?? []) as Extension)));
         }
         const known = providerParts(root, path);
         if (known.key !== lastKnown) {

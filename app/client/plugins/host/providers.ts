@@ -15,9 +15,10 @@ import { hooked, through } from "./hooks";
 import { start } from "./menus";
 import { projectOf } from "./projects";
 import { checks, formatters, languages, onRegistry, providers, reportError, type Running } from "./registry";
+import { createContext } from "./brisa/context";
 import { createFiles } from "./brisa/files";
 
-type At = { root: string; path: string; file: OpenFile };
+type At = { root: string; path: string; /** The file as one plugin may use it. */ file: (owner: Running) => OpenFile };
 /** Which file an editor shows. */
 export const fileOfView = Facet.define<At, At | undefined>({ combine: (all) => all[0] });
 
@@ -90,7 +91,7 @@ export async function completePlugins(context: CompletionContext): Promise<Compl
   const place = positionAt(view, context.pos);
   const found = await Promise.all(wanted.map(async ({ owner, it }) => {
     try {
-      return ((await it.provider.complete!(at.file, place, { explicit: context.explicit, signal: stop.signal })) ?? []).map((row) => rowOf(owner, at, row));
+      return ((await it.provider.complete!(at.file(owner), place, { explicit: context.explicit, signal: stop.signal })) ?? []).map((row) => rowOf(owner, at, row));
     } catch (error) {
       if (!stop.signal.aborted) reportError(owner, error);
       return [];
@@ -105,7 +106,7 @@ const hover = hoverTooltip(async (view, pos) => {
   if (!at) return null;
   const said = await Promise.all(forFile(at).filter(({ it }) => it.provider.hover).map(async ({ owner, it }) => {
     try {
-      return await it.provider.hover!(at.file, positionAt(view, pos));
+      return await it.provider.hover!(at.file(owner), positionAt(view, pos));
     } catch (error) {
       reportError(owner, error);
     }
@@ -119,7 +120,7 @@ const hover = hoverTooltip(async (view, pos) => {
 async function placesOf(at: At, view: EditorView, pos: number): Promise<Place[]> {
   const found = await Promise.all(forFile(at).filter(({ it }) => it.provider.definition).map(async ({ owner, it }) => {
     try {
-      return (await it.provider.definition!(at.file, positionAt(view, pos))) ?? [];
+      return (await it.provider.definition!(at.file(owner), positionAt(view, pos))) ?? [];
     } catch (error) {
       reportError(owner, error);
       return [];
@@ -142,7 +143,7 @@ function follow(view: EditorView, pos: number) {
 
 /** Edits of several files at once: in their editors where they are open, else on the disk. */
 export async function applyFix(owner: Running, { edits, run }: Fix) {
-  const files = createFiles({ run: owner, need: () => {}, has: () => true, ask: async () => true }, owner.folder);
+  const files = createFiles(createContext(owner), owner.data ?? owner.folder);
   for (const [path, list] of Object.entries(edits ?? {})) await files.write(path, withEdits(await files.current(path), list));
   await run?.();
 }
@@ -171,7 +172,7 @@ const checking = linter(async (view): Promise<Diagnostic[]> => {
   const stop = new AbortController();
   const found = await Promise.all(asked.map(async ({ owner, it }) => {
     try {
-      return { owner, problems: await it.check(at.file, stop.signal) };
+      return { owner, problems: await it.check(at.file(owner), stop.signal) };
     } catch (error) {
       reportError(owner, error);
       return { owner, problems: [] as Problem[] };

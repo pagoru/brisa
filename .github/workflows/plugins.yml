@@ -30,23 +30,58 @@ jobs:
       - name: Check
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
-        run: node app/plugins.mjs check ${BASE:+--since "$(git merge-base "$BASE" HEAD)"}
-      - name: Build
-        if: github.event_name == 'push'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release download plugins --pattern index.json --dir had || mkdir -p had
-          node app/plugins.mjs build out --had had/index.json
-      - uses: actions/upload-artifact@v4
-        if: github.event_name == 'push'
+          AUTHOR: ${{ github.event.pull_request.user.login }}
+        run: node app/plugins.mjs check ${BASE:+--since "$(git merge-base "$BASE" HEAD)" --author "$AUTHOR"}
+
+  # What there is to build: new versions with a part in Rust.
+  plan:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    outputs:
+      cores: ${{ steps.cores.outputs.ids }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
-          name: plugins
-          path: out
+          node-version: 22
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download plugins --pattern index.json --dir had || mkdir -p had
+      - id: cores
+        run: echo "ids=$(node app/plugins.mjs cores --had had/index.json)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: had
+          path: had
+          if-no-files-found: ignore
+
+  # Building runs what a plugin and its crates bring, so each one has a machine of its own and gives only its program.
+  core:
+    needs: [check, plan]
+    if: needs.plan.outputs.cores != '[]'
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        id: ${{ fromJSON(needs.plan.outputs.cores) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: rustup target add wasm32-wasip1
+      - env:
+          ID: ${{ matrix.id }}
+        run: node app/plugins.mjs core out "$ID"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: core-${{ matrix.id }}
+          path: out/core.wasm
 
   publish:
-    needs: check
-    if: github.event_name == 'push'
+    needs: [check, plan, core]
+    if: ${{ !cancelled() && github.event_name == 'push' && needs.check.result == 'success' && needs.plan.result == 'success' && (needs.core.result == 'success' || needs.core.result == 'skipped') }}
     runs-on: ubuntu-latest
     # The only job that can write, and it runs nothing of a plugin.
     permissions:
@@ -55,10 +90,21 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
     steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
       - uses: actions/download-artifact@v4
         with:
-          name: plugins
-          path: out
+          pattern: "{had,core-*}"
+          path: got
+      - name: Pack
+        run: |
+          mkdir -p cores
+          for it in got/core-*; do [ -d "$it" ] && mv "$it" "cores/${it#got/core-}"; done
+          node app/plugins.mjs build out --had got/had/index.json --cores cores
       - name: Upload
         run: |
           gh release view plugins > /dev/null 2>&1 || gh release create plugins --prerelease --latest=false --title Plugins --notes "What Settings > Plugins > Browse installs. The workflow Plugins fills it."

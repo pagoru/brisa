@@ -17,7 +17,7 @@ While the plugin waits for the window, calls to its closures run right there, on
 
 ## Limits
 
-512 MB of memory. A closure that works for 10 seconds is stopped: the clock counts only its own work, not what it waits for. A panic ends the instance, its panels say so and Try Again starts it anew. Jobs are instances of their own.
+512 MB of memory. A closure that works for 10 seconds is stopped: the clock counts only its own work, not what it waits for. A panic ends the instance, its panels say so and Try Again starts it anew. Jobs are instances of their own. What it prints is cut at 16 KB a line and 200 lines a second, and says so once.
 
 ## Building
 

@@ -1,9 +1,10 @@
+import { listen } from "@tauri-apps/api/event";
 import type { Secrets, Setting, Settings, State, Storage, Store, Values } from "../../api/brisa";
 import { showSettings } from "../../../project";
-import { definition } from "../../../settings/schema";
+import { definition, onlyYours } from "../../../settings/schema";
 import { isKey } from "../../../settings/parse";
 import { getSettings, onSettingsFiles, pluginValue, setPluginValue, update } from "../../../settings/store";
-import { readData, readSecret, writeData, writeSecret } from "../core";
+import { changeData, forgetData, readData, readSecret, writeSecret, type DataChange } from "../core";
 import { asked, problem } from "../errors";
 import { guarded, owned, reportError, settingsPages, settingsPanels } from "../registry";
 import { createState, stateOf } from "../state";
@@ -11,24 +12,45 @@ import type { Context } from "./context";
 
 /** What is kept is written this long after it changes, all at once. */
 const SOON = 200;
-type Shelf = { values: Record<string, unknown>; write: () => void; heard: Set<(key: string) => void> };
+type Shelf = { values: Record<string, unknown>; write: (key: string) => void; heard: Set<(key: string) => void> };
 /** One for each file, shared by the projects that are open. */
 const shelves = new Map<string, Promise<Shelf>>();
 const waiting = new Set<() => Promise<void>>();
+/** This window, to tell its own changes from those of others. */
+const HERE = crypto.randomUUID();
+type Changed = DataChange & { plugin: string; name: string; from: string };
 
 function shelf(plugin: string, name: string): Promise<Shelf> {
   const key = `${plugin}/${name}`;
   const open = async (): Promise<Shelf> => {
-    const text = await readData(plugin, name);
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const it: Shelf = { values: text ? JSON.parse(text) : {}, write: () => {}, heard: new Set() };
+    const changed = new Set<string>();
+    const it: Shelf = { values: {}, write: () => {}, heard: new Set() };
+    // Another window may have the plugin open too. What changed here and is not written yet stays.
+    const take = ({ set, remove }: DataChange) => {
+      const others = [...Object.keys(set), ...remove].filter((key) => !changed.has(key));
+      for (const key of others) {
+        if (Object.hasOwn(set, key)) it.values[key] = set[key];
+        else delete it.values[key];
+      }
+      others.forEach((key) => it.heard.forEach((run) => run(key)));
+    };
+    await listen<Changed>("plugin-data-changed", ({ payload }) => {
+      if (payload.plugin === plugin && payload.name === name && payload.from !== HERE) take(payload);
+    });
+    const text = await readData(plugin, name);
+    it.values = { ...(text ? JSON.parse(text) : {}), ...it.values };
     const save = async () => {
       clearTimeout(timer);
       timer = undefined;
       waiting.delete(save);
-      await writeData(plugin, name, JSON.stringify(it.values));
+      const keys = [...changed];
+      changed.clear();
+      const [here, gone] = [keys.filter((key) => Object.hasOwn(it.values, key)), keys.filter((key) => !Object.hasOwn(it.values, key))];
+      await changeData(plugin, name, { set: Object.fromEntries(here.map((key) => [key, it.values[key]])), remove: gone }, HERE);
     };
-    it.write = () => {
+    it.write = (key) => {
+      changed.add(key);
       waiting.add(save);
       timer ??= setTimeout(() => void save().catch(console.error), SOON);
     };
@@ -36,6 +58,12 @@ function shelf(plugin: string, name: string): Promise<Shelf> {
   };
   if (!shelves.has(key)) shelves.set(key, open());
   return shelves.get(key)!;
+}
+/** Deletes what a plugin that is gone kept, with its passwords. */
+export async function forgetKept(plugin: string) {
+  await flushStorage();
+  [...shelves.keys()].filter((key) => key.startsWith(`${plugin}/`)).forEach((key) => shelves.delete(key));
+  await forgetData(plugin);
 }
 /** Before the window closes. */
 export const flushStorage = () => Promise.all([...waiting].map((save) => save()));
@@ -47,7 +75,7 @@ function storeOf(context: Context, { values, write, heard }: Shelf): Store {
     const text = JSON.stringify(value);
     if (text === undefined) throw problem("failed", `“${key}” holds something that cannot be kept`);
     values[key] = JSON.parse(text);
-    write();
+    write(key);
     tell(key);
   };
   return {
@@ -55,7 +83,7 @@ function storeOf(context: Context, { values, write, heard }: Shelf): Store {
     set,
     remove: (key) => {
       delete values[key];
-      write();
+      write(key);
       tell(key);
     },
     keys: () => Object.keys(values),
@@ -153,7 +181,10 @@ export function createSettings({ run, need }: Context): Settings {
     },
     get: <T,>(key: string) => read(key) as T,
     set: async (key, value) => {
-      if (!key.startsWith(`${run.id}.`)) need("settings", "write");
+      // A setting of Brisa is not the plugin's, whatever the plugin is called.
+      if (isKey(key) || !key.startsWith(`${run.id}.`)) need("settings", "write");
+      // These name programs that Brisa runs.
+      if (isKey(key) && onlyYours(key)) need("run", "any");
       if (!isKey(key)) return setPluginValue(key, value);
       if (typeof value !== typeof definition(key).default) throw problem("failed", `“${key}” cannot be ${JSON.stringify(value)}`);
       update(key, value as never);

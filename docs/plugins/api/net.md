@@ -30,6 +30,8 @@ impl Response {
 pub struct Port { pub port: u16, pub program: String }
 ```
 
+A request takes 10 minutes and brings 100 MB at most; `download` has no such limits. An `AbortSignal` ends it.
+
 In Rust, `std::net` works for the same hosts, for protocols of databases and the like. TLS then comes from a crate that builds for WASI.
 
 ## Example: is the site up

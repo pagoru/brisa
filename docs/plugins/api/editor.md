@@ -1,6 +1,6 @@
 # Editor
 
-Open files, their text and the cursor. Drawing on the code: [editor-marks.md](editor-marks.md). Completion, hover and the like: [languages.md](languages.md).
+Open files, their text and the cursor. Drawing on the code: [editor-marks.md](editor-marks.md). Completion, hover and the like: [languages.md](languages.md). Text needs the permission `files`.
 
 ```ts api
 export interface Brisa { readonly editor: Editors }

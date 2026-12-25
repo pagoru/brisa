@@ -91,14 +91,20 @@ export function createPanels({ run }: Context): Panels {
   };
 }
 
-export function createCommands({ run }: Context): Commands {
+export function createCommands({ run }: Context, named: string[]): Commands {
   const { root } = run;
   return {
     add: (command) => {
       const id = command.id.startsWith(`${run.id}.`) ? command.id : `${run.id}.${command.id}`;
       return registry.commands.add(run, { ...command, id });
     },
-    run: (id, input) => runCommand(root, id, input),
+    run: async (id, input) => {
+      // What another plugin does goes with the permissions of that one, so people see its name first.
+      const owner = registry.commands.in(root).find(({ it }) => it.id === id)?.owner.id;
+      const free = !owner || owner === run.id || !!byId(owner) || run.changes === "any" || named.includes(owner);
+      if (!free) throw problem("not-allowed", `“${owner}” must be in “requires” or “optional” of plugin.json`);
+      return runCommand(root, id, input);
+    },
     list: () => [
       ...builtIn(root),
       ...registry.commands.in(root).map(({ owner, it }) => ({ id: it.id, title: it.title, keys: registry.keysFor(owner, it) })),

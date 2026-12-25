@@ -1,5 +1,6 @@
 /** Reading the list of plugins that the official repository has. No UI and no disk here. */
 import { agreesTo, readManifest, type Manifest } from "./host/manifest";
+import { ofSettings } from "../settings/schema";
 import { byId } from "./list";
 
 export type Entry = {
@@ -19,7 +20,7 @@ export function readIndex(text: string): { entries: Entry[]; harmful: Record<str
   const { plugins = [], harmful = {} } = JSON.parse(text) as { plugins?: any[]; harmful?: Record<string, string> };
   const entries = plugins.flatMap(({ manifest: raw, file, sha256, size, by, changes }): Entry[] => {
     const { manifest } = readManifest(JSON.stringify(raw), raw?.id);
-    if (!manifest || byId(manifest.id) || Object.hasOwn(harmful, manifest.id)) return [];
+    if (!manifest || byId(manifest.id) || ofSettings(manifest.id) || Object.hasOwn(harmful, manifest.id)) return [];
     return [{ id: manifest.id, manifest, file, sha256, size, by, changes }];
   });
   return { entries: entries.sort((a, b) => a.manifest.name.localeCompare(b.manifest.name)), harmful };
@@ -34,6 +35,7 @@ export function isNewer(a: string, b: string) {
 
 /** What a new version asks for, or changes, that the one of now does not. */
 export function newIn(old: Manifest | undefined, next: Manifest): string[] {
-  const before = old ? [...agreesTo(old), ...Object.keys(old.changes)] : [];
-  return [...agreesTo(next), ...Object.keys(next.changes)].filter((it) => !before.includes(it));
+  const all = (it: Manifest) => [...agreesTo(it), ...Object.keys(it.changes), ...Object.keys(it.requires).map((id) => `Needs ${id}`)];
+  const before = old ? all(old) : [];
+  return all(next).filter((it) => !before.includes(it));
 }

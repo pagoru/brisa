@@ -130,6 +130,8 @@ const THROUGH: Record<string, string> = {
   docker: "Start and stop the services of Docker Compose",
   http: "Send requests with your environments",
   workflows: "Run workflows",
+  issues: "Read and change the issues of the project",
+  todo: "Read the TODO comments of the project",
 };
 /** Everything that people agree to. */
 export const agreesTo = ({ permissions, requires, optional }: Manifest) =>

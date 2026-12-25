@@ -136,7 +136,28 @@ struct Host {
     last: u64,
     depth: usize,
     limits: StoreLimits,
+    talk: Talk,
     parts: Option<Parts>,
+}
+
+/// Bytes of one line of the log, and lines in one second. What is over goes nowhere.
+const LINE: usize = 16 << 10;
+const LINES: u32 = 200;
+
+/// Counts what a plugin says, so that one that never stops does not fill the memory of the window.
+struct Talk {
+    since: Instant,
+    said: u32,
+}
+impl Talk {
+    /// Whether one more may go out. The second value says that this is the first one that may not.
+    fn more(&mut self, now: Instant) -> (bool, bool) {
+        if now.duration_since(self.since) >= Duration::from_secs(1) {
+            (self.since, self.said) = (now, 0);
+        }
+        self.said = self.said.saturating_add(1);
+        (self.said <= LINES, self.said == LINES + 1)
+    }
 }
 
 const GONE: &str = "The plugin was stopped";
@@ -211,6 +232,7 @@ struct Question {
     with: Vec<Value>,
     #[serde(default)]
     drop: Vec<u64>,
+    log: Option<String>,
 }
 
 /// A file straight from the disk, when that is what it asks for: as text through the window it would be slow.
@@ -219,7 +241,13 @@ fn file(host: &Host, asked: &Question) -> Option<Vec<u8>> {
         return None;
     }
     let name = asked.with.first()?.as_str()?;
-    let path = inside(host.reads.as_ref()?, name).ok()?;
+    let root = host.reads.as_ref()?;
+    // The window looks at the permissions for the rest: links that lead away, and Git's own folder.
+    let path = super::files::real(&inside(root, name).ok()?)?;
+    let own = path.strip_prefix(fs::canonicalize(root).ok()?).ok()?;
+    if own.components().any(|part| [".git", "git~"].iter().any(|it| part.as_os_str().to_string_lossy().to_lowercase().starts_with(it))) {
+        return None;
+    }
     Some(match fs::read(&path) {
         Ok(bytes) => [&[0][..], &bytes].concat(),
         Err(e) => {
@@ -239,11 +267,24 @@ fn call(mut caller: Caller<Host>, at: u32, length: u32) -> wasmtime::Result<u64>
     Ok((u64::from(at) << 32) | u64::from(length))
 }
 
+/// A line for the log, unless there were too many.
+fn log(host: &mut Host, line: &str) -> wasmtime::Result<()> {
+    let (more, first) = host.talk.more(Instant::now());
+    let line = if more { line } else { "It writes too much, so some of it is left out" };
+    if more || first {
+        host.output.send(Event::Say(json!({ "log": line }).to_string()))?;
+    }
+    Ok(())
+}
+
 fn ask(caller: &mut Caller<Host>, text: String) -> wasmtime::Result<Vec<u8>> {
     let question: Question = serde_json::from_str(&text)?;
     let host = caller.data_mut();
     let Some(name) = question.name.as_deref() else {
-        host.output.send(Event::Say(text))?;
+        match &question.log {
+            Some(line) => log(host, &line[..line.floor_char_boundary(LINE)])?,
+            None => host.output.send(Event::Say(text))?,
+        }
         return Ok(b"{}".into());
     };
     if name == "$stopped" {
@@ -291,6 +332,8 @@ fn system(linker: &mut Linker<Host>, module: &Module) -> wasmtime::Result<()> {
         memory.write(caller, at as usize, bytes)?;
         Ok(0)
     }
+    /// Pieces of one write. Rust's own library has a few.
+    const MOST_PARTS: u32 = 1024;
     linker.func_wrap("brisa", "call", call)?;
     linker.func_wrap(WASI, "clock_time_get", |mut caller: Caller<Host>, clock: i32, _: i64, at: u32| {
         static START: LazyLock<Instant> = LazyLock::new(Instant::now);
@@ -316,16 +359,18 @@ fn system(linker: &mut Linker<Host>, module: &Module) -> wasmtime::Result<()> {
         if !(1..=2).contains(&file) {
             return Ok(BAD_FILE);
         }
-        let mut text = Vec::new();
-        for part in bytes_at(&caller, parts_at, count.saturating_mul(8))?.chunks_exact(8) {
+        let (mut text, mut whole) = (Vec::new(), 0u32);
+        for part in bytes_at(&caller, parts_at, count.min(MOST_PARTS) * 8)?.chunks_exact(8) {
             let number = |at: usize| u32::from_le_bytes([part[at], part[at + 1], part[at + 2], part[at + 3]]);
-            text.extend(bytes_at(&caller, number(0), number(4))?);
+            // All of it counts as written, or Rust would send the rest again.
+            whole = whole.saturating_add(number(4));
+            text.extend(bytes_at(&caller, number(0), number(4).min((LINE - text.len()) as u32))?);
         }
         let line = String::from_utf8_lossy(&text);
         if !line.trim().is_empty() {
-            caller.data().output.send(Event::Say(json!({ "log": line.trim_end() }).to_string()))?;
+            log(caller.data_mut(), line.trim_end())?;
         }
-        write(&mut caller, written, &(text.len() as u32).to_le_bytes())
+        write(&mut caller, written, &whole.to_le_bytes())
     })?;
     linker.func_wrap(WASI, "proc_exit", |_: i32| -> wasmtime::Result<()> { Err(Error::msg("Its Rust half ended itself")) })?;
     linker.allow_shadowing(false);
@@ -459,6 +504,7 @@ pub async fn plugin_core_start(app: AppHandle, it: Start, output: Channel<Event>
         last: 0,
         depth: 0,
         limits: StoreLimitsBuilder::new().memory_size(MOST_MEMORY).build(),
+        talk: Talk { since: Instant::now(), said: 0 },
         parts: None,
     };
     let (started, ready) = oneshot::channel();
@@ -507,5 +553,19 @@ pub fn plugin_core_stop(key: String, now: bool, cores: State<Cores>) {
     }
     if let Some(core) = cores.remove(&key) {
         core.gone.store(true, Ordering::SeqCst);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_plugin_that_writes_without_end_is_cut() {
+        let start = Instant::now();
+        let mut talk = Talk { since: start, said: 0 };
+        let all: Vec<_> = (0..LINES + 5).map(|_| talk.more(start)).collect();
+        assert_eq!((all.iter().filter(|(more, _)| *more).count(), all.iter().filter(|(_, first)| *first).count()), (LINES as usize, 1));
+        assert_eq!(talk.more(start + Duration::from_secs(1)), (true, false));
     }
 }

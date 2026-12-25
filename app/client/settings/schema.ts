@@ -376,6 +376,8 @@ export type Values = { [K in Key]: (typeof settings)[K]["default"] extends boole
 export const onlyYours = (key: Key) => /^ai\.|^languages\..*\.path$/.test(key);
 
 export const keys = Object.keys(settings) as Key[];
+/** Whether settings of Brisa begin with this name, so that no plugin takes it. */
+export const ofSettings = (name: string) => keys.some((key) => key.startsWith(`${name}.`));
 export const definition = (key: Key): Definition => settings[key];
 export const defaults = Object.fromEntries(keys.map((key) => [key, settings[key].default])) as Values;
 

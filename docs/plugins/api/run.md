@@ -1,5 +1,7 @@
 # Terminals, tasks and programs
 
+They need the permission `run`: see [permissions.md](../permissions.md).
+
 ```ts api
 export interface Brisa { readonly process: Process; readonly terminal: Terminals; readonly tasks: Tasks }
 export type Process = {
