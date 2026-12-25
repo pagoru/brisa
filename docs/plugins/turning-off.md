@@ -45,4 +45,4 @@ In `settings.json`, so [settings sync](../sync/design.md) carries it, and `brisa
 
 A new panel is one entry in `list.ts`, with a `cards` name for each of its cards, and `allowed` in the function that opens it. An entry in `railEntries.tsx` whose name is the plugin's `rail` follows the switch by itself. What works in the background asks `isOn` and follows `onPlugin`.
 
-A page of Settings goes away when every plugin that names it in `pages` is off.
+A page of Settings goes away when every plugin that names it in `pages` is off. It also stays out while its only setting is the switch that is on Plugins, as with Chat, unless an installed plugin adds something to it.
