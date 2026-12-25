@@ -115,16 +115,19 @@ pub async fn write(conn: &mut Conn, database: &str, out: &mut impl Write) -> Res
 
 async fn write_rows(conn: &mut Conn, database: &str, table: &str, out: &mut impl Write) -> Result<u64> {
     // Those that the server fills in cannot be given.
-    let all: Vec<(String, String)> = conn
-        .exec("SELECT COLUMN_NAME, EXTRA FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ? ORDER BY ORDINAL_POSITION", (database, table))
+    let all: Vec<(String, String, String)> = conn
+        .exec("SELECT COLUMN_NAME, EXTRA, DATA_TYPE FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ? ORDER BY ORDINAL_POSITION", (database, table))
         .await?;
     let given = |extra: &str| !extra.to_uppercase().split(' ').any(|w| w == "GENERATED" || w == "VIRTUAL" || w == "PERSISTENT" || w == "STORED");
-    let names: Vec<_> = all.iter().filter(|(_, extra)| given(extra)).map(|(n, _)| name(n)).collect();
+    let all: Vec<_> = all.iter().filter(|(_, extra, _)| given(extra)).collect();
+    let names: Vec<_> = all.iter().map(|(n, ..)| name(n)).collect();
+    // A FLOAT comes with six digits. As a DOUBLE it comes with all that it has.
+    let read: Vec<_> = all.iter().zip(&names).map(|((.., kind), n)| if kind.eq_ignore_ascii_case("float") { format!("{n} + 0E0") } else { n.clone() }).collect();
     if names.is_empty() {
         return Ok(0);
     }
     let list = names.join(", ");
-    let mut found = conn.query_iter(format!("SELECT {list} FROM {}.{}", name(database), name(table))).await?;
+    let mut found = conn.query_iter(format!("SELECT {} FROM {}.{}", read.join(", "), name(database), name(table))).await?;
     let columns = found.columns_ref().to_vec();
     let kinds: Vec<_> = columns.iter().map(|c| (is_binary(c), super::head(c).number)).collect();
     let start = format!("INSERT INTO {} ({list}) VALUES\n", name(table));
@@ -459,19 +462,39 @@ fn words(text: &[u8]) -> String {
     super::sql::statements(&start).first().map(|s| start[s.range.clone()].to_lowercase()).unwrap_or_default()
 }
 
+#[derive(Debug, PartialEq)]
+enum Kind {
+    Runs,
+    /// The place in the log of the server that it came from, which is not for this one.
+    Skipped,
+    /// It chooses a database, or makes or drops one.
+    Elsewhere,
+}
+
+/// What to do with a statement, by how it starts: further in there is the text of rows, which can say anything.
+fn kind(words: &str) -> Kind {
+    // MySQL runs what is in `/*!40000 … */`.
+    let inner = words.strip_prefix("/*!").or_else(|| words.strip_prefix("/*m!"));
+    let start = inner.map_or(words, |rest| rest.trim_start_matches(|c: char| c.is_ascii_digit()).trim_start());
+    let mut first = start.split_ascii_whitespace();
+    let (verb, what) = (first.next().unwrap_or_default(), first.next().unwrap_or_default());
+    match verb {
+        "set" if ["gtid_purged", "sql_log_bin"].iter().any(|it| start.contains(it)) => Kind::Skipped,
+        "use" => Kind::Elsewhere,
+        "create" | "drop" if matches!(what, "database" | "schema") => Kind::Elsewhere,
+        _ => Kind::Runs,
+    }
+}
+
 /// Runs a dump in the database that a connection is in. One that would go to another database stops it.
 async fn load(conn: &mut Conn, from: impl BufRead) -> Result<()> {
     let mut all = Statements::new(from);
     while let Some(text) = all.next().map_err(|e| format!("This file cannot be read: {e}"))? {
         let first = words(&text);
-        let starts = |w: &str| first.starts_with(w);
-        // The place in the log of the server that it came from.
-        if first.contains("gtid_purged") || first.contains("sql_log_bin") {
-            continue;
-        }
-        let elsewhere = ["use ", "create database", "create schema", "drop database", "drop schema"].iter().any(|w| starts(w)) || first.contains("/*!32312 if not exists*/");
-        if elsewhere {
-            return Err("This file chooses a database by itself. Export one database, without its name, to load it here.".into());
+        match kind(&first) {
+            Kind::Runs => {}
+            Kind::Skipped => continue,
+            Kind::Elsewhere => return Err("This file chooses a database by itself. Export one database, without its name, to load it here.".into()),
         }
         conn.query_drop(text).await.map_err(|e| match Failure::from(e) {
             Failure::Message { message } => Failure::from(format!("{message}, at \"{}\"", first.chars().take(80).collect::<String>().replace('\n', " "))),
@@ -569,6 +592,25 @@ mod tests {
         assert_eq!(split("insert into t values ('a\\';b', 'it''s;', '\\\\');z"), ["insert into t values ('a\\';b', 'it''s;', '\\\\')", "z"]);
         assert_eq!(split("select 'open; "), ["select 'open;"]);
         assert_eq!(split("x 5--1; y"), ["x 5--1", "y"]);
+    }
+
+    #[test]
+    fn only_the_start_says_what_a_statement_is() {
+        let kind = |text: &str| kind(&words(text.as_bytes()));
+        for text in [
+            "INSERT INTO posts VALUES (1, 'set sql_log_bin = 0')",
+            "INSERT INTO posts VALUES (1, 'GTID_PURGED'), (2, '/*!32312 IF NOT EXISTS*/')",
+            "CREATE TABLE use_cases (id INT) COMMENT 'sql_log_bin'",
+            "/*!40101 SET NAMES utf8mb4 */",
+        ] {
+            assert_eq!(kind(text), Kind::Runs, "{text}");
+        }
+        for text in ["SET @@GLOBAL.GTID_PURGED=/*!80000 '+'*/ ''", "-- x\nSET @@SESSION.SQL_LOG_BIN= 0", "/*!50000 SET SESSION sql_log_bin = 0 */"] {
+            assert_eq!(kind(text), Kind::Skipped, "{text}");
+        }
+        for text in ["USE `x`", "CREATE DATABASE /*!32312 IF NOT EXISTS*/ `x`", "drop\nschema x", "/*!40000 DROP DATABASE IF EXISTS `x`*/"] {
+            assert_eq!(kind(text), Kind::Elsewhere, "{text}");
+        }
     }
 
     #[test]
