@@ -1,6 +1,7 @@
 /** The DevTools protocol of the preview browser: one socket, one session per screen. */
 import { invoke } from "../invoke";
 import { onSettings, setting } from "../settings/store";
+import type { Part } from "./changed";
 import { shots } from "./shots";
 import { loadSnapshots, restoreCookies, restoreScript, seen, status, watchCookies, watchStorage } from "./persist";
 
@@ -12,6 +13,8 @@ export type Page = {
   send: Send;
   /** An exact PNG of the page, in base64. Fails while a size change waits. */
   shoot: () => Promise<{ data: string }>;
+  /** The same of one part, in CSS pixels from the top left of the whole page, not of what is in sight. */
+  shootPart: (part: Part) => Promise<{ data: string }>;
   /** Everything that sets the page's size goes through here: during a screenshot Chrome would undo it. */
   resize: (apply: () => void) => void;
   close: () => void;
@@ -186,7 +189,8 @@ export async function openPage(onEvent: (method: string, params: Data) => void, 
   return {
     id: targetId,
     send,
-    ...shots(() => send("Page.captureScreenshot", { format: "png" })),
+    ...shots(() => send("Page.captureScreenshot", { format: "png" }), (part: Part) =>
+      send("Page.captureScreenshot", { format: "png", optimizeForSpeed: true, clip: { ...part, scale: 1 } })),
     close: () => {
       stopWatching();
       refreshers.delete(refresh);

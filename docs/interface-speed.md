@@ -1,6 +1,6 @@
 # Speed of the start and of long lists
 
-What the window draws first, and what waits. Issue 0139.
+What the window draws first, and what waits. Issues 0139, 0178 and 0180.
 
 ## Rules
 
@@ -9,6 +9,8 @@ What the window draws first, and what waits. Issue 0139.
 - **Find in Files draws 100 results**, and 100 more each time the end comes near, by scrolling or with the arrows. The rows are memoized: an arrow key draws two of them again, not a thousand.
 - **The rows of the git log are memoized**, with callbacks that keep their identity, and dates use one `Intl.DateTimeFormat`. `toLocaleDateString` makes a new one on every call.
 - **Search Everywhere ranks the project's files only when the query, the folder or the tab changes**, and lists the folders only while one is picked.
+- **The project tree does not wait for Git at the start.** It shows with the last known status (`lastStatus.ts` in the project plugin), corrected when Git answers. A status of more than 1,000 paths is not kept.
+- **No `:has()` with a sibling selector on a class that lists share**, such as `.row ~ .row`. WebKit then checks the whole window for each row that any tree gets, also with the panel of the rule closed.
 
 `content-visibility: auto` on the rows of the tree was tried and left out: closing a big folder got slower.
 
@@ -24,5 +26,14 @@ Real app on Linux (WebKitGTK, no GPU, debug build), a project of 6,400 files, me
 | Find in Files, first results | 492 ms | 320 ms |
 | Click a commit in the log | 82 ms | 32 ms |
 | First look at a tab the start left for later | 124 ms | 153 ms |
+
+Issues 0178 and 0180, a project of 7,800 files, debug build:
+
+| | Before | After |
+| --- | --- | --- |
+| Start, project tree shown | 1.8 s | 1.0 s |
+| Open a folder with 1,500 files, first rows | 248 ms | 150 ms |
+| The same, window held up in total | 675 ms | 484 ms |
+| Close it | 236 ms | 87 ms |
 
 Switching tabs, Settings and Search Everywhere did not change: all are around 0.1 s. Not measured on macOS or Windows.

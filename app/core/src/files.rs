@@ -1,5 +1,4 @@
 use crate::zips;
-use notify::{RecommendedWatcher, RecursiveMode, Watcher as _};
 use std::{collections::HashMap, fs, path::Path, sync::Mutex};
 use tauri::{AppHandle, Emitter, State, ipc::Response};
 
@@ -677,8 +676,13 @@ fn noise(path: &Path) -> bool {
     !(matches!(first, "HEAD" | "config" | "config.worktree" | "index" | "packed-refs" | "refs") && !last.ends_with(".lock"))
 }
 
+/// Folders that hold only noise. `.git` itself is one that does not.
+fn unseen(folder: &Path) -> bool {
+    noise(folder) && folder.file_name().is_none_or(|name| name != ".git")
+}
+
 #[derive(Default)]
-pub struct Watcher(Mutex<HashMap<String, RecommendedWatcher>>);
+pub struct Watcher(Mutex<HashMap<String, crate::watch::Watching>>);
 
 /// Emits `fs-changed` with the project root for any change in it. The UI debounces.
 #[tauri::command(async)]
@@ -689,12 +693,16 @@ pub fn watch(root: String, app: AppHandle, state: State<Watcher>) -> Result<()> 
     let pending = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
     // Whether the burst touched anything outside `.git`: a fetch or a status refresh is only git's own.
     let worktree = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
-    let mut watcher = notify::recommended_watcher(move |event: notify::Result<notify::Event>| {
-        let Ok(event) = event else { return };
-        if event.kind.is_access() || event.paths.iter().all(|p| noise(p)) {
+    // Before the first event, which already empties it.
+    crate::listing::watched(&root);
+    let watching = crate::watch::start(Path::new(&root), unseen, move |event| {
+        // Too many at once, and some were lost: anything may have changed.
+        let lost = event.need_rescan();
+        if !lost && (event.kind.is_access() || event.paths.iter().all(|p| noise(p))) {
             return;
         }
-        let outside = event.paths.iter().any(|p| !noise(p) && !p.components().any(|c| c.as_os_str() == ".git"));
+        crate::listing::changed(&changed);
+        let outside = lost || event.paths.iter().any(|p| !noise(p) && !p.components().any(|c| c.as_os_str() == ".git"));
         if outside {
             worktree.store(true, std::sync::atomic::Ordering::SeqCst);
         }
@@ -708,18 +716,20 @@ pub fn watch(root: String, app: AppHandle, state: State<Watcher>) -> Result<()> 
             let files = worktree.swap(false, std::sync::atomic::Ordering::SeqCst);
             let _ = app.emit(if files { "fs-changed" } else { "git-changed" }, &changed);
         });
-    })
-    .map_err(err)?;
-    watcher
-        .watch(Path::new(&root), RecursiveMode::Recursive)
-        .map_err(err)?;
-    state.0.lock().unwrap().insert(root, watcher);
+    });
+    let watching = watching.map_err(|e| {
+        // Nobody would tell when its files change.
+        crate::listing::unwatched(&root);
+        err(e)
+    })?;
+    state.0.lock().unwrap().insert(root, watching);
     Ok(())
 }
 
 #[tauri::command(async)]
 pub fn unwatch(root: String, state: State<Watcher>) {
     state.0.lock().unwrap().remove(&root);
+    crate::listing::unwatched(&root);
 }
 
 #[cfg(test)]
@@ -733,6 +743,9 @@ mod tests {
         for path in ["/p/src/a.ts", "/p/.git/HEAD", "/p/.git/config", "/p/.git/index", "/p/.git/refs/heads/main", "/p/.git/packed-refs", "/p/.gitignore"] {
             assert!(!noise(path), "{path}");
         }
+        let unseen = |p: &str| super::unseen(std::path::Path::new(p));
+        assert!(!unseen("/p/.git") && !unseen("/p/.git/refs/heads") && !unseen("/p/src"));
+        assert!(unseen("/p/.git/objects") && unseen("/p/a/node_modules") && unseen("/p/target"));
     }
 
     fn folder(name: &str) -> std::path::PathBuf {

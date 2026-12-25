@@ -12,6 +12,7 @@ The new text goes to `.brisa-<id>.tmp` beside the file, which then takes its pla
 
 - One file change asks git for the overview once, whatever the number of open editors (`app/client/git/base.ts`). Only files that changed ask for a diff.
 - A command that starts git or walks the project runs in `git::run::blocking`, never directly in an `async` command: those share a few threads with `read_file` and `write_file`.
+- On Linux each watched folder costs, so `node_modules`, `target` and most of `.git` are not watched (`watch.rs`). Their changes were already ignored. In a project with 9,064 folders, 62 stay, and an install of 6,000 files takes 5 ms of Brisa's time instead of 229 to 1,016.
 
 ## Measured
 

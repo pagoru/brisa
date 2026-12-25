@@ -38,3 +38,16 @@ Deno.test("a picture of another shape is told apart, a rounded or scaled one is 
   same(sameShape({ width: 1200, height: 450 }, canvas), true);
   same(sameShape({ width: 2399, height: 900 }, canvas), true);
 });
+
+Deno.test("two screenshots are never taken at once", async () => {
+  const log: string[] = [];
+  const take = (name: string) => async () => {
+    log.push(`${name} starts`);
+    await new Promise((done) => setTimeout(done, 5));
+    log.push(`${name} ends`);
+    return name;
+  };
+  const it = shots(take("whole"), (part: string) => take(part)());
+  same(await Promise.all([it.shootPart("part"), it.shoot()]), ["part", "whole"]);
+  same(log, ["part starts", "part ends", "whole starts", "whole ends"]);
+});

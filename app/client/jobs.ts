@@ -10,6 +10,9 @@ import { isTyping } from "./typing";
 export type Jobs = ReadonlyMap<string, string[]>;
 
 const EVERY = 1000;
+/** While the window is hidden, where nobody sees the difference. */
+const HIDDEN = 5000;
+const pause = () => (globalThis.document?.hidden ? HIDDEN : EVERY);
 /** Project folder by terminal id. */
 const terminals = new Map<string, string>();
 /** Terminal id by card, see `cardKey`. */
@@ -64,8 +67,14 @@ async function poll() {
   }
   asking = false;
   publish();
-  if (terminals.size) timer = setTimeout(poll, EVERY);
+  if (terminals.size) timer = setTimeout(poll, pause());
 }
+
+globalThis.document?.addEventListener("visibilitychange", () => {
+  if (document.hidden || !timer) return;
+  clearTimeout(timer);
+  void poll();
+});
 
 /** Follows a terminal of `root`, shown in `card`, until the returned function is called. */
 export function watchJobs(id: string, root: string, card: string) {
