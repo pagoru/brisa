@@ -1,12 +1,12 @@
 ---
 id: "0191"
 type: feature
-status: in-progress
+status: done
 priority: p1
 area: other
 summary: Manage a RustFS server in the S3 Buckets panel, and say why when a server cannot be managed or a bucket cannot be made
 assignee: claude
-resolution: ""
+resolution: "PR #416"
 created: 2026-12-26
 ---
 
@@ -37,9 +37,9 @@ Only "No buckets yet.".
 
 ## Acceptance criteria
 
-- [ ] The tests of the admin pass on a real RustFS server and still pass on MinIO.
-- [ ] The three points above work in the app on RustFS, MinIO and Garage.
-- [ ] Docs updated.
+- [x] The tests of the admin pass on a real RustFS server and still pass on MinIO.
+- [x] The three points above work in the app on RustFS, MinIO and Garage.
+- [x] Docs updated.
 
 ## Notes
 
