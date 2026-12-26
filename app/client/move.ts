@@ -26,6 +26,17 @@ export function copyName(name: string, taken: Set<string>) {
   }
 }
 
+/**
+ * Where one item goes under a name that was typed, or null when it is there already. `taken` has the names in
+ * `folder`. A copy that keeps the name of its original, next to it, gets "copy" in it.
+ */
+export function named(from: string, folder: string, name: string, taken: Set<string>, copy: boolean): Move | null {
+  if (name === "." || name === ".." || /[\\/]/.test(name)) throw `"${name}" is not a valid name`;
+  const to = `${folder}/${name}`;
+  if (to !== from) return { from, to, exists: taken.has(name) };
+  return copy ? { from, to: `${folder}/${copyName(name, taken)}` } : null;
+}
+
 /** What was copied of `items`, to trash where it came from: an item whole, unless something in it was skipped. */
 export function copied(items: string[], from: string[], skipped: string[]) {
   const plain = (path: string) => path.replaceAll("\\", "/");

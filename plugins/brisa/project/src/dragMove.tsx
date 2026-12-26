@@ -4,7 +4,7 @@ import type { DockviewApi } from "dockview-react";
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { copyPaths, movePaths, planCopy, planMove, readDir, trashOutside } from "@brisa/parts/backend";
-import { copied, copyName, dragSet, inverse, refusal, type Move } from "@brisa/parts/move";
+import { copied, copyName, dragSet, inverse, named, refusal, type Move } from "@brisa/parts/move";
 import { baseName } from "@brisa/parts/project";
 import { renameExpanded, renameStored, renameTabs, within, type Renamed } from "@brisa/parts/rename";
 import { renameFolder } from "@brisa/parts/find/folder";
@@ -33,6 +33,8 @@ type Options = {
 const BIG = 200;
 const HOVER_OPENS = 700;
 
+/** The name of a file from anywhere: outside the project, Windows writes paths with backslashes. */
+export const nameOf = (path: string) => baseName(path.replaceAll("\\", "/"));
 const dirname = (path: string) => path.slice(0, path.lastIndexOf("/"));
 
 export function useMoveFiles(options: Options) {
@@ -72,12 +74,11 @@ export function useMoveFiles(options: Options) {
     const verb = mode === "copy" ? "Copy" : "Move";
     try {
       const plan = await (mode === "move" ? planMove : planCopy)(root, items, folder);
-      // One item that got a name of its own goes there as a whole.
-      if (name && (name !== baseName(items[0]) || dirname(items[0]) === folder)) {
-        const taken = new Set((await readDir(folder)).map((e) => e.name));
-        const from = items[0], same = from === `${folder}/${name}`;
-        if (same && mode === "move") return;
-        plan.moves = [same ? { from, to: `${folder}/${copyName(name, taken)}` } : { from, to: `${folder}/${name}`, exists: taken.has(name) }];
+      // Under its own name a folder still merges with one that is there. Under another, it goes as a whole.
+      if (name && (name !== nameOf(items[0]) || dirname(items[0]) === folder)) {
+        const move = named(items[0], folder, name, new Set((await readDir(folder)).map((e) => e.name)), mode !== "move");
+        plan.moves = move ? [move] : [];
+        plan.merged = [];
       }
       if (!plan.moves.length) return;
       if (plan.files > BIG) {
@@ -127,6 +128,8 @@ export function useMoveFiles(options: Options) {
           for (const item of items) await flushEditors(root, item);
           await movePaths(root, final, plan.merged);
         } else {
+          // What was typed last may not be on disk yet.
+          for (const item of items) if (within(item, root)) await flushEditors(root, item);
           await copyPaths(root, final);
           if (mode === "cut") await trashOutside(copied(items, final.map((m) => m.from), skips));
         }

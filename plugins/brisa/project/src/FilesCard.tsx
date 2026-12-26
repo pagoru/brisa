@@ -19,7 +19,7 @@ import { flushEditors } from "@brisa/parts/temp";
 import { WorkflowMark } from "@brisa/parts/WorkflowMark";
 import { canRerun, canStop, isWorkflow, latestRun, projectRuns, rerunWorkflow, runWorkflow, stopWorkflow, useWorkflowRuns } from "@brisa/parts/workflows";
 import { isAction } from "@brisa/parts/keymap";
-import { redraws, useMoveFiles } from "./dragMove";
+import { nameOf, redraws, useMoveFiles } from "./dragMove";
 import { keepStatus, lastStatus } from "./lastStatus";
 import { treeMove } from "./treeKeys";
 import { StatusBar } from "@brisa/parts/StatusBar";
@@ -328,8 +328,8 @@ export function FilesCard({ api, containerApi, params }: IDockviewPanelProps<{ a
 
   /** Shows a row with the name of what is pasted into `folder`, to edit before it is done. */
   const startPasting = async (from: Pasted, folder: string) => {
-    const slash = from.path.lastIndexOf("/");
-    const dir = await readDir(from.path.slice(0, slash)).then((all) => !!all.find((e) => e.path === from.path)?.dir, () => false);
+    const parent = from.path.slice(0, -nameOf(from.path).length - 1);
+    const dir = await readDir(parent).then((all) => !!all.find((e) => e.name === nameOf(from.path))?.dir, () => false);
     startCreating(folder, dir, from);
   };
 
@@ -348,6 +348,12 @@ export function FilesCard({ api, containerApi, params }: IDockviewPanelProps<{ a
       const items = at.items.map((it) => (typeof it === "object" && "label" in it && it.label === "Paste" ? { ...it, disabled: true } : it));
       setMenu((now) => (now === at ? { ...at, items } : now));
     }, () => {});
+  };
+
+  const closeMenu = () => {
+    setMenu(undefined);
+    // The keys go on with the row, unless the focus went elsewhere, as to a page in the preview.
+    if (document.activeElement?.closest(".menu")) tree.current?.focus({ preventScroll: true });
   };
 
   /** Right click on empty space acts on the project folder. */
@@ -490,6 +496,8 @@ export function FilesCard({ api, containerApi, params }: IDockviewPanelProps<{ a
       return;
     }
     if (!clip.paths.length) return;
+    // A folder that is still selected after copying it: next to it, as it cannot go into itself.
+    if (clip.paths.includes(folder)) folder = folder.slice(0, folder.lastIndexOf("/"));
     const ours = cutPaths.length === clip.paths.length && cutPaths.every((p) => clip.paths.includes(p));
     const inProject = clip.paths.every((p) => p.startsWith(`${root}/`));
     const mode = !(ours || clip.cut) ? "copy" : inProject ? "move" : "cut";
@@ -561,13 +569,13 @@ export function FilesCard({ api, containerApi, params }: IDockviewPanelProps<{ a
     const letter = e.key.toLowerCase();
     if (cmd && (letter === "c" || letter === "x") && selected) {
       e.preventDefault();
-      setMenu(undefined);
+      closeMenu();
       void toClipboard(letter === "x");
       return;
     }
     if (cmd && letter === "v") {
       e.preventDefault();
-      setMenu(undefined);
+      closeMenu();
       void paste();
       return;
     }
@@ -589,15 +597,15 @@ export function FilesCard({ api, containerApi, params }: IDockviewPanelProps<{ a
   };
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (!hovered.current || tree.current?.contains(e.target as Node)) return;
       const t = e.target as HTMLElement;
-      // Real text fields (rename, search, settings) keep their keys; the editor does not count.
-      if (t.closest?.("input, textarea, select") && !t.closest(".cm-editor")) return;
-      // In an editor these keys are about its text, even with the pointer over the tree.
-      const clip = isMod(e) && !e.shiftKey && !e.altKey && ["x", "c", "v"].includes(e.key.toLowerCase());
       if (["Control", "Meta", "Shift", "Alt"].includes(e.key)) return;
+      const clip = isMod(e) && !e.shiftKey && !e.altKey && ["x", "c", "v"].includes(e.key.toLowerCase());
       // Typing in the editor makes it the place the keys are about again.
       if (t.closest?.(".cm-editor") && !clip) clicked.current = false;
+      if (!hovered.current || tree.current?.contains(t)) return;
+      // Real text fields (rename, search, settings) keep their keys; the editor does not count.
+      if (t.closest?.("input, textarea, select") && !t.closest(".cm-editor")) return;
+      // In an editor these keys are about its text, unless the last click was on a file.
       if (t.closest?.(".cm-editor") && !(clicked.current && clip) && (e.metaKey || e.ctrlKey || ["Delete", "Backspace"].includes(e.key))) return;
       keys.current(e);
     };
@@ -667,7 +675,7 @@ export function FilesCard({ api, containerApi, params }: IDockviewPanelProps<{ a
         flagged={flagged}
         filter={only ? "" : filterPath}
       />}
-      {menu && <ContextMenu at={menu} onClose={() => { setMenu(undefined); tree.current?.focus(); }} />}
+      {menu && <ContextMenu at={menu} onClose={closeMenu} />}
       {mover.ui}
     </div>
     <StatusBar root={root} dock={containerApi} onProblems={() => showProblems(containerApi)} />
@@ -737,7 +745,7 @@ function Folder(props: Props) {
   // A duplicate is named right under its original.
   const beside = !!adding?.from && listed.some((e) => e.path === adding.from!.path);
   const [typed, setTyped] = useState("");
-  const first = adding?.from ? baseName(adding.from.path) : "";
+  const first = adding?.from ? nameOf(adding.from.path) : "";
   useEffect(() => setTyped(first), [adding]);
   const pad = `calc(${4 + props.depth * 14}px * var(--ui-scale))`;
   const form = adding && (
@@ -777,6 +785,7 @@ function PasteHint({ from, folder, name, taken }: { from: Pasted; folder: string
   const { root } = useProject();
   const original = from.path.startsWith(`${root}/`) ? from.path.slice(root.length + 1) : from.path;
   if (!name || !taken.has(name)) return <>{from.mode === "copy" ? "Copy of" : "Moving from"} {original}</>;
+  if (from.path === `${folder}/${name}` && from.mode === "move") return <>Already here, type another name</>;
   return from.path === `${folder}/${name}`
     ? <>Name taken, Enter saves <b>{copyName(name, taken)}</b></>
     : <>Name taken, Enter asks what to do</>;
