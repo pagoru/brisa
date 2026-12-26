@@ -1,12 +1,12 @@
 ---
 id: "0187"
 type: bug
-status: in-progress
+status: done
 priority: p1
 area: other
 summary: The whole window moves up, with an empty strip at the bottom
 assignee: "claude"
-resolution: ""
+resolution: "PR #412"
 created: 2026-12-26
 ---
 
@@ -37,9 +37,9 @@ The window's content never moves.
 
 ## Acceptance criteria
 
-- [ ] `body`, `#root` and `.app` cannot be scrolled by a focus, `scrollIntoView` or `scrollTop`.
-- [ ] The rounded corners on Linux stay.
-- [ ] Docs updated.
+- [x] `body`, `#root` and `.app` cannot be scrolled by a focus, `scrollIntoView` or `scrollTop`.
+- [x] The rounded corners on Linux stay.
+- [x] Docs updated.
 
 ## Notes
 
