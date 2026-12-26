@@ -1,4 +1,4 @@
-import { join, parseJsonc, specifierAt, specifierRows } from "./specifiers.ts";
+import { importName, join, parseJsonc, specifierAt, specifierRows } from "./specifiers.ts";
 
 const equal = (actual: unknown, expected: unknown) => {
   if (JSON.stringify(actual) !== JSON.stringify(expected)) throw new Error(`${JSON.stringify(actual)} is not ${JSON.stringify(expected)}`);
@@ -67,4 +67,19 @@ Deno.test("aliases are offered by their start", async () => {
   equal(await labels("sys"), ["system/"]);
   equal(await labels("re"), ["react"]);
   equal(await labels("@types/"), ["node"]);
+});
+
+Deno.test("files are named as the project imports them", async () => {
+  equal(["a.ts", "b.tsx", "c.d.ts", "d.mts", "e.js", "f.json"].map((f) => importName(f, "none")), ["a", "b", "c", "d.mjs", "e", "f.json"]);
+  equal(["a.ts", "b.tsx", "d.mts", "e.js"].map((f) => importName(f, "js")), ["a.js", "b.js", "d.mjs", "e.js"]);
+  equal(importName("a.ts", "ts"), "a.ts");
+  const more = { ending: "none" as const, rows: [], folders: [] };
+  equal((await specifierRows({ ...base, more, typed: "./" })).rows, [{ label: "a", dir: false, detail: "a.ts" }, { label: "lib/", dir: true, detail: "folder" }]);
+});
+
+Deno.test("adds what the type service knows, each once", async () => {
+  const more = { ending: "ts" as const, rows: [{ label: "react", dir: false, detail: "" }, { label: "extra", dir: false, detail: "" }], folders: ["/p/app/src/system/"] };
+  equal(await labels("", { more, imports: {} }), ["react", "@types/", "extra", "s.ts", "deep/", "./", "../"]);
+  equal(await labels("system/", { more: { ...more, rows: [] } }), ["s.ts", "deep/"]);
+  equal(await labels("#", { imports: { "#lib/*": "./src/*" } }), []);
 });

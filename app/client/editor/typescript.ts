@@ -6,6 +6,7 @@ import { StateEffect } from "@codemirror/state";
 import { closeHoverTooltips, EditorView, hasHoverTooltips, hoverTooltip, ViewPlugin, type ViewUpdate } from "@codemirror/view";
 import type { Answer } from "../../core/types/classTypes.ts";
 import type { Copied, TextEdit } from "../../core/types/pasteTypes.ts";
+import type { PathsAnswer } from "../../core/types/pathTypes.ts";
 import type { Plan, Usages } from "../../core/types/usages.ts";
 import { prepareToolchain, sendTypes, startTypes, stopTypes } from "../backend";
 import { isGitOnly } from "../git/repo";
@@ -560,7 +561,7 @@ export function typeScript({ root, path, onNavigate, onEnvironment, onSymbol }: 
     symbolMarks((view, offset) => ask<{ from: number; to: number }[] | null>(view, "highlights", offset)),
     typeColors((view) => ask<TypeColor[]>(view, "colors"), rechecked),
     // A name the language service would import by itself is still searched for, so the import is never taken unseen.
-    completion(complete, [specifierSource({ root, path }), ...registrySources({ root, path, allowed: registryAllowed })], () => !registryOn()),
+    completion(complete, [specifierSource({ root, path, ask: (typed) => call<PathsAnswer>(root, "importPaths", { path, name: typed }) }), ...registrySources({ root, path, allowed: registryAllowed })], () => !registryOn()),
     registryStatus,
     hover,
     dismissHover,

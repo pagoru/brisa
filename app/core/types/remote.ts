@@ -1,6 +1,7 @@
 /** Real files for `jsr:`, `npm:` and `https:` modules, found with `deno info`. */
 import { dirname, join } from "node:path";
-import { copyFileSync, mkdirSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 
 export type Found = { file: string } | { npm: string; sub: string };
 
@@ -9,6 +10,9 @@ export class Remote {
   private mirrored = new Map<string, string>();
   private typesOf = new Map<string, string>();
   private asked = new Set<string>();
+  /** JSR package name -> the version in use. */
+  private jsr = new Map<string, string>();
+  private modulesCache: string | undefined;
   /** npm package name -> folder in the Deno cache. */
   readonly npm = new Map<string, string>();
 
@@ -32,6 +36,25 @@ export class Remote {
   find(spec: string): Found | undefined {
     if (!this.asked.has(spec) && !this.redirects.has(spec) && !this.mirrored.has(spec)) this.load(spec);
     return this.lookup(spec);
+  }
+
+  /** The subpaths (`.`, `./parse-args`) that a `jsr:` package exposes, from the list Deno keeps of its version. */
+  jsrExports(spec: string): string[] {
+    const name = /^jsr:\/?(@[^/]+\/[^@/]+)/.exec(spec)?.[1];
+    if (!name) return [];
+    this.find(spec);
+    const version = this.jsr.get(name);
+    if (!version) return [];
+    try {
+      this.modulesCache ??= JSON.parse(this.run(["info", "--json"])).modulesCache as string;
+      // Deno names a cached file by the hash of its URL's path.
+      const file = createHash("sha256").update(`/${name}/${version}_meta.json`).digest("hex");
+      // Below the file's own text it keeps a comment with the response headers.
+      const text = readFileSync(join(this.modulesCache, "https/jsr.io", file), "utf8").split("\n// denoCacheMetadata=")[0];
+      return Object.keys(JSON.parse(text).exports ?? {});
+    } catch {
+      return [];
+    }
   }
 
   private lookup(spec: string, depth = 0): Found | undefined {
@@ -60,6 +83,11 @@ export class Remote {
 
   private ingest(info: any) {
     for (const [from, to] of Object.entries(info.redirects ?? {})) this.redirects.set(from, to as string);
+    for (const used of Object.values<string>(info.packages ?? {})) {
+      const at = used.lastIndexOf("@");
+      // A package that another one brings in another version does not replace the one asked for first.
+      if (at > 0 && !this.jsr.has(used.slice(0, at))) this.jsr.set(used.slice(0, at), used.slice(at + 1));
+    }
     for (const pkg of Object.values<any>(info.npmPackages ?? {})) {
       if (pkg.localPath) this.npm.set(pkg.name, pkg.localPath);
     }
