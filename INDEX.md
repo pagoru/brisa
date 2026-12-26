@@ -1,6 +1,6 @@
 # Index
 
-Next id: 0184
+Next id: 0185
 
 | Id | Type | Status | Priority | Area | Summary |
 | --- | --- | --- | --- | --- | --- |
@@ -191,3 +191,4 @@ Next id: 0184
 | 0182 | bug | done | p1 | preview | Typing in the Web Preview waits for a picture of the whole page |
 | 0175 | bug | done | p3 | settings | Settings > Chat is an empty page |
 | 0183 | feature | done | p2 | editor | Pasting a copied exported name in another TypeScript file adds its import |
+| 0184 | bug | in-progress | p1 | editor | Pasting a copied type, or pasting in a file with errors, often adds no import |
