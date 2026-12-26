@@ -1,76 +1,110 @@
-/** A copied name that its file exports brings its import along when it is pasted in another file. */
-import { syntaxTree } from "@codemirror/language";
-import { type EditorState, StateEffect, StateField } from "@codemirror/state";
+/** A copied name that a file exports brings its import along when it is pasted in another file. */
+import { ChangeSet, StateEffect, StateField } from "@codemirror/state";
 import { Decoration, EditorView, type DecorationSet } from "@codemirror/view";
+import type { Copied, TextEdit } from "../../core/types/pasteTypes.ts";
 
-type Edit = { from: number; to: number; insert: string };
-type Service = {
+type Options = {
+  root: string;
   path: string;
-  /** Whether the selected text is one whole name that the file exports. */
-  exported: (view: EditorView, from: number, to: number) => Promise<boolean>;
-  importEdit: (view: EditorView, name: string, offset: number, source: string) => Promise<Edit[] | null>;
+  enabled: () => boolean;
+  /** What the name at `offset` can be imported as, or null when nothing exports it. */
+  copiedName: (content: string, offset: number, name: string) => Promise<Copied | null>;
+  /** The edits that import it, for the name that ends at `offset`. */
+  importEdit: (content: string, offset: number, copied: Copied) => Promise<TextEdit[] | null>;
 };
 
-/** The last copied name, shared by all editors. */
-let copied: { name: string; path: string; exported: Promise<boolean> } | undefined;
+/** The last copy, shared by all editors. Unset when it was not one whole name. */
+let last: { name: string; root: string; path: string; found: Promise<Copied | null> } | undefined;
 
 const NAME = /^[\p{L}_$][\p{L}\p{N}_$]*$/u;
+const nothing = () => null;
 
-/** A paste in a string, a comment or an import statement is text. */
-const inText = (state: EditorState, at: number) => {
-  for (let node = syntaxTree(state).resolveInner(at, 0) as any; node; node = node.parent) {
-    if (/String|Comment|ImportDeclaration/.test(node.name)) return true;
-  }
-  return false;
-};
-
-const flash = StateEffect.define<{ from: number; to: number }>({ map: (r, c) => ({ from: c.mapPos(r.from, -1), to: c.mapPos(r.to, 1) }) });
-const quiet = StateEffect.define<null>();
-const flashed = StateField.define<DecorationSet>({
+/** How long the new import stays lit. */
+const LIT_MS = 2400;
+const light = StateEffect.define<{ from: number; to: number } | null>({
+  map: (range, changes) => range && { from: changes.mapPos(range.from, 1), to: changes.mapPos(range.to, -1) },
+});
+const lit = StateField.define<DecorationSet>({
   create: () => Decoration.none,
-  update(set, tr) {
-    set = set.map(tr.changes);
-    for (const e of tr.effects) {
-      if (e.is(quiet)) set = Decoration.none;
-      if (e.is(flash)) set = Decoration.set(Decoration.mark({ class: "cm-new-import" }).range(e.value.from, e.value.to));
+  update(set, transaction) {
+    set = set.map(transaction.changes);
+    for (const effect of transaction.effects) {
+      if (!effect.is(light)) continue;
+      const range = effect.value;
+      set = range && range.to > range.from ? Decoration.set(Decoration.mark({ class: "cm-new-import" }).range(range.from, range.to)) : Decoration.none;
     }
     return set;
   },
-  provide: (f) => EditorView.decorations.from(f),
+  provide: (field) => EditorView.decorations.from(field),
 });
 const theme = EditorView.theme({
-  "@keyframes cm-new-import": { from: { backgroundColor: "#3574f066" }, "60%": { backgroundColor: "#3574f066" }, to: { backgroundColor: "transparent" } },
-  ".cm-new-import": { borderRadius: "3px", animation: "cm-new-import 2.4s ease-out both" },
+  "@keyframes cm-new-import": {
+    "0%, 60%": { backgroundColor: "color-mix(in srgb, var(--accent) 40%, transparent)" },
+    "100%": { backgroundColor: "transparent" },
+  },
+  ".cm-new-import": { borderRadius: "3px", animation: `cm-new-import ${LIT_MS}ms ease-out both` },
 });
 
-export const pasteImport = ({ path, exported, importEdit }: Service) => [
-  flashed,
-  theme,
-  EditorView.domEventObservers({
-    copy(_, view) {
-      const { main, ranges } = view.state.selection;
-      const name = view.state.sliceDoc(main.from, main.to);
-      copied = ranges.length === 1 && NAME.test(name) ? { name, path, exported: exported(view, main.from, main.to).catch(() => false) } : undefined;
-    },
-  }),
-  EditorView.updateListener.of(({ view, transactions }) => {
-    const paste = transactions.find((t) => t.isUserEvent("input.paste"));
-    const from = copied;
-    if (!paste || !from || from.path === path || view.state.selection.ranges.length > 1) return;
-    const end = view.state.selection.main.head;
-    const { name } = from;
-    if (view.state.sliceDoc(end - name.length, end) !== name || inText(view.state, end - 1)) return;
-    // Glued to another name, or a member after a dot: not this symbol.
-    if (/[\w$.]/.test(view.state.sliceDoc(Math.max(0, end - name.length - 1), end - name.length)) && !view.state.sliceDoc(0, end - name.length).endsWith("...")) return;
-    if (/[\w$]/.test(view.state.sliceDoc(end, end + 1))) return;
-    const doc = view.state.doc;
-    void from.exported.then(async (yes) => {
-      const edits = yes ? await importEdit(view, name, end, from.path) : null;
-      if (!edits?.length || view.state.doc !== doc) return;
-      view.dispatch({ changes: edits, userEvent: "input.complete" });
-      const line = view.state.doc.lineAt(edits[0].from + (edits[0].insert.startsWith("\n") ? 1 : 0));
-      view.dispatch({ effects: flash.of({ from: line.from, to: line.to }) });
-      setTimeout(() => view.dom.isConnected && view.dispatch({ effects: quiet.of(null) }), 2500);
-    });
-  }),
-];
+export function pasteImport({ root, path, enabled, copiedName, importEdit }: Options) {
+  /** Typed since the paste, for an answer that comes later. */
+  let since: ChangeSet | undefined;
+  let turn = 0;
+  let plain = false;
+
+  async function bring(view: EditorView, name: string, end: number, found: Promise<Copied | null>) {
+    const mine = ++turn;
+    since = ChangeSet.empty(view.state.doc.length);
+    const content = view.state.doc.toString();
+    const copied = await found;
+    const edits = copied && mine === turn ? await importEdit(content, end, copied).catch(nothing) : null;
+    if (mine !== turn) return;
+    const typed = since!;
+    since = undefined;
+    if (!edits?.length || !view.dom.isConnected || view.state.readOnly) return;
+    // The name was taken out again meanwhile: it needs no import.
+    if (view.state.sliceDoc(typed.mapPos(end - name.length, 1), typed.mapPos(end, -1)) !== name) return;
+    const changes = ChangeSet.of(edits, typed.length).map(typed);
+    view.dispatch({ changes, userEvent: "input.complete" });
+    let from = Infinity;
+    let to = 0;
+    changes.iterChanges((_, __, start, stop) => ((from = Math.min(from, start)), (to = Math.max(to, stop))));
+    // The whole statement, also when the name joined one. Without the line breaks around a new one.
+    const text = view.state.sliceDoc(from, to);
+    from += text.length - text.trimStart().length;
+    to -= text.length - text.trimEnd().length;
+    if (from >= to) return;
+    view.dispatch({ effects: light.of({ from: view.state.doc.lineAt(from).from, to: view.state.doc.lineAt(to).to }) });
+    setTimeout(() => mine === turn && view.dom.isConnected && view.dispatch({ effects: light.of(null) }), LIT_MS);
+  }
+
+  return [
+    lit,
+    theme,
+    EditorView.domEventObservers({
+      copy(_, view) {
+        last = undefined;
+        const { ranges, main } = view.state.selection;
+        const name = view.state.sliceDoc(main.from, main.to);
+        if (!enabled() || ranges.length > 1 || !NAME.test(name)) return;
+        last = { name, root, path, found: copiedName(view.state.doc.toString(), main.from, name).catch(nothing) };
+      },
+      cut: () => void (last = undefined),
+      keydown(event) {
+        // Cmd/Ctrl+Shift+V pastes only the text.
+        if (event.key.toLowerCase() === "v" && (event.metaKey || event.ctrlKey)) plain = event.shiftKey;
+      },
+    }),
+    EditorView.updateListener.of(({ view, state, transactions, changes, docChanged }) => {
+      if (docChanged && since) since = since.compose(changes);
+      if (!transactions.some((t) => t.isUserEvent("input.paste"))) return;
+      const skip = plain;
+      plain = false;
+      const copy = last;
+      if (skip || !copy || copy.root !== root || copy.path === path || !enabled() || state.selection.ranges.length > 1) return;
+      const end = state.selection.main.head;
+      let pasted = "";
+      changes.iterChanges((_, __, ___, ____, text) => (pasted += text.toString()));
+      if (pasted === copy.name) void bring(view, copy.name, end, copy.found);
+    }),
+  ];
+}

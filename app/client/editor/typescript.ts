@@ -5,6 +5,7 @@ import { linter, setDiagnostics, type Action, type Diagnostic } from "@codemirro
 import { StateEffect } from "@codemirror/state";
 import { closeHoverTooltips, EditorView, hasHoverTooltips, hoverTooltip, ViewPlugin, type ViewUpdate } from "@codemirror/view";
 import type { Answer } from "../../core/types/classTypes.ts";
+import type { Copied, TextEdit } from "../../core/types/pasteTypes.ts";
 import type { Plan, Usages } from "../../core/types/usages.ts";
 import { prepareToolchain, sendTypes, startTypes, stopTypes } from "../backend";
 import { isGitOnly } from "../git/repo";
@@ -467,9 +468,11 @@ export function typeScript({ root, path, onNavigate, onEnvironment, onSymbol }: 
   };
 
   const pasted = pasteImport({
+    root,
     path,
-    exported: (view, from, to) => call<boolean>(root, "exported", { path, content: view.state.doc.toString(), offset: from, name: view.state.sliceDoc(from, to) }),
-    importEdit: (view, name, offset, source) => call(root, "importEdit", { path, content: view.state.doc.toString(), offset, name, source }),
+    enabled: () => !!setting("languages.typescript.importOnPaste"),
+    copiedName: (content, offset, name) => call<Copied | null>(root, "copiedName", { path, content, offset, name }),
+    importEdit: (content, offset, copied) => call<TextEdit[] | null>(root, "pasteImport", { path, content, offset, copied }),
   });
 
   const complete = async (context: CompletionContext) => {

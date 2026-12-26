@@ -190,6 +190,8 @@ export const settings = {
 
   "languages.typescript.floatingPromises": inGroup("TypeScript", toggle("Warn on promise misuse", true,
     "Warns when a call that returns a Promise is left without await, .catch, return or void, and when await is used on a value that is no Promise. Quick fixes add await or void, or remove await.")),
+  "languages.typescript.importOnPaste": inGroup("TypeScript", toggle("Import copied names on paste", true,
+    K("Copy the whole name of something exported, in the project or in a library, and paste it in another file: its import is added. Undo takes out the import first. ⇧⌘V pastes only the text."))),
   "languages.typescript.tryWithoutCatch": inGroup("TypeScript", toggle("Warn on try without catch", true,
     "Warns when a try has a finally but no catch, so its errors go on unhandled. A quick fix adds the catch.")),
 

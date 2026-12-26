@@ -73,6 +73,10 @@ Ctrl+Space also offers names that are not imported yet, from the project's libra
 
 Code: `app/client/editor/completion.ts`, and `app/core/types/main.ts` for the service.
 
+## Copied names
+
+Pasting the name of something exported adds its import: see [paste-import.md](paste-import.md).
+
 ## Class names
 
 See [class-names.md](class-names.md).

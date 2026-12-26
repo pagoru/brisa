@@ -8,6 +8,8 @@
 export const PRIORITY: Record<string, number> = {
   complete: 0,
   importEdit: 0,
+  copiedName: 0,
+  pasteImport: 0,
   completionDetails: 0,
   hover: 0,
   signature: 0,
