@@ -1,12 +1,12 @@
 ---
 id: "0189"
 type: feature
-status: in-progress
+status: done
 priority: p2
 area: editor
 summary: Ctrl+Space on an import whose library is not installed finds the library and installs it
 assignee: "claude"
-resolution: ""
+resolution: "PR #414"
 created: 2026-12-26
 ---
 
@@ -38,10 +38,10 @@ n/a
 
 ## Acceptance criteria
 
-- [ ] The five cases above.
-- [ ] Nothing is sent while typing, and nothing at all with `registry.enabled` off.
-- [ ] The npm rows no longer show a "quality" of thousands of percent (npm changed its scores); weekly downloads instead.
-- [ ] Docs updated.
+- [x] The five cases above.
+- [x] Nothing is sent while typing, and nothing at all with `registry.enabled` off.
+- [x] The npm rows no longer show a "quality" of thousands of percent (npm changed its scores); weekly downloads instead.
+- [x] Docs updated.
 
 ## Notes
 
