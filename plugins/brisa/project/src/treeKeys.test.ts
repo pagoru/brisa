@@ -1,4 +1,4 @@
-import { type Row, treeMove } from "./treeKeys";
+import { isDelete, onClicked, type Row, treeMove } from "./treeKeys";
 
 const same = (a: unknown, b: unknown) => {
   if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${JSON.stringify(a)} != ${JSON.stringify(b)}`);
@@ -49,3 +49,13 @@ Deno.test("a selection that is not on screen starts from its folder, or the firs
 });
 
 Deno.test("other keys are left alone", () => same([press("/p/src", "a"), press("/p/src", "Tab")], [undefined, undefined]));
+
+Deno.test("keys for a clicked file, not for the text of its editor", () => {
+  const key = (name: string, ...mods: string[]) =>
+    ({ key: name, metaKey: mods.includes("meta"), ctrlKey: mods.includes("ctrl"), shiftKey: mods.includes("shift"), altKey: mods.includes("alt") });
+  same([key("Delete"), key("Backspace", "meta")].map(isDelete), [true, true]);
+  same([key("Backspace"), key("Delete", "shift"), key("Delete", "ctrl")].map(isDelete), [false, false, false]);
+  same([key("Delete"), key("c", "ctrl"), key("V", "ctrl")].map((e) => onClicked(e, false)), [true, true, true]);
+  same([key("Backspace"), key("z", "ctrl"), key("a"), key("c", "meta"), key("c", "ctrl", "shift")].map((e) => onClicked(e, false)), [false, false, false, false, false]);
+  same([key("c", "meta"), key("c", "ctrl")].map((e) => onClicked(e, true)), [true, false]);
+});

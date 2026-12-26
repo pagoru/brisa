@@ -21,11 +21,11 @@ import { canRerun, canStop, isWorkflow, latestRun, projectRuns, rerunWorkflow, r
 import { isAction } from "@brisa/parts/keymap";
 import { nameOf, redraws, useMoveFiles } from "./dragMove";
 import { keepStatus, lastStatus } from "./lastStatus";
-import { treeMove } from "./treeKeys";
+import { isDelete, onClicked, treeMove } from "./treeKeys";
 import { StatusBar } from "@brisa/parts/StatusBar";
 import { renameFolder, useOnlyFolder, useSearchFolder } from "@brisa/parts/find/folder";
 import { shortcut } from "@brisa/parts/keymap";
-import { isMod, K } from "@brisa/parts/keys";
+import { K, MAC } from "@brisa/parts/keys";
 import { copyName } from "@brisa/parts/move";
 import { shortOf } from "@brisa/parts/plugins/host/editor";
 import { through } from "@brisa/parts/plugins/host/hooks";
@@ -579,9 +579,9 @@ export function FilesCard({ api, containerApi, params }: IDockviewPanelProps<{ a
       void paste();
       return;
     }
-    const del = e.key === "Delete" || (e.key === "Backspace" && e.metaKey);
-    if (del && !e.shiftKey && !e.altKey && !e.ctrlKey && !renaming && selected) {
+    if (isDelete(e) && !renaming && selected) {
       e.preventDefault();
+      closeMenu();
       const paths = multi.has(selected) ? [...multi] : [selected];
       const rows = [...(tree.current?.querySelectorAll<HTMLElement>("[data-path]") ?? [])];
       const entries = paths.flatMap((path) => {
@@ -599,14 +599,14 @@ export function FilesCard({ api, containerApi, params }: IDockviewPanelProps<{ a
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement;
       if (["Control", "Meta", "Shift", "Alt"].includes(e.key)) return;
-      const clip = isMod(e) && !e.shiftKey && !e.altKey && ["x", "c", "v"].includes(e.key.toLowerCase());
+      const ours = onClicked(e, MAC);
       // Typing in the editor makes it the place the keys are about again.
-      if (t.closest?.(".cm-editor") && !clip) clicked.current = false;
+      if (t.closest?.(".cm-editor") && !ours) clicked.current = false;
       if (!hovered.current || tree.current?.contains(t)) return;
       // Real text fields (rename, search, settings) keep their keys; the editor does not count.
       if (t.closest?.("input, textarea, select") && !t.closest(".cm-editor")) return;
       // In an editor these keys are about its text, unless the last click was on a file.
-      if (t.closest?.(".cm-editor") && !(clicked.current && clip) && (e.metaKey || e.ctrlKey || ["Delete", "Backspace"].includes(e.key))) return;
+      if (t.closest?.(".cm-editor") && !(clicked.current && ours) && (e.metaKey || e.ctrlKey || ["Delete", "Backspace"].includes(e.key))) return;
       keys.current(e);
     };
     const onPress = (e: Event) => {
