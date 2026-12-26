@@ -1,6 +1,6 @@
 # Index
 
-Next id: 0176
+Next id: 0184
 
 | Id | Type | Status | Priority | Area | Summary |
 | --- | --- | --- | --- | --- | --- |
@@ -190,3 +190,4 @@ Next id: 0176
 | 0181 | bug | done | p2 | terminal | On Linux, Brisa starts ps and lsof every second and watches every folder of node_modules |
 | 0182 | bug | done | p1 | preview | Typing in the Web Preview waits for a picture of the whole page |
 | 0175 | bug | done | p3 | settings | Settings > Chat is an empty page |
+| 0183 | feature | in-progress | p2 | editor | Pasting a copied exported name in another TypeScript file adds its import |
