@@ -1,12 +1,12 @@
 ---
 id: "0183"
 type: feature
-status: in-progress
+status: done
 priority: p2
 area: editor
 summary: Pasting a copied exported name in another TypeScript file adds its import
 assignee: "claude"
-resolution: ""
+resolution: "PR #408"
 created: 2026-12-26
 ---
 
@@ -36,11 +36,11 @@ n/a
 
 ## Acceptance criteria
 
-- [ ] The cases above, for Deno and Node projects.
-- [ ] A name that the file already has, or a paste in a string, a comment or after a dot, adds nothing.
-- [ ] Undo takes out the import first, then the name.
-- [ ] A setting on the TypeScript page turns it off.
-- [ ] Docs updated.
+- [x] The cases above, for Deno and Node projects.
+- [x] A name that the file already has, or a paste in a string, a comment or after a dot, adds nothing.
+- [x] Undo takes out the import first, then the name.
+- [x] A setting on the TypeScript page turns it off.
+- [x] Docs updated.
 
 ## Notes
 
