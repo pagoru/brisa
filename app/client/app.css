@@ -10,6 +10,14 @@ body,
   overflow: hidden;
 }
 
+/* Only what is inside a card scrolls. `hidden` still lets the web view scroll a box to show a field that takes the
+   focus, and a new card is below the window until it is placed: the whole window moved up. See docs/interface-style.md. */
+body,
+#root,
+.app {
+  overflow: clip;
+}
+
 body {
   background: var(--window);
   color: var(--text);
@@ -30,7 +38,6 @@ html.round body {
 html.round body {
   /* Concentric with the cards: their radius plus the gap to the edge. */
   border-radius: calc(var(--radius) + var(--gap));
-  overflow: hidden;
   contain: paint;
 }
 
@@ -193,7 +200,6 @@ button.primary {
   height: 100%;
   position: relative;
   isolation: isolate;
-  overflow: hidden;
 }
 
 /*
