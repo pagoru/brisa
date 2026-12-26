@@ -2,7 +2,7 @@
 import { useState, type FormEvent } from "react";
 import { ask as confirm } from "@brisa/parts/dialog";
 import { chevron } from "@brisa/parts/icons";
-import { addTier, removeTier, restart, sections, setSection, tiers, type Section, type Tier } from "./admin";
+import { addTier, removeTier, restart, sections, setSection, tiers, type Section, type Server, type Tier } from "./admin";
 import { Head } from "./Access";
 import type { Connection } from "./api";
 import { many, size } from "./format";
@@ -12,7 +12,7 @@ const KINDS: Record<string, string> = { s3: "Amazon S3", minio: "MinIO", azure: 
 /** `notify_webhook:shop` as “Notify webhook, shop”. */
 const titled = (id: string) => (id[0].toUpperCase() + id.slice(1)).replaceAll("_", " ").replace(":", ", ");
 
-export function Config({ c }: { c: Connection }) {
+export function Config({ c, server }: { c: Connection; server: Server }) {
   const { value, error } = useS3(c.id, () => Promise.all([sections(c.id), tiers(c.id)]), ["config"]);
   const [open, setOpen] = useState(""), [waits, setWaits] = useState(false), [busy, setBusy] = useState(false), [adding, setAdding] = useState(false);
   const off = !!lockOf(c);
@@ -22,7 +22,7 @@ export function Config({ c }: { c: Connection }) {
   const drop = async (t: Tier) => { if (await confirm(`Remove ${t.name}?`, { title: "Other storage", kind: "warning", okLabel: "Remove" })) void removeTier(c.id, t.name).then(() => changed(c.id), fail); };
   return (
     <div className="s3-admin">
-      {waits && <div className="s3-health soon"><i /><div><b>Restart the server to use the new settings</b><span className="hint">Nobody can read or write files for a few seconds.</span></div><button className="db-button" disabled={busy} onClick={again}>{busy ? "Restarting…" : "Restart"}</button></div>}
+      {waits && <div className="s3-health soon"><i /><div><b>Restart the server to use the new settings</b><span className="hint">Nobody can read or write files for a few seconds.</span></div>{server === "minio" && <button className="db-button" disabled={busy} onClick={again}>{busy ? "Restarting…" : "Restart"}</button>}</div>}
       <Head title="Settings of the server" about="They are saved in the server, for all who use it. Those that a variable of the server sets can only change there." />
       {value[0].map((s) => (
         <section key={s.id} className="s3-section">

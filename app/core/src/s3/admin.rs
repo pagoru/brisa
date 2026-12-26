@@ -1,10 +1,12 @@
-//! MinIO's admin API: users, groups, access keys, permissions, and the server itself. It is apart from S3, signed the same way.
+//! The admin API of MinIO, and of RustFS, which copies it: users, groups, access keys, permissions, and the server itself. It is
+//! apart from S3, signed the same way. RustFS answers MinIO's addresses too, but seals its answers in another way there. Its own
+//! are the same without seals.
 //! See docs/s3-server.md.
 
 use super::{
     Failure, Result, bucket,
     files::versioning,
-    client::{Answer, Ask, Body, Client, Flow, now, stamp, time_of},
+    client::{Answer, Ask, Body, Client, Flow, Server, now, stamp, time_of},
     sealed,
 };
 use futures_util::{StreamExt, stream};
@@ -18,12 +20,37 @@ use std::{
 };
 
 /// They come with the server.
-const BUILT_IN: [&str; 6] = ["consoleAdmin", "consolereadonly", "diagnostics", "readonly", "readwrite", "writeonly"];
+const BUILT_IN: [&str; 9] = ["consoleAdmin", "consolereadonly", "diagnostics", "KMSAuditor", "KMSKeyAdministrator", "KMSKeyUser", "readonly", "readwrite", "writeonly"];
 /// Each of them takes the server and Brisa 64 MB for a moment.
 const AT_ONCE: usize = 4;
 
+const OTHER: &str = "Only MinIO and RustFS servers can be managed, and this one does not answer as they do. If it is one of them, a proxy in front of it may hide its admin API.";
+
+/// What runs there. Any key may ask who it is.
+pub async fn server(client: &Client) -> Result<Server> {
+    if let Some(known) = *client.server.lock().unwrap() {
+        return Ok(known);
+    }
+    for (server, name) in [(Server::Minio, "AccountName"), (Server::Rustfs, "account_name")] {
+        match ask_of(server, client, Method::GET, "accountinfo", &[], Vec::new()).await {
+            Ok(answer) if json_of(&answer.body).is_ok_and(|a| a[name].is_string()) => {
+                *client.server.lock().unwrap() = Some(server);
+                return Ok(server);
+            }
+            // Others take the address for a bucket, or do not know it.
+            Ok(_) | Err(Failure::Answer { status: 400..=499 | 501, .. }) => {}
+            Err(e) => return Err(e),
+        }
+    }
+    Err(OTHER.into())
+}
+
 async fn ask(client: &Client, method: Method, what: &str, query: &[(&str, &str)], body: Vec<u8>) -> Result<Answer> {
-    let path = format!("minio/admin/v3/{what}");
+    ask_of(server(client).await?, client, method, what, query, body).await
+}
+
+async fn ask_of(server: Server, client: &Client, method: Method, what: &str, query: &[(&str, &str)], body: Vec<u8>) -> Result<Answer> {
+    let path = format!("{}/admin/v3/{what}", if server == Server::Minio { "minio" } else { "rustfs" });
     let mut ask = Ask::new(method, "", &path);
     for (name, value) in query {
         ask = ask.query(name, value);
@@ -36,7 +63,7 @@ async fn ask(client: &Client, method: Method, what: &str, query: &[(&str, &str)]
 }
 
 fn json_of(bytes: &[u8]) -> Result<Value> {
-    serde_json::from_slice(bytes).map_err(|_| "The server did not answer as MinIO does.".into())
+    serde_json::from_slice(bytes).map_err(|_| "The server did not answer as expected.".into())
 }
 
 async fn get(client: &Client, what: &str, query: &[(&str, &str)]) -> Result<Value> {
@@ -45,12 +72,21 @@ async fn get(client: &Client, what: &str, query: &[(&str, &str)]) -> Result<Valu
 
 /// Answers with secrets in them are sealed with the secret of who asks.
 async fn get_sealed(client: &Client, what: &str, query: &[(&str, &str)]) -> Result<Vec<u8>> {
-    let answer = ask(client, Method::GET, what, query, Vec::new()).await?;
+    unseal(client, ask(client, Method::GET, what, query, Vec::new()).await?).await
+}
+
+async fn unseal(client: &Client, answer: Answer) -> Result<Vec<u8>> {
+    if server(client).await? == Server::Rustfs {
+        return Ok(answer.body);
+    }
     let secret = client.creds().await?.secret;
     super::blocking(move || sealed::open(&secret, &answer.body)).await
 }
 
 async fn put_sealed(client: &Client, method: Method, what: &str, query: &[(&str, &str)], text: Vec<u8>) -> Result<Answer> {
+    if server(client).await? == Server::Rustfs {
+        return ask(client, method, what, query, text).await;
+    }
     let secret = client.creds().await?.secret;
     let body = super::blocking(move || sealed::seal(&secret, &text)).await?;
     ask(client, method, what, query, body).await
@@ -85,9 +121,12 @@ fn list(value: &Value) -> Vec<String> {
     all
 }
 
+/// The year 9999. RustFS cannot take the end of a key away, only move it.
+const NEVER: u64 = 253_370_764_800_000;
+
 /// A server says "never" with no time, or with one long ago.
 fn until(value: &Value) -> Option<u64> {
-    value.as_str().and_then(time_of).filter(|at| *at > 0)
+    value.as_str().and_then(time_of).filter(|at| (1..NEVER).contains(at))
 }
 
 fn time(at: u64) -> String {
@@ -98,31 +137,41 @@ fn time(at: u64) -> String {
 /// Who these keys are for the server, and what they may do.
 #[derive(Clone, Debug, Serialize)]
 pub struct Me {
+    pub server: Server,
     /// May manage the server.
     pub admin: bool,
     /// The user, also when the key is one that it made.
     pub name: String,
-    /// Each one takes away from the others: what the user may, and what its key may.
-    policies: Vec<String>,
+    /// Each one takes away from the others: what the user may, and what its key may. None when the server does not tell the key.
+    pub policies: Vec<String>,
 }
 
 pub async fn me(client: &Client) -> Result<Me> {
+    let server = server(client).await?;
     let account = get(client, "accountinfo", &[]).await?;
-    let name = account["AccountName"].as_str().ok_or("This server is not MinIO.")?.to_owned();
-    let mut policies = vec![policy_text(&account["Policy"])];
+    let name = text(either(&account, "AccountName", "account_name"));
+    let mut policies = vec![policy_text(either(&account, "Policy", "policy"))];
     let key = client.creds().await?.key;
     if key != name {
         // The account is the one of its user. A key may do less.
-        let own = json_of(&get_sealed(client, "info-service-account", &[("accessKey", &key)]).await?)?;
-        if own["impliedPolicy"] != true {
-            policies.push(policy_text(&own["policy"]));
+        match get_sealed(client, "info-service-account", &[("accessKey", &key)]).await {
+            Ok(own) => {
+                let own = json_of(&own)?;
+                if own["impliedPolicy"] != true {
+                    policies.push(policy_text(&own["policy"]));
+                }
+            }
+            // RustFS only tells it to keys that may do all that their user may.
+            Err(Failure::Answer { status: 403, .. }) if server == Server::Rustfs => return Ok(Me { server, admin: false, name, policies: Vec::new() }),
+            Err(e) => return Err(e),
         }
     }
-    Ok(Me { admin: policies.iter().all(|p| is_admin(p)), name, policies })
+    Ok(Me { server, admin: policies.iter().all(|p| is_admin(p)), name, policies })
 }
 
 #[derive(Debug, Serialize)]
 pub struct Info {
+    server: Server,
     pub version: String,
     region: String,
     pub admin: String,
@@ -155,9 +204,14 @@ fn number(value: &Value) -> u64 {
 }
 
 pub async fn info(client: &Client) -> Result<Info> {
+    let server = server(client).await?;
     let usage = async { get(client, "datausageinfo", &[]).await.unwrap_or_default() };
-    let (info, usage, me) = futures_util::join!(get(client, "info", &[]), usage, me(client));
+    // In `info` RustFS says when it was built.
+    let version = async { if server == Server::Rustfs { get(client, "version-check", &[]).await.unwrap_or_default() } else { Value::Null } };
+    let (info, usage, version, me) = futures_util::join!(get(client, "info", &[]), usage, version, me(client));
     let info = info?;
+    // RustFS has it all one step deeper.
+    let info = info.get("info").unwrap_or(&info);
     let nodes: Vec<Node> = info["servers"].as_array().into_iter().flatten().map(|n| Node {
         address: text(&n["endpoint"]),
         on: n["state"] == "online",
@@ -170,14 +224,15 @@ pub async fn info(client: &Client) -> Result<Info> {
         }).collect(),
     }).collect();
     Ok(Info {
-        version: text(&info["servers"][0]["version"]),
+        server,
+        version: text(version.get("current_version").unwrap_or(&info["servers"][0]["version"])),
         region: text(&info["region"]),
         admin: me?.name,
         nodes,
         spare: number(&info["backend"]["standardSCParity"]),
-        files: number(&usage["objectsCount"]),
-        versions: usage["bucketsUsageInfo"].as_object().into_iter().flatten().map(|(_, b)| number(&b["versionsCount"])).sum(),
-        counted: until(&usage["lastUpdate"]),
+        files: number(either(&usage, "objectsCount", "objects_total_count")),
+        versions: usage["bucketsUsageInfo"].as_object().into_iter().flatten().map(|(_, b)| number(&b["versionsCount"])).sum::<u64>() + number(&usage["versions_total_count"]),
+        counted: until(&usage["lastUpdate"]).or_else(|| usage["last_update"]["secs_since_epoch"].as_u64().map(|at| at * 1000)),
     })
 }
 
@@ -194,7 +249,7 @@ pub struct Use {
 pub async fn uses(client: &Client) -> Result<Vec<Use>> {
     let (all, account) = futures_util::join!(bucket::all(client), get(client, "accountinfo", &[]));
     let account = account?;
-    let known: HashMap<_, _> = account["Buckets"].as_array().into_iter().flatten().map(|b| (text(&b["name"]), b.clone())).collect();
+    let known: HashMap<_, _> = either(&account, "Buckets", "buckets").as_array().into_iter().flatten().map(|b| (text(&b["name"]), b.clone())).collect();
     let all = all?.into_iter().map(|b| {
         let known = known.get(&b.name).cloned();
         async move {
@@ -207,7 +262,8 @@ pub async fn uses(client: &Client) -> Result<Vec<Use>> {
                 public: bucket::public(client, &b.name).await == "public",
                 files: number(&sizes["objects"]),
                 size: number(&sizes["size"]),
-                quota: Some(number(&quota["size"]).max(number(&quota["quota"]))).filter(|q| *q > 0),
+                // RustFS says only the number.
+                quota: Some(number(&quota).max(number(&quota["size"])).max(number(&quota["quota"]))).filter(|q| *q > 0),
                 versions,
                 name: b.name,
             }
@@ -218,7 +274,7 @@ pub async fn uses(client: &Client) -> Result<Vec<Use>> {
 
 pub async fn set_quota(client: &Client, bucket: &str, quota: Option<u64>) -> Result<()> {
     let size = quota.unwrap_or_default();
-    let body = json!({ "quota": size, "size": size, "rate": 0, "requests": 0, "quotatype": if size > 0 { "hard" } else { "" } });
+    let body = json!({ "quota": size, "size": size, "rate": 0, "requests": 0, "quotatype": if size > 0 || server(client).await? == Server::Rustfs { "hard" } else { "" } });
     ask(client, Method::PUT, "set-bucket-quota", &[("bucket", bucket)], body.to_string().into_bytes()).await.map(drop)
 }
 
@@ -447,8 +503,7 @@ pub async fn add_key(client: &Client, new: NewKey) -> Result<Made> {
         body["expiration"] = time(at).into();
     }
     let answer = put_sealed(client, Method::PUT, "add-service-account", &[], body.to_string().into_bytes()).await?;
-    let secret = client.creds().await?.secret;
-    let made = json_of(&super::blocking(move || sealed::open(&secret, &answer.body)).await?)?;
+    let made = json_of(&unseal(client, answer).await?)?;
     Ok(Made { id: text(&made["credentials"]["accessKey"]), secret: text(&made["credentials"]["secretKey"]) })
 }
 
@@ -470,16 +525,20 @@ fn some<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(from: D) -> std::
 
 pub async fn set_key(client: &Client, id: &str, part: KeyPart) -> Result<()> {
     let old = key(client, id.to_owned()).await?;
+    let rustfs = server(client).await? == Server::Rustfs;
     let mut body = json!({});
     // A change without the policy takes it away, and then the key may do all that its user may. So it always goes along.
     if let Some(policy) = part.policy.unwrap_or(old.policy) {
         body["newPolicy"] = parsed(&policy)?;
+    } else if rustfs {
+        // There the old one stays until an empty one comes.
+        body["newPolicy"] = json!({});
     }
     if let Some(on) = part.on {
         body["newStatus"] = if on { "on" } else { "off" }.into();
     }
     if let Some(until) = part.until {
-        body["newExpiration"] = time(until.unwrap_or_default()).into();
+        body["newExpiration"] = time(until.unwrap_or(if rustfs { NEVER } else { 0 })).into();
     }
     if let Some(about) = part.about {
         // An empty one would leave the old one.
@@ -610,6 +669,10 @@ pub async fn set_config(client: &Client, section: &str, values: &BTreeMap<String
 }
 
 pub async fn restart(client: &Client) -> Result<()> {
+    if server(client).await? == Server::Rustfs {
+        // It would stop, and wait for whatever started it.
+        return Err("RustFS cannot start itself again. Restart it where it runs.".into());
+    }
     ask(client, Method::POST, "service", &[("action", "restart"), ("type", "2")], Vec::new()).await?;
     let began = Instant::now();
     while began.elapsed() < Duration::from_secs(90) {
@@ -804,5 +867,6 @@ mod tests {
         assert!(is_admin(r#"{"Statement":[{"Effect":"Allow","Action":["admin:*"]},{"Effect":"Allow","Action":["s3:*"]}]}"#));
         assert!(!is_admin(r#"{"Statement":[{"Effect":"Allow","Action":["s3:*"]}]}"#) && !is_admin(""));
         assert_eq!(time(0), "1970-01-01T00:00:00Z");
+        assert_eq!([time(0), time(NEVER), time(1000)].map(|t| until(&t.into())), [None, None, Some(1000)]);
     }
 }

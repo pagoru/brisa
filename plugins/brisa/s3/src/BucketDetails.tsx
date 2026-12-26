@@ -19,7 +19,7 @@ export function BucketDetails({ c, bucket, onDelete }: { c: Connection; bucket: 
   const { value: d, error } = useS3(c.id, () => details(c.id, bucket), [bucket]);
   const [total, setTotal] = useState<{ files: number; size: number }>(), [busy, setBusy] = useState(false);
   const who = useMe(c), [giving, setGiving] = useState(false);
-  const rights = who ? rightsIn([who.policies[0]], bucket, who.policies[1] ? [who.policies[1]] : undefined) : [];
+  const rights = who?.policies.length ? rightsIn([who.policies[0]], bucket, who.policies[1] ? [who.policies[1]] : undefined) : [];
   const lock = lockOf(c), off = !!lock;
   if (error) return <div className="db-error">{error}</div>;
   if (!d) return <div className="db-note">Reading…</div>;
@@ -64,7 +64,7 @@ export function BucketDetails({ c, bucket, onDelete }: { c: Connection; bucket: 
           </div>}
         </Line>
       </Part>
-      {who && <Part title={who.admin ? "Who gets in" : "What these keys may do"} scope={who.admin ? undefined : `They are of ${who.name}`}>
+      {who && who.policies.length > 0 && <Part title={who.admin ? "Who gets in" : "What these keys may do"} scope={who.admin ? undefined : `They are of ${who.name}`}>
         {who.admin
           ? <Line label="Users and keys" hint="Each one with what it can do here. Server has all of them."><div className="s3-rules"><WhoGetsIn c={c} bucket={bucket} open={d.public === "public"} /><div className="db-buttons"><button className="db-button main" disabled={off} onClick={() => setGiving(true)}>Give Access…</button></div></div></Line>
           : <Line label="In this bucket" hint="An admin of the server can change it."><div className="s3-rules">{rights.length ? rights.map((g) => <span key={g.folder}>Can {verbs(g)}{g.folder && `${verbs(g).includes(", but") ? "," : ""} in ${g.folder}`}.</span>) : <span>Nothing with its files.</span>}</div></Line>}

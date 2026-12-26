@@ -150,6 +150,14 @@ fn fault(status: u16, node: &Node, host: &str) -> Failure {
     Failure::Answer { status, code: code.into(), message }
 }
 
+/// Servers that can be told what to do. Their admin APIs are alike.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Server {
+    Minio,
+    Rustfs,
+}
+
 pub struct Client {
     pub root: String,
     pub connection: Connection,
@@ -158,11 +166,13 @@ pub struct Client {
     regions: Mutex<HashMap<String, String>>,
     /// When each bucket was made, as the last list said.
     pub created: Mutex<HashMap<String, u64>>,
+    /// What runs there, once it was asked.
+    pub server: Mutex<Option<Server>>,
 }
 
 impl Client {
     pub fn new(root: &str, connection: Connection, typed: Option<Creds>) -> Self {
-        Self { root: root.into(), connection, creds: Mutex::new(typed), regions: Mutex::default(), created: Mutex::default() }
+        Self { root: root.into(), connection, creds: Mutex::new(typed), regions: Mutex::default(), created: Mutex::default(), server: Mutex::default() }
     }
 
     pub fn kind(&self) -> Kind {

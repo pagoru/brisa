@@ -128,7 +128,10 @@ pub async fn create(client: &Client, name: &str, region: &str, versions: bool) -
             ask = ask.xml(format!("<CreateBucketConfiguration>{}</CreateBucketConfiguration>", tag("LocationConstraint", region)));
         }
     }
-    client.send(ask, &flow).await?;
+    client.send(ask, &flow).await.map_err(|e| match e {
+        Failure::Answer { status, code, .. } if code == "AccessDenied" => Failure::Answer { status, code, message: "These keys may not make buckets. Use those of the server’s admin, or ask them to allow it.".into() },
+        e => e,
+    })?;
     if versions {
         set_versions(client, name, true).await.map_err(|e| e.about("The bucket is there, but keeps no old versions"))?;
     }
