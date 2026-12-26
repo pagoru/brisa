@@ -15,3 +15,4 @@ What every card, dialog and menu shares. Colors come from `app/client/tokens.css
 - **Title bar:** the path shows only when it says more than the file's name.
 - **Files that are not text** say so, with a button that reveals them in the file manager. An SQLite file also has **Open in the Database Panel**, which turns SQLite on. Brisa does not open them with the system, because that could start a program.
 - **The problem counter** of the editor keeps its room at the end of the first two lines.
+- **The window never scrolls:** `body`, `#root` and `.app` use `overflow: clip`. With `hidden` the web view still scrolls them to show a field that takes the focus, and the whole window moves up (0187). Only boxes inside a card scroll.
