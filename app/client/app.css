@@ -45,6 +45,12 @@ html.round #root {
   background: var(--window);
 }
 
+/* Nothing is drawn until the settings are in. A first picture with the default radius can stay on screen
+   behind the corners once they get rounder: they turn transparent, which paints nothing over it. */
+html.round:not(.ready) body {
+  visibility: hidden;
+}
+
 /* The window's border: 1 px that takes the glow's color under it. See docs/window-border.md.
    This tint is what shows where there is no glow. On top, so dialogs stay inside the line. */
 html.round body::after {
