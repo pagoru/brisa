@@ -5,6 +5,16 @@ export type Row = { path: string; dir: boolean; open: boolean };
 
 export type Move = { select: string; range?: boolean } | { open: string } | { close: string } | { file: string };
 
+type Pressed = { key: string; metaKey: boolean; ctrlKey: boolean; shiftKey: boolean; altKey: boolean };
+
+/** Delete, or Cmd+Backspace: to the Trash. */
+export const isDelete = (e: Pressed) =>
+  !e.shiftKey && !e.altKey && !e.ctrlKey && (e.key === "Delete" || (e.key === "Backspace" && e.metaKey));
+
+/** The keys that act on a file that was just clicked, though its editor took the focus: cut, copy, paste and delete. */
+export const onClicked = (e: Pressed, mac: boolean) =>
+  isDelete(e) || ((mac ? e.metaKey : e.ctrlKey) && !e.shiftKey && !e.altKey && ["x", "c", "v"].includes(e.key.toLowerCase()));
+
 const inside = (folder: string, path: string) => path.startsWith(`${folder}/`);
 
 /** The row of the closest folder that holds a path, or -1. */

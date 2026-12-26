@@ -19,4 +19,4 @@ Code: `plugins/brisa/project/src/FilesCard.tsx`, `dragMove.tsx`, `app/client/mov
 
 ## Which one gets the keys
 
-Clicking a file opens it, and its editor takes the focus. Cmd/Ctrl+C, X and V still act on the file while the pointer stays over the tree, until a click elsewhere or a key typed in the editor. Otherwise, with the focus in an editor, they act on its text, and so do Cmd/Ctrl+Z and Delete, always.
+Clicking a file opens it, and its editor takes the focus. Cmd/Ctrl+C, X and V, and Delete (Cmd+Backspace), still act on the file while the pointer stays over the tree, until a click elsewhere or a key typed in the editor. Otherwise, with the focus in an editor, they act on its text, and so does Cmd/Ctrl+Z, always.
