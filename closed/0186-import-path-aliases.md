@@ -1,12 +1,12 @@
 ---
 id: "0186"
 type: feature
-status: in-progress
+status: done
 priority: p2
 area: editor
 summary: Import paths complete through tsconfig paths, baseUrl and the subpaths of a library
 assignee: "claude"
-resolution: ""
+resolution: "PR #411"
 created: 2026-12-26
 ---
 
@@ -35,12 +35,12 @@ n/a
 
 ## Acceptance criteria
 
-- [ ] `paths` and `baseUrl` of the nearest `tsconfig.json`, with what it extends or references.
-- [ ] `exports` of npm packages, patterns included, and of JSR packages. Nothing that they keep private.
-- [ ] `imports` (`#name`) of the project's own `package.json`.
-- [ ] A picked file is written the way the project can import it: with or without its extension.
-- [ ] Typing never searches online: only packages that the config names, or that are installed, are looked at.
-- [ ] Docs updated.
+- [x] `paths` and `baseUrl` of the nearest `tsconfig.json`, with what it extends or references.
+- [x] `exports` of npm packages, patterns included, and of JSR packages. Nothing that they keep private.
+- [x] `imports` (`#name`) of the project's own `package.json`.
+- [x] A picked file is written the way the project can import it: with or without its extension.
+- [x] Typing never searches online: only packages that the config names, or that are installed, are looked at.
+- [x] Docs updated.
 
 ## Notes
 
