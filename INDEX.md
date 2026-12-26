@@ -1,6 +1,6 @@
 # Index
 
-Next id: 0189
+Next id: 0192
 
 | Id | Type | Status | Priority | Area | Summary |
 | --- | --- | --- | --- | --- | --- |
@@ -198,3 +198,4 @@ Next id: 0189
 | 0188 | bug | done | p1 | other | Delete does nothing on a file that was just clicked in the Project card |
 | 0189 | feature | done | p2 | editor | Ctrl+Space on an import whose library is not installed finds the library and installs it |
 | 0190 | bug | done | p2 | other | The window's rounded corners look doubled on Linux when the corner radius is above the default |
+| 0191 | feature | in-progress | p1 | other | Manage a RustFS server in the S3 Buckets panel, and say why when a server cannot be managed or a bucket cannot be made |
