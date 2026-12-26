@@ -15,6 +15,7 @@ import { classSource } from "./classNames";
 import { cssInfo } from "./classInfo";
 import { inClassString, nearString } from "./classContext";
 import { componentAttribute } from "./jsxAttribute";
+import { pasteImport } from "./pasteImport";
 import { completion, type Option } from "./completion";
 import { registrySources } from "./registry";
 import { registryStatus } from "./registryStatus";
@@ -465,6 +466,12 @@ export function typeScript({ root, path, onNavigate, onEnvironment, onSymbol }: 
     }, nothing);
   };
 
+  const pasted = pasteImport({
+    path,
+    exported: (view, from, to) => call<boolean>(root, "exported", { path, content: view.state.doc.toString(), offset: from, name: view.state.sliceDoc(from, to) }),
+    importEdit: (view, name, offset, source) => call(root, "importEdit", { path, content: view.state.doc.toString(), offset, name, source }),
+  });
+
   const complete = async (context: CompletionContext) => {
     const tree = ensureSyntaxTree(context.state, context.pos, 50);
     // The whole text is read only where it is needed: a keystroke in plain code reads a line.
@@ -544,6 +551,7 @@ export function typeScript({ root, path, onNavigate, onEnvironment, onSymbol }: 
 
   return [
     diagnostics,
+    pasted,
     unusedDim,
     refresh,
     symbolMarks((view, offset) => ask<{ from: number; to: number }[] | null>(view, "highlights", offset)),
