@@ -584,6 +584,7 @@ function handle({ id, names, method, path, content, offset = 0, name = "", sheet
   // so the first check that names it already finds them. `name` is its specifier (`npm:x@^1`), empty after an install.
   if (method === "prepare") {
     rescan();
+    remote.retry();
     if (name) remote.find(name);
     return null;
   }

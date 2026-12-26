@@ -83,7 +83,26 @@ fn doc_above(lines: &[&str], line: usize) -> String {
         .join(" ")
 }
 
-/// A declaration's first line, cut where the body begins.
+/// A declaration, up to where its parameters and its type end when they are on lines of their own.
+fn declared(lines: &[&str], at: usize) -> String {
+    let open = |text: &str| {
+        text.matches(['(', '<']).count() > text.replace("=>", "").matches([')', '>']).count()
+    };
+    let mut text = lines[at].trim_end().to_string();
+    let mut end = at;
+    while open(&text) && end + 1 < lines.len() && end - at < 12 {
+        end += 1;
+        text.push('\n');
+        text.push_str(lines[end].trim_end());
+    }
+    // Something else than parameters: its first line says enough.
+    if open(&text) {
+        return lines[at].to_string();
+    }
+    text
+}
+
+/// A declaration, cut where the body begins.
 fn signature(line: &str) -> String {
     let line = line.trim().trim_end_matches('{').trim_end();
     let line = line
@@ -91,7 +110,7 @@ fn signature(line: &str) -> String {
         .unwrap_or(line)
         .trim_start_matches("declare ")
         .trim();
-    line.chars().take(200).collect()
+    line.chars().take(400).collect()
 }
 
 /// The exports of one TypeScript or JavaScript file. A scan of its lines, not a parse: enough to say
@@ -112,7 +131,7 @@ pub fn scan(source: &str) -> Scan {
             out.exports.push(Export {
                 name: c[2].to_string(),
                 kind: c[1].trim_end_matches('*').to_string(),
-                signature: signature(line),
+                signature: signature(&declared(&lines, i)),
                 doc: doc_above(&lines, i),
             });
         } else if line.contains('{') && !line.contains("export default") {
@@ -233,6 +252,11 @@ pub fn add_import(text: &str, name: &str, value: &str) -> Result<Option<String>,
 /// The same for the `dependencies` of a `package.json`.
 pub fn add_dependency(text: &str, name: &str, value: &str) -> Result<Option<String>, String> {
     add_entry(text, "dependencies", name, value)
+}
+
+/// The same for the `devDependencies` of a `package.json`.
+pub fn add_dev_dependency(text: &str, name: &str, value: &str) -> Result<Option<String>, String> {
+    add_entry(text, "devDependencies", name, value)
 }
 
 /// The keys of an object (`imports`, `dependencies`) in a config file, without parsing the rest.

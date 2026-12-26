@@ -19,7 +19,7 @@ A file is written the way the project can import it, in relative paths too: `a.t
 
 ## Where the names come from
 
-The nearest `deno.json` or `deno.jsonc` (comments and trailing commas allowed): `imports`, plus the map in `importMap`, plus a `package.json` beside it. For Node, the nearest `package.json`: `dependencies`, `devDependencies`, `peerDependencies`. Registry search (docs/registry-completion.md) does not run inside quotes.
+The nearest `deno.json` or `deno.jsonc` (comments and trailing commas allowed): `imports`, plus the map in `importMap`, plus a `package.json` beside it. For Node, the nearest `package.json`: `dependencies`, `devDependencies`, `peerDependencies`. Registry search (docs/registry-completion.md) does not run inside quotes, except for a library that is [not installed](missing-library.md).
 
 The type service adds:
 

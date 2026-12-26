@@ -189,6 +189,8 @@ fn main() {
             registry::registry_config,
             registry::registry_install,
             registry::registry_cancel,
+            registry::library::registry_lookup,
+            registry::library::registry_add,
             storage::storage_usage,
             storage::storage_clear,
             archive::archive_list,

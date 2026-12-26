@@ -5,6 +5,7 @@ import { registryApply, registryCancel, registryConfig, registryInstall, registr
 import { dismissTask, startTask, track } from "../background";
 import { ask } from "../dialog";
 import type { Option } from "./completion";
+import { missingAt } from "./missing";
 
 const element = (tag: string, text = "", className = "") => {
   const node = document.createElement(tag);
@@ -28,6 +29,9 @@ export function ago(iso: string, now = Date.now()): string {
   return `${years} year${years === 1 ? "" : "s"} ago`;
 }
 
+/** `127.5M downloads a week` */
+export const downloads = (weekly: number) => `${Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 }).format(weekly)} downloads a week`;
+
 /** The card beside the list: what the package is, and exactly what accepting changes. Nothing is written before that. */
 export function card(hit: RegistryHit, config = "deno.json", kind: "deno" | "node" = "deno"): HTMLElement {
   const npm = hit.source === "npm";
@@ -41,7 +45,8 @@ export function card(hit: RegistryHit, config = "deno.json", kind: "deno" | "nod
   const chips = element("div", "", "chips");
   // npm does not say where a package runs.
   if (!npm) for (const runtime of RUNTIMES) chips.append(element("span", runtime, hit.compat[runtime] ? "chip" : "chip off"));
-  if (hit.score !== null) chips.append(element("span", `${npm ? "quality " : "score "}${hit.score}%`, "chip"));
+  if (hit.score !== null) chips.append(element("span", `score ${hit.score}%`, "chip"));
+  if (hit.weekly) chips.append(element("span", downloads(hit.weekly), "chip"));
   root.append(chips);
   if (hit.signature) root.append(element("pre", hit.signature, "signature"));
   const docs = element("div", "", "docs");
@@ -101,7 +106,7 @@ export function isBareIdentifier(before: string): boolean {
 }
 
 /** Tells the type service to fetch a package's types now, ahead of other work. `spec` is empty when they are already installed. */
-const prepareTypes = (root: string, path: string, spec: string) =>
+export const prepareTypes = (root: string, path: string, spec: string) =>
   window.dispatchEvent(new CustomEvent("brisa:prepare-types", { detail: { root, path, spec } }));
 
 /** Takes the name, then adds the package to the config and the import to the file. Nothing changes if no config governs the file. */
@@ -155,6 +160,7 @@ const publish = (status: Status | null) => window.dispatchEvent(new CustomEvent(
 
 /** Numbers the searches, so the one that is given up can be told to stop. */
 let searches = 0;
+export const nextSearch = () => ++searches;
 
 /**
  * Rows of packages that export the word before the cursor, one source per registry. Asked only on Ctrl+Space, never
@@ -173,6 +179,8 @@ export function registrySources({ root, path, allowed }: Options): CompletionSou
   return REGISTRIES.map((registry): CompletionSource => async (context: CompletionContext) => {
     // Outside lookups (network) only on Ctrl+Space, never while typing.
     if (!allowed(registry.id) || !context.explicit) return null;
+    // An import of a library that is not installed has its own rows (missing.ts).
+    if (missingAt(context.state, context.pos)) return null;
     const word = context.matchBefore(/[\w$]*/);
     if (!word || word.to - word.from < 2) return null;
     if (!isBareIdentifier(context.state.sliceDoc(Math.max(0, word.from - 200), word.from))) return null;
@@ -199,7 +207,7 @@ export function registrySources({ root, path, allowed }: Options): CompletionSou
       return null;
     }
     publish({ ...lookup.status });
-    const id = ++searches;
+    const id = nextSearch();
     const task = startTask(`Searching ${registry.label} on ${registry.host} for ${query}`, { key: `registry-${registry.id}`, detail: query });
     // The popup closed or the word changed: the request stops, and nothing is left spinning.
     context.addEventListener("abort", () => {
