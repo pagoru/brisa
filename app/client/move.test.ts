@@ -1,4 +1,4 @@
-import { copied, copyName, dragSet, inverse, refusal } from "./move.ts";
+import { copied, copyName, dragSet, inverse, named, refusal } from "./move.ts";
 
 const same = (actual: unknown, expected: unknown) => {
   const [a, e] = [JSON.stringify(actual), JSON.stringify(expected)];
@@ -34,4 +34,20 @@ Deno.test("what was skipped is not trashed after a cut", () => {
   same(copied(["/a/x", "/a/f.ts"], ["/a/x", "/a/f.ts"], []), ["/a/x", "/a/f.ts"]);
   same(copied(["/a/f.ts", "/a/g.ts"], ["/a/g.ts"], ["/a/f.ts"]), ["/a/g.ts"]);
   same(copied(["/a/x", "/a/xy"], ["/a/x/1.ts", "/a/x/in/2.ts", "/a/xy"], ["/a/x/3.ts"]), ["/a/x/1.ts", "/a/x/in/2.ts", "/a/xy"]);
+});
+
+Deno.test("one item goes under the name typed for it", () => {
+  const taken = new Set(["a.ts", "b.ts"]);
+  same(named("/p/a.ts", "/p", "c.ts", taken, true), { from: "/p/a.ts", to: "/p/c.ts", exists: false });
+  same(named("/p/a.ts", "/p", "b.ts", taken, true), { from: "/p/a.ts", to: "/p/b.ts", exists: true });
+  same(named("/p/a.ts", "/p", "a.ts", taken, true), { from: "/p/a.ts", to: "/p/a copy.ts" });
+  same(named("/p/a.ts", "/p", "a.ts", taken, false), null);
+});
+
+Deno.test("a typed name stays in its folder", () => {
+  for (const name of ["..", ".", "../a.ts", "x/a.ts", "x\\a.ts"]) {
+    let refused = "";
+    try { named("/p/a.ts", "/p", name, new Set(), true); } catch (e) { refused = String(e); }
+    same(refused, `"${name}" is not a valid name`);
+  }
 });

@@ -39,7 +39,7 @@ Drag a file or folder onto a folder in the Project card to move it. Click, Cmd/C
 - Red means refused: a folder cannot go into itself, and a drop into the current folder does nothing.
 - A name that is taken asks to Replace (the old one goes to the Trash), Keep both (`name copy.ext`), Skip or Cancel, with "Do this for all conflicts". A folder that meets a folder of the same name merges, asking per file.
 - More than 200 files asks first.
-- Tracked files move with `git mv`, the rest with a plain rename. Open tabs, saved views and open folders follow.
+- Tracked files move with `git mv`. Open tabs, saved views and open folders follow.
 - A toast offers Undo; Cmd/Ctrl+Z in the tree does the same, one move at a time. Replaced files are not restored.
 
 ## Context menu
@@ -48,7 +48,9 @@ Right-click any row, or empty space (acts on the project folder), in the Project
 
 - New File and New Folder: type the name in a row inside the folder (next to a file's parent). Files open after creation.
 - New Request File: opens the [HTTP Requests card](http-requests.md) to name a `.http` file in that folder.
-- Rename (Shift+F6), Move to Trash (asks first; also Delete or Cmd+Backspace on the selection, several items at once; the tree gets these keys whenever the pointer is over it, even if an editor has focus), Duplicate (`name copy.ext`).
+- Rename (Shift+F6), Move to Trash (asks first; also Delete or Cmd+Backspace on the selection, several items at once; with the pointer over the tree).
+- [Cut, Copy, Paste](file-clipboard.md).
+- Duplicate: name the copy in a row under the original. Left as it is, it becomes `name copy.ext`.
 - Open in Preview, on HTML files: see [preview.md](preview.md#html-files-of-the-project).
 - Copy Path, Copy Relative Path, Reveal in File Manager. The two copy items are also in the menu of an editor tab; a file outside the project has only Copy Path.
 

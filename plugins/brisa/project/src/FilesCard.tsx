@@ -1,8 +1,8 @@
 import { ask, message } from "@brisa/parts/dialog";
 import type { IDockviewPanelProps } from "dockview-react";
-import { memo, startTransition, useContext, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
+import { Fragment, memo, startTransition, useContext, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
-import { clipboardFiles, clipboardSetFiles, createPath, duplicatePath, gitStatus, readDir, renamePath, revealPath, trashPath, type Entry, type GitStatus } from "@brisa/parts/backend";
+import { clipboardFiles, clipboardSetFiles, createPath, gitStatus, readDir, renamePath, revealPath, trashPath, type Entry, type GitStatus } from "@brisa/parts/backend";
 import { isZip, zipStatus } from "@brisa/parts/archive/zip";
 import { ContextMenu, type MenuAt } from "@brisa/parts/git/popups";
 import { copyText, pathItems } from "@brisa/parts/copyPath";
@@ -19,12 +19,14 @@ import { flushEditors } from "@brisa/parts/temp";
 import { WorkflowMark } from "@brisa/parts/WorkflowMark";
 import { canRerun, canStop, isWorkflow, latestRun, projectRuns, rerunWorkflow, runWorkflow, stopWorkflow, useWorkflowRuns } from "@brisa/parts/workflows";
 import { isAction } from "@brisa/parts/keymap";
-import { redraws, useMoveFiles } from "./dragMove";
+import { nameOf, redraws, useMoveFiles } from "./dragMove";
 import { keepStatus, lastStatus } from "./lastStatus";
 import { treeMove } from "./treeKeys";
 import { StatusBar } from "@brisa/parts/StatusBar";
 import { renameFolder, useOnlyFolder, useSearchFolder } from "@brisa/parts/find/folder";
 import { shortcut } from "@brisa/parts/keymap";
+import { isMod, K } from "@brisa/parts/keys";
+import { copyName } from "@brisa/parts/move";
 import { shortOf } from "@brisa/parts/plugins/host/editor";
 import { through } from "@brisa/parts/plugins/host/hooks";
 import { pluginItems } from "@brisa/parts/plugins/host/menus";
@@ -41,7 +43,10 @@ let cutPaths: string[] = [];
 type Target = { path: string; scrolled: boolean };
 
 /** A new file or folder being named inside `folder`. */
-type Creating = { folder: string; dir: boolean };
+type Creating = { folder: string; dir: boolean; from?: Pasted };
+
+/** What gets its name typed before it is pasted or duplicated, and how it goes there. */
+type Pasted = { path: string; mode: "move" | "copy" | "cut" };
 
 export function FilesCard({ api, containerApi, params }: IDockviewPanelProps<{ asked?: number }>) {
   const { root, expanded, persist, openFile } = useProject();
@@ -291,13 +296,13 @@ export function FilesCard({ api, containerApi, params }: IDockviewPanelProps<{ a
     window.dispatchEvent(new CustomEvent("brisa:fs", { detail: root }));
   };
 
-  const startCreating = (folder: string, dir: boolean) => {
+  const startCreating = (folder: string, dir: boolean, from?: Pasted) => {
     if (folder !== root && !expanded.has(folder)) {
       expanded.add(folder);
       persist();
     }
     setRenaming("");
-    setCreating({ folder, dir });
+    setCreating({ folder, dir, from });
   };
 
   /** `name` is null when cancelled. */
@@ -306,6 +311,11 @@ export function FilesCard({ api, containerApi, params }: IDockviewPanelProps<{ a
     setCreating(undefined);
     tree.current?.focus();
     if (!made || name === null) return;
+    if (made.from) {
+      const { path, mode } = made.from;
+      if (mode !== "copy") forgetCut();
+      return mover.run([path], made.folder, mode, name);
+    }
     try {
       const path = await createPath(root, made.folder, name, made.dir);
       setSelected(path);
@@ -316,18 +326,41 @@ export function FilesCard({ api, containerApi, params }: IDockviewPanelProps<{ a
     }
   };
 
-  const duplicate = async ({ name, path }: Entry) => {
-    try {
-      setSelected(await duplicatePath(root, path));
-      window.dispatchEvent(new CustomEvent("brisa:fs", { detail: root }));
-    } catch (e) {
-      await message(String(e), { title: `Could not duplicate ${name}`, kind: "error" });
-    }
+  /** Shows a row with the name of what is pasted into `folder`, to edit before it is done. */
+  const startPasting = async (from: Pasted, folder: string) => {
+    const parent = from.path.slice(0, -nameOf(from.path).length - 1);
+    const dir = await readDir(parent).then((all) => !!all.find((e) => e.name === nameOf(from.path))?.dir, () => false);
+    startCreating(folder, dir, from);
+  };
+
+  /** Next to the clicked row, or in the project folder. "Paste" is off when no files were copied. */
+  const clipItems = (folder: string, picked: string[]) => [
+    ...(picked.length
+      ? [{ label: "Cut", hint: K("⌘X"), run: () => void toClipboard(true, picked) }, { label: "Copy", hint: K("⌘C"), run: () => void toClipboard(false, picked) }]
+      : []),
+    { label: "Paste", hint: K("⌘V"), run: () => void paste(folder) },
+    "separator" as const,
+  ];
+  const showMenu = (at: MenuAt) => {
+    setMenu(at);
+    clipboardFiles().then(({ paths }) => {
+      if (paths.length) return;
+      const items = at.items.map((it) => (typeof it === "object" && "label" in it && it.label === "Paste" ? { ...it, disabled: true } : it));
+      setMenu((now) => (now === at ? { ...at, items } : now));
+    }, () => {});
+  };
+
+  const closeMenu = () => {
+    setMenu(undefined);
+    // The keys go on with the row, unless the focus went elsewhere, as to a page in the preview.
+    if (document.activeElement?.closest(".menu")) tree.current?.focus({ preventScroll: true });
   };
 
   /** Right click on empty space acts on the project folder. */
   const openRootMenu = (x: number, y: number) => {
-    setMenu({
+    setSelected("");
+    setMulti(new Set());
+    showMenu({
       x,
       y,
       items: [
@@ -335,6 +368,7 @@ export function FilesCard({ api, containerApi, params }: IDockviewPanelProps<{ a
         ...(inZip || !isOn("http") ? [] : [{ label: "New Request File…", run: () => showRequests(containerApi, top) }]),
         { label: "New Folder…", run: () => startCreating(top, true) },
         "separator",
+        ...clipItems(top, []),
         { label: inZip ? "Copy Path of the Zip" : "Copy Path", run: () => copyText(top) },
         { label: "Reveal in File Manager", run: () => void revealPath(top) },
         ...(only
@@ -346,6 +380,7 @@ export function FilesCard({ api, containerApi, params }: IDockviewPanelProps<{ a
   };
 
   const openMenu = (entry: Entry, x: number, y: number) => {
+    const many = multi.has(entry.path) && multi.size > 1;
     setSelected(entry.path);
     const where = entry.dir ? entry.path : entry.path.slice(0, entry.path.lastIndexOf("/"));
     const fresh = [
@@ -353,10 +388,11 @@ export function FilesCard({ api, containerApi, params }: IDockviewPanelProps<{ a
         ...(inZip || !isOn("http") ? [] : [{ label: "New Request File…", run: () => showRequests(containerApi, where) }]),
       { label: "New Folder…", run: () => startCreating(where, true) },
       "separator" as const,
+      ...clipItems(where, many ? [...multi] : [entry.path]),
     ];
     const paths = [
       "separator" as const,
-      { label: "Duplicate", run: () => void duplicate(entry) },
+      { label: "Duplicate…", run: () => void startPasting({ path: entry.path, mode: "copy" }, entry.path.slice(0, entry.path.lastIndexOf("/"))) },
       ...pathItems(root, entry.path),
       ...(inZip ? [] : [{ label: "Reveal in File Manager", run: () => void revealPath(entry.path) }]),
     ];
@@ -367,7 +403,6 @@ export function FilesCard({ api, containerApi, params }: IDockviewPanelProps<{ a
     // A zip has no tab bar of its own for the button.
     const onlyThis = inZip && filtering ? [{ label: "Show Only This Folder", run: () => setOnly(true) }] : [];
     const history = { label: "Show History", run: () => showHistory(containerApi, entry.path) };
-    const many = multi.has(entry.path) && multi.size > 1;
     const trash = {
       label: inZip ? "Delete" : "Move to Trash…",
       run: () => {
@@ -401,7 +436,7 @@ export function FilesCard({ api, containerApi, params }: IDockviewPanelProps<{ a
       ? [{ label: "Open in Preview", run: () => showPage(containerApi, entry.path.slice(root.length + 1)) }, "separator" as const]
       : [];
     const own = entry.dir ? [...fresh, ...change, "separator" as const, limit, ...onlyThis, ...paths] : [...fresh, ...first, ...(inZip || !isOn("log") ? [] : [history, "separator" as const]), ...change, ...paths];
-    setMenu({ x, y, items: [...own, ...pluginItems(root, "project", shortOf(root, entry.path))] });
+    showMenu({ x, y, items: [...own, ...pluginItems(root, "project", shortOf(root, entry.path))] });
   };
 
   // Copied files get a tinted background, cut ones also dimmed, until pasted or replaced by another copy.
@@ -412,7 +447,7 @@ export function FilesCard({ api, containerApi, params }: IDockviewPanelProps<{ a
       r.classList.toggle("copied", on);
       r.classList.toggle("cut", on && marked.cut);
     }
-  }, [marked, version]);
+  }, [marked, version, selected, multi, opened.path, creating]);
 
   // Copying something else, in another app, ends what the tree remembers as copied or cut.
   useEffect(() => {
@@ -439,8 +474,8 @@ export function FilesCard({ api, containerApi, params }: IDockviewPanelProps<{ a
   };
 
   /** Cmd/Ctrl+C and X put the selection on the system clipboard; X also remembers it as cut. */
-  const toClipboard = async (cut: boolean) => {
-    const paths = (multi.has(selected) ? [...multi] : [selected]).filter((p) => p && p !== root);
+  const toClipboard = async (cut: boolean, picked = multi.has(selected) ? [...multi] : [selected]) => {
+    const paths = picked.filter((p) => p && p !== root);
     if (!paths.length) return;
     try {
       await clipboardSetFiles(paths, cut);
@@ -452,7 +487,7 @@ export function FilesCard({ api, containerApi, params }: IDockviewPanelProps<{ a
   };
 
   /** Cmd/Ctrl+V pastes the files on the system clipboard, from the tree or any other app. */
-  const paste = async () => {
+  const paste = async (folder = folderOf(selected)) => {
     let clip;
     try {
       clip = await clipboardFiles();
@@ -461,20 +496,19 @@ export function FilesCard({ api, containerApi, params }: IDockviewPanelProps<{ a
       return;
     }
     if (!clip.paths.length) return;
-    const folder = folderOf(selected);
+    // A folder that is still selected after copying it: next to it, as it cannot go into itself.
+    if (clip.paths.includes(folder)) folder = folder.slice(0, folder.lastIndexOf("/"));
     const ours = cutPaths.length === clip.paths.length && cutPaths.every((p) => clip.paths.includes(p));
     const inProject = clip.paths.every((p) => p.startsWith(`${root}/`));
-    if ((ours || clip.cut) && inProject) {
-      cutPaths = [];
-      setMarked({ paths: [], cut: false });
-      await mover.run(clip.paths, folder, "move");
-    } else {
-      if (ours) {
-        cutPaths = [];
-        setMarked({ paths: [], cut: false });
-      }
-      await mover.run(clip.paths, folder, ours || clip.cut ? "cut" : "copy");
-    }
+    const mode = !(ours || clip.cut) ? "copy" : inProject ? "move" : "cut";
+    // One gets its name typed first. Several keep theirs.
+    if (clip.paths.length === 1) return startPasting({ path: clip.paths[0], mode }, folder);
+    if (mode !== "copy") forgetCut();
+    await mover.run(clip.paths, folder, mode);
+  };
+  const forgetCut = () => {
+    cutPaths = [];
+    setMarked({ paths: [], cut: false });
   };
 
   // Files dragged in from the file manager are copied into the folder under the pointer.
@@ -515,6 +549,8 @@ export function FilesCard({ api, containerApi, params }: IDockviewPanelProps<{ a
 
   // The pointer decides where keys go: opening a file moves focus to its editor, but the tree keeps its shortcuts while hovered.
   const hovered = useRef(false);
+  /** The last click was in the tree, so what is on the keyboard is about its files, even once an opened file took the focus. */
+  const clicked = useRef(false);
   const keys = useRef<(e: KeyboardEvent | React.KeyboardEvent) => void>(() => {});
   keys.current = (e) => {
     if (e.defaultPrevented) return;
@@ -533,11 +569,13 @@ export function FilesCard({ api, containerApi, params }: IDockviewPanelProps<{ a
     const letter = e.key.toLowerCase();
     if (cmd && (letter === "c" || letter === "x") && selected) {
       e.preventDefault();
+      closeMenu();
       void toClipboard(letter === "x");
       return;
     }
     if (cmd && letter === "v") {
       e.preventDefault();
+      closeMenu();
       void paste();
       return;
     }
@@ -559,16 +597,28 @@ export function FilesCard({ api, containerApi, params }: IDockviewPanelProps<{ a
   };
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (!hovered.current || tree.current?.contains(e.target as Node)) return;
       const t = e.target as HTMLElement;
+      if (["Control", "Meta", "Shift", "Alt"].includes(e.key)) return;
+      const clip = isMod(e) && !e.shiftKey && !e.altKey && ["x", "c", "v"].includes(e.key.toLowerCase());
+      // Typing in the editor makes it the place the keys are about again.
+      if (t.closest?.(".cm-editor") && !clip) clicked.current = false;
+      if (!hovered.current || tree.current?.contains(t)) return;
       // Real text fields (rename, search, settings) keep their keys; the editor does not count.
       if (t.closest?.("input, textarea, select") && !t.closest(".cm-editor")) return;
-      // In an editor these keys are about its text, even with the pointer over the tree.
-      if (t.closest?.(".cm-editor") && (e.metaKey || e.ctrlKey || ["Delete", "Backspace"].includes(e.key))) return;
+      // In an editor these keys are about its text, unless the last click was on a file.
+      if (t.closest?.(".cm-editor") && !(clicked.current && clip) && (e.metaKey || e.ctrlKey || ["Delete", "Backspace"].includes(e.key))) return;
       keys.current(e);
     };
+    const onPress = (e: Event) => {
+      const t = e.target as HTMLElement;
+      if (!t.closest?.(".menu")) clicked.current = !!tree.current?.contains(t);
+    };
     window.addEventListener("keydown", onKey, true);
-    return () => window.removeEventListener("keydown", onKey, true);
+    window.addEventListener("pointerdown", onPress, true);
+    return () => {
+      window.removeEventListener("keydown", onKey, true);
+      window.removeEventListener("pointerdown", onPress, true);
+    };
   }, []);
 
   // Rows are memoized, so the callbacks they get must keep their identity between renders.
@@ -625,7 +675,7 @@ export function FilesCard({ api, containerApi, params }: IDockviewPanelProps<{ a
         flagged={flagged}
         filter={only ? "" : filterPath}
       />}
-      {menu && <ContextMenu at={menu} onClose={() => setMenu(undefined)} />}
+      {menu && <ContextMenu at={menu} onClose={closeMenu} />}
       {mover.ui}
     </div>
     <StatusBar root={root} dock={containerApi} onProblems={() => showProblems(containerApi)} />
@@ -692,22 +742,53 @@ function Folder(props: Props) {
   const listed = long && !whole ? shown.slice(0, FIRST) : shown;
 
   const adding = props.creating?.folder === props.path ? props.creating : undefined;
-  return (
-    <>
-      {adding && (
-        <div className="row" style={{ paddingLeft: `calc(${4 + props.depth * 14}px * var(--ui-scale))` }}>
-          <span className="chevron" />
-          {adding.dir ? folderIcon(false) : fileIcon("")}
-          <NameInput
-            entry={{ name: "", path: "", dir: adding.dir } as Entry}
-            label={adding.dir ? "New folder name" : "New file name"}
-            onDone={(name) => props.onCreate(name)}
-          />
+  // A duplicate is named right under its original.
+  const beside = !!adding?.from && listed.some((e) => e.path === adding.from!.path);
+  const [typed, setTyped] = useState("");
+  const first = adding?.from ? nameOf(adding.from.path) : "";
+  useEffect(() => setTyped(first), [adding]);
+  const pad = `calc(${4 + props.depth * 14}px * var(--ui-scale))`;
+  const form = adding && (
+    <div className={adding.from ? "naming" : undefined}>
+      <div className="row" style={{ paddingLeft: pad }}>
+        <span className="chevron" />
+        {adding.dir ? folderIcon(false) : fileIcon(typed)}
+        <NameInput
+          entry={{ name: first, path: "", dir: adding.dir } as Entry}
+          label={adding.from ? `Name for the pasted ${first}` : adding.dir ? "New folder name" : "New file name"}
+          onType={setTyped}
+          onDone={(name) => props.onCreate(name)}
+        />
+      </div>
+      {adding.from && (
+        <div className="naming-hint" style={{ marginLeft: pad }}>
+          <PasteHint from={adding.from} folder={props.path} name={typed.trim()} taken={new Set(entries.map((e) => e.name))} />
         </div>
       )}
-      {listed.map((entry) => <Node key={entry.path} entry={entry} {...props} />)}
+    </div>
+  );
+  return (
+    <>
+      {adding && !beside && form}
+      {listed.map((entry) => (
+        <Fragment key={entry.path}>
+          <Node entry={entry} {...props} />
+          {beside && entry.path === adding?.from?.path && form}
+        </Fragment>
+      ))}
     </>
   );
+}
+
+/** Under the name being typed: what is pasted, or what happens when the name is taken. */
+function PasteHint({ from, folder, name, taken }: { from: Pasted; folder: string; name: string; taken: Set<string> }) {
+  const { root } = useProject();
+  const original = from.path.startsWith(`${root}/`) ? from.path.slice(root.length + 1) : from.path;
+  if (!name || !taken.has(name)) return <>{from.mode === "copy" ? "Copy of" : "Moving from"} {original}</>;
+  if (from.path === `${folder}/${name}` && from.mode === "move") return <>Already here, type another name</>;
+  return from.path === `${folder}/${name}`
+    ? <>Name taken, Enter saves <b>{copyName(name, taken)}</b></>
+    : <>Name taken, Enter asks what to do</>;
 }
 
 /** Rows of a big folder drawn first: more than fit on a screen. */
@@ -844,7 +925,7 @@ function scrollToRow(row: HTMLElement) {
 }
 
 /** The name, edited in its row. Enter renames; Escape or clicking elsewhere does not. */
-function NameInput({ entry, label, onDone }: { entry: Entry; label?: string; onDone: (name: string | null, refocus: boolean) => void }) {
+function NameInput({ entry, label, onType, onDone }: { entry: Entry; label?: string; onType?: (name: string) => void; onDone: (name: string | null, refocus: boolean) => void }) {
   const input = useRef<HTMLInputElement>(null);
   const done = useRef(false);
   const finish = (name: string | null, refocus: boolean) => {
@@ -872,12 +953,16 @@ function NameInput({ entry, label, onDone }: { entry: Entry; label?: string; onD
       onClick={(e) => e.stopPropagation()}
       onDoubleClick={(e) => e.stopPropagation()}
       onContextMenu={(e) => e.stopPropagation()}
+      onChange={(e) => onType?.(e.currentTarget.value)}
       onBlur={() => finish(null, false)}
       onKeyDown={(e) => {
         e.stopPropagation();
         if (e.nativeEvent.isComposing) return;
-        if (e.key === "Enter") finish(e.currentTarget.value.trim() || null, true);
-        else if (e.key === "Escape") finish(null, true);
+        if (e.key === "Enter") {
+          // Or the same press also answers a question that opens because of it.
+          e.preventDefault();
+          finish(e.currentTarget.value.trim() || null, true);
+        } else if (e.key === "Escape") finish(null, true);
       }}
     />
   );
