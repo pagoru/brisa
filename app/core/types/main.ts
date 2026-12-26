@@ -34,7 +34,8 @@ const classes = new Classes(root, (file) => overlays.get(file)?.text, ignored);
 const classUses = new ClassUses(root);
 const registry = ts.createDocumentRegistry();
 const usageCache = new UsageCache();
-const services = new Map<string, { service: ts.LanguageService; open: Set<string>; latest: { file: string } }>();
+const services = new Map<string, { service: ts.LanguageService; open: Set<string>; latest: { file: string; extra?: string } }>();
+const hosts = new WeakMap<ts.LanguageService, ts.LanguageServiceHost>();
 let denoTypes: string | undefined;
 let project = scan();
 let current = signature();
@@ -267,8 +268,11 @@ function diskVersion(file: string) {
   return version;
 }
 
-/** `wide` services hold every file of their kind, to find who uses a symbol; the others only what is open. */
-function serviceFor(file: string, wide = false, libs = false) {
+/**
+ * `wide` services hold every file of their kind, to find who uses a symbol; the others only what is open.
+ * `extra` is one more file for this request, of any kind: the one a pasted name comes from.
+ */
+function serviceFor(file: string, wide = false, libs = false, extra?: string) {
   const env = project.envOf(file);
   const scope = project.scopeOf(file);
   const key = `${wide ? "wide:" : libs ? "libs:" : ""}${env}:${scope?.dir ?? ""}`;
@@ -277,10 +281,10 @@ function serviceFor(file: string, wide = false, libs = false) {
     const { options, roots, ambient = [] } = configFor(env, scope);
     const open = new Set<string>();
     // The file asking, which decides what libraries it can import.
-    const latest = { file };
+    const latest: { file: string; extra?: string } = { file };
     const host: ts.LanguageServiceHost = {
       getCompilationSettings: () => options,
-      getScriptFileNames: () => [...roots, ...ambient, ...(libs ? [...libraries(scope, options, latest.file), ...projectFiles(env, scope)] : []), ...open],
+      getScriptFileNames: () => [...roots, ...ambient, ...(libs ? [...libraries(scope, options, latest.file), ...projectFiles(env, scope)] : []), ...open, ...(latest.extra ? [latest.extra] : [])],
       getScriptVersion: (f) => {
         if (ambient.includes(f)) return "1";
         const overlay = overlays.get(f);
@@ -304,10 +308,12 @@ function serviceFor(file: string, wide = false, libs = false) {
         literals.map((literal) => ({ resolvedModule: resolveImport(literal.text, from, options) })),
     };
     entry = { service: ts.createLanguageService(host, registry), open, latest };
+    hosts.set(entry.service, host);
     services.set(key, entry);
   }
   entry.open.add(file);
   entry.latest.file = file;
+  entry.latest.extra = extra;
   return entry.service;
 }
 
@@ -426,9 +432,8 @@ function aliasedFor(path: string) {
 
 /** The import that a copied name needs in the file where it was pasted, up to `offset`. */
 function pasteImport(path: string, offset: number, copied: Copied) {
-  // A copied name of an ignored file is wanted all the same.
-  offerIgnored = inProject(copied.file) && ignored.has(copied.file);
-  const service = serviceFor(path, false, true);
+  // Its file may be ignored, or for another environment, and is wanted all the same.
+  const service = serviceFor(path, false, true, inProject(copied.file) ? copied.file : undefined);
   const options = service.getProgram()!.getCompilerOptions();
   const scope = project.scopeOf(path);
   const resolved = (spec: string) => resolveImport(spec, path, options)?.resolvedFileName;
@@ -440,6 +445,7 @@ function pasteImport(path: string, offset: number, copied: Copied) {
       return file ? [{ spec, file }] : [];
     }),
     inProject,
+    host: hosts.get(service)!,
     aliased: aliasedFor(path),
   });
 }
