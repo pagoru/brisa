@@ -19,6 +19,7 @@ import { inClassString, nearString } from "./classContext";
 import { componentAttribute } from "./jsxAttribute";
 import { pasteImport } from "./pasteImport";
 import { completion, type Option } from "./completion";
+import { installFix, missingSource } from "./missing";
 import { registrySources } from "./registry";
 import { registryStatus } from "./registryStatus";
 import { inHtmlClass } from "./html";
@@ -230,7 +231,8 @@ const catchFix: Action = {
 };
 
 /** What the tooltip of a warning offers. */
-const fixesOf = (d: { code?: number; canAwait?: boolean }): Action[] | undefined => {
+const fixesOf = (d: { code?: number; canAwait?: boolean; message: string }): Action[] | undefined => {
+  if (d.message.startsWith("Cannot find module")) return setting("registry.enabled") ? installFix(d.message) : undefined;
   if (d.code === FLOATING) return floatingFixes(d.canAwait);
   if (d.code === NEEDLESS) return [removeAwait];
   if (d.code === NO_CATCH) return [catchFix];
@@ -561,7 +563,7 @@ export function typeScript({ root, path, onNavigate, onEnvironment, onSymbol }: 
     symbolMarks((view, offset) => ask<{ from: number; to: number }[] | null>(view, "highlights", offset)),
     typeColors((view) => ask<TypeColor[]>(view, "colors"), rechecked),
     // A name the language service would import by itself is still searched for, so the import is never taken unseen.
-    completion(complete, [specifierSource({ root, path, ask: (typed) => call<PathsAnswer>(root, "importPaths", { path, name: typed }) }), ...registrySources({ root, path, allowed: registryAllowed })], () => !registryOn()),
+    completion(complete, [specifierSource({ root, path, ask: (typed) => call<PathsAnswer>(root, "importPaths", { path, name: typed }) }), missingSource({ root, path, allowed: (id) => !!setting("registry.enabled") && !!setting(id === "npm" ? "registry.npm.enabled" : "registry.jsr.enabled") }), ...registrySources({ root, path, allowed: registryAllowed })], () => !registryOn()),
     registryStatus,
     hover,
     dismissHover,

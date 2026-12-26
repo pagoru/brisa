@@ -381,6 +381,8 @@ export type RegistryHit = {
   version: string;
   description: string;
   score: number | null;
+  /** Downloads in the last week, from npm. */
+  weekly?: number | null;
   compat: { deno: boolean; node: boolean; bun: boolean; browser: boolean; workerd: boolean };
   updated: string;
   repo: string;
@@ -410,6 +412,32 @@ export const registryApply = (root: string, file: string, content: string, hit: 
     value: hit.value,
     range: hit.range,
   });
+/** A library that an import names, or one with a similar name. */
+export type Library = {
+  source: "std" | "jsr" | "npm";
+  id: string;
+  version: string;
+  description: string;
+  repo: string;
+  updated: string;
+  weekly: number | null;
+  /** The imported names that it really exports. Only JSR shows its files. */
+  exports: string[];
+  signature: string;
+  /** The package name the import has once this is installed. */
+  key: string;
+  value: string;
+  /** The package with its types, when it has none of its own. */
+  types: { id: string; value: string } | null;
+  link: string;
+};
+/** `listed`: the config names it already. `installed`: it is on disk. `run`: the command that installs it, empty for Deno. */
+export type Lookup = { config: string; kind: "deno" | "node"; listed: boolean; installed: boolean; run: string; exact: Library[]; similar: Library[] };
+type LookupOptions = { id: number; root: string; file: string; specifier: string; names: string[]; wide: boolean; jsr: boolean; npm: boolean };
+/** The library that an import names, and, with `wide` or when there is none, the ones with a similar name. `registryCancel` gives it up. */
+export const registryLookup = (options: LookupOptions) => invoke<Lookup>("registry_lookup", options);
+/** Adds a library to the config that governs the file and, in a Node project, installs it. */
+export const registryAdd = (root: string, file: string, library: Library) => invoke<void>("registry_add", { root, file, library });
 /** Runs the project's package manager `install` in a folder of the project, with the pinned Node. */
 export const registryInstall = (root: string, dir: string) => invoke<string>("registry_install", { root, dir });
 /** One thing Brisa keeps on disk. `kept` is the part of `size` that is in use and stays. */

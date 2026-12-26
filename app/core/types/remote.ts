@@ -57,6 +57,11 @@ export class Remote {
     }
   }
 
+  /** Asks again for what was not found, as after an install or a connection that failed. */
+  retry() {
+    for (const spec of this.asked) if (!this.lookup(spec)) this.asked.delete(spec);
+  }
+
   private lookup(spec: string, depth = 0): Found | undefined {
     if (depth > 10) return;
     const next = this.redirects.get(spec) ?? this.typesOf.get(spec);

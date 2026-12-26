@@ -21,6 +21,8 @@ use tokio::{
     task::{AbortHandle, JoinSet},
 };
 
+pub mod library;
+
 type Result<T> = std::result::Result<T, String>;
 
 const API: &str = "https://api.jsr.io";
@@ -70,6 +72,9 @@ pub struct Hit {
     pub version: String,
     pub description: String,
     pub score: Option<u32>,
+    /// Downloads in the last week, from npm.
+    #[serde(default)]
+    pub weekly: Option<u64>,
     pub compat: Compat,
     pub updated: String,
     pub repo: String,
@@ -445,6 +450,7 @@ fn hit(source: &str, package: &Package, entry: &Entry) -> Hit {
         version: package.version.clone(),
         description: package.description.clone(),
         score: package.score,
+        weekly: None,
         compat: package.compat.clone(),
         updated: package.updated.clone(),
         repo: package.repo.clone(),
@@ -625,9 +631,9 @@ fn npm_hit(item: &Value) -> Option<(u8, Hit)> {
             doc: String::new(),
             version: version.clone(),
             description: text(&package["description"]),
-            score: item["score"]["final"]
-                .as_f64()
-                .map(|f| (f * 100.0).round() as u32),
+            // Its search score has no upper limit, so it says nothing by itself.
+            score: None,
+            weekly: item["downloads"]["weekly"].as_u64(),
             compat: Compat::default(),
             updated: text(&package["date"]),
             repo: text(&package["links"]["repository"])
@@ -674,6 +680,32 @@ fn urlencode(text: &str) -> String {
         .collect()
 }
 
+/// Runs a request that `registry_cancel` can give up by its number, for `timeout` at most.
+async fn numbered<T: Send + 'static>(
+    cache: &Cache,
+    id: u64,
+    timeout: Duration,
+    who: &str,
+    work: impl Future<Output = Result<T>> + Send + 'static,
+) -> Result<T> {
+    let work = tokio::spawn(work);
+    let handle = work.abort_handle();
+    cache.running.lock().unwrap().insert(id, handle.clone());
+    let outcome = tokio::time::timeout(timeout, work).await;
+    cache.running.lock().unwrap().remove(&id);
+    match outcome {
+        Err(_) => {
+            handle.abort();
+            Err(format!(
+                "{who} did not answer in {} seconds. Try again, or press Ctrl+Space later.",
+                timeout.as_secs()
+            ))
+        }
+        Ok(Err(_)) => Err("cancelled".into()),
+        Ok(Ok(result)) => result,
+    }
+}
+
 /// Packages of one registry that export a name like `query`: `std` is the Deno standard library, `jsr` the other
 /// JSR packages, `npm` the packages of npmjs.com. Each registry is asked on its own, so the editor can show progress
 /// for each. `id` is the editor's number for this search: `registry_cancel` with it gives the search up. Answers are
@@ -705,7 +737,7 @@ pub async fn registry_search(
     let work = {
         let (app, registry, query, store) =
             (app.clone(), registry.clone(), query.clone(), store.clone());
-        tokio::spawn(async move {
+        async move {
             let cache = app.state::<Cache>();
             match registry.as_str() {
                 "std" => search_std(&app, &cache, &query).await,
@@ -713,23 +745,9 @@ pub async fn registry_search(
                 "npm" => search_npm(&query).await,
                 other => Err(format!("Unknown registry {other}")),
             }
-        })
-    };
-    let handle = work.abort_handle();
-    cache.running.lock().unwrap().insert(id, handle.clone());
-    let outcome = tokio::time::timeout(timeout, work).await;
-    cache.running.lock().unwrap().remove(&id);
-    let result = match outcome {
-        Err(_) => {
-            handle.abort();
-            return Err(format!(
-                "{registry} did not answer in {} seconds. Try again, or press Ctrl+Space later.",
-                timeout.as_secs()
-            ));
         }
-        Ok(Err(_)) => return Err("cancelled".into()),
-        Ok(Ok(result)) => result,
     };
+    let result = numbered(&cache, id, timeout, &registry, work).await;
     match result {
         Ok(hits) => {
             store.put(key, &hits);
@@ -1072,14 +1090,14 @@ mod tests {
 
     #[test]
     fn reads_an_npm_result() {
-        let item = serde_json::json!({"package":{"name":"express","version":"5.1.0","description":"Fast web framework","date":"2026-01-01T00:00:00Z","links":{"repository":"git+https://github.com/expressjs/express.git"}},"score":{"final":0.92}});
+        let item = serde_json::json!({"package":{"name":"express","version":"5.1.0","description":"Fast web framework","date":"2026-01-01T00:00:00Z","links":{"repository":"git+https://github.com/expressjs/express.git"}},"downloads":{"weekly":92}});
         let (_, h) = npm_hit(&item).unwrap();
         assert_eq!(
             (
                 h.value.as_str(),
                 h.range.as_str(),
                 h.name.as_str(),
-                h.score,
+                h.weekly,
                 h.source.as_str()
             ),
             ("npm:express@^5.1.0", "^5.1.0", "express", Some(92), "npm")

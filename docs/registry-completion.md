@@ -7,7 +7,7 @@ A name that is not imported yet is also looked for in the Deno standard library,
 1. Type a name of at least two letters on its own, such as `parseArgs` or `express`, and press Ctrl+Space.
 2. While it searches, the footer of the popup shows a spinner for each registry (`@std`, `JSR`, `npm`), then how many each found, or that it failed. With no popup yet, the same shows in a small box above the cursor.
 3. After what the project already offers (local names, then installed libraries) come the headings, each marked with a ⌕: **Deno standard library**, **JSR packages**, **npm packages**. Each row shows the import path at the right.
-4. Selecting a row opens a preview card: package, version, GitHub repo, update date, description, score, and exactly what Enter changes. Nothing is written before that.
+4. Selecting a row opens a preview card: package, version, GitHub repo, update date, description, score or downloads, and exactly what Enter changes. Nothing is written before that.
 5. Enter adds the package and the import line (a named import for JSR and `@std`, a default import for npm, after the last import).
 
 ## Where it goes
