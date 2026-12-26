@@ -1,5 +1,6 @@
 /** The import that comes with a copied name: what the name stands for, and the edit that adds its import elsewhere. */
 import ts from "typescript";
+import { dirname, relative } from "node:path";
 import { IMPORTS } from "./importPrefs.ts";
 import type { Copied, TextEdit } from "./pasteTypes.ts";
 
@@ -11,6 +12,7 @@ export type Around = {
   libraries: () => Library[];
   /** Whether a file belongs to the project, not to a library. */
   inProject: (file: string) => boolean;
+  host: ts.LanguageServiceHost;
   /** The import map's name for a path in a new import. */
   aliased: (insert: string) => string;
 };
@@ -49,6 +51,26 @@ function exportedAs(checker: ts.TypeChecker, module: ts.Symbol, name: string, ma
   return own ?? all.find((e) => e.name === "default" && same(e));
 }
 
+/**
+ * A declaration with `export` before it that its module does not list, as the file has a syntax error: an open
+ * brace above puts it inside a block.
+ */
+function brokenExport(program: ts.Program, source: ts.SourceFile, name: string): ts.Declaration | undefined {
+  if (!program.getSyntacticDiagnostics(source).length) return;
+  let found: ts.Declaration | undefined;
+  const visit = (node: ts.Node) => {
+    // What a namespace exports is not exported by the file.
+    if (found || ts.isModuleDeclaration(node)) return;
+    const named = ts.isVariableDeclaration(node) || ts.isFunctionDeclaration(node) || ts.isClassDeclaration(node) ||
+      ts.isInterfaceDeclaration(node) || ts.isTypeAliasDeclaration(node) || ts.isEnumDeclaration(node);
+    const flags = named && node.name && ts.isIdentifier(node.name) && node.name.text === name ? ts.getCombinedModifierFlags(node) : 0;
+    if (flags & ts.ModifierFlags.Export && !(flags & ts.ModifierFlags.Default)) found = node as ts.Declaration;
+    else ts.forEachChild(node, visit);
+  };
+  visit(source);
+  return found;
+}
+
 /** The `declare module "x"` around a declaration. */
 function ambientModule(node: ts.Node | undefined): ts.ModuleDeclaration | undefined {
   for (; node; node = node.parent) if (ts.isModuleDeclaration(node) && ts.isStringLiteral(node.name)) return node;
@@ -73,7 +95,7 @@ export function copiedName(service: ts.LanguageService, path: string, from: numb
 
   const ambient = ambientModule(declaration);
   const module = checker.getSymbolAtLocation(ambient ? ambient.name : declaration.getSourceFile());
-  if (!module || !exportedAs(checker, module, name, (d) => d === declaration)) return null;
+  if (!(module && exportedAs(checker, module, name, (d) => d === declaration)) && brokenExport(program, declaration.getSourceFile(), name) !== declaration) return null;
 
   // Used through an import: the same module serves elsewhere, unless its path depends on the folder.
   const used = symbol.declarations?.find(ts.isImportSpecifier);
@@ -81,6 +103,20 @@ export function copiedName(service: ts.LanguageService, path: string, from: numb
   const spec = through && ts.isStringLiteral(through) && !isRelative(through.text) ? through.text : ambient?.name.text;
   return { name, file, ...(spec ? { spec } : {}) };
 }
+
+/** The path from the folder of one file to another file, as an import has it. */
+const relativeTo = (from: string, to: string) => {
+  const path = relative(dirname(from), to).replaceAll("\\", "/");
+  return path.startsWith(".") ? path : `./${path}`;
+};
+
+/** Not in the public types of TypeScript: what its own auto-import writes paths with. */
+type Specifiers = {
+  createModuleSpecifierResolutionHost(program: ts.Program, host: ts.LanguageServiceHost): unknown;
+  moduleSpecifiers: {
+    getModuleSpecifiers(module: ts.Symbol, checker: ts.TypeChecker, options: ts.CompilerOptions, from: ts.SourceFile, host: unknown, preferences: ts.UserPreferences): readonly string[];
+  };
+};
 
 /** Where a name is no use of a variable or a type: a member, a key, or a part of an import. */
 function isOther(node: ts.Identifier) {
@@ -94,11 +130,12 @@ function isOther(node: ts.Identifier) {
 
 /** Adds `name` to the file's import of `spec`, or a new import after the last one, in the file's own style. */
 export function addImport(source: ts.SourceFile, spec: string, name: string, kind: "value" | "type" | "default"): TextEdit[] {
-  const imports = source.statements.filter(ts.isImportDeclaration);
+  // One that is still being written may have no module yet.
+  const imports = source.statements.filter((s): s is ts.ImportDeclaration & { moduleSpecifier: ts.StringLiteral } => ts.isImportDeclaration(s) && ts.isStringLiteral(s.moduleSpecifier));
   const word = kind === "type" ? `type ${name}` : name;
   for (const one of imports) {
     const clause = one.importClause;
-    if (!clause || !ts.isStringLiteral(one.moduleSpecifier) || one.moduleSpecifier.text !== spec) continue;
+    if (!clause || one.moduleSpecifier.text !== spec) continue;
     const named = clause.namedBindings;
     if (kind === "default") {
       if (clause.name || clause.isTypeOnly || !named) continue;
@@ -171,7 +208,7 @@ export function pasteEdit(service: ts.LanguageService, path: string, offset: num
       if (edit) return edit;
     }
   }
-  // The rest as auto-import completion finds it: the shortest path to a project file, or a package's subpath.
+  // As auto-import completion finds it: the shortest path to a project file, or a package's subpath.
   const preferences: ts.UserPreferences = { ...IMPORTS, preferTypeOnlyAutoImports: true };
   for (const entry of service.getCompletionsAtPosition(path, offset, preferences)?.entries ?? []) {
     if (entry.name !== name || !entry.source) continue;
@@ -187,5 +224,20 @@ export function pasteEdit(service: ts.LanguageService, path: string, offset: num
     const edit = from(module, around.aliased(`"${spec}"`).slice(1, -1));
     if (edit) return edit;
   }
-  return known() ?? null;
+  // Completion offers no types where a value goes, as on an empty line, and nothing for another environment.
+  const module = moduleOf(file);
+  if (module) {
+    const { createModuleSpecifierResolutionHost: hostFor, moduleSpecifiers } = ts as unknown as Specifiers;
+    const [spec] = moduleSpecifiers.getModuleSpecifiers(module, checker, program.getCompilerOptions(), source, hostFor(program, around.host), preferences);
+    const edit = spec && (around.inProject(file) || !isRelative(spec)) && from(module, around.aliased(`"${spec}"`).slice(1, -1));
+    if (edit) return edit;
+  }
+  const edit = known();
+  if (edit) return edit;
+  // The file that exports it has an error that hides the export.
+  const declaring = around.inProject(file) ? program.getSourceFile(file) : undefined;
+  const hidden = declaring && brokenExport(program, declaring, name);
+  if (!declaring || !hidden) return null;
+  const spec = around.aliased(`"${relativeTo(path, file)}"`).slice(1, -1);
+  return addImport(source, spec, name, ts.isTypeAliasDeclaration(hidden) || ts.isInterfaceDeclaration(hidden) ? "type" : "value");
 }

@@ -9,6 +9,8 @@ export default function priceOf(net: number) { return net * TAX_RATE; }
 export class Cart { size = 0 }
 function inner() {}
 export { inner as outer };
+export enum Speed { Slow, Fast }
+export interface Item { name: string }
 `,
   "/p/uses.ts": `import { FREE_SHIPPING } from "./prices.ts";
 import { addDays } from "dates";
@@ -19,14 +21,21 @@ const box = { FREE_SHIPPING };
   "/p/node_modules/dates/index.d.ts": `export { addDays } from "./addDays";\n`,
   "/p/node_modules/dates/addDays.d.ts": `export declare function addDays(n: number): Date;\nexport declare function internal(): void;\n`,
   "/p/fs.d.ts": `declare module "node:fs" { export function readFileSync(path: string): string; }\n`,
+  "/p/broken.ts": `function open() {
+  if (true) {
+}
+export const LIMIT = 5;
+export type Broken = { a: 1 };
+const hidden = 1;
+`,
   "/p/main.ts": "",
 };
 
-/** A service over the files above; `main` is the text of /p/main.ts. */
-function serviceWith(main: string) {
+/** A host over the files above; `main` is the text of /p/main.ts. */
+function hostWith(main: string): ts.LanguageServiceHost {
   const files = { ...FILES, "/p/main.ts": main };
   const resolve = (spec: string) => spec === "dates" ? "/p/node_modules/dates/index.d.ts" : spec === "./addDays" ? "/p/node_modules/dates/addDays.d.ts" : undefined;
-  return ts.createLanguageService({
+  return {
     getCompilationSettings: () => ({ allowImportingTsExtensions: true, moduleResolution: ts.ModuleResolutionKind.Bundler, module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ESNext, isolatedModules: true, noEmit: true, noLib: true }),
     getScriptFileNames: () => Object.keys(files),
     getScriptVersion: () => "1",
@@ -40,8 +49,9 @@ function serviceWith(main: string) {
         const file = resolve(text) ?? (text.startsWith("./") ? `/p/${text.slice(2)}` : undefined);
         return { resolvedModule: file && file in files ? { resolvedFileName: file, extension: file.endsWith(".d.ts") ? ".d.ts" as ts.Extension : ".ts" as ts.Extension } : undefined };
       }),
-  });
+  };
 }
+const serviceWith = (main: string) => ts.createLanguageService(hostWith(main));
 
 const equal = (found: unknown, wanted: unknown) => {
   if (JSON.stringify(found) !== JSON.stringify(wanted)) throw new Error(`${JSON.stringify(found)}\n!= ${JSON.stringify(wanted)}`);
@@ -57,10 +67,12 @@ const copy = (path: string, text: string, after = "") => {
 function paste(main: string, copied: ReturnType<typeof copy>) {
   if (!copied) throw new Error("Nothing copied");
   const text = main.replace("|", copied.name);
-  const edits = pasteEdit(serviceWith(text), "/p/main.ts", main.indexOf("|") + copied.name.length, copied, {
+  const host = hostWith(text);
+  const edits = pasteEdit(ts.createLanguageService(host), "/p/main.ts", main.indexOf("|") + copied.name.length, copied, {
     resolve: (spec) => spec === "dates" ? "/p/node_modules/dates/index.d.ts" : undefined,
     libraries: () => [{ spec: "dates", file: "/p/node_modules/dates/index.d.ts" }],
     inProject: (file) => !file.includes("node_modules"),
+    host,
     aliased: (insert) => insert,
   });
   return edits && edits.toSorted((a, b) => b.from - a.from).reduce((t, e) => t.slice(0, e.from) + e.insert + t.slice(e.to), text);
@@ -92,6 +104,27 @@ Deno.test("the import is added", () => {
   equal(paste(`import { Cart } from "./prices.ts";\nnew Cart(|);\n`, free), `import { Cart, FREE_SHIPPING } from "./prices.ts";\nnew Cart(FREE_SHIPPING);\n`);
   equal(paste("let p: |;\n", copy("/p/prices.ts", "Price")), `import { type Price } from "./prices.ts";\n\nlet p: Price;\n`);
   equal(paste("|(1);\n", copy("/p/prices.ts", "priceOf")), `import priceOf from "./prices.ts";\n\npriceOf(1);\n`);
+});
+
+Deno.test("every kind of name is imported, wherever it lands", () => {
+  const kinds = { FREE_SHIPPING: "FREE_SHIPPING", Cart: "Cart", Speed: "Speed", Price: "type Price", Item: "type Item" };
+  for (const [name, word] of Object.entries(kinds)) {
+    for (const main of ["|\n", "const a = |;\n", "const a = [|];\n", "let a: |;\n", "let a: |[] = [];\n", "f<|>();\n", "const a = { b: | };\n", "f(|);\n"]) {
+      equal(paste(main, copy("/p/prices.ts", name)), `import { ${word} } from "./prices.ts";\n\n${main.replace("|", name)}`);
+    }
+  }
+});
+
+Deno.test("syntax errors do not get in the way", () => {
+  const item = copy("/p/prices.ts", "Item");
+  // In the file that is pasted in.
+  equal(paste("const a = {\nlet b: |;\n", item), `import { type Item } from "./prices.ts";\n\nconst a = {\nlet b: Item;\n`);
+  equal(paste("function f() {\n  const x = ;\n  |\n", item), `import { type Item } from "./prices.ts";\n\nfunction f() {\n  const x = ;\n  Item\n`);
+  equal(paste(`import { a } from "a";\nimport { b } from ;\nlet c: |;\n`, item)?.split("\n")[1], `import { type Item } from "./prices.ts";`);
+  // In the file that exports the name.
+  equal(paste("let a: |;\n", copy("/p/broken.ts", "Broken")), `import { type Broken } from "./broken.ts";\n\nlet a: Broken;\n`);
+  equal(paste("|;\n", copy("/p/broken.ts", "LIMIT")), `import { LIMIT } from "./broken.ts";\n\nLIMIT;\n`);
+  equal(copy("/p/broken.ts", "hidden"), null);
 });
 
 Deno.test("a library name comes from the package", () => {
