@@ -67,11 +67,18 @@ export function useMoveFiles(options: Options) {
     new Promise<{ answer: Answer; all: boolean }>((resolve) => setConflict({ name, more, resolve }));
 
   /** `move` moves inside the project; `copy` copies from anywhere; `cut` copies from outside, then trashes the originals. */
-  const run = async (items: string[], folder: string, mode: "move" | "copy" | "cut" = "move") => {
+  const run = async (items: string[], folder: string, mode: "move" | "copy" | "cut" = "move", name?: string) => {
     const { root, expanded, persist, select } = latest.current;
     const verb = mode === "copy" ? "Copy" : "Move";
     try {
       const plan = await (mode === "move" ? planMove : planCopy)(root, items, folder);
+      // One item that got a name of its own goes there as a whole.
+      if (name && (name !== baseName(items[0]) || dirname(items[0]) === folder)) {
+        const taken = new Set((await readDir(folder)).map((e) => e.name));
+        const from = items[0], same = from === `${folder}/${name}`;
+        if (same && mode === "move") return;
+        plan.moves = [same ? { from, to: `${folder}/${copyName(name, taken)}` } : { from, to: `${folder}/${name}`, exists: taken.has(name) }];
+      }
       if (!plan.moves.length) return;
       if (plan.files > BIG) {
         const names = items.map(baseName).join(", ");

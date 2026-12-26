@@ -2645,3 +2645,29 @@ button.status-item:hover {
 .menu .items:not(:has(.job-slot > *)) .job-slot {
   display: none;
 }
+
+/* The name of a file being pasted or duplicated */
+.tree .naming {
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+
+.tree .naming .row {
+  background: none;
+}
+
+.tree .naming input.rename {
+  flex: 1;
+  width: 0;
+  min-width: calc(80px * var(--ui-scale));
+}
+
+.tree .naming-hint {
+  padding: 0 8px 5px calc(42px * var(--ui-scale));
+  color: var(--text-dim);
+  font-size: calc(11.5px * var(--ui-scale));
+  line-height: 1.35;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  /* Wraps instead of making the tree wider. */
+  contain: inline-size;
+}
