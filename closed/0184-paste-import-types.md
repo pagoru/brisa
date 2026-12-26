@@ -1,12 +1,12 @@
 ---
 id: "0184"
 type: bug
-status: in-progress
+status: done
 priority: p1
 area: editor
 summary: Pasting a copied type, or pasting in a file with errors, often adds no import
 assignee: "claude"
-resolution: ""
+resolution: "PR #409"
 created: 2026-12-26
 ---
 
@@ -35,10 +35,10 @@ Only the name is pasted.
 
 ## Acceptance criteria
 
-- [ ] Every kind of exported name is imported wherever it lands.
-- [ ] Syntax errors in either file do not get in the way.
-- [ ] Names shared between Deno and browser code are imported.
-- [ ] Docs updated.
+- [x] Every kind of exported name is imported wherever it lands.
+- [x] Syntax errors in either file do not get in the way.
+- [x] Names shared between Deno and browser code are imported.
+- [x] Docs updated.
 
 ## Notes
 
