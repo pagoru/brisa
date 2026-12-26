@@ -5,6 +5,7 @@ import { registryApply, registryCancel, registryConfig, registryInstall, registr
 import { dismissTask, startTask, track } from "../background";
 import { ask } from "../dialog";
 import type { Option } from "./completion";
+import { missingAt } from "./missing";
 
 const element = (tag: string, text = "", className = "") => {
   const node = document.createElement(tag);
@@ -173,6 +174,8 @@ export function registrySources({ root, path, allowed }: Options): CompletionSou
   return REGISTRIES.map((registry): CompletionSource => async (context: CompletionContext) => {
     // Outside lookups (network) only on Ctrl+Space, never while typing.
     if (!allowed(registry.id) || !context.explicit) return null;
+    // An import of a library that is not installed has its own rows (missing.ts).
+    if (missingAt(context.state, context.pos)) return null;
     const word = context.matchBefore(/[\w$]*/);
     if (!word || word.to - word.from < 2) return null;
     if (!isBareIdentifier(context.state.sliceDoc(Math.max(0, word.from - 200), word.from))) return null;

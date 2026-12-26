@@ -18,7 +18,7 @@ const field = StateField.define<Status | null>({
 /** The search progress for the footer of the dialog: a spinner or a mark for each registry, then a word. */
 export const progressDom = (status: Status) => render(status, "cp-progress");
 
-const names: Record<string, string> = { std: "@std", jsr: "JSR", npm: "npm" };
+const names: Record<string, string> = { std: "@std", jsr: "JSR", npm: "npm", missing: "JSR, npm" };
 
 function render(status: Status, className: string) {
   const dom = document.createElement("div");

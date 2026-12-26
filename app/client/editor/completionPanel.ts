@@ -61,6 +61,7 @@ export const completionPanel = (icon: (c: Completion) => HTMLElement) =>
           sections.set(r.heading, { name: r.heading, rank: r.rank, rows: [], searching: true });
         }
       }
+      if (status?.progress.missing?.state === "searching" && !rows.length) sections.set("missing", { name: "Not installed", rank: -2, rows: [], searching: true });
       const list = el("div", "cp-list");
       for (const s of [...sections.values()].sort((a, b) => a.rank - b.rank)) {
         if (s.name) list.append(el("div", "cp-sec", s.name.startsWith("Search:") ? `⌕ ${s.name}` : s.name));

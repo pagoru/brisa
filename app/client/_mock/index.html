@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Install missing libraries mock</title>
+<meta name="claude:search" content="Interactive mock of a code editor window where Ctrl+Space on an import of a library that is not installed finds it on JSR and npm and installs it. Buttons play six cases. Dark theme.">
+<style>
+*{box-sizing:border-box}body{margin:0;height:100vh;display:flex;flex-direction:column;background:#17181a;color:#d5d7db;font:14px/1.4 Inter,system-ui,sans-serif;overflow:hidden}
+#bar{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;padding:10px 14px 4px}
+#bar div{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+button{height:34px;padding:0 12px;border:1px solid #43454a;border-radius:8px;background:none;color:inherit;font:inherit;cursor:pointer}
+button:hover{background:#2b2d30}button[aria-pressed=true]{background:#2e436e;border-color:#548af7;color:#fff}
+button:focus-visible{outline:2px solid #548af7;outline-offset:2px}
+#say{margin:0;padding:4px 14px 10px;color:#a3a6ad;min-height:34px}#say b{color:#d5d7db;font-weight:600}
+#stage{flex:1;min-height:0;overflow:auto hidden;padding:0 10px 10px}
+#fit{position:relative;height:100%}iframe{position:absolute;left:0;top:0;border:1px solid #393b40;border-radius:12px;transform-origin:0 0;background:#1e1f22}
+</style></head><body>
+<div id="bar">
+<div role="group" aria-label="Cases"><button id="exact">Deno library</button><button id="choice">On npm and JSR</button><button id="node">Node library</button><button id="typo">Misspelled name</button><button id="listed">Listed, not installed</button><button id="error">From the error</button></div>
+</div>
+<p id="say" aria-live="polite"></p>
+<div id="stage"><div id="fit"><iframe id="app" src="app.html" title="Brisa window" allow="clipboard-read; clipboard-write"></iframe></div></div>
+<script>
+{
+  const $ = (id) => document.getElementById(id), app = $("app"), stage = $("stage"), fit = $("fit");
+  const SAY = {
+    exact: "Ctrl+Space on the import finds @std/fs by its exact name. Press Enter: it goes into deno.json and the error goes away.",
+    choice: "The name written is on npm, and JSR has the same library. Either one keeps your import as it is.",
+    node: "In a Node project it goes into package.json, with its types when it has none of its own, and npm install runs.",
+    typo: "Nothing has this name, so close names are offered. Picking one also corrects the import.",
+    listed: "It is already in package.json, so Enter only runs npm install.",
+    error: "The error has an Install button too. It opens the same list, so you see the library before it is installed.",
+  };
+  const ids = Object.keys(SAY);
+  const play = (id) => {
+    for (const one of ids) $(one).ariaPressed = String(one === id);
+    $("say").textContent = SAY[id];
+    app.contentWindow.focus();
+    app.contentWindow.postMessage({ play: id }, "*");
+  };
+  for (const id of ids) { $(id).ariaPressed = "false"; $(id).onclick = () => play(id); }
+  addEventListener("message", (e) => { if (e.source === app.contentWindow && e.data.ready) play("exact"); });
+  // The window keeps a desktop width and shrinks to fit, down to 60%.
+  const size = () => {
+    const room = stage.clientWidth - 20, scale = Math.max(0.6, Math.min(1, room / 1180)), width = Math.max(1180, room / scale);
+    app.style.width = width + "px";
+    app.style.height = fit.clientHeight / scale + "px";
+    app.style.transform = `scale(${scale})`;
+    fit.style.width = width * scale + "px";
+  };
+  const watch = new ResizeObserver(size);
+  watch.observe(stage);
+  size();
+}
+</script></body></html>

@@ -426,3 +426,26 @@ export type StorageItem = {
 /** The size of all that Brisa keeps. `projects` are the folders whose pinned runtimes count. */
 export const storageUsage = (root: string, projects: string[]) => invoke<StorageItem[]>("storage_usage", { root, projects });
 export const storageClear = (id: string) => invoke<void>("storage_clear", { id });
+/** A library that an import names, or one with a similar name. `key` is what the import says once it is installed. */
+export type LibraryHit = {
+  source: "std" | "jsr" | "npm";
+  id: string;
+  version: string;
+  description: string;
+  repo: string;
+  updated: string;
+  weekly?: number;
+  /** The imported names it really exports, where the registry shows its files. */
+  exports?: string[];
+  signature?: string;
+  key: string;
+  value: string;
+  /** The package with its types, when it has none of its own. */
+  types?: { id: string; value: string };
+  link: string;
+};
+export type Lookup = { config: string; kind: "deno" | "node"; listed: boolean; run: string; exact: LibraryHit[]; similar: LibraryHit[] };
+/** The library that `specifier` names, and with `wide` or when there is none, the ones with a similar name. */
+export const registryLookup = (root: string, file: string, specifier: string, names: string[], wide: boolean) => invoke<Lookup>("registry_lookup", { root, file, specifier, names, wide });
+/** Adds the library to the config that governs the file and installs it. */
+export const registryAdd = (root: string, file: string, hit: LibraryHit) => invoke<void>("registry_add", { root, file, hit });
