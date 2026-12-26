@@ -196,3 +196,4 @@ Next id: 0189
 | 0186 | feature | done | p2 | editor | Import paths complete through tsconfig paths, baseUrl and the subpaths of a library |
 | 0187 | bug | done | p1 | other | The whole window moves up, with an empty strip at the bottom |
 | 0188 | bug | done | p1 | other | Delete does nothing on a file that was just clicked in the Project card |
+| 0189 | feature | in-progress | p2 | editor | Ctrl+Space on an import whose library is not installed finds the library and installs it |
