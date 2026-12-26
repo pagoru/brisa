@@ -39,7 +39,7 @@ n/a
 - [ ] `exports` of npm packages, patterns included, and of JSR packages. Nothing that they keep private.
 - [ ] `imports` (`#name`) of the project's own `package.json`.
 - [ ] A picked file is written the way the project can import it: with or without its extension.
-- [ ] Nothing is asked to the network for it.
+- [ ] Typing never searches online: only packages that the config names, or that are installed, are looked at.
 - [ ] Docs updated.
 
 ## Notes
