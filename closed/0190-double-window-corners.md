@@ -1,12 +1,12 @@
 ---
 id: "0190"
 type: bug
-status: in-progress
+status: done
 priority: p2
 area: other
 summary: The window's rounded corners look doubled on Linux when the corner radius is above the default
 assignee: "claude"
-resolution: ""
+resolution: "PR #415"
 created: 2026-12-26
 ---
 
@@ -35,9 +35,9 @@ In the user's picture the line has a radius of 18 px (12 + 6) and the shape behi
 
 ## Acceptance criteria
 
-- [ ] Nothing is drawn before the settings are loaded.
-- [ ] All four corners are right at the start, and after maximizing and restoring.
-- [ ] Docs updated.
+- [x] Nothing is drawn before the settings are loaded.
+- [x] All four corners are right at the start, and after maximizing and restoring.
+- [x] Docs updated.
 
 ## Notes
 
