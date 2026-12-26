@@ -1,7 +1,8 @@
-/** Completion inside the quotes of an import: `deno.json` aliases, their folders, relative paths, `package.json` names (docs/import-paths.md). */
+/** Completion inside the quotes of an import: `deno.json` aliases, their folders, relative paths, `package.json` names, and what the type service adds (docs/import-paths.md). */
 import { startCompletion, type CompletionContext, type CompletionSource } from "@codemirror/autocomplete";
 import { type Entry, gitIgnoredIn, readDir, readFile, registryConfig } from "../backend";
 import type { Option } from "./completion";
+import type { Ending, PathsAnswer } from "../../core/types/pathTypes.ts";
 import { setting } from "../settings/store";
 
 /** The text of a specifier being typed, and where it sits in the document. */
@@ -70,18 +71,34 @@ type Inputs = {
   imports: Record<string, string>;
   dependencies: string[];
   list: (dir: string) => Promise<{ name: string; dir: boolean }[]>;
+  /** What the type service adds: tsconfig paths, the subpaths of libraries, and how files are named. */
+  more?: PathsAnswer;
 };
 
 /** What Deno and Node import: code and data. Other files are not offered. */
 const IMPORTABLE = /\.(?:[mc]?[tj]sx?|json|jsonc|wasm|node)$/i;
 const HIDDEN = new Set(["node_modules", ".git", ".brisa", ".idea"]);
 
-async function folder(dir: string, prefix: string, list: Inputs["list"]): Promise<Row[]> {
+/** The name a file has in an import: `a.ts`, `a.js` or `a`, as the project's config lets it be written. */
+export function importName(file: string, ending: Ending): string {
+  if (ending === "ts") return file;
+  const compiled = file.replace(/(?:\.d)?\.([mc]?)tsx?$/, ".$1js");
+  // Only `.js` can be left out: `.mjs` and `.cjs` are always written.
+  return ending === "none" ? compiled.replace(/\.jsx?$/, "") : compiled;
+}
+
+async function folder(dir: string, prefix: string, list: Inputs["list"], ending: Ending): Promise<Row[]> {
   const entries = await list(dir).catch(() => []);
   return entries
     .filter((e) => !HIDDEN.has(e.name) && (prefix.startsWith(".") || !e.name.startsWith(".")))
     .filter((e) => e.dir || IMPORTABLE.test(e.name))
-    .map((e) => ({ label: e.dir ? `${e.name}/` : e.name, dir: e.dir, detail: e.dir ? "folder" : "file" }));
+    .map((e) => {
+      const label = e.dir ? `${e.name}/` : importName(e.name, ending);
+      // A name without its extension shows the file it stands for.
+      return { label, dir: e.dir, detail: e.dir ? "folder" : label === e.name ? "file" : e.name };
+    })
+    // `a.js` beside `a.d.ts` is one import.
+    .filter((row, i, all) => all.findIndex((other) => other.label === row.label) === i);
 }
 
 /**
@@ -89,26 +106,30 @@ async function folder(dir: string, prefix: string, list: Inputs["list"]): Promis
  * Relative: the folder named so far. An alias: the keys that start with it, or, past a prefix key that maps to a folder,
  * what is in that folder.
  */
-export async function specifierRows({ typed, fileDir, configDir, imports, dependencies, list }: Inputs): Promise<{ rows: Row[]; replace: number }> {
+export async function specifierRows({ typed, fileDir, configDir, imports, dependencies, list, more }: Inputs): Promise<{ rows: Row[]; replace: number }> {
   const slash = typed.lastIndexOf("/") + 1;
   const head = typed.slice(0, slash);
   const tail = typed.slice(slash);
   const rows: Row[] = [];
+  const ending = more?.ending ?? "ts";
   if (typed.startsWith("./") || typed.startsWith("../") || typed === "." || typed === "..") {
     if (typed === "." || typed === "..") {
       return { rows: [{ label: `${typed}/`, dir: true, detail: "folder" }], replace: typed.length };
     }
-    rows.push(...await folder(join(fileDir, head), tail, list));
+    rows.push(...await folder(join(fileDir, head), tail, list, ending));
     return { rows, replace: tail.length };
   }
   const seen = new Set<string>();
+  const listed = new Set<string>();
   const add = (row: Row) => seen.has(row.label) || (seen.add(row.label), rows.push(row));
   for (const [key, value] of Object.entries(imports)) {
-    if (typeof value !== "string") continue;
+    // The patterns of a package.json (`#lib/*`) come from the type service, as the files they stand for.
+    if (typeof value !== "string" || key.includes("*")) continue;
     if (key.endsWith("/") && typed.startsWith(key) && /^\.{0,2}\//.test(value) && !value.startsWith("/")) {
       // Inside a mapped folder: the rest of the typed path points below the value.
       const below = join(join(configDir, value), head.slice(key.length));
-      (await folder(below, tail, list)).forEach(add);
+      listed.add(below);
+      (await folder(below, tail, list, ending)).forEach(add);
     } else if (key.startsWith(typed) && key !== typed) {
       // The key itself, up to the next slash so a deeper alias is chosen in steps.
       const next = key.indexOf("/", slash);
@@ -120,6 +141,11 @@ export async function specifierRows({ typed, fileDir, configDir, imports, depend
     if (!name.startsWith(typed) || name === typed) continue;
     const next = name.indexOf("/", slash);
     add({ label: (next < 0 ? name : name.slice(0, next + 1)).slice(slash), dir: next >= 0 && next < name.length - 1, detail: "package" });
+  }
+  more?.rows.forEach(add);
+  for (const dir of more?.folders ?? []) {
+    const path = slashes(dir).replace(/\/$/, "");
+    if (!listed.has(path)) (await folder(path, tail, list, ending)).forEach(add);
   }
   // Nothing typed: the way to local files is offered too.
   if (typed === "") {
@@ -160,10 +186,23 @@ async function listed(dir: string): Promise<Pick<Entry, "name" | "dir">[]> {
   return entries.filter((e) => !hidden.has(e.name));
 }
 
-type Options = { root: string; path: string };
+type Options = {
+  root: string;
+  path: string;
+  /** Asks the type service what else the typed path can go on with. */
+  ask: (typed: string) => Promise<PathsAnswer | null>;
+};
+
+/** How long the popup waits for the type service, which may be starting: then it opens with what is known without it. */
+const SERVICE_WAIT = 2000;
+/** The same for a relative path, which needs only the ending from it. */
+const RELATIVE_WAIT = 300;
+const within = <T>(answer: Promise<T>, wait: number) => Promise.race([answer.catch(() => null), new Promise<null>((done) => setTimeout(() => done(null), wait))]);
 
 /** Rows for what is typed inside an import's quotes. Typing opens it after a quote or a slash; Ctrl+Space anywhere. */
-export function specifierSource({ root, path }: Options): CompletionSource {
+export function specifierSource({ root, path, ask }: Options): CompletionSource {
+  /** How the last answer said files are named, for when the next one is late. */
+  let ending: Ending = "ts";
   return async (context: CompletionContext) => {
     const row = context.state.doc.lineAt(context.pos);
     const found = specifierAt(row.text, context.pos - row.from);
@@ -171,7 +210,8 @@ export function specifierSource({ root, path }: Options): CompletionSource {
     // Positions are in the document, not in the line.
     found.from += row.from;
     found.to += row.from;
-    const config = await configImports(root, path);
+    const [config, more] = await Promise.all([configImports(root, path), within(ask(found.typed), found.typed.startsWith(".") ? RELATIVE_WAIT : SERVICE_WAIT)]);
+    if (more) ending = more.ending;
     if (context.aborted) return null;
     const { rows, replace } = await specifierRows({
       typed: found.typed,
@@ -180,6 +220,7 @@ export function specifierSource({ root, path }: Options): CompletionSource {
       imports: config?.imports ?? {},
       dependencies: config?.dependencies ?? [],
       list: listed,
+      more: more ?? { ending, rows: [], folders: [] },
     });
     if (context.aborted || rows.length === 0) return null;
     const from = context.pos - replace;

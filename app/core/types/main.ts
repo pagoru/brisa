@@ -24,6 +24,8 @@ import { UsageCache } from "./usageCache.ts";
 import { IMPORTS } from "./importPrefs.ts";
 import { copiedName, pasteEdit } from "./pasteImport.ts";
 import type { Copied } from "./pasteTypes.ts";
+import { endingOf, fromNames, installedAt, libraryOf, libraryRows, ownRows, packageRows, tsconfigNames, tsconfigOf } from "./importPaths.ts";
+import type { PathsAnswer } from "./pathTypes.ts";
 import { shortPath } from "./shortPath.ts";
 
 const root = Deno.args[0];
@@ -77,14 +79,20 @@ function stamp(file: string) {
   }
 }
 
-/** The project files a file imports, which its problems depend on. */
+/** The compiler options a file is checked with. */
 const optionsCache = new Map<string, ts.CompilerOptions>();
-function depsOf(path: string): string[] {
+function optionsOf(path: string): ts.CompilerOptions {
   const env = project.envOf(path);
   const scope = project.scopeOf(path);
   const key = `${env}|${scope?.dir}`;
   let options = optionsCache.get(key);
   if (!options) optionsCache.set(key, (options = configFor(env, scope).options));
+  return options;
+}
+
+/** The project files a file imports, which its problems depend on. */
+function depsOf(path: string): string[] {
+  const options = optionsOf(path);
   const found = new Set<string>();
   for (const { fileName: spec } of importsOf(overlays.get(path)?.text ?? ts.sys.readFile(path) ?? "")) {
     const file = resolveImport(spec, path, options)?.resolvedFileName;
@@ -430,6 +438,29 @@ function aliasedFor(path: string) {
     });
 }
 
+/** What the import path `typed` in a file can go on with, besides the relative paths and config names the editor knows. */
+function importPaths(path: string, typed: string): PathsAnswer {
+  const ending = endingOf(optionsOf(path));
+  if (isRelative(typed) || typed === "." || typed === "..") return { ending, rows: [], folders: [] };
+  if (typed.startsWith("#")) return { ending, rows: ownRows(path, root, typed), folders: [] };
+  const scope = project.scopeOf(path);
+  const imports = scope?.imports ?? {};
+  // Code that only Deno runs does not follow a tsconfig.
+  const tsconfig = scope?.kind === "deno" && project.envOf(path) !== "web" ? undefined : tsconfigOf(path, root);
+  const { rows, folders } = fromNames(tsconfig ? tsconfigNames(tsconfig) : [], typed, root);
+  const library = libraryOf(typed, imports);
+  if (library) {
+    const { name, spec } = library;
+    if (spec?.startsWith("jsr:")) rows.push(...libraryRows(name, remote.jsrExports(spec), typed));
+    else {
+      const found = spec ? remote.find(spec) : undefined;
+      const dir = found ? ("npm" in found && !found.sub ? found.npm : undefined) : installedAt(name, path);
+      if (dir) rows.push(...packageRows(name, dir, typed));
+    }
+  }
+  return { ending, rows, folders };
+}
+
 /** The import that a copied name needs in the file where it was pasted, up to `offset`. */
 function pasteImport(path: string, offset: number, copied: Copied) {
   // Its file may be ignored, or for another environment, and is wanted all the same.
@@ -566,6 +597,7 @@ function handle({ id, names, method, path, content, offset = 0, name = "", sheet
     return null;
   }
 
+  if (method === "importPaths") return importPaths(path, name);
   if (method === "classes") return classes.list(path, known, includeIgnored);
   if (method === "classCss") return classes.css(path, name, sheet);
   if (method === "sources") return checkable(root, project.sources.filter(inProject), includeIgnored);

@@ -7,6 +7,7 @@
 /** Lower runs first. Methods not listed here run after the editing ones. */
 export const PRIORITY: Record<string, number> = {
   complete: 0,
+  importPaths: 0,
   importEdit: 0,
   copiedName: 0,
   pasteImport: 0,
@@ -34,7 +35,7 @@ export const PRIORITY: Record<string, number> = {
 };
 
 /** Only the newest of these per file matters: the editor has moved on from the older ones. */
-const REPLACED = new Set(["complete", "hover", "signature"]);
+const REPLACED = new Set(["complete", "importPaths", "hover", "signature"]);
 
 /** How long background work waits after an editing request. */
 export const QUIET_MS = 800;

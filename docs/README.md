@@ -25,7 +25,7 @@ Start here. Every doc in the project lives under `/docs` and is linked from an i
 | [editor.md](editor.md) | Color highlighting, completion and hover popups |
 | [ai-completion.md](ai-completion.md) | Inline completion with a local Ollama model |
 | [registry-completion.md](registry-completion.md) | Ctrl+Space finds @std, JSR and npm packages, previews them, adds the import and the config entry |
-| [import-paths.md](import-paths.md) | Inside an import's quotes: deno.json aliases, mapped folders, relative paths and package.json names complete |
+| [import-paths.md](import-paths.md) | Inside an import's quotes: relative paths, deno.json and tsconfig aliases, package names and the subpaths of a library complete |
 | [paste-import.md](paste-import.md) | A copied name that is exported brings its import when pasted in another file |
 | [completion-ignored.md](completion-ignored.md) | Completion leaves out files git ignores, and the setting |
 | [registry-cache.md](registry-cache.md) | Package search: cancel, timeouts, saved cache |
