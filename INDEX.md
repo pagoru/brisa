@@ -1,6 +1,6 @@
 # Index
 
-Next id: 0186
+Next id: 0188
 
 | Id | Type | Status | Priority | Area | Summary |
 | --- | --- | --- | --- | --- | --- |
@@ -194,3 +194,4 @@ Next id: 0186
 | 0184 | bug | done | p1 | editor | Pasting a copied type, or pasting in a file with errors, often adds no import |
 | 0185 | bug | done | p1 | other | Copy, cut and paste of files in the Project card do not work, and a copy cannot be named first |
 | 0186 | feature | done | p2 | editor | Import paths complete through tsconfig paths, baseUrl and the subpaths of a library |
+| 0187 | bug | in-progress | p1 | other | The whole window moves up, with an empty strip at the bottom |
