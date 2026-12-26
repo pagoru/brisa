@@ -1,12 +1,12 @@
 ---
 id: "0188"
 type: bug
-status: in-progress
+status: done
 priority: p1
 area: other
 summary: Delete does nothing on a file that was just clicked in the Project card
 assignee: "Claude"
-resolution: ""
+resolution: "PR #413"
 created: 2026-12-26
 ---
 
@@ -35,10 +35,10 @@ Nothing happens to the file; the editor may lose a character.
 
 ## Acceptance criteria
 
-- [ ] Delete (Cmd+Backspace on macOS) asks to trash the file that was just clicked.
-- [ ] It does so with the right-click menu open, and closes the menu.
-- [ ] After a click or a key typed in the editor, Delete acts on its text.
-- [ ] Docs updated.
+- [x] Delete (Cmd+Backspace on macOS) asks to trash the file that was just clicked.
+- [x] It does so with the right-click menu open, and closes the menu.
+- [x] After a click or a key typed in the editor, Delete acts on its text.
+- [x] Docs updated.
 
 ## Notes
 
