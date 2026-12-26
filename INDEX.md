@@ -192,4 +192,4 @@ Next id: 0186
 | 0175 | bug | done | p3 | settings | Settings > Chat is an empty page |
 | 0183 | feature | done | p2 | editor | Pasting a copied exported name in another TypeScript file adds its import |
 | 0184 | bug | done | p1 | editor | Pasting a copied type, or pasting in a file with errors, often adds no import |
-| 0185 | bug | in-progress | p1 | other | Copy, cut and paste of files in the Project card do not work, and a copy cannot be named first |
+| 0185 | bug | done | p1 | other | Copy, cut and paste of files in the Project card do not work, and a copy cannot be named first |

@@ -1,12 +1,12 @@
 ---
 id: "0185"
 type: bug
-status: in-progress
+status: done
 priority: p1
 area: other
 summary: Copy, cut and paste of files in the Project card do not work, and a copy cannot be named first
 assignee: "Claude"
-resolution: ""
+resolution: "PR #410"
 created: 2026-12-26
 ---
 
@@ -36,12 +36,12 @@ Nothing is copied, and the menu has only Duplicate, which makes `name copy.ext` 
 
 ## Acceptance criteria
 
-- [ ] Cut, Copy and Paste are in the menu of files and folders; Paste in that of the project folder and empty space.
-- [ ] Ctrl/Cmd+X, C and V work on a file that was just clicked or right-clicked. Text in an editor keeps them otherwise.
-- [ ] Pasting or duplicating one item shows its original name to edit: Enter does it, Escape cancels.
-- [ ] Several items keep their names.
-- [ ] A taken name asks before anything is replaced.
-- [ ] Docs updated.
+- [x] Cut, Copy and Paste are in the menu of files and folders; Paste in that of the project folder and empty space.
+- [x] Ctrl/Cmd+X, C and V work on a file that was just clicked or right-clicked. Text in an editor keeps them otherwise.
+- [x] Pasting or duplicating one item shows its original name to edit: Enter does it, Escape cancels.
+- [x] Several items keep their names.
+- [x] A taken name asks before anything is replaced.
+- [x] Docs updated.
 
 ## Notes
 
