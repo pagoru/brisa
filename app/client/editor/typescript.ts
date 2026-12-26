@@ -5,6 +5,7 @@ import { linter, setDiagnostics, type Action, type Diagnostic } from "@codemirro
 import { StateEffect } from "@codemirror/state";
 import { closeHoverTooltips, EditorView, hasHoverTooltips, hoverTooltip, ViewPlugin, type ViewUpdate } from "@codemirror/view";
 import type { Answer } from "../../core/types/classTypes.ts";
+import type { Copied, TextEdit } from "../../core/types/pasteTypes.ts";
 import type { Plan, Usages } from "../../core/types/usages.ts";
 import { prepareToolchain, sendTypes, startTypes, stopTypes } from "../backend";
 import { isGitOnly } from "../git/repo";
@@ -15,6 +16,7 @@ import { classSource } from "./classNames";
 import { cssInfo } from "./classInfo";
 import { inClassString, nearString } from "./classContext";
 import { componentAttribute } from "./jsxAttribute";
+import { pasteImport } from "./pasteImport";
 import { completion, type Option } from "./completion";
 import { registrySources } from "./registry";
 import { registryStatus } from "./registryStatus";
@@ -465,6 +467,14 @@ export function typeScript({ root, path, onNavigate, onEnvironment, onSymbol }: 
     }, nothing);
   };
 
+  const pasted = pasteImport({
+    root,
+    path,
+    enabled: () => !!setting("languages.typescript.importOnPaste"),
+    copiedName: (content, offset, name) => call<Copied | null>(root, "copiedName", { path, content, offset, name }),
+    importEdit: (content, offset, copied) => call<TextEdit[] | null>(root, "pasteImport", { path, content, offset, copied }),
+  });
+
   const complete = async (context: CompletionContext) => {
     const tree = ensureSyntaxTree(context.state, context.pos, 50);
     // The whole text is read only where it is needed: a keystroke in plain code reads a line.
@@ -544,6 +554,7 @@ export function typeScript({ root, path, onNavigate, onEnvironment, onSymbol }: 
 
   return [
     diagnostics,
+    pasted,
     unusedDim,
     refresh,
     symbolMarks((view, offset) => ask<{ from: number; to: number }[] | null>(view, "highlights", offset)),

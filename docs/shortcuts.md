@@ -36,7 +36,7 @@ The keys of the default keymap, WebStorm's, listed with macOS names. Brisa shows
 | Option+Backspace / Ctrl+Backspace | [Delete word chunk](editor-word-delete.md) |
 | Option+Shift+Up/Down | Move line |
 | Cmd+Shift+Up/Down | [Move statement](editor-indent.md) |
-| Cmd+Shift+V | Paste without reindenting |
+| Cmd+Shift+V | Paste without reindenting or [adding an import](paste-import.md) |
 | Tab / Shift+Tab | Indent / outdent selection |
 | Ctrl+G | Select next occurrence |
 | Cmd+L | [Go to line](go-to-line.md) |

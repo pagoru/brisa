@@ -22,6 +22,8 @@ import type { NameAnswer, NameQuery } from "./classText.ts";
 import { ClassUses } from "./classUses.ts";
 import { UsageCache } from "./usageCache.ts";
 import { IMPORTS } from "./importPrefs.ts";
+import { copiedName, pasteEdit } from "./pasteImport.ts";
+import type { Copied } from "./pasteTypes.ts";
 import { shortPath } from "./shortPath.ts";
 
 const root = Deno.args[0];
@@ -200,6 +202,13 @@ function declaredBy(file: string): Set<string> {
   return names;
 }
 
+/** The libraries that a file can import, by the config of its scope and the nearest package.json. */
+function libraryNames(scope: Scope | undefined, file: string) {
+  const names = new Set<string>([...(scope?.packageDeps ?? []), ...declaredBy(file)]);
+  for (const spec of Object.keys(scope?.imports ?? {})) if (!spec.endsWith("/")) names.add(spec);
+  return names;
+}
+
 /** The entry files of the libraries a file can import, so their exports can be offered as imports. */
 const libraryRoots = new Map<string, string[]>();
 function libraries(scope: Scope | undefined, options: ts.CompilerOptions, file: string): string[] {
@@ -207,9 +216,7 @@ function libraries(scope: Scope | undefined, options: ts.CompilerOptions, file: 
   const key = `${scope?.dir}|${dir}|${current}`;
   let found = libraryRoots.get(key);
   if (!found) {
-    const names = new Set<string>([...(scope?.packageDeps ?? []), ...declaredBy(file)]);
-    for (const spec of Object.keys(scope?.imports ?? {})) if (!spec.endsWith("/")) names.add(spec);
-    found = [...new Set([...names].flatMap((name) => {
+    found = [...new Set([...libraryNames(scope, file)].flatMap((name) => {
       if (name.startsWith("@types/") || name.startsWith("node:")) return [];
       const entry = resolveImport(name, join(dir, "_.ts"), options)?.resolvedFileName;
       return entry && /\.(d\.)?[mc]?[tj]sx?$/.test(entry) ? [entry] : [];
@@ -407,6 +414,36 @@ function importDetails(path: string, offset: number, name: string, source: strin
   return service.getCompletionEntryDetails(path, offset, name, {}, source, IMPORTS, entry?.data);
 }
 
+/** A path that climbs out of the folder is written with the import map's name for it, if the config has one. */
+function aliasedFor(path: string) {
+  const scope = project.denoScopeOf(path);
+  return (insert: string) =>
+    insert.replace(/(["'])(\.\.\/[^"'\n]*)\1/, (all, quote: string, spec: string) => {
+      const alias = scope ? project.aliasFor(scope, resolve(dirname(path), spec)) : undefined;
+      return alias ? `${quote}${alias}${quote}` : all;
+    });
+}
+
+/** The import that a copied name needs in the file where it was pasted, up to `offset`. */
+function pasteImport(path: string, offset: number, copied: Copied) {
+  // A copied name of an ignored file is wanted all the same.
+  offerIgnored = inProject(copied.file) && ignored.has(copied.file);
+  const service = serviceFor(path, false, true);
+  const options = service.getProgram()!.getCompilerOptions();
+  const scope = project.scopeOf(path);
+  const resolved = (spec: string) => resolveImport(spec, path, options)?.resolvedFileName;
+  return pasteEdit(service, path, offset, copied, {
+    resolve: resolved,
+    // `@types/react` holds the types of `react`, and `@types/a__b` those of `@a/b`.
+    libraries: () => [...new Set([...libraryNames(scope, path)].map((name) => name.replace(/^@types\/(?:(.+)__)?/, (_, owner) => owner ? `@${owner}/` : "")))].flatMap((spec) => {
+      const file = resolved(spec);
+      return file ? [{ spec, file }] : [];
+    }),
+    inProject,
+    aliased: aliasedFor(path),
+  });
+}
+
 /**
  * The text changes that import `name` from `source`. A name from a module the file already imports joins
  * that import. A new import goes on a line of its own after the last one, in the file's own quote style.
@@ -418,13 +455,7 @@ function importEdit(path: string, offset: number, name: string, source = "") {
   if (!found) return null;
   const file = ts.createSourceFile(path, text, ts.ScriptTarget.ESNext);
   const last = file.statements.filter(ts.isImportDeclaration).at(-1);
-  const scope = project.denoScopeOf(path);
-  /** A path that climbs out of the folder is written with the import map's name for it, if the config has one. */
-  const aliased = (insert: string) =>
-    insert.replace(/(["'])(\.\.\/[^"'\n]*)\1/, (all, quote: string, spec: string) => {
-      const alias = scope ? project.aliasFor(scope, resolve(dirname(path), spec)) : undefined;
-      return alias ? `${quote}${alias}${quote}` : all;
-    });
+  const aliased = aliasedFor(path);
   return found.map(({ span, newText }) => {
     newText = aliased(newText);
     const fresh = span.length === 0 && /^\s*import\b/.test(newText);
@@ -472,6 +503,8 @@ type Request = {
   /** The module an auto-import completion takes its name from, and whether to offer such names at all. */
   source?: string;
   imports?: boolean;
+  /** The copied name to import, as `copiedName` answered. */
+  copied?: Copied;
   /** Text of every open editor, so unsaved changes count. */
   buffers?: Record<string, string>;
   /** The class or id whose rules or uses to find. */
@@ -508,7 +541,7 @@ function rescan() {
   return null;
 }
 
-function handle({ id, names, method, path, content, offset = 0, name = "", sheet, known, buffers = {}, source, imports, includeIgnored }: Request): unknown | Promise<unknown> {
+function handle({ id, names, method, path, content, offset = 0, name = "", sheet, known, buffers = {}, source, imports, includeIgnored, copied }: Request): unknown | Promise<unknown> {
   if (method === "refresh") return rescan();
   // A package was just added: read the config again and fetch the package's types now, ahead of any checking,
   // so the first check that names it already finds them. `name` is its specifier (`npm:x@^1`), empty after an install.
@@ -604,6 +637,8 @@ function handle({ id, names, method, path, content, offset = 0, name = "", sheet
         ...(i < DETAILED && e.kind !== "keyword" && !e.source && Date.now() < detailUntil ? summary(service, path, offset, e.name) : {}),
       }));
   }
+  if (method === "copiedName") return copiedName(service, path, offset, offset + name.length);
+  if (method === "pasteImport") return copied ? pasteImport(path, offset, copied) : null;
   if (method === "importEdit") return importEdit(path, offset, name, source);
   if (method === "completionDetails") {
     const details = source
