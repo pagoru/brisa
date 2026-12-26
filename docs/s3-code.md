@@ -8,7 +8,7 @@
 | `files.rs` | Lists, versions, copies, deletes, text |
 | `transfer.rs` | Uploads, downloads, folder sync |
 | `bucket.rs` | What a bucket is set to |
-| `admin.rs`, `sealed.rs` | Managing a MinIO server: [s3-server.md](s3-server.md) |
+| `admin.rs`, `sealed.rs` | Managing a MinIO or RustFS server: [s3-server.md](s3-server.md) |
 | `store.rs`, `find.rs` | Connections and keys, and what is found on the computer |
 
 ## Requests
@@ -41,4 +41,4 @@ Rules that the panel does not show (tags, transitions, CORS headers) are written
 S3_TEST=http://localhost:9000 S3_TEST_KEY=… S3_TEST_SECRET=… cargo test s3
 ```
 
-They were run on MinIO. AWS, R2, Spaces and B2 were not tried yet.
+They were run on MinIO and RustFS. AWS, R2, Spaces and B2 were not tried yet.

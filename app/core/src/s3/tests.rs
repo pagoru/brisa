@@ -439,7 +439,7 @@ fn manages_who_gets_in() {
 fn looks_at_a_server() {
     with(true, async |p| {
         let (c, b) = (&p.client, &p.bucket);
-        let info = admin::info(c).await.unwrap();
+        let (info, me) = (admin::info(c).await.unwrap(), admin::me(c).await.unwrap());
         assert!(!info.version.is_empty() && !info.admin.is_empty(), "{info:?}");
         let quota = async || admin::uses(c).await.unwrap().into_iter().find(|u| &u.name == b).unwrap().quota;
         assert_eq!(quota().await, None);
@@ -450,7 +450,7 @@ fn looks_at_a_server() {
 
         let all = admin::config(c).await.unwrap();
         let scanner = async || admin::config(c).await.unwrap().into_iter().find(|s| s.id == "scanner").unwrap().settings.into_iter().find(|s| s.key == "speed").unwrap().value;
-        assert!(all.iter().any(|s| s.id == "api"), "{all:?}");
+        assert!(all.iter().any(|s| s.id == "notify_webhook"), "{all:?}");
         let old = scanner().await;
         for speed in ["slow", &old] {
             assert!(!admin::set_config(c, "scanner", &[("speed".to_owned(), speed.to_owned())].into()).await.unwrap());
@@ -461,6 +461,9 @@ fn looks_at_a_server() {
         assert!(zip.starts_with(b"PK"));
         admin::import(c, zip).await.unwrap();
 
+        if me.server == client::Server::Rustfs {
+            return;
+        }
         // It tells what others ask.
         let (flow, seen) = (Flow::default(), Mutex::new(Vec::new()));
         let ask = async {

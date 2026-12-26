@@ -150,7 +150,7 @@ export function S3Card({ api }: IDockviewPanelProps) {
               <StageMark c={c} inList />
               <span className="hint">{hostOf(c)}</span>
             </Row>
-            {open.has(c.id) && <Buckets c={c} filter={wanted} at={setup ? undefined : at} onShow={(b, tab) => show(c.id, b, tab)} onMenu={(e, b) => onMenu(e, bucketMenu(c, b))} onSetup={(keys) => setUp(c, keys)} />}
+            {open.has(c.id) && <Buckets c={c} filter={wanted} at={setup ? undefined : at} onNew={() => setMaking(c)} onShow={(b, tab) => show(c.id, b, tab)} onMenu={(e, b) => onMenu(e, bucketMenu(c, b))} onSetup={(keys) => setUp(c, keys)} />}
           </section>
         ))}
         {all && <Offers all={all} onSpread={spread} />}
@@ -200,18 +200,17 @@ const LAST = "brisa:s3-last ";
 /** The bucket that showed last in a project, on this computer. */
 const lastOf = (root: string): { id: string; bucket: string } | undefined => JSON.parse(localStorage.getItem(LAST + root) ?? "null") ?? undefined;
 
-/** Who the keys are, on a MinIO server. Nothing on others. */
-export function useMe(c: Connection): Me | undefined {
-  return useS3(c.id, () => c.kind === "other" ? readMe(c.id).catch(() => undefined) : Promise.resolve(undefined), ["me"]).value;
-}
+/** Who the keys are, on a server that can be managed, or why it cannot. Nothing on the services of others. */
+export const useWho = (c: Connection) => useS3<Me | undefined>(c.id, () => c.kind === "other" ? readMe(c.id) : Promise.resolve(undefined), ["me"]);
+export const useMe = (c: Connection): Me | undefined => useWho(c).value;
 
 /** Local says nothing: it is what one works with. */
 export const StageMark = ({ c, inList }: { c: Connection; inList?: boolean }) => c.stage === "local" || (c.name === STAGES[c.stage] && inList) ? null : <span className={`s3-stage ${c.stage}`}>{STAGES[c.stage]}</span>;
 
-function Buckets({ c, filter, at, onShow, onMenu, onSetup }: { c: Connection; filter: string; at?: Place; onShow: (bucket: string, tab?: ServerTab) => void; onMenu: (e: MouseEvent, bucket: string) => void; onSetup: (keys?: boolean) => void }) {
+function Buckets({ c, filter, at, onNew, onShow, onMenu, onSetup }: { c: Connection; filter: string; at?: Place; onNew: () => void; onShow: (bucket: string, tab?: ServerTab) => void; onMenu: (e: MouseEvent, bucket: string) => void; onSetup: (keys?: boolean) => void }) {
   const { root } = useProject();
   const { value, error, kind } = useS3(c.id, () => readBuckets(c.id));
-  const who = useMe(c);
+  const { value: who, error: unmanaged } = useWho(c);
   const [busy, setBusy] = useState(false);
   const again = () => { setBusy(true); void signIn(c.id).then(() => changed(c.id), fail).finally(() => setBusy(false)); };
   if (kind === "untrusted" || kind === "keys") return (
@@ -233,8 +232,14 @@ function Buckets({ c, filter, at, onShow, onMenu, onSetup }: { c: Connection; fi
   if (!value) return <div className="db-note">Reading…</div>;
   const shown = value.filter((b) => b.name.toLowerCase().includes(filter));
   return <>
-    {who?.admin && !filter && <Row depth={1} on={at?.id === c.id && !at.bucket} onClick={() => onShow("")} onMenu={(e) => e.preventDefault()}>{icons.server}<span>Server</span><span className="hint">users, keys, permissions</span></Row>}
-    {!shown.length && <div className="db-note">{value.length ? "No bucket has that name." : "No buckets yet."}</div>}
+    {(who || unmanaged) && !filter && <Row depth={1} on={at?.id === c.id && !at.bucket} onClick={() => onShow("")} onMenu={(e) => e.preventDefault()}>{icons.server}<span>Server</span><span className="hint">{who?.admin ? "users, keys, permissions" : who ? "only for its admin" : "cannot be managed"}</span></Row>}
+    {!shown.length && value.length > 0 && <div className="db-note">No bucket has that name.</div>}
+    {!value.length && (
+      <div className="db-connect">
+        <span>{who?.admin || c.kind !== "other" ? "No buckets yet." : "No buckets, or none that these keys may see."}{c.readOnly && " This connection is read only, so none can be made here."}</span>
+        <div className="db-buttons">{c.readOnly ? <button className="db-button" onClick={() => onSetup()}>Settings…</button> : <button className="db-button main" onClick={onNew}>New Bucket…</button>}</div>
+      </div>
+    )}
     {shown.map((b) => (
     <Row key={b.name} depth={1} on={at?.id === c.id && at.bucket === b.name} into={{ id: c.id, bucket: b.name, prefix: "" }} onClick={() => onShow(b.name)} onMenu={(e) => onMenu(e, b.name)}>
       {icons.bucket}

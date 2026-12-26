@@ -1,4 +1,4 @@
-/** The server itself, where it can be told what to do: MinIO's admin API. Amazon and Cloudflare keep this in other services. */
+/** The server itself, where it can be told what to do: the admin API of MinIO, which RustFS has too. Amazon and Cloudflare keep this in other services. */
 import { cancel, invoke } from "./api";
 
 export type User = { name: string; on: boolean; policies: string[]; groups: string[] };
@@ -8,16 +8,19 @@ export type Key = { id: string; user: string; name: string; about: string; on: b
 export type Policy = { name: string; text: string; /** It comes with the server. */ own: boolean };
 export type Drive = { path: string; state: "ok" | "offline" | "healing"; used: number; total: number };
 export type Node = { address: string; on: boolean; uptime: number; drives: Drive[] };
-export type Info = { version: string; region: string; admin: string; nodes: Node[]; /** Drives of a set that may fail without losing files. */ spare: number; files: number; versions: number; counted: number | null };
+/** What runs there. */
+export type Server = "minio" | "rustfs";
+export const SERVERS: Record<Server, string> = { minio: "MinIO", rustfs: "RustFS" };
+export type Info = { server: Server; version: string; region: string; admin: string; nodes: Node[]; /** Drives of a set that may fail without losing files. */ spare: number; files: number; versions: number; counted: number | null };
 export type BucketUse = { name: string; files: number; size: number; quota: number | null; versions: boolean; public: boolean };
 export type Setting = { key: string; value: string; about: string; /** The variable that sets it, so it cannot change here. */ env: string | null; secret: boolean };
 export type Section = { id: string; about: string; settings: Setting[] };
 export type Tier = { name: string; kind: string; address: string; bucket: string; files: number; size: number };
 export type Call = { at: number; what: string; path: string; status: number; ms: number; bytes: number; from: string };
 /** Who the keys of a connection are for the server. */
-export type Me = { /** May manage it. */ admin: boolean; name: string; /** What its user may, and what the key itself may, when that is less. */ policies: string[] };
+export type Me = { server: Server; /** May manage it. */ admin: boolean; name: string; /** What its user may, and what the key itself may, when that is less. None when the server does not tell. */ policies: string[] };
 
-/** Fails when the server is not MinIO. */
+/** Fails when the server is neither MinIO nor RustFS. */
 export const me = (id: string) => invoke<Me>("s3_admin_me", { id });
 export const info = (id: string) => invoke<Info>("s3_admin_info", { id });
 export const uses = (id: string) => invoke<BucketUse[]>("s3_admin_buckets", { id });
