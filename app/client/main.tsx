@@ -47,7 +47,10 @@ watchUse();
 keepPace();
 
 // Settings first, so nothing flashes in the default look. A failure there never blocks the app.
-Promise.all([initialProject(), previewWindowMode(), loadSettings().then(loadSchemes).then(migrateViews).catch(console.error)]).then(([folder, preview]) =>
+const settled = loadSettings().then(loadSchemes).then(migrateViews).catch(console.error)
+  // On Linux the window shows from here on (app.css).
+  .then(() => document.documentElement.classList.add("ready"));
+Promise.all([initialProject(), previewWindowMode(), settled]).then(([folder, preview]) =>
   createRoot(document.getElementById("root")!).render(
     preview !== null && folder && folder !== "--temp"
       ? <PreviewWindow root={folder} url={preview} />
