@@ -1,12 +1,12 @@
 ---
 id: "0193"
 type: feature
-status: in-progress
+status: done
 priority: p2
 area: editor
 summary: Gray out and warn about TypeScript exports that nothing uses, and unused local names
 assignee: "claude"
-resolution: ""
+resolution: "PR #418"
 created: 2026-12-29
 ---
 
@@ -34,10 +34,10 @@ n/a
 
 ## Acceptance criteria
 
-- [ ] An export with no usage is gray and has a warning.
-- [ ] Unused local variables are gray and have a warning.
-- [ ] Typing is not slowed by the search.
-- [ ] Docs updated.
+- [x] An export with no usage is gray and has a warning.
+- [x] Unused local variables are gray and have a warning.
+- [x] Typing is not slowed by the search.
+- [x] Docs updated.
 
 ## Notes
 
