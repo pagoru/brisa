@@ -21,7 +21,7 @@ import { onAnyState } from "./state";
 const NAMES: Record<string, string> = {
   ts: "typescript", tsx: "typescript", mts: "typescript", cts: "typescript", js: "javascript", jsx: "javascript", mjs: "javascript", cjs: "javascript",
   json: "json", jsonc: "json", md: "markdown", markdown: "markdown", css: "css", scss: "scss", less: "less", html: "html", htm: "html", xml: "xml", svg: "xml",
-  yml: "yaml", yaml: "yaml", toml: "toml", rs: "rust", php: "php", lua: "lua", http: "http", sh: "shell", bash: "shell", zsh: "shell", sql: "sql", py: "python", go: "go",
+  yml: "yaml", yaml: "yaml", toml: "toml", rs: "rust", php: "php", lua: "lua", http: "http", sh: "shell", bash: "shell", zsh: "shell", sql: "sql", py: "python", pyi: "python", go: "go",
 };
 let known: (path: string) => string | undefined = () => undefined;
 /** Languages that plugins add are looked at first. */

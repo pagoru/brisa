@@ -9,7 +9,7 @@ type Read = <K extends Key>(key: K) => Values[K];
 
 export type Server = {
   /** As app/core/src/languages.rs knows it, and in its settings, `languages.<id>.*`. */
-  id: "rust" | "php" | "lua";
+  id: "rust" | "php" | "lua" | "python";
   name: string;
   /** The protocol's name for the language. */
   language: string;
@@ -39,6 +39,11 @@ const RUST_WORDS = new Set(
 
 const LUA_WORDS = new Set(
   ("and break do else elseif end false for function goto if in local nil not or repeat return then true until while").split(" "),
+);
+
+const PYTHON_WORDS = new Set(
+  ("False None True and as assert async await break class continue def del elif else except finally for from global if import in is " +
+    "lambda nonlocal not or pass raise return try while with yield").split(" "),
 );
 
 /** Cargo finds the members of a workspace itself, so only its top manifest is given. */
@@ -96,6 +101,16 @@ export const servers: Server[] = [
     options: () => ({}),
     isName: (name) => /^[A-Za-z_][A-Za-z0-9_]*$/.test(name) && !LUA_WORDS.has(name),
     isSyntax: ({ source }) => !!source?.startsWith("Lua Syntax Check"),
+  },
+  {
+    id: "python",
+    name: "Pyright",
+    language: "python",
+    handles: (path) => /\.pyi?$/.test(path),
+    manifests: ["pyproject.toml", "requirements.txt", "setup.py", "Pipfile", "pyrightconfig.json", "main.py", "manage.py"],
+    install: "Install Pyright (`npm install -g pyright`) or basedpyright, then retry.",
+    options: () => ({}),
+    isName: (name) => /^[\p{XID_Start}_]\p{XID_Continue}*$/u.test(name) && !PYTHON_WORDS.has(name),
   },
 ];
 

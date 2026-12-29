@@ -18,10 +18,10 @@ type Result<T> = std::result::Result<T, String>;
 static BUSY: Mutex<()> = Mutex::new(());
 
 /// The programs Brisa can download. Anything else (rustup, PHP) needs a system installer.
-pub const INSTALLABLE: &[&str] = &["deno", "node", "rust-analyzer", "intelephense", "lua-language-server"];
+pub const INSTALLABLE: &[&str] = &["deno", "node", "rust-analyzer", "intelephense", "lua-language-server", "pyright-langserver"];
 
 /// The language servers among them, each in a folder of its name in `toolchain::tools()`.
-pub const SERVERS: &[&str] = &["intelephense", "lua-language-server", "rust-analyzer"];
+pub const SERVERS: &[&str] = &["intelephense", "lua-language-server", "pyright-langserver", "rust-analyzer"];
 
 /// Holds off installs while downloads are deleted, or says that one is running.
 pub fn idle() -> Result<std::sync::MutexGuard<'static, ()>> {
@@ -43,6 +43,7 @@ pub fn own_folders() -> Vec<PathBuf> {
         tools.join("rust-analyzer/bin"),
         tools.join("intelephense/node_modules/.bin"),
         tools.join("lua-language-server/bin"),
+        tools.join("pyright-langserver/node_modules/.bin"),
     ];
     for tool in ["deno", "node"] {
         let mut versions: Vec<_> = fs::read_dir(toolchain::cache().join(tool))
@@ -192,8 +193,9 @@ fn lua_language_server(progress: &Channel<String>) -> Result<String> {
     done.map(|_| "lua-language-server".into())
 }
 
-/// Intelephense from npm, with its dependencies, running on Node. Installs Node first when there is none.
-fn intelephense(progress: &Channel<String>) -> Result<String> {
+/// A package from npm, with its dependencies, running on Node. Installs Node first when there is none.
+/// It goes into the folder `name` of `toolchain::tools()`.
+fn npm_package(package: &str, name: &str, progress: &Channel<String>) -> Result<String> {
     let npm = match crate::languages::find("npm") {
         Some(npm) => npm,
         None => {
@@ -201,8 +203,8 @@ fn intelephense(progress: &Channel<String>) -> Result<String> {
             crate::languages::find("npm").ok_or("Node was installed but has no npm")?
         }
     };
-    let _ = progress.send("Installing intelephense…".into());
-    let staging = toolchain::tools().join(format!(".intelephense-{}", std::process::id()));
+    let _ = progress.send(format!("Installing {package}…"));
+    let staging = toolchain::tools().join(format!(".{name}-{}", std::process::id()));
     let _ = fs::remove_dir_all(&staging);
     fs::create_dir_all(&staging).map_err(err)?;
     let mut command = crate::spawn::command(&npm);
@@ -217,11 +219,11 @@ fn intelephense(progress: &Channel<String>) -> Result<String> {
         command
             .args(["install", "--no-audit", "--no-fund", "--loglevel=error", "--prefix"])
             .arg(&staging)
-            .arg("intelephense"),
+            .arg(package),
     )
-    .and_then(|_| replace(&staging, &toolchain::tools().join("intelephense")));
+    .and_then(|_| replace(&staging, &toolchain::tools().join(name)));
     let _ = fs::remove_dir_all(&staging);
-    done.map(|_| "intelephense".into())
+    done.map(|_| package.into())
 }
 
 /// Installs `program` unless it is already found. Says what was done.
@@ -240,7 +242,8 @@ pub fn install_program(program: &str, progress: &Channel<String>) -> Result<Stri
         "node" => runtime(Tool::Node, progress),
         "rust-analyzer" => rust_analyzer(progress),
         "lua-language-server" => lua_language_server(progress),
-        _ => intelephense(progress),
+        "pyright-langserver" => npm_package("pyright", program, progress),
+        _ => npm_package("intelephense", "intelephense", progress),
     }
 }
 

@@ -14,6 +14,7 @@ Then either keep **Temporary** (the default; see [temporary projects](temp-proje
 | Rust | `src/main.rs`, `Cargo.toml`, `.gitignore` | `cargo run` |
 | PHP | `index.php`, `composer.json`, `.gitignore` | script `start` |
 | Lua | `main.lua`, `.luarc.json` | `lua main.lua` (needs `lua` on the `PATH`; Lua has no task file, so it is not in the Tasks card) |
+| Python | `main.py`, `pyproject.toml`, `.gitignore` | `python3 main.py` |
 | Empty | none (opens nothing) | none |
 
 Cmd+Shift+N, File > New Project…, the project menu, the welcome screen, Search Everywhere and `brisa --temp` all open this same dialog on the New tab. Nothing is created until you press **Create and Open**.

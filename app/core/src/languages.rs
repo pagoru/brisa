@@ -55,7 +55,16 @@ fn programs(language: &str) -> &'static [Program] {
         tool("composer"),
     ];
     const LUA: &[Program] = &[server("lua-language-server", &[], true)];
+    const PYTHON: &[Program] = &[
+        // Neither answers `--version`: they only serve.
+        server("pyright-langserver", &["--stdio"], false),
+        server("basedpyright-langserver", &["--stdio"], false),
+        tool("python3"),
+        tool("uv"),
+        tool("ruff"),
+    ];
     match language {
+        "python" => PYTHON,
         "lua" => LUA,
         "rust" => RUST,
         "php" => PHP,
@@ -175,6 +184,27 @@ pub fn command(file: &Path, root: &Path) -> Command {
     command
 }
 
+/// The folder of programs of the project's own virtual environment, when it has one.
+pub fn venv(root: &Path) -> Option<PathBuf> {
+    let bin = if cfg!(windows) { "Scripts" } else { "bin" };
+    let python = format!("python{}", std::env::consts::EXE_SUFFIX);
+    Some(root.join(".venv").join(bin)).filter(|dir| dir.join(python).is_file())
+}
+
+/// Puts the virtual environment in front of the `PATH`, as activating it does: Python servers ask that
+/// `python` where the installed packages are.
+fn activate(command: &mut Command, bin: &Path) {
+    let set = command.get_envs().find(|(name, _)| *name == "PATH");
+    let path = set.and_then(|(_, value)| value.map(ToOwned::to_owned)).unwrap_or_default();
+    let all = std::iter::once(bin.to_owned()).chain(std::env::split_paths(&path));
+    if let Ok(path) = std::env::join_paths(all) {
+        command.env("PATH", path);
+    }
+    if let Some(home) = bin.parent() {
+        command.env("VIRTUAL_ENV", home);
+    }
+}
+
 /// How to start the server of a language: the one at `path`, or else the first one installed.
 pub fn serve(language: &str, path: &str, root: &Path) -> Result<Command> {
     let servers = || {
@@ -204,6 +234,11 @@ pub fn serve(language: &str, path: &str, root: &Path) -> Result<Command> {
     };
     let mut command = command(&file, root);
     command.args(args);
+    if language == "python"
+        && let Some(bin) = venv(root)
+    {
+        activate(&mut command, &bin);
+    }
     Ok(command)
 }
 
@@ -392,7 +427,12 @@ pub fn language_programs(
                 let file = if stands_for == Some(program.name) {
                     chosen.clone()
                 } else {
-                    Ok(find(program.name))
+                    let own = matches!(program.name, "python3" | "ruff")
+                        .then(|| venv(root))
+                        .flatten()
+                        .map(|dir| dir.join(format!("{}{}", program.name, std::env::consts::EXE_SUFFIX)))
+                        .filter(|file| file.is_file());
+                    Ok(own.or_else(|| find(program.name)))
                 };
                 let container = &container;
                 scope.spawn(move || match program.name {
@@ -479,6 +519,24 @@ mod tests {
         std::fs::copy(&file, &other).unwrap();
         let command = serve("php", other.to_str().unwrap(), &dir).unwrap();
         assert_eq!(command.get_args().collect::<Vec<_>>(), ["--stdio"]);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn python_servers_get_the_projects_virtual_environment() {
+        let (dir, file) = program("venv", "pyright-langserver", "echo");
+        let path = file.to_str().unwrap();
+        let path_of = |command: &Command| {
+            let (_, path) = command.get_envs().find(|(name, _)| *name == "PATH")?;
+            std::env::split_paths(path?).next()
+        };
+        let bin = dir.join(".venv/bin");
+        assert_ne!(path_of(&serve("python", path, &dir).unwrap()), Some(bin.clone()));
+        std::fs::create_dir_all(&bin).unwrap();
+        std::fs::write(bin.join("python"), "").unwrap();
+        let command = serve("python", path, &dir).unwrap();
+        assert_eq!(command.get_args().collect::<Vec<_>>(), ["--stdio"]);
+        assert_eq!(path_of(&command), Some(bin));
         std::fs::remove_dir_all(dir).unwrap();
     }
 

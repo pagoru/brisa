@@ -1,4 +1,4 @@
-/** Reading the commands out of `package.json`, `deno.json`, `composer.json` and `Cargo.toml`. */
+/** Reading the commands out of `package.json`, `deno.json`, `composer.json`, `Cargo.toml` and Python projects. */
 import type { Manifest } from "./backend.ts";
 
 export type Task = {
@@ -69,10 +69,58 @@ function cargoTasks(dir: string, content: string, manifests: Manifest[]): Task[]
   }));
 }
 
+/** The files that make a folder a Python project with something to run. */
+const PYTHON = ["pyproject.toml", "main.py", "manage.py"];
+const VENV = ".venv/bin/python";
+
+/** uv or Poetry when their lock file says so, or else the virtual environment or the `python3` found. */
+function pythonOf(dir: string, root: string, manifests: Manifest[]) {
+  for (let at = dir; at.startsWith(root); at = at.slice(0, at.lastIndexOf("/"))) {
+    const has = (name: string) => manifests.some((m) => m.dir === at && m.name === name);
+    if (has("uv.lock")) return { python: "uv run python", run: (name: string) => `uv run ${name}` };
+    if (has("poetry.lock")) return { python: "poetry run python", run: (name: string) => `poetry run ${name}` };
+    if (has(VENV)) {
+      const bin = at === dir ? ".venv/bin" : `${at}/.venv/bin`;
+      return { python: quote(`${bin}/python`), run: (name: string) => quote(`${bin}/${name}`) };
+    }
+  }
+  return { python: "python3", run: (name: string) => quote(name) };
+}
+
+/** The programs of `[project.scripts]` or `[tool.poetry.scripts]`, with the line of each. */
+function pythonScripts(content: string) {
+  let inside = false;
+  return content.split("\n").flatMap((text, line) => {
+    const table = /^\s*\[\s*([^\]]*?)\s*\]/.exec(text);
+    if (table) inside = table[1] === "project.scripts" || table[1] === "tool.poetry.scripts";
+    const found = inside && !table && /^\s*"?([\w.-]+)"?\s*=\s*"([^"]*)"/.exec(text);
+    return found ? [{ name: found[1], target: found[2], line: line + 1 }] : [];
+  });
+}
+
+function pythonTasks(dir: string, root: string, manifests: Manifest[]): Task[] {
+  const here = (name: string) => manifests.find((m) => m.dir === dir && m.name === name);
+  const { python, run } = pythonOf(dir, root, manifests);
+  const task = (name: string, command: string, file: string, line = 1, detail = ""): Task =>
+    ({ name, detail, command, cwd: dir, source: { path: `${dir}/${file}`, line, column: 0 } });
+  const config = here("pyproject.toml")?.content ?? "";
+  return [
+    ...(here("main.py") ? [task("main.py", `${python} main.py`, "main.py")] : []),
+    ...(here("manage.py") ? [task("runserver", `${python} manage.py runserver`, "manage.py")] : []),
+    ...(/\bpytest\b/.test(config) ? [task("pytest", `${python} -m pytest`, "pyproject.toml")] : []),
+    ...pythonScripts(config).map((it) => task(it.name, run(it.name), "pyproject.toml", it.line, it.target)),
+  ];
+}
+
 export function findTasks(root: string, manifests: Manifest[]): Group[] {
   const groups = new Map<string, Task[]>();
+  for (const dir of new Set(manifests.filter((m) => PYTHON.includes(m.name)).map((m) => m.dir))) {
+    const tasks = pythonTasks(dir, root, manifests);
+    if (tasks.length) groups.set(dir, tasks);
+  }
   for (const { dir, name: file, content } of manifests) {
-    if (!content) continue;
+    // Python's files are not JSON and were read above.
+    if (!content || !/\.(json|jsonc|toml)$/.test(file) || file === "pyproject.toml" || file.startsWith(".luarc") || file === "pyrightconfig.json") continue;
     if (file === "Cargo.toml") {
       const tasks = cargoTasks(dir, content, manifests);
       if (tasks.length) groups.set(dir, [...(groups.get(dir) ?? []), ...tasks]);

@@ -18,6 +18,7 @@ const TOOLS: Record<string, string> = { deno: "Deno", node: "Node", prettier: "P
 export const SERVERS: Record<string, { id: string; language: string }> = {
   intelephense: { id: "php", language: "PHP" },
   "lua-language-server": { id: "lua", language: "Lua" },
+  "pyright-langserver": { id: "python", language: "Python" },
   "rust-analyzer": { id: "rust", language: "Rust" },
 };
 const AGAIN = "until you install it again in Settings > Languages.";
