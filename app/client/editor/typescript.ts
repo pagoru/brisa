@@ -2,7 +2,7 @@
 import type { CompletionContext } from "@codemirror/autocomplete";
 import { ensureSyntaxTree } from "@codemirror/language";
 import { linter, setDiagnostics, type Action, type Diagnostic } from "@codemirror/lint";
-import { StateEffect } from "@codemirror/state";
+import { StateEffect, StateField } from "@codemirror/state";
 import { closeHoverTooltips, EditorView, hasHoverTooltips, hoverTooltip, ViewPlugin, type ViewUpdate } from "@codemirror/view";
 import type { Answer } from "../../core/types/classTypes.ts";
 import type { Copied, TextEdit } from "../../core/types/pasteTypes.ts";
@@ -193,14 +193,34 @@ export async function clearProblemsCache() {
 
 export const recheck = StateEffect.define<null>();
 
+type Marked = { from: number; to: number; error: boolean; message: string; code?: number };
+const setUnusedExports = StateEffect.define<Marked[]>();
+/** The unused exports of the last answer. A mark follows edits and goes once its name is changed. */
+const unusedExports = StateField.define<Marked[]>({
+  create: () => [],
+  update(list, transaction) {
+    if (transaction.docChanged) {
+      list = list.flatMap((d) => {
+        const from = transaction.changes.mapPos(d.from, 1), to = transaction.changes.mapPos(d.to, -1);
+        const same = to > from && transaction.state.sliceDoc(from, to) === transaction.startState.sliceDoc(d.from, d.to);
+        return same ? [{ ...d, from, to }] : [];
+      });
+    }
+    for (const effect of transaction.effects) if (effect.is(setUnusedExports)) list = effect.value;
+    return list;
+  },
+});
+
 const FLOATING = 90100;
 const NEEDLESS = 90101;
 const NO_CATCH = 90102;
+const UNUSED_EXPORT = 90103;
 /** Without the warnings whose setting is off. */
 const allowed = <T extends { code?: number }>(found: T[]): T[] => {
   const promises = setting("languages.typescript.floatingPromises");
   const tries = setting("languages.typescript.tryWithoutCatch");
-  return found.filter((d) => (promises || (d.code !== FLOATING && d.code !== NEEDLESS)) && (tries || d.code !== NO_CATCH));
+  const exports = setting("languages.typescript.unusedExports");
+  return found.filter((d) => (exports || d.code !== UNUSED_EXPORT) && (promises || (d.code !== FLOATING && d.code !== NEEDLESS)) && (tries || d.code !== NO_CATCH));
 };
 
 /** Quick fix of an `await` with no effect: takes out the keyword and the space after it. */
@@ -305,7 +325,7 @@ function stop(root: string) {
 }
 
 /** Whole-project work for the low-priority service. Everything else answers the editor. */
-const BACKGROUND = new Set(["sources", "stamps", "problems"]);
+const BACKGROUND = new Set(["sources", "stamps", "problems", "unused"]);
 
 async function call<T>(root: string, method: string, params: Record<string, unknown> = {}): Promise<T> {
   const started = services.get(root);
@@ -407,6 +427,19 @@ export function typeScript({ root, path, onNavigate, onEnvironment, onSymbol }: 
       actions: fixesOf(d),
     }));
 
+  /** Exports nothing uses come from the background service, after the check, and stay with their names until asked again. */
+  const exportsCheck = async (view: EditorView) => {
+    if (!setting("languages.typescript.unusedExports")) return;
+    const doc = view.state.doc;
+    const found = await call<Found[] | null>(root, "unused", { path, content: doc.toString(), buffers: unsaved(root) }).catch(nothing);
+    if (!found || view.state.doc !== doc) return;
+    if (JSON.stringify(found) !== JSON.stringify(view.state.field(unusedExports))) view.dispatch({ effects: setUnusedExports.of(found) });
+  };
+  /** Another file may have started or stopped using them meanwhile. */
+  const exportsOnFocus = EditorView.updateListener.of((u) => {
+    if (u.focusChanged && u.view.hasFocus) void exportsCheck(u.view);
+  });
+
   const diagnostics = linter(
     async (view) => {
       typed.set(root, Date.now());
@@ -424,16 +457,18 @@ export function typeScript({ root, path, onNavigate, onEnvironment, onSymbol }: 
       // After more typing the offsets are old; the next check is already on its way.
       if (view.state.doc !== doc) return [];
       const end = doc.length;
-      view.dispatch({ effects: dim.of(unusedRanges(result.diagnostics, end)) });
-      setFile(root, path, allowed(result.diagnostics).map((d) => {
+      const found = [...result.diagnostics, ...view.state.field(unusedExports)];
+      view.dispatch({ effects: dim.of(unusedRanges(allowed(found), end)) });
+      void exportsCheck(view);
+      setFile(root, path, allowed(found).map((d) => {
         const line = doc.lineAt(Math.min(d.from, end));
         return { ...d, line: line.number, column: Math.min(d.from, end) - line.from };
       }));
-      return shown(result.diagnostics, end);
+      return shown(found, end);
     },
     {
       delay: 500,
-      needsRefresh: rechecked,
+      needsRefresh: (update) => rechecked(update) || update.transactions.some((t) => t.effects.some((e) => e.is(setUnusedExports))),
       tooltipFilter: quietLintTooltip,
     },
   );
@@ -556,6 +591,8 @@ export function typeScript({ root, path, onNavigate, onEnvironment, onSymbol }: 
     call<T>(root, method, { path, content: view.state.doc.toString(), offset, buffers: unsaved(root) });
 
   return [
+    unusedExports,
+    exportsOnFocus,
     diagnostics,
     pasted,
     unusedDim,

@@ -21,6 +21,7 @@ import { Classes } from "./classes.ts";
 import type { NameAnswer, NameQuery } from "./classText.ts";
 import { ClassUses } from "./classUses.ts";
 import { UsageCache } from "./usageCache.ts";
+import { isEntry, unusedExports } from "./unusedExports.ts";
 import { IMPORTS } from "./importPrefs.ts";
 import { copiedName, pasteEdit } from "./pasteImport.ts";
 import type { Copied } from "./pasteTypes.ts";
@@ -550,6 +551,24 @@ type Request = {
   also?: number[];
 };
 
+/**
+ * Exports of a file that nothing uses. Asked of the background service, so the editor never waits for it: the
+ * unsaved text comes with the request and is dropped after it, as no `close` follows there.
+ */
+function unused(path: string, buffers: Record<string, string>) {
+  if (!inProject(path) || isEntry(root, path, ts.sys.readFile)) return [];
+  // Code of these frameworks imports from files TypeScript does not read, so it cannot say what is unused.
+  if ([...(project.scopeOf(path)?.packageDeps ?? [])].some((name) => /^(vue|svelte|astro)$/.test(name))) return [];
+  const unsavedFiles = Object.entries(buffers).filter(([file, text]) => ts.sys.readFile(file) !== text);
+  for (const [file, text] of unsavedFiles) overlays.write(file, text);
+  try {
+    syncUsages();
+    return unusedExports(serviceFor(path, true), everyService(), path, inProject, usageCache);
+  } finally {
+    for (const [file] of unsavedFiles) overlays.delete(file);
+  }
+}
+
 /** Programs still to build for `index`. */
 let indexing: ts.LanguageService[] | undefined;
 /** Returned by a request that has more steps: it goes back in the queue, behind the editing ones. */
@@ -588,6 +607,7 @@ function handle({ id, names, method, path, content, offset = 0, name = "", sheet
     if (name) remote.find(name);
     return null;
   }
+  if (method === "unused") return unused(path, content === undefined ? buffers : { ...buffers, [path]: content });
   // Before the overlays: stylesheets and pages are no sources, and nothing would take them out again.
   if (method === "classUses" && names) return findNames(id, path, names, content === undefined ? buffers : { ...buffers, [path]: content });
   if (content !== undefined) overlays.write(path, content);
