@@ -6,6 +6,7 @@ This branch holds the project's issues as Markdown files. It shares no history w
 - `INDEX.md`: one row per issue.
 - `open/`: issues that are `open` or `in-progress`.
 - `closed/`: issues that are `done`, `wontfix` or `duplicate`.
+- `images/`: screenshots and mockups, linked from an issue as `![what it shows](../images/name.png)`.
 
 ## Filing by hand
 

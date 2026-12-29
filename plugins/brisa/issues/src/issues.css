@@ -496,3 +496,54 @@ button.issue-label[aria-pressed="true"] {
 .issue-branch-popup .buttons button.primary {
   background: var(--accent);
 }
+
+.issue-images {
+  display: flex;
+  flex-wrap: wrap;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  padding: 0 14px 10px;
+}
+
+.issues .issue-images > button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px;
+  background: var(--raised);
+  line-height: calc(26px * var(--ui-scale));
+}
+
+.issue-image {
+  position: relative;
+  display: flex;
+  height: calc(48px * var(--ui-scale));
+  min-width: calc(48px * var(--ui-scale));
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.issue-image img {
+  height: 100%;
+  max-width: calc(120px * var(--ui-scale));
+  object-fit: cover;
+}
+
+.issues .issue-image button {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: calc(16px * var(--ui-scale));
+  height: calc(16px * var(--ui-scale));
+  padding: 0;
+  border-radius: 50%;
+  background: var(--island);
+  color: var(--text-strong);
+  line-height: 1;
+}
+
+.issue-side .markdown-body img {
+  max-width: 100%;
+}

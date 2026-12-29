@@ -23,7 +23,14 @@ function color(code: HTMLElement) {
   }, () => {});
 }
 
-export function MarkdownPreview({ path, source }: { path: string; source: string }) {
+type Props = {
+  path: string;
+  source: string;
+  /** For an image that is not a file on disk. Absent leaves it to the file at `src`. */
+  read?: (src: string) => Promise<ArrayBuffer> | undefined;
+};
+
+export function MarkdownPreview({ path, source, read }: Props) {
   const { root, openFile, openPreview } = useProject();
   const body = useRef<HTMLDivElement>(null);
   /** Local images already read, so typing does not make them blink. */
@@ -43,7 +50,7 @@ export function MarkdownPreview({ path, source }: { path: string; source: string
       else if (to && "file" in to && imageType(to.file)) {
         let url = images.current.get(to.file);
         if (!url) {
-          url = readBytes(to.file).then((bytes) => URL.createObjectURL(new Blob([bytes], { type: imageType(to.file) })));
+          url = (read?.(src) ?? readBytes(to.file)).then((bytes) => URL.createObjectURL(new Blob([bytes], { type: imageType(to.file) })));
           images.current.set(to.file, url);
         }
         url.then((loaded) => (img.src = loaded), () => {});

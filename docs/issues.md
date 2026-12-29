@@ -11,6 +11,8 @@ Brisa's [Issues card](issues-card.md) lists, files and updates them. By hand:
 3. Fill in the front matter and sections. Be concrete: one issue per problem.
 4. Add a row to `INDEX.md` and commit directly to `issues`.
 
+Images go in `images/` on that branch and are linked as `![what it shows](../images/name.png)`. To look at one: `git show origin/issues:images/name.png > /tmp/name.png`.
+
 ## How agents work an issue
 
 Always start here, even for work a person asked for directly. Look in `open/` for an existing issue first. If none exists, file one (see Filing) before or together with the pull request, and link its id in the pull request.

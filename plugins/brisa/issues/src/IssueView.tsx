@@ -4,6 +4,8 @@ import { icons } from "@brisa/parts/icons";
 import { useProject } from "@brisa/parts/project";
 import { useKept } from "./kept";
 import { typeMark } from "./marks";
+import { ImageBar, imageName, useImages } from "./images";
+import { issuesImage } from "./api";
 import { setField, statusName, withBody, type Issue, type Template } from "./parse";
 
 type Props = {
@@ -24,12 +26,13 @@ export function IssueView({ issue, template, note, twice, onBack, onStatus, onSa
   const { summary, assignee, created, resolution } = issue.fields;
   const [edit, setEdit] = useKept<{ summary: string; body: string; before: string }>(`${root}/${issue.path.replace(/^\w+\//, "")}`);
   const waiting = !issue.id;
+  const pictures = useImages(root, edit?.body ?? "", (change) => edit && setEdit((now) => now && { ...now, body: change(now.body) }));
   const save = async () => {
     if (edit && await onSave(withBody(setField(edit.before, "summary", edit.summary.trim()), edit.body), edit.before)) setEdit(undefined);
   };
 
   return (
-    <div className="issue-side">
+    <div className="issue-side" {...pictures.zone}>
       <div className="issue-head">
         <button className="card-action issue-back" title="Back to the list" aria-label="Back to the list" onClick={onBack}>{icons.log}</button>
         {typeMark(issue.fields.type)}
@@ -76,8 +79,22 @@ export function IssueView({ issue, template, note, twice, onBack, onStatus, onSa
       {note && <div className="git-note">{note}</div>}
       {twice && <div className="git-note issue-note">{icons.warning}<span>Another issue is also number {issue.id}.</span></div>}
       {edit
-        ? <textarea className="issue-source" value={edit.body} aria-label="Issue text" spellCheck={false} onChange={(e) => setEdit({ ...edit, body: e.target.value })} />
-        : <MarkdownPreview path={`${root}/${issue.path}`} source={issue.body} />}
+        ? (
+          <>
+            <textarea className="issue-source" value={edit.body} aria-label="Issue text" spellCheck={false} {...pictures.field} onChange={(e) => setEdit({ ...edit, body: e.target.value })} />
+            <ImageBar root={root} images={pictures} text={edit.body} />
+          </>
+        )
+        : (
+          <MarkdownPreview
+            path={`${root}/${issue.path}`}
+            source={issue.body}
+            read={(src) => {
+              const name = imageName(src);
+              return name ? issuesImage(root, name) : undefined;
+            }}
+          />
+        )}
     </div>
   );
 }

@@ -3,6 +3,7 @@
 
 pub mod branch;
 pub mod github;
+mod images;
 mod text;
 #[cfg(test)]
 mod tests;

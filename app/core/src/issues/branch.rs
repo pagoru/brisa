@@ -6,8 +6,10 @@
 //! which the remote refuses when someone else pushed first; then it is made again on what they pushed. That
 //! is also what gives each issue its own number.
 
+use super::images;
 use super::text::{field, index, last_number, number, set_field, slug};
 use crate::git::run::{NO_HOOKS, blocking, bytes_with, change_in, full, git, read};
+use base64::{Engine, engine::general_purpose::STANDARD};
 use std::{
     collections::HashMap,
     fs,
@@ -188,7 +190,7 @@ fn text_of(root: &str, files: &[(String, String)], path: &str) -> Result<Option<
 
 /// Commits on top of `parent` (or as a first commit) and moves the branch there. A path without a text is
 /// removed. `Ok(None)`: someone else was first, so it has to be made again.
-fn commit(root: &str, remote: &str, parent: Option<&str>, files: &[(&str, Option<&str>)], message: &str) -> Result<Option<String>> {
+fn commit(root: &str, remote: &str, parent: Option<&str>, files: &[(&str, Option<&[u8]>)], message: &str) -> Result<Option<String>> {
     static NEXT: AtomicU32 = AtomicU32::new(0);
     let own = std::env::temp_dir().join(format!("brisa-issues-{}-{}-{}", std::process::id(), now(), NEXT.fetch_add(1, Ordering::Relaxed)));
     let made = (|| {
@@ -202,7 +204,7 @@ fn commit(root: &str, remote: &str, parent: Option<&str>, files: &[(&str, Option
         for (path, text) in files {
             match text {
                 Some(text) => {
-                    let blob = change_in(root, &["hash-object", "-w", "--stdin"], Some(text.as_bytes()), None)?;
+                    let blob = change_in(root, &["hash-object", "-w", "--stdin"], Some(text), None)?;
                     lines += &format!("100644 {}\t{path}\0", blob.trim());
                 }
                 None => lines += &format!("0 {}\t{path}\0", "0".repeat(parent.map_or(40, str::len))),
@@ -255,9 +257,23 @@ fn next(root: &str, commit: &str) -> Result<(u32, Vec<(String, String)>, Option<
     Ok((last.max(last_number(index.as_deref().unwrap_or_default())) + 1, files, index))
 }
 
+/// The images `text` links that are kept here and not in the commit yet.
+fn added(kept: &Path, files: &[(String, String)], text: &str) -> Vec<(String, Vec<u8>)> {
+    images::linked(text)
+        .into_iter()
+        .filter_map(|name| {
+            let path = format!("{}{name}", images::FOLDER);
+            if files.iter().any(|(there, _)| *there == path) {
+                return None;
+            }
+            Some((path, fs::read(kept.join(name)).ok()?))
+        })
+        .collect()
+}
+
 /// Files a new issue on what the remote has now. With `once`, not again when it is there already: a waiting
 /// one can have been sent by another window, or just before Brisa was closed.
-fn file(root: &str, remote: &str, text: &str, once: bool) -> Result<String> {
+fn file(kept: &Path, root: &str, remote: &str, text: &str, once: bool) -> Result<String> {
     for _ in 0..TRIES {
         let parent = tip(root, &tracking(remote)).ok_or(NO_BRANCH)?;
         let (id, files, table) = next(root, &parent)?;
@@ -275,10 +291,12 @@ fn file(root: &str, remote: &str, text: &str, once: bool) -> Result<String> {
         let summary = field(&text, "summary");
         let path = format!("open/{id}-{}.md", slug(&summary));
         let table = table.map(|table| index(&table, &text, None));
-        let mut changes = vec![(path.as_str(), Some(text.as_str()))];
+        let mut changes = vec![(path.as_str(), Some(text.as_bytes()))];
         if let Some(table) = &table {
-            changes.push(("INDEX.md", Some(table)));
+            changes.push(("INDEX.md", Some(table.as_bytes())));
         }
+        let pictures = added(kept, &files, &text);
+        changes.extend(pictures.iter().map(|(path, bytes)| (path.as_str(), Some(bytes.as_slice()))));
         if commit(root, remote, Some(&parent), &changes, &format!("File {id}: {summary}"))?.is_some() {
             return Ok(path);
         }
@@ -305,6 +323,11 @@ fn waiting(base: &Path, root: &str) -> Vec<Waiting> {
     found
 }
 
+/// Where added images wait, beside the waiting issues.
+fn image_folder(base: &Path, root: &str) -> PathBuf {
+    waiting_folder(base, root).join("images")
+}
+
 /// Only names this file makes.
 fn waiting_file(base: &Path, root: &str, key: &str) -> Result<PathBuf> {
     if key.is_empty() || !key.chars().all(|c| c.is_ascii_alphanumeric() || c == '-') {
@@ -326,7 +349,7 @@ fn keep(base: &Path, root: &str, text: &str) -> Result<String> {
 /// After a fetch.
 fn send(base: &Path, root: &str, remote: &str) -> Result<()> {
     for Waiting { key, text } in waiting(base, root) {
-        let path = file(root, remote, &text, true)?;
+        let path = file(&image_folder(base, root), root, remote, &text, true)?;
         fs::remove_file(waiting_file(base, root, &key)?).map_err(|e| e.to_string())?;
         seen(root, |s| s.sent.insert(key, path));
     }
@@ -386,7 +409,7 @@ pub fn init_now(root: &str) -> Result<()> {
         full(root, &["push", "--no-verify", &remote, &format!("{LOCAL}:{LOCAL}")], &[])?;
         return fetch(root, &remote, false);
     }
-    let files = START.map(|(path, text)| (path, Some(text)));
+    let files = START.map(|(path, text)| (path, Some(text.as_bytes())));
     // `None`: someone else created it at the same time, which is as good.
     commit(root, &remote, None, &files, "Start the issues branch").map(|_| ())
 }
@@ -401,12 +424,12 @@ pub fn create_now(base: &Path, root: &str, text: &str) -> Result<Created> {
     if fetch(root, &remote, false).is_err() {
         return Ok(Created { path: None, key: keep(base, root, text)?, taken: None });
     }
-    let path = file(root, &remote, text, false)?;
+    let path = file(&image_folder(base, root), root, &remote, text, false)?;
     let taken = (number(&path) != Some(expected)).then(|| format!("{expected:04}"));
     Ok(Created { path: Some(path), key: String::new(), taken })
 }
 
-pub fn update_now(root: &str, path: &str, before: &str, text: &str) -> Result<String> {
+pub fn update_now(base: &Path, root: &str, path: &str, before: &str, text: &str) -> Result<String> {
     if !is_issue(path) {
         return Err(format!("Not an issue: {path}"));
     }
@@ -437,18 +460,39 @@ pub fn update_now(root: &str, path: &str, before: &str, text: &str) -> Result<St
             return Err(format!("{to} exists already"));
         }
         let table = text_of(root, &files, "INDEX.md")?.map(|table| index(&table, &text, Some(before)));
-        let mut changes = vec![(to.as_str(), Some(text.as_str()))];
+        let mut changes = vec![(to.as_str(), Some(text.as_bytes()))];
         if to != path {
             changes.push((path, None));
         }
         if let Some(table) = &table {
-            changes.push(("INDEX.md", Some(table)));
+            changes.push(("INDEX.md", Some(table.as_bytes())));
         }
+        let pictures = added(&image_folder(base, root), &files, &text);
+        changes.extend(pictures.iter().map(|(path, bytes)| (path.as_str(), Some(bytes.as_slice()))));
         if commit(root, &remote, Some(&parent), &changes, &message)?.is_some() {
             return Ok(to);
         }
     }
     Err("Others are changing the issues at the same time. Try again.".into())
+}
+
+pub fn image_add_now(base: &Path, root: &str, name: &str, bytes: &[u8]) -> Result<String> {
+    let folder = image_folder(base, root);
+    let texts: Vec<String> = waiting(base, root).into_iter().map(|w| w.text).collect();
+    images::prune(&folder, &texts);
+    images::keep(&folder, name, bytes)
+}
+
+/// One that was added here, or else the one on the branch.
+pub fn image_now(base: &Path, root: &str, name: &str) -> Result<Vec<u8>> {
+    if !images::valid(name) {
+        return Err(format!("Not an image: {name}"));
+    }
+    if let Ok(bytes) = fs::read(image_folder(base, root).join(name)) {
+        return Ok(bytes);
+    }
+    let commit = tip(root, &tracking(&remote(root))).ok_or(NO_BRANCH)?;
+    bytes_with(root, &["cat-file", "blob", &format!("{commit}:{}{name}", images::FOLDER)], Vec::new())
 }
 
 pub fn send_now(base: &Path, root: &str) -> Result<()> {
@@ -485,8 +529,9 @@ pub async fn issues_create(app: tauri::AppHandle, root: String, text: String) ->
 }
 
 #[tauri::command]
-pub async fn issues_update(root: String, path: String, before: String, text: String) -> Result<String> {
-    blocking(move || update_now(&root, &path, &before, &text)).await
+pub async fn issues_update(app: tauri::AppHandle, root: String, path: String, before: String, text: String) -> Result<String> {
+    let base = base(&app)?;
+    blocking(move || update_now(&base, &root, &path, &before, &text)).await
 }
 
 #[tauri::command]
@@ -499,4 +544,17 @@ pub async fn issues_send(app: tauri::AppHandle, root: String) -> Result<()> {
 pub async fn issues_discard(app: tauri::AppHandle, root: String, key: String) -> Result<()> {
     let base = base(&app)?;
     blocking(move || discard_now(&base, &root, &key)).await
+}
+
+/// `data` is the image in base64. Answers its name in `images/`.
+#[tauri::command]
+pub async fn issues_image_add(app: tauri::AppHandle, root: String, name: String, data: String) -> Result<String> {
+    let base = base(&app)?;
+    blocking(move || image_add_now(&base, &root, &name, &STANDARD.decode(data).map_err(|e| e.to_string())?)).await
+}
+
+#[tauri::command]
+pub async fn issues_image(app: tauri::AppHandle, root: String, name: String) -> Result<tauri::ipc::Response> {
+    let base = base(&app)?;
+    blocking(move || image_now(&base, &root, &name).map(tauri::ipc::Response::new)).await
 }

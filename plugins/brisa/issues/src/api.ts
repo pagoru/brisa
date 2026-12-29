@@ -40,4 +40,7 @@ export const issuesCreate = (root: string, text: string) => invoke<{ path: strin
 /** Moves the file between `open/` and `closed/` when the status asks for it. Fails when `before` is not what the branch has. */
 export const issuesUpdate = (root: string, path: string, before: string, text: string) => invoke<string>("issues_update", { root, path, before, text });
 export const issuesSend = (root: string) => invoke<void>("issues_send", { root });
+/** Keeps an image here until an issue that links it is saved. Answers its name in the branch's `images/`. */
+export const issuesImageAdd = (root: string, name: string, data: string) => invoke<string>("issues_image_add", { root, name, data });
+export const issuesImage = (root: string, name: string) => invoke<ArrayBuffer>("issues_image", { root, name });
 export const issuesDiscard = (root: string, key: string) => invoke<void>("issues_discard", { root, key });

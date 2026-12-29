@@ -1,8 +1,10 @@
 /** A new issue. Its fields, their choices and its sections come from the branch's TEMPLATE.md. */
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { icons } from "@brisa/parts/icons";
 import { K } from "@brisa/parts/keys";
 import { isMod } from "@brisa/parts/keys";
+import { useProject } from "@brisa/parts/project";
+import { ImageBar, useImages, without } from "./images";
 import { statusName, write, type Template } from "./parse";
 
 export type Draft = { fields: Record<string, string>; sections: Record<string, string> };
@@ -19,7 +21,7 @@ const fresh = ({ fields, sections }: Template): Draft => ({
 type Props = {
   template: Template;
   draft?: Draft;
-  onDraft: (draft: Draft) => void;
+  onDraft: (draft: Draft | ((now?: Draft) => Draft | undefined)) => void;
   busy: boolean;
   offline: boolean;
   onCancel: () => void;
@@ -30,6 +32,17 @@ export function IssueForm({ template, draft, onDraft, busy, offline, onCancel, o
   useEffect(() => {
     if (!draft) onDraft(fresh(template));
   }, [draft]);
+  const { root } = useProject();
+  /** The section that images go into: the last one that had the focus, or else the first. */
+  const section = useRef("");
+  const into = () => section.current || template.sections[0]?.title || "";
+  const all = Object.values(draft?.sections ?? {}).join("\n");
+  const pictures = useImages(root, draft?.sections[into()] ?? "", (change) =>
+    onDraft((now) => {
+      if (!now) return now;
+      const title = into();
+      return { ...now, sections: { ...now.sections, [title]: change(now.sections[title] ?? "") } };
+    }));
   if (!draft) return <div className="issue-side" />;
   const { fields, sections } = draft;
   const bug = fields.type === "bug";
@@ -43,6 +56,7 @@ export function IssueForm({ template, draft, onDraft, busy, offline, onCancel, o
   return (
     <form
       className="issue-side"
+      {...pictures.zone}
       onSubmit={(e) => (e.preventDefault(), ready && create())}
       onKeyDown={(e) => {
         if (e.key === "Enter" && isMod(e.nativeEvent) && ready) e.preventDefault(), create();
@@ -66,10 +80,26 @@ export function IssueForm({ template, draft, onDraft, busy, offline, onCancel, o
         {asked.map(({ title, help }, i) => (
           <label key={title}>
             {title}
-            <textarea rows={i ? 3 : 6} value={sections[title] ?? ""} placeholder={help} onChange={(e) => onDraft({ ...draft, sections: { ...sections, [title]: e.target.value } })} />
+            <textarea
+              rows={i ? 3 : 6}
+              value={sections[title] ?? ""}
+              placeholder={help}
+              onPaste={pictures.field.onPaste}
+              onSelect={pictures.field.onSelect}
+              onFocus={(e) => (section.current = title, pictures.field.onSelect(e))}
+              onChange={(e) => onDraft({ ...draft, sections: { ...sections, [title]: e.target.value } })} />
           </label>
         ))}
       </div>
+      <ImageBar
+        root={root}
+        images={{
+          ...pictures,
+          // One can be in any section.
+          remove: (name) => onDraft((now) => now && { ...now, sections: Object.fromEntries(Object.entries(now.sections).map(([title, text]) => [title, without(text, name)])) }),
+        }}
+        text={all}
+      />
       <div className="git-bar issue-foot">
         {offline && icons.warning}
         <span className="hint">{offline ? "Offline: it is kept here and sent later." : "Markdown. What you leave empty is written as n/a."}</span>
