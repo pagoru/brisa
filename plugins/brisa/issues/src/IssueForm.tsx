@@ -3,6 +3,8 @@ import { useEffect } from "react";
 import { icons } from "@brisa/parts/icons";
 import { K } from "@brisa/parts/keys";
 import { isMod } from "@brisa/parts/keys";
+import { useProject } from "@brisa/parts/project";
+import { Box, join, pasteImages, split } from "./images";
 import { statusName, write, type Template } from "./parse";
 
 export type Draft = { fields: Record<string, string>; sections: Record<string, string> };
@@ -19,7 +21,7 @@ const fresh = ({ fields, sections }: Template): Draft => ({
 type Props = {
   template: Template;
   draft?: Draft;
-  onDraft: (draft: Draft) => void;
+  onDraft: (draft: Draft | ((now?: Draft) => Draft | undefined)) => void;
   busy: boolean;
   offline: boolean;
   onCancel: () => void;
@@ -30,11 +32,14 @@ export function IssueForm({ template, draft, onDraft, busy, offline, onCancel, o
   useEffect(() => {
     if (!draft) onDraft(fresh(template));
   }, [draft]);
+  const { root } = useProject();
   if (!draft) return <div className="issue-side" />;
   const { fields, sections } = draft;
   const bug = fields.type === "bug";
   const asked = template.sections.filter((s) => bug || !s.bugsOnly);
   const ready = !!fields.summary.trim() && !busy;
+  const section = (title: string, change: (value: string) => string) =>
+    onDraft((now) => now && { ...now, sections: { ...now.sections, [title]: change(now.sections[title] ?? "") } });
   const create = () => {
     const kept = Object.fromEntries(asked.map((s) => [s.title, sections[s.title] ?? ""]));
     onCreate(write(template, { ...fields, summary: fields.summary.trim() }, kept));
@@ -43,6 +48,8 @@ export function IssueForm({ template, draft, onDraft, busy, offline, onCancel, o
   return (
     <form
       className="issue-side"
+      // A paste outside the boxes, such as in the summary, goes to the first one.
+      onPaste={(e) => asked[0] && pasteImages(root, e, (link) => section(asked[0].title, (now) => join(split(now).text, [...split(now).links, link])))}
       onSubmit={(e) => (e.preventDefault(), ready && create())}
       onKeyDown={(e) => {
         if (e.key === "Enter" && isMod(e.nativeEvent) && ready) e.preventDefault(), create();
@@ -64,11 +71,9 @@ export function IssueForm({ template, draft, onDraft, busy, offline, onCancel, o
           ))}
         </div>
         {asked.map(({ title, help }, i) => (
-          <label key={title}>
-            {title}
-            <textarea rows={i ? 3 : 6} value={sections[title] ?? ""} placeholder={help} onChange={(e) => onDraft({ ...draft, sections: { ...sections, [title]: e.target.value } })} />
-          </label>
+          <Box key={title} root={root} title={title} rows={i ? 3 : 6} value={sections[title] ?? ""} placeholder={help} onChange={(change) => section(title, change)} />
         ))}
+        <span className="hint">{K("⌘V adds a screenshot to the box you are in.")}</span>
       </div>
       <div className="git-bar issue-foot">
         {offline && icons.warning}

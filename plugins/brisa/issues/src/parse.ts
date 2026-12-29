@@ -52,6 +52,18 @@ export const setField = (text: string, name: string, value: string) =>
 
 export const withBody = (text: string, body: string) => `${HEAD.exec(text)?.[0] ?? ""}\n${body.trim()}\n`;
 
+export type Part = { title: string; value: string };
+/** A body as one box for each `## ` section, and one for what comes before them. */
+export function parts(body: string): Part[] {
+  const [before, ...rest] = body.split(/^## /m);
+  const sections = rest.map((part) => {
+    const at = `${part}\n`.indexOf("\n");
+    return { title: part.slice(0, at).trim(), value: part.slice(at + 1).trim() };
+  });
+  return before.trim() || !sections.length ? [{ title: "", value: before.trim() }, ...sections] : sections;
+}
+export const fromParts = (list: Part[]) => list.map(({ title, value }) => (title ? `## ${title}\n\n${value.trim()}` : value.trim())).join("\n\n");
+
 /** A new issue's text, without its number: that is given when it is sent. */
 export function write(template: Template, fields: Record<string, string>, sections: Record<string, string>) {
   const head = template.fields.map(({ name }) => `${name}: ${name === "id" ? '""' : quoted(fields[name] ?? "")}`).join("\n");

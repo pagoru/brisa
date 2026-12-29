@@ -73,6 +73,10 @@ tauri-plugin-single-instance = { version = "2", features = ["deep-link"] }
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
 
+# The picture on the clipboard (issues/clipboard.rs); Tauri uses the same GTK.
+[target.'cfg(target_os = "linux")'.dependencies]
+gtk = "0.18"
+
 # How busy the GPU is (usage/gpu).
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2-core-foundation = "0.3"

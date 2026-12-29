@@ -25,6 +25,8 @@ Offline, a new issue waits in the app's data folder (`issues-waiting`) and is se
 
 Without a remote, commits go to the local `issues` branch, unless a worktree has it checked out.
 
+[Images](issues-images.md) can be added to an issue.
+
 ## GitHub tab
 
 Uses the `gh` sign-in of [github-account.md](github-account.md), and offers it when there is none. Read, comment, create, edit, set labels, close (completed or not planned) and reopen.

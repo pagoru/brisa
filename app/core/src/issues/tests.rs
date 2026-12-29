@@ -148,25 +148,25 @@ fn a_status_moves_the_file_and_its_row_and_a_stale_edit_is_refused() {
     let text = show(&a, &path);
     read_now(&place.base(), &b, true, "").unwrap();
 
-    let started = update_now(&a, &path, &text, &text::set_field(&text, "status", "in-progress")).unwrap();
+    let started = update_now(&place.base(), &a, &path, &text, &text::set_field(&text, "status", "in-progress")).unwrap();
     assert_eq!(started, path);
     let now = show(&a, &path);
     assert_eq!(text::field(&now, "assignee"), "a");
-    let error = update_now(&b, &path, &text, &text::set_field(&text, "priority", "p0")).unwrap_err();
+    let error = update_now(&place.base(), &b, &path, &text, &text::set_field(&text, "priority", "p0")).unwrap_err();
     assert!(error.contains("Someone else changed"), "{error}");
 
     let done = text::set_field(&text::set_field(&now, "status", "done"), "resolution", "PR #1");
-    let closed = update_now(&b, &path, &now, &done).unwrap();
+    let closed = update_now(&place.base(), &b, &path, &now, &done).unwrap();
     assert_eq!(closed, "closed/0001-tabs-lost-gone.md");
     let found = read_now(&place.base(), &a, true, "").unwrap();
     assert_eq!(paths(&found), [closed.clone()]);
     let index = show(&a, "INDEX.md");
     assert_eq!(index.matches("| 0001 |").count(), 1);
     assert!(index.contains("| 0001 | bug | done |"));
-    let back = update_now(&a, &closed, &done, &text::set_field(&done, "status", "open")).unwrap();
+    let back = update_now(&place.base(), &a, &closed, &done, &text::set_field(&done, "status", "open")).unwrap();
     assert_eq!(back, path);
     assert_eq!(text::field(&show(&a, &path), "assignee"), "");
-    assert!(update_now(&a, "../x.md", "", "").is_err());
+    assert!(update_now(&place.base(), &a, "../x.md", "", "").is_err());
 }
 
 #[test]
@@ -223,4 +223,36 @@ fn keeps_the_rest_of_an_index_and_tells_rows_with_one_number_apart() {
     assert_eq!(text::index("no table\n", &issue("open", "x"), None), "no table\n");
     assert_eq!(text::slug("¿Qué?"), "qu");
     assert_eq!(text::slug("日本"), "issue");
+}
+
+#[test]
+fn images_go_along_with_the_issue_that_links_them() {
+    let place = Place::new();
+    let (a, b) = (place.clone("a"), place.clone("b"));
+    init_now(&a).unwrap();
+    let bytes = [0x89, b'P', b'N', b'G', 0, 255, b'\r', b'\n'];
+    let first = image_add_now(&place.base(), &a, "Screen Shot.PNG", &bytes).unwrap();
+    assert!(first.ends_with("-screen-shot.png"), "{first}");
+    assert_eq!(image_now(&place.base(), &a, &first).unwrap(), bytes);
+    let unused = image_add_now(&place.base(), &a, "other.gif", b"GIF").unwrap();
+
+    // Offline: it waits, and the image is sent with it.
+    place.away(true);
+    let linked = format!("{ISSUE}\n![a](../images/{first})\n");
+    create_now(&place.base(), &a, &linked).unwrap();
+    place.away(false);
+    send_now(&place.base(), &a).unwrap();
+    read_now(&place.base(), &b, true, "").unwrap();
+    assert_eq!(image_now(&place.base(), &b, &first).unwrap(), bytes);
+    assert!(image_now(&place.base(), &b, &unused).is_err());
+
+    // Added by an edit.
+    let path = "open/0001-tabs-lost-gone.md";
+    let before = show(&a, path);
+    let second = image_add_now(&place.base(), &a, "two.webp", b"RIFF").unwrap();
+    update_now(&place.base(), &a, path, &before, &format!("{before}\n![b](../images/{second})\n")).unwrap();
+    assert_eq!(show(&a, &format!("images/{second}")), "RIFF");
+
+    assert!(image_add_now(&place.base(), &a, "a.svg", b"<svg/>").is_err());
+    assert!(image_now(&place.base(), &a, "../README.md").is_err());
 }

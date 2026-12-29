@@ -261,14 +261,6 @@
   font-size: 1.1em;
 }
 
-.git textarea.issue-source {
-  flex: 1;
-  margin: 12px 14px 14px;
-  font-family: var(--font-code);
-  line-height: 1.5;
-  resize: none;
-}
-
 .issue-form {
   display: flex;
   flex: 1;
@@ -495,4 +487,78 @@ button.issue-label[aria-pressed="true"] {
 
 .issue-branch-popup .buttons button.primary {
   background: var(--accent);
+}
+
+.issue-box {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 6px;
+  max-width: calc(860px * var(--ui-scale));
+}
+
+.issue-box > label {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.issue-images {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.issue-image {
+  position: relative;
+  display: flex;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.issues .issue-image .open {
+  display: flex;
+  height: calc(56px * var(--ui-scale));
+  min-width: calc(56px * var(--ui-scale));
+  padding: 0;
+}
+
+.issue-image img {
+  height: 100%;
+  max-width: calc(140px * var(--ui-scale));
+  object-fit: cover;
+}
+
+.issues .issue-image .drop {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: calc(16px * var(--ui-scale));
+  height: calc(16px * var(--ui-scale));
+  padding: 0;
+  border-radius: 50%;
+  background: var(--island);
+  color: var(--text-strong);
+  line-height: 1;
+}
+
+.issue-big {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: color-mix(in srgb, var(--island) 85%, transparent);
+}
+
+.issue-big img {
+  max-width: 100%;
+  max-height: 100%;
+}
+
+.issue-side .markdown-body img {
+  max-width: 100%;
 }
