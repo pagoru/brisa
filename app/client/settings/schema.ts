@@ -182,6 +182,8 @@ export const settings = {
   "languages.php.path": inGroup("PHP", field("Path of the server", "", "The whole path of Intelephense or phpactor, when the one found is not the one you want.")),
   "languages.lua.enabled": inGroup("Lua", toggle("Use lua-language-server", true, "Starts it in projects with a .luarc.json, main.lua or conf.lua.")),
   "languages.lua.path": inGroup("Lua", field("Path of lua-language-server", "", "The whole path of the program, when the one found is not the one you want.")),
+  "languages.python.enabled": inGroup("Python", toggle("Use a language server", true, "Starts Pyright, or else basedpyright, in Python projects. It runs the project's .venv to find its packages, so turn it off for code you do not trust.")),
+  "languages.python.path": inGroup("Python", field("Path of the server", "", "The whole path of pyright-langserver or basedpyright-langserver, when the one found is not the one you want.")),
   "languages.php.container": inGroup("PHP", field("Docker container", "",
     "The name of the container with PHP and Composer. Empty uses the ones installed here, or else a running container that uses this project's files. For one project only, set it in its brisa.json.")),
   "languages.php.arrayKeys": inGroup("PHP", toggle("Infer array keys", true,

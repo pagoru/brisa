@@ -580,6 +580,8 @@ pub async fn list_files(root: String) -> Vec<String> {
         ".DS_Store",
         "node_modules",
         "target",
+        ".venv",
+        "__pycache__",
     ];
     ignore::WalkBuilder::new(&root)
         .hidden(false)

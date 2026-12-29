@@ -9,6 +9,7 @@ Reformat Code (⌥⌘L) formats the selection, or else the file. With `editor.fo
 | Markdown, JSON, YAML | Brisa's own Prettier | There is a Prettier config that runs no code | JSON |
 | Rust | `rustfmt` | There is a `rustfmt.toml` or `.rustfmt.toml` | No |
 | PHP | The [language server](language-servers.md) | Never | Intelephense |
+| Python | [Ruff or Black](python.md#formatting) | The project configures one of them | No |
 | Lua | lua-language-server | An `.editorconfig` has a section about Lua | Yes |
 
 A [plugin](plugins/api/languages.md) that formats a language comes before all of these, for whole files.
@@ -17,7 +18,7 @@ Other files, such as TOML and shell scripts, have none yet. When nothing can for
 
 ## Turned off
 
-Each formatter goes with its plugin in [Settings > Plugins](plugins/turning-off.md): `prettier`, `rust`, `php` and `lua`. With Prettier off, Rust, PHP and Lua keep theirs, and the other way around. Reformat Code asks to turn on the plugin when none that is on formats the file.
+Each formatter goes with its plugin in [Settings > Plugins](plugins/turning-off.md): `prettier`, `rust`, `php`, `lua` and `python`. With Prettier off, the languages keep theirs, and the other way around. Reformat Code asks to turn on the plugin when none that is on formats the file.
 
 ## Good to know
 

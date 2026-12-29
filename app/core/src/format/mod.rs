@@ -1,6 +1,7 @@
 //! Which formatter each file gets, and running it. See docs/formatting.md.
 
 mod prettier;
+mod python;
 mod rust;
 
 use crate::print_width;
@@ -72,6 +73,7 @@ enum Kind {
     Rust,
     Php,
     Lua,
+    Python,
     Unknown,
 }
 
@@ -86,6 +88,7 @@ fn kind(extension: &str) -> Kind {
             Kind::Php
         }
         "lua" => Kind::Lua,
+        "py" | "pyi" => Kind::Python,
         _ => Kind::Unknown,
     }
 }
@@ -129,6 +132,9 @@ fn format(
         Kind::Rust if !on.language => Ok(missing(off("Rust"))),
         Kind::Php if !on.language => Ok(missing(off("PHP"))),
         Kind::Lua if !on.language => Ok(missing(off("Lua"))),
+        Kind::Python if !on.language => Ok(missing(off("Python"))),
+        Kind::Python if range.is_some() => Ok(missing(cannot_select("The Python formatter"))),
+        Kind::Python if asked || python::chosen(root, file) => Ok(python::run(root, file, text, asked)?),
         Kind::Rust if range.is_some() => Ok(missing(cannot_select("rustfmt"))),
         Kind::Rust if asked || has(root, file, &["rustfmt.toml", ".rustfmt.toml"]) => {
             Ok(rust::run(root, file, text)?
@@ -152,7 +158,7 @@ fn format(
             "This file is formatted by Prettier, which is not pinned for this project (Settings > This project > Project).",
         )),
         Kind::Unknown | Kind::Pinned | Kind::Prettier => Ok(unknown(&extension)),
-        Kind::Rust | Kind::Php | Kind::Lua => {
+        Kind::Rust | Kind::Php | Kind::Lua | Kind::Python => {
             Ok(missing("The project does not say how to format it."))
         }
     }

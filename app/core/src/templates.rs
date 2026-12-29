@@ -100,6 +100,21 @@ pub const TEMPLATES: &[Template] = &[
             (".luarc.json", "{\n  \"$schema\": \"https://raw.githubusercontent.com/LuaLS/vscode-lua/master/setting/schema.json\"\n}\n"),
         ],
     },
+    Template {
+        id: "python",
+        entry: "main.py",
+        desc: "main.py · pyproject.toml",
+        run: "python3 main.py",
+        label: "Python",
+        files: &[
+            ("main.py", "def main() -> None:\n    print(\"Hello, world!\")\n\n\nif __name__ == \"__main__\":\n    main()\n"),
+            (
+                "pyproject.toml",
+                "[project]\nname = \"hello\"\nversion = \"0.1.0\"\nrequires-python = \">=3.9\"\n",
+            ),
+            (".gitignore", "/.venv\n__pycache__/\n"),
+        ],
+    },
 ];
 
 #[derive(serde::Serialize)]

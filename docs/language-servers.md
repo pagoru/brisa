@@ -1,6 +1,6 @@
 # Language servers
 
-Languages other than TypeScript get their problems, hover, completion, go to definition, usages and rename from a language server (LSP), one process per project and language. Today that is Rust, with rust-analyzer, PHP and Lua.
+Languages other than TypeScript get their problems, hover, completion, go to definition, usages and rename from a language server (LSP), one process per project and language. Today that is Rust, with rust-analyzer, PHP, Lua and [Python](python.md).
 
 ## PHP
 

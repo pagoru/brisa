@@ -50,8 +50,9 @@ Start here. Every doc in the project lives under `/docs` and is linked from an i
 | [problems-cache.md](problems-cache.md) | Saved problems so a project opens with them at once |
 | [editor-indent.md](editor-indent.md) | Indent guides, paste reindent, move statement |
 | [env-files.md](env-files.md) | Hidden values in .env files |
-| [language-servers.md](language-servers.md) | Rust, PHP and Lua through language servers, and how to add a language |
+| [language-servers.md](language-servers.md) | Rust, PHP, Lua and Python through language servers, and how to add a language |
 | [php-arrays.md](php-arrays.md) | PHP array keys, value types, string suggestions and Go to Definition |
+| [python.md](python.md) | Python: server, virtual environment, tasks and formatting |
 | [languages.md](languages.md) | Settings > Languages: what is installed, and options |
 | [github-account.md](github-account.md) | Settings > GitHub: sign in and out with the `gh` command |
 | [project-templates.md](project-templates.md) | Starter templates per language in New Project |

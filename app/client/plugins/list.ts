@@ -108,6 +108,7 @@ export const plugins: Plugin[] = [
   { id: "rust", name: "Rust", group: "Languages", about: "Errors, completion and types with rust-analyzer", adds: ["Formatting with rustfmt"], needs: ["editor"], setting: "languages.rust.enabled" },
   { id: "php", name: "PHP", group: "Languages", about: "Errors, completion and types with Intelephense or phpactor", adds: ["Formatting with the language server"], needs: ["editor"], setting: "languages.php.enabled" },
   { id: "lua", name: "Lua", group: "Languages", about: "Errors, completion and types with lua-language-server", adds: ["Formatting with the language server"], needs: ["editor"], setting: "languages.lua.enabled" },
+  { id: "python", name: "Python", group: "Languages", about: "Errors, completion and types with Pyright or basedpyright", adds: ["Formatting with Ruff or Black"], needs: ["editor"], setting: "languages.python.enabled" },
   { id: "packages", name: "Packages", group: "Languages", about: "Finds JSR and npm packages while you write an import", adds: [], needs: ["editor"], setting: "registry.enabled" },
 
   { id: "github", name: "GitHub", group: "Services", about: "Your GitHub account, for what needs it",

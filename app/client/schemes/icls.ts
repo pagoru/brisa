@@ -82,6 +82,10 @@ const LANGUAGE: Record<Language, Partial<Record<Kind | Extra, string[]>>> = {
     method: ["org.rust.METHOD"], staticMethod: ["org.rust.ASSOC_FUNCTION"],
     reassignedVariable: ["org.rust.MUT_BINDING"], reassignedParameter: ["org.rust.MUT_PARAMETER"],
   },
+  python: {
+    keyword: ["PY.KEYWORD"], string: ["PY.STRING.B", "PY.STRING.U", "PY.STRING"], number: ["PY.NUMBER"], comment: ["PY.LINE_COMMENT"],
+    function: ["PY.FUNC_DEFINITION"], call: ["PY.FUNCTION_CALL"], className: ["PY.CLASS_DEFINITION"], meta: ["PY.DECORATOR"], parameter: ["PY.PARAMETER"],
+  },
   lua: {
     keyword: ["LUA_KEYWORD"], string: ["LUA_STRING"], number: ["LUA_NUMBER"], comment: ["LUA_COMMENT", "LUA_SHORT_COMMENT"],
     function: ["LUA_GLOBAL_FUNCTION", "LUA_GLOBAL_FUNCTION_ID"], className: ["LUA_CLASS_REFERENCE"], global: ["LUA_GLOBAL_VAR"],

@@ -28,6 +28,7 @@ const icon: Record<string, ReactNode> = {
   rust: fileIcon("a.rs"),
   php: fileIcon("a.php"),
   lua: fileIcon("a.lua"),
+  python: fileIcon("a.py"),
 };
 export const iconOf = (it: Plugin) =>
   icon[it.id] ?? railEntries.find((entry) => railId(entry) === it.rail)?.icon ?? kinds.find((kind) => kind.enabled === it.setting)?.icon;

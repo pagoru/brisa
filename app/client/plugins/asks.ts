@@ -11,6 +11,7 @@ const FILES: [RegExp, string, string][] = [
   [/\.rs$/i, "rust", "finds errors and completes code in this file"],
   [/\.php$/i, "php", "finds errors and completes code in this file"],
   [/\.lua$/i, "lua", "finds errors and completes code in this file"],
+  [/\.pyi?$/i, "python", "finds errors and completes code in this file"],
 ];
 
 /** The plugin for a file, and what it does with it. */

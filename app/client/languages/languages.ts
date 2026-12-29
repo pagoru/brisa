@@ -74,4 +74,20 @@ export const languages: Language[] = [
     },
     words: "lua luau love2d neovim lua-language-server luals language server lsp",
   },
+  {
+    id: "python",
+    name: "Python",
+    short: "Projects with a pyproject.toml or main.py",
+    about: "Used in projects with a pyproject.toml, requirements.txt, setup.py, Pipfile, pyrightconfig.json, main.py or manage.py. The project's .venv is used when it has one. Syntax colors work without it.",
+    server: true,
+    servers: ["pyright-langserver", "basedpyright-langserver"],
+    programs: {
+      "pyright-langserver": { auto: true, use: "Language server: problems, completion, hover, definitions, usages and renames. It runs with Node", install: "npm install -g pyright" },
+      "basedpyright-langserver": { use: "Another language server, used when Pyright is missing. It also colors names by what they are", install: "uv tool install basedpyright, or pip install basedpyright" },
+      python3: { use: "Runs the project", install: "https://www.python.org/downloads/" },
+      uv: { use: "Runs the tasks of projects with a uv.lock", install: "https://docs.astral.sh/uv/getting-started/installation/" },
+      ruff: { use: "Formats the code", install: "uv tool install ruff, or pip install ruff" },
+    },
+    words: "python py pyi pyright basedpyright pylance uv poetry pip venv virtualenv ruff black pytest django language server lsp",
+  },
 ];

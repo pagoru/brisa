@@ -2,7 +2,7 @@
 
 use std::{fs, path::Path};
 
-const MANIFESTS: [&str; 9] = [
+const MANIFESTS: [&str; 16] = [
     "package.json",
     "deno.json",
     "deno.jsonc",
@@ -13,25 +13,38 @@ const MANIFESTS: [&str; 9] = [
     ".luarc.jsonc",
     "main.lua",
     "conf.lua",
+    "pyproject.toml",
+    "requirements.txt",
+    "setup.py",
+    "Pipfile",
+    "pyrightconfig.json",
+    "main.py",
+    "manage.py",
 ];
 /// Says that a Cargo package has a program to run, listed without content as the lock files are.
 const PROGRAM: &str = "src/main.rs";
+/// Says that a folder has a Python virtual environment, listed the same way.
+const VENV: &str = ".venv/bin/python";
 /// Their presence says which package manager runs the scripts.
-const LOCKS: [&str; 6] = [
+const LOCKS: [&str; 8] = [
     "package-lock.json",
     "pnpm-lock.yaml",
     "yarn.lock",
     "bun.lock",
     "bun.lockb",
     "deno.lock",
+    "uv.lock",
+    "poetry.lock",
 ];
-const SKIP: [&str; 6] = [
+const SKIP: [&str; 8] = [
     "node_modules",
     "dist",
     "build",
     "target",
     "coverage",
     "vendor",
+    "venv",
+    "__pycache__",
 ];
 
 #[derive(serde::Serialize)]
@@ -46,6 +59,13 @@ fn walk(dir: &Path, depth: u8, found: &mut Vec<Manifest>) {
     let Ok(entries) = fs::read_dir(dir) else {
         return;
     };
+    if dir.join(VENV).is_file() {
+        found.push(Manifest {
+            dir: dir.to_string_lossy().into_owned(),
+            name: VENV.into(),
+            content: String::new(),
+        });
+    }
     for entry in entries.filter_map(|e| e.ok()) {
         let name = entry.file_name().to_string_lossy().into_owned();
         // `file_type` does not follow links, so a link cannot make the walk loop.
