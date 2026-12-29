@@ -1,5 +1,5 @@
 import { assertEquals } from "jsr:@std/assert";
-import { matches, parseIssue, parseTemplate, setField, sorted, withBody, write } from "./parse.ts";
+import { fromParts, matches, parseIssue, parts, parseTemplate, setField, sorted, withBody, write } from "./parse.ts";
 
 const TEMPLATE = `---
 id: "0000"
@@ -52,4 +52,10 @@ Deno.test("orders open ones as agents pick them, and closed ones from the newest
 
 Deno.test("a priority in the filter is the field, not the text", () => {
   assertEquals([matches(issue("0001", "p2"), "p1"), matches(issue("0001", "p2"), "tabs P2 bug"), matches(issue("0001", "p2"), "tabs feature")], [false, true, false]);
+});
+
+Deno.test("a body splits into boxes and goes back as it was", () => {
+  const body = "Intro.\n\n## Description\n\nText.\n\n![screenshot](../images/a-screenshot.png)\n\n## Notes\n\nn/a";
+  assertEquals(parts(body).map((p) => p.title), ["", "Description", "Notes"]);
+  assertEquals(fromParts(parts(body)), body);
 });

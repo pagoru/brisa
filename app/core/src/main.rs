@@ -344,6 +344,7 @@ fn main() {
             issues::branch::issues_discard,
             issues::branch::issues_image_add,
             issues::branch::issues_image,
+            issues::clipboard::issues_clipboard_image,
             issues::github::github_issues,
             issues::github::github_issue_create,
             issues::github::github_issue_edit,

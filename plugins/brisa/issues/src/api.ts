@@ -43,4 +43,6 @@ export const issuesSend = (root: string) => invoke<void>("issues_send", { root }
 /** Keeps an image here until an issue that links it is saved. Answers its name in the branch's `images/`. */
 export const issuesImageAdd = (root: string, name: string, data: string) => invoke<string>("issues_image_add", { root, name, data });
 export const issuesImage = (root: string, name: string) => invoke<ArrayBuffer>("issues_image", { root, name });
+/** The picture on the clipboard as PNG in base64, where the paste event does not have it (Linux). */
+export const issuesClipboardImage = () => invoke<string | null>("issues_clipboard_image");
 export const issuesDiscard = (root: string, key: string) => invoke<void>("issues_discard", { root, key });
