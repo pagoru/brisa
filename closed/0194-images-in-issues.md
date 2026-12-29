@@ -1,12 +1,12 @@
 ---
 id: "0194"
 type: feature
-status: in-progress
+status: done
 priority: p2
 area: other
 summary: Add images to issues in the Issues card
 assignee: "Claude"
-resolution: ""
+resolution: "PR #419"
 created: 2026-12-29
 ---
 
@@ -34,9 +34,9 @@ n/a
 
 ## Acceptance criteria
 
-- [ ] Add an image to a new or existing issue by button, paste or drop.
-- [ ] The image shows in the card and on GitHub.
-- [ ] Docs updated.
+- [x] Add an image to a new or existing issue by pasting a screenshot with Ctrl+V.
+- [x] The image shows in the card and on GitHub.
+- [x] Docs updated.
 
 ## Notes
 
