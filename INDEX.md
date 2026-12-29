@@ -199,3 +199,4 @@ Next id: 0192
 | 0189 | feature | done | p2 | editor | Ctrl+Space on an import whose library is not installed finds the library and installs it |
 | 0190 | bug | done | p2 | other | The window's rounded corners look doubled on Linux when the corner radius is above the default |
 | 0191 | feature | done | p1 | other | Manage a RustFS server in the S3 Buckets panel, and say why when a server cannot be managed or a bucket cannot be made |
+| 0192 | feature | in-progress | p2 | editor | Python support with a language server, formatting, tasks and a New Project template |
