@@ -197,6 +197,9 @@ export const settings = {
   "languages.typescript.tryWithoutCatch": inGroup("TypeScript", toggle("Warn on try without catch", true,
     "Warns when a try has a finally but no catch, so its errors go on unhandled. A quick fix adds the catch.")),
 
+  "languages.typescript.unusedExports": inGroup("TypeScript", toggle("Warn on unused exports", true,
+    "Grays out and warns about an exported name that nothing in the project uses. Importing it without using it does not count. Unused local names and imports are always marked.")),
+
   "problems.includeIgnored": onPage("background", inGroup("Problems check", toggle("Check ignored files", false,
     "The background problems check also takes files that .gitignore (or another git ignore rule) hides. Off by default; generated folders such as node_modules stay skipped. Takes effect at the next check."))),
 

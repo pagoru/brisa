@@ -4,8 +4,8 @@ import { Decoration, EditorView, type DecorationSet } from "@codemirror/view";
 
 type Range = { from: number; to: number };
 
-/** Unused: variables, imports, type parameters and destructured names (6133, 6192, 6196, 6198, 6199, 6205). */
-const UNUSED = new Set([6133, 6192, 6196, 6198, 6199, 6205]);
+/** Unused: variables, imports, type parameters and destructured names (6133, 6192, 6196, 6198, 6199, 6205) and exports nothing uses (90103, Brisa's own). */
+const UNUSED = new Set([6133, 6192, 6196, 6198, 6199, 6205, 90103]);
 
 export const unusedRanges = (found: { from: number; to: number; code?: number }[], length: number): Range[] =>
   found
