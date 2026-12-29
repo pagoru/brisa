@@ -1,12 +1,12 @@
 ---
 id: "0192"
 type: feature
-status: in-progress
+status: done
 priority: p2
 area: editor
 summary: Python support with a language server, formatting, tasks and a New Project template.
 assignee: "Claude"
-resolution: ""
+resolution: "PR #417"
 created: 2026-12-29
 ---
 
