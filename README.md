@@ -8,6 +8,7 @@ This orphan branch holds Brisa's bugs and feature requests as Markdown files, wr
 - `INDEX.md`: one row per issue.
 - `open/`: issues that are `open` or `in-progress`.
 - `closed/`: issues that are `done`, `wontfix` or `duplicate`.
+- `images/`: screenshots and mockups that issues link.
 
 ## Filing (anyone)
 
@@ -15,7 +16,7 @@ This orphan branch holds Brisa's bugs and feature requests as Markdown files, wr
 2. Fill every front matter field and section. Delete none; write `n/a` if empty.
 3. Add a row to `INDEX.md`. Commit and push to `issues`. If the push is rejected, pull, renumber if the id was taken, and push again.
 
-One problem per file. Keep each file under 4 KB. Attach no binaries; link to them instead.
+One problem per file. Keep each file under 4 KB. Images go in `images/` and are linked as `![what it shows](../images/name.png)`; attach no other binaries.
 
 ## Picking up (agents)
 

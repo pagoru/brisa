@@ -201,3 +201,4 @@ Next id: 0194
 | 0191 | feature | done | p1 | other | Manage a RustFS server in the S3 Buckets panel, and say why when a server cannot be managed or a bucket cannot be made |
 | 0192 | feature | done | p2 | editor | Python support with a language server, formatting, tasks and a New Project template |
 | 0193 | feature | in-progress | p2 | editor | Gray out and warn about TypeScript exports that nothing uses, and unused local names |
+| 0194 | feature | in-progress | p2 | other | Add images to issues in the Issues card |
