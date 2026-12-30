@@ -22,8 +22,10 @@ import type { NameAnswer, NameQuery } from "./classText.ts";
 import { ClassUses } from "./classUses.ts";
 import { UsageCache } from "./usageCache.ts";
 import { isEntry, unusedExports } from "./unusedExports.ts";
+import { Duplicates } from "./duplicates.ts";
 import { IMPORTS } from "./importPrefs.ts";
 import { copiedName, pasteEdit } from "./pasteImport.ts";
+import { untypedEdit, untypedImports } from "./untyped.ts";
 import type { Copied } from "./pasteTypes.ts";
 import { endingOf, fromNames, installedAt, libraryOf, libraryRows, ownRows, packageRows, tsconfigNames, tsconfigOf } from "./importPaths.ts";
 import type { PathsAnswer } from "./pathTypes.ts";
@@ -37,6 +39,7 @@ const classes = new Classes(root, (file) => overlays.get(file)?.text, ignored);
 const classUses = new ClassUses(root);
 const registry = ts.createDocumentRegistry();
 const usageCache = new UsageCache();
+const duplicates = new Duplicates();
 const services = new Map<string, { service: ts.LanguageService; open: Set<string>; latest: { file: string; extra?: string } }>();
 const hosts = new WeakMap<ts.LanguageService, ts.LanguageServiceHost>();
 let denoTypes: string | undefined;
@@ -490,7 +493,7 @@ function importEdit(path: string, offset: number, name: string, source = "") {
   const action = importDetails(path, offset, name, source)?.codeActions?.[0];
   const text = overlays.get(path)?.text ?? "";
   const found = action?.changes.find((c) => c.fileName === path)?.textChanges;
-  if (!found) return null;
+  if (!found) return untypedEdit(path, text, name, source);
   const file = ts.createSourceFile(path, text, ts.ScriptTarget.ESNext);
   const last = file.statements.filter(ts.isImportDeclaration).at(-1);
   const aliased = aliasedFor(path);
@@ -569,6 +572,15 @@ function unused(path: string, buffers: Record<string, string>) {
   }
 }
 
+/** Code of a file that is written elsewhere in the project too. Asked of the background service, like `unused`. */
+function duplicated(path: string, buffers: Record<string, string>) {
+  const searched = (file: string) => inProject(file) && !/\.d\.[mc]?ts$/.test(file) && !ignored.has(file);
+  if (!searched(path)) return [];
+  const stamps = new Map(project.sources.filter(searched).map((f) => [f, stamp(f)]));
+  for (const [file, text] of Object.entries(buffers)) if (searched(file)) stamps.set(file, `buffer:${createHash("sha1").update(text).digest("hex")}`);
+  return duplicates.find(path, stamps, (f) => buffers[f] ?? ts.sys.readFile(f), (f) => f.slice(root.length + 1));
+}
+
 /** Programs still to build for `index`. */
 let indexing: ts.LanguageService[] | undefined;
 /** Returned by a request that has more steps: it goes back in the queue, behind the editing ones. */
@@ -608,6 +620,7 @@ function handle({ id, names, method, path, content, offset = 0, name = "", sheet
     return null;
   }
   if (method === "unused") return unused(path, content === undefined ? buffers : { ...buffers, [path]: content });
+  if (method === "duplicates") return duplicated(path, content === undefined ? buffers : { ...buffers, [path]: content });
   // Before the overlays: stylesheets and pages are no sources, and nothing would take them out again.
   if (method === "classUses" && names) return findNames(id, path, names, content === undefined ? buffers : { ...buffers, [path]: content });
   if (method === "utility") return classes.utility(path, name);
@@ -686,8 +699,11 @@ function handle({ id, names, method, path, content, offset = 0, name = "", sheet
     // still answers quickly. The rows in sight come first.
     const detailUntil = Date.now() + DETAIL_BUDGET_MS;
     const starts = (e: ts.CompletionEntry) => (e.name.toLowerCase().startsWith(typed) ? 0 : 1);
-    return list?.entries
-      .filter((e) => matches(e.name.toLowerCase()) && !hidden(e))
+    const text = from.getProgram()?.getSourceFile(path);
+    const untyped = offered && list && text ? untypedImports(text, offset, libraryNames(project.scopeOf(path), path), list.entries) : [];
+    const rows = list?.entries
+      // TypeScript may still know such a name as a global, which adds no import.
+      .filter((e) => matches(e.name.toLowerCase()) && !hidden(e) && !untyped.some((u) => u.name === e.name))
       .sort((a, b) => starts(a) - starts(b) || a.sortText.localeCompare(b.sortText) || a.name.localeCompare(b.name))
       .slice(0, 200)
       .map((e, i) => ({
@@ -696,6 +712,7 @@ function handle({ id, names, method, path, content, offset = 0, name = "", sheet
         ...(e.source ? { source: e.source } : {}),
         ...(i < DETAILED && e.kind !== "keyword" && !e.source && Date.now() < detailUntil ? summary(service, path, offset, e.name) : {}),
       }));
+    return rows && [...untyped.map((u) => ({ label: u.name, kind: "module", source: u.source })), ...rows];
   }
   if (method === "copiedName") return copiedName(service, path, offset, offset + name.length);
   if (method === "pasteImport") return copied ? pasteImport(path, offset, copied) : null;

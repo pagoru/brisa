@@ -38,6 +38,7 @@ Start here. Every doc in the project lives under `/docs` and is linked from an i
 | [floating-promises.md](floating-promises.md) | Warnings for ignored Promises and needless await |
 | [try-without-catch.md](try-without-catch.md) | Warning for a `try` with no `catch`, and its quick fix |
 | [unused-exports.md](unused-exports.md) | Gray and warning for unused exports and names |
+| [duplicated-code.md](duplicated-code.md) | Warning for code written twice |
 | [editor-typing.md](editor-typing.md) | What runs per key press, the 0066 fixes and the typing timing log |
 | [go-to-line.md](go-to-line.md) | Go to Line card: what it takes and how it closes |
 | [editor-popups.md](editor-popups.md) | Hover, error/warning tooltips and signature help card style |
@@ -126,6 +127,7 @@ Start here. Every doc in the project lives under `/docs` and is linked from an i
 | [editor-width-line.md](editor-width-line.md) | The vertical line at Prettier's `printWidth`, and how it is found |
 | [editor-word-delete.md](editor-word-delete.md) | Word delete chunks |
 | [editor-comments.md](editor-comments.md) | Commenting and uncommenting lines, and `{/* */}` in JSX |
+| [editor-generics.md](editor-generics.md) | Generics in React files, the patched JavaScript grammar |
 | [editor-split.md](editor-split.md) | Split / Unsplit in the tab menu: the same file in two editors side by side |
 | [new-project.md](new-project.md) | New Project: from a folder or by cloning from GitHub |
 | [temp-projects.md](temp-projects.md) | Throwaway projects: the Temporary option of New Project, Save as Project |

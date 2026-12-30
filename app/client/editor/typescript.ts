@@ -193,10 +193,12 @@ export async function clearProblemsCache() {
 
 export const recheck = StateEffect.define<null>();
 
-type Marked = { from: number; to: number; error: boolean; message: string; code?: number };
-const setUnusedExports = StateEffect.define<Marked[]>();
-/** The unused exports of the last answer. A mark follows edits and goes once its name is changed. */
-const unusedExports = StateField.define<Marked[]>({
+/** Where else a duplicated fragment is written. */
+type Place = { path: string; line: number; column: number };
+type Marked = { from: number; to: number; error: boolean; message: string; code?: number; also?: Place[] };
+const setProjectWide = StateEffect.define<Marked[]>();
+/** The unused exports and duplicates of the last answer. A mark follows edits and goes once its text is changed. */
+const projectWide = StateField.define<Marked[]>({
   create: () => [],
   update(list, transaction) {
     if (transaction.docChanged) {
@@ -206,7 +208,7 @@ const unusedExports = StateField.define<Marked[]>({
         return same ? [{ ...d, from, to }] : [];
       });
     }
-    for (const effect of transaction.effects) if (effect.is(setUnusedExports)) list = effect.value;
+    for (const effect of transaction.effects) if (effect.is(setProjectWide)) list = effect.value;
     return list;
   },
 });
@@ -215,12 +217,14 @@ const FLOATING = 90100;
 const NEEDLESS = 90101;
 const NO_CATCH = 90102;
 const UNUSED_EXPORT = 90103;
+const DUPLICATE = 90104;
 /** Without the warnings whose setting is off. */
 const allowed = <T extends { code?: number }>(found: T[]): T[] => {
   const promises = setting("languages.typescript.floatingPromises");
   const tries = setting("languages.typescript.tryWithoutCatch");
   const exports = setting("languages.typescript.unusedExports");
-  return found.filter((d) => (exports || d.code !== UNUSED_EXPORT) && (promises || (d.code !== FLOATING && d.code !== NEEDLESS)) && (tries || d.code !== NO_CATCH));
+  const duplicates = setting("languages.typescript.duplicatedCode");
+  return found.filter((d) => (duplicates || d.code !== DUPLICATE) && (exports || d.code !== UNUSED_EXPORT) && (promises || (d.code !== FLOATING && d.code !== NEEDLESS)) && (tries || d.code !== NO_CATCH));
 };
 
 /** Quick fix of an `await` with no effect: takes out the keyword and the space after it. */
@@ -325,7 +329,7 @@ function stop(root: string) {
 }
 
 /** Whole-project work for the low-priority service. Everything else answers the editor. */
-const BACKGROUND = new Set(["sources", "stamps", "problems", "unused"]);
+const BACKGROUND = new Set(["sources", "stamps", "problems", "unused", "duplicates"]);
 
 async function call<T>(root: string, method: string, params: Record<string, unknown> = {}): Promise<T> {
   const started = services.get(root);
@@ -416,7 +420,11 @@ export function typeScript({ root, path, onNavigate, onEnvironment, onSymbol }: 
 
   const rechecked = (update: ViewUpdate) => update.transactions.some((t) => t.effects.some((e) => e.is(recheck)));
 
-  type Found = { from: number; to: number; error: boolean; message: string; code?: number; canAwait?: boolean };
+  type Found = { from: number; to: number; error: boolean; message: string; code?: number; canAwait?: boolean; also?: Place[] };
+  /** A few of the places are enough to get to the others: each of them is marked too. */
+  const goToCopies = (also: Place[]): Action[] =>
+    also.slice(0, 3).map((place) => ({ name: `Go to ${place.path.slice(place.path.lastIndexOf("/") + 1)}:${place.line}`, apply: () => onNavigate(place) }));
+
   const shown = (found: Found[], end: number) =>
     allowed(found).map<Diagnostic>((d) => ({
       from: Math.min(d.from, end),
@@ -424,20 +432,26 @@ export function typeScript({ root, path, onNavigate, onEnvironment, onSymbol }: 
       severity: d.error ? "error" : "warning",
       message: d.message,
       renderMessage: () => diagnosticCard(d),
-      actions: fixesOf(d),
+      actions: d.also ? goToCopies(d.also) : fixesOf(d),
     }));
 
-  /** Exports nothing uses come from the background service, after the check, and stay with their names until asked again. */
-  const exportsCheck = async (view: EditorView) => {
-    if (!setting("languages.typescript.unusedExports")) return;
+  /** Unused exports and duplicates come from the background service, after the check, and stay with their text until asked again. */
+  const projectCheck = async (view: EditorView) => {
+    const methods = [
+      ...(setting("languages.typescript.unusedExports") ? ["unused"] : []),
+      ...(setting("languages.typescript.duplicatedCode") ? ["duplicates"] : []),
+    ];
+    if (!methods.length) return;
     const doc = view.state.doc;
-    const found = await call<Found[] | null>(root, "unused", { path, content: doc.toString(), buffers: unsaved(root) }).catch(nothing);
-    if (!found || view.state.doc !== doc) return;
-    if (JSON.stringify(found) !== JSON.stringify(view.state.field(unusedExports))) view.dispatch({ effects: setUnusedExports.of(found) });
+    const buffers = unsaved(root);
+    const answers = await Promise.all(methods.map((method) => call<Found[] | null>(root, method, { path, content: doc.toString(), buffers }).catch(nothing)));
+    if (answers.some((found) => !found) || view.state.doc !== doc) return;
+    const found = answers.flatMap((answer) => answer ?? []);
+    if (JSON.stringify(found) !== JSON.stringify(view.state.field(projectWide))) view.dispatch({ effects: setProjectWide.of(found) });
   };
   /** Another file may have started or stopped using them meanwhile. */
-  const exportsOnFocus = EditorView.updateListener.of((u) => {
-    if (u.focusChanged && u.view.hasFocus) void exportsCheck(u.view);
+  const projectOnFocus = EditorView.updateListener.of((u) => {
+    if (u.focusChanged && u.view.hasFocus) void projectCheck(u.view);
   });
 
   const diagnostics = linter(
@@ -457,9 +471,9 @@ export function typeScript({ root, path, onNavigate, onEnvironment, onSymbol }: 
       // After more typing the offsets are old; the next check is already on its way.
       if (view.state.doc !== doc) return [];
       const end = doc.length;
-      const found = [...result.diagnostics, ...view.state.field(unusedExports)];
+      const found = [...result.diagnostics, ...view.state.field(projectWide)];
       view.dispatch({ effects: dim.of(unusedRanges(allowed(found), end)) });
-      void exportsCheck(view);
+      void projectCheck(view);
       setFile(root, path, allowed(found).map((d) => {
         const line = doc.lineAt(Math.min(d.from, end));
         return { ...d, line: line.number, column: Math.min(d.from, end) - line.from };
@@ -468,7 +482,7 @@ export function typeScript({ root, path, onNavigate, onEnvironment, onSymbol }: 
     },
     {
       delay: 500,
-      needsRefresh: (update) => rechecked(update) || update.transactions.some((t) => t.effects.some((e) => e.is(setUnusedExports))),
+      needsRefresh: (update) => rechecked(update) || update.transactions.some((t) => t.effects.some((e) => e.is(setProjectWide))),
       tooltipFilter: quietLintTooltip,
     },
   );
@@ -591,8 +605,8 @@ export function typeScript({ root, path, onNavigate, onEnvironment, onSymbol }: 
     call<T>(root, method, { path, content: view.state.doc.toString(), offset, buffers: unsaved(root) });
 
   return [
-    unusedExports,
-    exportsOnFocus,
+    projectWide,
+    projectOnFocus,
     diagnostics,
     pasted,
     unusedDim,

@@ -11,6 +11,8 @@ export default defineConfig({
   // What the plugins that come with Brisa import. See docs/plugins/parts.md.
   resolve: {
     alias: [
+      // With two React fixes the package lacks: docs/editor-generics.md.
+      { find: /^@lezer\/javascript$/, replacement: here("./editor/javascript/parser.js") },
       { find: "@brisa/api", replacement: here("./plugins/host/own.ts") },
       { find: /^@brisa\/parts\//, replacement: here("./") },
       { find: /^@brisa\/core\//, replacement: here("../core/") },
