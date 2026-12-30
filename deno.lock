@@ -8,6 +8,7 @@
     "jsr:@std/testing@*": "1.0.21",
     "npm:@codemirror/autocomplete@6": "6.20.4",
     "npm:@codemirror/commands@6": "6.11.2",
+    "npm:@codemirror/lang-css@6": "6.3.1",
     "npm:@codemirror/lang-html@^6.4.12": "6.4.12",
     "npm:@codemirror/lang-javascript@6": "6.2.5",
     "npm:@codemirror/lang-json@^6.0.2": "6.0.2",
@@ -1065,6 +1066,7 @@
       "dependencies": [
         "npm:@codemirror/autocomplete@6",
         "npm:@codemirror/commands@6",
+        "npm:@codemirror/lang-css@6",
         "npm:@codemirror/lang-html@^6.4.12",
         "npm:@codemirror/lang-javascript@6",
         "npm:@codemirror/lang-json@^6.0.2",
