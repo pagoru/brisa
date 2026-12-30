@@ -21,7 +21,9 @@
     "npm:@codemirror/state@6": "6.7.6",
     "npm:@codemirror/view@6": "6.44.2",
     "npm:@lezer/common@1": "1.5.7",
+    "npm:@lezer/generator@^1.8.1": "1.8.1",
     "npm:@lezer/highlight@1": "1.2.5",
+    "npm:@lezer/javascript@^1.5.8": "1.5.8",
     "npm:@lezer/lr@1": "1.4.13",
     "npm:@lezer/php@1": "1.0.6",
     "npm:@lezer/yaml@1": "1.0.4",
@@ -429,6 +431,14 @@
         "@lezer/lr"
       ]
     },
+    "@lezer/generator@1.8.1": {
+      "integrity": "sha512-7q7szXqT7EPTs6SODBl58Qoz/4OrhNvm5pW4lbu1ZDnG5e0nn7drLzeN9Nxkm8j/1iMs5QZ9j3i4SV+W4Z6SQA==",
+      "dependencies": [
+        "@lezer/common",
+        "@lezer/lr"
+      ],
+      "bin": true
+    },
     "@lezer/go@1.0.2": {
       "integrity": "sha512-ge18os8SAjs61sjgnB3CFtcE3bzN0WQ04ab7h93ZievrAx2F9M7Uc5UYuAsCddYEIEnVP/59reL/L8GjyDaGyg==",
       "dependencies": [
@@ -459,8 +469,8 @@
         "@lezer/lr"
       ]
     },
-    "@lezer/javascript@1.5.7": {
-      "integrity": "sha512-o3Rn+TzKuN25sdILOZFXi8hz4K/ed4OK0I+QrAi7Zzn3tXRBZmfsQrZpLX47ZYK/rZU8Vu4jLkz4SOSYRzBfjw==",
+    "@lezer/javascript@1.5.8": {
+      "integrity": "sha512-iUlrcmNPQNI4oK+a4dQsuswiLrXcUqXH2lWuVSxaRsLyWkQC/sla2qKwQQeiEL/lMDTwGNinQUQwRCvEjkiO8A==",
       "dependencies": [
         "@lezer/common",
         "@lezer/highlight",
@@ -1070,6 +1080,7 @@
         "npm:@lezer/common@1",
         "npm:@lezer/generator@^1.8.1",
         "npm:@lezer/highlight@1",
+        "npm:@lezer/javascript@^1.5.8",
         "npm:@lezer/lr@1",
         "npm:@lezer/php@1",
         "npm:@lezer/yaml@1",
