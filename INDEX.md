@@ -203,3 +203,4 @@ Next id: 0196
 | 0193 | feature | done | p2 | editor | Gray out and warn about TypeScript exports that nothing uses, and unused local names |
 | 0194 | feature | done | p2 | other | Add images to issues in the Issues card |
 | 0195 | feature | in-progress | p2 | editor | Warn on duplicated code, as JetBrains does |
+| 0196 | bug | in-progress | p2 | editor | Ctrl+Space on `React` adds no import when React has no types installed |
