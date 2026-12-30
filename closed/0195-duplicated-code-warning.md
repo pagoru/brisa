@@ -1,12 +1,12 @@
 ---
 id: "0195"
 type: feature
-status: in-progress
+status: done
 priority: p2
 area: editor
 summary: Warn on duplicated code, as JetBrains does
 assignee: "claude"
-resolution: ""
+resolution: "PR #420"
 created: 2026-12-30
 ---
 
@@ -34,10 +34,10 @@ n/a
 
 ## Acceptance criteria
 
-- [ ] Copies in TypeScript and JavaScript are warned, also with other local names.
-- [ ] The tooltip goes to the other copy.
-- [ ] A setting turns it off.
-- [ ] Docs updated.
+- [x] Copies in TypeScript and JavaScript are warned, also with other local names.
+- [x] The tooltip goes to the other copy.
+- [x] A setting turns it off.
+- [x] Docs updated.
 
 ## Notes
 
