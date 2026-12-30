@@ -63,25 +63,6 @@ html.round body::after {
   pointer-events: none;
 }
 
-/* Glass: the window is translucent, so only the background behind the cards is; cards stay solid. */
-html[data-glass],
-html[data-glass] body {
-  background: transparent;
-}
-
-html[data-glass] #root {
-  background: color-mix(in srgb, var(--window) calc(var(--glass-opacity) * 1%), transparent);
-}
-
-/* The project layer and the glow sit on top of the root and would hide it. */
-html[data-glass] .project {
-  background: transparent;
-}
-
-html[data-glass] .glow {
-  opacity: calc(var(--glass-opacity) / 100);
-}
-
 /* The app shows the arrow; places that take or select text show the I-beam. */
 input,
 textarea,
@@ -252,26 +233,26 @@ html.round .glow::after {
   border-radius: calc(var(--radius) + var(--gap) - 1px);
 }
 
-html.round:not([data-glass]) .glow {
+html.round .glow {
   --strength: 1.8;
   /* The window's color, 0 to 1. */
   --base: 0.12;
 }
 
-html.round:not([data-glass])[data-theme="light"] .glow {
+html.round[data-theme="light"] .glow {
   /* Less room before a channel reaches 0, which would shift the colors inside. */
   --strength: 1.25;
   --base: 0.88;
 }
 
-html.round:not([data-glass]) .glow i {
+html.round .glow i {
   opacity: 1;
   --color: color(from oklch(var(--tone)) srgb calc(var(--base) + (r - var(--base)) * var(--strength))
     calc(var(--base) + (g - var(--base)) * var(--strength)) calc(var(--base) + (b - var(--base)) * var(--strength)));
   background: radial-gradient(closest-side, var(--color), rgb(from var(--color) r g b / 0.45) 50%, transparent);
 }
 
-html.round:not([data-glass]) .glow::after {
+html.round .glow::after {
   background: color-mix(in srgb, var(--window) calc(100% - 45% * var(--glow-intensity, 0.75) / var(--strength)), transparent);
 }
 

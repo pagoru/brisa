@@ -21,6 +21,7 @@ export const STEPS: Step[] = [
       { from: "registry.trigger" },
     ],
   },
+  { version: 3, moves: [{ from: "appearance.windowOpacity" }] },
 ];
 
 const latest = (steps: Step[]) => steps[steps.length - 1].version;

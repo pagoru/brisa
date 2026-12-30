@@ -73,7 +73,7 @@ export const plugins: Plugin[] = [
 
   { id: "rail", name: "Rail", group: "Window", about: "A button for each panel, at the right, the left or the bottom",
     adds: ["The rail"], pages: ["rail"], setting: "rail.enabled" },
-  { id: "appearance", name: "Appearance", group: "Window", about: "Theme, text size, glow and glass. Off is the look that Brisa comes with",
+  { id: "appearance", name: "Appearance", group: "Window", about: "Theme, text size and glow. Off is the look that Brisa comes with",
     adds: ["Theme, fonts, size and glow", "Colors of each project"], pages: ["appearance"],
     resets: (key) => key.startsWith("appearance.") && key !== "appearance.backgroundTasks" },
   { id: "keymap", name: "Keymap", group: "Window", about: "Other shortcuts, and your own. Off is the keys that Brisa comes with",
