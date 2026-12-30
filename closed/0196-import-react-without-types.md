@@ -1,12 +1,12 @@
 ---
 id: "0196"
 type: bug
-status: in-progress
+status: done
 priority: p2
 area: editor
 summary: Ctrl+Space on `React` adds no import when React has no types installed
 assignee: "Claude"
-resolution: ""
+resolution: "PR #421"
 created: 2026-12-30
 ---
 
@@ -36,8 +36,8 @@ No row, or a `React` row that adds nothing.
 
 ## Acceptance criteria
 
-- [ ] `React` and `ReactDOM` add their default import.
-- [ ] Docs updated.
+- [x] `React` and `ReactDOM` add their default import.
+- [x] Docs updated.
 
 ## Notes
 
