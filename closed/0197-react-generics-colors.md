@@ -1,12 +1,12 @@
 ---
 id: "0197"
 type: bug
-status: in-progress
+status: done
 priority: p2
 area: editor
 summary: Generics in React files get tag colors and break the parse
 assignee: "Claude"
-resolution: ""
+resolution: "PR #422"
 created: 2026-12-30
 ---
 
@@ -36,8 +36,8 @@ Yellow brackets, and the code after them is parsed wrong.
 
 ## Acceptance criteria
 
-- [ ] Both forms parse and are colored as TypeScript.
-- [ ] Docs updated.
+- [x] Both forms parse and are colored as TypeScript.
+- [x] Docs updated.
 
 ## Notes
 
