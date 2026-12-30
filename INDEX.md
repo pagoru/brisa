@@ -1,6 +1,6 @@
 # Index
 
-Next id: 0194
+Next id: 0196
 
 | Id | Type | Status | Priority | Area | Summary |
 | --- | --- | --- | --- | --- | --- |
@@ -202,3 +202,4 @@ Next id: 0194
 | 0192 | feature | done | p2 | editor | Python support with a language server, formatting, tasks and a New Project template |
 | 0193 | feature | done | p2 | editor | Gray out and warn about TypeScript exports that nothing uses, and unused local names |
 | 0194 | feature | done | p2 | other | Add images to issues in the Issues card |
+| 0195 | feature | in-progress | p2 | editor | Warn on duplicated code, as JetBrains does |
