@@ -12,7 +12,6 @@ The keys of [`settings.json`](settings.md).
 | `appearance.glowMotion` | `normal`, `off`, `slow`, `fast` |
 | `appearance.glowColors` | `4` (1 to 4) |
 | `appearance.projectColors` | `{}`: [a project's own colors](project-colors.md), by folder name |
-| `appearance.windowOpacity` | `100` % (40 to 100): [glass window](window-glass.md) |
 | `editor.keymap` | `webstorm`, [`eclipse`](shortcuts.md#keymaps) |
 | `editor.keymapOverrides` | `{}`: [your own keys](shortcuts.md#your-own-keys), by action. Only in the file |
 | `editor.colorScheme` | `theme`, or the id of a [color scheme](color-schemes.md) |

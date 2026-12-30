@@ -71,4 +71,4 @@
 .pick-columns .merge-head { flex: none; }
 .pick-body { flex: 1; min-height: 0; overflow: hidden; }
 .pick-text { height: 100%; margin: 0; padding: 8px 12px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--editor-text); font: var(--editor-font-size) / var(--editor-line-height) var(--font-code); user-select: text; -webkit-user-select: text; }
-.pick-foot { display: flex; flex: none; justify-content: center; padding: 10px 14px; background: var(--raised); }
+.pick-foot { display: flex; flex: none; justify-content: center; padding: 10px 14px; }
