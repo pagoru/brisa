@@ -1,12 +1,12 @@
 ---
 id: "0198"
 type: bug
-status: in-progress
+status: done
 priority: p2
 area: editor
 summary: Color `@apply` classes and resolve custom Tailwind `@utility` classes to their file
 assignee: "claude"
-resolution: ""
+resolution: "PR #423"
 created: 2026-12-30
 ---
 
@@ -35,9 +35,9 @@ One color for the line. "p-card comes from Tailwind, which has no file to open."
 
 ## Acceptance criteria
 
-- [ ] `@apply` classes are colored apart from the at-rule.
-- [ ] Custom utilities have go to definition, hover and a file name in completion.
-- [ ] Docs updated.
+- [x] `@apply` classes are colored apart from the at-rule.
+- [x] Custom utilities have go to definition, hover and a file name in completion.
+- [x] Docs updated.
 
 ## Notes
 
