@@ -10,7 +10,7 @@ A lightweight, fast desktop IDE meant to replace JetBrains WebStorm for daily we
 
 **Stack:** Rust + Tauri 2, web UI, CodeMirror 6 editor. See [plan/decisions.md](plan/decisions.md).
 
-**License:** MIT (public repo).
+**License:** AGPL-3.0 for the app, CC BY-SA 4.0 for docs and logo. See [license.md](license.md).
 
 ## In one paragraph
 

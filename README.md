@@ -42,4 +42,4 @@ All docs live in [`/docs`](docs/README.md). Start with the [overview](docs/info.
 
 ## License
 
-[MIT](LICENSE)
+[AGPL-3.0](LICENSE) for the app, [CC BY-SA 4.0](docs/LICENSE) for the docs and the logo. What you make with Brisa is yours, paid work included. Plugins may have any license: see [docs/license.md](docs/license.md).
