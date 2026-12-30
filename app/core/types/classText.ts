@@ -82,6 +82,55 @@ function parts(selector: string) {
 
 type Tail = { name: string; kind: NameKind };
 
+/** `@utility name` of Tailwind v4. A functional one, `tab-*`, has no one name. */
+export const UTILITY = /^@utility\s+([^\s{};*]+)$/;
+
+/** Where the class itself starts in `md:hover:!flex`, after its variants and `!`, and where it ends. */
+export function classPart(token: string) {
+  let depth = 0;
+  let from = 0;
+  for (let i = 0; i < token.length; i++) {
+    const c = token[i];
+    if (c === "[" || c === "(") depth++;
+    else if (c === "]" || c === ")") depth = Math.max(0, depth - 1);
+    else if (c === ":" && depth === 0) from = i + 1;
+  }
+  if (token[from] === "!") from++;
+  const to = token.endsWith("!") ? token.length - 1 : token.length;
+  return { from, to: Math.max(from, to) };
+}
+
+/** The classes written after `@apply`, each with its variants. */
+export function applied(text: string) {
+  const found: { token: string; from: number }[] = [];
+  if (!text.includes("@apply")) return found;
+  const spaces = (m: string) => m.replace(/[^\n]/g, " ");
+  const clean = text.replace(/\/\*[\s\S]*?\*\//g, spaces).replace(/^[ \t]*\/\/.*$/gm, spaces);
+  for (const m of clean.matchAll(/@apply(?=\s)/g)) {
+    let depth = 0;
+    let quote = "";
+    let start = -1;
+    for (let i = m.index + m[0].length; i <= clean.length; i++) {
+      const c = clean[i] ?? ";";
+      const end = !quote && depth === 0 && /[;{}]/.test(c);
+      if (end || (!quote && depth === 0 && /\s/.test(c))) {
+        if (start >= 0 && clean.slice(start, i) !== "!important") found.push({ token: clean.slice(start, i), from: start });
+        start = -1;
+        if (end) break;
+        continue;
+      }
+      if (start < 0) start = i;
+      if (quote) {
+        if (c === "\\") i++;
+        else if (c === quote || c === "\n") quote = "";
+      } else if (c === '"' || c === "'") quote = c;
+      else if (c === "[" || c === "(") depth++;
+      else if (c === "]" || c === ")") depth = Math.max(0, depth - 1);
+    }
+  }
+  return found;
+}
+
 /** The names a stylesheet's selectors declare. `&-item` inside `.menu` is `.menu-item`. */
 export function ruleNames(text: string, base = 0): NamePlace[] {
   const places: NamePlace[] = [];
@@ -90,6 +139,11 @@ export function ruleNames(text: string, base = 0): NamePlace[] {
   for (const rule of rules(text)) {
     const outer = (rule.parent && tails.get(rule.parent)) ?? [];
     if (rule.selector.startsWith("@")) {
+      const name = UTILITY.exec(rule.selector)?.[1];
+      if (name) {
+        const from = base + rule.from + rule.selector.indexOf(name, "@utility".length);
+        places.push({ name, kind: "class", from, to: from + name.length });
+      }
       tails.set(rule, outer);
       continue;
     }
@@ -127,7 +181,10 @@ class Uses {
     if (kind === "id" && /\s/.test(seen.trim())) return;
     for (const m of seen.matchAll(/\S+/g)) {
       if (/[\u0000{}$<>"'`\\]/.test(m[0])) continue;
-      this.places.set(from + m.index, { name: m[0], kind, from: from + m.index, to: from + m.index + m[0].length });
+      // `md:flex` is the class `flex`.
+      const part = kind === "class" ? classPart(m[0]) : { from: 0, to: m[0].length };
+      const name = m[0].slice(part.from, part.to);
+      if (name) this.places.set(from + m.index, { name, kind, from: from + m.index, to: from + m.index + m[0].length });
     }
   }
 
@@ -268,7 +325,14 @@ export function useNames(path: string, source: string): NamePlace[] {
 }
 
 export function namesIn(path: string, text: string): Names {
-  if (SHEET.test(path)) return { rules: ruleNames(text), uses: [] };
+  if (SHEET.test(path)) {
+    const uses = applied(text).flatMap(({ token, from }): NamePlace[] => {
+      const part = classPart(token);
+      const name = token.slice(part.from, part.to);
+      return name ? [{ name, kind: "class", from: from + part.from, to: from + part.to }] : [];
+    });
+    return { rules: ruleNames(text), uses };
+  }
   const sheets = PAGE.test(path) ? [...text.matchAll(/(<style\b[^>]*>)([\s\S]*?)<\/style>/gi)] : [];
   return {
     rules: sheets.flatMap((m) => ruleNames(m[2], m.index + m[1].length)),

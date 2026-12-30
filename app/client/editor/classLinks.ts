@@ -1,7 +1,9 @@
 /** Goes from a class or an id in the markup to its CSS rules, and from a rule to the markup that uses it. */
 import { type Extension, Prec, type Text } from "@codemirror/state";
 import type { EditorView } from "@codemirror/view";
+import type { Utility } from "../../core/types/classTypes.ts";
 import { hasNames, nameAt, type NameAnswer, type NameQuery, type Names, namesIn } from "../../core/types/classText";
+import { utilityHover } from "./tailwindCss";
 import { symbolActions } from "./symbolActions";
 import { type Location, request, type SymbolPopup } from "./typescript";
 
@@ -25,7 +27,17 @@ export function classLinks({ root, path, onNavigate, onSymbol }: Options): Exten
   const search = (view: EditorView, { name, kind }: Pick<NameQuery, "name" | "kind">, wanted: NameQuery["wanted"]) =>
     request<NameAnswer>(root, "classUses", path, view, { names: { name, kind, wanted } });
 
-  return Prec.high(symbolActions({
+  const hover = utilityHover({
+    nameAt: (view, offset) => {
+      const name = at(view, offset);
+      // On the `@utility` itself the code is already in sight.
+      return name?.kind === "class" && name.side === "use" ? name : undefined;
+    },
+    ask: (view, name) => request<Utility | null>(root, "utility", path, view, { name }),
+    open: onNavigate,
+  });
+
+  return [hover, Prec.high(symbolActions({
     handles: (view, offset) => at(view, offset) !== undefined,
     definition: async (view, offset) => {
       const name = at(view, offset);
@@ -40,5 +52,5 @@ export function classLinks({ root, path, onNavigate, onSymbol }: Options): Exten
       const name = at(view, offset);
       return name ? { name: shown(name), usages: (await search(view, name, "uses")).spots } : null;
     },
-  }, { onNavigate, onSymbol }));
+  }, { onNavigate, onSymbol }))];
 }

@@ -2,8 +2,8 @@
 import { readFileSync } from "node:fs";
 import { dirname, relative, resolve, sep } from "node:path";
 import type { Ignored } from "./ignored.ts";
-import { ruleText, Stylesheets } from "./stylesheets.ts";
-import type { Answer } from "./classTypes.ts";
+import { ruleText, Stylesheets, utilityBlock } from "./stylesheets.ts";
+import type { Answer, Utility } from "./classTypes.ts";
 import { locate, stampOf, Tailwind } from "./tailwind.ts";
 
 const STYLE_IMPORT = /(?:import\s*|from\s*|@import\s*(?:url\()?\s*)["']([^"']+\.(?:css|scss|sass|less|styl|stylus|pcss|postcss))(?:\?[^"']*)?["']/g;
@@ -60,11 +60,24 @@ export class Classes {
   async css(file: string, name: string, sheet?: string) {
     if (sheet) {
       const path = resolve(this.root, sheet);
-      return ruleText(this.read(path) ?? safeRead(path), name) || null;
+      const text = this.read(path) ?? safeRead(path);
+      return utilityBlock(text, name)?.code ?? (ruleText(text, name) || null);
     }
     const setup = locate(file, this.root, this.sheets.all());
     const index = setup && await this.tailwind.index(setup);
     return index ? index.css(name) : null;
+  }
+
+  /** The project's own `@utility` of that name nearest to the file, with the CSS Tailwind makes of it. */
+  async utility(file: string, name: string): Promise<Utility | null> {
+    const here = dirname(file);
+    const owners = this.sheets.all().filter((s) => s.utilities.includes(name))
+      .sort((a, b) => distance(here, dirname(a.file)) - distance(here, dirname(b.file)));
+    for (const { file: path } of owners) {
+      const block = utilityBlock(this.read(path) ?? safeRead(path), name);
+      if (block) return { ...block, path, file: relative(this.root, path), css: await this.css(file, name) };
+    }
+    return null;
   }
 }
 
