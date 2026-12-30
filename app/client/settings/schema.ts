@@ -197,6 +197,8 @@ export const settings = {
   "languages.typescript.tryWithoutCatch": inGroup("TypeScript", toggle("Warn on try without catch", true,
     "Warns when a try has a finally but no catch, so its errors go on unhandled. A quick fix adds the catch.")),
 
+  "languages.typescript.duplicatedCode": inGroup("TypeScript", toggle("Warn on duplicated code", true,
+    "Warns on code of five lines or more that is written somewhere else in the project too, even with other variable names. The fix goes to the other copy.")),
   "languages.typescript.unusedExports": inGroup("TypeScript", toggle("Warn on unused exports", true,
     "Grays out and warns about an exported name that nothing in the project uses. Importing it without using it does not count. Unused local names and imports are always marked.")),
 

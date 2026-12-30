@@ -33,10 +33,11 @@ export const PRIORITY: Record<string, number> = {
   problems: 3,
   index: 3,
   unused: 3,
+  duplicates: 3,
 };
 
 /** Only the newest of these per file matters: the editor has moved on from the older ones. */
-const REPLACED = new Set(["complete", "importPaths", "hover", "signature", "unused"]);
+const REPLACED = new Set(["complete", "importPaths", "hover", "signature", "unused", "duplicates"]);
 
 /** How long background work waits after an editing request. */
 export const QUIET_MS = 800;
