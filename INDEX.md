@@ -206,3 +206,4 @@ Next id: 0199
 | 0196 | bug | done | p2 | editor | Ctrl+Space on `React` adds no import when React has no types installed |
 | 0197 | bug | done | p2 | editor | Generics in React files get tag colors and break the parse |
 | 0198 | bug | done | p2 | editor | Color `@apply` classes and resolve custom Tailwind `@utility` classes to their file |
+| 0199 | feature | in-progress | p2 | settings | Glass look for Settings and every dialog, and remove the see-through window setting |
