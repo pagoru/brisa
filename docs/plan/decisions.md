@@ -14,7 +14,7 @@ Answered questions, newest last. Each links to the doc with details.
 | D8 | Theme | Darcula Islands only for now. No light theme or theme import yet. |
 | D9 | Font | Monaco as the editor font (see note in [../vision/look-and-feel.md](../vision/look-and-feel.md)). |
 | D10 | Name | **Brisa** (Spanish for sea breeze), working name for now. See [names.md](names.md). |
-| D11 | License | Private repo, MIT license (`LICENSE` at the root). |
+| D11 | License | AGPL-3.0, docs and logo CC BY-SA 4.0. See [../license.md](../license.md). |
 | D12 | Layout | Cards that always fill the window (no floating, no pop-out), restored per project on reopen. See [../vision/cards.md](../vision/cards.md). |
 | D13 | Tests | Run tests and GitHub workflows (via `act` + Docker) in the background, on demand and configurable (no fixed interval), show status. See [background-tests.md](background-tests.md). |
 | D14 | Docs | Docs card to read/edit docs from this or other repos. No Claude/AI integration. No Vim mode. See [docs-assistant.md](docs-assistant.md). |

@@ -5,6 +5,7 @@ Start here. Every doc in the project lives under `/docs` and is linked from an i
 | Doc | What it covers |
 | --- | --- |
 | [info.md](info.md) | Project overview |
+| [license.md](license.md) | Licenses of the app, docs, logo and plugins |
 | [install.md](install.md) | Install the app, the `brisa` command and updates |
 | [app-links.md](app-links.md) | `brisa://update?commit=` links that install a commit |
 | [mac-permissions.md](mac-permissions.md) | How macOS permissions survive updates |
