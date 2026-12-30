@@ -39,11 +39,9 @@ Cmd/Ctrl+click, Cmd+B or the right-click menu on a class or an id:
 
 It works in CSS, SCSS, Less and PostCSS, in `<style>` blocks, and in HTML, JavaScript, TypeScript, JSX, TSX, Vue, Svelte and PHP, in the places listed above (also `:class`, `class:name` and `class="<?= … ?>"`). Nested selectors count: `&-item` inside `.menu` is `.menu-item`.
 
-A class without rules, or a rule without uses, says so. A Tailwind class has no file to go to.
+A class without rules, or a rule without uses, says so. A class Tailwind makes has no file to go to.
 
-The first search reads the project in short turns, so typing goes first; later ones read only what changed. Files git ignores and folders such as `node_modules` and `dist` are left out.
-
-Not found: names built at run time (`` `btn-${size}` ``), `styles.name` of CSS modules, `classList`, selectors in scripts, and the rules of `.sass` and `.styl` files.
+Tailwind's `@apply` and `@utility` are in [tailwind.md](tailwind.md).
 
 ## Speed
 
@@ -53,7 +51,7 @@ Not found: names built at run time (`` `btn-${size}` ``), `styles.name` of CSS m
 
 ## Gaps
 
-- Tailwind opacity (`bg-red-500/50`), arbitrary values (`w-[10px]`) and `@apply` are not completed. Tailwind plugins that fail to load are skipped.
+- Tailwind opacity (`bg-red-500/50`), arbitrary values (`w-[10px]`) and the inside of `@apply` are not completed. Tailwind plugins that fail to load are skipped.
 - `class` in plain `.html`, Vue and Svelte files; `styles.name` from CSS modules.
 - Classes written only in `<style>` blocks or CSS-in-JS.
 

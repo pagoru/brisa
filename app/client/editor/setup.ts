@@ -23,6 +23,7 @@ import { envValues, isEnvFile } from "./envValues";
 import { httpEditor, type RequestActions } from "../http/editor";
 import { isHttpFile } from "../http/parse";
 import { classLinks } from "./classLinks";
+import { tailwindCss } from "./tailwindCss";
 import { followLinks } from "./follow";
 import { languageFor } from "./language";
 import { oldParts, pluginParts } from "../plugins/host/editor";
@@ -168,6 +169,7 @@ export function createEditor(parent: HTMLElement, options: Options) {
         reindentPaste(() => setting("editor.reindentPaste")),
         darcula(options.path),
         nameColors(options.path),
+          tailwindCss(options.path),
         /\.ya?ml$/i.test(options.path) ? yamlColors : [],
         // Secrets are not for a model to read.
         isEnvFile(options.path) ? envValues : merging ? [] : inlineCompletion(options.path),
@@ -232,6 +234,7 @@ export function createEditor(parent: HTMLElement, options: Options) {
           lineNumbers(),
           darcula(options.path),
           nameColors(options.path),
+          tailwindCss(options.path),
           /\.ya?ml$/i.test(options.path) ? yamlColors : [],
           language.of([]),
           side.of(sideSettings()),

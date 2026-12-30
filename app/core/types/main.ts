@@ -610,6 +610,7 @@ function handle({ id, names, method, path, content, offset = 0, name = "", sheet
   if (method === "unused") return unused(path, content === undefined ? buffers : { ...buffers, [path]: content });
   // Before the overlays: stylesheets and pages are no sources, and nothing would take them out again.
   if (method === "classUses" && names) return findNames(id, path, names, content === undefined ? buffers : { ...buffers, [path]: content });
+  if (method === "utility") return classes.utility(path, name);
   if (content !== undefined) overlays.write(path, content);
   for (const [file, text] of Object.entries(buffers)) overlays.write(file, text);
   if (method === "close") {

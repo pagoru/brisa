@@ -1,7 +1,7 @@
 /** The class names a project's own stylesheets declare, for `className` completion. Plain Node APIs, no Rust. */
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { rules } from "./classText.ts";
+import { rules, UTILITY } from "./classText.ts";
 
 export const SKIP = new Set([
   "node_modules", ".git", ".idea", ".brisa", ".deno-types", "vendor", ".yarn", ".vite", "dist", "build", "out",
@@ -18,6 +18,8 @@ export type Sheet = {
   /** `*.module.css` and friends: their classes are used through the import, not in a string. */
   module: boolean;
   classes: string[];
+  /** Those of them that are `@utility` blocks of Tailwind. */
+  utilities: string[];
   /** `@import "tailwindcss"`: the entry of a Tailwind v4 setup. */
   tailwindEntry: boolean;
   /** `@tailwind base;`, as Tailwind v3 uses. */
@@ -35,10 +37,24 @@ export function classesIn(selector: string) {
 export function classesOf(text: string) {
   const names = new Set<string>();
   for (const { selector } of rules(text)) {
+    const utility = UTILITY.exec(selector)?.[1];
+    if (utility) names.add(utility);
     if (selector.startsWith("@")) continue;
     for (const name of classesIn(selector)) names.add(name);
   }
   return [...names];
+}
+
+/** The `@utility` blocks of a stylesheet. */
+export const utilitiesOf = (text: string) => rules(text).flatMap(({ selector }) => UTILITY.exec(selector)?.[1] ?? []);
+
+/** A `@utility` block as written, without the indentation around it, and the line it starts on. */
+export function utilityBlock(text: string, name: string, limit = 700) {
+  const rule = rules(text).find((r) => UTILITY.exec(r.selector)?.[1] === name);
+  if (!rule) return;
+  const open = text.indexOf("{", rule.from);
+  const code = `${text.slice(rule.from, open + 1 + rule.body.length)}}`;
+  return { code: code.length > limit ? `${code.slice(0, limit)}…` : code, line: text.slice(0, rule.from).split("\n").length };
 }
 
 /** The rules that mention a class, as written, for the completion's detail. */
@@ -111,6 +127,7 @@ export class Stylesheets {
             file,
             module: MODULE.test(file),
             classes: classesOf(text),
+            utilities: utilitiesOf(text),
             tailwindEntry: /@import\s+(?:url\(\s*)?["']tailwindcss(?:["'/])/.test(text),
             tailwindDirective: /@tailwind\s+(?:base|components|utilities)/.test(text),
           },
