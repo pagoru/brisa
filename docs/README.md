@@ -125,6 +125,7 @@ Start here. Every doc in the project lives under `/docs` and is linked from an i
 | [editor-width-line.md](editor-width-line.md) | The vertical line at Prettier's `printWidth`, and how it is found |
 | [editor-word-delete.md](editor-word-delete.md) | Word delete chunks |
 | [editor-comments.md](editor-comments.md) | Commenting and uncommenting lines, and `{/* */}` in JSX |
+| [editor-generics.md](editor-generics.md) | Generics in React files, the patched JavaScript grammar |
 | [editor-split.md](editor-split.md) | Split / Unsplit in the tab menu: the same file in two editors side by side |
 | [new-project.md](new-project.md) | New Project: from a folder or by cloning from GitHub |
 | [temp-projects.md](temp-projects.md) | Throwaway projects: the Temporary option of New Project, Save as Project |

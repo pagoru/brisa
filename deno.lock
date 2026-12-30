@@ -1068,6 +1068,7 @@
         "npm:@codemirror/state@6",
         "npm:@codemirror/view@6",
         "npm:@lezer/common@1",
+        "npm:@lezer/generator@^1.8.1",
         "npm:@lezer/highlight@1",
         "npm:@lezer/lr@1",
         "npm:@lezer/php@1",
