@@ -1,12 +1,12 @@
 ---
 id: "0199"
 type: feature
-status: in-progress
+status: done
 priority: p2
 area: settings
 summary: Glass look for Settings and every dialog, and remove the see-through window setting
 assignee: claude
-resolution: ""
+resolution: PR #424
 created: 2026-12-30
 ---
 
@@ -34,9 +34,9 @@ Solid gray dialogs, and a window opacity setting that is not consistent.
 
 ## Acceptance criteria
 
-- [ ] Settings, confirm, error, password, form and search dialogs share the glass look.
-- [ ] `appearance.windowOpacity` is gone, with a migration step.
-- [ ] Docs updated.
+- [x] Settings, confirm, error, password, form and search dialogs share the glass look.
+- [x] `appearance.windowOpacity` is gone, with a migration step.
+- [x] Docs updated.
 
 ## Notes
 
