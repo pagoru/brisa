@@ -204,3 +204,4 @@ Next id: 0196
 | 0194 | feature | done | p2 | other | Add images to issues in the Issues card |
 | 0195 | feature | in-progress | p2 | editor | Warn on duplicated code, as JetBrains does |
 | 0196 | bug | in-progress | p2 | editor | Ctrl+Space on `React` adds no import when React has no types installed |
+| 0197 | bug | in-progress | p2 | editor | Generics in React files get tag colors and break the parse |
