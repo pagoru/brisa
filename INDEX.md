@@ -1,6 +1,6 @@
 # Index
 
-Next id: 0199
+Next id: 0212
 
 | Id | Type | Status | Priority | Area | Summary |
 | --- | --- | --- | --- | --- | --- |
@@ -207,3 +207,15 @@ Next id: 0199
 | 0197 | bug | done | p2 | editor | Generics in React files get tag colors and break the parse |
 | 0198 | bug | done | p2 | editor | Color `@apply` classes and resolve custom Tailwind `@utility` classes to their file |
 | 0199 | feature | done | p2 | settings | Glass look for Settings and every dialog, and remove the see-through window setting |
+| 0200 | bug | open | p1 | editor | Inline AI completion answers like a chat instead of continuing the line |
+| 0201 | bug | open | p1 | other | A card with the terminal and other tabs gets stuck at its minimum size and shows no content |
+| 0202 | bug | open | p2 | other | Dragging the edge between two cards sometimes does not move it |
+| 0203 | bug | open | p1 | editor | Line numbers and mouse selection drift from the text in files with many comments drawn as boxes |
+| 0204 | feature | open | p2 | other | Reload a file or folder from disk from the Project card |
+| 0205 | feature | open | p2 | git | Fetch, pull, push and New Branch in the branch menu of the header |
+| 0206 | feature | open | p2 | git | Support several git repositories in different folders of a project |
+| 0207 | feature | open | p2 | terminal | Open Terminal Here in the context menu of a folder in the Project card |
+| 0208 | feature | open | p2 | settings | Edit the colors of a color scheme in Settings, with a preview on sample code before applying |
+| 0209 | feature | open | p2 | other | Open and edit a single file outside the project, listed apart in the Project card |
+| 0210 | feature | open | p3 | other | Collapse the project's root folder in the Project card like any other folder |
+| 0211 | feature | open | p3 | rail | Setting for the size of the rail's icons |
