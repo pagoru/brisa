@@ -1,11 +1,11 @@
 ---
 id: "0204"
 type: feature
-status: open
+status: in-progress
 priority: p2
 area: other
 summary: Reload a file or folder from disk from the Project card
-assignee: ""
+assignee: "cout970"
 resolution: ""
 created: 2026-12-31
 ---

@@ -1,11 +1,11 @@
 ---
 id: "0202"
 type: bug
-status: open
+status: in-progress
 priority: p2
 area: other
 summary: Dragging the edge between two cards sometimes does not move it
-assignee: ""
+assignee: "cout970"
 resolution: ""
 created: 2026-12-31
 ---

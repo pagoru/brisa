@@ -1,11 +1,11 @@
 ---
 id: "0200"
 type: bug
-status: open
+status: in-progress
 priority: p1
 area: editor
 summary: Inline AI completion answers like a chat instead of continuing the line
-assignee: ""
+assignee: "cout970"
 resolution: ""
 created: 2026-12-31
 ---
