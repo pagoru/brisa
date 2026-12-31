@@ -937,7 +937,9 @@ html.round .glow::after {
 
 /* A space the user added: a gap. */
 .rail-space {
-  flex: none;
+  flex: 0 1 auto;
+  min-width: 0;
+  min-height: 0;
   width: calc(28px * var(--rail-scale));
   height: calc(14px * var(--rail-scale));
 }
@@ -958,7 +960,9 @@ html.round .glow::after {
 
 /* A thin line across the rail. */
 .rail-divider {
-  flex: none;
+  flex: 0 1 auto;
+  min-width: 0;
+  min-height: 0;
   width: calc(24px * var(--rail-scale));
   height: calc(9px * var(--rail-scale));
   background: linear-gradient(var(--border, var(--hover)), var(--border, var(--hover))) center / 100% 1px no-repeat;
@@ -978,9 +982,10 @@ html.round .glow::after {
   width: calc(28px * var(--rail-scale));
   height: calc(28px * var(--rail-scale));
   padding: 0;
-  /* With more than fit, they get smaller rather than out of reach. */
+  /* With more than fit, they get smaller rather than out of reach. A badge is measured by this. */
   min-height: 0;
   min-width: 0;
+  container-type: size;
 }
 
 /* The list of tasks hangs from the rail, but is text of the window. */
@@ -988,7 +993,9 @@ html.round .glow::after {
   --rail-scale: var(--ui-scale);
 }
 
-.rail button > .icon {
+/* An image is the icon of a plugin. */
+.rail button > .icon,
+.rail button > img {
   width: calc(15px * var(--rail-scale));
   height: calc(15px * var(--rail-scale));
   flex: 0 1 auto;
@@ -1010,8 +1017,9 @@ html.round .glow::after {
   content: "";
   position: absolute;
   right: -6px;
-  top: calc(7px * var(--rail-scale));
-  height: calc(14px * var(--rail-scale));
+  /* Of the button, which gets smaller in a full rail. */
+  top: 25%;
+  height: 50%;
   width: 2px;
   border-radius: 2px;
   background: var(--accent);
@@ -1023,8 +1031,8 @@ html.round .glow::after {
 }
 
 .body[data-rail="bottom"] .rail button.open::after {
-  inset: auto auto -5px calc(7px * var(--rail-scale));
-  width: calc(14px * var(--rail-scale));
+  inset: auto auto -5px 25%;
+  width: 50%;
   height: 2px;
 }
 
