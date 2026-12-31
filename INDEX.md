@@ -101,7 +101,7 @@ Next id: 0215
 | 0093 | bug | done | p1 | preview | The Web Preview page sometimes stays at its old size, stretched, after a view switch changes the card's width |
 | 0094 | feature | done | p3 | other | Encrypted chat between people who use Brisa: invited by GitHub account, messages sealed and carried by GitHub branches |
 | 0095 | bug | done | p1 | preview | The Elements tree of the Web Preview's Devtools does not scroll and keeps going back to the top |
-| 0096 | bug | open | p1 | preview | Devtools is empty with Chrome 158 or newer |
+| 0096 | bug | in-progress | p1 | preview | Devtools is empty with Chrome 158 or newer |
 | 0097 | feature | done | p2 | other | TODO panel: every TODO and FIXME comment of the project, found with each language's own comment syntax |
 | 0098 | bug | done | p1 | editor | Clicking a row in Problems for a file that is already open selects the place but does not scroll to it |
 | 0099 | feature | done | p3 | other | Chat profiles: name and picture, who is online, and the person's confirmed GitHub account |
@@ -128,7 +128,7 @@ Next id: 0215
 | 0119 | bug | done | p2 | git | The Log card has no padding on the left, so branches and the selected row touch its edge |
 | 0120 | feature | done | p2 | other | Chat: an invitation accepted on GitHub's page still works, and chats reach the account's other computers after confirming a number |
 | 0121 | feature | in-progress | p1 | editor | Replace text in the whole project, with a preview of every change |
-| 0122 | feature | open | p1 | editor | Extract the selected expression to a variable, replacing its other uses if wanted |
+| 0122 | feature | in-progress | p1 | editor | Extract the selected expression to a variable, replacing its other uses if wanted |
 | 0123 | feature | open | p2 | editor | Search everywhere also finds classes, functions and other symbols by name |
 | 0124 | feature | open | p3 | git | Show who last changed each line, and in which commit (git blame) |
 | 0125 | feature | open | p2 | editor | A menu of text tools (Alt+M) for the selection: increment, decrement and number sequences, sort, shuffle, reverse and deduplicate lines, swap quotes |

@@ -1,11 +1,11 @@
 ---
 id: "0096"
 type: bug
-status: open
+status: in-progress
 priority: p1
 area: preview
 summary: Devtools is empty with Chrome 158 or newer
-assignee: ""
+assignee: "cout970"
 resolution: ""
 created: 2026-12-22
 ---

@@ -1,11 +1,11 @@
 ---
 id: "0122"
 type: feature
-status: open
+status: in-progress
 priority: p1
 area: editor
 summary: Extract the selected expression to a variable, replacing its other uses if wanted
-assignee: ""
+assignee: "cout970"
 resolution: ""
 created: 2026-12-23
 ---
