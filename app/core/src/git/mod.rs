@@ -69,6 +69,10 @@ pub struct Branches {
     /// Local branches, then branches that only exist on a remote.
     local: Vec<String>,
     remote: Vec<String>,
+    /// Commits the branch has and its upstream does not; `None` without an upstream.
+    ahead: Option<u32>,
+    /// The repository has somewhere to push to.
+    remotes: bool,
 }
 
 fn refs(root: &str, prefix: &str) -> Vec<String> {
@@ -82,11 +86,11 @@ fn refs(root: &str, prefix: &str) -> Vec<String> {
 }
 
 /// `None` outside a git repository.
-fn git_branches_now(root: String) -> Option<Branches> {
-    git(&root, &["rev-parse", "--git-dir"])?;
-    let current = git(&root, &["symbolic-ref", "--short", "-q", "HEAD"]).unwrap_or_default();
-    let local = refs(&root, "refs/heads/");
-    let mut remote: Vec<String> = refs(&root, "refs/remotes/")
+fn git_branches_now(root: &str) -> Option<Branches> {
+    git(root, &["rev-parse", "--git-dir"])?;
+    let current = git(root, &["symbolic-ref", "--short", "-q", "HEAD"]).unwrap_or_default();
+    let local = refs(root, "refs/heads/");
+    let mut remote: Vec<String> = refs(root, "refs/remotes/")
         .iter()
         // `origin/name` becomes `name`, which `git switch` turns into a tracking branch.
         .filter_map(|name| name.split_once('/').map(|(_, branch)| branch.to_owned()))
@@ -98,12 +102,14 @@ fn git_branches_now(root: String) -> Option<Branches> {
         current: current.trim_end().to_owned(),
         local,
         remote,
+        ahead: git(root, &["rev-list", "--count", "@{upstream}..HEAD"]).and_then(|n| n.trim().parse().ok()),
+        remotes: git(root, &["remote"]).is_some_and(|all| !all.trim().is_empty()),
     })
 }
 
 #[tauri::command]
 pub async fn git_branches(root: String) -> Option<Branches> {
-    crate::git::run::blocking(move || Ok(git_branches_now(root))).await.unwrap_or_default()
+    crate::git::run::blocking(move || Ok(git_branches_now(&root))).await.unwrap_or_default()
 }
 
 /// Names of `folder` that git ignores. Empty outside a repository, and inside a folder that is ignored itself.

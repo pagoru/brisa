@@ -11,7 +11,7 @@ import { setting } from "@brisa/parts/settings/store";
 import { conflictItems, Stopped, useMerge } from "./Conflicts";
 import { ContextMenu, type MenuAt } from "@brisa/parts/git/popups";
 import { attempt, useGitData } from "@brisa/parts/git/repo";
-import { push } from "./sync";
+import { push } from "@brisa/parts/git/sync";
 import { through } from "@brisa/parts/plugins/host/hooks";
 import { SlotOf } from "@brisa/parts/plugins/host/kit";
 import { pluginItems } from "@brisa/parts/plugins/host/menus";

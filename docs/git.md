@@ -1,6 +1,6 @@
 # Changes and Log cards
 
-Git is two cards, each opened, moved and closed on its own. **Changes**: ⌘9, ⌘K (to commit), the rail or the title bar branch menu. **Log** (with the branches): ⇧⌘9, the rail or the branch menu. Both show the branch, fetch/pull/push and the origin prompt on top. Everything runs the `git` command line ([why](plan/git.md)), so hooks, credentials and config work as in a terminal.
+Git is two cards, each opened, moved and closed on its own. **Changes**: ⌘9, ⌘K (to commit), the rail or the title bar branch menu. **Log** (with the branches): ⇧⌘9, the rail or the branch menu. Both show the branch, fetch/pull/push and the origin prompt on top. The branch menu also has **Fetch**, **Pull** (with merge or rebase), **Push** with its number of commits, and **New Branch**. Everything runs the `git` command line ([why](plan/git.md)), so hooks, credentials and config work as in a terminal.
 
 ## Changes
 

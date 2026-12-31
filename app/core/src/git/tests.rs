@@ -796,3 +796,24 @@ fn the_automatic_fetch_skips_a_folder_without_a_repository() {
     // Asked for, git says what is wrong.
     assert!(fetch(false).unwrap_err().contains("not a git repository"));
 }
+
+#[test]
+fn the_branch_menu_knows_what_can_be_pushed() {
+    let found = |repo: &Repo| {
+        let it = super::git_branches_now(repo.root()).unwrap();
+        (it.remotes, it.ahead)
+    };
+    let remote = Repo::new();
+    remote.git(&["config", "receive.denyCurrentBranch", "ignore"]);
+    let repo = Repo::new();
+    repo.write("a", "1");
+    repo.commit_all("one");
+    assert_eq!(found(&repo), (false, None));
+    repo.git(&["remote", "add", "origin", remote.root()]);
+    assert_eq!(found(&repo), (true, None));
+    repo.git(&["push", "-q", "-u", "origin", "main"]);
+    assert_eq!(found(&repo), (true, Some(0)));
+    repo.write("a", "2");
+    repo.commit_all("two");
+    assert_eq!(found(&repo), (true, Some(1)));
+}
