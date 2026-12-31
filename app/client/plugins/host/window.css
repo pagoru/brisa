@@ -14,6 +14,12 @@
   pointer-events: none;
 }
 
+.rail .plugin-badge:not(.dot) {
+  min-width: calc(14px * var(--rail-scale));
+  font-size: calc(9px * var(--rail-scale));
+  line-height: calc(14px * var(--rail-scale));
+}
+
 .plugin-badge.dot {
   top: 4px;
   right: 4px;

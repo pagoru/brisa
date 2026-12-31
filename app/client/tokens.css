@@ -6,6 +6,8 @@
  */
 :root {
   --ui-scale: 1;
+  /* The same, times the size of the rail's icons (`rail.iconSize`). */
+  --rail-scale: 1;
 }
 
 :root,

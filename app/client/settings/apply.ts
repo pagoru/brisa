@@ -1,6 +1,6 @@
 /** Puts the settings that are pure CSS on the document. Editors and terminals follow `onSettings`. */
 import { setBaseFontSize } from "../editor/zoom";
-import { UI_FONT_SIZE, type Values } from "./schema";
+import { RAIL_ICON_SIZE, UI_FONT_SIZE, type Values } from "./schema";
 
 /** A chosen font goes first; the default stack covers a missing one. */
 export const fontStack = (family: string) =>
@@ -21,6 +21,7 @@ export function applyAppearance(values: Values) {
   data("gitColors", String(values["git.fileColors"]));
 
   css("--ui-scale", String(values["appearance.fontSize"] / UI_FONT_SIZE));
+  css("--rail-scale", String((values["appearance.fontSize"] / UI_FONT_SIZE) * (values["rail.iconSize"] / RAIL_ICON_SIZE)));
   css("--radius", `${values["appearance.cornerRadius"]}px`);
   css("--font-code", fontStack(values["editor.fontFamily"]));
   setBaseFontSize(values["editor.fontSize"]);

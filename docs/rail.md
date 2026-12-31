@@ -8,6 +8,8 @@ Settings is not on the rail: it is the gear at the top right of the header ([set
 
 Empty space in the rail, with its spaces and lines, drags the window, and a double-click toggles maximize, like the header.
 
+**Icon size** (`rail.iconSize`, 12 to 32 pixels, 15 by default) makes the icons bigger, and the buttons and the rail with them. When there are more than fit, they get smaller, so all stay in reach.
+
 ## Arrange
 
 Settings > **Rail** (or right-click the rail > Rail Settings…) lists what the rail holds, in its order:

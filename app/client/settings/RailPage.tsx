@@ -11,7 +11,7 @@ import { pluginEntries, usePluginEntries } from "../plugins/host/rail";
 import { Control } from "./controls";
 import { update, useSettings } from "./store";
 
-const WORDS = "rail icons buttons bar panel show hide order right left bottom side";
+const WORDS = "rail icons buttons bar panel show hide order right left bottom side size";
 
 const glyph = (children: ReactNode) => (
   <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden>{children}</svg>
