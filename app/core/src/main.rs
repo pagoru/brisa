@@ -179,6 +179,7 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             ai::ai_complete,
             ai::ai_cancel,
+            ai::ai_keep,
             ai::ai_status,
             chat::chat_enable,
             chat::chat_view,

@@ -70,6 +70,41 @@
   overflow-wrap: anywhere;
 }
 
+.ai .ai-keep {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ai .ai-switch {
+  position: relative;
+  flex: none;
+  width: calc(30px * var(--ui-scale));
+  height: calc(16px * var(--ui-scale));
+  border-radius: 8px;
+  padding: 0;
+}
+
+.ai .ai-switch::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: calc(12px * var(--ui-scale));
+  height: calc(12px * var(--ui-scale));
+  border-radius: 50%;
+  background: white;
+  transition: transform 0.15s;
+}
+
+.ai .ai-switch[aria-checked="true"] {
+  background: var(--accent);
+}
+
+.ai .ai-switch[aria-checked="true"]::after {
+  transform: translateX(calc(14px * var(--ui-scale)));
+}
+
 .ai p {
   margin: 6px 0;
 }

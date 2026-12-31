@@ -17,6 +17,10 @@ type Result<T> = std::result::Result<T, String>;
 
 /// Loading a model into memory can take most of a minute.
 const TIMEOUT: Duration = Duration::from_secs(60);
+/// Nobody waits for this one, and a big model on a slow disk takes its time.
+const LOADING: Duration = Duration::from_secs(300);
+/// How long Ollama keeps the model after each `ai_keep`. Short, so that a crash of Brisa frees the memory too.
+const KEEP: &str = "10m";
 /// About as much as reads well in gray.
 const TOKENS: u32 = 64;
 
@@ -59,12 +63,12 @@ fn unreachable(endpoint: &str, e: reqwest::Error) -> String {
     }
 }
 
-async fn ask(endpoint: &str, model: &str, prefix: &str, suffix: &str) -> Result<String> {
+async fn generate(endpoint: &str, model: &str, body: Value, patience: Duration) -> Result<Value> {
     let endpoint = endpoint.trim_end_matches('/');
-    let answer = client(TIMEOUT)?
+    let answer = client(patience)?
         .post(format!("{endpoint}/api/generate"))
         .header("content-type", "application/json")
-        .body(question(model, prefix, suffix).to_string())
+        .body(body.to_string())
         .send()
         .await
         .map_err(|e| unreachable(endpoint, e))?;
@@ -80,8 +84,19 @@ async fn ask(endpoint: &str, model: &str, prefix: &str, suffix: &str) -> Result<
         let why = json["error"].as_str().unwrap_or("no reason given");
         return Err(format!("Ollama answered {status}: {why}"));
     }
+    Ok(json)
+}
+
+async fn ask(endpoint: &str, model: &str, prefix: &str, suffix: &str) -> Result<String> {
+    let json = generate(endpoint, model, question(model, prefix, suffix), TIMEOUT).await?;
     let text = json["response"].as_str().unwrap_or_default();
     Ok(whole_lines(text, json["done_reason"] == "length").to_owned())
+}
+
+/// Without a prompt Ollama only loads the model. Completions leave the time it is given here as it is.
+async fn keep(endpoint: &str, model: &str) -> Result<()> {
+    let body = json!({ "model": model, "stream": false, "keep_alive": KEEP });
+    generate(endpoint, model, body, LOADING).await.map(|_| ())
 }
 
 /// Without the last line when the model ran out of tokens in it: half a line only breaks the code.
@@ -144,6 +159,12 @@ async fn status(endpoint: &str, model: &str) -> Result<Status> {
 #[tauri::command]
 pub async fn ai_status(endpoint: String, model: String) -> Result<Status> {
     status(&endpoint, &model).await
+}
+
+/// Loads the model, or gives it more time in memory. The UI repeats it while the model has to stay.
+#[tauri::command]
+pub async fn ai_keep(endpoint: String, model: String) -> Result<()> {
+    keep(&endpoint, &model).await
 }
 
 /// Text for the gap between `prefix` and `suffix`, or `None` when a newer question or `ai_cancel` ended this one.
@@ -296,6 +317,14 @@ mod tests {
         served.join().unwrap();
         assert_eq!(whole_lines("a, b, c", true), "");
         assert_eq!(whole_lines("a();\nb();", false), "a();\nb();");
+    }
+
+    #[tokio::test]
+    async fn keeps_the_model_without_asking_it_anything() {
+        let (address, served) = serve("200 OK", r#"{"response":"","done_reason":"load"}"#);
+        keep(&address, "qwen").await.unwrap();
+        let sent = served.join().unwrap();
+        assert_eq!(sent, json!({ "model": "qwen", "stream": false, "keep_alive": "10m" }));
     }
 
     #[tokio::test]

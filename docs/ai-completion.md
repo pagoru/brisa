@@ -12,8 +12,13 @@ Suggests how the code goes on, in gray after the cursor, with a model that runs 
 | `ai.completion.enabled` | `false` |
 | `ai.completion.endpoint` | `http://localhost:11434` |
 | `ai.completion.model` | `qwen2.5-coder:7b` |
+| `ai.completion.keepLoaded` | `false` |
 
 The model has to be able to fill a gap in code, as `qwen2.5-coder`, `starcoder2` and `codellama:code` can. One that cannot fails with a message, and never answers as in a chat.
+
+## Keep the model in memory
+
+Ollama frees a model after five minutes without use, and loading it again can take most of a minute. **Keep in memory** in the AI Completion card, or in Settings > AI, loads it when Brisa opens and renews it every two minutes, so suggestions come fast after a pause too. The model takes several GB all that time. Each renewal lasts ten minutes, so Ollama frees the memory by then after Brisa closes, crashes, or the toggle goes off.
 
 ## Use
 
@@ -44,4 +49,4 @@ The 4000 characters before the cursor and the 1500 after go to the address in th
 
 ## Code
 
-`app/client/ai/ghost.ts` (the gray text), `app/client/ai/fits.ts` (cuts an answer to the gap), `app/client/ai/inline.ts` (when to ask), `app/client/ai/activity.ts` and `AiCard.tsx` (the card), `app/core/src/ai.rs` (Ollama). Tests: `ai/ghost.test.ts`, `ai/fits.test.ts`, `ai/activity.test.ts`, `settings/parse.test.ts`, and in `ai.rs`.
+`app/client/ai/ghost.ts` (the gray text), `app/client/ai/fits.ts` (cuts an answer to the gap), `app/client/ai/inline.ts` (when to ask), `app/client/ai/keep.ts` (keeps the model loaded), `app/client/ai/activity.ts` and `AiCard.tsx` (the card), `app/core/src/ai.rs` (Ollama). Tests: `ai/ghost.test.ts`, `ai/fits.test.ts`, `ai/activity.test.ts`, `ai/keep.test.ts`, `settings/parse.test.ts`, and in `ai.rs`.
