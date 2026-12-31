@@ -1,11 +1,11 @@
 ---
 id: "0201"
 type: bug
-status: open
+status: in-progress
 priority: p1
 area: other
 summary: A card with the terminal and other tabs gets stuck at its minimum size and shows no content
-assignee: ""
+assignee: "cout970"
 resolution: ""
 created: 2026-12-31
 ---

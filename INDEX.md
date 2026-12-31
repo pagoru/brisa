@@ -208,9 +208,9 @@ Next id: 0215
 | 0198 | bug | done | p2 | editor | Color `@apply` classes and resolve custom Tailwind `@utility` classes to their file |
 | 0199 | feature | done | p2 | settings | Glass look for Settings and every dialog, and remove the see-through window setting |
 | 0200 | bug | in-progress | p1 | editor | Inline AI completion answers like a chat instead of continuing the line |
-| 0201 | bug | open | p1 | other | A card with the terminal and other tabs gets stuck at its minimum size and shows no content |
+| 0201 | bug | in-progress | p1 | other | A card with the terminal and other tabs gets stuck at its minimum size and shows no content |
 | 0202 | bug | in-progress | p2 | other | Dragging the edge between two cards sometimes does not move it |
-| 0203 | bug | open | p1 | editor | Line numbers and mouse selection drift from the text in files with many comments drawn as boxes |
+| 0203 | bug | in-progress | p1 | editor | Line numbers and mouse selection drift from the text in files with many comments drawn as boxes |
 | 0204 | feature | in-progress | p2 | other | Reload a file or folder from disk from the Project card |
 | 0205 | feature | open | p2 | git | Fetch, pull, push and New Branch in the branch menu of the header |
 | 0206 | feature | open | p2 | git | Support several git repositories in different folders of a project |

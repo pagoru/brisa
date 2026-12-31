@@ -1,11 +1,11 @@
 ---
 id: "0203"
 type: bug
-status: open
+status: in-progress
 priority: p1
 area: editor
 summary: Line numbers and mouse selection drift from the text in files with many comments drawn as boxes
-assignee: ""
+assignee: "cout970"
 resolution: ""
 created: 2026-12-31
 ---
