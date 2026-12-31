@@ -4,8 +4,8 @@ import type { EditorView } from "@codemirror/view";
 export type Buffer = {
   root: string;
   text: () => string;
-  /** Takes the new text as an undoable edit, and saves it. */
-  apply: (text: string) => Promise<void>;
+  /** Takes the new text as an undoable edit, and saves it, as it is with `exact` and else formatted if so set. Fails when it cannot be saved. */
+  apply: (text: string, exact?: boolean) => Promise<void>;
   /** Takes the new text as if it was typed there: undoable, and saved when auto save would. */
   edit: (text: string) => void;
   /** The pane that had the focus last. */

@@ -11,6 +11,7 @@ export const actions = {
   GotoFile: "Search file names",
   GotoAction: "Search actions",
   FindInPath: "Find in files",
+  ReplaceInPath: "Replace in files",
   RecentFiles: "Recent files",
   OpenFile: "Open folder",
   "Brisa.NewTempProject": "New temporary project",
@@ -75,6 +76,7 @@ export const webstorm = (mac: boolean): Bindings => ({
   GotoFile: ["Mod-Shift-o"],
   GotoAction: ["Mod-Shift-a"],
   FindInPath: ["Mod-Shift-f"],
+  ReplaceInPath: ["Mod-Shift-r"],
   // IntelliJ's Ctrl+E, only in the Eclipse keymap: the default one gets no new key.
   RecentFiles: [],
   OpenFile: ["Mod-o"],
@@ -142,6 +144,8 @@ export const webstorm = (mac: boolean): Bindings => ({
 const eclipseChanges: Partial<Bindings> = {
   GotoFile: ["Mod-Shift-r"],
   FindInPath: ["Ctrl-h"],
+  // Eclipse has none, and Mod+Shift+R is its search of file names.
+  ReplaceInPath: ["Mod-Shift-h"],
   RecentFiles: ["Mod-e"],
   CheckinProject: [],
   CloseAllEditors: ["Mod-Shift-w", "Mod-Shift-F4"],

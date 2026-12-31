@@ -18,7 +18,7 @@ const event = (code: string, key: string, mods: { ctrl?: boolean; meta?: boolean
 Deno.test("the default keymap keeps the keys Brisa had before keymaps", () => {
   // Written out by hand: a change here changes everyone's shortcuts.
   equal(bindingsFor("webstorm", false), {
-    GotoFile: ["Mod-Shift-o"], GotoAction: ["Mod-Shift-a"], FindInPath: ["Mod-Shift-f"], RecentFiles: [], OpenFile: ["Mod-o"],
+    GotoFile: ["Mod-Shift-o"], GotoAction: ["Mod-Shift-a"], FindInPath: ["Mod-Shift-f"], ReplaceInPath: ["Mod-Shift-r"], RecentFiles: [], OpenFile: ["Mod-o"],
     "Brisa.NewTempProject": ["Mod-Shift-n"], PreviousProjectWindow: ["Mod-Alt-["], NextProjectWindow: ["Mod-Alt-]"],
     ShowSettings: ["Mod-,"], ActivateProjectToolWindow: ["Mod-1"], "Brisa.ShowTasks": ["Mod-2"],
     ActivateCommitToolWindow: ["Mod-9"], ActivateVersionControlToolWindow: ["Mod-Shift-9"], CheckinProject: ["Mod-k"],
@@ -43,7 +43,7 @@ Deno.test("the default keymap keeps the keys Brisa had before keymaps", () => {
 Deno.test("Eclipse has IntelliJ's Eclipse keys", () => {
   const eclipse = bindingsFor("eclipse", false);
   const expect: [ActionId, string[]][] = [
-    ["GotoFile", ["Mod-Shift-r"]], ["FindInPath", ["Ctrl-h"]], ["RecentFiles", ["Mod-e"]], ["ReformatCode", ["Ctrl-Alt-l", "Mod-Shift-f"]],
+    ["GotoFile", ["Mod-Shift-r"]], ["FindInPath", ["Ctrl-h"]], ["ReplaceInPath", ["Mod-Shift-h"]], ["RecentFiles", ["Mod-e"]], ["ReformatCode", ["Ctrl-Alt-l", "Mod-Shift-f"]],
     ["EditorDeleteLine", ["Mod-d"]], ["EditorDuplicateLines", ["Mod-Alt-ArrowDown"]], ["MoveStatementUp", ["Alt-ArrowUp"]],
     ["GotoDeclaration", ["F3"]], ["FindUsages", ["Mod-g"]], ["Replace", ["Mod-f"]], ["Find", []], ["FindNext", ["Mod-k"]],
     ["RenameElement", ["Shift-Alt-r"]], ["GotoLine", ["Mod-l"]], ["SelectNextOccurrence", ["Alt-y"]],

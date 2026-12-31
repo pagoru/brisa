@@ -45,6 +45,7 @@ type Context = {
   onNewProject: () => void;
   onSaveAs?: () => void;
   onFindInFiles: () => void;
+  onReplaceInFiles: () => void;
   onRecentFiles: () => void;
   onSelectOpened: () => void;
 };
@@ -57,6 +58,7 @@ export function actionList(c: Context): Action[] {
   const projects = [...c.openProjects, ...c.recent.filter((p) => !p.missing).map((p) => p.path)];
   return [
     { label: "Find in Files", keys: shortcut("FindInPath"), run: c.onFindInFiles },
+    { label: "Replace in Files", keys: shortcut("ReplaceInPath"), run: c.onReplaceInFiles },
     { label: "Recent Files", keys: shortcut("RecentFiles"), run: c.onRecentFiles },
     ...of("terminal", { label: "New Terminal", keys: shortcut("Brisa.NewTerminal"), run: () => newTerminal(dock) }),
     ...of("project", { label: "Show Project", keys: shortcut("ActivateProjectToolWindow"), run: () => showFiles(dock) }, { label: "Select Opened File", keys: shortcut("SelectIn"), run: c.onSelectOpened }),

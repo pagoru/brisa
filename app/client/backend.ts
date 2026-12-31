@@ -137,11 +137,17 @@ export type Match = {
   before: string;
   found: string;
   after: string;
+  /** The whole match and what goes in its place, when a replacement was given. */
+  swap?: { from: string; to: string };
 };
 export type Matches = { matches: Match[]; files: number; more: boolean };
+/** A place in the results. Columns are the ones of the editor. */
+export type Start = { path: string; line: number; column: number };
+/** `mask` is names such as `*.php, !*.test.php`; `to` replaces each match; `unsaved` is text that is not on disk yet, by path; `start` leaves out what is before. */
+type Search = { mask?: string; to?: string; unsaved?: Record<string, string>; start?: Start };
 /** `folder` (relative to the project) limits the search to it. */
-export const findInFiles = (root: string, query: string, options: Options, folder = "") =>
-  invoke<Matches>("find_in_files", { root, query, options, folder });
+export const findInFiles = (root: string, query: string, options: Options, folder = "", more: Search = {}) =>
+  invoke<Matches>("find_in_files", { root, query, options, folder, ...more });
 /** `jobs` limits the run to those jobs. */
 export const workflowCommand = (path: string, jobs?: string[]) => invoke<string>("workflow_command", { path, jobs });
 export const trashPath = (root: string, path: string) => invoke<void>("trash_path", { root, path });
@@ -213,7 +219,8 @@ export function downloadFormatter(onProgress: (message: string) => void) {
 }
 /** The `printWidth` Prettier's config files give each path. `null`: lines have no limit. */
 export const printWidths = (root: string, paths: string[]) => invoke<(number | null)[]>("print_widths", { root, paths });
-export const writeFile = (path: string, content: string) => invoke<void>("write_file", { path, content });
+/** With `expected`, it fails when the file no longer has that text. */
+export const writeFile = (path: string, content: string, expected?: string) => invoke<void>("write_file", { path, content, expected });
 export const loadWorkspace = (root: string) => invoke<string | null>("load_workspace", { root });
 export const saveWorkspace = (root: string, json: string) => invoke<void>("save_workspace", { root, json });
 /** Local state in `<project>/.brisa/<name>.json`, which git ignores. `name` is lowercase letters and dashes. */

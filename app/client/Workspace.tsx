@@ -183,7 +183,7 @@ type Props = {
 /** One project: its title bar, cards and services. Hidden projects keep running. */
 /** The keymap's actions that act on cards, handled here before the editor sees the key. */
 const CARD_ACTIONS = [
-  "FindInPath", "RecentFiles", "GotoFile", "GotoAction", "Brisa.MinimizeCard", "CloseContent", "CloseAllEditorsButActive", "CloseAllEditors",
+  "FindInPath", "ReplaceInPath", "RecentFiles", "GotoFile", "GotoAction", "Brisa.MinimizeCard", "CloseContent", "CloseAllEditorsButActive", "CloseAllEditors",
   "EditorIncreaseFontSize", "EditorDecreaseFontSize", "EditorResetFontSize", "ShowSettings", "ActivateProjectToolWindow",
   "Brisa.ShowTasks", "ActivateCommitToolWindow", "ActivateVersionControlToolWindow", "CheckinProject", "SelectIn",
   "Brisa.NewTerminal", "MaximizeToolWindow", "Back", "Forward",
@@ -209,6 +209,8 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
   const [error, setError] = useState("");
   /** Find in Files: 0 while closed. */
   const [finding, setFinding] = useState(0);
+  /** Whether Find in Files opens with its replace field. */
+  const [replacing, setReplacing] = useState(false);
   /** Search Everywhere: unset while closed. */
   const [search, setSearch] = useState<{ tab: Tab; at: number; text?: string }>();
   const [recentOpen, setRecentOpen] = useState(false);
@@ -222,10 +224,11 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
   useEffect(() => {
     if (file && !loading.on) rememberFile(root, file);
   }, [root, file]);
-  const findText = () => {
-    if (!allowed("search", findText)) return;
+  const findText = (replace = false) => {
+    if (!allowed("search", () => findText(replace))) return;
     setSearch(undefined);
     setRecentOpen(false);
+    setReplacing(replace);
     setFinding(Date.now());
   };
   const showRecent = () => {
@@ -543,10 +546,10 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
       // With a zip in front, closing a tab and searching act inside it. Its last tab closed, the zip itself closes.
       const zip = panel && openZips.get(panel.id);
       const tab = zip?.dock.activePanel;
-      if (zip && action === "FindInPath") zip.find();
+      if (zip && (action === "FindInPath" || action === "ReplaceInPath")) zip.find(action === "ReplaceInPath");
       else if (zip && tab && tab.id !== "empty" && ["CloseContent", "CloseAllEditors", "CloseAllEditorsButActive"].includes(action)) {
         closeTabs(zip.dock, tab, action === "CloseContent" ? "this" : action === "CloseAllEditors" ? "all" : "others");
-      } else if (action === "FindInPath") findText();
+      } else if (action === "FindInPath" || action === "ReplaceInPath") findText(action === "ReplaceInPath");
       else if (action === "RecentFiles") latestShowRecent.current();
       else if (action === "GotoFile") searchEverywhere("files");
       else if (action === "GotoAction") searchEverywhere("actions");
@@ -667,7 +670,7 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
             )}
             <RecoveryDialog root={root} />
             <TrustDialog root={root} shown={isShown} />
-            <FindInFiles root={root} asked={finding} onClose={() => setFinding(0)} onOpen={project.openFile} />
+            <FindInFiles root={root} asked={finding} replace={replacing} onClose={() => setFinding(0)} onOpen={project.openFile} />
             {recentOpen && (
               <RecentFiles root={root} file={file} onOpen={project.openFile} onClose={() => setRecentOpen(false)} />
             )}
@@ -684,7 +687,8 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
                 onOpenProject={titleBar.onOpenProject}
                 onNewProject={titleBar.onNewProject}
                 onSaveAs={temp ? saveAs : undefined}
-                onFindInFiles={findText}
+                onFindInFiles={() => findText()}
+                onReplaceInFiles={() => findText(true)}
                 onRecentFiles={showRecent}
                 onSelectOpened={selectOpened}
               />
