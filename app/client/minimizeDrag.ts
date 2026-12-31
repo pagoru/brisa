@@ -54,6 +54,14 @@ export function edgeHover(api: DockviewApi, target: EventTarget | null) {
   if (edge) edge.style.cursor = cardsBelow(api, edge).length ? "ns-resize" : "";
 }
 
+/**
+ * Keeps the browser out of a press on an edge. It would start selecting text, and what it selected stays. A later drag
+ * of an edge is then taken for a drag of that text, so the edge gets no moves, and WebKit forgets to tell the next press.
+ */
+export function edgeGrab(press: { target: EventTarget | null; preventDefault: () => void }) {
+  if (edgeOf(press.target)) press.preventDefault();
+}
+
 type Press = { target: EventTarget | null; button: number; clientX: number; clientY: number; pointerId: number; stopPropagation: () => void };
 
 /** Runs before dockview sees the press, which reads the limits of the cards there and would not move the edge. */
@@ -65,8 +73,6 @@ export function edgePress(api: DockviewApi, press: Press, done: () => void) {
   holdCursor(edge);
   if (!cards.length) return;
   press.stopPropagation();
-  // The browser would move the cursor of the editor the pointer goes over.
-  document.addEventListener("mousedown", (e) => e.preventDefault(), { capture: true, once: true });
   const { clientX, clientY, pointerId } = press;
 
   const stop = () => {
