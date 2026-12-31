@@ -55,6 +55,7 @@ export const actions = {
   GotoDeclaration: "Go to definition",
   FindUsages: "Find usages",
   RenameElement: "Rename",
+  IntroduceVariable: "Extract variable",
   CommentByLineComment: "Comment line",
   CommentByBlockComment: "Block comment",
   CollapseRegion: "Fold",
@@ -122,6 +123,7 @@ export const webstorm = (mac: boolean): Bindings => ({
   GotoDeclaration: ["Mod-b"],
   FindUsages: ["Alt-F7"],
   RenameElement: ["Shift-F6"],
+  IntroduceVariable: ["Mod-Alt-v"],
   CommentByLineComment: ["Mod-/"],
   CommentByBlockComment: ["Mod-Alt-/", "Shift-Alt-a"],
   // CodeMirror's folding keys, where the project switch (⌥⌘[ on macOS, Ctrl+Alt+[ elsewhere) left them.
@@ -163,6 +165,7 @@ const eclipseChanges: Partial<Bindings> = {
   GotoDeclaration: ["F3"],
   FindUsages: ["Mod-g"],
   RenameElement: ["Shift-Alt-r"],
+  IntroduceVariable: ["Shift-Alt-l"],
   CommentByBlockComment: ["Mod-Shift-/"],
   GotoNextError: [],
   GotoPreviousError: ["Shift-F1"],
