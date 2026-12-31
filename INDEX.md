@@ -1,6 +1,6 @@
 # Index
 
-Next id: 0213
+Next id: 0214
 
 | Id | Type | Status | Priority | Area | Summary |
 | --- | --- | --- | --- | --- | --- |
@@ -220,3 +220,4 @@ Next id: 0213
 | 0210 | feature | open | p3 | other | Collapse the project's root folder in the Project card like any other folder |
 | 0211 | feature | open | p3 | rail | Setting for the size of the rail's icons |
 | 0212 | bug | in-progress | p1 | editor | Inline AI completion adds a closing bracket or lines that are already below the cursor |
+| 0213 | feature | in-progress | p2 | editor | Toggle in the AI Completion card to keep the model in memory while Brisa is open |
