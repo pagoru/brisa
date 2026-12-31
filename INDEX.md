@@ -1,6 +1,6 @@
 # Index
 
-Next id: 0212
+Next id: 0213
 
 | Id | Type | Status | Priority | Area | Summary |
 | --- | --- | --- | --- | --- | --- |
@@ -219,3 +219,4 @@ Next id: 0212
 | 0209 | feature | open | p2 | other | Open and edit a single file outside the project, listed apart in the Project card |
 | 0210 | feature | open | p3 | other | Collapse the project's root folder in the Project card like any other folder |
 | 0211 | feature | open | p3 | rail | Setting for the size of the rail's icons |
+| 0212 | bug | in-progress | p1 | editor | Inline AI completion adds a closing bracket or lines that are already below the cursor |
