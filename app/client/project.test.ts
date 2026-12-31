@@ -6,9 +6,10 @@ Deno.test("only the terminals of tasks are closed on reopening", () => {
   const card = (id: string, contentComponent: string, params?: object) => ({
     view: { contentComponent },
     params,
+    group: { id: "1", api: { location: { type: "grid" } } },
     api: { close: () => closed.push(id) },
   });
-  const panels = [card("task", "terminal", { cwd: "/p" }), card("plain", "terminal", {}), card("old", "terminal"), card("editor", "editor")];
+  const panels = [card("task", "terminal", { cwd: "/p" }), card("folder", "terminal", { cwd: "/p/src", plain: true }), card("plain", "terminal", {}), card("old", "terminal"), card("editor", "editor")];
   closeTaskTerminals({ panels } as unknown as DockviewApi);
   if (closed.join() !== "task") throw new Error(`closed ${closed}`);
 });
