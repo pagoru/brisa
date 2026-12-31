@@ -82,9 +82,12 @@ export function gap(state: EditorState) {
   return prefix.trim() ? { prefix, suffix: state.sliceDoc(main.head, main.head + AFTER) } : undefined;
 }
 
-/** The model's answer without blank ends, and without repeating what already follows the cursor. */
-export function worthShowing(answer: string, suffix: string) {
-  let text = answer.replace(/\r\n/g, "\n").trimEnd();
+/** The model's answer without blank ends or chat, and without repeating what already follows the cursor. */
+export function worthShowing(answer: string, { prefix, suffix }: { prefix: string; suffix: string }) {
+  let text = answer.replace(/\r\n/g, "\n");
+  // A Markdown fence in a file that has none is the model talking, and so is what comes after it.
+  if (!`${prefix}${suffix}`.includes("```")) text = text.replace(/^[ \t]*```[\s\S]*/m, "");
+  text = text.trimEnd();
   const rest = suffix.split("\n")[0].trim();
   if (rest && text.endsWith(rest)) text = text.slice(0, -rest.length).trimEnd();
   return text.trim() ? text : "";

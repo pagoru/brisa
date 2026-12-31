@@ -13,7 +13,7 @@ Suggests how the code goes on, in gray after the cursor, with a model that runs 
 | `ai.completion.endpoint` | `http://localhost:11434` |
 | `ai.completion.model` | `qwen2.5-coder:7b` |
 
-The model has to be able to fill a gap in code, as `qwen2.5-coder`, `starcoder2` and `codellama:code` can.
+The model has to be able to fill a gap in code, as `qwen2.5-coder`, `starcoder2` and `codellama:code` can. One that cannot fails with a message, and never answers as in a chat.
 
 ## Use
 

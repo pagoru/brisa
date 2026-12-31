@@ -76,7 +76,7 @@ export function AiCard({ api }: IDockviewPanelProps) {
       const answer = await completeAi("test", endpoint, model, TEST.prefix, TEST.suffix);
       if (answer === null) followed.cancelled();
       else {
-        const text = worthShowing(answer, TEST.suffix);
+        const text = worthShowing(answer, TEST);
         followed.answered(text);
         if (text) followed.used(false);
       }
