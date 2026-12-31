@@ -53,12 +53,16 @@ const fit = (group: DockviewGroupPanel) => {
 
 const wasMinimized = (group: DockviewGroupPanel) => group.panels.find((p) => (p.params as Params | undefined)?.minimized)?.params as Params | undefined;
 
-/** Opens a group that is not minimized and still has something of it: a card that joined, or left another group. */
+/**
+ * Opens a group that is not minimized and still has something of it: a card that joined, or left another group.
+ * Only one that was shrunk to its tab bar gets another height, not one that is small on its own.
+ */
 const open = (group: DockviewGroupPanel) => {
+  const stuck = group.element.hasAttribute("data-minimized") || group.height <= barSize(group) + 1;
   const height = wasMinimized(group)?.restore || 300;
   if (wasMinimized(group)) write(group, {});
   squeeze(group, false);
-  if (group.height < MIN) group.api.setSize({ height });
+  if (stuck && group.height < MIN) group.api.setSize({ height });
 };
 
 /**
@@ -139,6 +143,7 @@ export function toggleMaximize(api: DockviewApi, group?: DockviewGroupPanel) {
 export function applyMinimized(api: DockviewApi) {
   api.groups.forEach((group) => {
     if (isMinimized(group)) squeeze(group, true);
+    // Also one saved while it was stuck at the height of a tab bar.
     else open(group);
   });
 }

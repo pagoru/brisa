@@ -166,3 +166,21 @@ Deno.test("a card left nearly closed is minimized again, with the height it had"
   toggleMinimize(group);
   same(calls.at(-1), ["size", 300]);
 });
+
+Deno.test("opening a layout keeps the height of a small card, and gives one to a card stuck at its tab bar", () => {
+  const small = fakeGroup(97);
+  applyMinimized({ groups: [small.group] } as never);
+  same(small.calls, [["constraints", { minimumHeight: 100, maximumHeight: NO_LIMIT }]]);
+  const stuck = fakeGroup(37);
+  applyMinimized({ groups: [stuck.group] } as never);
+  same(stuck.calls.at(-1), ["size", 300]);
+});
+
+Deno.test("a minimized card that joins a small open group does not resize it", () => {
+  const from = fakeGroup(300);
+  toggleMinimize(from.group);
+  const to = fakeGroup(97);
+  to.panels.push(from.panels[0]);
+  fitMinimized({ groups: [to.group] } as never);
+  same([isMinimized(to.group), to.calls.some((c) => (c as unknown[])[0] === "size")], [false, false]);
+});
