@@ -31,7 +31,7 @@ Deno.test("the default keymap keeps the keys Brisa had before keymaps", () => {
     EditorStartNewLine: ["Shift-Enter"], MoveLineUp: ["Shift-Alt-ArrowUp"], MoveLineDown: ["Shift-Alt-ArrowDown"],
     MoveStatementUp: ["Mod-Shift-ArrowUp"], MoveStatementDown: ["Mod-Shift-ArrowDown"], SelectNextOccurrence: ["Ctrl-g"],
     GotoLine: ["Mod-l"], Find: ["Mod-f"], Replace: ["Mod-r"], FindNext: [], FindPrevious: ["Mod-Shift-g"],
-    GotoDeclaration: ["Mod-b"], FindUsages: ["Alt-F7"], RenameElement: ["Shift-F6"], CommentByLineComment: ["Mod-/"],
+    GotoDeclaration: ["Mod-b"], FindUsages: ["Alt-F7"], RenameElement: ["Shift-F6"], IntroduceVariable: ["Mod-Alt-v"], CommentByLineComment: ["Mod-/"],
     CommentByBlockComment: ["Mod-Alt-/", "Shift-Alt-a"], CollapseRegion: ["Ctrl-Shift-["], ExpandRegion: ["Ctrl-Shift-]"],
     CollapseAllRegions: [], ExpandAllRegions: [], GotoNextError: ["F2"], GotoPreviousError: ["Shift-F2"],
     InsertInlineCompletionAction: ["Tab", "ArrowRight"],
@@ -46,7 +46,7 @@ Deno.test("Eclipse has IntelliJ's Eclipse keys", () => {
     ["GotoFile", ["Mod-Shift-r"]], ["FindInPath", ["Ctrl-h"]], ["RecentFiles", ["Mod-e"]], ["ReformatCode", ["Ctrl-Alt-l", "Mod-Shift-f"]],
     ["EditorDeleteLine", ["Mod-d"]], ["EditorDuplicateLines", ["Mod-Alt-ArrowDown"]], ["MoveStatementUp", ["Alt-ArrowUp"]],
     ["GotoDeclaration", ["F3"]], ["FindUsages", ["Mod-g"]], ["Replace", ["Mod-f"]], ["Find", []], ["FindNext", ["Mod-k"]],
-    ["RenameElement", ["Shift-Alt-r"]], ["GotoLine", ["Mod-l"]], ["SelectNextOccurrence", ["Alt-y"]],
+    ["RenameElement", ["Shift-Alt-r"]], ["IntroduceVariable", ["Shift-Alt-l"]], ["GotoLine", ["Mod-l"]], ["SelectNextOccurrence", ["Alt-y"]],
     ["CloseAllEditors", ["Mod-Shift-w", "Mod-Shift-F4"]], ["Back", ["Alt-ArrowLeft"]], ["Forward", ["Alt-ArrowRight"]],
   ];
   for (const [id, keys] of expect) equal([id, eclipse[id]], [id, keys]);

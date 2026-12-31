@@ -44,6 +44,7 @@ The keys of the default keymap, WebStorm's, listed with macOS names. Brisa shows
 | Hold Cmd | [Underline links](symbols.md#links) |
 | Option+F7 | Find usages |
 | Shift+F6 | Rename symbol |
+| Cmd+Option+V | [Extract variable](extract-variable.md) |
 | Cmd+F / Cmd+R | Find / replace in the file |
 | Cmd+G / Shift+Cmd+G | Next / previous match |
 
@@ -69,6 +70,7 @@ As in IntelliJ, and like a browser's history. Each project keeps the places the 
 | F3 | Go to definition |
 | Ctrl+G | Find usages |
 | Alt+Shift+R | Rename |
+| Alt+Shift+L | Extract variable |
 | Ctrl+D | Delete line |
 | Ctrl+Alt+Down | Duplicate line |
 | Alt+Up/Down | Move statement |

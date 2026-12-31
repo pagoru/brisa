@@ -61,6 +61,7 @@ Start here. Every doc in the project lives under `/docs` and is linked from an i
 | [github-account.md](github-account.md) | Settings > GitHub: sign in and out with the `gh` command |
 | [project-templates.md](project-templates.md) | Starter templates per language in New Project |
 | [language-install.md](language-install.md) | One-click install of language tools into Brisa's cache, and how a new language joins |
+| [extract-variable.md](extract-variable.md) | Give an expression a name, in all its places if wanted |
 | [symbols.md](symbols.md) | Go to definition, find usages, rename |
 | [usages-cache.md](usages-cache.md) | Background index and remembered answers for Find Usages |
 | [trust.md](trust.md) | "Trust this project?": when Git waits for an answer, and what it covers |

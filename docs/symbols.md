@@ -19,7 +19,7 @@ Stylesheets (`@import`, `@use`, `url()`) and imports of assets such as `.css`, `
 
 ## Right-click a name
 
-Go to Definition, Find Usages, Rename Symbol, Cut, Copy, Paste. Elsewhere the system's menu stays.
+Go to Definition, Find Usages, Rename Symbol, [Extract Variable](extract-variable.md), Cut, Copy, Paste. Elsewhere the system's menu stays.
 
 ## Find Usages (Option+F7)
 

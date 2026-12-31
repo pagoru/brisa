@@ -37,7 +37,15 @@ export function ContextMenu({ at, onClose }: { at: MenuAt; onClose: () => void }
   }, [at, items.length]);
 
   return createPortal(
-    <div ref={menu} className="menu context" tabIndex={-1} onKeyDown={(e) => e.key === "Escape" && onClose()}>
+    <div ref={menu} className="menu context" tabIndex={-1} onKeyDown={(e) => {
+      if (e.key === "Escape") return onClose();
+      const step = e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0;
+      if (!step) return;
+      e.preventDefault();
+      const buttons = [...menu.current!.querySelectorAll<HTMLElement>("button:enabled")];
+      const now = buttons.indexOf(document.activeElement as HTMLElement);
+      buttons.at(now < 0 ? (step > 0 ? 0 : -1) : (now + step) % buttons.length)?.focus();
+    }}>
       {items.map((item, i) =>
         item === "separator" || isLater(item)
           ? <div key={i} className="separator" />

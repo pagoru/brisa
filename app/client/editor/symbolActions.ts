@@ -1,5 +1,5 @@
 /** Go to definition, find usages and rename, by key, click and menu, whatever service knows the language. */
-import { EditorView } from "@codemirror/view";
+import { EditorView, type Command } from "@codemirror/view";
 import type { Plan, Usages } from "../../core/types/usages.ts";
 import { K, isMod } from "../keys";
 import { shortcut } from "../keymap";
@@ -84,7 +84,9 @@ export function symbolActions(source: Symbols, { onNavigate, onSymbol }: Options
     if (offset === null || !word || /^\d/.test(view.state.sliceDoc(word.from, word.to)) || !handles(view, offset)) return false;
     event.preventDefault();
     const { main } = view.state.selection;
+    const own = !main.empty && offset >= main.from && offset <= main.to;
     if (offset < main.from || offset > main.to) view.dispatch({ selection: { anchor: word.from, head: word.to } });
+    const extract = view.state.facet(editorActions).find((it) => it.IntroduceVariable)?.IntroduceVariable as Command | undefined;
     const selected = () => view.state.sliceDoc(view.state.selection.main.from, view.state.selection.main.to);
     const replace = (text: string) => view.dispatch(view.state.replaceSelection(text), { userEvent: "input" });
     const act = (run: () => unknown) => () => {
@@ -99,6 +101,14 @@ export function symbolActions(source: Symbols, { onNavigate, onSymbol }: Options
         { label: "Go to Definition", hint: shortcut("GotoDeclaration"), run: act(() => follow(view, word.from)) },
         { label: "Find Usages", hint: shortcut("FindUsages"), run: act(() => findUsages(view, word.from, true)) },
         ...(rename ? [{ label: "Rename Symbol…", hint: shortcut("RenameElement"), run: act(() => rename(view, word.from)) }] : []),
+        ...(extract && !view.state.readOnly
+          ? [{
+            label: "Extract Variable…",
+            hint: shortcut("IntroduceVariable"),
+            // The word is only what was clicked: the expressions around it are offered.
+            run: act(() => (own || view.dispatch({ selection: { anchor: offset } }), extract(view))),
+          }]
+          : []),
         "separator",
         {
           label: "Cut",

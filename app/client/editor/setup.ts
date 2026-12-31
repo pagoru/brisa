@@ -15,6 +15,7 @@ import { lineEndings } from "./lineEndings";
 import { blockComments } from "./blockComments";
 import { changeMarkers } from "./changes";
 import { colorHighlight } from "./colors";
+import { extractVariable } from "./extract/command";
 import { findInFile } from "./find";
 import { gotoLineCard } from "./gotoLine";
 import { isOn } from "../plugins/store";
@@ -152,6 +153,7 @@ export function createEditor(parent: HTMLElement, options: Options) {
         merging ? [] : pairing,
         baseActions,
         commentActions,
+        extractVariable(options.path, options.onSymbol),
         keys.of(actionKeymap(activeBindings(), MAC)),
         keymap.of([indentWithTab]),
         // Before basicSetup, so it sees `{` ahead of the bracket closer.
