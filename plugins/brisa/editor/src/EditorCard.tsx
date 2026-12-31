@@ -475,6 +475,25 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
           await queue;
         },
         format: () => format(true, current()),
+        settled: () => queue,
+        reload: async () => {
+          clearTimeout(timer);
+          // A write under way would come after, and put the old text back.
+          await queue;
+          const disk = await readFile(path);
+          if (disposed) return;
+          saved = disk;
+          conflict = false;
+          if (!inZip) keepText(path, disk);
+          editor.replace(disk);
+          second?.setEndings(disk);
+          if (markdown) setSource(editor.text());
+          clearTimeout(timer);
+          onDisk();
+          setError("");
+          retitle();
+          keepDraft();
+        },
       });
       if (!inZip) tellEditors({ root, path, kind: "open" });
       const unfollow = onSettings(() => {

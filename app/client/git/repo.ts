@@ -43,9 +43,15 @@ export function useGitData<T>(root: string, active: boolean, load: () => Promise
   return { data, error };
 }
 
-/** Tells every view of the project that files or the repository changed. `gitOnly`: no file of the work tree did (a fetch), so the type service has nothing to check again. */
-export const changed = (root: string, gitOnly = false) =>
-  window.dispatchEvent(Object.assign(new CustomEvent("brisa:fs", { detail: root }), { gitOnly }));
+/**
+ * Tells every view of the project that files or the repository changed. `gitOnly`: no file of the work tree did (a fetch),
+ * so the type service has nothing to check again. `asked`: someone waits for it, so it does that at once.
+ */
+export const changed = (root: string, gitOnly = false, asked = false) =>
+  window.dispatchEvent(Object.assign(new CustomEvent("brisa:fs", { detail: root }), { gitOnly, asked }));
+
+/** Whether a `brisa:fs` event came from Reload from Disk. */
+export const isAsked = (event: Event) => !!(event as Event & { asked?: boolean }).asked;
 
 /** Whether a `brisa:fs` event came from git alone. */
 export const isGitOnly = (event: Event) => !!(event as Event & { gitOnly?: boolean }).gitOnly;

@@ -52,6 +52,7 @@ Right-click any row, or empty space (acts on the project folder), in the Project
 - [Cut, Copy, Paste](file-clipboard.md).
 - Duplicate: name the copy in a row under the original. Left as it is, it becomes `name copy.ext`.
 - Open in Preview, on HTML files: see [preview.md](preview.md#html-files-of-the-project).
+- [Reload from Disk](files-reload.md).
 - Copy Path, Copy Relative Path, Reveal in File Manager. The two copy items are also in the menu of an editor tab; a file outside the project has only Copy Path.
 
 ## Performance

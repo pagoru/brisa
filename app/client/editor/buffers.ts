@@ -14,6 +14,10 @@ export type Buffer = {
   dirty: () => boolean;
   save: () => Promise<void>;
   format: () => Promise<void>;
+  /** Resolves when no write is under way. */
+  settled: () => Promise<void>;
+  /** Takes the text on disk, also over edits that are not saved. Rejects when the file cannot be read. */
+  reload: () => Promise<void>;
 };
 
 export const buffers = new Map<string, Buffer>();

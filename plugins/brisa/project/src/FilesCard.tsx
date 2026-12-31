@@ -12,6 +12,7 @@ import { renameExpanded, renameStored, renameTabs, type Renamed } from "@brisa/p
 import { previewEnabled } from "@brisa/parts/preview/enabled";
 import { isPage } from "@brisa/parts/preview/pages";
 import { foldersTo } from "@brisa/parts/reveal";
+import { reloadFromDisk } from "@brisa/parts/reload";
 import { isOn } from "@brisa/parts/plugins/store";
 import { marks, useProblems } from "@brisa/parts/problems/store";
 import { setting, useSettings } from "@brisa/parts/settings/store";
@@ -371,6 +372,7 @@ export function FilesCard({ api, containerApi, params }: IDockviewPanelProps<{ a
         ...clipItems(top, []),
         { label: inZip ? "Copy Path of the Zip" : "Copy Path", run: () => copyText(top) },
         { label: "Reveal in File Manager", run: () => void revealPath(top) },
+        ...(inZip ? [] : [{ label: "Reload from Disk", run: () => void reloadFromDisk(root, containerApi, [top]) }]),
         ...(only
           ? ["separator" as const, { label: "Show the Whole Project", run: () => setOnly(false) }, { label: "Clear Folder Filter", run: () => setFilter("") }]
           : []),
@@ -394,7 +396,10 @@ export function FilesCard({ api, containerApi, params }: IDockviewPanelProps<{ a
       "separator" as const,
       { label: "Duplicate…", run: () => void startPasting({ path: entry.path, mode: "copy" }, entry.path.slice(0, entry.path.lastIndexOf("/"))) },
       ...pathItems(root, entry.path),
-      ...(inZip ? [] : [{ label: "Reveal in File Manager", run: () => void revealPath(entry.path) }]),
+      ...(inZip ? [] : [
+        { label: "Reveal in File Manager", run: () => void revealPath(entry.path) },
+        { label: "Reload from Disk", run: () => void reloadFromDisk(root, containerApi, many ? [...multi] : [entry.path]) },
+      ]),
     ];
     const filtering = entry.path === filterPath;
     const limit = filtering

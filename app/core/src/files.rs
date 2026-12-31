@@ -646,6 +646,12 @@ pub async fn missing_folders(paths: Vec<String>) -> Vec<String> {
         .collect()
 }
 
+/// Forgets the files the last search listed, for a change the watcher did not see.
+#[tauri::command]
+pub fn relist_files(root: String) {
+    crate::listing::changed(&root);
+}
+
 /// The folder given on the command line, as in `brisa .`. `--temp` comes back as is: the window asks which template.
 #[tauri::command(async)]
 pub fn initial_project() -> Option<String> {

@@ -69,6 +69,7 @@ Start here. Every doc in the project lives under `/docs` and is linked from an i
 | [interface-speed.md](interface-speed.md) | What keeps the start and long lists fast, with measurements |
 | [redraws.md](redraws.md) | Why the glow moves in steps, what smooth spinners cost, with measurements |
 | [files.md](files.md) | Project card: ignored files, the opened file, moving files |
+| [files-reload.md](files-reload.md) | Reload from Disk: read again what another program changed |
 | [files-filter.md](files-filter.md) | Project card: showing only the filtered folder |
 | [file-clipboard.md](file-clipboard.md) | Copy, cut, paste and drop files with the OS |
 | [markdown.md](markdown.md) | Markdown files: editor, split and preview |

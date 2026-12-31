@@ -144,6 +144,8 @@ export const findInFiles = (root: string, query: string, options: Options, folde
   invoke<Matches>("find_in_files", { root, query, options, folder });
 /** `jobs` limits the run to those jobs. */
 export const workflowCommand = (path: string, jobs?: string[]) => invoke<string>("workflow_command", { path, jobs });
+/** The searches list the project's files again, also when the watcher told of no change. */
+export const relistFiles = (root: string) => invoke<void>("relist_files", { root });
 export const trashPath = (root: string, path: string) => invoke<void>("trash_path", { root, path });
 /** Returns the new path. What git tracks is renamed in git too. */
 export const renamePath = (root: string, path: string, name: string) =>
