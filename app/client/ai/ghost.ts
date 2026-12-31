@@ -2,6 +2,7 @@
 import { completionStatus } from "@codemirror/autocomplete";
 import { StateEffect, StateField, type EditorState, type Transaction } from "@codemirror/state";
 import { Decoration, EditorView, WidgetType, type Command } from "@codemirror/view";
+import { fitting } from "./fits";
 
 export type Ghost = { pos: number; text: string };
 
@@ -82,12 +83,13 @@ export function gap(state: EditorState) {
   return prefix.trim() ? { prefix, suffix: state.sliceDoc(main.head, main.head + AFTER) } : undefined;
 }
 
-/** The model's answer without blank ends or chat, and without repeating what already follows the cursor. */
-export function worthShowing(answer: string, { prefix, suffix }: { prefix: string; suffix: string }) {
-  let text = answer.replace(/\r\n/g, "\n");
-  // A Markdown fence in a file that has none is the model talking, and so is what comes after it.
-  if (!`${prefix}${suffix}`.includes("```")) text = text.replace(/^[ \t]*```[\s\S]*/m, "");
-  text = text.trimEnd();
+/** The model's answer without blank ends or chat, and without what already follows the cursor. */
+export function worthShowing(answer: string, { prefix, suffix, markdown }: { prefix: string; suffix: string; markdown?: boolean }) {
+  // The model's own marks, such as <|cursor|>, end what it had to say.
+  let text = answer.replace(/\r\n/g, "\n").replace(/<\|\w+\|>[\s\S]*/, "");
+  // A Markdown fence in code is the model talking, and so is what comes after it.
+  if (!markdown && !`${prefix}${suffix}`.includes("```")) text = text.replace(/^[ \t]*```[\s\S]*/m, "");
+  text = fitting(text, prefix.replace(/\r\n/g, "\n"), suffix.replace(/\r\n/g, "\n")).trimEnd();
   const rest = suffix.split("\n")[0].trim();
   if (rest && text.endsWith(rest)) text = text.slice(0, -rest.length).trimEnd();
   return text.trim() ? text : "";
