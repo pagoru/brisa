@@ -54,16 +54,21 @@ class Docs extends WidgetType {
     const head = declarationHeader(this.declaration, tags.some((t) => t.name === "deprecated"));
     if (head) dom.appendChild(head);
     dom.appendChild(renderDocs(docs, tags));
+    // The space around the box is padding of a wrapper: CodeMirror does not count margins in a widget's
+    // height, so the line numbers and the mouse would drift from the text a little more with each box.
+    const space = document.createElement("div");
+    space.className = "cm-jsdoc-space";
+    space.appendChild(dom);
     // The Edit comment button reveals the raw text; so does moving the cursor into it.
     const edit = dom.appendChild(document.createElement("button"));
     edit.className = "edit";
     edit.textContent = "Edit comment";
     edit.onclick = () => {
-      const at = view.posAtDOM(dom);
+      const at = view.posAtDOM(space);
       view.dispatch({ selection: { anchor: at }, scrollIntoView: true });
       view.focus();
     };
-    return dom;
+    return space;
   }
   ignoreEvent(event: Event) {
     return event.type !== "dblclick";

@@ -124,6 +124,8 @@ class Part extends WidgetType {
   override eq(other: Part) { return other.mark === this.mark; }
   toDOM(view: EditorView) {
     const box = document.createElement("div");
+    // Keeps the margins of what the plugin draws inside: CodeMirror does not count those outside.
+    box.style.display = "flow-root";
     const root = createRoot(box);
     root.render(guarded(this.owner, () => this.mark.above!(view.contentDOM.clientWidth)));
     Object.assign(box, { unmount: () => root.unmount() });
