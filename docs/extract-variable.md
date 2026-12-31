@@ -11,7 +11,8 @@ A statement that is only the expression becomes the declaration. An arrow functi
 
 ## Refused, with the reason
 
-- The condition of a loop: it is worked out on each turn.
+- The condition of a loop: it is worked out on each turn. Also the one of an `elseif`.
+- In Rust, what a method that may change it is called on, such as `a.items` in `a.items.push(1)`.
 - Default values of parameters, class properties and constants, macros in Rust, `fn` and `<?= ?>` in PHP.
 - What is called (`a.b` in `a.b()`), written to, or part of an optional chain.
 

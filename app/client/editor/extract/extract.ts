@@ -35,6 +35,14 @@ const EXPRESSION =
 const NEVER = /^(Assignment|Update|Break|Return|Continue|Throw|Include|While|For|Loop|Sequence)Expression$/;
 const PLAIN = /^(VariableName|Identifier|ScopedIdentifier|BooleanLiteral|Boolean|null|nil)$/;
 
+const WORD = /[\p{L}\p{N}_$]/u;
+/** Methods of Rust that only read what they are called on. */
+const READS =
+  /^(iter|chars|bytes|lines|keys|values|len|is_\w+|has_\w+|get|first|last|contains\w*|starts_with|ends_with|split(?!_off)\w*|trim\w*|clone|cloned|copied|to_\w+|as_(?!mut|deref_mut)\w+|borrow|lock|eq|ne|cmp|partial_cmp|join|concat|windows|chunks|display|exists|parent|file_name|extension|parse|repeat|replace\w*|abs|pow|sqrt|floor|ceil|round|load)$/;
+/** Methods that change the value they are called on, such as a new iterator. */
+const CHANGES =
+  /^(next\w*|nth\w*|peek\w*|any|all|find\w*|position|rposition|try_\w+|by_ref|push\w*|pop\w*|insert\w*|remove\w*|extend\w*|append|clear|sort\w*|split_off|retain\w*|drain|truncate|dedup\w*|entry|read\w*|write\w*|flush|seek|arg|args|env|envs|current_dir|stdin|stdout|stderr|spawn|output|status)$|_mut$/;
+
 const children = (node: SyntaxNode) => {
   const all: SyntaxNode[] = [];
   for (let child = node.firstChild; child; child = child.nextSibling) all.push(child);
@@ -103,7 +111,8 @@ export class Extractor {
     scope.cursor().iterate((ref) => {
       if (ref.name !== node.name || ref.to - ref.from !== text.length || ref.from === node.from || this.text(ref) !== text) return;
       const twin = ref.node;
-      if (!this.refused(twin) && same(this.boundary(twin, uses), boundary)) twins.push(twin);
+      if (this.refused(twin) || !same(this.boundary(twin, uses), boundary) || this.hoisted(twin, node) || this.borrows(twin) !== this.borrows(node)) return;
+      twins.push(twin);
     });
     // The nearest ones first: one that cannot join does not keep the others out.
     let all = [node];
@@ -112,6 +121,17 @@ export class Extractor {
       if (!("error" in this.anchor(more, writes))) all = more;
     }
     return { node, all };
+  }
+
+  /** Whether `twin` is in a function that can be called above its own place, before the new variable has a value. */
+  private hoisted(twin: SyntaxNode, node: SyntaxNode) {
+    for (let it = twin.parent; it; it = it.parent) if (it.name === "FunctionDeclaration" && !inside(node, it)) return true;
+    return false;
+  }
+
+  /** In Rust, whether a method or field is read from a place: taking the place out would move it. */
+  private borrows(node: SyntaxNode) {
+    return this.language === "rust" && /^((Field|Index)Expression|Identifier)$/.test(node.name) && node.parent!.name === "FieldExpression" && isFirst(node);
   }
 
   /** Why a node that looks like an expression is not one that can have a name. */
@@ -127,13 +147,18 @@ export class Extractor {
     if (node.name === "ParenthesizedExpression" && /^(If|While|Do|Switch)Statement$|^MatchExpression$/.test(parent.name)) return NOT_WHOLE;
     if (this.language === "js" && /Type$|^Type/.test(parent.name)) return "A type cannot be a variable.";
     if (/^(String|HeredocString|ImportDeclaration|ExportDeclaration|ClassMemberName)$/.test(parent.name) && (parent.name !== "ExportDeclaration" || node.name === "String")) return NOT_WHOLE;
-    if (/^(CallExpression|NewExpression|TaggedTemplateExpression|InstantiationExpression|GenericFunction)$/.test(parent.name)) {
-      const callee = parent.name === "NewExpression" ? parent.firstChild?.nextSibling : parent.firstChild;
-      if (same(callee ?? null, node) && /^(Member|Field|Instantiation|Scoped)Expression$|^(VariableName|Identifier|ScopedIdentifier|GenericFunction)$/.test(node.name)) {
+    // `(a.b)()` also calls it on `a`.
+    let outer = node;
+    while (outer.parent!.name === "ParenthesizedExpression") outer = outer.parent!;
+    if (/^(CallExpression|NewExpression|TaggedTemplateExpression|InstantiationExpression|GenericFunction)$/.test(outer.parent!.name)) {
+      const callee = outer.parent!.name === "NewExpression" ? outer.parent!.firstChild?.nextSibling : outer.parent!.firstChild;
+      if (same(callee ?? null, outer) && this.unwrapped(node) && /^(Member|Field|Instantiation|Scoped)Expression$|^(VariableName|Identifier|ScopedIdentifier|GenericFunction)$/.test(this.unwrapped(node)!.name)) {
         return "What is called keeps its place: select the whole call.";
       }
     }
     if (parent.name === "Property" && isFirst(node)) return NOT_WHOLE;
+    // `"use strict"` is not a value.
+    if (this.language === "js" && node.name === "String" && parent.name === "ExpressionStatement") return NOT_WHOLE;
     if (isFirst(node) && /^(Member|Call|Subscript)Expression$/.test(parent.name)) {
       for (let part: SyntaxNode | null = node; part; part = part.firstChild) {
         if (part.getChild("?.") || part.getChild("?->")) return "Part of an optional chain cannot be taken out of it: select the whole chain.";
@@ -141,6 +166,7 @@ export class Extractor {
     }
     for (let it: SyntaxNode = node; it.parent && !isStatement(it); it = it.parent) if (this.isTarget(it)) return "What is written to cannot be a variable.";
     if (this.language === "php" && parent.name === "ArgList" && /^(isset|empty|unset)$/i.test(this.text(parent.parent!.firstChild!))) return NOT_WHOLE;
+    if (this.language === "rust" && this.mayChange(node)) return "The call after it may change it: select the whole call.";
     if (this.language === "rust" && parent.name === "ExpressionStatement" && !parent.getChild(";") && parent.nextSibling?.name !== "}") return NOT_WHOLE;
   }
 
@@ -150,8 +176,28 @@ export class Extractor {
     if (!parent) return false;
     if (/^(Assignment|Update)Expression$/.test(parent.name)) return isFirst(node) || parent.name === "UpdateExpression" && !isFirst(node) && /^(\+\+|--)$/.test(this.text(parent.firstChild!));
     if (parent.name === "Targets") return true;
+    // What a loop gives a value to on each turn.
+    if (/^For(Of|In)Spec$/.test(parent.name)) return node.from < (parent.getChild("of") ?? parent.getChild("in"))!.from;
+    if (parent.name === "ForSpec" && parent.getChild("as")) return node.from > parent.getChild("as")!.from;
     if (/^(Postfix|Unary)Expression$/.test(parent.name)) return /^(\+\+|--|delete)$/.test(this.text(parent.name === "PostfixExpression" ? parent.lastChild! : parent.firstChild!));
     return parent.name === "ReferenceExpression" && !!parent.getChild("mut");
+  }
+
+  /** In Rust, whether a method called on a node may need it to be `mut`, which the name would not be. */
+  private mayChange(node: SyntaxNode) {
+    const place = /^(Identifier|self|FieldExpression|IndexExpression)$/.test(node.name);
+    let owner = node;
+    while (owner.parent && isFirst(owner) && /^(Field|Index|Parenthesized|Try)Expression$/.test(owner.parent.name) && owner.parent.parent?.name !== "CallExpression") owner = owner.parent;
+    const field = owner.parent;
+    if (field?.name !== "FieldExpression" || !same(field.firstChild, owner) || field.parent?.name !== "CallExpression" || !same(field.parent.firstChild, field)) return false;
+    const method = this.text(field.lastChild!);
+    return place ? !READS.test(method) : CHANGES.test(method);
+  }
+
+  /** What is in the parentheses. */
+  private unwrapped(node: SyntaxNode) {
+    while (node.name === "ParenthesizedExpression" && node.firstChild?.nextSibling) node = node.firstChild.nextSibling;
+    return node;
   }
 
   /** The names an expression reads. */
@@ -171,7 +217,7 @@ export class Extractor {
     for (let it = node.parent; it; it = it.parent) {
       if (!isFunction(it)) continue;
       if (any || it.name === "FunctionItem" || this.language === "php") return it;
-      if (it.name !== "ArrowFunction" && (uses.has("this") || uses.has("super"))) return it;
+      if (it.name !== "ArrowFunction" && (uses.has("this") || uses.has("super") || uses.has("arguments"))) return it;
     }
     return null;
   }
@@ -212,8 +258,8 @@ export class Extractor {
 
   /** Whether `parent` is a list of statements with `node` as one of them. */
   private holds(parent: SyntaxNode, node: SyntaxNode) {
-    if (/^(Script|Block|ColonBlock|Template)$/.test(parent.name)) return node.name !== "CaseStatement";
-    return (parent.name === "SwitchBody" && node.name !== "CaseLabel") || (parent.name === "CaseStatement" && isStatement(node));
+    if (/^(Script|Block|ColonBlock|Template)$/.test(parent.name)) return !/^(Case|Default)Statement$/.test(node.name);
+    return (parent.name === "SwitchBody" && !/^(Case|Default)Label$/.test(node.name)) || (/^(Case|Default)Statement$/.test(parent.name) && isStatement(node));
   }
 
   private anchor(nodes: SyntaxNode[], writes: number[]): Anchor | Refusal {
@@ -237,13 +283,28 @@ export class Extractor {
       const refused = this.barrier(parent, node);
       if (refused) return { error: refused };
       if (this.holds(parent, node)) {
-        if (inside(span, parent)) return { node };
+        if (inside(span, parent) && !this.otherCase(parent, node, span)) return this.reaches(nodes, node) ?? { node };
         continue;
       }
       const wrap = this.wrap(parent, node);
-      if (wrap && inside(span, node)) return { node, wrap };
+      if (wrap && inside(span, node)) return this.reaches(nodes, node) ?? { node, wrap };
     }
     return { error: "There is no place for a variable here." };
+  }
+
+  /** Why one of `nodes` cannot use a name declared at `place`: it may be worked out more than once, or somewhere else. */
+  private reaches(nodes: SyntaxNode[], place: SyntaxNode): Refusal | undefined {
+    for (const start of nodes) {
+      for (let node = start; node.parent && !same(node.parent, place.parent); node = node.parent) {
+        const error = this.barrier(node.parent, node);
+        if (error) return { error };
+      }
+    }
+  }
+
+  /** The cases of a `switch` are one list in JavaScript, but a declaration in one does not run for the others. */
+  private otherCase(parent: SyntaxNode, first: SyntaxNode, span: Range) {
+    return parent.name === "SwitchBody" && children(parent).some((it) => /^(Case|Default)Label$/.test(it.name) && it.from > first.from && it.from < span.to);
   }
 
   /** What a declaration cannot be taken out of. */
@@ -256,6 +317,10 @@ export class Extractor {
     if (/^(While|Do|Repeat)Statement$|^WhileExpression$/.test(name) && node.name !== "Block" && node.name !== "ColonBlock" && !isStatement(node)) {
       return "The condition of a loop is worked out on each turn, so it cannot be taken out.";
     }
+    if (name === "IfStatement" && !/Block$/.test(node.name) && !isStatement(node) && (parent.getChild("elseif")?.from ?? Infinity) < node.from) {
+      return "This condition is only worked out when the ones before are false, so it cannot be taken out.";
+    }
+    if (name === "CaseStatement" && !isStatement(node)) return "There is no place for a variable here.";
     if (name === "ForSpec") {
       const end = Math.min(parent.getChild(";")?.from ?? Infinity, parent.getChild("VariableDeclaration")?.to ?? Infinity);
       if (node.from >= end) return "This part of a loop is worked out on each turn, so it cannot be taken out.";
@@ -299,7 +364,9 @@ export class Extractor {
     const names = new Set<string>();
     this.tree.iterate({
       enter: (ref) => {
-        if (/^(VariableName|VariableDefinition|Identifier|BoundIdentifier|TypeDefinition)$/.test(ref.name)) names.add(this.text(ref).replace(/^\$/, ""));
+        if (!/^(VariableName|VariableDefinition|Identifier|BoundIdentifier|TypeDefinition)$/.test(ref.name)) return;
+        // In JavaScript the `$` is part of the name.
+        names.add(this.language === "php" ? this.text(ref).replace(/^\$/, "") : this.text(ref));
       },
     });
     return names;
@@ -330,14 +397,15 @@ export class Extractor {
     const own = this.indentAt(node.from);
     let value = this.text({ from, to }).trim();
     if (this.movable(node)) value = value.split("\n").map((row, i) => (i && row.startsWith(own) ? indent + row.slice(own.length) : row)).join("\n");
-    // Taking a field out of its owner would move it.
-    if (this.language === "rust" && /^(Field|Index)Expression$/.test(node.name) && node.parent!.name === "FieldExpression" && isFirst(node)) value = `&${value}`;
+    if (this.borrows(node)) value = `&${value}`;
 
     // A statement that is only the expression becomes the declaration.
     const first = nodes[0];
     const whole = first.parent!.name === "ExpressionStatement" && same(first.parent, anchor.node) && (this.language !== "rust" || !!first.parent!.getChild(";"));
+    // Without a `;` a line that starts like this would go on with the value.
+    const stop = this.language === "js" && !whole && anchor.wrap !== "return" && /^[(\[`+\-/]/.test(doc.sliceString(anchor.node.from, anchor.node.from + 1)) ? ";" : semicolon;
     const declared: Piece[] = [`${keyword}${sigil}`, NAME, " = "];
-    const declaration: Piece[] = whole ? [] : [...declared, value + semicolon];
+    const declaration: Piece[] = whole ? [] : [...declared, value + stop];
 
     if (anchor.wrap) {
       const body = anchor.node;
@@ -354,14 +422,21 @@ export class Extractor {
       }
     } else if (!whole) {
       const inline = before.trim() !== "";
-      const end = inline && this.language === "js" ? ";" : semicolon;
+      const end = inline && this.language === "js" ? ";" : stop;
       edits.push({ from: anchor.node.from, to: anchor.node.from, insert: [...declared, value + end, inline ? " " : `\n${indent}`] });
     }
     for (const it of nodes) {
       if (whole && it === first) edits.push({ from: it.from, to: it.from, insert: declared });
       else {
         const braces = it.name === "JSXElement" && it.parent!.name === "JSXElement";
-        edits.push({ from: it.from, to: it.to, insert: [`${braces ? "{" : ""}${sigil}`, NAME, braces ? "}" : ""] });
+        // `print "a"` calls it without parentheses, which a name needs.
+        const call = this.language === "lua" && it.parent!.name === "ArgList" && !it.parent!.getChild("(");
+        const [open, close] = braces ? ["{", "}"] : call ? ["(", ")"] : ["", ""];
+        // Quotes and parentheses can touch a word, as in `return"a"`.
+        const bare = !open && !sigil;
+        const before = bare && WORD.test(doc.sliceString(it.from - 1, it.from)) ? " " : "";
+        const after = !close && WORD.test(doc.sliceString(it.to, it.to + 1)) ? " " : "";
+        edits.push({ from: it.from, to: it.to, insert: [`${before}${open}${sigil}`, NAME, `${close}${after}`] });
       }
     }
     if (anchor.wrap) edits.push({ from: anchor.node.to, to: anchor.node.to, insert: [`${anchor.wrap === "return" ? semicolon : ""}\n${outer}}`] });

@@ -27,11 +27,11 @@ function tokens(text: string) {
 }
 
 /** How tight each operator binds, to its left and to its right. */
-const BINARY: Record<string, [number, number]> = {
+const BINARY = new Map<string, [number, number]>(Object.entries({
   or: [1, 1], and: [2, 2], "<": [3, 3], ">": [3, 3], "<=": [3, 3], ">=": [3, 3], "~=": [3, 3], "==": [3, 3],
   "|": [4, 4], "~": [5, 5], "&": [6, 6], "<<": [7, 7], ">>": [7, 7], "..": [9, 8], "+": [10, 10], "-": [10, 10],
   "*": [11, 11], "/": [11, 11], "//": [11, 11], "%": [11, 11], "^": [14, 13],
-};
+}));
 const UNARY = 12;
 
 function parse(text: string): Node {
@@ -115,7 +115,7 @@ function parse(text: string): Node {
   const expression = (limit = 0): Node => {
     let left = ["not", "-", "#", "~"].some(is) ? node("UnaryExpression", [leaf("Operator"), expression(UNARY)]) : simple();
     for (;;) {
-      const power = all[at].kind === "string" ? undefined : BINARY[all[at].text];
+      const power = all[at].kind === "string" ? undefined : BINARY.get(all[at].text);
       if (!power || power[0] <= limit) return left;
       left = node("BinaryExpression", [left, leaf("Operator"), expression(power[1])]);
     }
@@ -139,7 +139,7 @@ function parse(text: string): Node {
       return node("ForStatement", [...parts, take("do"), block(), take("end")]);
     }
     if (is("function")) {
-      const parts = [leaf("function"), name("VariableName")];
+      const parts = [leaf("function"), name(/^[.:]$/.test(all[at + 1].text) ? "VariableName" : "VariableDefinition")];
       while (is(".") || is(":")) parts.push(leaf("."), name("PropertyName"));
       return node("FunctionStatement", [...parts, ...body()]);
     }

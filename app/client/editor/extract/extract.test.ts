@@ -43,6 +43,8 @@ Deno.test("TypeScript: declares it above the statement", cases("a.ts", [
   ["switch (q) {\n  case 1:\n    g(«a.b»);\n}", "switch (q) {\n  case 1:\n    const ‹b› = a.b;\n    g(‹b›);\n}"],
   ["export default «a.b»;\n", "const ‹b› = a.b;\nexport default ‹b›;\n"],
   ["const t = `x${«a.b»}`\nfoo()\n", "const ‹b› = a.b\nconst t = `x${‹b›}`\nfoo()\n"],
+  ["a()\n;(g)(«a.b»)\n", "a()\n;const ‹b› = a.b; (g)(‹b›)\n"],
+  ["function f() {\n  (g)(«a.b»)\n}\n", "function f() {\n  const ‹b› = a.b;\n  (g)(‹b›)\n}\n"],
   ["f(«(a + b)») * 2;\n", "const ‹result› = a + b;\nf(‹result›) * 2;\n"],
 ]));
 
@@ -93,19 +95,45 @@ Deno.test("the same expression, in all its places", cases("a.ts", [
   ["f(«a.b»);\na = c;\nf(a.b);\n", "const ‹b› = a.b;\nf(‹b›);\na = c;\nf(a.b);\n"],
   ["f(«a.b»);\nwhile (c) {\n  g(a.b);\n  a = c;\n}\n", "const ‹b› = a.b;\nf(‹b›);\nwhile (c) {\n  g(a.b);\n  a = c;\n}\n"],
   ["f(«this.b»);\nfunction g() { return this.b; }\n", "const ‹b› = this.b;\nf(‹b›);\nfunction g() { return this.b; }\n"],
+  // Not where it is worked out on each turn, or when the function is called.
+  ["f(«a.b»);\nwhile (a.b) g();\n", "const ‹b› = a.b;\nf(‹b›);\nwhile (a.b) g();\n"],
+  ["f(«a.b»);\nfunction g(x = a.b) {}\n", "const ‹b› = a.b;\nf(‹b›);\nfunction g(x = a.b) {}\n"],
+  // A declaration in one case does not run for the others.
+  ["switch (q) {\n  case 1:\n    f(«a.b»);\n    break;\n  default:\n    g(a.b);\n}\n", "const ‹b› = a.b;\nswitch (q) {\n  case 1:\n    f(‹b›);\n    break;\n  default:\n    g(‹b›);\n}\n"],
+  ["switch (q) {\n  case 1:\n    f(«a.b»);\n    g(a.b);\n}\n", "switch (q) {\n  case 1:\n    const ‹b› = a.b;\n    f(‹b›);\n    g(‹b›);\n}\n"],
+  ["f(«arguments[0]»);\nh(function () { return arguments[0]; });\n", "const ‹argument› = arguments[0];\nf(‹argument›);\nh(function () { return arguments[0]; });\n"],
+  // Called above its place, it would find no value yet.
+  ["g();\nfunction g() { return a.b; }\nlog(«a.b»);\n", "g();\nfunction g() { return a.b; }\nconst ‹b› = a.b;\nlog(‹b›);\n"],
   // Other functions are another scope.
   ["function f() {\n  return «'some'»;\n}\ng('some');\n", "function f() {\n  const ‹some› = 'some';\n  return ‹some›;\n}\ng('some');\n"],
 ], true));
 
 Deno.test("the same expression in the other languages", async () => {
   assertEquals(await extract("a.rs", "fn m() {\n  f(«a.b()»);\n  g(a.b());\n  let a = 1;\n  g(a.b());\n}\n", true), "fn m() {\n  let ‹b› = a.b();\n  f(‹b›);\n  g(‹b›);\n  let a = 1;\n  g(a.b());\n}\n");
+  assertEquals(await extract("a.rs", "fn m() {\n  let n = «a.b».len();\n  let v = a.b;\n}\n", true), "fn m() {\n  let ‹b› = &a.b;\n  let n = ‹b›.len();\n  let v = a.b;\n}\n");
+  assertEquals(await extract("a.php", "<?php\nf(«$a['$key']»);\n"), "<?php\n$‹value› = $a['$key'];\nf($‹value›);\n");
   assertEquals(await extract("a.php", "<?php\nforeach ($l as $v) {\n  f(«$v->a»);\n}\ng($v->a);\n", true), "<?php\nforeach ($l as $v) {\n  $‹a› = $v->a;\n  f($‹a›);\n}\ng($v->a);\n");
   assertEquals(await extract("a.lua", "f(«a.b»)\ng(a.b)\na = 1\ng(a.b)\n", true), "local ‹b› = a.b\nf(‹b›)\ng(‹b›)\na = 1\ng(a.b)\n");
 });
 
+Deno.test("a name does not join the word beside it", async () => {
+  assertEquals(await extract("a.ts", "function f() {\n  return«'hola'»;\n}\n"), "function f() {\n  const ‹hola› = 'hola';\n  return ‹hola›;\n}\n");
+  assertEquals(await extract("a.ts", "f(«'hola'»in b);\n"), "const ‹hola› = 'hola';\nf(‹hola› in b);\n");
+  assertEquals(await extract("a.lua", "print «'hola'»\n"), "local ‹hola› = 'hola'\nprint (‹hola›)\n");
+  assertEquals(await extract("a.lua", "f«{ 1 }»\n"), "local ‹options› = { 1 }\nf(‹options›)\n");
+  assertEquals(await extract("a.lua", "constructor = «a.b»\nx = 1 constructor()\n"), "local ‹b› = a.b\nconstructor = ‹b›\nx = 1 constructor()\n");
+});
+
+Deno.test("PHP: the cases of a switch", cases("a.php", [
+  ["<?php\nswitch ($q) {\n  default:\n    f(«$a->b»);\n}\n", "<?php\nswitch ($q) {\n  default:\n    $‹b› = $a->b;\n    f($‹b›);\n}\n"],
+  ["<?php\nswitch ($q) {\n  case 1:\n    f(«$a->b»);\n    break;\n  default:\n    g($a->b);\n}\n", "<?php\n$‹b› = $a->b;\nswitch ($q) {\n  case 1:\n    f($‹b›);\n    break;\n  default:\n    g($‹b›);\n}\n"],
+], true));
+
 Deno.test("a name that is taken is not suggested", cases("a.ts", [
   ["const name = 1;\nf(«user.name»);\n", "const name = 1;\nconst ‹userName› = user.name;\nf(‹userName›);\n"],
   ["const value = 1, number = 2;\nf(«3»);\n", "const value = 1, number = 2;\nconst ‹number2› = 3;\nf(‹number2›);\n"],
+  ["const $name = 1;\nf(«user.name»);\n", "const $name = 1;\nconst ‹name› = user.name;\nf(‹name›);\n"],
+  ["const text = 1;\nf(«$text»);\n", "const text = 1;\nconst ‹value› = $text;\nf(‹value›);\n"],
   ["f(«a.class»);\n", "const ‹aClass› = a.class;\nf(‹aClass›);\n"],
 ]));
 
@@ -127,6 +155,19 @@ Deno.test("what cannot be a variable says so", async () => {
     ["a.rs", "fn f() { match x { n if «n > 1» => 2, _ => 3 } }", /no place/],
     ["a.php", "<b><?= «$a->b» ?></b>", /<\?=/],
     ["a.php", "<?php $f = fn($a) => «$a->b»;", /arrow function/],
+    ["a.rs", "fn f() { «a.items».push(1); }", /may change/],
+    ["a.rs", "fn f() { «a.items».split_off(1); }", /may change/],
+    ["a.ts", "«(a.b)»();", /whole call/],
+    ["a.ts", "(«a.b»)();", /whole call/],
+    ["a.ts", "for («a.b» of c) d();", /written to/],
+    ["a.ts", "function f() { «'use strict'»; }", /whole expression/],
+    ["a.php", "<?php foreach ($l as «$a->b») c();", /written to/],
+    ["a.lua", "function «f»() end", /whole expression/],
+    ["a.rs", "fn f() { «a.b».items[0].push(1); }", /may change/],
+    ["a.rs", "fn f() { «v.iter()».next(); }", /may change/],
+    ["a.php", "<?php if ($a) f(); elseif («$a->b») g();", /ones before/],
+    ["a.php", "<?php switch ($a) { case «$a->b»: g(); }", /no place/],
+    ["a.lua", "if a then f() elseif «a.b» then g() end", /ones before/],
     ["a.lua", "repeat f() until «a.b»", /each turn/],
   ];
   for (const [path, code, why] of no) {

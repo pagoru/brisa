@@ -14,7 +14,7 @@ const KEYWORDS: Record<Language, Set<string>> = {
   lua: new Set("and break do else elseif end false for function goto if in local nil not or repeat return then true until while".split(" ")),
 };
 const usable = (name: string, language: Language) =>
-  (language === "js" || language === "php" ? /^[\p{L}_$][\p{L}\p{N}_$]*$/u : /^[A-Za-z_]\w*$/).test(name) &&
+  (language === "js" ? /^[\p{L}_$][\p{L}\p{N}_$]*$/u : language === "php" ? /^[\p{L}_][\p{L}\p{N}_]*$/u : /^[A-Za-z_]\w*$/).test(name) &&
   !KEYWORDS[language].has(name) && (language !== "js" || isName(name));
 
 const KINDS: [RegExp, string][] = [
