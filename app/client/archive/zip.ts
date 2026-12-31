@@ -35,7 +35,7 @@ export const zipDiscard = (zip: string) => invoke<void>("zip_discard", { zip });
 export const onZipChanged = (zip: string, run: () => void) => listen<string>("zip-changed", ({ payload }) => payload === zip && run());
 
 /** The zip cards on screen, so that the window's shortcuts act inside the one in front. */
-export const openZips = new Map<string, { dock: DockviewApi; find: () => void }>();
+export const openZips = new Map<string, { dock: DockviewApi; find: (replace: boolean) => void }>();
 
 /** Asks about unsaved changes before a zip's card closes. False to keep it open. */
 export async function mayClose(zip: string) {

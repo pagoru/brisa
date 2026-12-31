@@ -39,6 +39,7 @@ export function ZipCard({ path, api }: { path: string; api: DockviewPanelApi }) 
   const [state, setState] = useState<ZipState>({ undo: null, redo: null, changes: 0, files: 0, size: 0 });
   const { width, splitter } = useSplit("brisa.zipTree", 230, 140, 480);
   const [finding, setFinding] = useState(0);
+  const [replacing, setReplacing] = useState(false);
   const [busy, setBusy] = useState(false);
   const expanded = useRef(new Set<string>());
   const card = useRef<HTMLDivElement>(null);
@@ -61,7 +62,7 @@ export function ZipCard({ path, api }: { path: string; api: DockviewPanelApi }) 
 
   useEffect(() => {
     if (!dock) return;
-    const entry = { dock, find: () => setFinding(Date.now()) };
+    const entry = { dock, find: (replace: boolean) => (setReplacing(replace), setFinding(Date.now())) };
     openZips.set(path, entry);
     const refresh = () =>
       void zipState(path).then((next) => {
@@ -183,7 +184,7 @@ export function ZipCard({ path, api }: { path: string; api: DockviewPanelApi }) 
               />
             </div>
           </div>
-          {createPortal(<FindInFiles root={path} asked={finding} onClose={() => setFinding(0)} onOpen={project.openFile} />, document.body)}
+          {createPortal(<FindInFiles root={path} asked={finding} replace={replacing} onClose={() => setFinding(0)} onOpen={project.openFile} />, document.body)}
         </div>
       </OpenFile.Provider>
     </ProjectContext.Provider>

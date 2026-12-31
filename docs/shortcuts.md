@@ -11,7 +11,7 @@ The keys of the default keymap, WebStorm's, listed with macOS names. Brisa shows
 | Shift, Shift | [Search everywhere](search.md) |
 | Cmd+Shift+O | Search file names |
 | Cmd+Shift+A | Search actions |
-| Cmd+Shift+F | Find in files |
+| Cmd+Shift+F / Cmd+Shift+R | Find / replace in files |
 | Shift+F10 | Run the selected task |
 | Shift+F6 | Rename, in the file tree |
 | Cmd+C / X / V | Copy, cut, paste [files](file-clipboard.md) with the system, when the pointer is over the file tree |
@@ -61,7 +61,7 @@ As in IntelliJ, and like a browser's history. Each project keeps the places the 
 | Eclipse keys | Action |
 | --- | --- |
 | Ctrl+Shift+R | Search file names |
-| Ctrl+H | Find in files |
+| Ctrl+H / Ctrl+Shift+H | Find / replace in files |
 | Ctrl+E | [Recent files](search.md#recent-files) |
 | Ctrl+F | Find and replace in the file |
 | Ctrl+K / Ctrl+Shift+K | Next / previous match |

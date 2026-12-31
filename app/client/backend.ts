@@ -137,11 +137,15 @@ export type Match = {
   before: string;
   found: string;
   after: string;
+  /** The whole match and what goes in its place, when a replacement was given. */
+  swap?: { from: string; to: string };
 };
 export type Matches = { matches: Match[]; files: number; more: boolean };
+/** `mask` is names such as `*.php, !*.test.php`; `to` replaces each match; `unsaved` is text that is not on disk yet, by path. */
+type Search = { mask?: string; to?: string; unsaved?: Record<string, string> };
 /** `folder` (relative to the project) limits the search to it. */
-export const findInFiles = (root: string, query: string, options: Options, folder = "") =>
-  invoke<Matches>("find_in_files", { root, query, options, folder });
+export const findInFiles = (root: string, query: string, options: Options, folder = "", more: Search = {}) =>
+  invoke<Matches>("find_in_files", { root, query, options, folder, ...more });
 /** `jobs` limits the run to those jobs. */
 export const workflowCommand = (path: string, jobs?: string[]) => invoke<string>("workflow_command", { path, jobs });
 export const trashPath = (root: string, path: string) => invoke<void>("trash_path", { root, path });

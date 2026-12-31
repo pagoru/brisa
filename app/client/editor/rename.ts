@@ -1,7 +1,6 @@
-/** Writes a rename into every file it touches: all of them, or none. */
+/** Writes a rename into every file it touches. */
 import type { Edit } from "../../core/types/usages.ts";
-import { readFile, writeFile } from "../backend";
-import { buffers } from "./buffers";
+import { writeAll } from "./writeAll";
 
 /** Names an identifier may not take. */
 const RESERVED = new Set(
@@ -29,26 +28,5 @@ export function applyEdits(content: string, edits: Edit[], from: string, to: str
     }, content);
 }
 
-export async function rename(root: string, edits: Edit[], from: string, to: string) {
-  const files = await Promise.all(
-    [...new Set(edits.map((e) => e.path))].map(async (path) => {
-      const open = buffers.get(path);
-      const before = open ? open.text() : await readFile(path);
-      const after = applyEdits(before, edits.filter((e) => e.path === path), from, to);
-      return { path, open, before, after };
-    }),
-  );
-  // Closed files first: if one cannot be written, the others go back and no editor has changed.
-  const written: typeof files = [];
-  try {
-    for (const file of files.filter((f) => !f.open)) {
-      await writeFile(file.path, file.after);
-      written.push(file);
-    }
-  } catch (e) {
-    await Promise.all(written.map((f) => writeFile(f.path, f.before)));
-    throw e;
-  }
-  for (const file of files) await file.open?.apply(file.after);
-  window.dispatchEvent(new CustomEvent("brisa:fs", { detail: root }));
-}
+export const rename = (root: string, edits: Edit[], from: string, to: string) =>
+  writeAll(root, edits.map((e) => e.path), (path, text) => applyEdits(text, edits.filter((e) => e.path === path), from, to));

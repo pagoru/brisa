@@ -428,3 +428,51 @@
 .menu .folder-filter {
   margin: 0 0 4px;
 }
+
+.find-files .files-mask {
+  flex: 0 1 calc(230px * var(--ui-scale));
+}
+
+.find-files .query .folder-picker {
+  flex: 1;
+}
+
+.find-files .primary:not(:disabled) {
+  background: var(--accent);
+  color: #fff;
+}
+
+.find-files button:disabled {
+  opacity: 0.5;
+}
+
+.find-files .note {
+  padding: 0 6px;
+  color: var(--text-strong);
+}
+
+.find-files input[type="checkbox"] {
+  flex: none;
+  align-self: flex-start;
+  margin: 3px 0 0;
+}
+
+.find-files .lines {
+  display: grid;
+  min-width: 0;
+}
+
+/* The line before in red and the one after in green, as in a diff. */
+.find-files .lines.was mark {
+  background: color-mix(in srgb, var(--error) 30%, transparent);
+}
+
+.find-files .lines.was code + code mark {
+  background: color-mix(in srgb, var(--icon-green) 35%, transparent);
+}
+
+.find-files .tick {
+  padding: 0 5px;
+  color: var(--text-dim);
+  font-size: calc(11px * var(--ui-scale));
+}
