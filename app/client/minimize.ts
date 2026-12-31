@@ -51,8 +51,26 @@ const fit = (group: DockviewGroupPanel) => {
   group.element.dataset.fitHeight = String(group.height);
 };
 
-/** Layout changes can add or remove neighbors, so the cut cards follow. */
-export const fitMinimized = (api: DockviewApi) => api.groups.filter(isMinimized).forEach(fit);
+const wasMinimized = (group: DockviewGroupPanel) => group.panels.find((p) => (p.params as Params | undefined)?.minimized)?.params as Params | undefined;
+
+/** Opens a group that is not minimized and still has something of it: a card that joined, or left another group. */
+const open = (group: DockviewGroupPanel) => {
+  const height = wasMinimized(group)?.restore || 300;
+  if (wasMinimized(group)) write(group, {});
+  squeeze(group, false);
+  if (group.height < MIN) group.api.setSize({ height });
+};
+
+/**
+ * Layout changes can add or remove neighbors, so the cut cards follow. They can also add a card to a minimized
+ * group, which opens it to show the card, or take one out to a group of its own, which is then minimized too.
+ */
+export const fitMinimized = (api: DockviewApi) =>
+  api.groups.forEach((group) => {
+    const cut = group.element.hasAttribute("data-minimized");
+    if (isMinimized(group)) cut ? fit(group) : squeeze(group, true);
+    else if (cut || wasMinimized(group)) open(group);
+  });
 
 const squeeze = (group: DockviewGroupPanel, on: boolean, smallest = MIN) => {
   // A card alone in its column cannot shrink, so the card itself is cut to the tab bar (see app.css).
@@ -120,12 +138,7 @@ export function toggleMaximize(api: DockviewApi, group?: DockviewGroupPanel) {
 /** Constraints are not saved with a layout, so put them back after one loads. */
 export function applyMinimized(api: DockviewApi) {
   api.groups.forEach((group) => {
-    if (!isMinimized(group)) {
-      // Cards that were minimized in another group keep nothing of it here.
-      if (group.panels.some((p) => (p.params as Params | undefined)?.minimized)) write(group, {});
-      squeeze(group, false);
-      return;
-    }
-    squeeze(group, true);
+    if (isMinimized(group)) squeeze(group, true);
+    else open(group);
   });
 }
