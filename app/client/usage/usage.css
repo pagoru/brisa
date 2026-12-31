@@ -29,6 +29,13 @@
   height: calc(15px * var(--ui-scale));
 }
 
+.rail .usage-icon {
+  flex: 0 1 auto;
+  width: calc(17px * var(--rail-scale));
+  height: calc(15px * var(--rail-scale));
+  max-height: 100%;
+}
+
 .usage-icon .usage-meter {
   flex: 1;
   flex-direction: column-reverse;

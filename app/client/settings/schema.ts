@@ -80,6 +80,8 @@ const onPage = <T extends Definition>(page: Page, it: T): T => ({ ...it, page })
 
 /** The size the stylesheets are written for. */
 export const UI_FONT_SIZE = 13;
+/** The size the rail is drawn for, in pixels. */
+export const RAIL_ICON_SIZE = 15;
 
 export const settings = {
   "appearance.theme": choice("Theme", "darcula", { darcula: "Islands Darcula", dark: "Islands Dark", light: "Islands Light" },
@@ -357,6 +359,8 @@ export const settings = {
   "rail.enabled": toggle("Show the rail", true,
     "The icons that open the cards. Off gives its room to the cards. They still open with their keys, from Search actions and from a button in the header, and background tasks show as toasts."),
   "rail.side": choice("Side", "right", { right: "Right", left: "Left", bottom: "Bottom" }, "Where the rail is in the window."),
+  "rail.iconSize": number("Icon size", RAIL_ICON_SIZE, [12, 32, 1],
+    "In pixels. The buttons and the rail grow with the icons. The interface font size makes them bigger too."),
   "plugins.off": text("Plugins that are off", "", "Names of plugins, with spaces between them. Settings > Plugins has a switch for each. Some have a setting of their own in place of this, such as chat.enabled."),
 
   "plugins.removed": text("Plugins of Brisa that are uninstalled", "", "Names of plugins, with spaces between them. They are off, and Settings > Plugins shows them in Browse."),

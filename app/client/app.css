@@ -914,7 +914,7 @@ html.round .glow::after {
   flex: none;
   flex-direction: column;
   gap: 4px;
-  width: calc(40px * var(--ui-scale));
+  width: calc(40px * var(--rail-scale));
   padding: 0 var(--gap) var(--gap) 0;
   align-items: center;
 }
@@ -931,15 +931,17 @@ html.round .glow::after {
 .body[data-rail="bottom"] .rail {
   flex-direction: row;
   width: auto;
-  height: calc(34px * var(--ui-scale));
+  height: calc(34px * var(--rail-scale));
   padding: 0 var(--gap) var(--gap);
 }
 
 /* A space the user added: a gap. */
 .rail-space {
-  flex: none;
-  width: calc(28px * var(--ui-scale));
-  height: calc(14px * var(--ui-scale));
+  flex: 0 1 auto;
+  min-width: 0;
+  min-height: 0;
+  width: calc(28px * var(--rail-scale));
+  height: calc(14px * var(--rail-scale));
 }
 
 /* Takes the room that is left, so what follows sits at the bottom. */
@@ -949,7 +951,7 @@ html.round .glow::after {
 }
 
 .body[data-rail="bottom"] .rail-space {
-  width: calc(14px * var(--ui-scale));
+  width: calc(14px * var(--rail-scale));
 }
 
 .body[data-rail="bottom"] .rail-fill {
@@ -958,15 +960,17 @@ html.round .glow::after {
 
 /* A thin line across the rail. */
 .rail-divider {
-  flex: none;
-  width: calc(24px * var(--ui-scale));
-  height: calc(9px * var(--ui-scale));
+  flex: 0 1 auto;
+  min-width: 0;
+  min-height: 0;
+  width: calc(24px * var(--rail-scale));
+  height: calc(9px * var(--rail-scale));
   background: linear-gradient(var(--border, var(--hover)), var(--border, var(--hover))) center / 100% 1px no-repeat;
 }
 
 .body[data-rail="bottom"] .rail-divider {
-  width: calc(9px * var(--ui-scale));
-  height: calc(24px * var(--ui-scale));
+  width: calc(9px * var(--rail-scale));
+  height: calc(24px * var(--rail-scale));
   background-size: 1px 100%;
 }
 
@@ -975,9 +979,30 @@ html.round .glow::after {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: calc(28px * var(--ui-scale));
-  height: calc(28px * var(--ui-scale));
+  width: calc(28px * var(--rail-scale));
+  height: calc(28px * var(--rail-scale));
   padding: 0;
+  /* With more than fit, they get smaller rather than out of reach. A badge is measured by this. */
+  min-height: 0;
+  min-width: 0;
+  container-type: size;
+}
+
+/* The list of tasks hangs from the rail, but is text of the window. */
+.rail .rail-tasks-list {
+  --rail-scale: var(--ui-scale);
+}
+
+/* An image is the icon of a plugin. */
+.rail button > .icon,
+.rail button > img {
+  width: calc(15px * var(--rail-scale));
+  height: calc(15px * var(--rail-scale));
+  flex: 0 1 auto;
+  min-width: 0;
+  min-height: 0;
+  max-width: 100%;
+  max-height: 100%;
 }
 
 .rail button[aria-disabled="true"] {
@@ -992,8 +1017,9 @@ html.round .glow::after {
   content: "";
   position: absolute;
   right: -6px;
-  top: 7px;
-  height: calc(14px * var(--ui-scale));
+  /* Of the button, which gets smaller in a full rail. */
+  top: 25%;
+  height: 50%;
   width: 2px;
   border-radius: 2px;
   background: var(--accent);
@@ -1005,8 +1031,8 @@ html.round .glow::after {
 }
 
 .body[data-rail="bottom"] .rail button.open::after {
-  inset: auto auto -5px calc(7px * var(--ui-scale));
-  width: calc(14px * var(--ui-scale));
+  inset: auto auto -5px 25%;
+  width: 50%;
   height: 2px;
 }
 
@@ -1417,15 +1443,15 @@ html.round .glow::after {
   position: absolute;
   right: -3px;
   bottom: -3px;
-  min-width: calc(14px * var(--ui-scale));
-  height: calc(14px * var(--ui-scale));
+  min-width: calc(14px * var(--rail-scale));
+  height: calc(14px * var(--rail-scale));
   padding: 0 3px;
   border-radius: 7px;
   background: var(--icon-green);
   color: #fff;
   font-weight: 600;
-  font-size: calc(10px * var(--ui-scale));
-  line-height: calc(14px * var(--ui-scale));
+  font-size: calc(10px * var(--rail-scale));
+  line-height: calc(14px * var(--rail-scale));
   text-align: center;
 }
 
@@ -2152,8 +2178,8 @@ button.status-item:hover {
 .rail-ring {
   position: absolute;
   inset: 0;
-  width: calc(28px * var(--ui-scale));
-  height: calc(28px * var(--ui-scale));
+  width: calc(28px * var(--rail-scale));
+  height: calc(28px * var(--rail-scale));
   overflow: visible;
   pointer-events: none;
 }

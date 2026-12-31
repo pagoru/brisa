@@ -11,7 +11,7 @@ Deno.test("font sizes are scaled with --ui-scale", () => {
     for (const [, selector, body] of text.matchAll(/([^{};]*)\{([^{}]*)\}/g)) {
       if (CODE.test(selector)) continue;
       for (const [line] of body.matchAll(/(?:^|[\s;])font(?:-size)?:[^;]*\dpx[^;]*/g)) {
-        if (!line.includes("var(--ui-scale)")) fixed.push(`${file.pathname.split("/").pop()}: ${selector.trim()} ${line.trim()}`);
+        if (!/var\(--(ui|rail)-scale\)/.test(line)) fixed.push(`${file.pathname.split("/").pop()}: ${selector.trim()} ${line.trim()}`);
       }
     }
   }
