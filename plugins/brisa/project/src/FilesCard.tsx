@@ -7,7 +7,7 @@ import { isZip, zipStatus } from "@brisa/parts/archive/zip";
 import { ContextMenu, type MenuAt } from "@brisa/parts/git/popups";
 import { copyText, pathItems } from "@brisa/parts/copyPath";
 import { chevron, fileIcon, folderIcon } from "@brisa/parts/icons";
-import { baseName, closeNow, IgnoredFiles, OpenFile, shortPath, showHistory, showPage, showProblems, showRequests, showSettings, useProject } from "@brisa/parts/project";
+import { baseName, closeNow, folderOf as parentFolder, IgnoredFiles, OpenFile, shortPath, showHistory, showPage, showProblems, showRequests, showSettings, terminalIn, useProject } from "@brisa/parts/project";
 import { renameExpanded, renameStored, renameTabs, type Renamed } from "@brisa/parts/rename";
 import { previewEnabled } from "@brisa/parts/preview/enabled";
 import { isPage } from "@brisa/parts/preview/pages";
@@ -356,6 +356,9 @@ export function FilesCard({ api, containerApi, params }: IDockviewPanelProps<{ a
     if (document.activeElement?.closest(".menu")) tree.current?.focus({ preventScroll: true });
   };
 
+  const terminalItem = (folder: string) =>
+    inZip || !isOn("terminal") ? [] : [{ label: "Open Terminal Here", run: () => void terminalIn(containerApi, root, folder) }];
+
   /** Right click on empty space acts on the project folder. */
   const openRootMenu = (x: number, y: number) => {
     setSelected("");
@@ -371,6 +374,7 @@ export function FilesCard({ api, containerApi, params }: IDockviewPanelProps<{ a
         ...clipItems(top, []),
         { label: inZip ? "Copy Path of the Zip" : "Copy Path", run: () => copyText(top) },
         { label: "Reveal in File Manager", run: () => void revealPath(top) },
+        ...terminalItem(top),
         ...(only
           ? ["separator" as const, { label: "Show the Whole Project", run: () => setOnly(false) }, { label: "Clear Folder Filter", run: () => setFilter("") }]
           : []),
@@ -395,6 +399,7 @@ export function FilesCard({ api, containerApi, params }: IDockviewPanelProps<{ a
       { label: "Duplicate…", run: () => void startPasting({ path: entry.path, mode: "copy" }, entry.path.slice(0, entry.path.lastIndexOf("/"))) },
       ...pathItems(root, entry.path),
       ...(inZip ? [] : [{ label: "Reveal in File Manager", run: () => void revealPath(entry.path) }]),
+      ...terminalItem(entry.dir ? entry.path : parentFolder(entry.path)),
     ];
     const filtering = entry.path === filterPath;
     const limit = filtering

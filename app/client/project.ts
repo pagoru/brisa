@@ -1,4 +1,5 @@
 /** The open project, shared with every card, plus the card placement rules. */
+import { terminalTitle } from "./rename";
 import { UI_FONT_SIZE } from "./settings/schema";
 import { setting } from "./settings/store";
 import { createContext, useContext } from "react";
@@ -245,12 +246,12 @@ export function openTerminal(api: DockviewApi, task?: Pick<Task, "name" | "comma
 export function newTerminal(api: DockviewApi, task?: Pick<Task, "name" | "command" | "cwd">) {
   const terminal = byComponent(api, "terminal")[0];
   const id = `terminal-${crypto.randomUUID()}`;
-  if (task) pending.set(id, task.command);
+  if (task?.command) pending.set(id, task.command);
   addCard(api, {
     id,
     component: "terminal",
     title: task?.name ?? "Terminal",
-    params: { cwd: task?.cwd },
+    params: { cwd: task?.cwd, ...(task && !task.command && { plain: true }) },
     position: terminal
       ? { referencePanel: terminal, direction: "within" }
       : besideFiles(api, "below"),
@@ -259,10 +260,22 @@ export function newTerminal(api: DockviewApi, task?: Pick<Task, "name" | "comman
   return id;
 }
 
+/** The folder of a file, with the separators of its system. */
+export function folderOf(path: string) {
+  const windows = /^([a-z]:|\\\\)/i.test(path);
+  const folder = path.slice(0, Math.max(path.lastIndexOf("/"), windows ? path.lastIndexOf("\\") : -1));
+  // The top of a disk keeps its separator.
+  return !folder || /^[a-z]:$/i.test(folder) ? path.slice(0, folder.length + 1) : folder;
+}
+
+/** A new terminal in a folder of the project. */
+export const terminalIn = (api: DockviewApi, root: string, folder: string) =>
+  newTerminal(api, folder === root ? undefined : { name: terminalTitle(folder), command: "", cwd: folder });
+
 /** A task's terminal would come back as a bare shell under the task's name, so it is not restored. */
 export function closeTaskTerminals(api: DockviewApi) {
-  // Only a task's terminal has a folder of its own.
-  byComponent(api, "terminal").filter((p) => p.params?.cwd).forEach((p) => p.api.close());
+  // One that was only opened in a folder starts there again.
+  byComponent(api, "terminal").filter((p) => p.params?.cwd && !p.params.plain).forEach((p) => p.api.close());
 }
 
 /** A new card has room for as much text at any `appearance.fontSize`. */

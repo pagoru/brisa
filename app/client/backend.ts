@@ -172,6 +172,8 @@ export const createPath = (root: string, folder: string, name: string, dir: bool
 export const duplicatePath = (root: string, path: string) => invoke<string>("duplicate_path", { root, path });
 export const revealPath = (path: string) => invoke<void>("reveal_path", { path });
 export const readFile = (path: string) => invoke<string>("read_file", { path });
+/** Also for one that may be entered but not listed. */
+export const isFolder = (path: string) => invoke<boolean>("is_folder", { path });
 export const readBytes = (path: string) => invoke<ArrayBuffer>("read_bytes", { path });
 export type Listing = { items: Item[]; more: boolean };
 export const archiveList = (path: string) => invoke<Listing>("archive_list", { path });

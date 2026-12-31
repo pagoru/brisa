@@ -53,6 +53,11 @@ pub async fn read_file(path: String) -> Result<String> {
 }
 
 #[tauri::command]
+pub async fn is_folder(path: String) -> bool {
+    Path::new(&path).is_dir()
+}
+
+#[tauri::command]
 pub async fn read_bytes(path: String) -> Result<Response> {
     if let Some(found) = zips::read(Path::new(&path), 100_000_000) {
         return found.map(Response::new);

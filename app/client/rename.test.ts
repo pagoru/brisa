@@ -37,3 +37,16 @@ Deno.test("renames the tabs of a view left in the background", () => {
   same(result.panels["/p/b.ts"], { id: "/p/b.ts", contentComponent: "editor", title: "b.ts", params: { path: "/p/b.ts", cursor: 3 } });
   same(result.panels["history:/p/b.ts"].params, { file: "/p/b.ts" });
 });
+
+Deno.test("a terminal opened in a folder follows it, and one of a task stays", () => {
+  const card = (id: string, params: object, title = "x") => ({ [id]: { id, title, contentComponent: "terminal", params } });
+  const layout = {
+    grid: { width: 1, height: 1, orientation: "HORIZONTAL", root: { type: "leaf" as const, data: { id: "1", views: ["here", "task"] } } },
+    panels: { ...card("here", { cwd: "/p/lib/x", plain: true }), ...card("task", { cwd: "/p/lib" }), ...card("top", { cwd: "/p/lib", plain: true }, "Terminal (lib)"), ...card("win", { cwd: "C:\\p\\lib\\x", plain: true }, "Mine") },
+  };
+  const { panels } = renamedLayout(layout as never, "/p/lib", "/p/core");
+  same([panels.here.params, panels.task.params], [{ cwd: "/p/core/x", plain: true }, { cwd: "/p/lib" }]);
+  same(panels.top.title, "Terminal (core)");
+  const { win } = renamedLayout(layout as never, "C:\\p\\lib", "C:\\p\\core").panels;
+  same([win.title, win.params!.cwd], ["Mine", "C:\\p\\core\\x"]);
+});
