@@ -16,6 +16,8 @@ export const completeAi = (key: string, endpoint: string, model: string, prefix:
 export type AiStatus = { version: string; installed: boolean; loaded: boolean };
 /** How Ollama is, and whether it has the model. Fails with what to do when it does not answer. */
 export const aiStatus = (endpoint: string, model: string) => invoke<AiStatus>("ai_status", { endpoint, model });
+/** Loads the model if it is not in memory, and keeps it there for the next ten minutes. */
+export const keepAi = (endpoint: string, model: string) => invoke<void>("ai_keep", { endpoint, model });
 export const cancelAi = (key: string) => invoke<void>("ai_cancel", { key });
 
 /** Edits that are not in the project's folder yet, copied to Brisa's own in case it never gets to write them. */

@@ -3,7 +3,7 @@ import type { IDockviewPanelProps } from "dockview-react";
 import { useEffect, useReducer, useRef, useState, useSyncExternalStore } from "react";
 import { aiStatus, completeAi, type AiStatus } from "@brisa/parts/backend";
 import { baseName, showSettings, useProject } from "@brisa/parts/project";
-import { useSettings } from "@brisa/parts/settings/store";
+import { update, useSettings } from "@brisa/parts/settings/store";
 import { isTyping } from "@brisa/parts/typing";
 import { begin, clearSuggestions, duration, suggestions, summary, watchSuggestions, type Outcome } from "@brisa/parts/ai/activity";
 import { worthShowing } from "@brisa/parts/ai/ghost";
@@ -30,6 +30,7 @@ export function AiCard({ api }: IDockviewPanelProps) {
   const on = values["ai.completion.enabled"];
   const endpoint = values["ai.completion.endpoint"];
   const model = values["ai.completion.model"];
+  const keep = values["ai.completion.keepLoaded"];
   const [visible, setVisible] = useState(api.isVisible);
   const [status, setStatus] = useState<AiStatus | { problem: string }>();
   const [asked, again] = useReducer((n: number) => n + 1, 0);
@@ -114,7 +115,19 @@ export function AiCard({ api }: IDockviewPanelProps) {
         <dt>Model</dt>
         <dd>
           {model}
-          {up?.installed && <span className="hint"> · {up.loaded ? "in memory" : "not in memory: the first answer takes longer"}</span>}
+          {up?.installed && <span className="hint"> · {up.loaded ? "in memory" : keep ? "loading into memory…" : "not in memory: the first answer takes longer"}</span>}
+        </dd>
+        <dt id="ai-keep">Keep in memory</dt>
+        <dd className="ai-keep">
+          <button
+            className="ai-switch"
+            role="switch"
+            aria-labelledby="ai-keep"
+            aria-checked={keep}
+            title="Keeps the model loaded while Brisa is open, so that the first answer after a pause is fast too"
+            onClick={() => update("ai.completion.keepLoaded", !keep)}
+          />
+          <span className="hint">{keep ? "Loaded while Brisa is open" : "Ollama frees it when it is not used"}</span>
         </dd>
         <dt>Average time</dt>
         <dd>
