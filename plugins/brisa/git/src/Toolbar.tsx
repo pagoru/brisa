@@ -3,7 +3,7 @@ import { useState } from "react";
 import * as git from "@brisa/parts/git/api";
 import { ContextMenu, type MenuAt, type MenuItem } from "@brisa/parts/git/popups";
 import { attempt, operate } from "@brisa/parts/git/repo";
-import { push } from "./sync";
+import { push } from "@brisa/parts/git/sync";
 import { updateBranches } from "@brisa/parts/git/branchActions";
 
 export function Toolbar({ root }: { root: string }) {

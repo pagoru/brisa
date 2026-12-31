@@ -7,7 +7,7 @@ import { baseName } from "@brisa/parts/project";
 import { repoName } from "@brisa/parts/NewProject";
 import { RepoList, useRepos } from "@brisa/parts/RepoList";
 import { changed } from "@brisa/parts/git/repo";
-import { push } from "./sync";
+import { push } from "@brisa/parts/git/sync";
 import "@brisa/parts/newProject.css";
 
 type Props = { root: string; isRepo: boolean; onClose: () => void };

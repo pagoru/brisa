@@ -2,17 +2,20 @@ import "./find/find.css";
 /** The window's header, in place of the system title bar. Everything not clickable drags the window. */
 import type { DockviewApi } from "dockview-react";
 import { useEffect, useState, type ReactNode, type RefObject } from "react";
-import { gitBranches, openWindow, updateReady, type Branches } from "./backend";
+import { gitBranches, gitSyncing, type Syncing, openWindow, updateReady, type Branches } from "./backend";
 import { Dropdown, type Item } from "./Dropdown";
 import { resetZoom, useZoom } from "./editor/zoom";
 import { fileIcon, folderIcon, icons, logo, stopIcon } from "./icons";
 import { useJobs } from "./jobs";
 import { runningTooltip } from "./runningTooltip";
 import { baseName, shortPath, showGit, shownPath, showSettings } from "./project";
-import { checkout, checkoutOptions } from "./git/branchActions";
+import * as git from "./git/api";
+import { checkout, checkoutOptions, newBranch } from "./git/branchActions";
+import { attempt, operate } from "./git/repo";
+import { push } from "./git/sync";
 import { forget, togglePin, type Recent } from "./recent";
 import { anyPanel, isOn } from "./plugins/store";
-import { ContextMenu, type MenuAt } from "./git/popups";
+import { ContextMenu, NameDialog, type MenuAt, type Question } from "./git/popups";
 import { SlotOf } from "./plugins/host/kit";
 import { readyItems } from "./plugins/host/menus";
 import { useHidden, useReplaced } from "./plugins/host/window";
@@ -97,6 +100,7 @@ export function TitleBar({ root, shown, recent, dock, file, error, ...props }: P
   const sharedSlot = (shared: boolean) => <span className="shared-slot">{shared && sharedIcon}</span>;
   const elsewhere = props.openProjects.some((p) => p !== root && jobs.has(p));
   const branches = useBranches(root, open === "branch", isOn("git"));
+  const syncing = useSyncing(root, open === "branch");
   const tasks = useTaskChoice(root);
   const inFolder = useFolderTasks(root, tasks.groups);
 
@@ -151,6 +155,33 @@ export function TitleBar({ root, shown, recent, dock, file, error, ...props }: P
         run: switchBranch(name),
       })),
     ];
+
+  const [question, setQuestion] = useState<Question>();
+  /** The same as the buttons of Changes and Log. */
+  const gitItems = ({ current }: Branches): Item[] => {
+    const { ahead, follows, remotes } = syncing;
+    const away = remotes ? undefined : "This repository has no remote. Changes offers to add one";
+    const pull = away ?? (!follows ? "This branch follows no remote branch" : undefined);
+    return [
+      { label: "Fetch", title: away, disabled: !!away, run: () => void attempt(root, "Fetch failed", () => git.fetch(root)) },
+      pull ? { label: "Pull", title: pull, disabled: true, run: () => {} } : {
+        label: "Pull",
+        items: [
+          { label: "Pull with Merge", run: () => void operate(root, "Pull", () => git.pull(root, false)) },
+          { label: "Pull with Rebase", run: () => void operate(root, "Pull", () => git.pull(root, true)) },
+        ],
+      },
+      {
+        label: "Push…",
+        title: away ?? (current ? undefined : "No branch is checked out"),
+        disabled: !!away || !current,
+        hint: ahead ? `${ahead} ${ahead === 1 ? "commit" : "commits"}` : undefined,
+        run: () => void push(root),
+      },
+      { label: "New Branch…", run: () => setQuestion(newBranch(root, "HEAD", current || "HEAD")) },
+      "separator",
+    ];
+  };
 
   const openItem = (path: string): Item => ({
     label: baseName(path),
@@ -249,6 +280,7 @@ export function TitleBar({ root, shown, recent, dock, file, error, ...props }: P
           title="Git branch"
           search="Switch to branch"
           items={[
+            ...gitItems(branches.found),
             ...(isOn("changes") ? [{ label: "Commit…", hint: shortcut("CheckinProject"), run: () => dock.current && showGit(dock.current, "changes", true) }] : []),
             ...(isOn("log") ? [{ label: "Branches and Log", hint: shortcut("ActivateVersionControlToolWindow"), run: () => dock.current && showGit(dock.current, "log") }] : []),
             ...(isOn("changes") || isOn("log") ? ["separator" as const] : []),
@@ -262,6 +294,8 @@ export function TitleBar({ root, shown, recent, dock, file, error, ...props }: P
           {icons.down}
         </Dropdown>
       )}
+
+      {question && <NameDialog question={question} onClose={() => setQuestion(undefined)} />}
 
       <SlotOf root={root} name="header.left" />
       <div className="location" title={error || file}>
@@ -412,6 +446,23 @@ function useBranches(root: string, listing: boolean, on: boolean) {
   }, [root, listing, on]);
   return { found };
 }
+
+/** What can be pulled and pushed, looked up each time the list opens. Until it is known, everything can. */
+function useSyncing(root: string, listing: boolean) {
+  const [found, setFound] = useState<Syncing>(ANYTHING);
+  useEffect(() => {
+    if (!listing) return;
+    let current = true;
+    const take = (it: Syncing) => current && setFound(it);
+    gitSyncing(root).then(take, () => take(ANYTHING));
+    return () => {
+      current = false;
+      setFound(ANYTHING);
+    };
+  }, [root, listing]);
+  return found;
+}
+const ANYTHING: Syncing = { ahead: null, follows: true, remotes: true };
 
 /** The task the run button starts, remembered per project. */
 function useTaskChoice(root: string) {

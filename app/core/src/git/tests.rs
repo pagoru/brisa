@@ -796,3 +796,41 @@ fn the_automatic_fetch_skips_a_folder_without_a_repository() {
     // Asked for, git says what is wrong.
     assert!(fetch(false).unwrap_err().contains("not a git repository"));
 }
+
+#[test]
+fn the_branch_menu_knows_what_can_be_pushed() {
+    let found = |repo: &Repo| {
+        let it = super::syncing(repo.root());
+        (it.remotes, it.ahead, it.follows)
+    };
+    let remote = Repo::new();
+    remote.git(&["config", "receive.denyCurrentBranch", "ignore"]);
+    let repo = Repo::new();
+    repo.write("a", "1");
+    repo.commit_all("one");
+    assert_eq!(found(&repo), (false, None, false));
+    repo.git(&["remote", "add", "origin", remote.root()]);
+    // All of a new branch is pushed.
+    assert_eq!(found(&repo), (true, Some(1), false));
+    repo.git(&["push", "-q", "-u", "origin", "main"]);
+    assert_eq!(found(&repo), (true, Some(0), true));
+    repo.write("a", "2");
+    repo.commit_all("two");
+    assert_eq!(found(&repo), (true, Some(1), true));
+
+    // A push goes to the branch of the same name, whatever this one follows.
+    repo.git(&["checkout", "-q", "-b", "other", "--track", "origin/main"]);
+    repo.git(&["push", "-q", "origin", "main"]);
+    repo.write("a", "3");
+    repo.commit_all("three");
+    assert_eq!(found(&repo), (true, Some(1), true));
+    assert_eq!(super::sync::push_plan(repo.root()).unwrap().commits.len(), 1);
+    repo.git(&["push", "-q", "origin", "other"]);
+    assert_eq!(found(&repo), (true, Some(0), true));
+
+    // It can pull what was never fetched here.
+    repo.git(&["update-ref", "-d", "refs/remotes/origin/main"]);
+    assert_eq!(found(&repo), (true, Some(0), true));
+    repo.git(&["checkout", "-q", "--detach"]);
+    assert_eq!(found(&repo), (true, None, false));
+}

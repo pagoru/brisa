@@ -1,8 +1,8 @@
 /** Push, with a look at what it will do first. */
-import { ask, message } from "@brisa/parts/dialog";
-import * as git from "@brisa/parts/git/api";
-import { attempt, operate } from "@brisa/parts/git/repo";
-import { through } from "@brisa/parts/plugins/host/hooks";
+import { ask, message } from "../dialog";
+import * as git from "./api";
+import { attempt, operate } from "./repo";
+import { through } from "../plugins/host/hooks";
 
 const commits = (n: number) => `${n} ${n === 1 ? "commit" : "commits"}`;
 

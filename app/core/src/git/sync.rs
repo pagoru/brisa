@@ -52,12 +52,8 @@ pub struct Push {
     pub behind: u32,
 }
 
-/// What pushing the current branch would do. It goes to the branch of the same name, on the
-/// remote it tracks, else `origin`, else the only one.
-pub fn push_plan(root: &str) -> Result<Push, String> {
-    let branch = git(root, &["symbolic-ref", "--short", "-q", "HEAD"])
-        .ok_or("No branch is checked out, so there is nothing to push")?;
-    let branch = branch.trim_end().to_owned();
+/// Where a push of `branch` goes, and whether it is new there: its own remote, or else `origin` or the first one.
+fn destination(root: &str, branch: &str) -> Result<(String, bool), String> {
     let remotes = read(root, &["remote"])?;
     let remotes: Vec<&str> = remotes.lines().collect();
     let tracked = git(
@@ -72,16 +68,40 @@ pub fn push_plan(root: &str) -> Result<Push, String> {
         .or_else(|| remotes.first().copied())
         .ok_or("This repository has no remote")?
         .to_owned();
-    let there = format!("refs/remotes/{remote}/{branch}");
-    let new = git(root, &["show-ref", "--verify", "-q", &there]).is_none();
-    let mut log = vec!["log", "--format=%s", "--max-count=200", "HEAD"];
-    let not = format!("--remotes={remote}");
-    let range = format!("^{there}");
+    let new = git(root, &["show-ref", "--verify", "-q", &format!("refs/remotes/{remote}/{branch}")]).is_none();
+    Ok((remote, new))
+}
+
+/// What tells git the commits that a push sends.
+fn to_push(remote: &str, there: &str, new: bool) -> Vec<String> {
     if new {
-        log.extend(["--not", &not]);
+        vec!["HEAD".into(), "--not".into(), format!("--remotes={remote}")]
     } else {
-        log.push(&range);
+        vec!["HEAD".into(), format!("^{there}")]
     }
+}
+
+/// How many commits a push of `branch` would send, as of the last fetch. `None` without a remote.
+pub fn ahead(root: &str, branch: &str) -> Option<u32> {
+    let (remote, new) = destination(root, branch).ok()?;
+    let mut count = vec!["rev-list", "--count"];
+    let not = to_push(&remote, &format!("refs/remotes/{remote}/{branch}"), new);
+    count.extend(not.iter().map(String::as_str));
+    count.push("--");
+    git(root, &count)?.trim().parse().ok()
+}
+
+/// What pushing the current branch would do. It goes to the branch of the same name, on the
+/// remote it tracks, else `origin`, else the only one.
+pub fn push_plan(root: &str) -> Result<Push, String> {
+    let branch = git(root, &["symbolic-ref", "--short", "-q", "HEAD"])
+        .ok_or("No branch is checked out, so there is nothing to push")?;
+    let branch = branch.trim_end().to_owned();
+    let (remote, new) = destination(root, &branch)?;
+    let there = format!("refs/remotes/{remote}/{branch}");
+    let mut log = vec!["log", "--format=%s", "--max-count=200"];
+    let not = to_push(&remote, &there, new);
+    log.extend(not.iter().map(String::as_str));
     log.push("--");
     let commits = read(root, &log)?.lines().map(Into::into).collect();
     let behind = if new {

@@ -125,6 +125,10 @@ export const gitStatus = (root: string) => invoke<GitStatus>("git_status", { roo
 /** Names of a folder that git ignores. Empty when the folder itself is ignored. */
 export const gitIgnoredIn = (folder: string) => invoke<string[]>("git_ignored_in", { folder });
 export type Branches = { current: string; local: string[]; remote: string[] };
+/** `ahead`: commits a push would send, or null without a branch or a remote. `follows`: a pull knows what to bring. `remotes`: there is somewhere to push to. */
+export type Syncing = { ahead: number | null; follows: boolean; remotes: boolean };
+/** Counts commits, so only for when it is shown. */
+export const gitSyncing = (root: string) => invoke<Syncing>("git_syncing", { root });
 export const gitBranches = (root: string) => invoke<Branches | null>("git_branches", { root });
 /** The names PHP files declare and call; `known` has the stamps of the files already read. */
 export const phpIndex = (root: string, known: Record<string, string>) => invoke<Index>("php_index", { root, known });

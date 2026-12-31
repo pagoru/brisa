@@ -805,6 +805,14 @@ html.round .glow::after {
   padding: 4px 10px;
 }
 
+/* Beside the row that opens it, a little over it so that the pointer never leaves the menu on its way. */
+.menu .menu.sub {
+  left: calc(100% - 4px);
+  min-width: calc(170px * var(--ui-scale));
+  max-height: none;
+}
+
+.menu .item[aria-disabled="true"],
 .menu .item:disabled {
   opacity: 0.45;
 }
