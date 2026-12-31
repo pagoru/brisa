@@ -221,6 +221,7 @@ fn main() {
             files::save_cache,
             files::watch,
             files::list_files,
+            files::relist_files,
             search::find_in_files,
             todos::todo_files,
             git::trust::trust_question,

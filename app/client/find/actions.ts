@@ -13,6 +13,8 @@ import { settingsFile } from "../settings/store";
 import { closeTabs } from "../tabs";
 import type { Task } from "../tasks";
 import { isTemp } from "../temp";
+import { reloadFromDisk } from "../reload";
+import { isZip } from "../archive/zip";
 import type { Action } from "./everywhere";
 import { shortcut } from "../keymap";
 
@@ -60,6 +62,7 @@ export function actionList(c: Context): Action[] {
     { label: "Recent Files", keys: shortcut("RecentFiles"), run: c.onRecentFiles },
     ...of("terminal", { label: "New Terminal", keys: shortcut("Brisa.NewTerminal"), run: () => newTerminal(dock) }),
     ...of("project", { label: "Show Project", keys: shortcut("ActivateProjectToolWindow"), run: () => showFiles(dock) }, { label: "Select Opened File", keys: shortcut("SelectIn"), run: c.onSelectOpened }),
+    ...(isZip(root) ? [] : [{ label: `Reload from Disk: ${baseName(c.file || root)}`, run: () => void reloadFromDisk(root, dock, [c.file || root]) }]),
     ...of("tasks", { label: "Show Tasks", keys: shortcut("Brisa.ShowTasks"), run: () => showTasks(dock) }),
     ...of("changes", { label: "Show Changes", keys: shortcut("ActivateCommitToolWindow"), run: () => showGit(dock, "changes") }, { label: "Commit…", keys: shortcut("CheckinProject"), run: () => showGit(dock, "changes", true) }),
     ...of("log", { label: "Show Log", keys: shortcut("ActivateVersionControlToolWindow"), run: () => showGit(dock, "log") }, { label: "Branches and Log", run: () => showGit(dock, "log") },

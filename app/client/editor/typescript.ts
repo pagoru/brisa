@@ -9,7 +9,7 @@ import type { Copied, TextEdit } from "../../core/types/pasteTypes.ts";
 import type { PathsAnswer } from "../../core/types/pathTypes.ts";
 import type { Plan, Usages } from "../../core/types/usages.ts";
 import { prepareToolchain, sendTypes, startTypes, stopTypes } from "../backend";
-import { isGitOnly } from "../git/repo";
+import { isAsked, isGitOnly } from "../git/repo";
 import type { MenuItem } from "../git/popups";
 import type { Position } from "../project";
 import { buffers, unsaved } from "./buffers";
@@ -97,7 +97,7 @@ window.addEventListener("brisa:fs", (event) => {
       if (rest > 0) scanLater(root, rest);
     }, () => {});
   };
-  const wait = Math.max(1500, RESCAN_EVERY - (Date.now() - (rescanned.get(root) ?? 0)));
+  const wait = isAsked(event) ? 0 : Math.max(1500, RESCAN_EVERY - (Date.now() - (rescanned.get(root) ?? 0)));
   timers.set(root, window.setTimeout(refresh, wait));
 });
 
