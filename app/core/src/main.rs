@@ -317,6 +317,7 @@ fn main() {
             git::git_status,
             git::git_ignored_in,
             git::git_branches,
+            git::git_syncing,
             git::branches::git_refs,
             git::branches::git_create_branch,
             git::branches::git_checkout,

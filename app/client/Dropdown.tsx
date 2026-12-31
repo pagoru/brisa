@@ -2,7 +2,7 @@
 import { chevron } from "./icons";
 import { ProjectBadge } from "./ProjectBadge";
 import { isEntry, isSubmenu, search as find } from "./dropdownItems";
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
 /** A small button at the end of an entry. It leaves the menu open. */
 type Action = { title: string; label: ReactNode; run: () => void };
@@ -70,6 +70,7 @@ function Menu({ items, search, extra, align, onClose }: MenuProps) {
   /** The open submenu: its entry in the keys' hands, or -1 while only the pointer is over its parent. */
   const [sub, setSub] = useState<number>();
   const [subTop, setSubTop] = useState(0);
+  const [subLeft, setSubLeft] = useState<number>();
 
   const shown = find(items, query);
   const choices = shown.filter(isEntry);
@@ -88,10 +89,15 @@ function Menu({ items, search, extra, align, onClose }: MenuProps) {
     item.run();
   };
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     // Beside its row, which may have scrolled.
     const row = beside && menu.current!.querySelector(".item.active");
-    if (row) setSubTop(row.getBoundingClientRect().top - menu.current!.getBoundingClientRect().top - 5);
+    if (!row) return;
+    const box = menu.current!.getBoundingClientRect();
+    setSubTop(row.getBoundingClientRect().top - box.top - 5);
+    // To the side with room; over the menu when there is none.
+    const wide = menu.current!.querySelector<HTMLElement>(".menu.sub")!.offsetWidth;
+    setSubLeft(box.right + wide <= window.innerWidth ? undefined : Math.max(box.left - wide, 4) - box.left);
   }, [beside]);
 
   useEffect(() => {
@@ -112,9 +118,10 @@ function Menu({ items, search, extra, align, onClose }: MenuProps) {
 
   const onKeyDown = (e: React.KeyboardEvent) => {
     const step = e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0;
-    const inside = beside && sub! >= 0 ? beside.items : undefined;
-    if (inside && step) setSub((sub! + step + inside.length) % inside.length);
-    else if (inside && e.key === "Enter") choose(inside[sub!]);
+    const inside = beside && sub! >= 0 && beside.items.length ? beside.items : undefined;
+    const at = inside && Math.min(sub!, inside.length - 1);
+    if (inside && step) setSub((at! + step + inside.length) % inside.length);
+    else if (inside && e.key === "Enter") choose(inside[at!]);
     else if (inside && (e.key === "ArrowLeft" || e.key === "Escape")) setSub(undefined);
     else if (!inside && e.key === "ArrowRight" && active && isSubmenu(active)) setSub(0);
     else if (step) go((Math.min(index, choices.length - 1) + step + choices.length) % (choices.length || 1));
@@ -160,7 +167,11 @@ function Menu({ items, search, extra, align, onClose }: MenuProps) {
                   go(choices.indexOf(item));
                   setSub((now) => (item === active && now !== undefined ? now : -1));
                 }}
-                onClick={() => choose(item)}
+                onClick={() => {
+                  // Touch moves no pointer over it first.
+                  go(choices.indexOf(item));
+                  choose(item);
+                }}
               >
                 {item.icon}
                 <span>{item.label}</span>
@@ -176,7 +187,7 @@ function Menu({ items, search, extra, align, onClose }: MenuProps) {
               style={item.project?.tint}
               title={item.title}
               onMouseMove={() => !item.disabled && go(choices.indexOf(item))}
-              onClick={(e) => (e.metaKey || e.ctrlKey) && item.runModified ? (onClose(), item.runModified()) : choose(item)}
+              onClick={(e) => !item.disabled && (e.metaKey || e.ctrlKey) && item.runModified ? (onClose(), item.runModified()) : choose(item)}
             >
               {item.project && <ProjectBadge name={item.project.name} />}
               {item.icon}
@@ -187,6 +198,7 @@ function Menu({ items, search, extra, align, onClose }: MenuProps) {
                   key={action.title}
                   className="action"
                   title={action.title}
+                  disabled={item.disabled}
                   onClick={(e) => {
                     e.stopPropagation();
                     action.run();
@@ -201,7 +213,7 @@ function Menu({ items, search, extra, align, onClose }: MenuProps) {
         {choices.length === 0 && <div className="empty">No matches</div>}
       </div>
       {beside && (
-        <div className="menu sub" style={{ top: subTop }}>
+        <div className="menu sub" style={{ top: subTop, left: subLeft }}>
           {beside.items.map((item, i) => (
             <div key={item.label} className={i === sub ? "item active" : "item"} title={item.title} onMouseMove={() => setSub(i)} onClick={() => choose(item)}>
               {item.icon}

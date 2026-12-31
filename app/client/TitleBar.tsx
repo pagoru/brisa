@@ -2,7 +2,7 @@ import "./find/find.css";
 /** The window's header, in place of the system title bar. Everything not clickable drags the window. */
 import type { DockviewApi } from "dockview-react";
 import { useEffect, useState, type ReactNode, type RefObject } from "react";
-import { gitBranches, openWindow, updateReady, type Branches } from "./backend";
+import { gitBranches, gitSyncing, type Syncing, openWindow, updateReady, type Branches } from "./backend";
 import { Dropdown, type Item } from "./Dropdown";
 import { resetZoom, useZoom } from "./editor/zoom";
 import { fileIcon, folderIcon, icons, logo, stopIcon } from "./icons";
@@ -100,6 +100,7 @@ export function TitleBar({ root, shown, recent, dock, file, error, ...props }: P
   const sharedSlot = (shared: boolean) => <span className="shared-slot">{shared && sharedIcon}</span>;
   const elsewhere = props.openProjects.some((p) => p !== root && jobs.has(p));
   const branches = useBranches(root, open === "branch", isOn("git"));
+  const syncing = useSyncing(root, open === "branch");
   const tasks = useTaskChoice(root);
   const inFolder = useFolderTasks(root, tasks.groups);
 
@@ -157,9 +158,10 @@ export function TitleBar({ root, shown, recent, dock, file, error, ...props }: P
 
   const [question, setQuestion] = useState<Question>();
   /** The same as the buttons of Changes and Log. */
-  const gitItems = ({ current, ahead, remotes }: Branches): Item[] => {
+  const gitItems = ({ current }: Branches): Item[] => {
+    const { ahead, follows, remotes } = syncing;
     const away = remotes ? undefined : "This repository has no remote. Changes offers to add one";
-    const pull = away ?? (ahead === null ? "This branch follows no remote branch" : undefined);
+    const pull = away ?? (!follows ? "This branch follows no remote branch" : undefined);
     return [
       { label: "Fetch", title: away, disabled: !!away, run: () => void attempt(root, "Fetch failed", () => git.fetch(root)) },
       pull ? { label: "Pull", title: pull, disabled: true, run: () => {} } : {
@@ -444,6 +446,23 @@ function useBranches(root: string, listing: boolean, on: boolean) {
   }, [root, listing, on]);
   return { found };
 }
+
+/** What can be pulled and pushed, looked up each time the list opens. Until it is known, everything can. */
+function useSyncing(root: string, listing: boolean) {
+  const [found, setFound] = useState<Syncing>(ANYTHING);
+  useEffect(() => {
+    if (!listing) return;
+    let current = true;
+    const take = (it: Syncing) => current && setFound(it);
+    gitSyncing(root).then(take, () => take(ANYTHING));
+    return () => {
+      current = false;
+      setFound(ANYTHING);
+    };
+  }, [root, listing]);
+  return found;
+}
+const ANYTHING: Syncing = { ahead: null, follows: true, remotes: true };
 
 /** The task the run button starts, remembered per project. */
 function useTaskChoice(root: string) {

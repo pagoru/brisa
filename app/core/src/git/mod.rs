@@ -69,8 +69,15 @@ pub struct Branches {
     /// Local branches, then branches that only exist on a remote.
     local: Vec<String>,
     remote: Vec<String>,
-    /// Commits the branch has and its upstream does not; `None` without an upstream.
+}
+
+/// What the current branch can do with a remote.
+#[derive(serde::Serialize)]
+pub struct Syncing {
+    /// Commits that a push would send; `None` without a branch or a remote.
     ahead: Option<u32>,
+    /// The branch follows one of a remote, which may not be fetched yet.
+    follows: bool,
     /// The repository has somewhere to push to.
     remotes: bool,
 }
@@ -98,13 +105,29 @@ fn git_branches_now(root: &str) -> Option<Branches> {
         .collect();
     remote.sort();
     remote.dedup();
+    let current = current.trim_end().to_owned();
     Some(Branches {
-        current: current.trim_end().to_owned(),
+        current,
         local,
         remote,
-        ahead: git(root, &["rev-list", "--count", "@{upstream}..HEAD"]).and_then(|n| n.trim().parse().ok()),
-        remotes: git(root, &["remote"]).is_some_and(|all| !all.trim().is_empty()),
     })
+}
+
+/// Apart from the branches, which are read after each change of a file: this one counts commits.
+fn syncing(root: &str) -> Syncing {
+    let current = git(root, &["symbolic-ref", "--short", "-q", "HEAD"]).unwrap_or_default();
+    let current = current.trim_end();
+    let configured = |key: &str| git(root, &["config", "--get", &format!("branch.{current}.{key}")]).is_some();
+    Syncing {
+        ahead: if current.is_empty() { None } else { sync::ahead(root, current) },
+        follows: !current.is_empty() && configured("remote") && configured("merge"),
+        remotes: git(root, &["remote"]).is_some_and(|all| !all.trim().is_empty()),
+    }
+}
+
+#[tauri::command]
+pub async fn git_syncing(root: String) -> Result<Syncing, String> {
+    crate::git::run::blocking(move || Ok(syncing(&root))).await
 }
 
 #[tauri::command]
