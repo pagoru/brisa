@@ -1,5 +1,5 @@
 /** Replace in Files: what goes where. No DOM here. */
-import type { Match } from "../backend";
+import type { Match, Start } from "../backend";
 
 export const CHANGED = "Files changed since the search. Nothing was replaced.";
 
@@ -17,6 +17,22 @@ export function replaced(text: string, matches: Match[]) {
     end = start;
   }
   return text.slice(0, end) + after;
+}
+
+/** Tells a match from the others also in the next search, unless what is replaced moves it. */
+export const keyOf = ({ path, line, column, swap, found }: Match) => JSON.stringify([path, line, column, swap?.from ?? found]);
+
+/** Where a match is once `done` are replaced. */
+export function moved(match: Match, done: Match[]): Match {
+  const before = done.filter((it) => it.path === match.path && it.line === match.line && it.column < match.column);
+  return { ...match, column: before.reduce((at, { swap }) => at + swap!.to.length - swap!.from.length, match.column) };
+}
+
+/** The end of the last match of the list once `done` are replaced: from there on nothing was seen yet. */
+export function startAfter(matches: Match[], done: Match[]): Start {
+  const last = matches.at(-1)!;
+  const { path, line, column } = moved(last, done);
+  return { path, line, column: column + (done.includes(last) ? last.swap!.to : last.swap!.from).length };
 }
 
 /** Whether two searches found the same, so that what is on screen is what will be replaced. */

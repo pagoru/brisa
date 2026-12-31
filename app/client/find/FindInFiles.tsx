@@ -1,12 +1,12 @@
 /** Find in Files (⇧⌘F) and Replace in Files (⇧⌘R): text across the project, in a popup. It keeps its query between uses. */
 import { memo, useEffect, useReducer, useRef, useState } from "react";
 import { Snippet } from "./Snippet";
-import { findInFiles, listFiles, type Match, type Matches } from "../backend";
+import { findInFiles, listFiles, type Match, type Matches, type Start } from "../backend";
 import { fileIcon } from "../icons";
 import { baseName, type Position } from "../project";
 import { FolderFilter } from "./FolderFilter";
 import { useSearchFolder } from "./folder";
-import { amount, replaced, sameMatches } from "./replace";
+import { amount, keyOf, moved, replaced, sameMatches, startAfter } from "./replace";
 import { ask } from "../dialog";
 import { buffers } from "../editor/buffers";
 import { writeAll } from "../editor/writeAll";
@@ -38,8 +38,10 @@ export function FindInFiles({ root, asked, replace, onClose, onOpen }: Props) {
   const [mask, setMask] = useState("");
   const [replacing, setReplacing] = useState(false);
   const [to, setTo] = useState("");
-  /** Matches that stay as they are, by their place in the list. */
-  const [left, setLeft] = useState<ReadonlySet<number>>(new Set());
+  /** Matches that stay as they are, by `keyOf`: another text to put in their place does not tick them again. */
+  const [left, setLeft] = useState<ReadonlySet<string>>(new Set());
+  /** After replacing the first of too many matches, where the others start. */
+  const [start, setStart] = useState<Start>();
   const [busy, setBusy] = useState(false);
   /** Said over the list until the next search that the user starts. */
   const [note, setNote] = useState("");
@@ -83,10 +85,17 @@ export function FindInFiles({ root, asked, replace, onClose, onOpen }: Props) {
     if (open) listFiles(root).then(setAll, () => setAll([]));
   }, [root, open]);
 
-  const search = () => findInFiles(root, query, options, folder, { mask, unsaved: unsaved(root), ...(replacing && { to }) });
+  useEffect(() => setLeft(new Set()), [root, query, options]);
+  /** Another one after each change of what is looked for. */
+  const about = useRef({});
+  useEffect(() => {
+    about.current = {};
+    setStart(undefined);
+  }, [root, query, options, folder, mask, replacing, asked]);
+
+  const search = () => findInFiles(root, query, options, folder, { mask, unsaved: unsaved(root), ...(replacing && { to, start }) });
   const show = (found: Matches) => {
     setResult(found);
-    setLeft(new Set());
     setIndex(0);
   };
 
@@ -117,7 +126,7 @@ export function FindInFiles({ root, asked, replace, onClose, onOpen }: Props) {
       stale = true;
       clearTimeout(timer);
     };
-  }, [root, query, options, folder, open, mask, replacing, to, turn]);
+  }, [root, query, options, folder, open, mask, replacing, to, start, turn]);
 
   useEffect(() => {
     list.current?.querySelector(".match.active")?.scrollIntoView({ block: "nearest" });
@@ -139,17 +148,20 @@ export function FindInFiles({ root, asked, replace, onClose, onOpen }: Props) {
     onClose();
     before.current?.focus();
   };
-  const kept = matches.filter((_, i) => !left.has(i));
+  const kept = matches.filter((match) => !left.has(keyOf(match)));
   const tick = (places: number[], on: boolean) =>
     setLeft((now) => {
       const next = new Set(now);
-      places.forEach((at) => (on ? next.delete(at) : next.add(at)));
+      places.map((at) => keyOf(matches[at])).forEach((key) => (on ? next.delete(key) : next.add(key)));
       return next;
     });
 
   const swap = async () => {
-    if (searching || busy || !kept.length) return;
-    const rest = more ? "\n\nThere are more matches than the first 1000, which are the ones shown. The rest stay: replace again for them." : "";
+    if (searching || busy) return;
+    // All of these stay: on to the next ones.
+    if (!kept.length) return void (more && setStart(startAfter(matches, [])));
+    const own = about.current;
+    const rest = more ? "\n\nThere are more matches than the first 1000, which are the ones shown. The next ones show after that." : "";
     const nothing = to ? "" : " with nothing";
     if (!(await ask(`Replace ${amount(kept)}${nothing}?${rest}`, { title: "Replace in Files", kind: "warning", okLabel: "Replace" }))) return;
     setBusy(true);
@@ -162,7 +174,11 @@ export function FindInFiles({ root, asked, replace, onClose, onOpen }: Props) {
         return;
       }
       await writeAll(root, kept.map((m) => `${root}/${m.path}`), (path, text) => replaced(text, kept.filter((m) => `${root}/${m.path}` === path)));
-      setNote(`Replaced ${amount(kept)}.`);
+      setNote(`Replaced ${amount(kept)}.${more ? " These are the ones after them." : ""}`);
+      // Something else is being looked for by now.
+      if (own !== about.current) return;
+      setLeft(new Set(more ? [] : matches.filter((match) => !kept.includes(match)).map((match) => keyOf(moved(match, kept)))));
+      if (more) setStart(startAfter(matches, kept));
     } catch (e) {
       setNote(e instanceof Error ? e.message : String(e));
     } finally {
@@ -237,8 +253,8 @@ export function FindInFiles({ root, asked, replace, onClose, onOpen }: Props) {
               autoCorrect="off"
               onChange={(e) => setTo(e.target.value)}
             />
-            <button type="button" className="primary" disabled={searching || busy || !kept.length} onClick={() => void swap()}>
-              {busy ? "Replacing…" : `Replace ${kept.length || ""}`.trim()}
+            <button type="button" className="primary" disabled={searching || busy || !kept.length && !more} onClick={() => void swap()}>
+              {busy ? "Replacing…" : kept.length ? `Replace ${kept.length}` : more ? "Next Matches" : "Replace"}
             </button>
           </div>
         )}
@@ -281,7 +297,7 @@ export function FindInFiles({ root, asked, replace, onClose, onOpen }: Props) {
               heading={match.path !== matches[i - 1]?.path}
               active={i === index}
               onPick={onPick}
-              ticked={replacing ? !left.has(i) : undefined}
+              ticked={replacing ? !left.has(keyOf(match)) : undefined}
               onTick={onTick}
             />
           ))}

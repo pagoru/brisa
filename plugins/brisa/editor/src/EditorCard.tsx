@@ -237,22 +237,23 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
         if (error !== undefined) setError(error);
       };
 
-      const write = async (explicit: boolean) => {
+      /** Whether the text is on disk: not when the user kept what another program wrote. */
+      const write = async (explicit: boolean, exact = false) => {
         clearTimeout(timer);
-        if (explicit && !inZip && formatsOnSave(root, path)) await format(false);
+        if (explicit && !exact && !inZip && formatsOnSave(root, path)) await format(false);
         let text = editor.text();
-        if (text === saved) return onDisk();
+        if (text === saved) return onDisk(), true;
         const disk = await readFile(path).catch(() => null);
         // A deleted file comes back only when asked to with ⌘S, never by itself.
-        if (disk === null && !explicit) return;
+        if (disk === null && !explicit) return false;
         if (disk !== null && disk !== saved && disk !== text) {
           // Autosave stays quiet after a refused overwrite; ⌘S asks again.
-          if (conflict && !explicit) return;
+          if (conflict && !explicit) return false;
           conflict = true;
           const overwrite = await ask(`${baseName(path)} changed on disk. Overwrite it with your version?`, {
             kind: "warning",
           });
-          if (!overwrite) return;
+          if (!overwrite) return false;
         }
         const typed = text;
         await through(root, "files.write", (_, given) => writeFile(path, (text = given)), shortOf(root, path), text);
@@ -268,11 +269,12 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
         setError("");
         retitle();
         keepDraft();
+        return true;
       };
       // One save at a time, so two triggers cannot race.
       const save = (explicit = false) => {
         if (!explicit && !inZip && setting("files.autoSave") === "off") return;
-        queue = queue.then(() => write(explicit)).catch((e) => setError(String(e)));
+        queue = queue.then(() => write(explicit)).then(() => {}, (e) => setError(String(e)));
       };
 
       /** A pause in typing: the edit stays in memory until it is due, or goes to disk now for a running task. */
@@ -460,12 +462,14 @@ function TextEditor({ api, containerApi, params }: IDockviewPanelProps<Params>) 
       buffers.set(path, {
         root,
         text: () => editor.text(),
-        apply: async (text) => {
+        apply: async (text, exact) => {
           // Text left unsaved on purpose stays unsaved.
           const keep = dirty() && setting("files.autoSave") === "off";
           editor.edit(text);
-          if (!keep) save(true);
-          await queue;
+          if (keep) return;
+          const done = queue.then(() => write(true, exact));
+          queue = done.then(() => {}, (e) => setError(String(e)));
+          if (!(await done)) throw new Error(`${baseName(path)} changed on disk, so it was not saved.`);
         },
         edit: (text) => editor.edit(text),
         view: () => current().view,

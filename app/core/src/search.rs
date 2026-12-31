@@ -140,13 +140,32 @@ fn utf16(text: &str) -> usize {
     text.encode_utf16().count()
 }
 
+/// Where a column of the editor is in the line.
+fn byte(line: &str, column: usize) -> usize {
+    let mut left = column;
+    for (at, char) in line.char_indices() {
+        if left == 0 {
+            return at;
+        }
+        left = left.saturating_sub(char.len_utf16());
+    }
+    line.len()
+}
+
 /// Adds the matches of one file. False once the limit is reached.
-fn scan(path: &str, text: &str, pattern: &Regex, new: Option<&New>, out: &mut Matches) -> bool {
+fn scan(path: &str, text: &str, pattern: &Regex, new: Option<&New>, start: Option<&Start>, out: &mut Matches) -> bool {
     let mut any = false;
-    for (index, line) in text.lines().enumerate() {
-        for hit in pattern.find_iter(line) {
+    let start = start.filter(|start| start.path == path);
+    for (index, line) in text.lines().enumerate().skip(start.map_or(0, |start| start.line.saturating_sub(1))) {
+        let mut at = start.filter(|start| start.line == index + 1).map_or(0, |start| byte(line, start.column));
+        while let Some(hit) = pattern.find_at(line, at) {
+            at = hit.end();
             // Patterns like `x*` also match nothing, which is nowhere to jump to.
             if hit.is_empty() {
+                match line[at..].chars().next() {
+                    Some(next) => at += next.len_utf8(),
+                    None => break,
+                }
                 continue;
             }
             if out.matches.len() == MATCH_LIMIT {
@@ -202,12 +221,30 @@ fn text_of(root: &str, path: &str) -> Option<String> {
     String::from_utf8(bytes).ok()
 }
 
+/// Whether text that is not on disk yet would be searched if it was, by the limits of `text_of`.
+fn searchable(root: &str, path: &str, text: &str) -> bool {
+    let full = Path::new(root).join(path);
+    text.len() as u64 <= SIZE_LIMIT
+        && !text.contains('\0')
+        && (crate::zips::has(&full) || fs::symlink_metadata(&full).is_ok_and(|found| found.is_file()))
+}
+
+/// Where a search goes on: what is before was already seen, and perhaps replaced.
+#[derive(serde::Deserialize)]
+pub struct Start {
+    path: String,
+    line: usize,
+    /// As the editor counts them.
+    column: usize,
+}
+
 /// Besides the pattern, what a search may be given.
 #[derive(Default)]
 struct More {
     new: Option<New>,
     /// The text of open files that is not on disk yet, by path.
     unsaved: HashMap<String, String>,
+    start: Option<Start>,
 }
 
 /// `whole` says whether the pattern can be looked for in a whole text first, which is much faster than line by
@@ -224,7 +261,8 @@ fn search(root: &str, paths: &[String], pattern: &Regex, whole: bool, more: &Mor
             let at = next.fetch_add(1, Ordering::Relaxed);
             let Some(path) = paths.get(at) else { break };
             let text = match more.unsaved.get(path) {
-                Some(text) => Cow::Borrowed(text.as_str()),
+                Some(text) if searchable(root, path, text) => Cow::Borrowed(text.as_str()),
+                Some(_) => continue,
                 None => match text_of(root, path) {
                     Some(text) => Cow::Owned(text),
                     None => continue,
@@ -234,7 +272,7 @@ fn search(root: &str, paths: &[String], pattern: &Regex, whole: bool, more: &Mor
                 continue;
             }
             let mut matches = Matches::default();
-            scan(path, &text, &pattern, more.new.as_ref(), &mut matches);
+            scan(path, &text, &pattern, more.new.as_ref(), more.start.as_ref(), &mut matches);
             if matches.files > 0 {
                 count.fetch_add(matches.matches.len() + usize::from(matches.more), Ordering::Relaxed);
                 found.lock().unwrap().insert(at, matches);
@@ -272,6 +310,7 @@ pub async fn find_in_files(
     mask: Option<String>,
     to: Option<String>,
     unsaved: Option<HashMap<String, String>>,
+    start: Option<Start>,
 ) -> Result<Matches, String> {
     let ticket = LATEST.fetch_add(1, Ordering::SeqCst) + 1;
     if query.is_empty() {
@@ -282,6 +321,7 @@ pub async fn find_in_files(
     let more = More {
         new: to.map(|to| New::new(&to, &options)),
         unsaved: unsaved.unwrap_or_default(),
+        start,
     };
     let mut paths = crate::listing::files(&root).await;
     // Only inside the folder, when one is chosen.
@@ -290,6 +330,10 @@ pub async fn find_in_files(
     if !folder.is_empty() {
         let prefix = format!("{folder}/");
         paths = paths.iter().filter(|path| path.starts_with(&prefix)).cloned().collect::<Vec<_>>().into();
+    }
+    // They are sorted.
+    if let Some(start) = &more.start {
+        paths = paths.iter().filter(|path| **path >= start.path).cloned().collect::<Vec<_>>().into();
     }
     if !mask.0.is_empty() {
         paths = paths.iter().filter(|path| mask.takes(path)).cloned().collect::<Vec<_>>().into();
@@ -313,7 +357,7 @@ mod tests {
             regexp,
         };
         let mut out = Matches::default();
-        scan("a", text, &pattern(query, &options).unwrap(), None, &mut out);
+        scan("a", text, &pattern(query, &options).unwrap(), None, None, &mut out);
         out.matches.iter().map(|m| (m.line, m.column)).collect()
     }
 
@@ -337,7 +381,7 @@ mod tests {
     fn swapped(text: &str, query: &str, to: &str, regexp: bool, whole_word: bool) -> Vec<String> {
         let options = Options { case_sensitive: true, whole_word, regexp };
         let mut out = Matches::default();
-        scan("a", text, &pattern(query, &options).unwrap(), Some(&New::new(to, &options)), &mut out);
+        scan("a", text, &pattern(query, &options).unwrap(), Some(&New::new(to, &options)), None, &mut out);
         out.matches.into_iter().map(|m| m.swap.unwrap().to).collect()
     }
 
@@ -350,6 +394,43 @@ mod tests {
         assert_eq!(swapped("a.b", ".", "$1", false, false), ["$1"]);
         // What is around the match counts: `b` alone would not match at the start.
         assert_eq!(swapped("ab b", "(b)", "<$1>", true, true), ["<b>"]);
+    }
+
+    #[test]
+    fn goes_on_from_a_place() {
+        let options = Options { case_sensitive: true, whole_word: false, regexp: false };
+        let from = |line, column| {
+            let start = Start { path: "a".into(), line, column };
+            let mut out = Matches::default();
+            scan("a", "aa 😀aaa\naa", &pattern("aa", &options).unwrap(), None, Some(&start), &mut out);
+            out.matches.iter().map(|m| (m.line, m.column)).collect::<Vec<_>>()
+        };
+        assert_eq!(from(1, 0), [(1, 0), (1, 5), (2, 0)]);
+        // What is before does not take part of what comes next.
+        assert_eq!(from(1, 1), [(1, 5), (2, 0)]);
+        assert_eq!(from(1, 6), [(1, 6), (2, 0)]);
+        assert_eq!(from(1, 99), [(2, 0)]);
+        assert_eq!(from(3, 0), []);
+    }
+
+    #[test]
+    fn text_that_is_not_saved_has_the_same_limits() {
+        let dir = std::env::temp_dir().join(format!("brisa-search-unsaved-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        fs::write(dir.join("a.txt"), "").unwrap();
+        #[cfg(unix)]
+        std::os::unix::fs::symlink(dir.join("a.txt"), dir.join("link.txt")).unwrap();
+        let root = dir.to_str().unwrap();
+        let options = Options { case_sensitive: true, whole_word: false, regexp: false };
+        let files = |path: &str, text: String| {
+            let more = More { unsaved: HashMap::from([(path.to_owned(), text)]), ..More::default() };
+            search(root, &[path.to_owned()], &pattern("needle", &options).unwrap(), true, &more, || false).files
+        };
+        assert_eq!(files("a.txt", "needle".into()), 1);
+        assert_eq!(files("a.txt", "needle\0".into()), 0);
+        assert_eq!(files("a.txt", "needle".to_owned() + &" ".repeat(SIZE_LIMIT as usize)), 0);
+        assert_eq!(files("link.txt", "needle".into()), 0);
+        fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]
@@ -392,7 +473,7 @@ mod tests {
             let pattern = pattern(query, &options(regexp)).unwrap();
             let mut plain = Matches::default();
             for path in &paths {
-                if !scan(path, &fs::read_to_string(dir.join(path)).unwrap(), &pattern, None, &mut plain) {
+                if !scan(path, &fs::read_to_string(dir.join(path)).unwrap(), &pattern, None, None, &mut plain) {
                     break;
                 }
             }
@@ -428,6 +509,7 @@ mod tests {
                 None,
                 None,
                 None,
+                None,
             ))
             .unwrap()
         };
@@ -447,6 +529,7 @@ mod tests {
             None,
             None,
             None,
+            None,
         ))
         .unwrap();
         assert!(inside.matches.is_empty());
@@ -459,6 +542,7 @@ mod tests {
             None,
             // What is typed and not saved yet is what counts.
             Some(HashMap::from([("sub/kept.txt".into(), "needle, needle".into())])),
+            None,
         ))
         .unwrap();
         assert_eq!(inside.matches.len(), 2);

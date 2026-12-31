@@ -61,11 +61,20 @@ pub async fn read_bytes(path: String) -> Result<Response> {
 }
 
 #[tauri::command]
-pub async fn write_file(path: String, content: String) -> Result<()> {
+pub async fn write_file(path: String, content: String, expected: Option<String>) -> Result<()> {
+    let changed = || format!("{path} changed meanwhile, so it was not written.");
     if zips::has(Path::new(&path)) {
+        if let Some(expected) = &expected {
+            if read_file(path.clone()).await? != *expected {
+                return Err(changed());
+            }
+        }
         return zips::write(Path::new(&path), content).unwrap_or(Ok(()));
     }
-    write_synced(Path::new(&path), &content).map_err(err)
+    match write_expecting(Path::new(&path), &content, expected.as_deref()) {
+        Err(e) if e.kind() == std::io::ErrorKind::InvalidData => Err(changed()),
+        done => done.map_err(err),
+    }
 }
 
 /// The text of a file that is about to be written again, or nothing if there is no such file. One that is there but cannot
@@ -89,6 +98,14 @@ pub fn with_lines(text: &str, edit: impl FnOnce(&mut Vec<String>)) -> String {
 /// Writes a file of the user. A full disk or a power cut leaves the old text or the new one, never a part.
 /// Waits until the disk itself has it, since the recovery copy is deleted right after.
 pub fn write_synced(path: &Path, content: &str) -> std::io::Result<()> {
+    write_expecting(path, content, None)
+}
+
+/// As `write_synced`, but `InvalidData` when the file no longer has the `expected` text.
+fn write_expecting(path: &Path, content: &str, expected: Option<&str>) -> std::io::Result<()> {
+    if expected.is_some() {
+        still(path, expected)?;
+    }
     // A link stays a link: what it points to is written.
     let Ok(real) = fs::canonicalize(path) else { return fill(path, content.as_bytes()) };
     let meta = fs::metadata(&real)?;
@@ -97,14 +114,23 @@ pub fn write_synced(path: &Path, content: &str) -> std::io::Result<()> {
     }
     // Moving a new file into place would also work on one that may not be written.
     drop(fs::OpenOptions::new().write(true).open(&real)?);
-    match swap(&real, &meta, content.as_bytes()) {
+    match swap(&real, &meta, content.as_bytes(), expected) {
         Ok(true) => Ok(()),
         Err(e) if matches!(e.kind(), std::io::ErrorKind::StorageFull | std::io::ErrorKind::QuotaExceeded) => Err(e),
+        Err(e) if e.kind() == std::io::ErrorKind::InvalidData => Err(e),
         // The folder may not allow new files, or something holds on to this one.
         _ => {
             let old = fs::read(&real)?;
+            still(&real, expected)?;
             fill(&real, content.as_bytes()).inspect_err(|_| _ = fill(&real, &old))
         }
+    }
+}
+
+fn still(path: &Path, expected: Option<&str>) -> std::io::Result<()> {
+    match expected {
+        Some(text) if fs::read(path)? != text.as_bytes() => Err(std::io::ErrorKind::InvalidData.into()),
+        _ => Ok(()),
     }
 }
 
@@ -120,7 +146,7 @@ fn fill(path: &Path, content: &[u8]) -> std::io::Result<()> {
 /// Writes a new file beside `path` and moves it over. `false` when it would not be the same file to others: it
 /// has more names, or another owner.
 #[cfg_attr(not(unix), allow(unused_variables))]
-fn swap(path: &Path, meta: &fs::Metadata, content: &[u8]) -> std::io::Result<bool> {
+fn swap(path: &Path, meta: &fs::Metadata, content: &[u8], expected: Option<&str>) -> std::io::Result<bool> {
     static NEXT: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
     #[cfg(unix)]
     use std::os::unix::fs::MetadataExt;
@@ -141,6 +167,8 @@ fn swap(path: &Path, meta: &fs::Metadata, content: &[u8]) -> std::io::Result<boo
             }
         }
         fill(&temp, content)?;
+        // As late as it can be: what is slow is over.
+        still(path, expected)?;
         fs::rename(&temp, path)?;
         Ok(true)
     };
