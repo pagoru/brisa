@@ -1,7 +1,7 @@
 //! The installed Chrome that draws the Web Preview, headless. Brisa only starts and stops it: the
 //! card talks to it over the DevTools protocol. See docs/preview.md.
 
-use crate::spawn;
+use crate::{devtools::Tools, spawn};
 use std::{
     collections::BTreeMap,
     fs::File,
@@ -31,6 +31,8 @@ pub struct Running {
     cache: PathBuf,
     /// The hardware acceleration setting it was started with.
     acceleration: String,
+    /// Shows its Devtools page. Started when first asked for.
+    tools: Option<Tools>,
 }
 
 impl Running {
@@ -286,6 +288,7 @@ pub fn chrome_start(
         socket: socket.clone(),
         cache,
         acceleration,
+        tools: None,
     });
     Ok(Some(socket))
 }
@@ -465,12 +468,13 @@ pub fn preview_store_set(
 /// The address of Chrome's DevTools for one preview page, to show in a card.
 #[tauri::command(async)]
 pub fn chrome_devtools(chrome: State<Chrome>, page: String) -> Result<String, String> {
-    let running = chrome.0.lock().map_err(|e| e.to_string())?;
-    let it = running.as_ref().ok_or("Chrome is not running")?;
-    let address = address_of(&it.socket).ok_or("Unknown socket")?;
-    Ok(format!(
-        "http://{address}/devtools/devtools_app.html?ws={address}/devtools/page/{page}"
-    ))
+    let mut running = chrome.0.lock().map_err(|e| e.to_string())?;
+    let it = running.as_mut().ok_or("Chrome is not running")?;
+    if it.tools.is_none() {
+        let address = address_of(&it.socket).ok_or("Unknown socket")?;
+        it.tools = Some(Tools::start(address).map_err(|e| e.to_string())?);
+    }
+    Ok(it.tools.as_ref().ok_or("No Devtools")?.url(&page))
 }
 
 /// Makes Chrome's DevTools page work in the system's web view, in any window: the script only acts on that page.

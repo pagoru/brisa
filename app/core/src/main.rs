@@ -5,6 +5,7 @@ mod archive;
 mod chat;
 mod chrome;
 mod db;
+mod devtools;
 mod deeplink;
 mod docker;
 mod files;
