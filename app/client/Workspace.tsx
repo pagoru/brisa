@@ -23,7 +23,7 @@ import { resetZoom, zoomIn, zoomOut } from "./editor/zoom";
 import { Glow, useProjectGlow } from "./glow";
 import { icons } from "./icons";
 import { applyMinimized, fitMinimized, isMinimized, toggleMaximize, toggleMinimize } from "./minimize";
-import { edgeHover, edgePress } from "./minimizeDrag";
+import { edgeGrab, edgeHover, edgePress } from "./minimizeDrag";
 import { Rail } from "./Rail";
 import { BackgroundTasks } from "./BackgroundTasks";
 import { endRuns, runTask, showRun } from "./runs";
@@ -636,6 +636,7 @@ export function Workspace({ root, shown: isShown, onSaved, ...titleBar }: Props)
               className="cards"
               onPointerOverCapture={(e) => api.current && edgeHover(api.current, e.target)}
               onPointerDownCapture={(e) => api.current && edgePress(api.current, e, project.persist)}
+              onMouseDownCapture={edgeGrab}
             >
               <DockviewReact
                 theme={dockTheme}
