@@ -79,8 +79,9 @@ const ui = EditorView.theme(
     ".cm-type-info p.h1": { fontSize: "14px" },
     ".cm-type-info p.h2": { fontSize: "13px" },
     // A JSDoc block drawn in the file, in place of its comment.
+    ".cm-jsdoc-space": { padding: "4px 0" },
     ".cm-jsdoc": {
-      position: "relative", maxWidth: "min(760px, 100%)", maxHeight: "none", overflow: "visible", margin: "4px 0",
+      position: "relative", maxWidth: "min(760px, 100%)", maxHeight: "none", overflow: "visible",
       boxSizing: "border-box", background: "var(--raised)", border: "1px solid var(--border)", borderRadius: "var(--radius)",
       cursor: "default",
     },
