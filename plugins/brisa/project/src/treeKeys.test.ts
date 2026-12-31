@@ -1,4 +1,4 @@
-import { isDelete, onClicked, type Row, treeMove } from "./treeKeys";
+import { isDelete, isOpen, onClicked, type Row, setOpen, treeMove } from "./treeKeys";
 
 const same = (a: unknown, b: unknown) => {
   if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${JSON.stringify(a)} != ${JSON.stringify(b)}`);
@@ -46,6 +46,26 @@ Deno.test("a selection that is not on screen starts from its folder, or the firs
   same(press("/p/src2/deep/b.ts", "ArrowDown"), { select: "/p/z.md" });
   same([press("", "ArrowDown"), press("/gone", "ArrowUp")], [{ select: "/p/empty" }, { select: "/p/empty" }]);
   same([press("", "Enter"), treeMove([], "", "ArrowDown")], [null, null]);
+});
+
+Deno.test("the project folder is a row like the others: left goes to it and closes it", () => {
+  const all = [dir("/p", true), ...rows];
+  same(treeMove(all, "/p/z.md", "ArrowLeft"), { select: "/p" });
+  same(treeMove(all, "/p", "ArrowLeft"), { close: "/p" });
+  same(treeMove([dir("/p")], "/p", "ArrowRight"), { open: "/p" });
+  // Out of sight inside it, a selected file stands for it.
+  same(treeMove([dir("/p")], "/p/src/a.ts", "ArrowRight"), { open: "/p" });
+});
+
+Deno.test("the first row is open until it is closed, and the other folders the other way round", () => {
+  const expanded = new Set<string>();
+  same([isOpen(expanded, "/p", "/p"), isOpen(expanded, "/p", "/p/src")], [true, false]);
+  setOpen(expanded, "/p", "/p/src", true);
+  setOpen(expanded, "/p", "/p", false);
+  same([isOpen(expanded, "/p", "/p"), isOpen(expanded, "/p", "/p/src")], [false, true]);
+  setOpen(expanded, "/p", "/p", true);
+  setOpen(expanded, "/p", "/p/src", false);
+  same([...expanded], []);
 });
 
 Deno.test("other keys are left alone", () => same([press("/p/src", "a"), press("/p/src", "Tab")], [undefined, undefined]));

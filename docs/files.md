@@ -26,7 +26,7 @@ Cmd/Ctrl+1 shows the card and focuses its tree; clicking a row does too. As in I
 
 - Up, Down, Home and End move the selection between the rows shown. Shift+Up and Shift+Down extend it.
 - Right opens a folder, then goes to its first child. Left closes it, or goes to the parent folder.
-- Enter opens the file in the editor, and opens or closes a folder.
+- Enter opens the file in the editor, and opens or closes a folder. The project folder closes too.
 
 These keys need the focus in the tree: with only the pointer over it, the editor keeps them. Code: `plugins/brisa/project/src/treeKeys.ts`.
 

@@ -21,7 +21,7 @@ import { canRerun, canStop, isWorkflow, latestRun, projectRuns, rerunWorkflow, r
 import { isAction } from "@brisa/parts/keymap";
 import { nameOf, redraws, useMoveFiles } from "./dragMove";
 import { keepStatus, lastStatus } from "./lastStatus";
-import { isDelete, onClicked, treeMove } from "./treeKeys";
+import { isOpen, isDelete, onClicked, setOpen, treeMove } from "./treeKeys";
 import { StatusBar } from "@brisa/parts/StatusBar";
 import { renameFolder, useOnlyFolder, useSearchFolder } from "@brisa/parts/find/folder";
 import { shortcut } from "@brisa/parts/keymap";
@@ -112,7 +112,8 @@ export function FilesCard({ api, containerApi, params }: IDockviewPanelProps<{ a
     }
     anchor.current = path;
     if (mode === "toggle") {
-      const next = new Set(multi);
+      // The first row holds all the others, so it is only selected on its own.
+      const next = new Set([...multi].filter((p) => p !== top));
       if (next.delete(path)) setSelected([...next].pop() ?? "");
       else {
         next.add(path);
@@ -125,24 +126,39 @@ export function FilesCard({ api, containerApi, params }: IDockviewPanelProps<{ a
     setMulti(new Set([path]));
   };
 
-  /** The rows on screen, without the project folder. */
-  const visibleRows = () => [...(tree.current?.querySelectorAll<HTMLElement>("[data-path]") ?? [])].filter((r) => r.dataset.path !== top);
+  const visibleRows = () => [...(tree.current?.querySelectorAll<HTMLElement>("[data-path]") ?? [])];
+
+  // The first row has no `Node` of its own to draw it again.
+  const [, redraw] = useState(0);
+  const topOpen = isOpen(expanded, top, top);
+  useEffect(() => {
+    redraws.set(top, () => redraw((n) => n + 1));
+    return () => void redraws.delete(top);
+  }, [top]);
+  const openTop = (open: boolean) => {
+    if (open === isOpen(expanded, top, top)) return;
+    setOpen(expanded, top, top, open);
+    redraw((n) => n + 1);
+    persist();
+  };
 
   /** Arrows, Home, End and Enter. Whether the key was one of them. */
   const navigate = (key: string, shift: boolean) => {
     const found = visibleRows();
-    const move = treeMove(found.map(({ dataset }) => ({ path: dataset.path!, dir: !!dataset.dir, open: expanded.has(dataset.path!) })), selected, key, shift);
+    const move = treeMove(found.map(({ dataset }) => ({ path: dataset.path!, dir: !!dataset.dir, open: isOpen(expanded, top, dataset.path!) })), selected, key, shift);
     if (!move) return move === null;
     if ("select" in move) {
-      select(move.select, move.range ? "range" : "one");
-      showRow(found.find((r) => r.dataset.path === move.select)!);
+      // A range ends below the project folder, which cannot be part of one.
+      const to = move.range && move.select === top ? found[1]?.dataset.path : move.select;
+      if (!to) return true;
+      select(to, move.range ? "range" : "one");
+      showRow(found.find((r) => r.dataset.path === to)!);
     } else if ("file" in move) {
       if (!isZip(root) && move.file === `${root}/brisa.json`) showSettings("project");
       else openFile(move.file);
     } else {
       const folder = "open" in move ? move.open : move.close;
-      if ("open" in move) expanded.add(folder);
-      else expanded.delete(folder);
+      setOpen(expanded, top, folder, "open" in move);
       select(folder);
       redraws.get(folder)?.();
       persist();
@@ -170,6 +186,7 @@ export function FilesCard({ api, containerApi, params }: IDockviewPanelProps<{ a
     const closed = folders.filter((folder) => !expanded.has(folder));
     closed.forEach((folder) => expanded.add(folder));
     if (closed.length) persist();
+    if (shownHere(path)) openTop(true);
     setSelected(path);
     setTarget({ path, scrolled: false });
   };
@@ -182,7 +199,11 @@ export function FilesCard({ api, containerApi, params }: IDockviewPanelProps<{ a
   useEffect(() => {
     if (Date.now() - opened.asked > 1000) return;
     // Asked for by hand, so a file outside the only folder shown brings the whole project back.
-    if (opened.path.startsWith(`${root}/`) && !shownHere(opened.path)) setOnly(false);
+    if (opened.path.startsWith(`${root}/`) && !shownHere(opened.path)) {
+      setOpen(expanded, root, root, true);
+      persist();
+      setOnly(false);
+    }
     reveal(opened.path);
     tree.current?.focus();
   }, [opened.asked]);
@@ -195,7 +216,7 @@ export function FilesCard({ api, containerApi, params }: IDockviewPanelProps<{ a
       frame = requestAnimationFrame(() => {
         tree.current?.focus();
         const paths = visibleRows().map((row) => row.dataset.path!);
-        if (!paths.includes(selected) && paths.length) select(paths.includes(opened.path) ? opened.path : paths[0]);
+        if (!paths.includes(selected) && paths.length) select(paths.includes(opened.path) ? opened.path : paths[1] ?? paths[0]);
       });
     });
     return () => cancelAnimationFrame(frame);
@@ -297,7 +318,8 @@ export function FilesCard({ api, containerApi, params }: IDockviewPanelProps<{ a
   };
 
   const startCreating = (folder: string, dir: boolean, from?: Pasted) => {
-    if (folder !== root && !expanded.has(folder)) {
+    if (folder === top) openTop(true);
+    else if (folder !== root && !expanded.has(folder)) {
       expanded.add(folder);
       persist();
     }
@@ -410,7 +432,7 @@ export function FilesCard({ api, containerApi, params }: IDockviewPanelProps<{ a
         const picked = many
           ? [...multi].flatMap((path) => {
               const row = rows.find((r) => r.dataset.path === path);
-              return row && path !== root ? [{ name: baseName(path), path, dir: !!row.dataset.dir }] : [];
+              return row && path !== top && path !== root ? [{ name: baseName(path), path, dir: !!row.dataset.dir }] : [];
             })
           : [entry];
         void remove(picked);
@@ -475,7 +497,7 @@ export function FilesCard({ api, containerApi, params }: IDockviewPanelProps<{ a
 
   /** Cmd/Ctrl+C and X put the selection on the system clipboard; X also remembers it as cut. */
   const toClipboard = async (cut: boolean, picked = multi.has(selected) ? [...multi] : [selected]) => {
-    const paths = picked.filter((p) => p && p !== root);
+    const paths = picked.filter((p) => p && p !== root && p !== top);
     if (!paths.length) return;
     try {
       await clipboardSetFiles(paths, cut);
@@ -586,12 +608,12 @@ export function FilesCard({ api, containerApi, params }: IDockviewPanelProps<{ a
       const rows = [...(tree.current?.querySelectorAll<HTMLElement>("[data-path]") ?? [])];
       const entries = paths.flatMap((path) => {
         const row = rows.find((r) => r.dataset.path === path);
-        return row && path !== root ? [{ name: baseName(path), path, dir: !!row.dataset.dir }] : [];
+        return row && path !== top ? [{ name: baseName(path), path, dir: !!row.dataset.dir }] : [];
       });
       void remove(entries);
       return;
     }
-    if (!isAction("nativeEvent" in e ? e.nativeEvent : e, "RenameElement") || !selected) return;
+    if (!isAction("nativeEvent" in e ? e.nativeEvent : e, "RenameElement") || !selected || selected === top) return;
     e.preventDefault();
     setRenaming(selected);
   };
@@ -647,14 +669,34 @@ export function FilesCard({ api, containerApi, params }: IDockviewPanelProps<{ a
       onMouseLeave={() => (hovered.current = false)}
       onKeyDown={(e) => keys.current(e)}
     >
-      <div className="row" data-path={top} data-dir="1" style={{ paddingLeft: "calc(14px * var(--ui-scale))" }}>
+      <div
+        className={selected === top || multi.has(top) ? "row selected" : "row"}
+        data-path={top}
+        data-dir="1"
+        style={{ paddingLeft: "calc(4px * var(--ui-scale))" }}
+        onClick={(e) => {
+          if (e.shiftKey || e.metaKey || e.ctrlKey) return;
+          select(top);
+          openTop(true);
+        }}
+      >
+        <span
+          className="chevron"
+          onClick={(e) => {
+            e.stopPropagation();
+            select(top);
+            openTop(!topOpen);
+          }}
+        >
+          {chevron(topOpen)}
+        </span>
         {inZip && !only ? fileIcon(root) : folderIcon(false)}
         <strong>{baseName(top)}</strong>
         {only
           ? <span className="hint" title={top}>{`${baseName(root)}/${filter}`}</span>
           : !inZip && <span className="hint">{shortPath(root)}</span>}
       </div>
-      {status && <Folder
+      {status && topOpen && <Folder
         key={top}
         path={top}
         depth={1}

@@ -75,10 +75,13 @@ export function renameStored(from: string, to: string) {
 }
 
 export function renameExpanded(expanded: Set<string>, from: string, to: string) {
-  for (const path of [...expanded]) {
+  for (const kept of [...expanded]) {
+    // A first row that was closed is kept with this mark, as in treeKeys.ts of the Project card.
+    const mark = kept.startsWith("closed:") ? "closed:" : "";
+    const path = kept.slice(mark.length);
     if (!within(path, from)) continue;
-    expanded.delete(path);
-    expanded.add(renamed(path, from, to));
+    expanded.delete(kept);
+    expanded.add(mark + renamed(path, from, to));
   }
 }
 
