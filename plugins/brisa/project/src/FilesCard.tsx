@@ -112,7 +112,8 @@ export function FilesCard({ api, containerApi, params }: IDockviewPanelProps<{ a
     }
     anchor.current = path;
     if (mode === "toggle") {
-      const next = new Set(multi);
+      // The first row holds all the others, so it is only selected on its own.
+      const next = new Set([...multi].filter((p) => p !== top));
       if (next.delete(path)) setSelected([...next].pop() ?? "");
       else {
         next.add(path);
@@ -147,8 +148,11 @@ export function FilesCard({ api, containerApi, params }: IDockviewPanelProps<{ a
     const move = treeMove(found.map(({ dataset }) => ({ path: dataset.path!, dir: !!dataset.dir, open: isOpen(expanded, top, dataset.path!) })), selected, key, shift);
     if (!move) return move === null;
     if ("select" in move) {
-      select(move.select, move.range ? "range" : "one");
-      showRow(found.find((r) => r.dataset.path === move.select)!);
+      // A range ends below the project folder, which cannot be part of one.
+      const to = move.range && move.select === top ? found[1]?.dataset.path : move.select;
+      if (!to) return true;
+      select(to, move.range ? "range" : "one");
+      showRow(found.find((r) => r.dataset.path === to)!);
     } else if ("file" in move) {
       if (!isZip(root) && move.file === `${root}/brisa.json`) showSettings("project");
       else openFile(move.file);
@@ -195,7 +199,11 @@ export function FilesCard({ api, containerApi, params }: IDockviewPanelProps<{ a
   useEffect(() => {
     if (Date.now() - opened.asked > 1000) return;
     // Asked for by hand, so a file outside the only folder shown brings the whole project back.
-    if (opened.path.startsWith(`${root}/`) && !shownHere(opened.path)) setOnly(false);
+    if (opened.path.startsWith(`${root}/`) && !shownHere(opened.path)) {
+      setOpen(expanded, root, root, true);
+      persist();
+      setOnly(false);
+    }
     reveal(opened.path);
     tree.current?.focus();
   }, [opened.asked]);
@@ -424,7 +432,7 @@ export function FilesCard({ api, containerApi, params }: IDockviewPanelProps<{ a
         const picked = many
           ? [...multi].flatMap((path) => {
               const row = rows.find((r) => r.dataset.path === path);
-              return row && path !== root ? [{ name: baseName(path), path, dir: !!row.dataset.dir }] : [];
+              return row && path !== top && path !== root ? [{ name: baseName(path), path, dir: !!row.dataset.dir }] : [];
             })
           : [entry];
         void remove(picked);
@@ -489,7 +497,7 @@ export function FilesCard({ api, containerApi, params }: IDockviewPanelProps<{ a
 
   /** Cmd/Ctrl+C and X put the selection on the system clipboard; X also remembers it as cut. */
   const toClipboard = async (cut: boolean, picked = multi.has(selected) ? [...multi] : [selected]) => {
-    const paths = picked.filter((p) => p && p !== root);
+    const paths = picked.filter((p) => p && p !== root && p !== top);
     if (!paths.length) return;
     try {
       await clipboardSetFiles(paths, cut);

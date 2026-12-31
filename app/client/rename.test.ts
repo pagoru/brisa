@@ -1,4 +1,4 @@
-import { renamed, renamedLayout } from "./rename.ts";
+import { renameExpanded, renamed, renamedLayout } from "./rename.ts";
 
 const same = (actual: unknown, expected: unknown) => {
   const [a, e] = [JSON.stringify(actual), JSON.stringify(expected)];
@@ -36,4 +36,10 @@ Deno.test("renames the tabs of a view left in the background", () => {
   });
   same(result.panels["/p/b.ts"], { id: "/p/b.ts", contentComponent: "editor", title: "b.ts", params: { path: "/p/b.ts", cursor: 3 } });
   same(result.panels["history:/p/b.ts"].params, { file: "/p/b.ts" });
+});
+
+Deno.test("a folder closed as the first row stays closed under its new name", () => {
+  const expanded = new Set(["closed:/p/lib", "closed:/p"]);
+  renameExpanded(expanded, "/p/lib", "/p/core");
+  same([...expanded], ["closed:/p", "closed:/p/core"]);
 });
