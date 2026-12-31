@@ -6,13 +6,14 @@ import { invoke } from "./invoke";
 import { startTask, track } from "./background";
 import type { Item } from "./archive/tree";
 import type { Options } from "./find/options";
+import type { Values } from "./settings/schema";
 import type { Fetched } from "./sync/merge";
 
 export type Entry = { name: string; path: string; dir: boolean };
 
 /** Text for the cursor from a local model; `null` when a newer question with the same key or `cancelAi` ended it. */
-export const completeAi = (key: string, endpoint: string, model: string, prefix: string, suffix: string) =>
-  invoke<string | null>("ai_complete", { key, endpoint, model, prefix, suffix });
+export const completeAi = (key: string, endpoint: string, model: string, prefix: string, suffix: string, length: Values["ai.completion.length"]) =>
+  invoke<string | null>("ai_complete", { key, endpoint, model, prefix, suffix, length });
 export type AiStatus = { version: string; installed: boolean; loaded: boolean };
 /** How Ollama is, and whether it has the model. Fails with what to do when it does not answer. */
 export const aiStatus = (endpoint: string, model: string) => invoke<AiStatus>("ai_status", { endpoint, model });
