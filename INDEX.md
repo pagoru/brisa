@@ -1,6 +1,6 @@
 # Index
 
-Next id: 0214
+Next id: 0215
 
 | Id | Type | Status | Priority | Area | Summary |
 | --- | --- | --- | --- | --- | --- |
@@ -221,3 +221,4 @@ Next id: 0214
 | 0211 | feature | open | p3 | rail | Setting for the size of the rail's icons |
 | 0212 | bug | in-progress | p1 | editor | Inline AI completion adds a closing bracket or lines that are already below the cursor |
 | 0213 | feature | in-progress | p2 | editor | Toggle in the AI Completion card to keep the model in memory while Brisa is open |
+| 0214 | feature | in-progress | p2 | editor | Choose in the AI Completion card how long the suggestions are |
