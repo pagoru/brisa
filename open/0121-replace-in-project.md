@@ -1,11 +1,11 @@
 ---
 id: "0121"
 type: feature
-status: open
+status: in-progress
 priority: p1
 area: editor
 summary: Replace text in the whole project, with a preview of every change
-assignee: ""
+assignee: "cout970"
 resolution: ""
 created: 2026-12-23
 ---
