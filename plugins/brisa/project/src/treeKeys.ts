@@ -1,9 +1,21 @@
 /** What a key does in the file tree, as in IntelliJ. No DOM here. */
 
-/** A row on screen, from top to bottom. The project folder is not one of them. */
+/** A row on screen, from top to bottom. The first is the project folder, or the only folder shown. */
 export type Row = { path: string; dir: boolean; open: boolean };
 
 export type Move = { select: string; range?: boolean } | { open: string } | { close: string } | { file: string };
+
+/** The first row is open unless it was closed, so that is what is kept among the open folders. */
+const closed = (path: string) => `closed:${path}`;
+
+export const isOpen = (expanded: ReadonlySet<string>, top: string, path: string) =>
+  path === top ? !expanded.has(closed(path)) : expanded.has(path);
+
+export function setOpen(expanded: Set<string>, top: string, path: string, open: boolean) {
+  const kept = path === top ? closed(path) : path;
+  if (open === (path !== top)) expanded.add(kept);
+  else expanded.delete(kept);
+}
 
 type Pressed = { key: string; metaKey: boolean; ctrlKey: boolean; shiftKey: boolean; altKey: boolean };
 

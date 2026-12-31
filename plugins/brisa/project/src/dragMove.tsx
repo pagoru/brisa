@@ -9,6 +9,7 @@ import { baseName } from "@brisa/parts/project";
 import { renameExpanded, renameStored, renameTabs, within, type Renamed } from "@brisa/parts/rename";
 import { renameFolder } from "@brisa/parts/find/folder";
 import { flushEditors } from "@brisa/parts/temp";
+import { isOpen, setOpen } from "./treeKeys";
 import { isZip } from "@brisa/parts/archive/zip";
 
 /** Rows of closed folders, to draw again once one is opened from outside. Filled by the folder rows. */
@@ -70,7 +71,7 @@ export function useMoveFiles(options: Options) {
 
   /** `move` moves inside the project; `copy` copies from anywhere; `cut` copies from outside, then trashes the originals. */
   const run = async (items: string[], folder: string, mode: "move" | "copy" | "cut" = "move", name?: string) => {
-    const { root, expanded, persist, select } = latest.current;
+    const { root, top, expanded, persist, select } = latest.current;
     const verb = mode === "copy" ? "Copy" : "Move";
     try {
       const plan = await (mode === "move" ? planMove : planCopy)(root, items, folder);
@@ -137,7 +138,7 @@ export function useMoveFiles(options: Options) {
         window.dispatchEvent(new CustomEvent("brisa:fs", { detail: root }));
       }
       if (mode === "move") follow(final);
-      if (folder !== root) expanded.add(folder);
+      if (folder !== root || top === root) setOpen(expanded, top, folder, true);
       persist();
       const made = final.map((m) => m.to).filter((to) => dirname(to) === folder);
       select(made.length ? made : items.map((item) => `${folder}/${baseName(item)}`));
@@ -227,9 +228,9 @@ export function useMoveFiles(options: Options) {
       s.ghost.textContent = s.bad ? `${label} · ${s.bad}` : label;
       s.ghost.classList.toggle("bad", !!s.bad);
       el.style.cursor = s.bad ? "not-allowed" : "grabbing";
-      if (over?.dataset.dir && !s.bad && folder === over.dataset.path && folder !== top && !expanded.has(folder)) {
+      if (over?.dataset.dir && !s.bad && folder === over.dataset.path && !isOpen(expanded, top, folder)) {
         s.timer = window.setTimeout(() => {
-          expanded.add(folder);
+          setOpen(expanded, top, folder, true);
           persist();
           redraws.get(folder)?.();
           for (const wait of [80, 250, 600]) setTimeout(paint, wait);
