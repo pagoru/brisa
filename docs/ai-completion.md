@@ -12,9 +12,18 @@ Suggests how the code goes on, in gray after the cursor, with a model that runs 
 | `ai.completion.enabled` | `false` |
 | `ai.completion.endpoint` | `http://localhost:11434` |
 | `ai.completion.model` | `qwen2.5-coder:7b` |
+| `ai.completion.length` | `long` |
 | `ai.completion.keepLoaded` | `false` |
 
 The model has to be able to fill a gap in code, as `qwen2.5-coder`, `starcoder2` and `codellama:code` can. One that cannot fails with a message, and never answers as in a chat.
+
+## Length
+
+**Length** in the AI Completion card, or in Settings > AI, applies from the next suggestion. The shorter ones come sooner, as the model is stopped there.
+
+- **Short** (`short`): about 20 characters, up to the end of a word or of the line. Accepting it asks for the next piece.
+- **Whole line** (`line`): up to the end of the line.
+- **Several lines** (`long`): up to an empty line, or 128 tokens.
 
 ## Keep the model in memory
 

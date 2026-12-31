@@ -56,7 +56,7 @@ const asking = (path: string) => ViewPlugin.fromClass(
       this.waiting = true;
       const followed = begin(path, setting("ai.completion.model"));
       try {
-        const answer = await completeAi(this.key, setting("ai.completion.endpoint"), setting("ai.completion.model"), around.prefix, around.suffix);
+        const answer = await completeAi(this.key, setting("ai.completion.endpoint"), setting("ai.completion.model"), around.prefix, around.suffix, setting("ai.completion.length"));
         if (answer === null || turn !== this.turn) return followed.cancelled();
         told = false;
         const text = worthShowing(answer, { ...around, markdown: /\.(md|markdown|mdx)$/i.test(path) });

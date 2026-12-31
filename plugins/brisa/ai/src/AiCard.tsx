@@ -31,6 +31,7 @@ export function AiCard({ api }: IDockviewPanelProps) {
   const endpoint = values["ai.completion.endpoint"];
   const model = values["ai.completion.model"];
   const keep = values["ai.completion.keepLoaded"];
+  const length = values["ai.completion.length"];
   const [visible, setVisible] = useState(api.isVisible);
   const [status, setStatus] = useState<AiStatus | { problem: string }>();
   const [asked, again] = useReducer((n: number) => n + 1, 0);
@@ -74,7 +75,7 @@ export function AiCard({ api }: IDockviewPanelProps) {
     setTesting(true);
     const followed = begin(TEST.path, model);
     try {
-      const answer = await completeAi("test", endpoint, model, TEST.prefix, TEST.suffix);
+      const answer = await completeAi("test", endpoint, model, TEST.prefix, TEST.suffix, length);
       if (answer === null) followed.cancelled();
       else {
         const text = worthShowing(answer, TEST);
@@ -116,6 +117,14 @@ export function AiCard({ api }: IDockviewPanelProps) {
         <dd>
           {model}
           {up?.installed && <span className="hint"> · {up.loaded ? "in memory" : keep ? "loading into memory…" : "not in memory: the first answer takes longer"}</span>}
+        </dd>
+        <dt id="ai-length">Length</dt>
+        <dd>
+          <select aria-labelledby="ai-length" value={length} onChange={(e) => update("ai.completion.length", e.target.value as typeof length)}>
+            <option value="short">Short</option>
+            <option value="line">Whole line</option>
+            <option value="long">Several lines</option>
+          </select>
         </dd>
         <dt id="ai-keep">Keep in memory</dt>
         <dd className="ai-keep">

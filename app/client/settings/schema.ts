@@ -167,6 +167,8 @@ export const settings = {
     "Suggests how the code goes on, in gray after the cursor, with a model that runs in Ollama. Tab or Right accepts, Esc dismisses. The text around the cursor goes to the address below and nowhere else."),
   "ai.completion.endpoint": field("Ollama address", "http://localhost:11434", "Where Ollama listens."),
   "ai.completion.model": field("Model", "qwen2.5-coder:7b", "A model that can fill gaps in code, such as qwen2.5-coder or starcoder2. Get it with: ollama pull qwen2.5-coder:7b"),
+  "ai.completion.length": choice("Length", "long", { short: "Short", line: "Whole line", long: "Several lines" },
+    "How much is suggested at once: some words, up to the end of the line, or the lines that follow too. The shorter ones come sooner."),
   "ai.completion.keepLoaded": toggle("Keep the model in memory", false,
     "Loads the model when Brisa opens and keeps it loaded, so that suggestions come fast after a pause too. It takes its memory, several GB, all that time. Ollama frees it within ten minutes after Brisa closes."),
   "languages.rust.enabled": inGroup("Rust", toggle("Use rust-analyzer", true,
