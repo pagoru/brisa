@@ -35,7 +35,8 @@ fn question(model: &str, prefix: &str, suffix: &str) -> Value {
         body["options"]["stop"] = json!(["\n\n", "<|endoftext|>", "<file_sep>", "<fim_prefix>"]);
     } else {
         body["prompt"] = prefix.into();
-        body["suffix"] = suffix.into();
+        // With an empty one, as at the end of a file, Ollama takes the text for a question in a chat.
+        body["suffix"] = if suffix.is_empty() { "\n" } else { suffix }.into();
     }
     body
 }
@@ -273,6 +274,13 @@ mod tests {
         );
         assert_eq!(sent["raw"], json!(true));
         assert!(sent.get("suffix").is_none());
+    }
+
+    #[test]
+    fn the_end_of_a_file_is_a_gap_too() {
+        let sent = question("qwen2.5-coder:7b", "return ", "");
+        assert_eq!((&sent["prompt"], &sent["suffix"]), (&json!("return "), &json!("\n")));
+        assert_eq!(question("qwen2.5-coder:7b", "f(", ")")["suffix"], json!(")"));
     }
 
     #[tokio::test]

@@ -42,8 +42,15 @@ Deno.test("asks only where the text can go on", () => {
 });
 
 Deno.test("an answer does not repeat what follows the cursor", () => {
-  equal(worthShowing("a, b);\n", ");\nnext"), "a, b");
-  equal(worthShowing("  \n", ""), "");
-  equal(worthShowing(")", ")"), "");
-  equal(worthShowing("\n  return 1;", "\n}"), "\n  return 1;");
+  equal(worthShowing("a, b);\n", { prefix: "", suffix: ");\nnext" }), "a, b");
+  equal(worthShowing("  \n", { prefix: "", suffix: "" }), "");
+  equal(worthShowing(")", { prefix: "", suffix: ")" }), "");
+  equal(worthShowing("\n  return 1;", { prefix: "", suffix: "\n}" }), "\n  return 1;");
+});
+
+Deno.test("an answer that turns into chat is cut at its Markdown fence", () => {
+  const code = { prefix: "total", suffix: "" };
+  equal(worthShowing(" += x;\n}\n```\nThis adds them.", code), " += x;\n}");
+  equal(worthShowing("```ts\nlet a;\n```", code), "");
+  equal(worthShowing("```ts\nlet a;\n```", { prefix: "# Use\n```sh\nls\n```\n", suffix: "" }), "```ts\nlet a;\n```");
 });
