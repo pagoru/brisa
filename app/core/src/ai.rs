@@ -80,7 +80,13 @@ async fn ask(endpoint: &str, model: &str, prefix: &str, suffix: &str) -> Result<
         let why = json["error"].as_str().unwrap_or("no reason given");
         return Err(format!("Ollama answered {status}: {why}"));
     }
-    Ok(json["response"].as_str().unwrap_or_default().to_owned())
+    let text = json["response"].as_str().unwrap_or_default();
+    Ok(whole_lines(text, json["done_reason"] == "length").to_owned())
+}
+
+/// Without the last line when the model ran out of tokens in it: half a line only breaks the code.
+fn whole_lines(text: &str, ran_out: bool) -> &str {
+    if ran_out { text.rsplit_once('\n').map_or("", |(whole, _)| whole) } else { text }
 }
 
 #[derive(Debug, PartialEq, serde::Serialize)]
@@ -281,6 +287,15 @@ mod tests {
         let sent = question("qwen2.5-coder:7b", "return ", "");
         assert_eq!((&sent["prompt"], &sent["suffix"]), (&json!("return "), &json!("\n")));
         assert_eq!(question("qwen2.5-coder:7b", "f(", ")")["suffix"], json!(")"));
+    }
+
+    #[tokio::test]
+    async fn leaves_out_a_line_cut_short() {
+        let (address, served) = serve("200 OK", r#"{"response":"a();\nif (b.c","done_reason":"length"}"#);
+        assert_eq!(ask(&address, "qwen", "x", "").await.unwrap(), "a();");
+        served.join().unwrap();
+        assert_eq!(whole_lines("a, b, c", true), "");
+        assert_eq!(whole_lines("a();\nb();", false), "a();\nb();");
     }
 
     #[tokio::test]

@@ -18,6 +18,7 @@ The model has to be able to fill a gap in code, as `qwen2.5-coder`, `starcoder2`
 ## Use
 
 - It is asked when the typing pauses for 350 ms with the cursor at the end of a line, or before closing brackets. Typing on cancels the question.
+- Only what fits the gap is shown: not a bracket, quote or line that is already after the cursor, nor a last line that the model left halfway.
 - Tab or Right accepts. Esc dismisses. Typing what it says keeps the rest.
 - The keys accept only while a suggestion shows; then Right does not move the cursor, so dismiss it first to step over a bracket. Shift+Right, Ctrl+Right and the like work as always.
 - While the completion popup is open, Tab chooses from the popup and Right moves.
@@ -43,4 +44,4 @@ The 4000 characters before the cursor and the 1500 after go to the address in th
 
 ## Code
 
-`app/client/ai/ghost.ts` (the gray text), `app/client/ai/inline.ts` (when to ask), `app/client/ai/activity.ts` and `AiCard.tsx` (the card), `app/core/src/ai.rs` (Ollama). Tests: `ai/ghost.test.ts`, `ai/activity.test.ts`, `settings/parse.test.ts`, and in `ai.rs`.
+`app/client/ai/ghost.ts` (the gray text), `app/client/ai/fits.ts` (cuts an answer to the gap), `app/client/ai/inline.ts` (when to ask), `app/client/ai/activity.ts` and `AiCard.tsx` (the card), `app/core/src/ai.rs` (Ollama). Tests: `ai/ghost.test.ts`, `ai/fits.test.ts`, `ai/activity.test.ts`, `settings/parse.test.ts`, and in `ai.rs`.

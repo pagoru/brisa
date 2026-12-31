@@ -59,7 +59,7 @@ const asking = (path: string) => ViewPlugin.fromClass(
         const answer = await completeAi(this.key, setting("ai.completion.endpoint"), setting("ai.completion.model"), around.prefix, around.suffix);
         if (answer === null || turn !== this.turn) return followed.cancelled();
         told = false;
-        const text = worthShowing(answer, around);
+        const text = worthShowing(answer, { ...around, markdown: /\.(md|markdown|mdx)$/i.test(path) });
         followed.answered(text);
         this.followed = followed;
         if (text) this.view.dispatch({ effects: showGhost.of({ pos: state.selection.main.head, text }) });
