@@ -1,11 +1,11 @@
 ---
 id: "0205"
 type: feature
-status: open
+status: in-progress
 priority: p2
 area: git
 summary: Fetch, pull, push and New Branch in the branch menu of the header
-assignee: ""
+assignee: "cout970"
 resolution: ""
 created: 2026-12-31
 ---

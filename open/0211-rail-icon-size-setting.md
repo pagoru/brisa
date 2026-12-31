@@ -1,11 +1,11 @@
 ---
 id: "0211"
 type: feature
-status: open
+status: in-progress
 priority: p3
 area: rail
 summary: Setting for the size of the rail's icons
-assignee: ""
+assignee: "cout970"
 resolution: ""
 created: 2026-12-31
 ---

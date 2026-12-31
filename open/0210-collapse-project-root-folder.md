@@ -1,11 +1,11 @@
 ---
 id: "0210"
 type: feature
-status: open
+status: in-progress
 priority: p3
 area: other
 summary: Collapse the project's root folder in the Project card like any other folder
-assignee: ""
+assignee: "cout970"
 resolution: ""
 created: 2026-12-31
 ---

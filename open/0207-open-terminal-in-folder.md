@@ -1,11 +1,11 @@
 ---
 id: "0207"
 type: feature
-status: open
+status: in-progress
 priority: p2
 area: terminal
 summary: Open Terminal Here in the context menu of a folder in the Project card
-assignee: ""
+assignee: "cout970"
 resolution: ""
 created: 2026-12-31
 ---

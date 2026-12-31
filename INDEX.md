@@ -212,13 +212,13 @@ Next id: 0215
 | 0202 | bug | in-progress | p2 | other | Dragging the edge between two cards sometimes does not move it |
 | 0203 | bug | in-progress | p1 | editor | Line numbers and mouse selection drift from the text in files with many comments drawn as boxes |
 | 0204 | feature | in-progress | p2 | other | Reload a file or folder from disk from the Project card |
-| 0205 | feature | open | p2 | git | Fetch, pull, push and New Branch in the branch menu of the header |
+| 0205 | feature | in-progress | p2 | git | Fetch, pull, push and New Branch in the branch menu of the header |
 | 0206 | feature | open | p2 | git | Support several git repositories in different folders of a project |
-| 0207 | feature | open | p2 | terminal | Open Terminal Here in the context menu of a folder in the Project card |
+| 0207 | feature | in-progress | p2 | terminal | Open Terminal Here in the context menu of a folder in the Project card |
 | 0208 | feature | open | p2 | settings | Edit the colors of a color scheme in Settings, with a preview on sample code before applying |
 | 0209 | feature | open | p2 | other | Open and edit a single file outside the project, listed apart in the Project card |
-| 0210 | feature | open | p3 | other | Collapse the project's root folder in the Project card like any other folder |
-| 0211 | feature | open | p3 | rail | Setting for the size of the rail's icons |
+| 0210 | feature | in-progress | p3 | other | Collapse the project's root folder in the Project card like any other folder |
+| 0211 | feature | in-progress | p3 | rail | Setting for the size of the rail's icons |
 | 0212 | bug | in-progress | p1 | editor | Inline AI completion adds a closing bracket or lines that are already below the cursor |
 | 0213 | feature | in-progress | p2 | editor | Toggle in the AI Completion card to keep the model in memory while Brisa is open |
 | 0214 | feature | in-progress | p2 | editor | Choose in the AI Completion card how long the suggestions are |

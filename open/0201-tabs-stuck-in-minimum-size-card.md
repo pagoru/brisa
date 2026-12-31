@@ -16,11 +16,11 @@ Sometimes the card that holds the terminal and other tabs stays as a bar of tabs
 
 ## Steps to reproduce
 
-Not found yet. To try first (see Notes):
-
 1. Minimize a card that has a terminal.
 2. Open another card into that same group, for example a new terminal or a task.
 3. Drag its edge, or maximize it.
+
+Dropping an open card on a minimized one, or a minimized tab on an open card, breaks them too.
 
 ## Expected
 
@@ -46,5 +46,5 @@ Only the tab bar shows. Dragging the edge does nothing, and maximizing still sho
 
 ## Notes
 
-- Likely cause, from reading the code, not reproduced: in `app/client/minimize.ts` a group counts as minimized only when all its panels have `minimized`. A panel added to a minimized group makes that false, but nothing removes the fixed height, the `data-minimized` attribute and the `visibility: hidden` that `squeeze` set: `onDidLayoutChange` calls only `fitMinimized`, and `applyMinimized`, which does clean up, runs when a layout loads.
+- Cause, reproduced with Dockview in WebKitGTK: in `app/client/minimize.ts` a group counts as minimized only when all its panels have `minimized`. A panel added to a minimized group makes that false, but nothing removes the fixed height, the `data-minimized` attribute and the `visibility: hidden` that `squeeze` set: `onDidLayoutChange` calls only `fitMinimized`, and `applyMinimized`, which does clean up, runs when a layout loads.
 - Related: 0001, 0027, 0150.
