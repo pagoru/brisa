@@ -1,4 +1,5 @@
 /** The open project, shared with every card, plus the card placement rules. */
+import { terminalTitle } from "./rename";
 import { UI_FONT_SIZE } from "./settings/schema";
 import { setting } from "./settings/store";
 import { createContext, useContext } from "react";
@@ -259,9 +260,17 @@ export function newTerminal(api: DockviewApi, task?: Pick<Task, "name" | "comman
   return id;
 }
 
+/** The folder of a file, with the separators of its system. */
+export function folderOf(path: string) {
+  const windows = /^([a-z]:|\\\\)/i.test(path);
+  const folder = path.slice(0, Math.max(path.lastIndexOf("/"), windows ? path.lastIndexOf("\\") : -1));
+  // The top of a disk keeps its separator.
+  return !folder || /^[a-z]:$/i.test(folder) ? path.slice(0, folder.length + 1) : folder;
+}
+
 /** A new terminal in a folder of the project. */
 export const terminalIn = (api: DockviewApi, root: string, folder: string) =>
-  newTerminal(api, folder === root ? undefined : { name: `Terminal (${baseName(folder)})`, command: "", cwd: folder });
+  newTerminal(api, folder === root ? undefined : { name: terminalTitle(folder), command: "", cwd: folder });
 
 /** A task's terminal would come back as a bare shell under the task's name, so it is not restored. */
 export function closeTaskTerminals(api: DockviewApi) {

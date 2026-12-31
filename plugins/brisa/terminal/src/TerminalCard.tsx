@@ -5,7 +5,7 @@ import type { IDockviewPanelProps } from "dockview-react";
 import { useEffect, useRef, useState, useMemo } from "react";
 import { ContextMenu, type MenuAt } from "@brisa/parts/git/popups";
 import { watchJobs } from "@brisa/parts/jobs";
-import { killPty, prepareToolchain, readyPty, resizePty, spawnPty, writePty } from "@brisa/parts/backend";
+import { isFolder, killPty, prepareToolchain, readyPty, resizePty, spawnPty, writePty } from "@brisa/parts/backend";
 import { watchOutput } from "@brisa/parts/preview/servers";
 import { placed } from "@brisa/parts/php/container";
 import { takeCommand, useProject } from "@brisa/parts/project";
@@ -21,7 +21,7 @@ import { SlotOf } from "@brisa/parts/plugins/host/kit";
 import { pluginItems } from "@brisa/parts/plugins/host/menus";
 import { addShell } from "@brisa/parts/plugins/host/terminals";
 
-type Params = { cwd?: string; run?: string };
+type Params = { cwd?: string; run?: string; plain?: boolean };
 
 /** A task's tab shows its console, which stays when the tab closes. Any other terminal ends with its tab. */
 export function TerminalCard(props: IDockviewPanelProps<Params>) {
@@ -104,15 +104,18 @@ function ShellCard({ api, params }: IDockviewPanelProps<Params>) {
     let prompted = () => {};
     const prompt = new Promise<void>((done) => (prompted = done));
     const findServers = watchOutput(root, api.id);
-    const cwd = params?.cwd ?? root;
+    const wanted = params?.cwd ?? root;
+    // A folder it was opened in may be gone since.
+    const start = params?.plain ? isFolder(wanted).then((there) => (there ? wanted : root)) : Promise.resolve(wanted);
     let closed = false;
     const note = (text: string) => !closed && term.write(`\x1b[2m${text}\x1b[0m\r\n`);
     // Pinned versions are downloaded first. The shell starts even if that fails: their commands then say why.
-    const prepared = prepareToolchain(cwd, note).then(
+    const prepared = start.then((cwd) => prepareToolchain(cwd, note)).then(
       (tools) => tools.forEach((tool) => tool.error && note(tool.error)),
       (e) => note(String(e)),
     );
     const spawned = prepared.then(async () => {
+      const cwd = await start;
       if (closed) return;
       await spawnPty(id, cwd, term.cols, term.rows, (data) => {
         if (data.length) shell.out(data);
@@ -128,7 +131,7 @@ function ShellCard({ api, params }: IDockviewPanelProps<Params>) {
     });
     spawned.catch((e) => term.write(String(e)));
     if (command) {
-      const typed = settleEditors(root).then(() => placed(root, cwd, command)).catch((e) => (note(`\r\n${e}`), undefined));
+      const typed = settleEditors(root).then(() => placed(root, wanted, command)).catch((e) => (note(`\r\n${e}`), undefined));
       Promise.all([typed, spawned, prompt]).then(([text]) => (text ? writePty(id, `${text}\r`) : undefined), () => {});
     }
 

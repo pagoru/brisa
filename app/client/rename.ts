@@ -2,7 +2,8 @@
 import type { DockviewApi } from "dockview-react";
 import type { Layout, Panel } from "./views/layout";
 
-export const within = (path: string, folder: string) => path === folder || path.startsWith(`${folder}/`);
+export const within = (path: string, folder: string) =>
+  path === folder || path.startsWith(`${folder}/`) || (/^([a-z]:|\\\\)/i.test(path) && path.startsWith(`${folder}\\`));
 
 /** `path` after `from` became `to`, or `path` itself when the rename left it alone. */
 export const renamed = (path: string, from: string, to: string) =>
@@ -10,8 +11,21 @@ export const renamed = (path: string, from: string, to: string) =>
 
 const name = (path: string) => path.slice(path.lastIndexOf("/") + 1);
 
-/** An editor or a file's history under its new name. Other cards come back as they are. */
+/** The title of a terminal opened in a folder. */
+export const terminalTitle = (folder: string) => `Terminal (${folder.slice(Math.max(folder.lastIndexOf("/"), /^([a-z]:|\\\\)/i.test(folder) ? folder.lastIndexOf("\\") : -1) + 1)})`;
+
+/** Where a terminal opened in a folder starts the next time: its shell goes on where it is. */
+function renamedStart(component: string | undefined, params: Panel["params"], title: string | undefined, from: string, to: string) {
+  const old = component === "terminal" && params?.plain ? params.cwd : undefined;
+  if (typeof old !== "string" || !within(old, from)) return;
+  const cwd = renamed(old, from, to);
+  return { cwd, title: title === terminalTitle(old) ? terminalTitle(cwd) : title };
+}
+
+/** An editor or a file's history under its new name, and a terminal's folder. Other cards come back as they are. */
 function renamedPanel(panel: Panel, from: string, to: string): Panel {
+  const start = renamedStart(panel.contentComponent, panel.params, panel.title, from, to);
+  if (start) return { ...panel, title: start.title, params: { ...panel.params, cwd: start.cwd } };
   const key = panel.contentComponent === "editor" ? "path" : panel.contentComponent === "history" ? "file" : "";
   const old = panel.params?.[key];
   if (typeof old !== "string" || !within(old, from)) return panel;
@@ -46,6 +60,11 @@ export function renameTabs(api: DockviewApi, from: string, to: string) {
   let front = api.activePanel?.id;
   for (const old of [...api.panels]) {
     const before = { id: old.id, contentComponent: old.view.contentComponent, params: old.params };
+    const start = renamedStart(before.contentComponent, before.params, old.title, from, to);
+    if (start) {
+      old.api.updateParameters({ cwd: start.cwd });
+      if (start.title && start.title !== old.title) old.api.setTitle(start.title);
+    }
     const next = renamedPanel(before, from, to);
     if (next.id === old.id) continue;
     const shown = old.group.activePanel === old;

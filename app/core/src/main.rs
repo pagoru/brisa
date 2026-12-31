@@ -203,6 +203,7 @@ fn main() {
             files::read_file,
             files::read_bytes,
             files::write_file,
+            files::is_folder,
             files::trash_path,
             files::rename_path,
             files::plan_move,

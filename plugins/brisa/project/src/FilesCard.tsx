@@ -7,7 +7,7 @@ import { isZip, zipStatus } from "@brisa/parts/archive/zip";
 import { ContextMenu, type MenuAt } from "@brisa/parts/git/popups";
 import { copyText, pathItems } from "@brisa/parts/copyPath";
 import { chevron, fileIcon, folderIcon } from "@brisa/parts/icons";
-import { baseName, closeNow, IgnoredFiles, OpenFile, shortPath, showHistory, showPage, showProblems, showRequests, showSettings, terminalIn, useProject } from "@brisa/parts/project";
+import { baseName, closeNow, folderOf as parentFolder, IgnoredFiles, OpenFile, shortPath, showHistory, showPage, showProblems, showRequests, showSettings, terminalIn, useProject } from "@brisa/parts/project";
 import { renameExpanded, renameStored, renameTabs, type Renamed } from "@brisa/parts/rename";
 import { previewEnabled } from "@brisa/parts/preview/enabled";
 import { isPage } from "@brisa/parts/preview/pages";
@@ -399,7 +399,7 @@ export function FilesCard({ api, containerApi, params }: IDockviewPanelProps<{ a
       { label: "Duplicate…", run: () => void startPasting({ path: entry.path, mode: "copy" }, entry.path.slice(0, entry.path.lastIndexOf("/"))) },
       ...pathItems(root, entry.path),
       ...(inZip ? [] : [{ label: "Reveal in File Manager", run: () => void revealPath(entry.path) }]),
-      ...terminalItem(where),
+      ...terminalItem(entry.dir ? entry.path : parentFolder(entry.path)),
     ];
     const filtering = entry.path === filterPath;
     const limit = filtering

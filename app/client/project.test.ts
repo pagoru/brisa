@@ -1,5 +1,5 @@
 import type { DockviewApi, DockviewGroupPanel, IDockviewPanel } from "dockview-react";
-import { addCard, bring, closeTaskTerminals, closeNow, editorPosition, keepEditor, shownPath, toggleDevtools } from "./project";
+import { addCard, bring, closeTaskTerminals, closeNow, editorPosition, folderOf, keepEditor, shownPath, toggleDevtools } from "./project";
 
 Deno.test("only the terminals of tasks are closed on reopening", () => {
   const closed: string[] = [];
@@ -130,4 +130,9 @@ Deno.test("Devtools that wait in another view open again below the Preview, not 
   };
   if (open(parked) !== "close,add below true") throw new Error("a parked one is not opened anew");
   if (open(shown) !== "close") throw new Error("one in sight is not closed");
+});
+
+Deno.test("the folder of a file, also on Windows", () => {
+  const cases = [["/p/src/a.ts", "/p/src"], ["/a.ts", "/"], ["/p/a\\b.ts", "/p"], ["C:\\p\\a.ts", "C:\\p"], ["C:/p\\src\\a.ts", "C:/p\\src"], ["C:\\a.ts", "C:\\"], ["\\\\host\\share\\a.ts", "\\\\host\\share"]];
+  for (const [path, want] of cases) if (folderOf(path) !== want) throw new Error(`${path}: ${folderOf(path)}`);
 });
